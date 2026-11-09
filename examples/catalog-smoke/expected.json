@@ -1,0 +1,25 @@
+{
+  "scope": "synthetic candidate-like sequences; no biological or viral claim",
+  "sequence_length": 5000,
+  "candidate_count": 3,
+  "expected_clusters": 2,
+  "input_files": {
+    "sample_a.fna": "bf62167f48fca767ab6c99593c5284a28aad4c32d672083c5fca910a6001dfc8",
+    "sample_b.fna": "638852e1c3e3e7568797ab458ad83486a8e8101573112a951eb270ce219af735",
+    "samples.tsv": "54a78c8d9d80a7547c30c523a12da55fbfc9ed863ca2ab028a5c51cd4ab9d31e"
+  },
+  "members": {
+    "sample_a/duplicate_a": "513fea3c9679402cc9fe6e8b16141ac8994ab6a17a412d6db79d743af6300ec4",
+    "sample_a/distinct_b": "883d74e60f10c68ae7ed3f1220cbe604eefb94f1668788a231909e5c60ce3da4",
+    "sample_b/duplicate_c": "513fea3c9679402cc9fe6e8b16141ac8994ab6a17a412d6db79d743af6300ec4"
+  },
+  "groups": [
+    [
+      "sample_a/duplicate_a",
+      "sample_b/duplicate_c"
+    ],
+    [
+      "sample_a/distinct_b"
+    ]
+  ]
+}

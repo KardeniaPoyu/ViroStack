@@ -1,0 +1,18 @@
+executor: local
+cores: 1
+jobs: 1
+software-deployment-method: conda
+rerun-incomplete: true
+latency-wait: 30
+printshellcmds: true
+resources:
+  mem_mb: 3500
+  sample_slots: 1
+default-resources:
+  mem_mb: 1000
+  runtime: 20
+set-resources:
+  - catalog_blast_shard:mem_mb=3500
+  - catalog_blast_shard:runtime=20
+  - build_viral_catalog:mem_mb=3500
+  - build_viral_catalog:runtime=20

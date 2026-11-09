@@ -22,7 +22,7 @@ Inspect the generated configuration and sample table before execution. [Configur
 
 Prepare only resources required by the selected modules, then run using the [local or Slurm instructions](docs/usage/running.md). Native Snakemake remains available; the Python helper is not a second workflow scheduler.
 
-For a reproducible, database-free paired-read QC setup and two resource-dependent configuration examples, see [synthetic examples](examples/README.md).
+For a reproducible, database-free paired-read QC setup and two resource-dependent configuration examples, see [synthetic examples](examples/README.md). A database-free [synthetic catalog smoke example](examples/catalog-smoke/README.md) exercises explicit candidates and clustering.
 
 ## Choose a useful starting point
 

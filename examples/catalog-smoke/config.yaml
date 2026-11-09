@@ -1,0 +1,15 @@
+schema_version: 1
+defaults_contract: 1
+project:
+  id: synthetic-catalog
+  root: .
+assay: metagenome
+samples: inputs/samples.tsv
+run:
+  directory: runs/catalog-01
+inputs: {}
+modules:
+  viral_catalog:
+    enabled: true
+    parameters:
+      query_shards: 1

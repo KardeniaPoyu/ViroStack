@@ -12,7 +12,7 @@ The vConTACT3 candidate uses source-recorded version 3.2.4 and Python 3.10. Its 
 
 In that installation, the active Python distribution of `tqdm` was 4.66.3 and its 75 installed files were hashed. A retained Conda metadata record still named the transitive 4.70.0 package; that record does **not** establish the current distribution or ownership of the overwritten files. Record and inspect Conda and pip metadata separately. The candidate's pip build dependencies are not completely locked, and the reference database, gene-sharing execution and scientific results were not tested.
 
-Snakemake hashes the post-deployment script with the YAML; a changed specification or source commit needs its own validation. The other 39 rule environment specifications have exact-SHA Conda dry-run solutions only, not comparable installation or tool evidence.
+Snakemake hashes the post-deployment script with the YAML; a changed specification or source commit needs its own validation. The other 39 rule environment specifications have exact-SHA Conda dry-run solutions. Of those, the catalog environment additionally passed a small synthetic real-tool check; the remaining 38 have solve-only evidence. This does not establish reference or scientific acceptance.
 
 After validation, record exact package URLs/hashes and pip distributions for Linux, plus the external source/model identities. Store generated platform locks beside their specification. Do not manually invent lock files, and do not silently re-solve old projects against newer packages. Environment caches may be shared only after preparation is complete; analysis must not mutate shared environments.
 
