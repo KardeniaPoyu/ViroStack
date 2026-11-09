@@ -55,7 +55,21 @@ resources:
     homepage: https://github.com/AnantharamanLab/VIBRANT
     license: Check upstream terms before acquisition or redistribution.
     expected:
-    - '**/*.hmm'
+    - '**/KEGG_profiles_prokaryotes.HMM'
+    - '**/KEGG_profiles_prokaryotes.HMM.h3f'
+    - '**/KEGG_profiles_prokaryotes.HMM.h3i'
+    - '**/KEGG_profiles_prokaryotes.HMM.h3m'
+    - '**/KEGG_profiles_prokaryotes.HMM.h3p'
+    - '**/Pfam-A_v32.HMM'
+    - '**/Pfam-A_v32.HMM.h3f'
+    - '**/Pfam-A_v32.HMM.h3i'
+    - '**/Pfam-A_v32.HMM.h3m'
+    - '**/Pfam-A_v32.HMM.h3p'
+    - '**/VOGDB94_phage.HMM'
+    - '**/VOGDB94_phage.HMM.h3f'
+    - '**/VOGDB94_phage.HMM.h3i'
+    - '**/VOGDB94_phage.HMM.h3m'
+    - '**/VOGDB94_phage.HMM.h3p'
     builder: none
     space_bytes: null
     environment: vibrant
@@ -75,15 +89,31 @@ resources:
     homepage: https://github.com/jessieren/DeepVirFinder
     license: Check upstream terms before acquisition or redistribution.
     expected:
-    - '**/model_siamese_varlen_0.15k*.pth'
-    - '**/model_siamese_varlen_0.3k*.pth'
-    - '**/model_siamese_varlen_0.5k*.pth'
-    - '**/model_siamese_varlen_1k*.pth'
-    # The script also reads matching Y_pred and Y_true calibration files;
-    # without a matching pair it reports pvalue=1.0.
+    - 'model_siamese_varlen_0.15k*.pth'
+    - 'model_siamese_varlen_0.15k*Y_pred*'
+    - 'model_siamese_varlen_0.15k*Y_true*'
+    - 'model_siamese_varlen_0.3k*.pth'
+    - 'model_siamese_varlen_0.3k*Y_pred*'
+    - 'model_siamese_varlen_0.3k*Y_true*'
+    - 'model_siamese_varlen_0.5k*.pth'
+    - 'model_siamese_varlen_0.5k*Y_pred*'
+    - 'model_siamese_varlen_0.5k*Y_true*'
+    - 'model_siamese_varlen_1k*.pth'
+    - 'model_siamese_varlen_1k*Y_pred*'
+    - 'model_siamese_varlen_1k*Y_true*'
     builder: none
     space_bytes: null
     environment: dvf
+  faprotax:
+    version: user-supplied
+    access: manual
+    homepage: http://www.zoology.ubc.ca/louca/FAPROTAX
+    license: Check bundled README and upstream terms before redistribution.
+    expected:
+    - FAPROTAX.txt
+    builder: none
+    space_bytes: null
+    environment: core-python
   phabox:
     version: user-supplied
     access: manual

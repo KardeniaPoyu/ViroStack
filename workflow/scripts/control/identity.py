@@ -166,6 +166,14 @@ def scientific_identity(ctx):
             if not files: raise ConfigError(f"Database receipt has no verified files: {req['name']}")
             if identity.get("schema_version") != 1 or identity.get("resource") != req["name"]:
                 raise ConfigError(f"Database receipt schema/resource mismatch: {req['name']}")
+            if req['name'] == 'dvf_models':
+                from databases.manage import validate_dvf_models, ResourceError
+                try:
+                    required = validate_dvf_models(path)
+                except ResourceError as exc:
+                    raise ConfigError(str(exc)) from exc
+                if not required <= set(files):
+                    raise ConfigError('DVF receipt is missing the selected models or calibration files; register again')
             if digest(files) != identity["content_identity"]:
                 raise ConfigError(f"Database receipt aggregate identity mismatch: {req['name']}")
             # Verify registered file content; never accept a self-written ready flag.

@@ -6,3 +6,4 @@ channels:
 dependencies:
 - python=3.10
 - hmmer=3.4
+- pyyaml=6.0.2

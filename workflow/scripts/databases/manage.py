@@ -6,6 +6,7 @@ import argparse
 import contextlib
 import hashlib
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -58,6 +59,49 @@ def load_registry(path: Path) -> dict:
         if spec.get('sha256') and not re.fullmatch(r'[0-9a-f]{64}', spec['sha256']):
             raise ResourceError(f'{name}: sha256 must be 64 lowercase hexadecimal characters')
     return resources
+
+
+BUILDER_ENVIRONMENTS = {'none': 'core-python', 'diamond_protein': 'diamond',
+                        'blast_nucleotide': 'blast', 'hmmpress': 'hmmer'}
+
+
+def builder_environment(spec):
+    builder = spec.get('builder', 'none')
+    if builder not in BUILDER_ENVIRONMENTS:
+        raise ResourceError(f'Unsupported builder: {builder}')
+    return BUILDER_ENVIRONMENTS[builder]
+
+
+def validate_dvf_models(path):
+    """Validate direct-child model selection and numerical calibration pairs."""
+    path = Path(path)
+    if not path.is_dir(): raise ResourceError('DVF models must be a directory')
+    required = set()
+    for size in ('0.15', '0.3', '0.5', '1'):
+        prefix = f'model_siamese_varlen_{size}k'
+        children = [p for p in path.iterdir() if p.is_file() and prefix in p.name]
+        checkpoints = [p for p in children if p.name.endswith('.pth')]
+        preds = [p for p in children if 'Y_pred' in p.name]
+        labels = [p for p in children if 'Y_true' in p.name]
+        if any(len(group) != 1 for group in (checkpoints, preds, labels)):
+            raise ResourceError(f'DVF {size}k requires exactly one model and matching Y_pred/Y_true files')
+        model, pred, label = checkpoints[0], preds[0], labels[0]
+        if (not re.search(r'_fl\d+', model.name) or not re.search(r'_fn\d+', model.name)
+                or not re.search(r'_dn\d+', model.name)):
+            raise ResourceError(f'DVF {size}k model name lacks architecture parameters')
+        if not pred.name.startswith(model.name + '_') or not label.name.startswith(model.name + '_') or pred.name.replace('Y_pred', 'Y_true') != label.name:
+            raise ResourceError(f'DVF {size}k calibration files do not match the model and each other')
+        try:
+            scores = [float(x) for x in pred.read_text().split()]
+            truth = [float(x) for x in label.read_text().split()]
+        except (OSError, ValueError, UnicodeError) as exc:
+            raise ResourceError(f'DVF {size}k calibration contains invalid numbers') from exc
+        if not scores or len(scores) != len(truth) or any(not math.isfinite(v) for v in scores + truth):
+            raise ResourceError(f'DVF {size}k calibration arrays are empty, nonfinite or different lengths')
+        if 1 in truth and truth.index(1) == 0:
+            raise ResourceError(f'DVF {size}k calibration yields an empty null distribution')
+        required.update(p.name for p in (model, pred, label))
+    return required
 
 
 def _relative(value: str) -> Path:
@@ -135,6 +179,10 @@ def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = T
             files[rel] = {'size': item.stat().st_size}
             if hash_files:
                 files[rel]['sha256'] = digest(item)
+    if name == 'dvf_models':
+        required = validate_dvf_models(path)
+        if not required <= set(files):
+            raise ResourceError('DVF registry must include every model and calibration file in its receipt')
     if spec.get('validator') == 'dram':
         _dram_check(path)
     if spec.get('validator') == 'fasta':

@@ -16,7 +16,7 @@ rule prepare_database:
         disk_mb=100000,
         sample_slots=1,
     conda:
-        '../envs/core-python.yaml'
+        lambda wildcards: str(REPO / 'workflow/envs' / (builder_environment(RESOURCE_SPECS[wildcards.resource]) + '.yaml'))
     log:
         str(RESOURCE_ROOT / '.logs' / '{resource}-{version}.log'),
     shell:

@@ -29,14 +29,15 @@ def test_ictv_left_join_uses_explicit_keys_and_first_match(tmp_path):
 def test_faprotax_invokes_declared_inputs(tmp_path, monkeypatch):
     db=tmp_path/'db'; db.mkdir()
     (db/'collapse_table.py').write_text(''); (db/'FAPROTAX.txt').write_text('')
+    taxonomy=tmp_path/'table.tsv'; taxonomy.write_text('taxonomy\tsample\na\t1\n')
     calls=[]
     def run(cmd, **kwargs):
         calls.append(cmd)
         Path(cmd[cmd.index('-o')+1]).write_text('guild\tvalue\n')
         return subprocess.CompletedProcess(cmd,0)
     monkeypatch.setattr(ref.subprocess, 'run', run)
-    ref.faprotax('table.tsv', db, 'taxonomy', tmp_path/'out.tsv', db/'collapse_table.py')
-    assert calls[0] == ['python', str(db/'collapse_table.py'), '-i', 'table.tsv', '-o', str(tmp_path/'out.tsv'), '-g', str(db/'FAPROTAX.txt'), '-d', 'taxonomy']
+    ref.faprotax(taxonomy, db, 'taxonomy', tmp_path/'out.tsv', db/'collapse_table.py')
+    assert calls[0] == ['python', str(db/'collapse_table.py'), '-i', str(taxonomy), '-o', str(tmp_path/'out.tsv'), '-g', str(db/'FAPROTAX.txt'), '-d', 'taxonomy']
 
 
 def test_refseq_empty_query_reports_no_sequences(tmp_path):
@@ -92,3 +93,12 @@ def test_disabled_module_exposes_no_runnable_rules(tmp_path):
     result=subprocess.run(command,capture_output=True,text=True,timeout=90)
     assert result.returncode == 0, result.stdout+result.stderr
     assert 'reference_envhog' not in result.stdout
+
+
+def test_faprotax_rejects_biom_before_invoking_tool(tmp_path, monkeypatch):
+    db=tmp_path/'db';db.mkdir();(db/'FAPROTAX.txt').write_text('x')
+    called=[];monkeypatch.setattr(ref.subprocess,'run',lambda *a, **k:called.append(a))
+    for name, content in [('input.biom',b'{}'),('input.tsv',b'\x89HDF\r\n\x1a\n'),('json.tsv',b'{"rows":[]}')]:
+        path=tmp_path/name;path.write_bytes(content)
+        with pytest.raises(ValueError,match='TSV'):ref.faprotax(path,db,'taxonomy',tmp_path/'out.tsv')
+    assert called==[]

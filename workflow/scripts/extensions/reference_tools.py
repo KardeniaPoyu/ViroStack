@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Adapters for explicit reference search and metadata joins."""
 import argparse
+import gzip
 import subprocess
 from pathlib import Path
 
@@ -37,6 +38,14 @@ def join(left, right, key_left, key_right, output):
 
 
 def faprotax(taxonomy, database, fmt, output, script=None):
+    table_path = Path(taxonomy)
+    if table_path.name.lower().endswith(('.biom', '.biom.gz')):
+        raise ValueError('FAPROTAX adapter accepts TSV, not BIOM')
+    opener = gzip.open if table_path.name.lower().endswith('.gz') else open
+    with opener(table_path, 'rb') as handle:
+        head = handle.read(4096)
+    if head.startswith(b'\x89HDF\r\n\x1a\n') or head.lstrip().startswith((b'{', b'[')) or b'\x00' in head:
+        raise ValueError('FAPROTAX adapter accepts TSV, not BIOM or binary input')
     script = Path(script) if script else Path(__file__).resolve().parents[1]/'vendor/faprotax/collapse_table.py'
     db = Path(database)/'FAPROTAX.txt'
     if not script.is_file() or not db.is_file(): raise ValueError('FAPROTAX requires a script and a database directory containing FAPROTAX.txt')

@@ -16,5 +16,6 @@ faprotax:
   enabled: false
   # Null selects the bundled script; database FAPROTAX.txt is still external.
   script: null
+  # Supply a taxonomy TSV; BIOM input is not supported by this adapter.
   taxonomy_table: null
   taxonomy_format: taxonomy

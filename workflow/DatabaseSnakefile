@@ -4,7 +4,7 @@ import sys
 
 REPO = Path(workflow.basedir).parent
 sys.path.insert(0, str(REPO / 'workflow/scripts/databases'))
-from manage import load_registry
+from manage import load_registry, builder_environment
 
 if not config.get('registry') or not config.get('resource_root') or not config.get('resources'):
     raise ValueError('Provide registry, resource_root and an explicit resources list in a preparation config')
