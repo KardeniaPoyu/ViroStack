@@ -4,5 +4,5 @@ channels:
 - bioconda
 - nodefaults
 dependencies:
-- python=3.10
-- instrain=1.9.0
+- python=3.14
+- instrain=1.12.0
