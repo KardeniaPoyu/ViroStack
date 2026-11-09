@@ -4,7 +4,7 @@ import sys
 
 REPO = Path(workflow.basedir).parent
 sys.path.insert(0, str(REPO / 'workflow/scripts/databases'))
-from manage import load_registry, builder_environment
+from manage import load_registry, builder_environment, validate_prepare_root
 
 if not config.get('registry') or not config.get('resource_root') or not config.get('resources'):
     raise ValueError('Provide registry, resource_root and an explicit resources list in a preparation config')
@@ -21,6 +21,7 @@ for name in SELECTED_RESOURCES:
         raise ValueError(f'Unknown resource: {name}')
     if RESOURCE_SPECS[name].get('access') != 'automatic':
         raise ValueError(f'{name} requires manual acquisition/registration; inspect its registry entry')
+    validate_prepare_root(RESOURCE_ROOT, name, str(RESOURCE_SPECS[name]['version']))
 
 rule all:
     default_target: True

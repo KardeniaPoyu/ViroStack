@@ -256,3 +256,102 @@ def test_dvf_scientific_identity_rechecks_membership_and_calibration(tmp_path):
     extra.unlink()
     next(db.glob('*0.15k*Y_pred*')).write_text('0.2\n0.3\n0.9\n')
     with pytest.raises(ConfigError,match='content changed'):scientific_identity(ctx)
+
+
+def test_preparation_rejects_source_tree_and_symlink_before_writing(tmp_path, monkeypatch):
+    checkout=tmp_path/'checkout';checkout.mkdir();monkeypatch.setattr(manager,'SOURCE_CHECKOUT',checkout)
+    nested=checkout/'resources'/'external-data'
+    fetched=[];monkeypatch.setattr(manager,'_fetch',lambda *args:fetched.append(args))
+    definition=dict(resource(),access='automatic',source_url='https://example.invalid/file')
+    alias=tmp_path/'source-link';alias.symlink_to(checkout,target_is_directory=True)
+    for root in (checkout,nested,alias/'other'):
+        with pytest.raises(manager.ResourceError,match='outside the source checkout'):
+            manager.prepare_resource(root,definition,'test')
+    assert not nested.exists() and not (checkout/'.locks').exists() and not fetched
+    # A parent directory is allowed, but not a selected resource whose path enters the checkout.
+    with pytest.raises(manager.ResourceError,match='outside the source checkout'):
+        manager.prepare_resource(tmp_path,definition,'checkout')
+    assert not (tmp_path/'.locks').exists()
+
+
+def test_readonly_resource_in_checkout_and_external_receipt_allowed(tmp_path,monkeypatch):
+    checkout=tmp_path/'checkout';db=checkout/'db';db.mkdir(parents=True)
+    monkeypatch.setattr(manager,'SOURCE_CHECKOUT',checkout)
+    (db/'genes.faa').write_text('>a\nMKW\n')
+    receipt=manager.validate_resource(db,resource(),'test')
+    alias=tmp_path/'source-link';alias.symlink_to(checkout,target_is_directory=True)
+    for output in (checkout/'result.json',alias/'new'/'result.json'):
+        with pytest.raises(manager.ResourceError,match='outside the source checkout'):
+            manager.write_receipt(receipt,output)
+    assert not (checkout/'result.json').exists() and not (checkout/'new').exists()
+    outside=tmp_path/'project'/'receipts'/'result.json'
+    manager.write_receipt(receipt,outside)
+    assert json.loads(outside.read_text())['content_identity']==receipt['content_identity']
+    assert (db/'genes.faa').read_text()=='>a\nMKW\n'
+
+
+def test_database_snakefile_rejects_source_output_before_logs(tmp_path):
+    import shutil, subprocess
+    import yaml
+    snakemake=shutil.which('snakemake')
+    if not snakemake:pytest.skip('Snakemake unavailable')
+    root=Path(__file__).resolve().parents[1]
+    registry=tmp_path/'registry.yaml'
+    registry.write_text(yaml.safe_dump({'schema_version':1,'resources':{'fixture':{'version':'v1','access':'automatic','expected':['a'],'builder':'none'}}}))
+    forbidden=root/'work'/('database-boundary-fixture-'+tmp_path.name)
+    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({'registry':str(registry),'resource_root':str(forbidden),'resources':['fixture']}))
+    r=subprocess.run([snakemake,'-s',str(root/'workflow/DatabaseSnakefile'),'--configfile',str(config),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','1','--dry-run'],capture_output=True,text=True,timeout=60)
+    assert r.returncode!=0 and 'outside the source checkout' in r.stdout+r.stderr
+    assert not forbidden.exists()
+
+
+@pytest.mark.parametrize('symlink_name',['source.tar.gz.part','source.tar.gz.part.json','nested/link'])
+def test_staging_symlink_is_rejected_without_touching_original(tmp_path,monkeypatch,symlink_name):
+    root=tmp_path/'resources';stage=root/'.staging'/'test-1.0';stage.mkdir(parents=True)
+    target=tmp_path/'protected';target.write_text('preserve me')
+    link=stage/symlink_name;link.parent.mkdir(parents=True,exist_ok=True);link.symlink_to(target)
+    marker=stage/'failed.log';marker.write_text('prior failure')
+    calls=[];monkeypatch.setattr(manager,'_fetch',lambda *a:calls.append(a))
+    spec=dict(resource(),access='automatic',source_url='https://example.invalid/data')
+    with pytest.raises(manager.ResourceError,match='Staging contains a symlink'):
+        manager.prepare_resource(root,spec,'test')
+    assert link.is_symlink() and marker.read_text()=='prior failure' and target.read_text()=='preserve me'
+    assert calls==[] and not (root/'.locks').exists()
+
+
+def test_staging_parent_symlink_is_rejected(tmp_path):
+    root=tmp_path/'resources';root.mkdir();outside=tmp_path/'outside';outside.mkdir()
+    (root/'.staging').symlink_to(outside,target_is_directory=True)
+    with pytest.raises(manager.ResourceError,match='Staging directory must not be a symlink'):
+        manager.prepare_resource(root,dict(resource(),access='automatic',source_url='https://example.invalid/data'),'test')
+    assert not (root/'.locks').exists() and not list(outside.iterdir())
+
+
+@pytest.mark.parametrize('link_kind',['directory','file'])
+def test_log_symlink_into_checkout_is_rejected(tmp_path,monkeypatch,link_kind):
+    checkout=tmp_path/'checkout';checkout.mkdir();monkeypatch.setattr(manager,'SOURCE_CHECKOUT',checkout)
+    root=tmp_path/'resources';root.mkdir()
+    if link_kind=='directory':
+        (root/'.logs').symlink_to(checkout,target_is_directory=True)
+    else:
+        (root/'.logs').mkdir();(root/'.logs'/'test-1.0.log').symlink_to(checkout/'existing.log')
+    with pytest.raises(manager.ResourceError,match='outside the source checkout'):
+        manager.validate_prepare_root(root,'test','1.0')
+    assert not (checkout/'existing.log').exists() and not (root/'.locks').exists()
+
+
+def test_database_snakefile_rejects_log_symlink_to_checkout(tmp_path):
+    import shutil, subprocess
+    import yaml
+    snakemake=shutil.which('snakemake')
+    if not snakemake:pytest.skip('Snakemake unavailable')
+    checkout=Path(__file__).resolve().parents[1];root=tmp_path/'resources';root.mkdir()
+    (root/'.logs').symlink_to(checkout,target_is_directory=True)
+    registry=tmp_path/'registry.yaml';registry.write_text(yaml.safe_dump({'schema_version':1,'resources':{'fixture':{'version':'v1','access':'automatic','expected':['a'],'builder':'none'}}}))
+    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({'registry':str(registry),'resource_root':str(root),'resources':['fixture']}))
+    r=subprocess.run([snakemake,'-s',str(checkout/'workflow/DatabaseSnakefile'),'--configfile',str(config),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','1','--dry-run'],capture_output=True,text=True,timeout=60)
+    assert r.returncode!=0 and 'outside the source checkout' in r.stdout+r.stderr
+    assert not (checkout/'fixture-v1.log').exists()
+    preflight=subprocess.run([__import__('sys').executable,str(checkout/'workflow/scripts/databases/manage.py'),'check-output-root','--registry',str(registry),'--resource','fixture','--root',str(root)],capture_output=True,text=True)
+    assert preflight.returncode!=0 and 'outside the source checkout' in preflight.stderr
+    assert not (checkout/'fixture-v1.log').exists()

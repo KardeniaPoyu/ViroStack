@@ -267,3 +267,101 @@ def test_resume_refuses_unreadable_submission_receipt(tmp_path):
     with pytest.raises(IdentityError, match='cannot be verified'):
         begin_attempt(run, {'method': 'a'}, {}, 'release')
     assert receipt.read_text() == '{incomplete'
+
+
+def minimal_source_repo(tmp_path):
+    repo = tmp_path / 'source'
+    for relative in ('workflow/Snakefile', 'scripts/pipeline.py'):
+        path = repo / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('# source\n')
+    return repo
+
+
+@pytest.mark.parametrize('relative', [
+    'runs/private/result.tsv',
+    'models/checkpoint.bin',
+    '.env',
+    'workflow/runs/private/result.tsv',
+    'docs/support/case/private.md',
+    'scripts/.workflow/configurations/secret.yaml',
+    'workflow/data/raw_1.fastq.gz',
+    'workflow/data/reads.fasta',
+    'workflow/scripts/vendor/models/model.bin',
+    'config/.aws/credentials',
+    'workflow/data/alignment.bam',
+    'workflow/scripts/vendor/models/weights.pt',
+    'config/.env',
+    'scripts/credential.pem',
+    'profiles/.env.production',
+])
+def test_release_refuses_user_artifacts_and_secrets_before_creating_destination(tmp_path, relative):
+    repo = minimal_source_repo(tmp_path)
+    unsafe = repo / relative
+    unsafe.parent.mkdir(parents=True, exist_ok=True); unsafe.write_text('not public')
+    destination = tmp_path / 'releases'
+    with pytest.raises(IdentityError, match='cannot be packaged') as exc:
+        create_release(repo, destination)
+    parts = Path(relative).parts
+    reported = next((repo.joinpath(*parts[:index + 1]) for index, part in enumerate(parts)
+                     if part in {'runs', 'support', '.workflow', '.aws'} or (index == 0 and part == 'models')), unsafe)
+    assert str(reported) in str(exc.value)
+    assert not destination.exists()
+    assert unsafe.read_text() == 'not public'
+
+
+def test_release_keeps_untracked_vendor_code_and_templates_but_ignores_finder_metadata(tmp_path):
+    repo = minimal_source_repo(tmp_path)
+    model_code = repo / 'workflow/scripts/vendor/models/layers.py'
+    model_code.parent.mkdir(parents=True); model_code.write_text('class Layer: pass\n')
+    template = repo / 'config/.env.example'
+    template.parent.mkdir(); template.write_text('TOKEN=example\n')
+    metadata = repo / 'workflow/.DS_Store'; metadata.write_text('desktop state')
+    release = create_release(repo, tmp_path / 'releases')
+    assert (release / 'workflow/scripts/vendor/models/layers.py').read_text() == model_code.read_text()
+    assert (release / 'config/.env.example').is_file()
+    assert not (release / 'workflow/.DS_Store').exists()
+    verify_release(release)
+
+
+def test_release_refuses_root_public_file_symlink_outside_repo(tmp_path):
+    repo = minimal_source_repo(tmp_path)
+    secret = tmp_path / 'outside.md'; secret.write_text('private content')
+    (repo / 'README.md').symlink_to(secret)
+    destination = tmp_path / 'releases'
+    with pytest.raises(IdentityError, match='Source symlink') as error:
+        create_release(repo, destination)
+    assert str(repo / 'README.md') in str(error.value)
+    assert not destination.exists()
+    assert secret.read_text() == 'private content'
+
+
+@pytest.mark.parametrize('root', ['docs', 'workflow'])
+def test_release_refuses_symlinked_source_root(tmp_path, root):
+    repo = tmp_path / 'repo'
+    repo.mkdir()
+    (repo / 'scripts').mkdir(); (repo / 'scripts/pipeline.py').write_text('# source\n')
+    outside = tmp_path / 'external'; outside.mkdir()
+    (outside / 'private.txt').write_text('outside source')
+    if root == 'workflow':
+        (outside / 'Snakefile').write_text('# external\n')
+    else:
+        (repo / 'workflow').mkdir(); (repo / 'workflow/Snakefile').write_text('# source\n')
+    (repo / root).symlink_to(outside, target_is_directory=True)
+    destination = tmp_path / 'releases'
+    with pytest.raises(IdentityError, match='Source symlink') as error:
+        create_release(repo, destination)
+    assert str(repo / root) in str(error.value)
+    assert not destination.exists()
+    assert (outside / 'private.txt').read_text() == 'outside source'
+
+
+@pytest.mark.parametrize('root', ['docs', 'workflow'])
+def test_release_refuses_dangling_source_root_symlink(tmp_path, root):
+    import shutil
+    repo = minimal_source_repo(tmp_path)
+    if (repo / root).is_dir(): shutil.rmtree(repo / root)
+    (repo / root).symlink_to(tmp_path / 'missing', target_is_directory=True)
+    with pytest.raises(IdentityError, match='Source symlink') as error:
+        create_release(repo, tmp_path / 'releases')
+    assert str(repo / root) in str(error.value)

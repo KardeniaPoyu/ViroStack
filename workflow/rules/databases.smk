@@ -20,5 +20,6 @@ rule prepare_database:
     log:
         str(RESOURCE_ROOT / '.logs' / '{resource}-{version}.log'),
     shell:
-        r'''mkdir -p "$(dirname {log:q})"
+        r'''python {input.script:q} check-output-root --registry {input.registry:q} --resource {wildcards.resource:q} --expected-version {wildcards.version:q} --root {params.root:q} > /dev/null
+        mkdir -p "$(dirname {log:q})"
         python {input.script:q} build --registry {input.registry:q} --resource {wildcards.resource:q} --expected-version {wildcards.version:q} --root {params.root:q} --threads {threads} > {log:q} 2>&1'''

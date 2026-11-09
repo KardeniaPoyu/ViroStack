@@ -148,3 +148,21 @@ def test_controller_version_must_match_pinned_version():
     for version in ('9.0.0', '9.23.0', '9.24.0'):
         with pytest.raises(ConfigError, match='9.23.1 is required'):
             check_controller_version(version)
+
+
+def test_init_rejects_repo_overlap_before_creating_any_directory(tmp_path, monkeypatch):
+    import importlib.util
+    from types import SimpleNamespace
+    spec = importlib.util.spec_from_file_location('pipeline_init_boundary_test', ROOT / 'scripts/pipeline.py')
+    pipeline = importlib.util.module_from_spec(spec); spec.loader.exec_module(pipeline)
+    repo = tmp_path / 'parent/source'
+    (repo / 'config/modules').mkdir(parents=True)
+    monkeypatch.setattr(pipeline, 'REPO', repo)
+    for project_path in (repo, repo / 'private-project', repo.parent):
+        config_dir = project_path / 'configs/default'
+        with pytest.raises(ConfigError, match='separate from the source repository'):
+            pipeline.initialize(SimpleNamespace(project=project_path, id=None, assay='metagenome'))
+        assert not config_dir.exists()
+    outside = tmp_path / 'other-project'
+    pipeline.initialize(SimpleNamespace(project=outside, id=None, assay='metagenome'))
+    assert (outside / 'configs/default/config.yaml').is_file()

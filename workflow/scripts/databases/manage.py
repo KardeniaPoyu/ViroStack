@@ -25,8 +25,43 @@ import zipfile
 import yaml
 
 
+SOURCE_CHECKOUT = Path(__file__).resolve().parents[3]
+
+
 class ResourceError(ValueError):
     """A resource is absent, incomplete, incompatible, or unsafe to prepare."""
+
+
+def ensure_external_destination(path: Path) -> None:
+    """Keep prepared resources and receipts outside this execution checkout."""
+    destination = Path(path).resolve()
+    checkout = SOURCE_CHECKOUT.resolve()
+    if destination == checkout or checkout in destination.parents:
+        raise ResourceError('Database outputs and receipts must be outside the source checkout; choose an external resource root or receipt path')
+
+
+def validate_prepare_root(root: Path, name: str, version: str) -> None:
+    root = Path(root).resolve()
+    stage_parent = root / '.staging'
+    stage = stage_parent / f'{name}-{version}'
+    logdir = root / '.logs'
+    for destination in (root, root / name / version, stage, root / '.locks' / f'{name}-{version}.lock', logdir, logdir / f'{name}-{version}.log'):
+        ensure_external_destination(destination)
+    if stage_parent.is_symlink() or stage.is_symlink():
+        raise ResourceError('Staging directory must not be a symlink; preserve it for diagnosis')
+    if stage.exists():
+        if not stage.is_dir(): raise ResourceError('Existing staging path is not a directory')
+        for item in stage.rglob('*'):
+            if item.is_symlink():
+                raise ResourceError(f'Staging contains a symlink; preserve it for diagnosis: {item}')
+
+
+def validate_staging_destination(stage: Path, target: Path) -> None:
+    stage = stage.resolve()
+    destination = target.resolve()
+    if destination != stage and stage not in destination.parents:
+        raise ResourceError('Staging write resolves outside its validated directory')
+    ensure_external_destination(destination)
 
 
 def digest(path: Path) -> str:
@@ -204,6 +239,7 @@ def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = T
 def write_receipt(receipt: dict, output: Path) -> None:
     source = Path(receipt['path']).resolve()
     target = output.resolve()
+    ensure_external_destination(target)
     if target == source or (source.is_dir() and source in target.parents):
         raise ResourceError('Receipt must be outside the read-only imported resource')
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -345,6 +381,7 @@ def build_index(path: Path, spec: dict, threads: int, log: Path) -> None:
 def prepare_resource(root: Path, spec: dict, name: str, *, threads: int = 1, fetch_only: bool = False) -> dict:
     root = root.resolve()
     version = str(spec['version'])
+    validate_prepare_root(root, name, version)
     final = root / name / version
     with resource_lock(root, name, version):
         if final.exists():
@@ -360,8 +397,14 @@ def prepare_resource(root: Path, spec: dict, name: str, *, threads: int = 1, fet
             raise ResourceError(f'{name}: manual/existing resource; follow {spec.get("homepage", "the resource instructions")}')
         stage = root / '.staging' / f'{name}-{version}'
         stage.mkdir(parents=True, exist_ok=True)
+        validate_prepare_root(root, name, version)
         archive = stage / spec.get('archive_name', 'source.tar.gz')
-        _relative(archive.name)
+        _relative(spec.get('archive_name', 'source.tar.gz'))
+        for target in (archive, archive.with_name(archive.name + '.download.json'),
+                       archive.with_suffix(archive.suffix + '.part'),
+                       archive.with_name(archive.name + '.part.json'), stage / 'data',
+                       stage / 'build.log', stage / 'manifest.json'):
+            validate_staging_destination(stage, target)
         _fetch(spec['source_url'], archive, spec.get('sha256'))
         if fetch_only:
             return {'resource': name, 'version': version, 'archive': str(archive), 'sha256': digest(archive), 'validation_level': 'downloaded'}
@@ -382,7 +425,7 @@ def prepare_resource(root: Path, spec: dict, name: str, *, threads: int = 1, fet
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['list', 'plan', 'fetch', 'build', 'validate', 'register'])
+    parser.add_argument('action', choices=['list', 'plan', 'fetch', 'build', 'validate', 'register', 'check-output-root'])
     parser.add_argument('--registry', type=Path, required=True)
     parser.add_argument('--resource')
     parser.add_argument('--root', type=Path)
@@ -415,7 +458,11 @@ def main(argv=None) -> int:
             else:
                 if args.root is None or args.threads < 1:
                     raise ResourceError('--root and positive --threads are required')
-                result = plan(spec, args.resource, args.root) if args.action == 'plan' else prepare_resource(args.root, spec, args.resource, threads=args.threads, fetch_only=args.action == 'fetch')
+                if args.action == 'check-output-root':
+                    validate_prepare_root(args.root, args.resource, str(spec['version']))
+                    result = {'status': 'output_paths_checked'}
+                else:
+                    result = plan(spec, args.resource, args.root) if args.action == 'plan' else prepare_resource(args.root, spec, args.resource, threads=args.threads, fetch_only=args.action == 'fetch')
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except (ResourceError, OSError, ValueError, subprocess.CalledProcessError, urllib.error.URLError) as exc:

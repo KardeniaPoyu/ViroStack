@@ -59,6 +59,9 @@ def initialize(args):
     import re
     import yaml
     project = args.project.resolve()
+    repo = REPO.resolve()
+    if project == repo or repo in project.parents or project in repo.parents:
+        raise ConfigError(f"Project must be separate from the source repository: {project}")
     config_dir = project / "configs/default"
     if (config_dir / "config.yaml").exists(): raise ConfigError("Configuration already exists; refusing overwrite")
     config_dir.mkdir(parents=True, exist_ok=True)
