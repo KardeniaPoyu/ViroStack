@@ -4,5 +4,5 @@ channels:
 - bioconda
 - nodefaults
 dependencies:
-- python=3.9
+- python=3.7
 - vibrant=1.2.1

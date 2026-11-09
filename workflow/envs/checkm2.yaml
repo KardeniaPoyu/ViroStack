@@ -4,5 +4,5 @@ channels:
 - bioconda
 - nodefaults
 dependencies:
-- python=3.10
+- python=3.12
 - checkm2=1.1.0
