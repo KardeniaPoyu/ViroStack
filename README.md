@@ -63,4 +63,4 @@ These prompts provide a goal and an execution boundary, not permission for unrel
 | Find scientific references | [References](docs/references/README.md) |
 | Change code or contribute a fix | [Contributing](CONTRIBUTING.md) and the maintenance skill |
 
-The repository does not contain research data, installed databases, environments or previous execution snapshots. Private support cases belong to the user project, not to the source repository.
+The repository does not contain research data, installed databases, environments or previous execution snapshots. Private support cases belong to the user project, not to the source repository. Ignore rules provide a safety net for common local directories and model files; they do not make it safe to place user data inside this checkout. Release creation scans its declared source directories directly and does not use `.gitignore` as an exclusion list, so keep projects, runs, support cases, models and databases outside those directories.

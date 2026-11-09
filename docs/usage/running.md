@@ -20,7 +20,17 @@ python scripts/pipeline.py run --config /data/study-a/configs/viral-catalog/conf
 
 `run` executes. A Slurm profile changes that execution into scheduler submissions. Use `plan` when only a preview is authorized. Inspect `python scripts/pipeline.py --help` and the relevant subcommand help in the installed version.
 
-The native entrypoint is `workflow/Snakefile`; use the same explicit configuration and its declared run directory. Native dry-runs may inspect a development checkout. Real execution must use a release created by `python scripts/pipeline.py release --output /data/workflow-releases`; `pipeline.py run` freezes such a release automatically. The same module and identity checks apply through native Snakemake. Do not create dummy output files to bypass upstream work.
+The native entrypoint is `workflow/Snakefile`; use the same explicit configuration and its declared run directory. Native dry-runs may inspect a development checkout. Real execution must use a release created by `python scripts/pipeline.py release --output /data/workflow-releases`; `pipeline.py run` freezes such a release automatically. The configuration must also be snapshotted; the snapshot command prints its immutable path. Use the frozen release for both commands and the same release-bound cluster-generic profile, if selected:
+
+```bash
+release=$(/path/to/controller/bin/python scripts/pipeline.py release --output /data/study-a/.workflow/releases)
+snapshot=$(/path/to/controller/bin/python "$release/scripts/pipeline.py" snapshot --config /data/study-a/configs/viral-catalog/config.yaml)
+/path/to/controller/bin/snakemake --snakefile "$release/workflow/Snakefile" --configfile "$snapshot" \
+  --directory /data/study-a/runs/catalog-001 --profile /data/study-a/profiles/slurm-generic \
+  --software-deployment-method conda --cores 16
+```
+
+First generate the profile for that exact release as described in [profiles](../../profiles/README.md). Choose the run directory from the configuration; this command executes and may submit jobs. The same module and identity checks apply through native Snakemake. Do not create dummy output files to bypass upstream work.
 
 ## HPC layout
 

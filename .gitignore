@@ -5,3 +5,19 @@ __pycache__/
 .snakemake/
 .venv/
 .DS_Store
+
+# User projects, run state and local model caches do not belong in the checkout.
+/projects/
+/data/
+/databases/
+/models/
+**/runs/
+**/support/
+**/.workflow/
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+**/.cache/
+*.h5
+*.onnx
