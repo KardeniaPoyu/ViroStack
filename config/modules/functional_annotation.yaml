@@ -1,6 +1,9 @@
 # Resource IDs declared in databases.yaml. Each method preserves native evidence.
 diamond_databases: []
 hmm_profiles: []
+# Optional per-selected-database evidence labels; these do not alter searches.
+diamond_evidence: null
+hmm_evidence: null
 evalue: 1.0e-5
 min_identity: 30.0
 query_coverage: 50.0

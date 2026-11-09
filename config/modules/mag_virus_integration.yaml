@@ -1,0 +1,8 @@
+# All paths are project-relative or absolute and must refer to real declared inputs.
+# If corresponding modules are enabled, their formal outputs are selected unless overridden.
+metadata: null
+taxonomy: null
+virus_abundance: null
+host_evidence: null
+mag_function: null
+mag_abundance: []

@@ -90,6 +90,7 @@ def predict(args):
     if not query.is_file():
         raise ValueError('Missing viral query FASTA')
     if query.stat().st_size==0:
+        (out/'native').mkdir(exist_ok=True)
         write(out/'predictions.json',status='no_viral_sequences',query_sha256=digest(query),files=[])
         return
     validate(query,out/'query_qc.tsv')

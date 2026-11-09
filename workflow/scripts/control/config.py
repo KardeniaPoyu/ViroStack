@@ -15,16 +15,16 @@ import yaml
 MODULES = (
     "qc", "host_filter", "assembly", "viral_detection", "viral_quality",
     "viral_catalog", "viral_abundance", "viral_annotation", "mag_binning",
-    "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation",
+    "mag_quality", "mag_collection", "mag_catalog", "mag_abundance", "mag_annotation",
     "host_prediction", "gene_sharing", "functional_annotation", "microbial_profiles",
-    "crispr", "defense", "microdiversity", "reference_annotation",
-    "catalog_quality", "result_summary", "amg_evidence", "functional_summary", "report",
+    "crispr", "defense", "microdiversity", "reference_annotation", "euk_rrna",
+    "catalog_quality", "result_summary", "amg_evidence", "functional_summary", "mag_virus_integration", "reference_comparison", "marker_tree", "report",
 )
 INPUTS = {"viral_catalog", "viral_candidates", "proteins", "gff", "mags"}
 SAMPLE_MODULES = {
     "qc", "host_filter", "assembly", "viral_detection", "viral_quality",
     "viral_catalog", "viral_abundance", "mag_binning", "mag_abundance",
-    "microbial_profiles", "crispr", "microdiversity",
+    "microbial_profiles", "crispr", "microdiversity", "euk_rrna",
 }
 SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
 

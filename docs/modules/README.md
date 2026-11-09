@@ -18,14 +18,15 @@ The module parameter files in [config/modules](../../config/modules/) are the pr
 | Gene sharing | vConTACT3 3.2.4 against RefSeq 232 prokaryotes, with native outputs and derived summaries | Gene-sharing clusters are separate from taxonomy abundance and host infection |
 | Functional annotation | Proteins against selected reference panels | Database evidence levels stay separate |
 | Microbial profiles | Appropriate metagenomic reads to selected profiles | Enriched viromes are not complete community samples |
-| Reference annotation | envHOGDB MMseqs search, RefSeq viral DIAMOND search, explicit ICTV table join, FAPROTAX taxonomy mapping | Independent opt-in tools; FAPROTAX requires metagenomic assay and a compatible supplied taxonomy table |
+| Reference annotation | PHROGs metadata normalization, envHOGDB MMseqs search, RefSeq viral DIAMOND search, explicit ICTV table join, FAPROTAX taxonomy mapping | PHROGs metadata does not provide search hits; FAPROTAX requires metagenomic assay and a compatible taxonomy table |
+| Eukaryotic rRNA | Per-sample barrnap `--kingdom fun` on contigs; optional 18S similarity to an explicit SILVA SSU reference | This is sequence extraction and similarity evidence, not a host-infection or LCA result |
 | CRISPR / defense / microdiversity | Explicit assembly, genome or read/reference inputs | Results need their own evidence and parameter interpretation |
 
 All families are engineering candidates until their relevant environment, asset and real-tool gates have passed. See [validation](../development/validation.md). A historical tool execution elsewhere is not a verification receipt for this checkout.
 
 Module-specific implementation details and method exceptions must be documented with the responsible module as they are verified. Do not infer full biological acceptance from the existence of a rule or configuration switch.
 
-PHROGs is not implemented here: the corresponding source was a stub. Bracken is not supported by the current microbial-profile interface; do not infer Bracken results from Kraken2 output. Adding either requires an explicit method, resources and validation, not merely enabling a flag.
+PHROGs metadata normalization is available from an explicitly supplied annotation TSV. The source PHROGs similarity search was a stub and remains unimplemented; metadata are not hits. Bracken is not supported by the current microbial-profile interface; do not infer Bracken results from Kraken2 output.
 
 For viral quality, the source CheckV `evidence_tiers` policy controls community and genome tiers; see the module parameters and decision tables for actual thresholds. The viral abundance module emits primary/strict matrices, `mapping_policy_sensitivity.tsv` and per-sample mapping products including the sorted BAM, index, idxstats, coverage and flagstat. These products describe the selected mapping protocol and do not establish activity.
 
@@ -49,3 +50,23 @@ Selecting Kraken2 produces one report per sample, a merged long report and a tax
 To use this table with FAPROTAX, explicitly enable Kraken2 and set `reference_annotation.faprotax.taxonomy_source: kraken2`. This does not enable Kraken2 automatically. For an existing compatible taxonomy TSV, keep `taxonomy_source: external` and set `taxonomy_table`. Guild mapping is a taxonomy-based inference, not a direct measurement of metabolic activity.
 
 During migration two defects in the source summary were corrected: indentation is read from the Kraken name field, and the selected rank is actually applied to the wide table. The adapter also rejects empty or malformed reports and duplicate same-sample lineage strings rather than interpreting missing input as zero or silently overwriting a taxon. A valid report with only unclassified reads is retained. Earlier outputs from the source implementation are not thereby reprocessed or validated.
+
+## MetaPhlAn and HUMAnN merged tables
+
+When MetaPhlAn is selected, `microbial_profiles/metaphlan/summary/merged_abundance_table.tsv` joins the selected sample profiles using the native MetaPhlAn merge tool. When HUMAnN is selected, `microbial_profiles/humann/` contains three native joined tables for gene families, pathway abundance and pathway coverage. These joins retain the input values and stratified features; they do not renormalize to relative abundance or TPM. The MetaPhlAn and HUMAnN tools are independent choices, and per-sample files remain available.
+
+## Functional panel summaries
+
+Selected DIAMOND panels produce per-hit detail, database counts, a manifest and an evidence index. The original strict subset requires identity at least 60% and both query and subject coverage at least 70%; it is a protein-similarity screen. Optional evidence labels describe selected databases and do not change search thresholds. A no-query search is `no_query_sequences` with counts `NA`, distinct from a completed search with zero hits. No carrier-vOTU identity is inferred from protein names.
+
+Selected HMM profiles produce per-hit summaries and a manifest. For `hmmsearch --tblout`, the summary identifies the best-domain E-value and score from the corresponding fields. The original source summary mislabeled different tblout fields as domain statistics; the corrected columns here are `best_domain_evalue` and `best_domain_score`. The RefSeq viral summary counts every row of the headerless DIAMOND output, correcting a source audit that treated the first hit as a header. AMRFinder class and gene counts are hit-row summaries, not expression or transfer estimates. Raw tool outputs remain available.
+
+### Collect selected MAGs from multiple focus runs
+
+Enable `mag_collection` with a TSV containing the columns `focus_sample`, `genomes_dir`, and `quality_table`, one row per completed focus run. The two data paths resolve against `project.root`; the manifest path follows the normal project configuration path rules. Each directory must contain exactly the genomes marked `selected` in its quality table. Duplicate MAG IDs across focus runs are rejected, including identical files. Genome files are copied without changing their headers or sequences; `source_mapping.tsv` records the focus, original ID, output ID and SHA256 of the entire FASTA file.
+
+The collection retains the original quality-to-sequence evidence. If a quality table contains a matching `genome_sha256`, the binding is `sha256_verified`. If the source has no hash, `genome_sha256` remains empty, the current file hash is recorded separately as `observed_genome_sha256`, and the binding is `id_only_unverified`. Such records can be collected but cannot be used as quality-verified catalog input until QC is revalidated or genuine prior sequence identity evidence is supplied.
+
+To dereplicate this collection, enable `mag_catalog` with `source: collection`. This explicitly selects the collected genomes and quality table; do not also select `mag_quality`, catalog external genomes/quality, or `inputs.mags` for that catalog. This is a selection of existing quality decisions, not a new quality threshold or a host-prediction request.
+
+Alternatively set `mag_collection.mode: candidates` and use a TSV with `focus_sample`, `genomes_dir`, and `contig_map`. Each map must have `contig_id`, `mag_id`, and `dastool_bin` columns. The collected candidate FASTA IDs must exactly match the map; duplicate candidate or contig IDs across focus runs are rejected. This mode preserves the per-candidate source and the full candidate-to-contig mapping, without assigning quality results. Set `mag_quality.source: collection` to assess these candidates and enable `mag_catalog` to dereplicate selected genomes. The catalog additionally publishes a complete candidate audit with `QC_rejected`, `dRep_filtered`, `representative`, or `redundant` status and a copy of the candidate contig map. It also retains `candidate_quality.tsv` and writes `mag_quality.tsv` and `contig_to_bin.tsv` for representatives only, with candidate and focus provenance in the contig table. The `dRep_filtered` label follows the source workflow's existing 50,000 bp input cutoff, not an added quality threshold.

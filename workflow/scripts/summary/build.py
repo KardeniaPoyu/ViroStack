@@ -154,7 +154,9 @@ def main():
     if host_ready:branches.summarize_host(annotation,abundance,out)
     for name,columns in tables:
         if (name.startswith('lifestyle') and not lifestyle_ready) or (name.startswith('host') and not host_ready):table(out/name,columns,[])
-    table(out/'sources.tsv',['source','state','path'],[dict(source=t,state=states[t],path=inputs.get(t,inputs.get('iphop_record','') if t=='iphop' else '')) for t in TOOLS])
+    source_rows=[dict(source=t,state=states[t],path=inputs.get(t,inputs.get('iphop_record','') if t=='iphop' else '')) for t in TOOLS]
+    source_rows.append(dict(source='imgvr_metadata',state='provided' if 'imgvr_metadata' in inputs else 'not_run',path=inputs.get('imgvr_metadata','')))
+    table(out/'sources.tsv',['source','state','path'],source_rows)
     status(out/'status.json','succeeded' if expected else 'no_candidates',catalog_sequences=len(expected),
         abundance='provided' if has_abundance else 'not_run',lifestyle='succeeded' if lifestyle_ready else 'not_run',
         host='succeeded' if host_ready else 'not_run')

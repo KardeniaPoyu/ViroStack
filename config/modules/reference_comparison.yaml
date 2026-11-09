@@ -1,0 +1,6 @@
+# Each entry: {id: catalog-id, version: release, fasta: /path/to/reference.fna}
+# FASTAs are explicit, versioned inputs; no public database is bundled.
+catalogs: []
+identity_percent: 95.0
+shorter_coverage_percent: 85.0
+evalue: 0.00001

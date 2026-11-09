@@ -93,7 +93,11 @@ For HUMAnN use the `humann` environment and select compatible ChocoPhlAn and Uni
 | `amrfinderplus` | NCBI documents `amrfinder -u` for the latest database, but that default may write inside the tool installation and change over time. Use an isolated preparation location and select/register the actual compatible versioned database directory; consult the [AMRFinderPlus documentation](https://github.com/ncbi/amr/wiki/Running-AMRFinderPlus). |
 | `vogdb`, `refseq_viral`, `functional_proteins` | Select a documented source/release, prepare the requested HMM or DIAMOND index in a separate resource location and record its sequence and index identity. See [VOGDB](https://vogdb.org/) and [NCBI RefSeq viral](https://ftp.ncbi.nlm.nih.gov/refseq/release/viral/). A viral DIAMOND index is not automatically a DRAM MMseqs database. |
 
-`phrogs` appears in the registry as a resource description, but the PHROGs search is not implemented in this workflow; preparing it does not enable an analysis. Bracken likewise has no migrated analysis rule.
+`phrogs` appears in the registry as a resource description. Metadata normalization separately takes an explicit PHROGs annotation table and optional HHM directory; the PHROGs similarity search is not implemented and normalization does not produce hits. Bracken likewise has no migrated analysis rule.
+
+### `silva_ssu`
+
+Supply a versioned, gzipped SILVA SSU reference FASTA as an external file for optional eukaryotic 18S similarity, and register it under the manual `silva_ssu` entry. Select the release and terms at the [SILVA provider](https://www.arb-silva.de/); no automatic acquisition recipe is currently provided. Its taxonomy side table accompanies similarity hits and does not itself perform LCA classification.
 
 ## Additional IDs used by optional rules
 

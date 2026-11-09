@@ -362,6 +362,8 @@ class Pipeline:
             for genome in representatives:
                 if genome.stem not in q:
                     raise ValueError('Missing quality evidence for representative: '+genome.stem)
+                if q[genome.stem].get('quality_sequence_binding', '') not in ('', 'sha256_verified'):
+                    raise ValueError('Quality sequence binding is unverified; revalidate QC or provide prior sequence identity: '+genome.stem)
                 if q[genome.stem].get('genome_sha256') != hashlib.sha256(genome.read_bytes()).hexdigest():
                     raise ValueError('Quality table belongs to a different genome sequence: '+genome.stem)
                 if q[genome.stem]['hq_marker_candidate'].lower() != 'true':
@@ -457,8 +459,13 @@ def representative_map(directory, candidates):
             raise ValueError('Duplicate dRep candidate: '+genome)
         cluster_by_genome[genome] = str(row['secondary_cluster'])
     expected = {p.name for p in bins(candidates)}
-    if set(cluster_by_genome) != expected:
+    if not set(cluster_by_genome) <= expected:
         raise ValueError('dRep membership does not match the selected genome set')
+    filtered = expected - set(cluster_by_genome)
+    for genome in filtered:
+        length = sum(len(seq) for _, seq in fasta(candidates/genome))
+        if length >= 50000:
+            raise ValueError('Unexplained selected genome missing from dRep membership: '+genome)
     representative_by_cluster = {}
     for row in winners:
         genome = Path(row['genome']).name
@@ -475,9 +482,10 @@ def representative_map(directory, candidates):
         raise ValueError('dRep cluster has no representative')
     table(directory/'candidate_to_representative.tsv',
           ['candidate_id', 'cluster_id', 'representative_id', 'status'],
-          [[Path(g).stem, c, Path(representative_by_cluster[c]).stem,
-            'representative' if g == representative_by_cluster[c] else 'member']
-           for g, c in sorted(cluster_by_genome.items())])
+          [[Path(g).stem, cluster_by_genome.get(g, ''),
+            Path(representative_by_cluster[cluster_by_genome[g]]).stem if g in cluster_by_genome else '',
+            ('representative' if g == representative_by_cluster[cluster_by_genome[g]] else 'member') if g in cluster_by_genome else 'dRep_filtered']
+           for g in sorted(expected)])
 
 
 def genome_info(genomes, quality_table, output):
@@ -492,6 +500,8 @@ def genome_info(genomes, quality_table, output):
         if path.stem not in by_id:
             raise ValueError('Missing quality row for genome: '+path.stem)
         row = by_id[path.stem]
+        if row.get('quality_sequence_binding', '') not in ('', 'sha256_verified'):
+            raise ValueError('Quality sequence binding is unverified; revalidate QC or provide prior sequence identity: '+path.stem)
         if row.get('genome_sha256') != hashlib.sha256(path.read_bytes()).hexdigest():
             raise ValueError('Quality table does not identify the current genome content: '+path.stem)
         if row.get('selected', '').lower() != 'true':

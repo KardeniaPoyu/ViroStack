@@ -1,7 +1,7 @@
 """Source-derived descriptive lifestyle and host summaries."""
 import csv,math
 from pathlib import Path
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 def parse_float(value, *, label=""):
     """Strict numeric parse.  Returns None for blank/NA; raises on garbage or
@@ -210,3 +210,173 @@ def summarize_host(annotation, abundance, outdir):
     write_tsv(outdir / "host_coupling_aggregates.tsv", agg_rows, [
         "source", "host", "votu_count", "positive_sample_count", "max_tpm", "evidence",
     ])
+
+
+AMG_TIER_ORDER = ["high_confidence", "review", "not_supported"]
+
+def summarize_amg(amg, abundance, annotation, outdir):
+    """AMG tier/KO carrier-vOTU abundance summaries.
+
+    These are DNA-annotation and coverage descriptions, explicitly not
+    expression and not ARG detection.  Empty-but-valid AMG inputs are handled
+    truthfully: headers are written and a zero-count row is emitted; the
+    manifest marks the branch as observed-with-zero-rows, never as fake
+    success based on row count.
+    """
+    amg_rows = list(amg)
+    scaffold_tiers = defaultdict(list)
+    scaffold_kos = defaultdict(set)
+    for row in amg_rows:
+        scaffold = (row.get("scaffold") or "").strip()
+        if not scaffold:
+            raise ValueError("AMG row without scaffold")
+        tier = (row.get("evidence_tier") or "").strip()
+        if tier not in AMG_TIER_ORDER:
+            raise ValueError(f"unknown AMG evidence_tier {tier!r} for {scaffold}")
+        parse_float(row.get("max_tpm"), label=f"AMG max_tpm {scaffold}")
+        parse_float(row.get("mean_tpm"), label=f"AMG mean_tpm {scaffold}")
+        parse_float(row.get("sample_count"), label=f"AMG sample_count {scaffold}")
+        scaffold_tiers[scaffold].append(tier)
+        ko = (row.get("ko_id") or "").strip()
+        if ko:
+            scaffold_kos[scaffold].add(ko)
+
+    tpm_by_sample_votu, sample_ids = read_abundance_index(abundance)
+    annotation_votus = {(row.get("votu") or "").strip() for row in annotation if (row.get("votu") or "").strip()}
+
+    carrier_rows = []
+    for scaffold in sorted(scaffold_tiers):
+        tiers = Counter(scaffold_tiers[scaffold])
+        sample_values = [tpm_by_sample_votu[sid].get(scaffold, 0.0) for sid in sorted(sample_ids)]
+        positive = sum(1 for value in sample_values if value > 0)
+        present_in_abundance = any(scaffold in tpm_by_sample_votu[sid] for sid in sample_ids)
+        carrier_rows.append({
+            "scaffold": scaffold,
+            "in_annotation": "yes" if scaffold in annotation_votus else "no",
+            "amg_gene_count": len(scaffold_tiers[scaffold]),
+            "high_confidence_gene_count": tiers["high_confidence"],
+            "review_gene_count": tiers["review"],
+            "not_supported_gene_count": tiers["not_supported"],
+            "ko_count": len(scaffold_kos[scaffold]),
+            "ko_ids": ";".join(sorted(scaffold_kos[scaffold])),
+            "carrier_votu_in_abundance": "yes" if present_in_abundance else "no",
+            "max_tpm_across_samples": fmt(max(sample_values, default=0.0)),
+            "mean_tpm_across_samples": fmt(sum(sample_values) / len(sample_values) if sample_values else 0.0),
+            "positive_sample_count": positive,
+            "tier_status": (
+                "high_confidence" if tiers["high_confidence"]
+                else "review" if tiers["review"]
+                else "not_supported"
+            ),
+        })
+    if not carrier_rows:
+        carrier_rows.append({
+            "scaffold": "", "in_annotation": "", "amg_gene_count": 0,
+            "high_confidence_gene_count": 0, "review_gene_count": 0,
+            "not_supported_gene_count": 0, "ko_count": 0, "ko_ids": "",
+            "carrier_votu_in_abundance": "", "max_tpm_across_samples": "",
+            "mean_tpm_across_samples": "", "positive_sample_count": 0, "tier_status": "",
+        })
+    write_tsv(outdir / "amg_risk.tsv", carrier_rows, [
+        "scaffold", "in_annotation", "amg_gene_count", "high_confidence_gene_count",
+        "review_gene_count", "not_supported_gene_count", "ko_count", "ko_ids",
+        "carrier_votu_in_abundance", "max_tpm_across_samples", "mean_tpm_across_samples",
+        "positive_sample_count", "tier_status",
+    ])
+
+    ko_agg = defaultdict(lambda: {"scaffolds": set(), "tiers": Counter(), "max_tpm": 0.0, "sample_count": 0})
+    for row in amg_rows:
+        ko = (row.get("ko_id") or "").strip()
+        if not ko:
+            continue
+        scaffold = row["scaffold"]
+        sample_values = [tpm_by_sample_votu[sid].get(scaffold, 0.0) for sid in sorted(sample_ids)]
+        positive = sum(1 for value in sample_values if value > 0)
+        info = ko_agg[ko]
+        info["scaffolds"].add(scaffold)
+        info["tiers"][row["evidence_tier"]] += 1
+        info["max_tpm"] = max(info["max_tpm"], max(sample_values, default=0.0))
+        info["sample_count"] = max(info["sample_count"], positive)
+    ko_rows = []
+    for ko in sorted(ko_agg):
+        info = ko_agg[ko]
+        ko_rows.append({
+            "ko_id": ko,
+            "scaffold_count": len(info["scaffolds"]),
+            "high_confidence_gene_count": info["tiers"]["high_confidence"],
+            "review_gene_count": info["tiers"]["review"],
+            "not_supported_gene_count": info["tiers"]["not_supported"],
+            "max_tpm_across_samples": fmt(info["max_tpm"]),
+            "positive_sample_count": info["sample_count"],
+            "interpretation": "DNA annotation and coverage evidence; not expression or transfer proof",
+        })
+    if not ko_rows:
+        ko_rows.append({
+            "ko_id": "", "scaffold_count": 0, "high_confidence_gene_count": 0,
+            "review_gene_count": 0, "not_supported_gene_count": 0,
+            "max_tpm_across_samples": "", "positive_sample_count": 0,
+            "interpretation": "no AMG genes with KO annotation",
+        })
+    write_tsv(outdir / "amg_ko_summary.tsv", ko_rows, [
+        "ko_id", "scaffold_count", "high_confidence_gene_count", "review_gene_count",
+        "not_supported_gene_count", "max_tpm_across_samples", "positive_sample_count",
+        "interpretation",
+    ])
+
+def write_evidence_tables(annotation, abundance, outdir, amg=()):
+    """Emit source-preserving lifestyle/host evidence and conservative consensus."""
+    rows=[]
+    for r in annotation:
+        v=(r.get("votu") or "").strip()
+        if not v: continue
+        life=(r.get("phabox_lifestyle") or "").strip()
+        score=(r.get("phabox_lifestyle_score") or "").strip()
+        label=life or "insufficient_evidence"
+        if label.lower() in {"temperate","lysogenic"}: label="temperate"
+        elif label.lower() in {"virulent","lytic"}: label="lytic"
+        else: label="insufficient_evidence"
+        rows.append({"votu":v,"tool":"PhaBOX2","label":life,"score":score,"evidence":"embedded PhaTYP/PhaBOX2 result"})
+    write_tsv(outdir/"lifestyle_tool_evidence.tsv",rows,["votu","tool","label","score","evidence"])
+    cons=[]
+    for r in annotation:
+        v=(r.get("votu") or "").strip(); raw=(r.get("phabox_lifestyle") or "").strip()
+        low=raw.lower(); label="temperate" if low in {"temperate","lysogenic"} else "lytic" if low in {"virulent","lytic"} else "insufficient_evidence"
+        cons.append({"votu":v,"consensus_label":label,"consensus_rule":"single_source_phabox2" if raw else "no_supported_source","conflict_status":"not_assessed_without_independent_source","checkv_quality":(r.get("checkv_quality") or r.get("quality") or "")})
+    write_tsv(outdir/"lifestyle_consensus.tsv",cons,["votu","consensus_label","consensus_rule","conflict_status","checkv_quality"])
+    hosts=[]; consensus=[]
+    for r in annotation:
+        v=(r.get("votu") or "").strip(); vals=[]
+        source_fields = (("iphop", "iphop_host_lineage", "iphop_confidence_score"),
+                        ("phabox2", "phabox_host", "phabox_host_score"),
+                        ("imgvr", "imgvr_host", ""),
+                        ("imgvr", "imgvr_host_taxonomy", ""))
+        seen_sources = set()
+        for source, key, score_key in source_fields:
+            x = (r.get(key) or "").strip()
+            if x and (source, x) not in seen_sources:
+                seen_sources.add((source, x)); vals.append((source, x))
+                hosts.append({"votu": v, "source": source, "candidate_host": x,
+                              "score": (r.get(score_key) or "").strip()})
+        uniq={x for _,x in vals}; consensus.append({"votu":v,"candidate_host_consensus":next(iter(uniq)) if len(uniq)==1 else "","consensus_status":"supported" if len(uniq)==1 and vals else "conflicting" if len(uniq)>1 else "insufficient_evidence","source_count":len(vals)})
+    write_tsv(outdir/"host_evidence.tsv",hosts,["votu","source","candidate_host","score"])
+    write_tsv(outdir/"host_consensus.tsv",consensus,["votu","candidate_host_consensus","consensus_status","source_count"])
+    # Sankey-ready long data keeps each evidence path explicit; it is not a
+    # causal host or infection assertion.
+    ann_by={r.get("votu", ""): r for r in annotation}
+    sankey=[]
+    for row in consensus:
+        v=row["votu"]
+        tax=(ann_by.get(v, {}).get("consensus_family") or "Unclassified").strip() or "Unclassified"
+        life=(ann_by.get(v, {}).get("phabox_lifestyle") or "Unresolved").strip() or "Unresolved"
+        host=row["candidate_host_consensus"] or "Unresolved"
+        sankey.append({"votu":v,"virus_family":tax,"lifestyle":life,"candidate_host":host,"consensus_status":row["consensus_status"],"interpretation":"computational candidate-host path; not confirmed infection"})
+    write_tsv(outdir/"host_sankey.tsv",sankey,["votu","virus_family","lifestyle","candidate_host","consensus_status","interpretation"])
+    amg_votus=set()
+    for row in amg:
+        scaffold=(row.get("scaffold") or row.get("votu") or "").strip()
+        if scaffold: amg_votus.add(scaffold)
+    amg_hosts=[]
+    for row in consensus:
+        if row["votu"] in amg_votus:
+            amg_hosts.append({"votu":row["votu"],"candidate_host":row["candidate_host_consensus"],"consensus_status":row["consensus_status"],"amg_evidence":"present_in_amg_input","interpretation":"AMG carrier and candidate host are computational evidence; not expression or infection"})
+    write_tsv(outdir/"amg_host_summary.tsv",amg_hosts,["votu","candidate_host","consensus_status","amg_evidence","interpretation"])

@@ -114,6 +114,16 @@ resources:
     builder: none
     space_bytes: null
     environment: core-python
+  silva_ssu:
+    version: user-supplied
+    access: manual
+    homepage: https://www.arb-silva.de/
+    license: Check provider terms before acquisition or redistribution.
+    expected:
+    - '*.fasta.gz'
+    builder: none
+    space_bytes: null
+    environment: seqkit-blast
   phabox:
     version: user-supplied
     access: manual

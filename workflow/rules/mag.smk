@@ -28,12 +28,40 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
             raise ValueError(f'modules.{module}: provide genomes or enable the required upstream module')
         return CTX.data_path(configured)
 
+    MAG_QUALITY_SOURCE = CTX.module('mag_quality').get('source', 'auto') if CTX.enabled('mag_quality') else 'auto'
+    MAG_COLLECTION_MODE = CTX.module('mag_collection').get('mode', 'selected') if CTX.enabled('mag_collection') else None
+    if MAG_QUALITY_SOURCE not in ('auto', 'collection'):
+        raise ValueError('mag_quality.source must be auto or collection')
     MAG_CANDIDATES = CTX.work('mag', 'dastool', 'bins') if CTX.enabled('mag_binning') else None
+    if MAG_QUALITY_SOURCE == 'collection':
+        if MAG_COLLECTION_MODE != 'candidates':
+            raise ValueError('mag_quality.source=collection requires mag_collection candidates mode')
+        if CTX.enabled('mag_binning') or CTX.module('mag_quality').get('genomes') or CTX.config.get('inputs',{}).get('mags'):
+            raise ValueError('Conflicting MAG quality sources')
+        MAG_CANDIDATES = CTX.result('mag_collection','genomes')
+    elif CTX.enabled('mag_quality') and MAG_COLLECTION_MODE == 'candidates':
+        raise ValueError('Select mag_quality.source=collection for the candidate collection')
     if CTX.enabled('mag_quality') and not MAG_CANDIDATES:
         MAG_EXTERNAL_CANDIDATES = mag_external_genomes('mag_quality')
         MAG_CANDIDATES = CTX.work('mag', 'imported_candidates', 'genomes')
     MAG_SELECTED = CTX.work('mag', 'select', 'bins') if CTX.enabled('mag_quality') else None
     MAG_QUALITY = CTX.result('mag_quality', 'quality.tsv') if CTX.enabled('mag_quality') else None
+    MAG_CATALOG_SOURCE = CTX.module('mag_catalog').get('source', 'auto') if CTX.enabled('mag_catalog') else 'auto'
+    if MAG_CATALOG_SOURCE not in ('auto', 'collection'):
+        raise ValueError('mag_catalog.source must be auto or collection')
+    if CTX.enabled('mag_catalog') and CTX.enabled('mag_collection') and MAG_CATALOG_SOURCE != 'collection':
+        if not (MAG_COLLECTION_MODE == 'candidates' and MAG_QUALITY_SOURCE == 'collection'):
+            raise ValueError('Explicitly select mag_catalog.source=collection or disable mag_collection')
+    if MAG_CATALOG_SOURCE == 'collection':
+        if MAG_COLLECTION_MODE != 'selected':
+            raise ValueError('mag_catalog.source=collection requires mag_collection selected mode')
+        if CTX.enabled('mag_quality') or CTX.module('mag_catalog').get('genomes') or CTX.module('mag_catalog').get('quality_table') or CTX.config.get('inputs',{}).get('mags'):
+            raise ValueError('Conflicting MAG catalog sources; collection cannot be combined with quality or external genomes')
+        MAG_SELECTED = CTX.result('mag_collection','genomes')
+        MAG_QUALITY = CTX.result('mag_collection','quality.tsv')
+    if CTX.enabled('mag_catalog') and MAG_COLLECTION_MODE == 'candidates' and MAG_QUALITY_SOURCE == 'collection':
+        if CTX.module('mag_catalog').get('genomes') or CTX.module('mag_catalog').get('quality_table') or CTX.config.get('inputs',{}).get('mags'):
+            raise ValueError('Conflicting MAG catalog sources')
     if CTX.enabled('mag_catalog') and not MAG_SELECTED:
         MAG_EXTERNAL_SELECTED = mag_external_genomes('mag_catalog')
         MAG_SELECTED = CTX.work('mag', 'imported_selected', 'genomes')
@@ -193,7 +221,7 @@ if CTX.enabled('mag_binning'):
     CTX.targets.extend(list(rules.mag_binning_delivery.output))
 
 if CTX.enabled('mag_quality'):
-    if not CTX.enabled('mag_binning'):
+    if not CTX.enabled('mag_binning') and MAG_QUALITY_SOURCE != 'collection':
         rule mag_import_candidates:
             input: MAG_EXTERNAL_CANDIDATES
             output: directory(MAG_CANDIDATES)
@@ -240,7 +268,7 @@ if CTX.enabled('mag_quality'):
     CTX.targets.extend(list(rules.mag_quality_delivery.output))
 
 if CTX.enabled('mag_catalog'):
-    if not CTX.enabled('mag_quality'):
+    if not CTX.enabled('mag_quality') and MAG_CATALOG_SOURCE != 'collection':
         rule mag_import_selected:
             input: MAG_EXTERNAL_SELECTED
             output: directory(MAG_SELECTED)
@@ -275,6 +303,25 @@ if CTX.enabled('mag_catalog'):
         log: CTX.log('mag_catalog', 'shared', 'delivery.log')
         shell: 'python {params.script:q} publish --source {input.genomes:q} --out {output.genomes:q} --mapping {input.mapping:q} > {log:q} 2>&1'
     CTX.targets.extend(list(rules.mag_catalog_delivery.output))
+    if MAG_COLLECTION_MODE == 'candidates' and MAG_QUALITY_SOURCE == 'collection':
+        rule mag_candidate_promotion:
+            input:
+                sources=rules.mag_collect_candidates.output.mapping,
+                contigs=rules.mag_collect_candidates.output.contigs,
+                quality=rules.mag_select.output.quality,
+                membership=rules.mag_dereplicate.output.mapping
+            output:
+                mapping=CTX.result('mag_catalog','candidate_to_representative_all.tsv'),
+                contigs=CTX.result('mag_catalog','candidate_contig_to_bin.tsv'),
+                candidate_quality=CTX.result('mag_catalog','candidate_quality.tsv'),
+                representative_quality=CTX.result('mag_catalog','mag_quality.tsv'),
+                representative_contigs=CTX.result('mag_catalog','contig_to_bin.tsv'),
+                provenance=CTX.result('mag_catalog','candidate_promotion.provenance.json')
+            params: script=CTX.script('mag/promotion.py')
+            conda: CTX.env('core-python')
+            log: CTX.log('mag_catalog','shared','candidate-promotion.log')
+            shell: 'python {params.script:q} --sources {input.sources:q} --contigs {input.contigs:q} --quality {input.quality:q} --membership {input.membership:q} --mapping-out {output.mapping:q} --contigs-out {output.contigs:q} --candidate-quality-out {output.candidate_quality:q} --representative-quality-out {output.representative_quality:q} --representative-contigs-out {output.representative_contigs:q} --provenance-out {output.provenance:q} > {log:q} 2>&1'
+        CTX.targets.extend(list(rules.mag_candidate_promotion.output))
 
     if CTX.module('mag_catalog').get('taxonomy', True):
         rule mag_taxonomy:
@@ -356,3 +403,28 @@ if CTX.enabled('mag_annotation'):
             log: CTX.log('mag_annotation', 'shared', '{panel}.log')
             shell: 'python {params.script:q} panel --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --key {wildcards.panel:q} --expected {output:q} > {log:q} 2>&1'
         CTX.targets.extend(expand(CTX.result('mag_annotation', 'panels', '{panel}', 'hits.tsv'), panel=MAG_PANELS))
+
+if CTX.enabled('mag_abundance'):
+    _mag_abundance_paths = expand(CTX.result('mag_abundance', '{sample}', 'abundance.tsv'), sample=CTX.samples)
+    rule mag_abundance_long:
+        input: _mag_abundance_paths
+        output: table=CTX.result('mag_abundance','mag_abundance.tsv'), provenance=CTX.result('mag_abundance','mag_abundance.provenance.json')
+        params: script=CTX.script('integration/mag_deliver.py'), inputs=json.dumps({'paths':_mag_abundance_paths})
+        conda: CTX.env('core-python')
+        log: CTX.log('mag_abundance','shared','long.log')
+        shell: 'python {params.script:q} abundance --inputs {params.inputs:q} --output {output.table:q} --provenance {output.provenance:q} > {log:q} 2>&1'
+    CTX.targets.extend(list(rules.mag_abundance_long.output))
+
+if CTX.enabled('mag_annotation'):
+    _mag_function_sources={'panels':{x:CTX.result('mag_annotation','panels',x,'hits.tsv') for x in MAG_PANELS}}
+    if MAG_ANNOTATION_TOOLS.get('eggnog'): _mag_function_sources['eggnog']=CTX.result('mag_annotation','eggnog','mag.emapper.annotations')
+    if MAG_ANNOTATION_TOOLS.get('kofam'): _mag_function_sources['kofam']=CTX.result('mag_annotation','kofam','kofam.tsv')
+    _mag_function_inputs=list(_mag_function_sources['panels'].values())+[_mag_function_sources[k] for k in ('eggnog','kofam') if k in _mag_function_sources]
+    rule mag_function_long:
+        input: mapping=rules.mag_genes.output.mapping, status=rules.mag_genes.output.status, annotations=_mag_function_inputs
+        output: table=CTX.result('mag_annotation','mag_function.tsv'), provenance=CTX.result('mag_annotation','mag_function.provenance.json')
+        params: script=CTX.script('integration/mag_deliver.py'), inputs=json.dumps({'mapping':CTX.work('mag','orfs','protein_to_mag.tsv'),'sources':_mag_function_sources})
+        conda: CTX.env('core-python')
+        log: CTX.log('mag_annotation','shared','function-long.log')
+        shell: 'python {params.script:q} functions --inputs {params.inputs:q} --output {output.table:q} --provenance {output.provenance:q} > {log:q} 2>&1'
+    CTX.targets.extend(list(rules.mag_function_long.output))

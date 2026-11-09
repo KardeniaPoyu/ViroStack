@@ -110,7 +110,7 @@ def test_drep_membership_complete(tmp_path):
     rows=mag.rows(drep/'candidate_to_representative.tsv')
     assert [r['status'] for r in rows]==['representative','member']
     assert {r['representative_id'] for r in rows}=={'a'}
-    (candidates/'c.fa').write_text('>c\nTTTT\n')
+    (candidates/'c.fa').write_text('>c\n'+'T'*50000+'\n')
     with pytest.raises(ValueError,match='membership'):
         mag.representative_map(drep,candidates)
 
@@ -311,3 +311,16 @@ def test_recovery_requires_matching_explicit_output_path(tmp_path,monkeypatch):
     assert (output/'partial').read_text()=='x'
     result=attempts.recover_lock(root,'reference',automatic=True,output_dir=output)
     assert (Path(result['retained'])/'partial').read_text()=='x'
+
+
+def test_drep_small_unrepresented_genome_is_explicitly_filtered(tmp_path):
+    candidates=tmp_path/'selected';candidates.mkdir()
+    (candidates/'a.fa').write_text('>a\n'+'A'*50000+'\n')
+    (candidates/'small.fa').write_text('>small\nACGT\n')
+    drep=tmp_path/'drep';(drep/'dereplicated_genomes').mkdir(parents=True)
+    (drep/'dereplicated_genomes/a.fa').write_text((candidates/'a.fa').read_text())
+    write_table(drep/'data_tables/Cdb.csv',['genome','secondary_cluster'],[{'genome':'a.fa','secondary_cluster':'1_1'}],',')
+    write_table(drep/'data_tables/Wdb.csv',['genome'],[{'genome':'a.fa'}],',')
+    mag.representative_map(drep,candidates)
+    record={r['candidate_id']:r for r in mag.rows(drep/'candidate_to_representative.tsv')}
+    assert record['small']['status']=='dRep_filtered' and record['small']['representative_id']==''

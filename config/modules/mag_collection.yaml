@@ -1,0 +1,5 @@
+# selected: TSV columns focus_sample, genomes_dir, quality_table.
+# candidates: TSV columns focus_sample, genomes_dir, contig_map.
+# Data paths resolve against project.root. Input files must be complete.
+mode: selected
+manifest: null

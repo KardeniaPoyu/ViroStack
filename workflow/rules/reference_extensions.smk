@@ -8,6 +8,22 @@ if CTX.enabled('reference_annotation'):
     if CTX.config['assay'] != 'metagenome' and REF['faprotax']['enabled']:
         raise ValueError('FAPROTAX requires assay: metagenome')
 
+    if REF['phrog_metadata']['enabled']:
+        PHROG = REF['phrog_metadata']
+        if not PHROG['annotation_table']:
+            raise ValueError('PHROGs metadata requires an explicit annotation_table')
+        PHROG_ANNOTATION = CTX.data_path(PHROG['annotation_table'])
+        PHROG_HHM = CTX.data_path(PHROG['hhm_dir']) if PHROG['hhm_dir'] else ''
+        rule reference_phrog_metadata:
+            input: source=PHROG_ANNOTATION, hhm=[PHROG_HHM] if PHROG_HHM else []
+            output: table=CTX.result('reference_annotation','phrog','phrog_annotation_normalized.tsv'), manifest=CTX.result('reference_annotation','phrog','phrog_annotation_manifest.tsv')
+            params: script=CTX.script('extensions/phrog_metadata.py'), hhm=PHROG_HHM
+            resources: mem_mb=8000, runtime=30, sample_slots=1
+            conda: CTX.env('core-python')
+            log: CTX.log('reference_annotation','phrog_metadata.log')
+            shell: 'python {params.script:q} --source {input.source:q} --table {output.table:q} --manifest {output.manifest:q} --hhm-dir {params.hhm:q} > {log:q} 2>&1'
+        REF_TARGETS.extend(list(rules.reference_phrog_metadata.output))
+
     if REF['envhogdb_mmseqs']['enabled']:
         ENVHOG_DB = CTX.db('envhogdb_mmseqs')
         rule reference_envhog:
@@ -45,6 +61,14 @@ if CTX.enabled('reference_annotation'):
             log: CTX.log('reference_annotation', 'refseq_viral.log')
             shell: 'python {params.script:q} --query {input.proteins:q} --database {params.database:q} --output {output.hits:q} --status {output.status:q} --database-id refseq_viral --threads {threads} --evalue {params.evalue} --min-id {params.identity} --query-cover {params.query} --subject-cover {params.subject} > {log:q} 2>&1'
         REF_TARGETS.extend(list(rules.reference_refseq.output))
+        rule reference_refseq_summary:
+            input: hits=rules.reference_refseq.output.hits, status=rules.reference_refseq.output.status
+            output: CTX.result('reference_annotation', 'refseq_viral', 'summary.tsv')
+            params: script=CTX.script('functional_summary/summarize.py'), database=REFSEQ_DB
+            conda: CTX.env('core-python')
+            log: CTX.log('reference_annotation', 'refseq_viral_summary.log')
+            shell: 'python {params.script:q} refseq --hits {input.hits:q} --status {input.status:q} --database {params.database:q} --output {output:q} > {log:q} 2>&1'
+        REF_TARGETS.extend(list(rules.reference_refseq_summary.output))
 
     if REF['ictv_join']['enabled']:
         ICTV = REF['ictv_join']

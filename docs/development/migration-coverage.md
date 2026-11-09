@@ -1,6 +1,6 @@
 # Migration coverage and remaining assets
 
-This is an internal migration inventory, not a claim of scientific equivalence or permission to publish. Rules and helpers listed as present still require the validation described in [implementation status](implementation-status.md). Project data, installed environments and reference databases are deliberately separate from the checkout.
+This is an internal migration inventory, not a claim of scientific equivalence or permission to publish. The migration reuses source helpers with necessary wiring and targeted corrections; source-specific differences and tool semantics remain subject to review. The private coverage inventory maps 37 general output categories; mapping records an implementation path, not completed tool execution. Rules and helpers listed as present still require the validation described in [implementation status](implementation-status.md). Project data, installed environments and reference databases are deliberately separate from the checkout.
 
 ## General capabilities in the candidate
 
@@ -10,11 +10,14 @@ This is an internal migration inventory, not a claim of scientific equivalence o
 | Read QC, host filtering and assembly | `workflow/rules/reads.smk`, `workflow/scripts/reads/` |
 | Viral callers, CheckV and catalog | `workflow/rules/viruses.smk`, `workflow/rules/catalog.smk`, `workflow/scripts/catalogs/` |
 | Viral abundance and annotation | `workflow/rules/abundance.smk`, `workflow/scripts/abundance/`, `workflow/rules/annotation.smk`, `workflow/scripts/annotation/` |
-| MAG binning, quality, catalog, abundance and annotation | `workflow/rules/mag.smk`, `workflow/scripts/mag/` |
+| MAG binning, QC/catalog, multi-focus collection, long-form abundance and annotation | `workflow/rules/mag.smk`, `workflow/rules/mag_collection.smk`, `workflow/scripts/mag/` |
+| Virus–MAG integration | `workflow/rules/mag_virus_integration.smk`, `workflow/scripts/integration/` |
 | Host prediction and gene sharing | `workflow/rules/host.smk`, `workflow/scripts/host/`, `workflow/rules/gene_sharing.smk`, `workflow/scripts/clusters/` |
-| Functional panels, microbial profiles, CRISPR, defense and microdiversity | `workflow/rules/extensions.smk`, `workflow/scripts/extensions/` |
+| Functional panels, cross-sample microbial profiles, CRISPR, defense and microdiversity | `workflow/rules/extensions.smk`, `workflow/scripts/extensions/`, `workflow/scripts/microbial/`, `workflow/scripts/functional_summary/` |
 | Reference annotation and taxonomy metadata join | `workflow/rules/reference_extensions.smk`, `workflow/scripts/extensions/reference_tools.py` |
-| Catalog quality, source summaries and AMG/MGE/KEGG evidence | `workflow/rules/summary.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `workflow/rules/evidence.smk`, `workflow/scripts/evidence/` |
+| Catalog quality, source summaries, viral composition and AMG/MGE/KEGG evidence | `workflow/rules/summary.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `workflow/rules/evidence.smk`, `workflow/scripts/evidence/` |
+| Explicit public-reference comparison and marker-family trees | `workflow/rules/comparison.smk`, `workflow/rules/trees.smk`, `workflow/scripts/comparison/` |
+| Eukaryotic rRNA extraction and optional SILVA similarity | `workflow/rules/euk_rrna.smk`, `config/modules/euk_rrna.yaml` |
 | Report navigation | `workflow/rules/report.smk`, `workflow/scripts/control/report.py` |
 
 ## Executable assets still external
@@ -29,5 +32,6 @@ Repository-owned helper scripts used by the migrated rules are included in the d
 ## Deliberate exclusions and pending decisions
 
 - Study-specific treatment, group statistics, research figures, manuscript narratives, samples and prior results are outside the general workflow migration; input metadata are not inferred from identifiers.
-- The source PHROGs search was a stub, so no search is implemented here. Bracken has no migrated analysis rule. Neither should be represented as a completed capability.
+- PHROGs metadata normalization is implemented; the source PHROGs search was a stub and remains unsupported. Bracken has no migrated analysis rule. Neither PHROGs metadata nor an absent rule represents a completed similarity search or abundance method.
+- Gene sharing uses the selected vConTACT3 protocol; its outputs are not equivalent to the older vConTACT2-specific cluster and graph outputs. Plot-specific exports and research-specific analysis remain outside this general workflow.
 - Package and executable versions, external model/code compatibility, source equivalence, licenses and attribution remain for the later review. Preserve locally available third-party scripts and their provenance for the internal candidate; unresolved publication permissions do not prevent making an internal preservation copy. Do not publish or redistribute without the separate clearance decision.

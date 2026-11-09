@@ -1,0 +1,35 @@
+"""Explicit curated homologous marker families; no universal virome tree."""
+import re
+if CTX.enabled('marker_tree'):
+    MT=CTX.module('marker_tree')
+    if not MT['families']:raise ValueError('marker_tree requires at least one curated family')
+    MT_FAMILIES={}
+    for row in MT['families']:
+        if not isinstance(row,dict) or set(row)!={'family','references','mapping','reference_version'}:
+            raise ValueError('Each marker family needs family, references, mapping and reference_version')
+        name=row['family'];version=row['reference_version']
+        if not isinstance(name,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',name) or name in MT_FAMILIES:
+            raise ValueError('Marker family IDs must be unique safe identifiers')
+        if not isinstance(version,str) or not version.strip():raise ValueError('Marker reference version is required')
+        MT_FAMILIES[name]={'references':CTX.data_path(row['references']),'mapping':CTX.data_path(row['mapping']),'version':version}
+    if MT['proteins']:MT_PROTEINS=CTX.data_path(MT['proteins'])
+    else:MT_PROTEINS=CTX.proteins()
+    if MT['quality_summary']:MT_QUALITY=CTX.data_path(MT['quality_summary'])
+    elif CTX.enabled('catalog_quality'):MT_QUALITY=CTX.result('catalog_quality','quality_summary.tsv')
+    else:raise ValueError('marker_tree requires an explicit quality_summary or enabled catalog_quality')
+    MT_IDS=sorted(MT_FAMILIES)
+    rule infer_marker_tree:
+        input:
+            proteins=MT_PROTEINS,quality=MT_QUALITY,references=lambda wc:MT_FAMILIES[wc.family]['references'],mapping=lambda wc:MT_FAMILIES[wc.family]['mapping']
+        output: directory(CTX.result('marker_tree','{family}'))
+        wildcard_constraints: family='|'.join(re.escape(name) for name in MT_IDS)
+        params: script=CTX.script('comparison/marker_tree.py'),version=lambda wc:MT_FAMILIES[wc.family]['version']
+        threads: 4
+        resources: mem_mb=16000,runtime=120,sample_slots=1
+        conda: CTX.env('marker-tree')
+        log: CTX.log('marker_tree','{family}','tree.log')
+        shell:
+            'python {params.script:q} --proteins {input.proteins:q} --references {input.references:q} '
+            '--mapping {input.mapping:q} --quality {input.quality:q} --family {wildcards.family:q} '
+            '--reference-version {params.version:q} --outdir {output:q} --threads {threads} > {log:q} 2>&1'
+    CTX.targets.extend(CTX.result('marker_tree',name) for name in MT_IDS)

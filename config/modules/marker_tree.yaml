@@ -1,0 +1,8 @@
+# Each entry: {family: family-id, references: /path/to/references.faa,
+#              mapping: /path/to/curated.tsv, reference_version: release}.
+# Mapping uses protein_id, votu, family and homology_status.
+families: []
+# Null protein path uses inputs.proteins or the shared predicted catalog proteins.
+proteins: null
+# Null quality path uses the independently enabled catalog_quality producer.
+quality_summary: null

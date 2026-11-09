@@ -15,3 +15,17 @@ imports:
   tpm: null
   rpkm: null
   mean_depth: null
+# Independent optional source-derived descriptive tables; absent capabilities do not run.
+extensions:
+  taxonomy_composition: false
+  imgvr_comparison: false
+  lifestyle_evidence: false
+  host_evidence: false
+  amg_context: false
+  amg_summary: false
+  amg_host: false
+  amg_genes: null
+  dramv_annotations: null
+  imgvr_identity_percent: 95.0
+  imgvr_query_coverage_percent: 85.0
+  amg_neighbor_window: 2

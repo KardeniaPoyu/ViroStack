@@ -94,6 +94,7 @@ properties:
       viral_annotation: *id002
       mag_binning: *id002
       mag_quality: *id002
+      mag_collection: *id002
       mag_catalog: *id002
       mag_abundance: *id002
       mag_annotation: *id002
@@ -105,8 +106,12 @@ properties:
       defense: *id002
       microdiversity: *id002
       reference_annotation: *id002
+      euk_rrna: *id002
       catalog_quality: *id002
       result_summary: *id002
       amg_evidence: *id002
       functional_summary: *id002
+      mag_virus_integration: *id002
+      reference_comparison: *id002
+      marker_tree: *id002
       report: *id002

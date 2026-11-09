@@ -1,0 +1,3 @@
+# Extract barrnap fungal-kingdom rRNA from each sample's assembly or supplied contigs.
+# When enabled, SILVA SSU FASTA is supplied explicitly as databases.silva_ssu.
+classify: false

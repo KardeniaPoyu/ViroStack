@@ -1,4 +1,8 @@
 # Independent tools; database names are configured in the project database registry.
+phrog_metadata:
+  enabled: false
+  annotation_table: null
+  hhm_dir: null
 envhogdb_mmseqs:
   enabled: false
 refseq_viral:

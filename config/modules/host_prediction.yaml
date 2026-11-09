@@ -1,4 +1,4 @@
-# default: use the declared iPHoP database; custom: add MAGs to a run-local copy.
+# default uses the declared iPHoP database; custom adds MAGs; both runs each separately.
 mode: default
 # Existing externally generated trees remain supported when build_trees is false.
 build_trees: false
@@ -11,3 +11,6 @@ gtdb_release: null
 compatibility_evidence: null
 bacteria_outgroup: null
 archaea_outgroup: null
+
+# Require and collect native WiSH/RaFAH files when explicitly enabled.
+tool_evidence: false

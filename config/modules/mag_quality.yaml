@@ -1,4 +1,5 @@
 # If mag_binning is disabled, provide candidate genomes here or in inputs.mags.
+source: auto # collection explicitly uses mag_collection candidates mode.
 genomes: null
 completeness: 50
 contamination: 10
