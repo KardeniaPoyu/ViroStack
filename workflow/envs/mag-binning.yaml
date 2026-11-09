@@ -1,0 +1,16 @@
+# Candidate Linux environment; see README.md. This is not an explicit lock.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.10
+- bwa=0.7.19
+- samtools=1.24
+- concoct=1.1.0
+- metabat2=2.18_23_gc869c52
+- maxbin2=2.2.7
+- das_tool=1.1.7
+- diamond=2.0.4
+- prodigal=2.6.3
+- biopython=1.88

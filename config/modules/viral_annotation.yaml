@@ -1,0 +1,18 @@
+# Select only required tools; each raw table remains available and evidence is not voted.
+tools:
+  genomad: false
+  phabox: false
+  imgvr: false
+  eggnog: false
+  dramv: false
+phabox_min_length_bp: 1500
+# BLAST nucleotide index prefix relative to the registered IMG/VR directory.
+imgvr_index_prefix: IMGVR_all_nucleotides
+imgvr_max_targets: 10
+imgvr_evalue: 0.00001
+# Context is an explicit additional capability of DRAM-v. It needs VirSorter2's
+# separate native context run and database even if initial discovery used another tool.
+# Ordinary DRAM-v annotation alone is not equivalent to context-supported AMG evidence.
+dramv_context: false
+dramv_min_length_bp: 1000
+context_min_length_bp: 1500

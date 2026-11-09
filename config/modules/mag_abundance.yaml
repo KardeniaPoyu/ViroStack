@@ -1,0 +1,3 @@
+# CoverM genome's locked-version defaults are retained. Native metrics are kept
+# as distinct columns; relative abundance is not an absolute cell count.
+methods: [relative_abundance, mean, covered_fraction]

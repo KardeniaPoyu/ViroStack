@@ -1,0 +1,8 @@
+# Protein prediction preserves the source's high-quality marker subset.
+# Supply quality evidence when using external MAGs, or enable mag_quality.
+quality_table: null
+tools:
+  eggnog: true
+  kofam: false
+# Optional strict DIAMOND protein-similarity databases (resource IDs).
+databases: []

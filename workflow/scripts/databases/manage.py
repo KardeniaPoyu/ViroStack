@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""Versioned reference preparation; never submits jobs or executes shell config."""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import socket
+import sqlite3
+import subprocess
+import tarfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+import zipfile
+
+import yaml
+
+
+class ResourceError(ValueError):
+    """A resource is absent, incomplete, incompatible, or unsafe to prepare."""
+
+
+def digest(path: Path) -> str:
+    result = hashlib.sha256()
+    with path.open('rb') as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b''):
+            result.update(block)
+    return result.hexdigest()
+
+
+def load_registry(path: Path) -> dict:
+    data = yaml.safe_load(path.read_text())
+    if not isinstance(data, dict) or data.get('schema_version') != 1:
+        raise ResourceError('Resource registry requires schema_version: 1')
+    resources = data.get('resources')
+    if not isinstance(resources, dict):
+        raise ResourceError('Resource registry requires a resources mapping')
+    for name, spec in resources.items():
+        if not re.fullmatch(r'[a-z][a-z0-9_-]*', name) or not isinstance(spec, dict):
+            raise ResourceError(f'Invalid resource entry: {name}')
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', str(spec.get('version', ''))):
+            raise ResourceError(f'{name}: a fixed safe version label is required')
+        if not isinstance(spec.get('expected'), list) or not spec['expected'] or not all(isinstance(item, str) for item in spec['expected']):
+            raise ResourceError(f'{name}: explicit expected files are required')
+        for pattern in spec['expected']:
+            _relative(pattern)
+        for key in ('archive_name', 'build_input', 'build_output'):
+            if key in spec:
+                _relative(spec[key])
+        if spec.get('sha256') and not re.fullmatch(r'[0-9a-f]{64}', spec['sha256']):
+            raise ResourceError(f'{name}: sha256 must be 64 lowercase hexadecimal characters')
+    return resources
+
+
+def _relative(value: str) -> Path:
+    path = PurePosixPath(value)
+    if path.is_absolute() or '..' in path.parts or not path.parts:
+        raise ResourceError(f'Unsafe resource-relative path: {value}')
+    return Path(*path.parts)
+
+
+def get_spec(registry: Path, name: str) -> dict:
+    try:
+        return load_registry(registry)[name]
+    except KeyError as exc:
+        raise ResourceError(f'Unknown resource {name}; inspect the registry first') from exc
+
+
+def plan(spec: dict, name: str, root: Path) -> dict:
+    return {'resource': name, 'version': spec['version'],
+            'access': spec.get('access', 'manual'), 'source_url': spec.get('source_url'),
+            'documentation': spec.get('homepage'), 'license': spec.get('license'),
+            'destination': str(root.resolve() / name / str(spec['version'])),
+            'builder': spec.get('builder', 'none'),
+            'space_bytes': spec.get('space_bytes'),
+            'validation_scope': 'required files and declared format checks; not a scientific smoke test'}
+
+
+def _dram_check(path: Path) -> None:
+    config = json.loads((path / 'CONFIG').read_text())
+    if not config.get('dram_version'):
+        raise ResourceError('DRAM CONFIG has no dram_version; do not rewrite the shared CONFIG')
+    databases = config.get('search_databases') or {}
+    if not databases or any(value is None for value in databases.values()):
+        raise ResourceError('DRAM CONFIG has missing/null search database channels')
+    # DRAM stores a mapping with loc fields in recent versions.
+    for key, value in databases.items():
+        location = value.get('loc') if isinstance(value, dict) else value
+        if isinstance(location, str) and location:
+            declared = Path(location)
+            if not declared.is_absolute():
+                declared = path / declared
+            if not declared.exists():
+                raise ResourceError(f'DRAM channel {key} points to a missing file')
+    sqlite_path = path / 'description_db.sqlite'
+    try:
+        with sqlite3.connect(sqlite_path.resolve().as_uri() + '?mode=ro', uri=True) as db:
+            tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+            if not tables:
+                raise ResourceError('DRAM description database has no tables')
+            for table in tables:
+                if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', table):
+                    raise ResourceError('Unexpected DRAM description table name')
+                if db.execute(f'SELECT 1 FROM "{table}" LIMIT 1').fetchone() is None:
+                    raise ResourceError(f'DRAM description table {table} is empty')
+    except sqlite3.Error as exc:
+        raise ResourceError(f'Invalid DRAM description database: {exc}') from exc
+
+
+def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = True) -> dict:
+    """Read only; returns a receipt, never mutates the resource directory."""
+    path = path.resolve()
+    if not path.exists():
+        raise ResourceError(f'{name}: resource path is missing: {path}')
+    files = {}
+    for pattern in spec['expected']:
+        _relative(pattern)
+        if path.is_file():
+            matches = [path] if pattern in ('.', '*') or path.match(pattern) else []
+        else:
+            matches = sorted(path.glob(pattern))
+        valid = [item for item in matches if item.is_file() and item.stat().st_size > 0]
+        if not valid:
+            raise ResourceError(f'{name}: missing or empty required file pattern {pattern}')
+        for item in valid:
+            rel = item.name if path.is_file() else str(item.relative_to(path))
+            files[rel] = {'size': item.stat().st_size}
+            if hash_files:
+                files[rel]['sha256'] = digest(item)
+    if spec.get('validator') == 'dram':
+        _dram_check(path)
+    if spec.get('validator') == 'fasta':
+        for rel in files:
+            item = path if path.is_file() else path / rel
+            with item.open('rb') as handle:
+                if handle.read(1) != b'>':
+                    raise ResourceError(f'{name}: {rel} is not an uncompressed FASTA')
+    payload = json.dumps(files, sort_keys=True, separators=(',', ':')).encode()
+    return {'schema_version': 1, 'resource': name, 'version': str(spec['version']),
+            'path': str(path), 'files': files,
+            'content_identity': hashlib.sha256(payload).hexdigest() if hash_files else None,
+            'validation_level': 'content_verified' if hash_files else 'structure_checked',
+            'identity_scope': 'declared required files; not undeclared database contents',
+            'scientific_smoke': 'not_run', 'upstream_checksum_verified': False,
+            'checked_at_unix': time.time()}
+
+
+def write_receipt(receipt: dict, output: Path) -> None:
+    source = Path(receipt['path']).resolve()
+    target = output.resolve()
+    if target == source or (source.is_dir() and source in target.parents):
+        raise ResourceError('Receipt must be outside the read-only imported resource')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp = output.with_name(output.name + '.' + uuid.uuid4().hex + '.tmp')
+    temp.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+    os.replace(temp, output)
+
+
+@contextlib.contextmanager
+def resource_lock(root: Path, name: str, version: str):
+    lock = root / '.locks' / f'{name}-{version}.lock'
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        lock.mkdir()
+    except FileExistsError as exc:
+        raise ResourceError(f'Resource is locked: {lock}; verify the owner before recovery') from exc
+    (lock / 'owner.json').write_text(json.dumps({'pid': os.getpid(), 'host': socket.gethostname(), 'started': time.time()}))
+    try:
+        yield
+    finally:
+        (lock / 'owner.json').unlink()
+        lock.rmdir()
+
+
+def _fetch(url: str, archive: Path, sha256: str | None) -> None:
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != 'https' or parsed.username or parsed.password:
+        raise ResourceError('Download sources must be HTTPS URLs without embedded credentials')
+    receipt_path = archive.with_name(archive.name + '.download.json')
+    if archive.exists():
+        if not receipt_path.is_file():
+            raise ResourceError('Existing archive has no download receipt; preserve it for diagnosis')
+        saved = json.loads(receipt_path.read_text())
+        actual = digest(archive)
+        if saved.get('url') != url or actual != saved.get('sha256') or (sha256 and actual != sha256):
+            raise ResourceError('Existing archive source/checksum mismatch; preserve it for diagnosis')
+        return
+    part = archive.with_suffix(archive.suffix + '.part')
+    partial_receipt = part.with_name(part.name + '.json')
+    offset = part.stat().st_size if part.exists() else 0
+    previous = json.loads(partial_receipt.read_text()) if partial_receipt.is_file() else {}
+    if previous.get('url') != url or (not sha256 and not previous.get('validator')):
+        offset = 0
+    headers = {'Range': f'bytes={offset}-'} if offset else {}
+    if offset and previous.get('validator'):
+        headers['If-Range'] = previous['validator']
+    request = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        if urllib.parse.urlsplit(response.geturl()).scheme != 'https':
+            raise ResourceError('Download redirected away from HTTPS')
+        append = offset > 0 and response.status == 206
+        if append and not response.headers.get('Content-Range', '').startswith(f'bytes {offset}-'):
+            raise ResourceError('Server returned an inconsistent resume range')
+        partial_receipt.write_text(json.dumps({'url': url, 'validator': response.headers.get('ETag') or response.headers.get('Last-Modified')}))
+        with part.open('ab' if append else 'wb') as handle:
+            shutil.copyfileobj(response, handle, length=1024 * 1024)
+        expected = response.headers.get('Content-Length')
+        received = part.stat().st_size - (offset if append else 0)
+        if expected is not None and received != int(expected):
+            raise ResourceError('Incomplete HTTP response; partial download retained')
+    if not part.stat().st_size:
+        raise ResourceError('Downloaded archive is empty')
+    if sha256 and digest(part) != sha256:
+        raise ResourceError('Downloaded archive checksum mismatch; .part retained')
+    os.replace(part, archive)
+    receipt_path.write_text(json.dumps({'url': url, 'sha256': digest(archive), 'upstream_checksum_verified': bool(sha256)}, indent=2) + '\n')
+    partial_receipt.unlink(missing_ok=True)
+
+
+def extract(archive: Path, destination: Path, archive_type: str, strip: int = 0) -> None:
+    destination.mkdir(parents=True, exist_ok=True)
+    if archive_type == 'none':
+        shutil.copyfile(archive, destination / archive.name)
+        return
+    if archive_type == 'tar.gz':
+        with tarfile.open(archive, 'r:*') as tar:
+            for member in tar:
+                if member.name in ('.', './') and member.isdir():
+                    continue
+                _relative(member.name)
+                parts = PurePosixPath(member.name).parts[strip:]
+                if not parts:
+                    continue
+                target = destination.joinpath(*parts)
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                elif member.isfile():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    stream = tar.extractfile(member)
+                    if stream is None:
+                        raise ResourceError('Archive file has no content stream')
+                    with stream, target.open('wb') as handle:
+                        shutil.copyfileobj(stream, handle)
+                else:
+                    raise ResourceError('Archive links and special files are not accepted')
+        return
+    if archive_type == 'zip':
+        with zipfile.ZipFile(archive) as zip_file:
+            for item in zip_file.infolist():
+                _relative(item.filename)
+                if (item.external_attr >> 16) & 0o170000 == 0o120000:
+                    raise ResourceError('Archive symlinks are not accepted')
+                parts = PurePosixPath(item.filename).parts[strip:]
+                if not parts:
+                    continue
+                target = destination.joinpath(*parts)
+                if item.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with zip_file.open(item) as source, target.open('wb') as handle:
+                        shutil.copyfileobj(source, handle)
+        return
+    raise ResourceError(f'Unsupported archive type: {archive_type}')
+
+
+def build_index(path: Path, spec: dict, threads: int, log: Path) -> None:
+    builder = spec.get('builder', 'none')
+    if builder == 'none':
+        return
+    source = path / _relative(spec['build_input'])
+    output = path / _relative(spec['build_output'])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    commands = {
+        'diamond_protein': ['diamond', 'makedb', '--in', str(source), '--db', str(output), '--threads', str(threads)],
+        'blast_nucleotide': ['makeblastdb', '-in', str(source), '-dbtype', 'nucl', '-out', str(output)],
+        'hmmpress': ['hmmpress', str(source)],
+    }
+    if builder not in commands:
+        raise ResourceError(f'Unsupported builder: {builder}; arbitrary shell recipes are not accepted')
+    env = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', NUMEXPR_NUM_THREADS='1', GOMAXPROCS='1')
+    temp = path / '.tmp'
+    temp.mkdir(exist_ok=True)
+    env['TMPDIR'] = str(temp)
+    with log.open('a') as handle:
+        subprocess.run(commands[builder], check=True, stdout=handle, stderr=subprocess.STDOUT, env=env)
+
+
+def prepare_resource(root: Path, spec: dict, name: str, *, threads: int = 1, fetch_only: bool = False) -> dict:
+    root = root.resolve()
+    version = str(spec['version'])
+    final = root / name / version
+    with resource_lock(root, name, version):
+        if final.exists():
+            current = validate_resource(final / 'data', spec, name)
+            manifest = final / 'manifest.json'
+            if not manifest.is_file():
+                raise ResourceError('Existing version has no preparation manifest; use explicit registration')
+            saved = json.loads(manifest.read_text())
+            if saved.get('content_identity') != current['content_identity']:
+                raise ResourceError('Existing version has changed since preparation; preserve and investigate')
+            return saved
+        if spec.get('access') != 'automatic' or not spec.get('source_url'):
+            raise ResourceError(f'{name}: manual/existing resource; follow {spec.get("homepage", "the resource instructions")}')
+        stage = root / '.staging' / f'{name}-{version}'
+        stage.mkdir(parents=True, exist_ok=True)
+        archive = stage / spec.get('archive_name', 'source.tar.gz')
+        _relative(archive.name)
+        _fetch(spec['source_url'], archive, spec.get('sha256'))
+        if fetch_only:
+            return {'resource': name, 'version': version, 'archive': str(archive), 'sha256': digest(archive), 'validation_level': 'downloaded'}
+        # Retain a failed unpack/build tree for diagnostics; never publish partial data.
+        data = stage / 'data'
+        if data.exists():
+            data.rename(stage / ('failed-data-' + uuid.uuid4().hex))
+        extract(archive, data, spec.get('archive', 'tar.gz'), int(spec.get('strip_components', 0)))
+        build_index(data, spec, threads, stage / 'build.log')
+        receipt = validate_resource(data, spec, name)
+        receipt.update(source_url=spec['source_url'], archive_sha256=digest(archive), upstream_checksum_verified=bool(spec.get('sha256')))
+        receipt['path'] = str(final / 'data')
+        (stage / 'manifest.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+        final.parent.mkdir(parents=True, exist_ok=True)
+        os.rename(stage, final)
+        return receipt
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['list', 'plan', 'fetch', 'build', 'validate', 'register'])
+    parser.add_argument('--registry', type=Path, required=True)
+    parser.add_argument('--resource')
+    parser.add_argument('--root', type=Path)
+    parser.add_argument('--source', type=Path)
+    parser.add_argument('--receipt', type=Path)
+    parser.add_argument('--threads', type=int, default=1)
+    parser.add_argument('--expected-version', help='Require this exact registry version (used by the preparation DAG)')
+    parser.add_argument('--structure-only', action='store_true')
+    args = parser.parse_args(argv)
+    try:
+        registry = load_registry(args.registry)
+        if args.action == 'list':
+            result = {name: {'version': spec['version'], 'access': spec.get('access', 'manual')} for name, spec in registry.items()}
+        else:
+            if not args.resource or args.resource not in registry:
+                raise ResourceError('--resource must name an entry in the registry')
+            spec = registry[args.resource]
+            if args.expected_version and str(spec['version']) != args.expected_version:
+                raise ResourceError('Requested version differs from the pinned registry version')
+            if args.action in {'validate', 'register'}:
+                if args.source is None:
+                    raise ResourceError('--source is required')
+                if args.action == 'register' and args.receipt is None:
+                    raise ResourceError('register requires --receipt outside the resource')
+                if args.action == 'register' and spec['version'] == 'user-supplied':
+                    raise ResourceError('Copy the registry and pin the actual resource version before registration')
+                result = validate_resource(args.source, spec, args.resource, hash_files=not args.structure_only)
+                if args.receipt:
+                    write_receipt(result, args.receipt)
+            else:
+                if args.root is None or args.threads < 1:
+                    raise ResourceError('--root and positive --threads are required')
+                result = plan(spec, args.resource, args.root) if args.action == 'plan' else prepare_resource(args.root, spec, args.resource, threads=args.threads, fetch_only=args.action == 'fetch')
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return 0
+    except (ResourceError, OSError, ValueError, subprocess.CalledProcessError, urllib.error.URLError) as exc:
+        parser.exit(2, f'Resource preparation failed: {exc}\n')
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -1,0 +1,9 @@
+# The input sample table explicitly defines this catalog's population.
+# Uses the existing megablast -> CheckV anicalc -> aniclust protocol.
+query_shards: 16
+ani_percent: 95
+shorter_sequence_coverage_percent: 85
+# Obtain these scripts from a verified CheckV source release; paths relative to project.root.
+# Their checksums are recorded. They are not silently copied from a developer machine.
+anicalc_script: null
+aniclust_script: null

@@ -1,0 +1,14 @@
+# Example for local Linux execution. Override limits for your machine.
+executor: local
+cores: 4
+jobs: 4
+software-deployment-method: conda
+rerun-incomplete: true
+latency-wait: 30
+printshellcmds: true
+resources:
+  mem_mb: 16000
+  sample_slots: 2
+default-resources:
+  mem_mb: 2000
+  runtime: 60

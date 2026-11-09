@@ -1,0 +1,23 @@
+# Copy outside the repository and replace placeholders. Do not submit unchanged.
+executor: slurm
+jobs: 4
+local-cores: 1
+software-deployment-method: conda
+rerun-incomplete: true
+latency-wait: 90
+printshellcmds: true
+resources:
+  sample_slots: 1
+default-resources:
+  slurm_account: REPLACE_WITH_ACCOUNT
+  slurm_partition: REPLACE_WITH_PARTITION
+  mem_mb: 8000
+  runtime: 120
+# tmpdir must be visible/appropriate on the executing node. Run-specific TMPDIR
+# is set by the workflow; do not point every job at one shared writable directory.
+# set-resources:
+#   assemble_contigs:
+#     mem_mb: 64000
+#     runtime: 1440
+# set-threads:
+#   assemble_contigs: 16

@@ -1,0 +1,17 @@
+# Each import is an explicit external native-format table, relative to project.root.
+# If omitted, enabled modules supply their own outputs; disabled sources remain not_run.
+imports:
+  genomad: null
+  phabox: null
+  imgvr: null
+  imgvr_metadata: null
+  iphop: null
+  dramv: null
+  eggnog: null
+  checkv: null
+  members: null
+  clusters: null
+  counts: null
+  tpm: null
+  rpkm: null
+  mean_depth: null

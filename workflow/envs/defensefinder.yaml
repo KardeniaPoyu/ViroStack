@@ -1,0 +1,8 @@
+# Candidate Linux environment; see README.md. This is not an explicit lock.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.11
+- defense-finder=3.0.0

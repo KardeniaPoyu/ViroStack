@@ -1,0 +1,16 @@
+# Exact-sequence union of the explicitly selected assemblies. This is not a
+# co-assembly and not sample-wise binning; changing the strategy is a method change.
+method: exact_union
+id_prefix: MAG
+min_contig_bp: 2500
+binners: [metabat2, concoct, maxbin2]
+concoct:
+  clusters: null
+  iterations: null
+# Optional single-focus samplewise scope; coverage must explicitly include focus.
+# method: samplewise
+# focus_sample and coverage_samples are required for samplewise mode.
+focus_sample: null
+coverage_samples: []
+# RefineM records outliers for audit only; it does not remove contigs.
+refinem_audit: false

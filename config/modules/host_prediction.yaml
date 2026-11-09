@@ -1,0 +1,13 @@
+# default: use the declared iPHoP database; custom: add MAGs to a run-local copy.
+mode: default
+# Existing externally generated trees remain supported when build_trees is false.
+build_trees: false
+gtdb_trees: null
+tree_manifest: null
+# For build_trees: tab-separated mag_id/taxonomy, a GTDB release, its explicit
+# compatibility evidence JSON, and release-specific outgroups for present domains.
+taxonomy: null
+gtdb_release: null
+compatibility_evidence: null
+bacteria_outgroup: null
+archaea_outgroup: null

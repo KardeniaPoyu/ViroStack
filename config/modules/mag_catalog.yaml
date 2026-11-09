@@ -1,0 +1,8 @@
+# With mag_quality disabled, supply selected genomes and their quality table.
+genomes: null
+quality_table: null
+primary_ani: 0.90
+secondary_ani: 0.95
+aligned_fraction: 0.30
+taxonomy: true
+gtdb_release: r232

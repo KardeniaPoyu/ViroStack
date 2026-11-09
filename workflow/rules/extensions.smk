@@ -1,0 +1,252 @@
+"""Optional computational extensions, each independently selected by configuration."""
+from pathlib import Path
+import csv
+import re
+
+EXT_SCRIPT = CTX.script('extensions/operations.py')
+
+if CTX.enabled('functional_annotation'):
+    FUNCTION_SETTINGS = CTX.module('functional_annotation')
+    FUNCTION_DIAMOND = FUNCTION_SETTINGS.get('diamond_databases', [])
+    FUNCTION_HMM = FUNCTION_SETTINGS.get('hmm_profiles', [])
+    if any(not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', name) for name in FUNCTION_DIAMOND + FUNCTION_HMM):
+        raise ValueError('Functional database IDs must be safe identifiers')
+    if len(set(FUNCTION_DIAMOND + FUNCTION_HMM)) != len(FUNCTION_DIAMOND + FUNCTION_HMM):
+        raise ValueError('Functional database IDs must be unique across search types')
+    FUNCTION_DATABASES = {name: CTX.db(name) for name in FUNCTION_DIAMOND + FUNCTION_HMM}
+    FUNCTION_RESULTS = []
+    if FUNCTION_DIAMOND:
+        rule functional_diamond:
+            input: proteins=lambda wc: CTX.proteins()
+            output: hits=CTX.result('functional_annotation', 'diamond', '{database}.tsv'), status=CTX.result('functional_annotation', 'diamond', '{database}.status.tsv')
+            wildcard_constraints: database='|'.join(FUNCTION_DIAMOND)
+            params:
+                script=CTX.script('extensions/run_diamond_panel.py'), database=lambda wc: FUNCTION_DATABASES[wc.database],
+                evalue=FUNCTION_SETTINGS.get('evalue', 1e-5), identity=FUNCTION_SETTINGS.get('min_identity', 30),
+                query_cover=FUNCTION_SETTINGS.get('query_coverage', 50), subject_cover=FUNCTION_SETTINGS.get('subject_coverage', 50)
+            threads: 8
+            resources: mem_mb=16000, runtime=720, sample_slots=1
+            conda: CTX.env('diamond')
+            log: CTX.log('functional_annotation', 'shared', '{database}.log')
+            shell: 'python {params.script:q} --query {input.proteins:q} --database {params.database:q} --output {output.hits:q} --status {output.status:q} --database-id {wildcards.database:q} --threads {threads} --evalue {params.evalue} --min-id {params.identity} --query-cover {params.query_cover} --subject-cover {params.subject_cover} > {log:q} 2>&1'
+        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'diamond', '{database}.tsv'), database=FUNCTION_DIAMOND)
+        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'diamond', '{database}.status.tsv'), database=FUNCTION_DIAMOND)
+    if FUNCTION_HMM:
+        rule functional_hmm:
+            input: proteins=lambda wc: CTX.proteins()
+            output: hits=CTX.result('functional_annotation', 'hmm', '{database}.tbl'), status=CTX.result('functional_annotation', 'hmm', '{database}.status.tsv')
+            wildcard_constraints: database='|'.join(FUNCTION_HMM)
+            params: script=CTX.script('extensions/run_hmm_profile.py'), database=lambda wc: FUNCTION_DATABASES[wc.database]
+            threads: 8
+            resources: mem_mb=16000, runtime=720, sample_slots=1
+            conda: CTX.env('hmmer')
+            log: CTX.log('functional_annotation', 'shared', '{database}.log')
+            shell: 'python {params.script:q} --query {input.proteins:q} --profile {params.database:q} --tblout {output.hits:q} --status {output.status:q} --label {wildcards.database:q} --threads {threads} > {log:q} 2>&1'
+        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'hmm', '{database}.tbl'), database=FUNCTION_HMM)
+        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'hmm', '{database}.status.tsv'), database=FUNCTION_HMM)
+    if FUNCTION_SETTINGS.get('amrfinder', False):
+        AMR_DATABASE = CTX.db('amrfinderplus')
+        rule functional_amrfinder:
+            input: proteins=lambda wc: CTX.proteins()
+            output: CTX.result('functional_annotation', 'amrfinderplus', 'hits.tsv')
+            params: database=AMR_DATABASE
+            threads: 8
+            resources: mem_mb=16000, runtime=720, sample_slots=1
+            conda: CTX.env('amrfinderplus')
+            log: CTX.log('functional_annotation', 'shared', 'amrfinderplus.log')
+            shell: 'amrfinder -p {input.proteins:q} -d {params.database:q} --threads {threads} --plus -o {output:q} > {log:q} 2>&1'
+        FUNCTION_RESULTS += list(rules.functional_amrfinder.output)
+    if FUNCTION_SETTINGS.get('resfinder', False):
+        RESFINDER_DIRECTORY = Path(CTX.db('resfinder')).resolve()
+        RESFINDER_PREFIX = Path(FUNCTION_SETTINGS.get('resfinder_index_prefix', 'resfinder'))
+        if RESFINDER_PREFIX.is_absolute() or '..' in RESFINDER_PREFIX.parts:
+            raise ValueError('functional_annotation.resfinder_index_prefix must stay inside its database directory')
+        RESFINDER_DATABASE = str((RESFINDER_DIRECTORY / RESFINDER_PREFIX).resolve())
+        if RESFINDER_DIRECTORY not in Path(RESFINDER_DATABASE).parents:
+            raise ValueError('ResFinder index resolves outside its database directory')
+        rule functional_resfinder:
+            input: catalog=lambda wc: CTX.catalog()
+            output: CTX.result('functional_annotation', 'resfinder', 'hits.tsv')
+            params: database=RESFINDER_DATABASE
+            threads: 8
+            resources: mem_mb=16000, runtime=720, sample_slots=1
+            conda: CTX.env('blast')
+            log: CTX.log('functional_annotation', 'shared', 'resfinder.log')
+            shell: 'test -s {params.database:q}.nhr; test -s {params.database:q}.nin; test -s {params.database:q}.nsq; blastn -query {input.catalog:q} -db {params.database:q} -out {output:q} -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qcovs" -evalue 1e-5 -num_threads {threads} > {log:q} 2>&1'
+        FUNCTION_RESULTS += list(rules.functional_resfinder.output)
+    if not FUNCTION_RESULTS:
+        raise ValueError('functional_annotation enabled without any selected database or tool')
+    rule functional_delivery:
+        input: FUNCTION_RESULTS
+        output: CTX.result('functional_annotation', 'files.json')
+        params: script=EXT_SCRIPT
+        conda: CTX.env('core-python')
+        log: CTX.log('functional_annotation', 'shared', 'delivery.log')
+        shell: 'python {params.script:q} manifest --inputs {input:q} --out {output:q} > {log:q} 2>&1'
+    CTX.targets.extend(list(rules.functional_delivery.output))
+
+if CTX.enabled('microbial_profiles'):
+    PROFILE_SETTINGS = CTX.module('microbial_profiles')
+    PROFILE_TOOLS = PROFILE_SETTINGS.get('tools', {})
+    if not any(PROFILE_TOOLS.values()):
+        raise ValueError('microbial_profiles enabled without a selected tool')
+    if not CTX.samples:
+        raise ValueError('microbial_profiles requires a sample table with paired reads')
+    PROFILE_READS = {s: CTX.reads(s) for s in CTX.samples}
+    if PROFILE_TOOLS.get('kraken2', False):
+        KRAKEN_DATABASE = CTX.db('kraken2')
+        rule microbial_kraken2:
+            input: r1=lambda wc: PROFILE_READS[wc.sample][0], r2=lambda wc: PROFILE_READS[wc.sample][1]
+            output: report=CTX.result('microbial_profiles', 'kraken2', '{sample}.report.tsv'), classified=CTX.result('microbial_profiles', 'kraken2', '{sample}.classified.tsv')
+            params: database=KRAKEN_DATABASE, confidence=PROFILE_SETTINGS.get('kraken_confidence', 0.1)
+            threads: 8
+            resources: mem_mb=32000, runtime=720, sample_slots=1
+            conda: CTX.env('kraken2')
+            log: CTX.log('microbial_profiles', '{sample}', 'kraken2.log')
+            shell: 'kraken2 --db {params.database:q} --threads {threads} --confidence {params.confidence} --paired --report {output.report:q} --output {output.classified:q} {input.r1:q} {input.r2:q} > {log:q} 2>&1'
+        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'kraken2', '{sample}.report.tsv'), sample=CTX.samples))
+    if PROFILE_TOOLS.get('metaphlan', False) or PROFILE_TOOLS.get('humann', False):
+        METAPHLAN_DATABASE = CTX.db('metaphlan')
+        METAPHLAN_INDEX = PROFILE_SETTINGS.get('metaphlan_index')
+        if not METAPHLAN_INDEX:
+            raise ValueError('microbial_profiles.metaphlan_index must match the chosen database, including HUMAnN prescreen')
+    if PROFILE_TOOLS.get('metaphlan', False):
+        rule microbial_metaphlan:
+            input: r1=lambda wc: PROFILE_READS[wc.sample][0], r2=lambda wc: PROFILE_READS[wc.sample][1]
+            output: profile=CTX.result('microbial_profiles', 'metaphlan', '{sample}.tsv'), status=CTX.result('microbial_profiles', 'metaphlan', '{sample}.status.json')
+            params: script=EXT_SCRIPT, database=METAPHLAN_DATABASE, index=METAPHLAN_INDEX
+            threads: 8
+            resources: mem_mb=32000, runtime=720, sample_slots=1
+            conda: CTX.env('metaphlan')
+            log: CTX.log('microbial_profiles', '{sample}', 'metaphlan.log')
+            shell: 'python {params.script:q} metaphlan --reads {input.r1:q} {input.r2:q} --database {params.database:q} --index {params.index:q} --sample {wildcards.sample:q} --threads {threads} --out {output.profile:q} --status {output.status:q} > {log:q} 2>&1'
+        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'metaphlan', '{sample}.tsv'), sample=CTX.samples))
+    if PROFILE_TOOLS.get('humann', False):
+        HUMANN_NUCLEOTIDE = CTX.db('humann_nucleotide')
+        HUMANN_PROTEIN = CTX.db('humann_protein')
+        rule microbial_humann:
+            input: r1=lambda wc: PROFILE_READS[wc.sample][0], r2=lambda wc: PROFILE_READS[wc.sample][1]
+            output:
+                genes=CTX.result('microbial_profiles', 'humann', '{sample}', '{sample}_genefamilies.tsv'),
+                abundance=CTX.result('microbial_profiles', 'humann', '{sample}', '{sample}_pathabundance.tsv'),
+                coverage=CTX.result('microbial_profiles', 'humann', '{sample}', '{sample}_pathcoverage.tsv'),
+                status=CTX.result('microbial_profiles', 'humann', '{sample}', 'status.json')
+            params: script=EXT_SCRIPT, database=METAPHLAN_DATABASE, index=METAPHLAN_INDEX, nucleotide=HUMANN_NUCLEOTIDE, protein=HUMANN_PROTEIN, out=lambda wc: CTX.result('microbial_profiles', 'humann', wc.sample)
+            threads: 8
+            resources: mem_mb=32000, runtime=1440, sample_slots=1
+            conda: CTX.env('humann')
+            log: CTX.log('microbial_profiles', '{sample}', 'humann.log')
+            shell: 'python {params.script:q} humann --reads {input.r1:q} {input.r2:q} --database {params.database:q} --index {params.index:q} --nucleotide {params.nucleotide:q} --protein {params.protein:q} --sample {wildcards.sample:q} --threads {threads} --out {params.out:q} --status {output.status:q} > {log:q} 2>&1'
+        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'humann', '{sample}', '{sample}_pathabundance.tsv'), sample=CTX.samples))
+
+if CTX.enabled('crispr'):
+    CRISPR_SETTINGS = CTX.module('crispr')
+    CRISPR_CONTIGS = {s: CTX.contigs(s) for s in CTX.samples}
+    if not CRISPR_CONTIGS:
+        raise ValueError('crispr requires samples with assemblies')
+    rule crispr_arrays:
+        input: contigs=lambda wc: CRISPR_CONTIGS[wc.sample]
+        output: spacers=CTX.result('crispr', '{sample}', 'spacers.fna'), gff=CTX.result('crispr', '{sample}', 'arrays.gff'), status=CTX.result('crispr', '{sample}', 'status.json')
+        params: script=EXT_SCRIPT, out=lambda wc: CTX.result('crispr', wc.sample), repeats=CRISPR_SETTINGS.get('min_repeats', 3)
+        conda: CTX.env('minced')
+        resources: mem_mb=8000, runtime=240, sample_slots=1
+        log: CTX.log('crispr', '{sample}', 'minced.log')
+        shell: 'python {params.script:q} minced --input {input.contigs:q} --out {params.out:q} --sample {wildcards.sample:q} --min-repeats {params.repeats} > {log:q} 2>&1'
+    CTX.targets.extend(expand(CTX.result('crispr', '{sample}', 'status.json'), sample=CTX.samples))
+    if CRISPR_SETTINGS.get('match_viruses', True):
+        CRISPR_CATALOG = CTX.catalog()
+        rule crispr_viral_matches:
+            input: spacers=expand(CTX.result('crispr', '{sample}', 'spacers.fna'), sample=CTX.samples), catalog=CRISPR_CATALOG
+            output: hits=CTX.result('crispr', 'shared', 'hits.tsv'), status=CTX.result('crispr', 'shared', 'status.json')
+            params: script=EXT_SCRIPT, out=CTX.result('crispr', 'shared'), identity=CRISPR_SETTINGS.get('min_identity', 95), mismatches=CRISPR_SETTINGS.get('max_mismatch', 1)
+            threads: 8
+            resources: mem_mb=16000, runtime=720, sample_slots=1
+            conda: CTX.env('blast')
+            log: CTX.log('crispr', 'shared', 'blast.log')
+            shell: 'python {params.script:q} spacer-match --inputs {input.spacers:q} --catalog {input.catalog:q} --out {params.out:q} --min-identity {params.identity} --max-mismatch {params.mismatches} --threads {threads} > {log:q} 2>&1'
+        CTX.targets.extend(list(rules.crispr_viral_matches.output))
+
+if CTX.enabled('defense'):
+    DEFENSE_SETTINGS = CTX.module('defense')
+    DEFENSE_TARGET = DEFENSE_SETTINGS.get('target', 'viruses')
+    if DEFENSE_TARGET not in ('viruses', 'mags'):
+        raise ValueError('defense.target must be viruses or mags')
+    if DEFENSE_TARGET == 'viruses':
+        DEFENSE_INPUT = CTX.proteins()
+        DEFENSE_PROTEIN_INPUTS = []
+    else:
+        if not DEFENSE_SETTINGS.get('proteins_manifest'):
+            raise ValueError('defense.proteins_manifest must explicitly map genome_id to proteins')
+        DEFENSE_INPUT = CTX.data_path(DEFENSE_SETTINGS['proteins_manifest'])
+        with open(DEFENSE_INPUT) as handle:
+            reader = csv.DictReader(handle, delimiter='\t')
+            if not reader.fieldnames or not {'genome_id', 'proteins'} <= set(reader.fieldnames):
+                raise ValueError('Defense manifest requires genome_id and proteins columns')
+            DEFENSE_MANIFEST_ROWS = list(reader)
+        if not DEFENSE_MANIFEST_ROWS:
+            raise ValueError('Defense manifest is empty')
+        DEFENSE_PROTEIN_INPUTS = [CTX.data_path(row['proteins']) for row in DEFENSE_MANIFEST_ROWS]
+    DEFENSE_MODELS = CTX.db('defensefinder')
+    rule defense_systems:
+        input: manifest=DEFENSE_INPUT, proteins=DEFENSE_PROTEIN_INPUTS
+        output: CTX.result('defense', 'tables.json')
+        params: script=EXT_SCRIPT, out=CTX.result('defense'), target=DEFENSE_TARGET, project=str(CTX.project), models=DEFENSE_MODELS, anti='--antidefense' if DEFENSE_SETTINGS.get('antidefense', True) else ''
+        threads: 8
+        resources: mem_mb=16000, runtime=1440, sample_slots=1
+        conda: CTX.env('defensefinder')
+        log: CTX.log('defense', 'shared', 'defensefinder.log')
+        shell: 'python {params.script:q} defense --input {input.manifest:q} --out {params.out:q} --target {params.target:q} --project {params.project:q} --database {params.models:q} --threads {threads} {params.anti} > {log:q} 2>&1'
+    CTX.targets.extend(list(rules.defense_systems.output))
+
+if CTX.enabled('microdiversity'):
+    MICRO_SETTINGS = CTX.module('microdiversity')
+    MICRO_CATALOG = CTX.catalog()
+    MICRO_READS = {s: CTX.reads(s) for s in CTX.samples}
+    if not MICRO_READS:
+        raise ValueError('microdiversity requires paired reads and a viral catalog')
+    MICRO_INDEX = CTX.work('microdiversity', 'index', 'catalog')
+    rule microdiversity_index:
+        input: MICRO_CATALOG
+        output: directory(CTX.work('microdiversity', 'index'))
+        params: script=EXT_SCRIPT
+        threads: 8
+        resources: mem_mb=16000, runtime=240, sample_slots=1
+        conda: CTX.env('bowtie2')
+        log: CTX.log('microdiversity', 'shared', 'index.log')
+        shell: 'python {params.script:q} bowtie-index --input {input:q} --out {output:q} --threads {threads} > {log:q} 2>&1'
+
+    rule microdiversity_mapping:
+        input: index=rules.microdiversity_index.output, r1=lambda wc: MICRO_READS[wc.sample][0], r2=lambda wc: MICRO_READS[wc.sample][1]
+        output: bam=CTX.result('microdiversity', '{sample}', 'reads.bam'), bai=CTX.result('microdiversity', '{sample}', 'reads.bam.bai')
+        params: prefix=MICRO_INDEX, map_threads=lambda wc, threads: max(1, threads-3)
+        threads: 8
+        resources: mem_mb=24000, runtime=1440, sample_slots=1
+        conda: CTX.env('bowtie2')
+        log: CTX.log('microdiversity', '{sample}', 'mapping.log')
+        shell: 'bowtie2 -p {params.map_threads} -x {params.prefix:q} -1 {input.r1:q} -2 {input.r2:q} --no-unal 2> {log:q} | samtools sort -@ 2 -m 2G -o {output.bam:q} - 2>> {log:q}; samtools index {output.bam:q} 2>> {log:q}'
+
+    rule microdiversity_profile:
+        input: bam=rules.microdiversity_mapping.output.bam, bai=rules.microdiversity_mapping.output.bai, catalog=MICRO_CATALOG
+        output: CTX.result('microdiversity', '{sample}', 'profile', 'output', 'profile_scaffold_info.tsv')
+        params: out=lambda wc: CTX.result('microdiversity', wc.sample, 'profile'), coverage=MICRO_SETTINGS.get('min_coverage', 5)
+        threads: 8
+        resources: mem_mb=48000, runtime=1440, sample_slots=1
+        conda: CTX.env('instrain')
+        log: CTX.log('microdiversity', '{sample}', 'instrain.log')
+        shell: 'inStrain profile {input.bam:q} {input.catalog:q} -o {params.out:q} -p {threads} --min_cov {params.coverage} --skip_plot_generation > {log:q} 2>&1'
+    CTX.targets.extend(expand(CTX.result('microdiversity', '{sample}', 'profile', 'output', 'profile_scaffold_info.tsv'), sample=CTX.samples))
+
+    if MICRO_SETTINGS.get('compare', False):
+        if len(CTX.samples) < 2:
+            raise ValueError('microdiversity.compare requires at least two samples')
+        MICRO_COMPARE_SCAFFOLDS = CTX.data_path(MICRO_SETTINGS['compare_scaffolds']) if MICRO_SETTINGS.get('compare_scaffolds') else None
+        rule microdiversity_compare:
+            input: profiles=expand(CTX.result('microdiversity', '{sample}', 'profile', 'output', 'profile_scaffold_info.tsv'), sample=CTX.samples), scaffolds=[MICRO_COMPARE_SCAFFOLDS] if MICRO_COMPARE_SCAFFOLDS else []
+            output: CTX.result('microdiversity', 'comparison', 'output', 'comparison_comparisonsTable.tsv')
+            params: profiles=[CTX.result('microdiversity', s, 'profile') for s in CTX.samples], out=CTX.result('microdiversity', 'comparison'), extra=('--scaffolds '+__import__('shlex').quote(MICRO_COMPARE_SCAFFOLDS)) if MICRO_COMPARE_SCAFFOLDS else ''
+            threads: 8
+            resources: mem_mb=64000, runtime=2880, sample_slots=1
+            conda: CTX.env('instrain')
+            log: CTX.log('microdiversity', 'shared', 'compare.log')
+            shell: 'inStrain compare -i {params.profiles:q} -o {params.out:q} -p {threads} {params.extra} > {log:q} 2>&1'
+        CTX.targets.extend(list(rules.microdiversity_compare.output))

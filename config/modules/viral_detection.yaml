@@ -1,0 +1,14 @@
+# Explicit tool selection. Identical candidate sequences are unioned by SHA256.
+# Select at least one tool; disabled tools require no environment or database.
+tools:
+  vibrant: false
+  virsorter2: false
+  deepvirfinder: false
+vibrant_version: '1.2.1'
+virsorter2_min_length_bp: 1500
+# This is the PyTorch CPU protocol, not the historical Theano implementation.
+deepvirfinder_script: null
+deepvirfinder_min_length_bp: 2000
+deepvirfinder_score: 0.7
+deepvirfinder_pvalue: 0.05
+deepvirfinder_batch_size: 200

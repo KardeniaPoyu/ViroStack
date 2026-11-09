@@ -1,0 +1,8 @@
+# Candidate Linux environment; see README.md. This is not an explicit lock.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.10
+- ncbi-amrfinderplus=4.2.7

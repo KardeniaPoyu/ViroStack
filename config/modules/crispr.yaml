@@ -1,0 +1,5 @@
+min_repeats: 3
+# Detection can run independently; matching requires a viral catalog.
+match_viruses: true
+min_identity: 95.0
+max_mismatch: 1

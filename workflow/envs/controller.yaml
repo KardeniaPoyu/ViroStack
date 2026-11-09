@@ -1,0 +1,14 @@
+# Candidate Linux controller base; install pip plugins with the constraints in
+# controller-pip-constraints.txt as documented in README.md. Not an explicit lock.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.11
+- conda=24.7.1
+- snakemake=9.23.1
+- pyyaml=6.0.2
+- packaging=25.0
+- jsonschema=4.23.0
+- pip=24.3.1

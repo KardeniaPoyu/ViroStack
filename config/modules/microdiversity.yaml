@@ -1,0 +1,4 @@
+min_coverage: 5
+compare: false
+# Optional list of scaffold identifiers for comparison, relative to project root.
+compare_scaffolds: null

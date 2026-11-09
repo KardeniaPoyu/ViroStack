@@ -1,0 +1,7 @@
+# If mag_binning is disabled, provide candidate genomes here or in inputs.mags.
+genomes: null
+completeness: 50
+contamination: 10
+hq_completeness: 90
+hq_contamination: 5
+# CheckM2 and GUNC are both required. Marker-quality labels are not MIMAG HQ.

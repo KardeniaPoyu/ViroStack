@@ -1,0 +1,12 @@
+# Add only resources required by your selected tools.
+# Data and receipt paths are relative to project.root unless absolute.
+# Populate the actual fixed resource version and a manager-generated receipt.
+#
+# checkv:
+#   path: /shared/references/checkv/v1.5/data
+#   version: v1.5
+#   manifest: reference-receipts/checkv.json
+#
+# For manual resource recipes, first copy resources/databases/registry.yaml and
+# replace any user-supplied version label with the actual upstream release.
+{}

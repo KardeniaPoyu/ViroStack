@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Run one DIAMOND protein search for a declared database.
+
+The workflow supplies a database prefix and output path. This helper keeps the
+command and hit schema identical across curated functional databases while
+leaving database readiness to the project configuration and preflight audit.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import shutil
+import subprocess
+from pathlib import Path
+
+OUTFMT = [
+    "qseqid", "sseqid", "pident", "length", "mismatch", "gapopen",
+    "qstart", "qend", "sstart", "send", "evalue", "bitscore",
+    "qcovhsp", "scovhsp", "stitle",
+]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--query", required=True, type=Path)
+    parser.add_argument("--database", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--status", required=True, type=Path)
+    parser.add_argument("--database-id", required=True)
+    parser.add_argument("--threads", required=True, type=int)
+    parser.add_argument("--evalue", type=float, default=1e-5)
+    parser.add_argument("--min-id", type=float, default=30.0)
+    parser.add_argument("--query-cover", type=float, default=50.0)
+    parser.add_argument("--subject-cover", type=float, default=50.0)
+    args = parser.parse_args()
+
+    if not args.query.is_file():
+        raise SystemExit(f"missing protein query: {args.query}")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.status.parent.mkdir(parents=True, exist_ok=True)
+    if args.query.stat().st_size == 0:
+        args.output.write_text('')
+        args.status.write_text('database\tquery\tstatus\n'
+                               f'{args.database_id}\t{args.query}\tno_query_sequences\n')
+        return 0
+    index = args.database if args.database.suffix == '.dmnd' else Path(f"{args.database}.dmnd")
+    if not index.is_file():
+        raise SystemExit(f"missing DIAMOND index: {index}")
+    diamond = shutil.which("diamond")
+    if not diamond:
+        raise SystemExit("diamond is not available on PATH")
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.status.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        diamond, "blastp", "--db", str(args.database), "--query", str(args.query),
+        "--out", str(args.output), "--outfmt", "6", *OUTFMT,
+        "--threads", str(args.threads), "--max-target-seqs", "1",
+        "--evalue", str(args.evalue), "--id", str(args.min_id),
+        "--query-cover", str(args.query_cover), "--subject-cover", str(args.subject_cover),
+        "--sensitive",
+    ]
+    subprocess.run(command, check=True)
+    if not args.output.is_file():
+        raise SystemExit(f"DIAMOND did not create output: {args.output}")
+    with args.status.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        writer.writerow(["database", "query", "index", "hit_file", "status"])
+        writer.writerow([args.database_id, args.query, index, args.output, "completed"])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

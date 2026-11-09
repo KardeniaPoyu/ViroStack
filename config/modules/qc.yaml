@@ -1,0 +1,4 @@
+# fastp paired-read filtering; thresholds retain the source workflow defaults.
+min_length_bp: 50
+qualified_quality_phred: 20
+n_base_limit: 0

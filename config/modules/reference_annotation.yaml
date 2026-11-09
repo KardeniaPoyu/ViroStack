@@ -1,0 +1,18 @@
+# Independent tools; database names are configured in the project database registry.
+envhogdb_mmseqs:
+  enabled: false
+refseq_viral:
+  enabled: false
+  evalue: 1.0e-5
+  min_identity: 30
+  query_coverage: 50
+  subject_coverage: 50
+ictv_join:
+  enabled: false
+  taxonomy_table: null
+  join_key_left: null
+  join_key_right: null
+faprotax:
+  enabled: false
+  taxonomy_table: null
+  taxonomy_format: taxonomy

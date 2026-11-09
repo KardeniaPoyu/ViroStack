@@ -1,0 +1,10 @@
+# Candidate Linux environment, not a solved lock or verified installation.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.11
+- vcontact3=3.2.4
+- pandas
+- pyarrow

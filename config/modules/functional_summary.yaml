@@ -1,0 +1,9 @@
+mge:
+  enabled: false
+  annotations: null
+  abundance: null
+kegg:
+  enabled: false
+  master: null
+  abundance: null
+  metadata: null

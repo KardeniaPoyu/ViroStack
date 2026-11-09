@@ -1,0 +1,14 @@
+# Metadata only; publication and real Conda/tool validation remain pending.
+usage:
+  mandatory-flags:
+    desc: >-
+      An explicit external project configuration and a matching run directory
+      are required. Use the documented helper to create a fixed release and
+      configuration snapshot before execution; see config/README.md and
+      docs/usage/running.md.
+    flags: '--configfile /path/to/project/configs/default/config.yaml --directory /path/to/project/runs/run-001'
+  software-stack-deployment:
+    conda: true
+    apptainer: false
+    apptainer+conda: false
+    report: false

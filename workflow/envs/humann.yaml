@@ -1,0 +1,10 @@
+# Candidate Linux environment; see README.md. This is not an explicit lock.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.10
+- humann=3.9
+- metaphlan=4.2.4
+- diamond=2.2.3

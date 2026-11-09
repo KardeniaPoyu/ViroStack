@@ -1,0 +1,152 @@
+"""Execute one selected annotation tool; preserve native evidence without consensus."""
+from __future__ import annotations
+import argparse,csv,json,os,re,shlex,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'catalogs'))
+from common import attempt,copy,fasta,run,status,table,require
+
+
+def imgvr_prefix(directory, relative):
+    """Resolve a configured BLAST prefix and check complete nucleotide volumes."""
+    root=Path(directory).resolve()
+    if not root.is_dir():raise ValueError('IMG/VR database must be a directory')
+    if not isinstance(relative,str) or not relative or Path(relative).is_absolute():
+        raise ValueError('imgvr_index_prefix must be a nonempty relative path')
+    prefix=(root/relative).resolve()
+    if not prefix.is_relative_to(root) or prefix==root:
+        raise ValueError('imgvr_index_prefix must stay inside the database directory')
+    volumes={}
+    pattern=re.compile(re.escape(prefix.name)+r'(?:\.(\d+))?\.(nhr|nin|nsq)$')
+    for path in prefix.parent.glob(prefix.name+'*'):
+        match=pattern.fullmatch(path.name)
+        if match:
+            if not path.resolve().is_relative_to(root):raise ValueError('IMG/VR volume escapes database directory')
+            if not path.is_file() or path.stat().st_size==0:raise ValueError(f'Empty or missing IMG/VR volume: {path}')
+            volumes.setdefault(match.group(1) or '',set()).add(match.group(2))
+    if not volumes or any(parts!={'nhr','nin','nsq'} for parts in volumes.values()):
+        raise ValueError(f'IMG/VR nucleotide index volumes are missing or incomplete: {prefix}')
+    alias=prefix.parent/(prefix.name+'.nal')
+    if '' not in volumes and not alias.is_file():
+        raise ValueError(f'IMG/VR sharded index requires a BLAST alias: {alias}')
+    if alias.exists():
+        if not alias.resolve().is_relative_to(root) or not alias.is_file():
+            raise ValueError('IMG/VR alias escapes database directory')
+        lines=alias.read_text().replace('\\\n',' ').splitlines()
+        databases=[]
+        for line in lines:
+            words=shlex.split(line,comments=True)
+            if words and words[0].upper()=='DBLIST':databases.extend(words[1:])
+        if not databases:raise ValueError('IMG/VR BLAST alias has no DBLIST')
+        for name in databases:
+            volume=(alias.parent/name).resolve()
+            if not volume.is_relative_to(root):raise ValueError('IMG/VR alias volume escapes database directory')
+            for suffix in ('nhr','nin','nsq'):
+                item=volume.parent/(volume.name+'.'+suffix)
+                if not item.resolve().is_relative_to(root) or not item.is_file() or not item.stat().st_size:
+                    raise ValueError(f'IMG/VR alias references a missing or incomplete volume: {item}')
+    return prefix
+
+
+def native_rows(path,tool):
+    if tool=='imgvr':
+        fields=['qseqid','sseqid','pident','length','mismatch','gapopen','qstart','qend','sstart','send','evalue','bitscore','qlen','slen']
+        with Path(path).open() as handle:
+            rows=[]
+            for line in handle:
+                values=line.rstrip('\n').split('\t')
+                if len(values)!=len(fields):raise ValueError('Malformed IMG/VR BLAST row')
+                rows.append(dict(zip(fields,values)))
+        return rows,'qseqid'
+    with Path(path).open() as handle:
+        lines=[line for line in handle if not line.startswith('##')]
+    if tool=='eggnog':lines=[line for line in lines if not line.startswith('#') or line.startswith('#query\t')]
+    reader=csv.DictReader(lines,delimiter='\t')
+    keys={'genomad':'seq_name','phabox':'Accession','eggnog':'#query','dramv':'scaffold'}
+    key=keys[tool]
+    if key not in (reader.fieldnames or []):raise ValueError(f'{tool} missing required column: {key}')
+    rows=list(reader)
+    if any(None in row or any(value is None for value in row.values()) for row in rows):raise ValueError(f'Malformed {tool} table')
+    return rows,key
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--tool',required=True,choices=['genomad','phabox','imgvr','eggnog','dramv'])
+    p.add_argument('--input',required=True);p.add_argument('--proteins',default='')
+    p.add_argument('--database',required=True);p.add_argument('--output',required=True)
+    p.add_argument('--work',required=True);p.add_argument('--log',required=True)
+    p.add_argument('--threads',type=int,default=8);p.add_argument('--settings',default='{}')
+    p.add_argument('--context-fasta');p.add_argument('--affi')
+    a=p.parse_args();settings=json.loads(a.settings);out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
+    catalog=fasta(a.input);protein_records=fasta(a.proteins) if a.tool=='eggnog' else []
+    allowed={r[0] for r in (protein_records if a.tool=='eggnog' else catalog)}
+    if not allowed:
+        if a.tool=='genomad':table(out/'taxonomy.tsv',['seq_name','lineage','agreement','taxid'],[])
+        table(out/'evidence.tsv',['entity_id','entity_type','tool','evidence_json'],[])
+        table(out/'native.tsv',['status'],[])
+        status(out/'status.json','no_candidates',tool=a.tool,records=0);return
+    work=attempt(a.work);query=work/'query.fna';copy(a.input,query)
+    if a.tool=='genomad':
+        native=work/'genomad';run(['genomad','end-to-end','--threads',a.threads,query,native,a.database],a.log)
+        result=native/'query_summary/query_virus_summary.tsv'
+        taxonomy=native/'query_annotate/query_taxonomy.tsv'
+        if not taxonomy.is_file():raise ValueError('geNomAD did not produce its taxonomy table')
+        with taxonomy.open(newline='') as handle:
+            reader=csv.DictReader(handle,delimiter='\t')
+            if not {'seq_name','lineage','agreement','taxid'} <= set(reader.fieldnames or []):
+                raise ValueError('geNomAD taxonomy table is missing required columns')
+            rows=list(reader)
+        ids=[row['seq_name'] for row in rows]
+        if len(ids)!=len(set(ids)) or set(ids)-allowed:raise ValueError('geNomAD taxonomy contains duplicate or unknown IDs')
+        copy(taxonomy,out/'taxonomy.tsv')
+    elif a.tool=='phabox':
+        native=work/'phabox';native.mkdir()
+        run(['phabox2','--task','end_to_end','--skip','Y','--len',settings.get('phabox_min_length_bp',1500),
+             '--threads',a.threads,'--dbdir',a.database,'--contigs',query,'--outpth',native],a.log)
+        result=native/'final_prediction/final_prediction_summary.tsv'
+    elif a.tool=='imgvr':
+        result=work/'hits.tsv'
+        index=imgvr_prefix(a.database,settings.get('imgvr_index_prefix','IMGVR_all_nucleotides'))
+        run(['blastn','-query',query,'-db',index,'-out',result,
+             '-outfmt','6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qlen slen',
+             '-max_target_seqs',settings.get('imgvr_max_targets',10),'-evalue',settings.get('imgvr_evalue',1e-5),'-num_threads',a.threads],a.log)
+    elif a.tool=='eggnog':
+        native=work/'eggnog';native.mkdir()
+        run(['emapper.py','-i',a.proteins,'--itype','proteins','--cpu',a.threads,'--data_dir',a.database,
+             '-m','diamond','--override','--output','query','--output_dir',native],a.log)
+        result=native/'query.emapper.annotations'
+    else:
+        config=Path(a.database)/'CONFIG';require(config)
+        env=dict(os.environ,DRAM_CONFIG_LOCATION=str(config))
+        native=work/'ordinary'
+        run(['DRAM-v.py','annotate','-i',query,'-o',native,'--threads',a.threads,'--config_loc',config,
+             '--min_contig_size',settings.get('dramv_min_length_bp',1000)],a.log,env=env)
+        result=native/'annotations.tsv'
+        if settings.get('dramv_context',False):
+            if not a.context_fasta or not a.affi:raise ValueError('DRAM-v context requires verified native FASTA and affi inputs')
+            from dramv_context import prepare,normalize,merge
+            context=work/'context';prepare(query,Path(a.context_fasta),Path(a.affi),context)
+            subset=context/'exact_context_subset.fa';mapping=context/'id_map.tsv'
+            # Names are the public outputs of the retained exact-sequence adapter.
+            if not mapping.is_file():
+                raise ValueError('Context preparation did not produce its declared mapping')
+            context_native=work/'context_annotation';raw=context_native/'annotations.tsv'
+            if fasta(subset):
+                run(['DRAM-v.py','annotate','-i',subset,'-v',a.affi,'-o',context_native,'--threads',a.threads,
+                     '--config_loc',config,'--min_contig_size',settings.get('dramv_min_length_bp',1000)],a.log,env=env)
+            else:table(raw,['scaffold','start_position','end_position','amg_flags','auxiliary_score'],[])
+            normalized=work/'normalized.tsv';normalize(raw,mapping,query,normalized)
+            merged=work/'merged.tsv';merge(result,normalized,mapping,query,merged,out/'context_receipt.json');result=merged
+            for item in context.iterdir():
+                if item.is_file():copy(item,out/item.name)
+    copy(result,out/'native.tsv')
+    rows,key=native_rows(result,a.tool);evidence=[]
+    for row in rows:
+        identifier=row[key]
+        if identifier not in allowed:raise ValueError(f'{a.tool} references unknown input ID: {identifier}')
+        evidence.append(dict(entity_id=identifier,entity_type='protein' if a.tool=='eggnog' else 'sequence',tool=a.tool,evidence_json=json.dumps(row,sort_keys=True)))
+    table(out/'evidence.tsv',['entity_id','entity_type','tool','evidence_json'],evidence)
+    status(out/'status.json','succeeded' if rows else 'no_hits',tool=a.tool,records=len(rows),input_records=len(allowed),
+           context_supported=bool(a.tool=='dramv' and settings.get('dramv_context',False)),native_work=str(work))
+
+if __name__=='__main__':main()

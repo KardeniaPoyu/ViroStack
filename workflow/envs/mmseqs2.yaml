@@ -1,0 +1,3 @@
+# Candidate Linux environment; EnVhog profiles require MMseqs2 >= 18.
+channels: [conda-forge, bioconda, nodefaults]
+dependencies: [python=3.10, mmseqs2=18.8cc5c]

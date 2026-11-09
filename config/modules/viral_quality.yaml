@@ -1,0 +1,8 @@
+# CheckV community membership follows the source evidence-based tier policy.
+community_min_length: 2000
+community_max_contamination: 100
+genome_min_length: 5000
+genome_max_contamination: 10
+genome_min_quality: medium-quality
+min_viral_genes: 1
+allow_complete_below_length: true

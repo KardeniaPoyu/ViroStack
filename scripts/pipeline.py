@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Small project/diagnostic helpers. All scientific scheduling stays in Snakemake."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "workflow/scripts"))
+from control.config import ConfigError, MODULES, load_context
+from control.identity import IdentityError
+from control.release import create_release, verify_release
+from control.profile import verify_profile
+from control.snapshot import freeze_configuration
+
+
+def snakemake(repo, source, directory, args):
+    executable = shutil.which("snakemake")
+    if not executable: raise ConfigError("Install the pinned controller environment; snakemake is not on PATH")
+    return [executable, "--snakefile", str(repo / "workflow/Snakefile"), "--configfile", str(source),
+            "--directory", str(directory), "--runtime-source-cache-path", str(Path(directory) / ".snakemake/source-cache"),
+            "--cores", str(args.cores)]
+
+
+def inspect_configuration(source, args):
+    ctx = load_context(source, REPO)
+    with tempfile.TemporaryDirectory(prefix="virome-inspect-") as tmp:
+        metadata = Path(tmp) / "inspection.json"
+        env = dict(os.environ, VIROME_INSPECT_FILE=str(metadata))
+        command = snakemake(REPO, source, tmp, args) + ["--list-rules"]
+        result = subprocess.run(command, text=True, capture_output=True, env=env)
+        if result.returncode:
+            raise ConfigError((result.stderr + result.stdout).strip())
+        if not metadata.exists(): raise ConfigError("Workflow did not produce inspection metadata")
+        data = json.loads(metadata.read_text())
+    # Resolve sample-dependent inputs that Snakemake normally evaluates lazily.
+    for sample in ctx.samples:
+        if ctx.enabled("qc"): ctx.reads(sample, before="qc")
+        if ctx.enabled("host_filter"): ctx.reads(sample, before="host_filter")
+        if ctx.enabled("assembly"): ctx.reads(sample)
+        if ctx.enabled("viral_detection"): ctx.contigs(sample)
+        if ctx.enabled("viral_quality"): ctx.candidates(sample)
+    data["input_paths"] = sorted(set(data["input_paths"]) | {str(path) for path in ctx.input_paths})
+    missing = [path for path in data["input_paths"] if not Path(path).exists()]
+    missing += [entry["path"] for entry in data["requirements"] if not Path(entry["path"]).exists()]
+    data["missing_paths"] = sorted(set(missing))
+    data["validation"] = "configuration_and_paths_only"
+    return ctx, data
+
+
+def initialize(args):
+    import re
+    import yaml
+    project = args.project.resolve()
+    config_dir = project / "configs/default"
+    if (config_dir / "config.yaml").exists(): raise ConfigError("Configuration already exists; refusing overwrite")
+    config_dir.mkdir(parents=True, exist_ok=True)
+    for path in (REPO / "config/modules").glob("*.yaml"):
+        target = config_dir / "modules" / path.name
+        target.parent.mkdir(exist_ok=True)
+        if target.exists(): raise ConfigError(f"Refusing overwrite: {target}")
+        shutil.copyfile(path, target)
+    project_id = args.id or (project.name if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name) else "study")
+    config = {"schema_version": 1, "project": {"id": project_id, "root": "../.."}, "assay": args.assay,
+              "samples": "samples.tsv", "run": {"directory": "runs/run-001"}, "databases": "databases.yaml", "inputs": {},
+              "modules": {name: {"enabled": False, "config": f"modules/{name}.yaml"}
+                          for name in MODULES if (config_dir / f"modules/{name}.yaml").exists()}}
+    (config_dir / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    (config_dir / "databases.yaml").write_text("# Add only resources required by selected tools.\n{}\n")
+    sample_file = project / "samples.tsv"
+    if not sample_file.exists(): sample_file.write_text("sample\tread1\tread2\tcontigs\tviral_candidates\n")
+    print(config_dir / "config.yaml")
+    print("Fill samples.tsv and explicitly enable desired modules; no analysis was launched.")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    init = sub.add_parser("init", help="Create an editable project configuration without overwriting files")
+    init.add_argument("--project", required=True, type=Path)
+    init.add_argument("--id")
+    init.add_argument("--assay", choices=["metagenome", "virome"], default="metagenome")
+    release = sub.add_parser("release", help="Freeze execution sources outside the source tree")
+    release.add_argument("--output", type=Path, required=True)
+    for name in ("check", "plan", "snapshot", "prepare", "run", "resume"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("--config", type=Path, required=True)
+        cmd.add_argument("--cores", type=int, default=1)
+        cmd.add_argument("--profile", type=Path)
+        cmd.add_argument("--conda-prefix", type=Path)
+        if name == "prepare": cmd.add_argument("--execute", action="store_true", help="Create selected Conda environments only")
+    diagnose = sub.add_parser("diagnose", help="Create a private case without exporting reads, env vars or complete logs")
+    diagnose.add_argument("--run", required=True, type=Path)
+    diagnose.add_argument("--project", required=True, type=Path)
+    diagnose.add_argument("--case", required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "init": initialize(args); return 0
+        if args.command == "release": print(create_release(REPO, args.output)); return 0
+        if args.command == "diagnose":
+            from control.diagnostics import create_case
+            print(create_case(args.project, args.run, args.case)); return 0
+        source = args.config.resolve()
+        if args.cores < 1: raise ConfigError("--cores must be positive")
+        ctx, inspection = inspect_configuration(source, args)
+        if args.command == "snapshot":
+            print(freeze_configuration(ctx)); return 0
+        if args.command == "check":
+            print(json.dumps(inspection, indent=2))
+            return 2 if inspection["missing_paths"] else 0
+        if args.command == "prepare" and not args.execute:
+            print(json.dumps(inspection, indent=2))
+            print("Use --execute to create environments. Prepare databases separately using the documented database workflow.")
+            return 0
+        if args.command == "resume" and not (ctx.run / "provenance/run.json").is_file():
+            raise ConfigError("No owned run to resume; use run for a new run directory")
+        if args.command == "plan":
+            with tempfile.TemporaryDirectory(prefix="virome-plan-") as tmp:
+                command = snakemake(REPO, source, tmp, args) + ["--dry-run", "--printshellcmds"]
+                if args.profile: command += ["--profile", str(args.profile.resolve())]
+                return subprocess.call(command)
+        biological = any(ctx.enabled(name) for name in ctx.config["modules"] if name != "report")
+        if biological and (platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}):
+            raise ConfigError("Scientific execution and environment creation require Linux x86_64")
+        if (REPO / "release.json").is_file():
+            verify_release(REPO)
+            repo = REPO
+        else:
+            repo = create_release(REPO, ctx.project / ".workflow/releases")
+        source = freeze_configuration(ctx)
+        if args.profile: verify_profile(args.profile, repo)
+        if args.command == "prepare":
+            # Keep Conda's transient workflow metadata outside the future run identity.
+            with tempfile.TemporaryDirectory(prefix="virome-envs-") as tmp:
+                command = snakemake(repo, source, tmp, args) + ["--software-deployment-method", "conda", "--conda-create-envs-only"]
+                command += ["--conda-prefix", str(args.conda_prefix.resolve() if args.conda_prefix else ctx.project / ".workflow/environments")]
+                return subprocess.call(command)
+        command = snakemake(repo, source, ctx.run, args) + ["--software-deployment-method", "conda", "--rerun-incomplete", "--printshellcmds"]
+        command += ["--conda-prefix", str(args.conda_prefix.resolve() if args.conda_prefix else ctx.project / ".workflow/environments")]
+        if args.profile: command += ["--profile", str(args.profile.resolve())]
+        return subprocess.call(command)
+    except (ConfigError, IdentityError, OSError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

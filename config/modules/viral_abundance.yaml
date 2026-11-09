@@ -1,0 +1,13 @@
+# BWA + CoverM primary/strict profiles. Values are DNA abundance, not expression.
+# This named protocol preserves the migration-source primary/strict thresholds.
+protocol: bwa_coverm_primary_strict
+primary:
+  identity_percent: 90
+  aligned_percent: 75
+  mapq: 0
+  breadth_fraction: 0.75
+strict:
+  identity_percent: 95
+  aligned_percent: 75
+  mapq: 10
+  breadth_fraction: 0.9

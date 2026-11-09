@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0-dev — development candidate
+
+- Establish a generic configuration-driven workflow with external project/run directories.
+- Separate analysis code, shared resources, logs, provenance and private support cases.
+- Add explicit reference preparation and read-only registration, generic local/Slurm profiles, and version-bound AI use/maintenance instructions.
+- Production claims remain gated on clean Linux environments, real reference/tool smoke tests, scientific regression and Slurm acceptance.
+
+No historical study results or prior production acceptance are inherited by this version.

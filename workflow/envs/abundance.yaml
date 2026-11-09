@@ -1,0 +1,11 @@
+# Candidate Linux environment; see README.md. This is not an explicit lock.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.10
+- coverm=0.8.0
+- bwa=0.7.19
+- samtools=1.23.1
+- pandas=2.2.3

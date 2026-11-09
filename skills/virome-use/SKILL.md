@@ -1,0 +1,49 @@
+---
+name: virome-use
+description: Configure, prepare, run, resume, diagnose and inspect this Virome Workflow repository for one or more research projects, locally or on Slurm. Use its matching repository version; code changes belong to virome-maintain.
+---
+
+# Use Virome Workflow
+
+Identify the repository checkout/version, user project, configuration entrypoint and requested action. An installed copy of this skill must first locate the corresponding repository and read **that version's** skill. Resolve the links below from the repository, not an unrelated skill installation directory. Do not assume automatic skill discovery or that the agent has SSH/terminal access.
+
+## Read only the task's context
+
+| Task | Read |
+|---|---|
+| Create/change configuration | [configuration](../../config/README.md), then the selected module files |
+| Multiple studies or alternative analyses | [projects](../../docs/usage/projects.md) |
+| Prepare environment/database | [environment specs](../../workflow/envs/README.md), [databases](../../docs/usage/databases.md), selected registry entries |
+| Execute locally/on HPC | [running](../../docs/usage/running.md), chosen profile |
+| Resume or investigate failure | [recovery](../../docs/usage/recovery.md), run identity and relevant log excerpt |
+| Find/interpret products | [results](../../docs/usage/results.md), selected module description |
+
+Do not load every module, historical document, source script or unrelated run. Explain unusual settings near their actual configuration owner; do not invent an extra project manual for routine edits.
+
+## Configure and check
+
+Use the version's command help, not remembered flags. Available helper actions are `init`, `check`, `plan`, `snapshot`, `prepare`, `run`, `resume`, `release`, `diagnose` under `python scripts/pipeline.py`.
+
+For a new project, use `init --project DIR`, select the intended modules and fill its sample table when those modules need samples. For a global-input-only analysis, use `samples: null` or an empty table; never invent a placeholder sample. For an existing project, inspect and edit only its chosen configuration. A disabled module must remain disabled; if a downstream task lacks an input, provide an explicit existing product or explain which producer needs to be enabled.
+
+Run `check --config FILE`, then `plan --config FILE`. Report the selected modules, missing resources and actual planned computation. Configuration validity and dry-run success do not establish completed science. Do not create fake files, PASS markers or output directories to satisfy missing dependencies.
+
+## Prepare and execute
+
+`prepare --config FILE` inspects requirements. Adding `--execute` creates selected Conda environments. Database preparation uses the separate documented manager/DAG and can be expensive. Follow the user's existing authorization, resource budget and cluster policy; do not repeat permission questions for authorized steps or infer authorization for extra computation.
+
+`snapshot --config FILE` freezes a configuration for an explicitly managed native execution; the helper creates its own snapshot for execution. Before remote actions identify which machine holds code, data, configurations and run output. A local edit is not proof that the corresponding remote file changed. Fixed releases must include every actual helper script; never overwrite the code directory used by running or queued jobs.
+
+Use `run --config FILE [--profile PATH]` for authorized new execution; the Slurm profile submits jobs. Use `plan` when only a preview is intended. Check terminal job state, required artifacts and declared content checks before reporting completion. Poll an authorized task in the current operation rather than inventing a separate monitoring service.
+
+## Diagnose or recover
+
+Read the failed run's recorded configuration, code identity and attempts. Check active writers/job state before considering recovery. `diagnose --project DIR --run DIR --case CASE` creates a private support case with paths/status, not a public upload.
+
+Same-identity transient failures can use `resume --config FILE`. Scientific parameters, input content, databases, models or code changes require a new run. Mere path relocation requires identity verification. Do not use `--forceall`, `--touch`, `--unlock`, lock deletion or environment upgrades as generic repair shortcuts.
+
+If a remote patch is needed, record the remote checkout and fixed-release destination, and route to [virome-maintain](../virome-maintain/SKILL.md), retaining the private case and original evidence. Do not cancel unrelated jobs, publish diagnostics or change methods under a configuration-only request.
+
+## Report precisely
+
+State what was edited/executed, which configuration and run were used, what checks passed, where outputs/logs are located and what remains unverified. Missing results, no hits, filtered candidates, unexecuted modules and failed tasks are different states. If tools or machine access are unavailable, provide reviewable actions and describe the limitation; do not claim execution.

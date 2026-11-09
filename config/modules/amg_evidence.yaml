@@ -1,0 +1,5 @@
+# Null selects an enabled compatible producer; explicit external paths take precedence.
+annotations: null
+quality_summary: null
+abundance: null
+max_contamination: 5.0

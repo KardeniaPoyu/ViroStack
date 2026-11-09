@@ -1,0 +1,9 @@
+# Candidate Linux environment; see README.md. This is not an explicit lock.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.10
+- eggnog-mapper=2.1.9
+- diamond=2.2.2

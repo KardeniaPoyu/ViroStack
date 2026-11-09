@@ -1,0 +1,112 @@
+# Static interface schema; runtime also validates module templates and paths.
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Virome workflow project configuration, version 1
+description: Static top-level contract; workflow validates referenced files, module
+  parameters, data paths and assay compatibility.
+type: object
+additionalProperties: false
+required:
+- schema_version
+- project
+- assay
+- run
+properties:
+  schema_version:
+    type: integer
+    const: 1
+  project:
+    type: object
+    required:
+    - id
+    - root
+    additionalProperties: false
+    properties:
+      id:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.-]*$
+      root: &id001
+        type: string
+        minLength: 1
+  assay:
+    enum:
+    - metagenome
+    - virome
+  samples:
+    anyOf:
+    - *id001
+    - type: 'null'
+  run:
+    type: object
+    required:
+    - directory
+    additionalProperties: false
+    properties:
+      directory: *id001
+  databases: *id001
+  inputs:
+    type: object
+    additionalProperties: false
+    properties:
+      gff:
+        anyOf:
+        - *id001
+        - type: 'null'
+      mags:
+        anyOf:
+        - *id001
+        - type: 'null'
+      proteins:
+        anyOf:
+        - *id001
+        - type: 'null'
+      viral_candidates:
+        anyOf:
+        - *id001
+        - type: 'null'
+      viral_catalog:
+        anyOf:
+        - *id001
+        - type: 'null'
+  modules:
+    type: object
+    additionalProperties: false
+    properties:
+      qc: &id002
+        type: object
+        additionalProperties: false
+        properties:
+          enabled:
+            type: boolean
+          config: *id001
+          parameters:
+            type: object
+            description: Template-specific keys and types are validated by the workflow.
+        not:
+          required:
+          - config
+          - parameters
+      host_filter: *id002
+      assembly: *id002
+      viral_detection: *id002
+      viral_quality: *id002
+      viral_catalog: *id002
+      viral_abundance: *id002
+      viral_annotation: *id002
+      mag_binning: *id002
+      mag_quality: *id002
+      mag_catalog: *id002
+      mag_abundance: *id002
+      mag_annotation: *id002
+      host_prediction: *id002
+      gene_sharing: *id002
+      functional_annotation: *id002
+      microbial_profiles: *id002
+      crispr: *id002
+      defense: *id002
+      microdiversity: *id002
+      reference_annotation: *id002
+      catalog_quality: *id002
+      result_summary: *id002
+      amg_evidence: *id002
+      functional_summary: *id002
+      report: *id002

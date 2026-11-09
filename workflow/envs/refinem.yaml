@@ -1,0 +1,8 @@
+# Candidate Linux environment; solving and real-tool validation are release gates.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.10
+- refinem=0.1.2

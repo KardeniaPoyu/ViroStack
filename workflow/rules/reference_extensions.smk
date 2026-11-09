@@ -1,0 +1,81 @@
+"""Optional reference searches and explicitly supplied taxonomy analyses."""
+if CTX.enabled('reference_annotation'):
+    REF = CTX.module('reference_annotation')
+    REF_SCRIPT = CTX.script('extensions/reference_tools.py')
+    REF_TARGETS = []
+    if not any(value.get('enabled', False) for value in REF.values()):
+        raise ValueError('reference_annotation requires at least one enabled tool')
+    if CTX.config['assay'] != 'metagenome' and REF['faprotax']['enabled']:
+        raise ValueError('FAPROTAX requires assay: metagenome')
+
+    if REF['envhogdb_mmseqs']['enabled']:
+        ENVHOG_DB = CTX.db('envhogdb_mmseqs')
+        rule reference_envhog:
+            input: proteins=lambda wc: CTX.proteins()
+            output: hits=CTX.result('reference_annotation', 'envhogdb', 'top_hits.tsv'), status=CTX.result('reference_annotation', 'envhogdb', 'status.tsv')
+            params: database=ENVHOG_DB
+            threads: 8
+            resources: mem_mb=240000, runtime=720, sample_slots=1
+            conda: CTX.env('mmseqs2')
+            log: CTX.log('reference_annotation', 'envhogdb.log')
+            shell:
+                r"""
+                test -f {params.database:q}.dbtype
+                mmseqs version | grep -qE '^(1[89]|[2-9][0-9])'
+                TMPD=$(mktemp -d)
+                trap 'rm -rf "$TMPD"' EXIT
+                mmseqs easy-search {input.proteins:q} {params.database:q} "$TMPD/out.m8" "$TMPD/tmp" --threads {threads} > {log:q} 2>&1
+                {{ printf 'qseqid\tsseqid\tpident\tlength\tmismatch\tgapopen\tqstart\tqend\tsstart\tsend\tevalue\tbitscore\n';
+                   sort -k1,1 -k12,12nr -k11,11g "$TMPD/out.m8" | awk -F'\t' '!seen[$1]++'; }} > {output.hits:q}
+                printf 'query\tdatabase\tdb_format\ttool\tstatus\n' > {output.status:q}
+                printf '%s\t%s\t%s\t%s\tPASS\n' {input.proteins:q} {params.database:q} 'mmseqs_profile_seq_vs_profile' "mmseqs-$(mmseqs version)" >> {output.status:q}
+                test -s {output.hits:q}; test -s {output.status:q}
+                """
+        REF_TARGETS.extend(list(rules.reference_envhog.output))
+
+    if REF['refseq_viral']['enabled']:
+        REFSEQ_DB = CTX.db('refseq_viral')
+        rule reference_refseq:
+            input: proteins=lambda wc: CTX.proteins()
+            output: hits=CTX.result('reference_annotation', 'refseq_viral', 'hits.tsv'), status=CTX.result('reference_annotation', 'refseq_viral', 'status.tsv')
+            params: script=CTX.script('extensions/run_diamond_panel.py'), database=REFSEQ_DB, evalue=REF['refseq_viral']['evalue'], identity=REF['refseq_viral']['min_identity'], query=REF['refseq_viral']['query_coverage'], subject=REF['refseq_viral']['subject_coverage']
+            threads: 8
+            resources: mem_mb=16000, runtime=720, sample_slots=1
+            conda: CTX.env('diamond')
+            log: CTX.log('reference_annotation', 'refseq_viral.log')
+            shell: 'python {params.script:q} --query {input.proteins:q} --database {params.database:q} --output {output.hits:q} --status {output.status:q} --database-id refseq_viral --threads {threads} --evalue {params.evalue} --min-id {params.identity} --query-cover {params.query} --subject-cover {params.subject} > {log:q} 2>&1'
+        REF_TARGETS.extend(list(rules.reference_refseq.output))
+
+    if REF['ictv_join']['enabled']:
+        ICTV = REF['ictv_join']
+        if not all(ICTV.get(x) for x in ('taxonomy_table', 'join_key_left', 'join_key_right')):
+            raise ValueError('ICTV join requires taxonomy_table and both explicit join keys')
+        ICTV_LEFT = CTX.data_path(ICTV['taxonomy_table'])
+        ICTV_RIGHT = CTX.db('ictv_tsv')
+        rule reference_ictv_join:
+            input: left=ICTV_LEFT, right=ICTV_RIGHT
+            output: CTX.result('reference_annotation', 'ictv', 'joined.tsv')
+            params: script=REF_SCRIPT, left=ICTV['join_key_left'], right=ICTV['join_key_right']
+            resources: mem_mb=8000, runtime=60, sample_slots=1
+            conda: CTX.env('python')
+            log: CTX.log('reference_annotation', 'ictv.log')
+            shell: 'python {params.script:q} join --left {input.left:q} --right {input.right:q} --key-left {params.left:q} --key-right {params.right:q} --output {output:q} > {log:q} 2>&1'
+        REF_TARGETS.extend(list(rules.reference_ictv_join.output))
+
+    if REF['faprotax']['enabled']:
+        FAP = REF['faprotax']
+        if not FAP['taxonomy_table']:
+            raise ValueError('FAPROTAX requires an explicit compatible taxonomy table')
+        FAP_TABLE = CTX.data_path(FAP['taxonomy_table'])
+        FAP_DB = CTX.db('faprotax')
+        rule reference_faprotax:
+            input: taxonomy=FAP_TABLE
+            output: CTX.result('reference_annotation', 'faprotax', 'guilds.tsv')
+            params: script=REF_SCRIPT, database=FAP_DB, fmt=FAP['taxonomy_format']
+            resources: mem_mb=8000, runtime=60, sample_slots=1
+            conda: CTX.env('python')
+            log: CTX.log('reference_annotation', 'faprotax.log')
+            shell: 'python {params.script:q} faprotax --taxonomy {input.taxonomy:q} --database {params.database:q} --format {params.fmt:q} --output {output:q} > {log:q} 2>&1'
+        REF_TARGETS.extend(list(rules.reference_faprotax.output))
+
+    CTX.targets.extend(REF_TARGETS)

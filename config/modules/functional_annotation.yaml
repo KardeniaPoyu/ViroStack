@@ -1,0 +1,11 @@
+# Resource IDs declared in databases.yaml. Each method preserves native evidence.
+diamond_databases: []
+hmm_profiles: []
+evalue: 1.0e-5
+min_identity: 30.0
+query_coverage: 50.0
+subject_coverage: 50.0
+amrfinder: false
+resfinder: false
+# BLAST index basename inside databases.resfinder.path (a verified directory).
+resfinder_index_prefix: resfinder

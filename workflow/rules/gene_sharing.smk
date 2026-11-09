@@ -1,0 +1,44 @@
+"""Native vConTACT3 3.2.4 prokaryotic RefSeq v232 gene-sharing protocol."""
+if CTX.enabled('gene_sharing'):
+    VC_SETTINGS = CTX.module('gene_sharing')
+    VC_CATALOG = CTX.catalog()
+    VC_DATABASE = CTX.db('vcontact3')
+    if str(CTX.databases['vcontact3'].get('version')) != '232':
+        raise ValueError('gene_sharing requires databases.vcontact3.version: 232')
+    VC_PARQUET_REL = Path(VC_SETTINGS['reference_parquet'])
+    if VC_PARQUET_REL.is_absolute() or '..' in VC_PARQUET_REL.parts:
+        raise ValueError('gene_sharing.reference_parquet must be inside the vcontact3 database')
+    VC_PARQUET = str(Path(VC_DATABASE) / VC_PARQUET_REL)
+    VC_IDS = CTX.work('gene_sharing', 'reference_ids.txt')
+    VC_NATIVE = CTX.work('gene_sharing', 'native')
+    VC_ACCEPTED = CTX.work('gene_sharing', 'accepted')
+    VC_RECEIPT = CTX.work('gene_sharing', 'input.json')
+    VC_LOG = CTX.log('gene_sharing', 'shared', 'vcontact3-native.log')
+    VC_PRODUCT_SCRIPT = CTX.script('clusters/vcontact3_products.py')
+
+    rule gene_sharing_references:
+        input: VC_PARQUET
+        output: VC_IDS
+        params: script=CTX.script('clusters/prepare_references.py')
+        conda: CTX.env('vcontact3')
+        log: CTX.log('gene_sharing', 'shared', 'references.log')
+        shell: 'python {params.script:q} {input:q} {output:q} > {log:q} 2>&1'
+
+    rule gene_sharing_run:
+        input: catalog=VC_CATALOG, references=VC_IDS
+        output: native=directory(VC_NATIVE), accepted=VC_ACCEPTED + "/vcontact3_accepted.json", receipt=VC_RECEIPT
+        params: script=CTX.script('clusters/run_vcontact3.py'), database=VC_DATABASE, native_log=VC_LOG, accepted=VC_ACCEPTED
+        threads: 32
+        resources: mem_mb=128000, runtime=2880, sample_slots=1
+        conda: CTX.env('vcontact3')
+        log: CTX.log('gene_sharing', 'shared', 'run.log')
+        shell: 'python {params.script:q} --catalog {input.catalog:q} --references {input.references:q} --database {params.database:q} --native {output.native:q} --accepted {params.accepted:q} --input-receipt {output.receipt:q} --log {params.native_log:q} --threads {threads} > {log:q} 2>&1'
+
+    rule gene_sharing_summary:
+        input: catalog=VC_CATALOG, native=VC_NATIVE, receipt=VC_ACCEPTED + '/vcontact3_accepted.json', references=VC_IDS
+        output: files=expand(CTX.result('gene_sharing', 'summary', '{name}'), name=['query_assignments.tsv', 'reference_assignments.tsv', 'prediction_evidence.tsv', 'summary.json'])
+        params: script=VC_PRODUCT_SCRIPT, out=CTX.result('gene_sharing', 'summary')
+        conda: CTX.env('core-python')
+        log: CTX.log('gene_sharing', 'shared', 'summary.log')
+        shell: 'python {params.script:q} summarize --catalog {input.catalog:q} --native {input.native:q} --manifest {input.receipt:q} --references {input.references:q} --output {params.out:q} > {log:q} 2>&1'
+    CTX.targets.extend(list(rules.gene_sharing_summary.output.files))

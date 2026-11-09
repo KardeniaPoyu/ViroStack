@@ -1,0 +1,5 @@
+# viruses: ordered protein IDs from the viral gene prediction step (gembase).
+# mags: explicit TSV with columns genome_id, proteins; no sample inference from IDs.
+target: viruses
+proteins_manifest: null
+antidefense: true

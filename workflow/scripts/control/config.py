@@ -1,0 +1,279 @@
+"""Versioned project configuration shared by native Snakemake and the CLI.
+
+Loading has no filesystem mutations and never searches for an implicit project.
+Data paths resolve against project.root; config references against their owner.
+"""
+from __future__ import annotations
+
+import copy
+import csv
+import re
+from pathlib import Path
+
+import yaml
+
+MODULES = (
+    "qc", "host_filter", "assembly", "viral_detection", "viral_quality",
+    "viral_catalog", "viral_abundance", "viral_annotation", "mag_binning",
+    "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation",
+    "host_prediction", "gene_sharing", "functional_annotation", "microbial_profiles",
+    "crispr", "defense", "microdiversity", "reference_annotation",
+    "catalog_quality", "result_summary", "amg_evidence", "functional_summary", "report",
+)
+INPUTS = {"viral_catalog", "viral_candidates", "proteins", "gff", "mags"}
+SAMPLE_MODULES = {
+    "qc", "host_filter", "assembly", "viral_detection", "viral_quality",
+    "viral_catalog", "viral_abundance", "mag_binning", "mag_abundance",
+    "microbial_profiles", "crispr", "microdiversity",
+}
+SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
+
+
+class ConfigError(ValueError):
+    """An actionable configuration or input-contract error."""
+
+
+def read_yaml(path):
+    path = Path(path)
+    try:
+        value = yaml.safe_load(path.read_text())
+    except (OSError, yaml.YAMLError) as exc:
+        raise ConfigError(f"Cannot read configuration {path}: {exc}") from exc
+    if not isinstance(value, dict):
+        raise ConfigError(f"Expected a YAML mapping in {path}")
+    return value
+
+
+
+def check_controller_version(installed=None):
+    from importlib.metadata import version
+    installed = installed if installed is not None else version("snakemake")
+    if installed != "9.23.1":
+        raise ConfigError(f"Snakemake 9.23.1 is required; detected {installed}")
+
+
+def require_explicit_config(effective, source):
+    """Reject command-line overrides: only the named configuration is authoritative."""
+    declared = read_yaml(source)
+    def same(left, right):
+        if type(left) is not type(right): return False
+        if isinstance(left, dict):
+            return left.keys() == right.keys() and all(same(left[key], right[key]) for key in left)
+        if isinstance(left, list):
+            return len(left) == len(right) and all(same(a, b) for a, b in zip(left, right))
+        return left == right
+    if not same(effective, declared):
+        raise ConfigError("Snakemake config overrides are not supported; edit the explicit config file and create a new snapshot")
+
+
+def keys(value, allowed, label):
+    if not isinstance(value, dict):
+        raise ConfigError(f"{label} must be a mapping")
+    unexpected = set(value) - set(allowed)
+    if unexpected:
+        raise ConfigError(f"Unknown {label} field(s): {', '.join(sorted(unexpected))}")
+
+
+def resolve(value, base):
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError("A nonempty path string is required")
+    path = Path(value).expanduser()
+    return (path if path.is_absolute() else Path(base) / path).resolve()
+
+
+def merge_settings(defaults, override, label):
+    """Merge explicitly supplied settings, rejecting misspelled template fields."""
+    if not isinstance(override, dict):
+        raise ConfigError(f"{label} must be a mapping")
+    result = copy.deepcopy(defaults)
+    for name, value in override.items():
+        if name not in defaults:
+            raise ConfigError(f"Unknown {label}.{name}; see the module configuration template")
+        original = defaults[name]
+        if isinstance(original, dict):
+            # Mapping keys come from the declared template, including an empty template.
+            result[name] = merge_settings(original, value, f"{label}.{name}")
+        else:
+            if original is not None:
+                valid = (type(value) is int if type(original) is int else
+                         type(value) in (int, float) if type(original) is float else
+                         isinstance(value, type(original)))
+                if isinstance(original, bool): valid = isinstance(value, bool)
+                if not valid:
+                    raise ConfigError(f"{label}.{name} has an invalid type")
+            result[name] = copy.deepcopy(value)
+    return result
+
+
+class Context:
+    def __init__(self, raw, source, repo):
+        self.repo = Path(repo).resolve()
+        self.source = Path(source).resolve()
+        self.config_sources = [self.source]
+        keys(raw, {"schema_version", "project", "assay", "samples", "run", "modules", "inputs", "databases"}, "config")
+        if type(raw.get("schema_version")) is not int or raw["schema_version"] != 1:
+            raise ConfigError("schema_version must be 1; migrate into a new configuration file")
+        keys(raw.get("project"), {"id", "root"}, "project")
+        self.project = resolve(raw["project"].get("root"), self.source.parent)
+        project_id = raw["project"].get("id")
+        if not isinstance(project_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project_id):
+            raise ConfigError("project.id must be a safe nonempty identifier")
+        if raw.get("assay") not in {"metagenome", "virome"}:
+            raise ConfigError("assay must be metagenome or virome")
+        keys(raw.get("run"), {"directory"}, "run")
+        self.run = resolve(raw["run"].get("directory"), self.project)
+        if self.run == self.project or self.run == self.repo or self.repo in self.run.parents:
+            raise ConfigError("run.directory must be separate from the project root and source repository")
+        if self.run in self.source.parents:
+            raise ConfigError("Editable config must be outside the run directory")
+        self.targets = []
+        self.requirements = []
+        self.input_paths = set()
+        self.sample_rows = {}
+        self._modules = {}
+        self._inputs = raw.get("inputs") or {}
+        keys(self._inputs, INPUTS, "inputs")
+        self._inputs = {k: self._external(v) for k, v in self._inputs.items() if v}
+        samples_path = None
+        if raw.get("samples") is not None:
+            samples_path = resolve(raw["samples"], self.project)
+            self.input_paths.add(samples_path)
+            try:
+                with samples_path.open(newline="") as handle:
+                    reader = csv.DictReader(handle, delimiter="\t")
+                    if not reader.fieldnames or "sample" not in reader.fieldnames:
+                        raise ConfigError("samples table requires a sample column")
+                    if len(reader.fieldnames) != len(set(reader.fieldnames)):
+                        raise ConfigError("samples table has duplicate column names")
+                    for row in reader:
+                        if None in row: raise ConfigError("samples table row has extra fields")
+                        name = row.get("sample", "").strip()
+                        if not name or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
+                            raise ConfigError(f"Unsafe or empty sample ID: {name!r}")
+                        if name in self.sample_rows: raise ConfigError(f"Duplicate sample ID: {name}")
+                        normalized = {key: (value or "").strip() for key, value in row.items()}
+                        for key in SAMPLE_COLUMNS - {"sample"}:
+                            if normalized.get(key): normalized[key] = self._external(normalized[key])
+                        self.sample_rows[name] = normalized
+            except OSError as exc:
+                raise ConfigError(f"Cannot read samples table {samples_path}: {exc}") from exc
+        self.samples = list(self.sample_rows)
+        choices = raw.get("modules") or {}
+        keys(choices, MODULES, "modules")
+        for name in MODULES:
+            entry = choices.get(name, {"enabled": False})
+            keys(entry, {"enabled", "config", "parameters"}, f"modules.{name}")
+            if type(entry.get("enabled", False)) is not bool:
+                raise ConfigError(f"modules.{name}.enabled must be true or false")
+            if "config" in entry and "parameters" in entry:
+                raise ConfigError(f"modules.{name}: choose config or parameters, not both")
+            template = self.repo / "config/modules" / f"{name}.yaml"
+            defaults = read_yaml(template) if template.is_file() else {}
+            settings = entry.get("parameters", {})
+            if entry.get("config"):
+                file = resolve(entry["config"], self.source.parent)
+                self.config_sources.append(file)
+                settings = read_yaml(file)
+            self._modules[name] = {"enabled": entry.get("enabled", False),
+                                   "parameters": merge_settings(defaults, settings, f"modules.{name}")}
+        if not self.samples:
+            needing_samples = sorted(name for name in SAMPLE_MODULES if self.enabled(name))
+            if needing_samples:
+                raise ConfigError("These enabled modules require at least one sample: " + ", ".join(needing_samples))
+        if raw["assay"] == "virome" and any(self.enabled(x) for x in ("mag_binning", "microbial_profiles")):
+            raise ConfigError("MAG construction/community profiling require assay: metagenome; do not infer community representation from enriched viromes")
+        self.databases = {}
+        if raw.get("databases"):
+            file = resolve(raw["databases"], self.source.parent)
+            self.config_sources.append(file)
+            database_data = read_yaml(file)
+            for name, entry in database_data.items():
+                keys(entry, {"path", "version", "manifest"}, f"databases.{name}")
+                if not entry.get("path"): continue
+                self.databases[name] = {**entry, "path": self._external(entry["path"])}
+                if entry.get("manifest"):
+                    self.databases[name]["manifest"] = self._external(entry["manifest"])
+        self.config = {"schema_version": 1, "project": {"id": project_id, "root": str(self.project)},
+                       "assay": raw["assay"], "samples": str(samples_path) if samples_path is not None else None,
+                       "run": {"directory": str(self.run)}, "inputs": self._inputs,
+                       "databases": self.databases, "modules": self._modules}
+
+    def _external(self, value):
+        path = resolve(value, self.project)
+        if path == self.run or self.run in path.parents:
+            raise ConfigError(f"External input cannot be inside this run: {path}")
+        return str(path)
+
+    def enabled(self, name):
+        if name not in self._modules: raise ConfigError(f"Unknown module {name}")
+        return self._modules[name]["enabled"]
+
+    def module(self, name):
+        return copy.deepcopy(self._modules[name]["parameters"])
+
+    def result(self, module, *parts): return str(self.run.joinpath("results", module, *parts))
+    def work(self, module, *parts): return str(self.run.joinpath("work", module, *parts))
+    def log(self, module, *parts): return str(self.run.joinpath("logs", module, *parts))
+    def script(self, relative): return str(self.repo / "workflow/scripts" / relative)
+
+    def _require(self, kind, name, path):
+        item = {"kind": kind, "name": name, "path": str(path)}
+        if item not in self.requirements: self.requirements.append(item)
+        return str(path)
+
+    def env(self, name):
+        return self._require("environment", name, self.repo / "workflow/envs" / f"{name}.yaml")
+
+    def data_path(self, value):
+        path = self._external(value)
+        self.input_paths.add(Path(path))
+        return path
+
+    def db(self, name):
+        if name not in self.databases:
+            raise ConfigError(f"databases.{name}.path is required by a selected tool")
+        return self._require("database", name, self.databases[name]["path"])
+
+    require_db = db
+
+    def reads(self, sample, before=None):
+        if self.enabled("host_filter") and before not in {"qc", "host_filter"}:
+            return tuple(self.result("host_filter", sample, f"reads_{i}.fq.gz") for i in (1, 2))
+        if self.enabled("qc") and before != "qc":
+            return tuple(self.result("qc", sample, f"reads_{i}.fq.gz") for i in (1, 2))
+        row = self.sample_rows[sample]
+        if not row.get("read1") or not row.get("read2"):
+            raise ConfigError(f"sample {sample}: paired read1/read2 are required for the selected module")
+        return tuple(self.data_path(row[key]) for key in ("read1", "read2"))
+
+    def contigs(self, sample):
+        if self.enabled("assembly"): return self.result("assembly", sample, "contigs.fna")
+        path = self.sample_rows[sample].get("contigs")
+        if not path: raise ConfigError(f"sample {sample}: provide contigs or enable assembly")
+        return self.data_path(path)
+
+    def candidates(self, sample):
+        if self.enabled("viral_detection"): return self.result("viral_detection", sample, "candidates.fna")
+        path = self.sample_rows[sample].get("viral_candidates") or self._inputs.get("viral_candidates")
+        if not path: raise ConfigError(f"sample {sample}: provide viral_candidates or enable viral_detection")
+        return self.data_path(path)
+
+    def catalog(self):
+        if self.enabled("viral_catalog"): return self.result("viral_catalog", "representatives.fna")
+        path = self._inputs.get("viral_catalog")
+        if not path: raise ConfigError("Provide inputs.viral_catalog or enable viral_catalog")
+        return self.data_path(path)
+
+    def mags(self):
+        if self.enabled("mag_catalog"): return self.result("mag_catalog", "genomes")
+        path = self._inputs.get("mags")
+        if not path: raise ConfigError("Provide inputs.mags or enable mag_catalog")
+        return self.data_path(path)
+
+    def proteins(self):
+        path = self._inputs.get("proteins")
+        return self.data_path(path) if path else self.work("genes", "proteins.faa")
+
+
+def load_context(source, repo):
+    return Context(read_yaml(source), source, repo)

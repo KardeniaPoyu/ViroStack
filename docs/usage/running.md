@@ -1,0 +1,44 @@
+# Running locally or on Slurm
+
+Start with [project organization](projects.md), [configuration](../../config/README.md), [environments](../../workflow/envs/README.md) and [database preparation](databases.md). Only read the module instructions relevant to the selected analysis.
+
+## Before execution
+
+1. Confirm the code version, configuration entrypoint, project root and new run directory.
+2. Check the sample table and imported input type. Viral candidates and an existing catalog are different inputs.
+3. Validate the configuration and inspect the actual dry-run. Confirm disabled modules do not appear among pending jobs.
+4. Prepare the selected rule environments and references. A prepared directory is not a successful tool smoke test.
+5. Select a local or private site profile with an appropriate resource budget.
+
+```bash
+python scripts/pipeline.py check --config /data/study-a/configs/viral-catalog/config.yaml
+python scripts/pipeline.py plan --config /data/study-a/configs/viral-catalog/config.yaml
+python scripts/pipeline.py prepare --config /data/study-a/configs/viral-catalog/config.yaml
+# Add --execute only to create the selected Conda environments.
+python scripts/pipeline.py run --config /data/study-a/configs/viral-catalog/config.yaml --profile profiles/local
+```
+
+`run` executes. A Slurm profile changes that execution into scheduler submissions. Use `plan` when only a preview is authorized. Inspect `python scripts/pipeline.py --help` and the relevant subcommand help in the installed version.
+
+The native entrypoint is `workflow/Snakefile`; use the same explicit configuration and its declared run directory. Native dry-runs may inspect a development checkout. Real execution must use a release created by `python scripts/pipeline.py release --output /data/workflow-releases`; `pipeline.py run` freezes such a release automatically. The same module and identity checks apply through native Snakemake. Do not create dummy output files to bypass upstream work.
+
+## HPC layout
+
+```text
+software/workflow-releases/<release-id>/    fixed code used by jobs
+shared/databases/<resource>/<version>/     prepared read-only references
+shared/environments/                      prepared environment cache
+projects/study-a/configs/                  editable project configurations
+projects/study-a/runs/                     run results and execution state
+projects/study-a/support/                  private diagnosis and patch records
+```
+
+These are roles, not mandatory absolute paths. The administrator's site policy determines where downloads may occur; indexing, decompression and scientific computation must use the approved compute mechanism. Never assume that an interactive login shell is a compute allocation.
+
+Create and verify a new code release before submission. Every running and queued task must use that fixed release, including helper scripts. Uploading a patch to a different release does not stop an old job. Do not overwrite, rename or switch the path of code referenced by queued tasks.
+
+The controller needs only its own bounded resources; each scientific rule declares its needs. Validate node visibility, environment creation and real logs with a small pilot before broad execution. A configured resource limit for one run does not cap another concurrent run.
+
+## Completion
+
+Check scheduler terminal state, Snakemake status, required products and content checks. A job ID, an existing file, a log saying 'started', or a successful dry-run does not establish completion. The report is a navigation aid; it does not turn predicted functions into experimental evidence.

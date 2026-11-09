@@ -1,0 +1,296 @@
+# Preparation recipes; user-supplied entries must be pinned in a project registry before production.
+# Checks cover listed required files, not scientific compatibility or upstream authenticity.
+schema_version: 1
+resources:
+  checkv:
+    version: v1.5
+    access: automatic
+    homepage: https://portal.nersc.gov/CheckV/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - genome_db/checkv_reps.dmnd
+    - genome_db/checkv_reps.fna
+    - hmm_db/checkv_hmms.tsv
+    builder: none
+    space_bytes: null
+    environment: checkv
+    source_url: https://portal.nersc.gov/CheckV/checkv-db-v1.5.tar.gz
+    archive: tar.gz
+    strip_components: 1
+    archive_name: checkv-db-v1.5.tar.gz
+  genomad:
+    version: v1.9
+    access: automatic
+    homepage: https://portal.nersc.gov/genomad/quickstart.html
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - version.txt
+    - genomad_db
+    - genomad_mini_db
+    - genomad_integrase_db
+    - genomad_marker_metadata.tsv
+    - nodes.dmp
+    - names.dmp
+    builder: none
+    space_bytes: null
+    environment: genomad
+    source_url: https://portal.nersc.gov/genomad/__data__/genomad_db_v1.9.tar.gz
+    archive: tar.gz
+    strip_components: 1
+    archive_name: genomad_db_v1.9.tar.gz
+  virsorter2:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/jiarong/VirSorter2
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.hmm'
+    - '**/*.pkl'
+    builder: none
+    space_bytes: null
+    environment: virsorter2
+  vibrant:
+    version: 1.0.1-reference
+    access: manual
+    homepage: https://github.com/AnantharamanLab/VIBRANT
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.hmm'
+    builder: none
+    space_bytes: null
+    environment: vibrant
+  vibrant_models:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/AnantharamanLab/VIBRANT
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.sav'
+    builder: none
+    space_bytes: null
+    environment: vibrant
+  dvf_models:
+    version: pytorch-protocol
+    access: manual
+    homepage: https://github.com/jessieren/DeepVirFinder
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.pt'
+    builder: none
+    space_bytes: null
+    environment: dvf
+  phabox:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/KennthShang/PhaBOX
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.faa'
+    - '**/*.csv'
+    builder: none
+    space_bytes: null
+    environment: phabox
+  dramv:
+    version: 1.4.6-compatible
+    access: manual
+    homepage: https://github.com/WrightonLabCSU/DRAM
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - CONFIG
+    - description_db.sqlite
+    builder: none
+    space_bytes: null
+    environment: dramv
+    validator: dram
+  eggnog:
+    version: 5.0.2
+    access: manual
+    homepage: https://github.com/eggnogdb/eggnog-mapper/wiki
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - eggnog.db
+    - eggnog_proteins.dmnd
+    builder: none
+    space_bytes: null
+    environment: eggnog
+  imgvr:
+    version: '7.1'
+    access: manual
+    homepage: https://img.jgi.doe.gov/vr/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.nhr'
+    - '*.nin'
+    - '*.nsq'
+    builder: none
+    space_bytes: null
+    environment: catalog
+  checkm2:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/chklovski/CheckM2
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: checkm2
+  gunc:
+    version: progenomes2.1
+    access: manual
+    homepage: https://github.com/grp-bork/gunc
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: gunc
+  gtdb:
+    version: r232
+    access: manual
+    homepage: https://ecogenomics.github.io/GTDBTk/installing/index.html
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - metadata/metadata.txt
+    - markers/**/*
+    - msa/**/*
+    builder: none
+    space_bytes: null
+    environment: gtdbtk
+  kofam_profiles:
+    version: user-supplied
+    access: manual
+    homepage: https://www.genome.jp/tools/kofamkoala/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.hmm'
+    builder: none
+    space_bytes: null
+    environment: kofam
+  kofam_ko_list:
+    version: user-supplied
+    access: manual
+    homepage: https://www.genome.jp/tools/kofamkoala/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*'
+    builder: none
+    space_bytes: null
+    environment: kofam
+  iphop:
+    version: Jun_2025
+    access: manual
+    homepage: https://bitbucket.org/srouxjgi/iphop/src/main/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.dmnd'
+    - '**/*.csv'
+    builder: none
+    space_bytes: null
+    environment: iphop
+  kraken2:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/DerrickWood/kraken2/wiki
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - hash.k2d
+    - opts.k2d
+    - taxo.k2d
+    builder: none
+    space_bytes: null
+    environment: kraken2
+  metaphlan:
+    version: vJun23-compatible
+    access: manual
+    homepage: https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.pkl'
+    - '*.bt2l'
+    builder: none
+    space_bytes: null
+    environment: metaphlan
+  humann_nucleotide:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/biobakery/humann
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.ffn.gz'
+    builder: none
+    space_bytes: null
+    environment: humann
+  humann_protein:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/biobakery/humann
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: humann
+  defensefinder:
+    version: 3.1.0
+    access: manual
+    homepage: https://github.com/mdmparis/defense-finder-models
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.xml'
+    - '**/*.hmm'
+    builder: none
+    space_bytes: null
+    environment: defensefinder
+  amrfinderplus:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/ncbi/amr/wiki
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - AMRProt.fa
+    - AMR.LIB
+    builder: none
+    space_bytes: null
+    environment: amrfinderplus
+  phrogs:
+    version: user-supplied
+    access: manual
+    homepage: https://phrogs.lmge.uca.fr/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.ffdata'
+    - '*.ffindex'
+    builder: none
+    space_bytes: null
+    environment: hmmer
+  vogdb:
+    version: user-supplied
+    access: manual
+    homepage: https://vogdb.org/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.hmm'
+    builder: none
+    space_bytes: null
+    environment: hmmer
+  refseq_viral:
+    version: user-supplied
+    access: manual
+    homepage: https://ftp.ncbi.nlm.nih.gov/refseq/release/viral/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: diamond
+  functional_proteins:
+    version: user-supplied
+    access: manual
+    homepage: https://www.ncbi.nlm.nih.gov/protein/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: diamond

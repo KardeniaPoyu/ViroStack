@@ -1,0 +1,30 @@
+"""Explicit reference preparation DAG. Never runs as part of analysis implicitly."""
+from pathlib import Path
+import sys
+
+REPO = Path(workflow.basedir).parent
+sys.path.insert(0, str(REPO / 'workflow/scripts/databases'))
+from manage import load_registry
+
+if not config.get('registry') or not config.get('resource_root') or not config.get('resources'):
+    raise ValueError('Provide registry, resource_root and an explicit resources list in a preparation config')
+if not Path(config['registry']).is_absolute() or not Path(config['resource_root']).is_absolute():
+    raise ValueError('Preparation registry and resource_root must be absolute paths')
+REGISTRY = str(Path(config['registry']).resolve())
+RESOURCE_ROOT = Path(config['resource_root']).resolve()
+RESOURCE_SPECS = load_registry(Path(REGISTRY))
+SELECTED_RESOURCES = config['resources']
+if not isinstance(SELECTED_RESOURCES, list) or not SELECTED_RESOURCES:
+    raise ValueError('resources must be a nonempty list of resource IDs')
+for name in SELECTED_RESOURCES:
+    if name not in RESOURCE_SPECS:
+        raise ValueError(f'Unknown resource: {name}')
+    if RESOURCE_SPECS[name].get('access') != 'automatic':
+        raise ValueError(f'{name} requires manual acquisition/registration; inspect its registry entry')
+
+rule all:
+    default_target: True
+    input:
+        [str(RESOURCE_ROOT / name / str(RESOURCE_SPECS[name]['version']) / 'manifest.json') for name in SELECTED_RESOURCES]
+
+include: 'rules/databases.smk'

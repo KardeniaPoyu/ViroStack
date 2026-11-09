@@ -1,0 +1,12 @@
+PUBLIC RELEASE CLEARANCE PENDING
+
+This development checkout is not yet offered under a blanket public redistribution
+license. Copyright ownership and compatibility of migrated code and external
+components must be confirmed before publishing a release.
+
+The intended distribution is open source. Do not infer an MIT, BSD, GPL or other
+license from this statement. A confirmed license must replace this notice before
+public release, with the required third-party notices preserved.
+
+Referenced third-party programs, databases and model weights retain their own
+licenses and access conditions. They are not relicensed by this repository.

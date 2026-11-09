@@ -1,0 +1,4 @@
+# MEGAHIT per-sample assembly; no automatic pooling or treatment inference.
+min_count: 2
+k_list: '27,37,47,57,67,77,87,97,107,117,127,137'
+min_contig_length_bp: 1000

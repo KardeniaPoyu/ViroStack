@@ -1,0 +1,16 @@
+# Generic Slurm executor. Copy and add site-specific settings before submission.
+executor: slurm
+jobs: 10
+local-cores: 1
+software-deployment-method: conda
+rerun-incomplete: true
+latency-wait: 90
+printshellcmds: true
+max-jobs-per-second: 1
+resources:
+  sample_slots: 2
+default-resources:
+  mem_mb: 4000
+  runtime: 120
+# Set slurm_account and slurm_partition in your private site profile.
+# This profile does not select a real account, partition, node, or SSH host.
