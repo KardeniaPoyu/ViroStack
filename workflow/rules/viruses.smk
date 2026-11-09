@@ -10,7 +10,7 @@ if CTX.enabled('viral_detection'):
     _call_envs={'vibrant':'vibrant','virsorter2':'virsorter2','deepvirfinder':'dvf'}
     _call_dbs={tool:CTX.db('dvf_models' if tool=='deepvirfinder' else tool) for tool in _call_tools}
     _call_models=CTX.db('vibrant_models') if 'vibrant' in _call_tools else ''
-    _dvf_script=CTX.data_path(_call_settings['deepvirfinder_script']) if 'deepvirfinder' in _call_tools else ''
+    _dvf_script=(CTX.data_path(_call_settings['deepvirfinder_script']) if _call_settings.get('deepvirfinder_script') else CTX.script('vendor/deepvirfinder/dvf.py')) if 'deepvirfinder' in _call_tools else ''
     for _tool in _call_tools: CTX.env(_call_envs[_tool])
     CTX.targets.extend(CTX.result('viral_detection',s,'status.json') for s in CTX.samples)
     rule viral_caller:

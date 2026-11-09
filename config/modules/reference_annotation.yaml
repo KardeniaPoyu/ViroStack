@@ -14,5 +14,7 @@ ictv_join:
   join_key_right: null
 faprotax:
   enabled: false
+  # Null selects the bundled script; database FAPROTAX.txt is still external.
+  script: null
   taxonomy_table: null
   taxonomy_format: taxonomy

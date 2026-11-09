@@ -3,8 +3,8 @@ import json
 if CTX.enabled('viral_catalog'):
     _catalog_settings=dict(CTX.module('viral_catalog'))
     for _key in ('anicalc_script','aniclust_script'):
-        if not _catalog_settings.get(_key):raise ValueError('viral_catalog.'+_key+' requires a verified CheckV script')
-        _catalog_settings[_key]=CTX.data_path(_catalog_settings[_key])
+        _value = _catalog_settings.get(_key)
+        _catalog_settings[_key] = CTX.data_path(_value) if _value else CTX.script('vendor/checkv/' + _key.removesuffix('_script') + '.py')
     _catalog_shard_count=_catalog_settings.get('query_shards',16)
     if isinstance(_catalog_shard_count,bool) or not isinstance(_catalog_shard_count,int) or _catalog_shard_count<1:
         raise ValueError('viral_catalog.query_shards must be a positive integer')

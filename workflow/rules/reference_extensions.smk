@@ -68,14 +68,15 @@ if CTX.enabled('reference_annotation'):
             raise ValueError('FAPROTAX requires an explicit compatible taxonomy table')
         FAP_TABLE = CTX.data_path(FAP['taxonomy_table'])
         FAP_DB = CTX.db('faprotax')
+        FAP_SCRIPT = CTX.data_path(FAP['script']) if FAP.get('script') else CTX.script('vendor/faprotax/collapse_table.py')
         rule reference_faprotax:
-            input: taxonomy=FAP_TABLE
+            input: taxonomy=FAP_TABLE, script=FAP_SCRIPT
             output: CTX.result('reference_annotation', 'faprotax', 'guilds.tsv')
             params: script=REF_SCRIPT, database=FAP_DB, fmt=FAP['taxonomy_format']
             resources: mem_mb=8000, runtime=60, sample_slots=1
-            conda: CTX.env('python')
+            conda: CTX.env('core-python')
             log: CTX.log('reference_annotation', 'faprotax.log')
-            shell: 'python {params.script:q} faprotax --taxonomy {input.taxonomy:q} --database {params.database:q} --format {params.fmt:q} --output {output:q} > {log:q} 2>&1'
+            shell: 'python {params.script:q} faprotax --taxonomy {input.taxonomy:q} --database {params.database:q} --format {params.fmt:q} --output {output:q} --script {input.script:q} > {log:q} 2>&1'
         REF_TARGETS.extend(list(rules.reference_faprotax.output))
 
     CTX.targets.extend(REF_TARGETS)

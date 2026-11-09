@@ -7,6 +7,7 @@ tools:
 vibrant_version: '1.2.1'
 virsorter2_min_length_bp: 1500
 # This is the PyTorch CPU protocol, not the historical Theano implementation.
+# Null selects the bundled script; an external override is independently snapshotted.
 deepvirfinder_script: null
 deepvirfinder_min_length_bp: 2000
 deepvirfinder_score: 0.7

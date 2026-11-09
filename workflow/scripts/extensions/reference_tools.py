@@ -36,9 +36,10 @@ def join(left, right, key_left, key_right, output):
             handle.write('\t'.join(row + extra) + '\n')
 
 
-def faprotax(taxonomy, database, fmt, output):
-    script, db = Path(database)/'collapse_table.py', Path(database)/'FAPROTAX.txt'
-    if not script.is_file() or not db.is_file(): raise ValueError('FAPROTAX directory requires collapse_table.py and FAPROTAX.txt')
+def faprotax(taxonomy, database, fmt, output, script=None):
+    script = Path(script) if script else Path(__file__).resolve().parents[1]/'vendor/faprotax/collapse_table.py'
+    db = Path(database)/'FAPROTAX.txt'
+    if not script.is_file() or not db.is_file(): raise ValueError('FAPROTAX requires a script and a database directory containing FAPROTAX.txt')
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['python', str(script), '-i', str(taxonomy), '-o', str(output), '-g', str(db), '-d', fmt], check=True)
     if not Path(output).is_file() or not Path(output).stat().st_size: raise ValueError('FAPROTAX produced no table')
@@ -51,9 +52,10 @@ def main():
     for key in ('left', 'right', 'key-left', 'key-right', 'output'): p.add_argument('--'+key, required=True)
     p = sub.add_parser('faprotax')
     for key in ('taxonomy', 'database', 'format', 'output'): p.add_argument('--'+key, required=True)
+    p.add_argument('--script')
     a = parser.parse_args()
     if a.command == 'join': join(a.left, a.right, a.key_left, a.key_right, a.output)
-    else: faprotax(a.taxonomy, a.database, a.format, a.output)
+    else: faprotax(a.taxonomy, a.database, a.format, a.output, a.script)
 
 
 if __name__ == '__main__': main()

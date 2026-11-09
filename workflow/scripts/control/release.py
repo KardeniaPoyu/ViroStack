@@ -25,7 +25,7 @@ def source_files(repo, execution_only=False):
             for path in directory.rglob("*"):
                 if any(part in {"__pycache__", ".snakemake", ".pytest_cache"} for part in path.parts): continue
                 if path.is_symlink(): raise IdentityError(f"Source symlink is outside the release contract: {path}")
-                if path.is_file(): files.append(path)
+                if path.is_file() and path.name != ".DS_Store": files.append(path)
     if not execution_only:
         files.extend(repo / name for name in PUBLIC_FILES if (repo / name).is_file())
     return sorted(files)

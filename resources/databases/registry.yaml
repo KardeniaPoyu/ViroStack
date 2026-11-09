@@ -75,7 +75,12 @@ resources:
     homepage: https://github.com/jessieren/DeepVirFinder
     license: Check upstream terms before acquisition or redistribution.
     expected:
-    - '**/*.pt'
+    - '**/model_siamese_varlen_0.15k*.pth'
+    - '**/model_siamese_varlen_0.3k*.pth'
+    - '**/model_siamese_varlen_0.5k*.pth'
+    - '**/model_siamese_varlen_1k*.pth'
+    # The script also reads matching Y_pred and Y_true calibration files;
+    # without a matching pair it reports pvalue=1.0.
     builder: none
     space_bytes: null
     environment: dvf

@@ -35,7 +35,7 @@ def test_faprotax_invokes_declared_inputs(tmp_path, monkeypatch):
         Path(cmd[cmd.index('-o')+1]).write_text('guild\tvalue\n')
         return subprocess.CompletedProcess(cmd,0)
     monkeypatch.setattr(ref.subprocess, 'run', run)
-    ref.faprotax('table.tsv', db, 'taxonomy', tmp_path/'out.tsv')
+    ref.faprotax('table.tsv', db, 'taxonomy', tmp_path/'out.tsv', db/'collapse_table.py')
     assert calls[0] == ['python', str(db/'collapse_table.py'), '-i', 'table.tsv', '-o', str(tmp_path/'out.tsv'), '-g', str(db/'FAPROTAX.txt'), '-d', 'taxonomy']
 
 

@@ -16,7 +16,7 @@ The default configuration performs paired-read QC only. Four seeded, distinct sy
 
 The generator also creates independent `configs/catalog` and `configs/annotation` directories and separate run paths. They are *configuration examples*, not no-database analyses:
 
-- `catalog`: toy contigs → VirSorter2 → CheckV → dereplicated catalog. Register actual VirSorter2 and CheckV resources, their versions and required receipts in `configs/catalog/databases.yaml`; set the real CheckV `anicalc.py` and `aniclust.py` paths in `configs/catalog/modules/viral_catalog.yaml`.
+- `catalog`: toy contigs → VirSorter2 → CheckV → dereplicated catalog. Register actual VirSorter2 and CheckV resources, their versions and required receipts in `configs/catalog/databases.yaml`; the bundled CheckV clustering helpers are used by default, with explicit overrides available.
 - `annotation`: toy existing viral catalog → geNomad annotation. Register a real geNomad database, version and required receipt in `configs/annotation/databases.yaml`.
 
 The initial `references/...` paths are intentionally absent. `check` reports missing paths until the required assets are configured. After setup, substitute the corresponding config below; if it fails, follow the diagnostic rather than creating empty placeholders:

@@ -59,11 +59,6 @@ def main():
     settings = yaml.safe_load(path.read_text())
     settings['tools']['virsorter2'] = True
     save(path, settings)
-    path = configs / 'catalog/modules/viral_catalog.yaml'
-    settings = yaml.safe_load(path.read_text())
-    settings['anicalc_script'] = 'references/checkv/anicalc.py'
-    settings['aniclust_script'] = 'references/checkv/aniclust.py'
-    save(path, settings)
     save(configs / 'catalog/databases.yaml', {key: {'path': f'references/{key}'} for key in ('virsorter2', 'checkv')})
     path, annotation = config('annotation')
     annotation['run']['directory'] = 'runs/annotation'

@@ -17,11 +17,16 @@ def source_assets(ctx):
     """Bind the entire local source directory, including non-Python dependencies."""
     candidates = []
     if ctx.enabled("viral_catalog"):
-        candidates.extend(ctx.module("viral_catalog").get(k) for k in ("anicalc_script", "aniclust_script"))
+        settings = ctx.module("viral_catalog")
+        candidates.extend(settings[k] for k in ("anicalc_script", "aniclust_script") if settings.get(k))
     if ctx.enabled("viral_detection"):
         settings = ctx.module("viral_detection")
-        if settings.get("tools", {}).get("deepvirfinder"):
-            candidates.append(settings.get("deepvirfinder_script"))
+        if settings.get("tools", {}).get("deepvirfinder") and settings.get("deepvirfinder_script"):
+            candidates.append(settings["deepvirfinder_script"])
+    if ctx.enabled("reference_annotation"):
+        settings = ctx.module("reference_annotation").get("faprotax", {})
+        if settings.get("enabled") and settings.get("script"):
+            candidates.append(settings["script"])
     directories = {}
     for value in candidates:
         if not value: raise IdentityError("Selected tool requires an external source script")
