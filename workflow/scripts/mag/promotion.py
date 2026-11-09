@@ -45,6 +45,9 @@ def promote(sources,contigs,quality,membership,mapping_out,contigs_out,provenanc
     if set(members)!=selected:raise ValueError('dRep membership and selected QC IDs differ')
     result=[]
     for name in sorted(src):
+        binding=src[name].get('source_assembly_binding','not_verified')
+        if binding not in {'not_verified','sequence_membership_verified'}:
+            raise ValueError('Invalid candidate assembly binding for '+name)
         if name not in selected:status='QC_rejected';cluster='';rep=''
         else:
             record=members[name];cluster=record['cluster_id'];rep=record['representative_id']
@@ -56,15 +59,19 @@ def promote(sources,contigs,quality,membership,mapping_out,contigs_out,provenanc
                 winner=members.get(rep)
                 if winner is None or winner['status']!='representative' or winner['cluster_id']!=cluster or winner['representative_id']!=rep:
                     raise ValueError('Missing or inconsistent dRep representative for '+name)
-        result.append({'candidate_mag_id':name,'source_sample':src[name]['source_sample'],'secondary_cluster':cluster,'representative_mag_id':rep,'status':status})
+        result.append({'candidate_mag_id':name,'source_sample':src[name]['source_sample'],'source_assembly_binding':binding,'secondary_cluster':cluster,'representative_mag_id':rep,'status':status})
     contig_rows=read(contigs,['contig_id','mag_id','dastool_bin','source_sample']);seen=set()
     for row in contig_rows:
         if row['mag_id'] not in src or row['source_sample']!=src[row['mag_id']]['source_sample'] or row['contig_id'] in seen:
             raise ValueError('Contig source mapping mismatch')
+        binding=row.get('source_assembly_binding','not_verified')
+        if binding!=src[row['mag_id']].get('source_assembly_binding','not_verified'):
+            raise ValueError('Contig assembly binding mismatch')
+        row['source_assembly_binding']=binding
         seen.add(row['contig_id'])
     if {r['mag_id'] for r in contig_rows}!=set(src):raise ValueError('Contig mapping does not cover candidates')
-    write(mapping_out,['candidate_mag_id','source_sample','secondary_cluster','representative_mag_id','status'],result)
-    write(contigs_out,['contig_id','mag_id','dastool_bin','source_sample'],contig_rows)
+    write(mapping_out,['candidate_mag_id','source_sample','source_assembly_binding','secondary_cluster','representative_mag_id','status'],result)
+    write(contigs_out,['contig_id','mag_id','dastool_bin','source_sample','source_assembly_binding'],contig_rows)
     views=(candidate_quality_out,representative_quality_out,representative_contigs_out)
     if any(views):
         if not all(views):raise ValueError('All representative delivery paths are required')
@@ -80,8 +87,9 @@ def promote(sources,contigs,quality,membership,mapping_out,contigs_out,provenanc
             candidate=row['mag_id'];mapping=by_candidate[candidate]
             if mapping['status']=='representative':
                 representative_contigs.append({'contig_id':row['contig_id'],'mag_id':mapping['representative_mag_id'],
-                    'dastool_bin':row['dastool_bin'],'candidate_mag_id':candidate,'source_sample':mapping['source_sample']})
-        write(representative_contigs_out,['contig_id','mag_id','dastool_bin','candidate_mag_id','source_sample'],representative_contigs)
+                    'dastool_bin':row['dastool_bin'],'candidate_mag_id':candidate,'source_sample':mapping['source_sample'],
+                    'source_assembly_binding':mapping['source_assembly_binding']})
+        write(representative_contigs_out,['contig_id','mag_id','dastool_bin','candidate_mag_id','source_sample','source_assembly_binding'],representative_contigs)
     if provenance_out:
         def digest(path):
             h=hashlib.sha256()

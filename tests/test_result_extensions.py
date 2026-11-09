@@ -68,7 +68,7 @@ def test_enabled_branches_form_acyclic_dag(tmp_path):
     imports={k:k+'.tsv' for k in ('phabox','imgvr','imgvr_metadata','counts','tpm','rpkm','mean_depth')}
     options={'imports':imports,'extensions':{k:True for k in ('taxonomy_composition','imgvr_comparison','lifestyle_evidence','host_evidence','amg_context','amg_summary','amg_host')}}
     options['extensions'].update(amg_genes='amg.tsv',dramv_annotations='dramv.tsv')
-    config={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','run':{'directory':'run'},
+    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','run':{'directory':'run'},
             'inputs':{'viral_catalog':'catalog.fa'},'modules':{'result_summary':{'enabled':True,'parameters':options}}}
     file=tmp_path/'config.yaml';file.write_text(yaml.safe_dump(config))
     command=[command,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(file),'--directory',str(tmp_path/'run'),
@@ -92,7 +92,7 @@ def test_reference_proteins_only_trigger_needed_gene_producer(tmp_path,tool,exte
     if tool=='ictv_join':params[tool].update(taxonomy_table='taxonomy.tsv',join_key_left='name',join_key_right='name')
     inputs={'viral_catalog':'catalog.fa'}
     if external_proteins:inputs['proteins']='proteins.faa'
-    config={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','run':{'directory':'run'},
+    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','run':{'directory':'run'},
             'inputs':inputs,'databases':'databases.yaml','modules':{'reference_annotation':{'enabled':True,'parameters':params}}}
     file=tmp_path/'config.yaml';file.write_text(yaml.safe_dump(config))
     result=subprocess.run([command,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(file),'--directory',str(tmp_path/'run'),

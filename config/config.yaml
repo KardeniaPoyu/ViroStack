@@ -1,6 +1,7 @@
 # Copy with `python scripts/pipeline.py init --project /path/to/study`.
 # This template is not a runnable study: select input files and capabilities.
 schema_version: 1
+defaults_contract: 1
 project:
   id: example-study
   root: /path/to/study

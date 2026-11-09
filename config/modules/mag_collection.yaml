@@ -1,5 +1,6 @@
 # selected: TSV columns focus_sample, genomes_dir, quality_table.
-# candidates: TSV columns focus_sample, genomes_dir, contig_map.
+# candidates: TSV columns focus_sample, genomes_dir, contig_map, optionally assembly_fasta.
+# A supplied assembly_fasta verifies sequence membership, not historical sample attribution.
 # Data paths resolve against project.root. Input files must be complete.
 mode: selected
 manifest: null

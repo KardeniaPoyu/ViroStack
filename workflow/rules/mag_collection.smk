@@ -9,7 +9,7 @@ if CTX.enabled('mag_collection'):
     if not _collection_manifest: raise ValueError('mag_collection.manifest is required')
     _collection_manifest=CTX.data_path(_collection_manifest)
     _collection_sources=collection_inputs(_collection_manifest, CTX.project, _collection_mode)
-    _collection_inputs=[CTX.data_path(str(p)) for _,directory,metadata,files in _collection_sources for p in (directory,metadata,*files)]
+    _collection_inputs=[CTX.data_path(str(p)) for _,directory,metadata,files,assembly in _collection_sources for p in (directory,metadata,*files,*([assembly] if assembly else []))]
     if _collection_mode=='selected':
         rule mag_collect_existing:
             input: manifest=_collection_manifest, sources=_collection_inputs

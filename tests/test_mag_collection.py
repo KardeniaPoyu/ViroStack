@@ -83,7 +83,7 @@ def test_catalog_explicit_collection_and_conflicts_native_dag(tmp_path):
     exe=shutil.which('snakemake')
     if not exe:pytest.skip('Snakemake unavailable')
     setup_focus(tmp_path,'focus_a','g1','ACGT');setup_focus(tmp_path,'focus_b','g2','TTTT');manifest=setup_manifest(tmp_path)
-    cfg={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{},'modules':{'mag_collection':{'enabled':True,'parameters':{'manifest':str(manifest.relative_to(tmp_path))}},'mag_catalog':{'enabled':True,'parameters':{'source':'collection','taxonomy':False}}}}
+    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{},'modules':{'mag_collection':{'enabled':True,'parameters':{'manifest':str(manifest.relative_to(tmp_path))}},'mag_catalog':{'enabled':True,'parameters':{'source':'collection','taxonomy':False}}}}
     (tmp_path/'databases.yaml').write_text('{}\n');path=tmp_path/'config.yaml';path.write_text(yaml.safe_dump(cfg))
     cmd=[exe,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(path),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'.cache'),'--cores','4','--dry-run','--rerun-triggers','mtime']
     run=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
@@ -176,7 +176,7 @@ def test_candidates_and_qc_drep_promotion_cover_all_states(tmp_path):
                       representative_contigs_out=tmp_path/'representative_contigs.tsv')
     assert (tmp_path/'candidate_quality.tsv').read_bytes()==quality.read_bytes()
     assert [r['mag_id'] for r in rows(tmp_path/'mag_quality.tsv')]==['a']
-    assert rows(tmp_path/'representative_contigs.tsv')==[{'contig_id':'ca','mag_id':'a','dastool_bin':'native_a','candidate_mag_id':'a','source_sample':'focus_a'}]
+    assert rows(tmp_path/'representative_contigs.tsv')==[{'contig_id':'ca','mag_id':'a','dastool_bin':'native_a','candidate_mag_id':'a','source_sample':'focus_a','source_assembly_binding':'not_verified'}]
     result={r['candidate_mag_id']:r for r in rows(tmp_path/'all.tsv')}
     assert [result[x]['status'] for x in 'abcd']==['representative','redundant','dRep_filtered','QC_rejected']
     assert result['c']['source_sample']=='focus_b' and len(rows(tmp_path/'all_contigs.tsv'))==4
@@ -221,7 +221,7 @@ def test_candidate_collection_quality_catalog_native_dag(tmp_path):
     manifest=candidates_manifest(tmp_path)
     for db in ('checkm2','gunc'):(tmp_path/db).mkdir()
     (tmp_path/'databases.yaml').write_text(yaml.safe_dump({x:{'path':x,'version':'fixture'} for x in ('checkm2','gunc')}))
-    cfg={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{},'modules':{'mag_collection':{'enabled':True,'parameters':{'mode':'candidates','manifest':str(manifest.relative_to(tmp_path))}},'mag_quality':{'enabled':True,'parameters':{'source':'collection'}},'mag_catalog':{'enabled':True,'parameters':{'taxonomy':False}}}}
+    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{},'modules':{'mag_collection':{'enabled':True,'parameters':{'mode':'candidates','manifest':str(manifest.relative_to(tmp_path))}},'mag_quality':{'enabled':True,'parameters':{'source':'collection'}},'mag_catalog':{'enabled':True,'parameters':{'taxonomy':False}}}}
     path=tmp_path/'config.yaml';path.write_text(yaml.safe_dump(cfg))
     cmd=[exe,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(path),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'.cache'),'--cores','4','--dry-run','--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
@@ -232,3 +232,83 @@ def test_candidate_collection_quality_catalog_native_dag(tmp_path):
     cfg['inputs']['mags']='focus_a';path.write_text(yaml.safe_dump(cfg))
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
     assert result.returncode!=0 and 'Conflicting MAG quality sources' in result.stdout+result.stderr
+
+
+def test_candidate_assembly_membership_verified_or_explicitly_unknown(tmp_path):
+    import json
+    candidate_input(tmp_path,'focus_a',{'a':'renamed'})
+    candidate_input(tmp_path,'focus_b',{'b':'other'})
+    assembly=tmp_path/'assembly.fa';assembly.write_text('>original_id\nacgt\n>unrelated\nGGGG\n')
+    manifest=tmp_path/'manifest.tsv'
+    table(manifest,['focus_sample','genomes_dir','contig_map','assembly_fasta'],[
+        {'focus_sample':'focus_a','genomes_dir':'focus_a','contig_map':'focus_a/contigs.tsv','assembly_fasta':'assembly.fa'},
+        {'focus_sample':'focus_b','genomes_dir':'focus_b','contig_map':'focus_b/contigs.tsv','assembly_fasta':''}])
+    out=run_candidates(tmp_path,manifest)
+    bindings={r['new_mag_id']:r['source_assembly_binding'] for r in rows(out/'sources.tsv')}
+    assert bindings=={'a':'sequence_membership_verified','b':'not_verified'}
+    assert {r['mag_id']:r['source_assembly_binding'] for r in rows(out/'contigs.tsv')}==bindings
+    provenance=json.loads((out/'provenance.json').read_text())
+    assert provenance['focus_inputs'][0]['assembly_fasta_sha256']==hashlib.sha256(assembly.read_bytes()).hexdigest()
+    assert 'assembly_fasta' not in provenance['focus_inputs'][1]
+    assert 'does not establish historical stage or sample attribution' in provenance['assembly_binding_semantics']
+    quality=tmp_path/'quality.tsv';table(quality,['mag_id','selected'],[{'mag_id':x,'selected':'True'} for x in ('a','b')])
+    membership=tmp_path/'membership.tsv';table(membership,['candidate_id','cluster_id','representative_id','status'],[
+        {'candidate_id':'a','cluster_id':'x','representative_id':'a','status':'representative'},
+        {'candidate_id':'b','cluster_id':'y','representative_id':'b','status':'representative'}])
+    spec=importlib.util.spec_from_file_location('promotion_binding',ROOT/'workflow/scripts/mag/promotion.py');promotion=importlib.util.module_from_spec(spec);spec.loader.exec_module(promotion)
+    promotion.promote(out/'sources.tsv',out/'contigs.tsv',quality,membership,tmp_path/'promoted.tsv',tmp_path/'contigs.tsv',candidate_quality_out=tmp_path/'candidate-q.tsv',representative_quality_out=tmp_path/'rep-q.tsv',representative_contigs_out=tmp_path/'rep-contigs.tsv')
+    assert {r['candidate_mag_id']:r['source_assembly_binding'] for r in rows(tmp_path/'promoted.tsv')}==bindings
+    assert {r['candidate_mag_id']:r['source_assembly_binding'] for r in rows(tmp_path/'rep-contigs.tsv')}==bindings
+
+
+def test_candidate_assembly_mismatch_fails_without_published_outputs(tmp_path):
+    candidate_input(tmp_path,'focus_a',{'a':'same_id'})
+    assembly=tmp_path/'assembly.fa';assembly.write_text('>same_id\nTTTT\n')
+    manifest=tmp_path/'manifest.tsv';table(manifest,['focus_sample','genomes_dir','contig_map','assembly_fasta'],[{'focus_sample':'focus_a','genomes_dir':'focus_a','contig_map':'focus_a/contigs.tsv','assembly_fasta':'assembly.fa'}])
+    out=tmp_path/'out';out.mkdir()
+    with pytest.raises(ValueError,match='sequence absent from supplied assembly'):
+        m.collect_candidates(manifest,tmp_path,out/'genomes',out/'sources.tsv',out/'contigs.tsv',out/'provenance.json')
+    assert not (out/'sources.tsv').exists() and not (out/'genomes').exists()
+    assembly.write_text('>x\nACGT\n>x\nACGT\n')
+    with pytest.raises(ValueError,match='duplicate assembly'):
+        m.collect_candidates(manifest,tmp_path,out/'genomes',out/'sources.tsv',out/'contigs.tsv',out/'provenance.json')
+
+
+def test_legacy_promotion_does_not_upgrade_assembly_claim(tmp_path):
+    spec=importlib.util.spec_from_file_location('promotion_legacy_binding',ROOT/'workflow/scripts/mag/promotion.py');promotion=importlib.util.module_from_spec(spec);spec.loader.exec_module(promotion)
+    sources=tmp_path/'sources.tsv';table(sources,['source_sample','new_mag_id'],[{'source_sample':'s','new_mag_id':'m'}])
+    contigs=tmp_path/'contigs.tsv';table(contigs,['contig_id','mag_id','dastool_bin','source_sample'],[{'contig_id':'c','mag_id':'m','dastool_bin':'b','source_sample':'s'}])
+    quality=tmp_path/'quality.tsv';table(quality,['mag_id','selected'],[{'mag_id':'m','selected':'True'}])
+    membership=tmp_path/'membership.tsv';table(membership,['candidate_id','cluster_id','representative_id','status'],[{'candidate_id':'m','cluster_id':'1','representative_id':'m','status':'representative'}])
+    promotion.promote(sources,contigs,quality,membership,tmp_path/'mapping.tsv',tmp_path/'out-contigs.tsv')
+    assert rows(tmp_path/'mapping.tsv')[0]['source_assembly_binding']=='not_verified'
+    assert rows(tmp_path/'out-contigs.tsv')[0]['source_assembly_binding']=='not_verified'
+    table(contigs,['contig_id','mag_id','dastool_bin','source_sample','source_assembly_binding'],[{'contig_id':'c','mag_id':'m','dastool_bin':'b','source_sample':'s','source_assembly_binding':'sequence_membership_verified'}])
+    with pytest.raises(ValueError,match='assembly binding mismatch'):
+        promotion.promote(sources,contigs,quality,membership,tmp_path/'mapping.tsv',tmp_path/'out-contigs.tsv')
+
+
+def test_candidate_assembly_is_declared_input_and_changes_run_identity(tmp_path):
+    import json,os
+    exe=shutil.which('snakemake')
+    if not exe:pytest.skip('Snakemake unavailable')
+    candidate_input(tmp_path,'focus_a',{'a':'renamed'})
+    assembly=tmp_path/'assembly.fa';assembly.write_text('>original\nACGT\n')
+    manifest=tmp_path/'manifest.tsv';table(manifest,['focus_sample','genomes_dir','contig_map','assembly_fasta'],[{'focus_sample':'focus_a','genomes_dir':'focus_a','contig_map':'focus_a/contigs.tsv','assembly_fasta':'assembly.fa'}])
+    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'modules':{'mag_collection':{'enabled':True,'parameters':{'mode':'candidates','manifest':'manifest.tsv'}}}}
+    path=tmp_path/'config.yaml';path.write_text(yaml.safe_dump(config))
+    inspect=tmp_path/'inspect.json';cmd=[exe,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(path),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','1','--dry-run','--rerun-triggers','mtime']
+    result=subprocess.run(cmd,capture_output=True,text=True,env=dict(os.environ,VIROME_INSPECT_FILE=str(inspect)),timeout=90)
+    assert result.returncode==0,result.stdout+result.stderr
+    info=json.loads(inspect.read_text());assert str(assembly.resolve()) in info['input_paths']
+    sys.path.insert(0,str(ROOT/'workflow/scripts'))
+    from control.config import load_context
+    from control.identity import scientific_identity
+    ctx=load_context(path,ROOT)
+    # Register the exact parsed rule inputs as the Snakefile does.
+    for _,directory,mapping,files,source_assembly in m.collection_inputs(manifest,tmp_path,'candidates'):
+        for item in (directory,mapping,*files,*([source_assembly] if source_assembly else [])):ctx.data_path(str(item))
+    before=scientific_identity(ctx)
+    assembly.write_text('>original\nTTTT\n')
+    after=scientific_identity(ctx)
+    assert before['input_contents']!=after['input_contents']

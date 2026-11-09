@@ -68,7 +68,7 @@ def test_independent_modules_build_declared_dag(tmp_path):
     for name,content in {'catalog.fa':'>v1\nACGT\n','public.fa':'>r1\nACGT\n','proteins.fa':'>v1_1\nAAAA\n',
                          'refs.fa':'>ref\nAAAA\n','quality.tsv':'contig_id\tcheckv_quality\nv1\tComplete\n',
                          'mapping.tsv':'protein_id\tvotu\tfamily\thomology_status\nv1_1\tv1\tfam\tcurated_homolog\n'}.items():(tmp_path/name).write_text(content)
-    config={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
+    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
         'run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fa','proteins':'proteins.fa'},'modules':{
         'reference_comparison':{'enabled':True,'parameters':{'catalogs':[{'id':'public','version':'v1','fasta':'public.fa'}]}},
         'marker_tree':{'enabled':True,'parameters':{'quality_summary':'quality.tsv','families':[{'family':'fam','references':'refs.fa','mapping':'mapping.tsv','reference_version':'v1'}]}}}}

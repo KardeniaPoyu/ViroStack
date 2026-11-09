@@ -90,7 +90,7 @@ def test_merge_dag_only_for_selected_tool(tmp_path,tool):
     for name in ('metaphlan','humann_nucleotide','humann_protein'):
         (tmp_path/name).mkdir();db[name]={'path':name,'version':'fixture'}
     (tmp_path/'db.yaml').write_text(yaml.safe_dump(db))
-    cfg={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'db.yaml','modules':{'microbial_profiles':{'enabled':True,'parameters':{'tools':{tool:True},'metaphlan_index':'fixture'}}}}
+    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'db.yaml','modules':{'microbial_profiles':{'enabled':True,'parameters':{'tools':{tool:True},'metaphlan_index':'fixture'}}}}
     c=tmp_path/'config.yaml';c.write_text(yaml.safe_dump(cfg))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(c),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)

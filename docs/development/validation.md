@@ -15,7 +15,7 @@ Record each module's exact version, input, resource identity, execution environm
 
 ## Pending consolidated review
 
-The scoped internal code and generic output migration is complete. Freeze this candidate and defer additional validation to the consolidated review. The previous 218-pass local suite and HPC QC pilots describe earlier frozen revisions, not the current candidate. At review time, identify the exact source and configuration before deciding what to repeat.
+The scoped internal code and generic output migration is complete. Freeze this candidate and defer additional validation to the consolidated review. The final local suite for base `de1d408` plus the then-uncommitted candidate changes reported 330 passed, 3 skipped and 0 failed; two Snakemake-import skips separately passed under the actual Snakemake interpreter, while one Linux-only scientific DAG remains skipped on macOS. A 206-file code/configuration/schema/test SHA256 snapshot was unchanged across the run. The HPC QC pilots describe earlier frozen releases. At review time, identify the exact source and configuration before deciding what to repeat.
 
 For the inspected candidate, 39 of 40 rule-referenced environment YAMLs have an exact-SHA successful Conda dry-run solution; controller and fastp were separately created for the QC pilot, while unreferenced Bracken is excluded. The restored source inStrain 1.12.0/Python 3.14 specification is among the 39. The current vConTACT3 source-install candidate has no matching successful solve or installation; its pilot was prepared and locally sealed but not submitted. Solving is not environment construction or tool validation, and these counts do not carry over to changed bytes.
 
@@ -28,8 +28,9 @@ For the inspected candidate, 39 of 40 rule-referenced environment YAMLs have an 
 ## Required failure cases
 
 - Two projects with matching sample names remain isolated; configuration discovery is explicit.
+- Schema 1 requires an explicit supported defaults contract; configurations missing it or naming an unknown contract cannot silently inherit current defaults. Migration materializes effective values from an explicitly bound supported contract into a separate configuration and run, with a diff and no overwrite.
 - Closed modules do not run through either native or helper entrypoints.
-- Same identifiers with different sequence content cannot be silently joined.
+- Same identifiers with different sequence content cannot be silently joined. Optional MAG candidate assembly checks establish membership only in the supplied sequence file; they do not establish historical sample origin, and missing assembly evidence remains `not_verified`.
 - Missing IDs are distinguishable from true sparse zeros and from unexecuted modules.
 - Same-run science identity changes are rejected; permitted resource retries retain attempt records.
 - Installed shared resources stay unchanged during concurrent analyses.

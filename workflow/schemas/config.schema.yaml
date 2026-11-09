@@ -7,11 +7,15 @@ type: object
 additionalProperties: false
 required:
 - schema_version
+- defaults_contract
 - project
 - assay
 - run
 properties:
   schema_version:
+    type: integer
+    const: 1
+  defaults_contract:
     type: integer
     const: 1
   project:

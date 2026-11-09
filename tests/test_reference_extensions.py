@@ -68,7 +68,7 @@ def test_isolated_native_dryrun(tmp_path, tool, extra):
     names=['envhogdb_mmseqs','refseq_viral','ictv_tsv','faprotax']
     db={n:{'path':'taxonomy.tsv' if n=='ictv_tsv' else n, 'version':'fixture'} for n in names}
     (tmp_path/'databases.yaml').write_text(yaml.safe_dump(db))
-    config={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
+    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
             'samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml',
             'inputs':{'proteins':'proteins.faa'}, 'modules':{'reference_annotation':{'enabled':True,'parameters':{tool:{'enabled':True,**extra}}}}}
     path=tmp_path/'config.yaml'; path.write_text(yaml.safe_dump(config))
@@ -85,7 +85,7 @@ def test_isolated_native_dryrun(tmp_path, tool, extra):
 def test_disabled_module_exposes_no_runnable_rules(tmp_path):
     (tmp_path/'samples.tsv').write_text('sample\tread1\tread2\ns\tr1.fq\tr2.fq\n')
     for name in ('r1.fq','r2.fq'): (tmp_path/name).write_text('@r\nACGT\n+\nIIII\n')
-    config={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
+    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
             'samples':'samples.tsv','run':{'directory':'runs/one'},'modules':{
                 'qc':{'enabled':True}, 'reference_annotation':{'enabled':False,'parameters':{'envhogdb_mmseqs':{'enabled':True}}}}}
     path=tmp_path/'config.yaml'; path.write_text(yaml.safe_dump(config))

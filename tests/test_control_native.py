@@ -21,7 +21,7 @@ SNAKEMAKE = shutil.which("snakemake")
 def report_project(tmp_path):
     project = tmp_path / "study"; project.mkdir()
     (project / "samples.tsv").write_text("sample\nS1\n")
-    config = {"schema_version": 1, "project": {"id": "study", "root": str(project)},
+    config = {"schema_version": 1, "defaults_contract": 1, "project": {"id": "study", "root": str(project)},
               "assay": "metagenome", "samples": "samples.tsv", "run": {"directory": "runs/one"},
               "modules": {"report": {"enabled": True}}}
     source = project / "config.yaml"; source.write_text(yaml.safe_dump(config))

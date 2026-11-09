@@ -88,7 +88,7 @@ def test_only_selected_functional_summaries_in_native_dag(tmp_path,all_tools):
     if all_tools:settings.update(hmm_profiles=['profile'],amrfinder=True,hmm_evidence={'profile':'profile_homology'})
     modules={'functional_annotation':{'enabled':True,'parameters':settings}}
     if all_tools:modules['reference_annotation']={'enabled':True,'parameters':{'refseq_viral':{'enabled':True}}}
-    cfg={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'virome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'db.yaml','inputs':{'proteins':'proteins.faa'},'modules':modules}
+    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'virome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'db.yaml','inputs':{'proteins':'proteins.faa'},'modules':modules}
     c=tmp_path/'config.yaml';c.write_text(yaml.safe_dump(cfg))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(c),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)

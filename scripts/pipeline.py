@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import copy
+import difflib
 import json
 import os
 import platform
@@ -12,9 +14,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+import yaml
+
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
-from control.config import ConfigError, MODULES, load_context
+from control.config import ConfigError, Context, MODULES, load_context, load_defaults_contract, read_yaml, resolve
 from control.identity import IdentityError
 from control.release import create_release, verify_release
 from control.profile import verify_profile
@@ -57,11 +61,11 @@ def inspect_configuration(source, args):
 
 def initialize(args):
     import re
-    import yaml
     project = args.project.resolve()
     repo = REPO.resolve()
     if project == repo or repo in project.parents or project in repo.parents:
         raise ConfigError(f"Project must be separate from the source repository: {project}")
+    contract_id, _ = load_defaults_contract(REPO)
     config_dir = project / "configs/default"
     if (config_dir / "config.yaml").exists(): raise ConfigError("Configuration already exists; refusing overwrite")
     config_dir.mkdir(parents=True, exist_ok=True)
@@ -71,7 +75,8 @@ def initialize(args):
         if target.exists(): raise ConfigError(f"Refusing overwrite: {target}")
         shutil.copyfile(path, target)
     project_id = args.id or (project.name if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name) else "study")
-    config = {"schema_version": 1, "project": {"id": project_id, "root": "../.."}, "assay": args.assay,
+    config = {"schema_version": 1, "defaults_contract": contract_id,
+              "project": {"id": project_id, "root": "../.."}, "assay": args.assay,
               "samples": "samples.tsv", "run": {"directory": "runs/run-001"}, "databases": "databases.yaml", "inputs": {},
               "modules": {name: {"enabled": False, "config": f"modules/{name}.yaml"}
                           for name in MODULES if (config_dir / f"modules/{name}.yaml").exists()}}
@@ -83,6 +88,51 @@ def initialize(args):
     print("Fill samples.tsv and explicitly enable desired modules; no analysis was launched.")
 
 
+def migrate(args):
+    """Materialize current-contract defaults into a new, reviewable config."""
+    source = args.config.resolve()
+    output = args.output.resolve()
+    diff_path = output.with_name(output.name + ".diff")
+    if output == source or output == REPO or REPO in output.parents:
+        raise ConfigError("Migration output must be a new file outside the source repository")
+    if output.exists() or diff_path.exists():
+        raise ConfigError("Migration output or diff already exists; refusing overwrite")
+    ctx = load_context(source, REPO)
+    old = read_yaml(source)
+    new_run = resolve(str(args.run), ctx.project)
+    if new_run == ctx.run or ctx.run in new_run.parents or new_run in ctx.run.parents:
+        raise ConfigError("Migration needs a separate, nonoverlapping run.directory; the old run remains untouched")
+    if output == ctx.run or ctx.run in output.parents or output == new_run or new_run in output.parents:
+        raise ConfigError("Migration output must be outside both old and new run directories")
+    db_ref = str(resolve(old["databases"], source.parent)) if old.get("databases") else None
+    proposed = {"schema_version": 1, "defaults_contract": ctx.config["defaults_contract"],
+                "project": copy.deepcopy(ctx.config["project"]), "assay": ctx.config["assay"],
+                "samples": ctx.config["samples"], "run": {"directory": str(new_run)},
+                "inputs": copy.deepcopy(ctx.config["inputs"]),
+                "modules": {name: copy.deepcopy(ctx.config["modules"][name]) for name in MODULES}}
+    if db_ref: proposed["databases"] = db_ref
+    candidate = Context(proposed, output, REPO)
+    expected = copy.deepcopy(ctx.config)
+    expected["run"] = {"directory": str(new_run)}
+    if candidate.config != expected:
+        raise ConfigError("Proposed migration changed effective settings; no file was written")
+    new_text = yaml.safe_dump(proposed, sort_keys=False)
+    old_text = source.read_text()
+    diff = "".join(difflib.unified_diff(old_text.splitlines(keepends=True), new_text.splitlines(keepends=True),
+                                        fromfile=str(source), tofile=str(output)))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x") as handle:
+        handle.write(new_text)
+    try:
+        with diff_path.open("x") as handle:
+            handle.write(diff)
+    except BaseException:
+        output.unlink()
+        raise
+    print(output)
+    print(diff_path)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -92,6 +142,10 @@ def main(argv=None):
     init.add_argument("--assay", choices=["metagenome", "virome"], default="metagenome")
     release = sub.add_parser("release", help="Freeze execution sources outside the source tree")
     release.add_argument("--output", type=Path, required=True)
+    migration = sub.add_parser("migrate", help="Write a new current-contract configuration and reviewable diff")
+    migration.add_argument("--config", type=Path, required=True)
+    migration.add_argument("--output", type=Path, required=True)
+    migration.add_argument("--run", type=Path, required=True, help="New run directory, relative to project.root or absolute")
     for name in ("check", "plan", "snapshot", "prepare", "run", "resume"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--config", type=Path, required=True)
@@ -107,6 +161,7 @@ def main(argv=None):
     try:
         if args.command == "init": initialize(args); return 0
         if args.command == "release": print(create_release(REPO, args.output)); return 0
+        if args.command == "migrate": migrate(args); return 0
         if args.command == "diagnose":
             from control.diagnostics import create_case
             print(create_case(args.project, args.run, args.case)); return 0

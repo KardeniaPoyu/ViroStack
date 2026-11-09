@@ -46,8 +46,10 @@ def collection_inputs(manifest, project_root, mode="selected"):
     manifest=Path(manifest).resolve();project_root=Path(project_root).resolve();fields,records=read(manifest)
     if mode not in {'selected','candidates'}: raise ValueError('Unknown collection mode')
     third='quality_table' if mode=='selected' else 'contig_map'
-    if fields!=['focus_sample','genomes_dir',third] or not records:
-        raise ValueError('Collection TSV requires focus_sample, genomes_dir, '+third+' and at least one row')
+    base_fields=['focus_sample','genomes_dir',third]
+    allowed=[base_fields,base_fields+['assembly_fasta']] if mode=='candidates' else [base_fields]
+    if fields not in allowed or not records:
+        raise ValueError('Collection TSV requires focus_sample, genomes_dir, '+third+' and at least one row; candidates may append assembly_fasta')
     result=[];seen=set()
     for row in records:
         sample=row['focus_sample'].strip()
@@ -62,13 +64,15 @@ def collection_inputs(manifest, project_root, mode="selected"):
         if not genomes.is_dir() or not quality.is_file():
             raise ValueError('Missing '+('selected-genome directory or quality table' if mode=='selected' else 'candidate directory or contig map')+' for '+sample)
         files=sorted(p for p in genomes.iterdir() if p.is_file() and p.suffix in {'.fa','.fna','.fasta'})
-        result.append((sample,genomes,quality,files))
+        assembly=resolve('assembly_fasta') if row.get('assembly_fasta','').strip() else None
+        if assembly is not None and not assembly.is_file(): raise ValueError('Missing assembly_fasta for '+sample)
+        result.append((sample,genomes,quality,files,assembly))
     return result
 
 
 def collect(manifest,project_root,genomes_out,quality_out,mapping_out,provenance_out):
     inputs=collection_inputs(manifest,project_root);fields=None;pooled=[];records=[];selected_rows=[];seen=set();provenance=[]
-    for sample,directory,quality,files in inputs:
+    for sample,directory,quality,files,_assembly in inputs:
         header,data=read(quality)
         required={'mag_id','selected','completeness','contamination','hq_marker_candidate'}
         if not required <= set(header): raise ValueError('Quality table missing required evidence fields: '+str(quality))
@@ -121,8 +125,21 @@ def collect_candidates(manifest,project_root,genomes_out,mapping_out,contig_out,
     # Source collect_candidates generalized to explicit paths and IDs, preserving FASTA bytes.
     inputs=collection_inputs(manifest,project_root,'candidates')
     members=[];sources=[];pooled=[];seen=set();all_contigs=set();provenance=[]
-    for sample,directory,contig_map,files in inputs:
+    for sample,directory,contig_map,files,assembly in inputs:
         if not files: raise ValueError('No DAS Tool candidates: '+sample)
+        binding='not_verified'
+        assembly_hash=''
+        assembly_sequences=None
+        if assembly is not None:
+            assembly_sequences=set();assembly_ids=set()
+            for identifier,sequence in fasta(assembly):
+                if not identifier or identifier in assembly_ids or not sequence:
+                    raise ValueError('Empty or duplicate assembly sequence: '+str(assembly))
+                assembly_ids.add(identifier)
+                assembly_sequences.add(hashlib.sha256(sequence.encode()).hexdigest())
+            if not assembly_ids: raise ValueError('Assembly FASTA has no sequences: '+str(assembly))
+            assembly_hash=sha256(assembly)
+            binding='sequence_membership_verified'
         fields,data=read(contig_map)
         if fields!=['contig_id','mag_id','dastool_bin']: raise ValueError('Unexpected DAS Tool map schema')
         mapped={}
@@ -131,7 +148,7 @@ def collect_candidates(manifest,project_root,genomes_out,mapping_out,contig_out,
             if not contig or contig in all_contigs:
                 raise ValueError('Duplicate/empty pooled contig: '+contig)
             all_contigs.add(contig);mapped.setdefault(mag,set()).add(contig)
-            members.append({**row,'source_sample':sample})
+            members.append({**row,'source_sample':sample,'source_assembly_binding':binding})
         if set(mapped)!={g.stem for g in files}: raise ValueError('Candidate FASTA/map IDs mismatch')
         for genome in files:
             name=genome.stem
@@ -140,9 +157,16 @@ def collect_candidates(manifest,project_root,genomes_out,mapping_out,contig_out,
             if ids!=mapped[name]: raise ValueError('Candidate FASTA/map contigs mismatch: '+name)
             sequences=list(fasta(genome))
             if len(sequences)!=len(ids) or any(not seq for _,seq in sequences): raise ValueError('Empty or malformed FASTA sequence: '+str(genome))
+            if assembly_sequences is not None:
+                for contig,sequence in sequences:
+                    if hashlib.sha256(sequence.encode()).hexdigest() not in assembly_sequences:
+                        raise ValueError('Candidate contig sequence absent from supplied assembly: '+name+'/'+contig)
             seen.add(name);digest=sha256(genome);pooled.append((genome,name,digest))
-            sources.append({'source_sample':sample,'original_mag_id':name,'new_mag_id':name,'sequence_sha256':digest})
-        provenance.append({'focus_sample':sample,'genomes_dir':str(directory),'contig_map':str(contig_map),'contig_map_sha256':sha256(contig_map)})
+            sources.append({'source_sample':sample,'original_mag_id':name,'new_mag_id':name,'sequence_sha256':digest,'source_assembly_binding':binding})
+        item={'focus_sample':sample,'genomes_dir':str(directory),'contig_map':str(contig_map),'contig_map_sha256':sha256(contig_map),'source_assembly_binding':binding}
+        if assembly is not None:
+            item.update(assembly_fasta=str(assembly),assembly_fasta_sha256=assembly_hash)
+        provenance.append(item)
     dest=Path(genomes_out);dest.mkdir(parents=True,exist_ok=True)
     expected={name+'.fa' for _,name,_ in pooled}
     if not {p.name for p in dest.iterdir()} <= expected: raise ValueError('Unexpected stale pooled candidates')
@@ -151,9 +175,9 @@ def collect_candidates(manifest,project_root,genomes_out,mapping_out,contig_out,
         if target.exists() and sha256(target)!=digest: raise ValueError('Refusing to replace pooled genome: '+name)
         if not target.exists():shutil.copyfile(genome,target)
         if sha256(target)!=digest:raise ValueError('Pooled genome copy mismatch: '+name)
-    write(mapping_out,['source_sample','original_mag_id','new_mag_id','sequence_sha256'],sources)
-    write(contig_out,['contig_id','mag_id','dastool_bin','source_sample'],members)
-    Path(provenance_out).write_text(json.dumps({'mode':'candidates','manifest':str(Path(manifest).resolve()),'manifest_sha256':sha256(manifest),'project_root':str(Path(project_root).resolve()),'focus_inputs':provenance,'genomes':[{'source':str(g),'sha256':digest} for g,_,digest in pooled],'sequence_sha256_semantics':'SHA256 of complete FASTA file bytes; sequence and headers are unchanged','script_sha256':sha256(__file__)},indent=2)+'\n')
+    write(mapping_out,['source_sample','original_mag_id','new_mag_id','sequence_sha256','source_assembly_binding'],sources)
+    write(contig_out,['contig_id','mag_id','dastool_bin','source_sample','source_assembly_binding'],members)
+    Path(provenance_out).write_text(json.dumps({'mode':'candidates','manifest':str(Path(manifest).resolve()),'manifest_sha256':sha256(manifest),'project_root':str(Path(project_root).resolve()),'focus_inputs':provenance,'genomes':[{'source':str(g),'sha256':digest} for g,_,digest in pooled],'sequence_sha256_semantics':'SHA256 of complete FASTA file bytes; sequence and headers are unchanged','assembly_binding_semantics':'SHA256 of uppercase contig sequence matches a sequence in the supplied assembly; this does not establish historical stage or sample attribution','script_sha256':sha256(__file__)},indent=2)+'\n')
 
 
 if __name__=='__main__':

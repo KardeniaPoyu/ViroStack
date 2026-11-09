@@ -22,9 +22,11 @@ Do not load every module, historical document, source script or unrelated run. E
 
 ## Configure and check
 
-Use the version's command help, not remembered flags. Available helper actions are `init`, `check`, `plan`, `snapshot`, `prepare`, `run`, `resume`, `release`, `diagnose` under `python scripts/pipeline.py`.
+Use the version's command help, not remembered flags. Available helper actions are `init`, `check`, `plan`, `migrate`, `snapshot`, `prepare`, `run`, `resume`, `release`, `diagnose` under `python scripts/pipeline.py`.
 
 For a new project, use `init --project DIR`, select the intended modules and fill its sample table when those modules need samples. For a global-input-only analysis, use `samples: null` or an empty table; never invent a placeholder sample. For an existing project, inspect and edit only its chosen configuration. A disabled module must remain disabled; if a downstream task lacks an input, provide an explicit existing product or explain which producer needs to be enabled.
+
+Schema 1 configurations must explicitly declare `defaults_contract: 1` for the supported default contract. A historical configuration lacking that declaration cannot safely inherit current defaults: recover the effective values from its original release or verify them manually. For a configuration already bound to the currently supported contract, `python scripts/pipeline.py migrate --config OLD --output NEW --run NEW_RUN` materializes effective settings into a new file and distinct run, alongside `NEW.diff`; it does not overwrite the old file or automatically convert unknown historical contracts. Resolve a relative `NEW_RUN` against `project.root`.
 
 Run `check --config FILE`, then `plan --config FILE`. Report the selected modules, missing resources and actual planned computation. Configuration validity and dry-run success do not establish completed science. Do not create fake files, PASS markers or output directories to satisfy missing dependencies.
 

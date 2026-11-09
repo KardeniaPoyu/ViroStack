@@ -41,7 +41,7 @@ def test_independent_native_dag(tmp_path,kind):
     (tmp_path/'db.yaml').write_text(yaml.safe_dump({'silva_ssu':{'path':'silva.fasta.gz','version':'fixture'}}))
     if kind=='phrog':modules={'reference_annotation':{'enabled':True,'parameters':{'phrog_metadata':{'enabled':True,'annotation_table':'phrog.tsv'}}}}
     else:modules={'euk_rrna':{'enabled':True,'parameters':{'classify':kind=='euk_silva'}}}
-    cfg={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'db.yaml','modules':modules}
+    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'db.yaml','modules':modules}
     config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump(cfg))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(config),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--printshellcmds','--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
@@ -60,7 +60,7 @@ def test_independent_native_dag(tmp_path,kind):
 @pytest.mark.skipif(not SNAKEMAKE,reason='Snakemake unavailable')
 def test_euk_classification_does_not_guess_silva_and_disabled_rule_absent(tmp_path):
     (tmp_path/'samples.tsv').write_text('sample\tcontigs\ns\tcontigs.fa\n');(tmp_path/'contigs.fa').write_text('>c\nACGT\n')
-    cfg={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'modules':{'euk_rrna':{'enabled':True,'parameters':{'classify':True}}}}
+    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'modules':{'euk_rrna':{'enabled':True,'parameters':{'classify':True}}}}
     config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump(cfg))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(config),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
@@ -71,7 +71,7 @@ def test_euk_classification_does_not_guess_silva_and_disabled_rule_absent(tmp_pa
 def test_disabled_euk_and_phrog_rules_are_not_declared(tmp_path):
     (tmp_path/'samples.tsv').write_text('sample\tread1\tread2\ns\tr1.fq\tr2.fq\n')
     for name in ('r1.fq','r2.fq'):(tmp_path/name).write_text('@r\nACGT\n+\nIIII\n')
-    cfg={'schema_version':1,'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'modules':{'qc':{'enabled':True},'euk_rrna':{'enabled':False},'reference_annotation':{'enabled':False,'parameters':{'phrog_metadata':{'enabled':True}}}}}
+    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'modules':{'qc':{'enabled':True},'euk_rrna':{'enabled':False},'reference_annotation':{'enabled':False,'parameters':{'phrog_metadata':{'enabled':True}}}}}
     config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump(cfg))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(config),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--list-rules']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)

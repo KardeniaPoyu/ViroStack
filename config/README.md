@@ -2,7 +2,7 @@
 
 Create a project with `python scripts/pipeline.py init --project /data/study-a`. It creates `configs/default/config.yaml`, copies available module parameter files and creates an empty sample-table header without launching an analysis. Enable the intended modules and populate the table when those modules require samples before checking/running.
 
-The main configuration declares `schema_version`, `project`, `assay`, `samples`, `run`, `databases`, `inputs` and `modules`. Unknown fields are errors. `assay` is `metagenome` or `virome`; enriched viromes must not silently become microbial-community evidence.
+The main configuration declares `schema_version`, `defaults_contract`, `project`, `assay`, `samples`, `run`, `databases`, `inputs` and `modules`. Unknown fields are errors. `assay` is `metagenome` or `virome`; enriched viromes must not silently become microbial-community evidence. `schema_version` remains 1. `defaults_contract` is required; `init` writes the current ID 1. [The contract](defaults_contract.json) contains a semantic hash of the module templates, which remain the only source of default values. The loader also retains the historical ID-to-hash binding, so changing template values requires a new contract ID. A changed template or unavailable contract fails before defaults are applied. An older internal configuration without the field is rejected because its omitted values cannot be reconstructed safely from today's templates.
 
 ## Paths and composition
 
@@ -14,6 +14,7 @@ The main configuration declares `schema_version`, `project`, `assay`, `samples`,
 
 ```yaml
 schema_version: 1
+defaults_contract: 1
 project:
   id: study-a
   root: ../..
@@ -58,6 +59,13 @@ Scheduler account, partition, memory, runtime and concurrency belong in a [profi
 
 ## Changing or upgrading a configuration
 
-Use a new analysis configuration/run when changing scientific inputs, selected tools, thresholds, resource versions or executed code. Same-identity retries retain their previous attempts; see [recovery](../docs/usage/recovery.md). Configuration migrations write a new file and show differences rather than rewriting old projects.
+Use a new analysis configuration/run when changing scientific inputs, selected tools, thresholds, resource versions or executed code. Same-identity retries retain their previous attempts; see [recovery](../docs/usage/recovery.md). To materialize all effective module parameters under the **current matching defaults contract** into a new file, run:
+
+```bash
+python scripts/pipeline.py migrate --config /data/study-a/configs/default/config.yaml \
+  --output /data/study-a/configs/migrated/config.yaml --run runs/migrated-001
+```
+
+`--run` is relative to `project.root` unless absolute. The command preserves the old file, writes a new configuration and adjacent `.diff`, and refuses existing outputs or the old run path. It writes absolute project, sample and database-configuration paths so moving the new config does not change those references. It does not launch an analysis. If the old defaults contract is unavailable, this code release refuses to infer historical omitted values; use the matching old release and its verified frozen effective configuration before a separately reviewed cross-contract migration.
 
 For AI-assisted use, start with [the use skill](../skills/virome-use/SKILL.md). This file and the relevant module configuration are the normal source of operating context; private research history is not required.

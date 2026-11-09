@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import copy
 import csv
+import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -27,6 +29,9 @@ SAMPLE_MODULES = {
     "microbial_profiles", "crispr", "microdiversity", "euk_rrna",
 }
 SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
+DEFAULTS_CONTRACT_ID = 1
+# Append new IDs when defaults change; the hash for an existing ID is historical.
+HISTORICAL_DEFAULTS_HASHES = {1: "364f7c1292b72d49e3938329a3f444fe8871fb578dbec55f350560dee2481e9d"}
 
 
 class ConfigError(ValueError):
@@ -42,6 +47,32 @@ def read_yaml(path):
     if not isinstance(value, dict):
         raise ConfigError(f"Expected a YAML mapping in {path}")
     return value
+
+
+def load_defaults_contract(repo):
+    """Validate the versioned semantic fingerprint before applying defaults."""
+    repo = Path(repo)
+    path = repo / "config/defaults_contract.json"
+    try:
+        contract = json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        raise ConfigError(f"Cannot read defaults contract {path}: {exc}") from exc
+    if (not isinstance(contract, dict) or set(contract) != {"schema_version", "id", "semantic_sha256"}
+        or contract.get("schema_version") != 1 or type(contract.get("id")) is not int
+        or contract["id"] != DEFAULTS_CONTRACT_ID):
+        raise ConfigError("Invalid or unsupported defaults contract; use the matching code release")
+    if contract["semantic_sha256"] != HISTORICAL_DEFAULTS_HASHES[contract["id"]]:
+        raise ConfigError("Defaults contract ID was reused with a different historical hash; assign a new ID")
+    defaults = {}
+    for name in MODULES:
+        template = repo / "config/modules" / f"{name}.yaml"
+        if not template.is_file():
+            raise ConfigError(f"Missing module defaults template: {template}")
+        defaults[name] = read_yaml(template)
+    digest = hashlib.sha256(json.dumps(defaults, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if digest != contract["semantic_sha256"]:
+        raise ConfigError("Module template defaults differ from defaults_contract.json; version and review the contract before execution")
+    return contract["id"], defaults
 
 
 
@@ -110,9 +141,15 @@ class Context:
         self.repo = Path(repo).resolve()
         self.source = Path(source).resolve()
         self.config_sources = [self.source]
-        keys(raw, {"schema_version", "project", "assay", "samples", "run", "modules", "inputs", "databases"}, "config")
+        keys(raw, {"schema_version", "defaults_contract", "project", "assay", "samples", "run", "modules", "inputs", "databases"}, "config")
         if type(raw.get("schema_version")) is not int or raw["schema_version"] != 1:
             raise ConfigError("schema_version must be 1; migrate into a new configuration file")
+        if "defaults_contract" not in raw:
+            raise ConfigError("defaults_contract is required; this historical configuration has no recorded defaults identity. Use its matching old release and verified effective snapshot for manual review")
+        contract_id, module_defaults = load_defaults_contract(self.repo)
+        requested_contract = raw["defaults_contract"]
+        if type(requested_contract) is not int or requested_contract != contract_id:
+            raise ConfigError(f"defaults_contract {requested_contract!r} is unavailable in this code release; use the matching old release or a verified frozen configuration before migration")
         keys(raw.get("project"), {"id", "root"}, "project")
         self.project = resolve(raw["project"].get("root"), self.source.parent)
         project_id = raw["project"].get("id")
@@ -167,8 +204,7 @@ class Context:
                 raise ConfigError(f"modules.{name}.enabled must be true or false")
             if "config" in entry and "parameters" in entry:
                 raise ConfigError(f"modules.{name}: choose config or parameters, not both")
-            template = self.repo / "config/modules" / f"{name}.yaml"
-            defaults = read_yaml(template) if template.is_file() else {}
+            defaults = module_defaults[name]
             settings = entry.get("parameters", {})
             if entry.get("config"):
                 file = resolve(entry["config"], self.source.parent)
@@ -193,7 +229,8 @@ class Context:
                 self.databases[name] = {**entry, "path": self._external(entry["path"])}
                 if entry.get("manifest"):
                     self.databases[name]["manifest"] = self._external(entry["manifest"])
-        self.config = {"schema_version": 1, "project": {"id": project_id, "root": str(self.project)},
+        self.config = {"schema_version": 1, "defaults_contract": contract_id,
+                       "project": {"id": project_id, "root": str(self.project)},
                        "assay": raw["assay"], "samples": str(samples_path) if samples_path is not None else None,
                        "run": {"directory": str(self.run)}, "inputs": self._inputs,
                        "databases": self.databases, "modules": self._modules}

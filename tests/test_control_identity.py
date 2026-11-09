@@ -117,7 +117,7 @@ def test_script_and_local_dependency_verified_after_snapshot(tmp_path):
     (project / 'candidates.fa').write_text('>x\nACGT\n')
     scripts = project / 'checkv-source'; scripts.mkdir()
     for name in ('anicalc.py', 'aniclust.py', 'helper.py'): (scripts / name).write_text('x = 1\n')
-    config = {'schema_version': 1, 'project': {'id': 'test', 'root': str(project)},
+    config = {'schema_version': 1, 'defaults_contract': 1, 'project': {'id': 'test', 'root': str(project)},
               'assay':'virome', 'samples':'samples.tsv', 'run':{'directory':'runs/one'},
               'modules':{'viral_catalog':{'enabled':True, 'parameters':{
                   'anicalc_script':str(scripts/'anicalc.py'), 'aniclust_script':str(scripts/'aniclust.py')}}}}
