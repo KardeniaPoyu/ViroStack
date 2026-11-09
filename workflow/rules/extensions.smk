@@ -105,6 +105,20 @@ if CTX.enabled('microbial_profiles'):
             log: CTX.log('microbial_profiles', '{sample}', 'kraken2.log')
             shell: 'kraken2 --db {params.database:q} --threads {threads} --confidence {params.confidence} --paired --report {output.report:q} --output {output.classified:q} {input.r1:q} {input.r2:q} > {log:q} 2>&1'
         CTX.targets.extend(expand(CTX.result('microbial_profiles', 'kraken2', '{sample}.report.tsv'), sample=CTX.samples))
+        KRAKEN_RANK = PROFILE_SETTINGS['kraken_taxonomy_rank'].strip().upper()
+        if KRAKEN_RANK not in ('D', 'P', 'C', 'O', 'F', 'G', 'S'):
+            raise ValueError('microbial_profiles.kraken_taxonomy_rank must be D/P/C/O/F/G/S')
+        rule microbial_kraken2_summary:
+            input: reports=expand(CTX.result('microbial_profiles', 'kraken2', '{sample}.report.tsv'), sample=CTX.samples)
+            output:
+                merged=CTX.result('microbial_profiles', 'kraken2', 'kraken2_report_merged.tsv'),
+                taxonomy=CTX.result('microbial_profiles', 'kraken2', 'kraken2_taxonomy_table.tsv')
+            params: script=CTX.script('microbial/kraken_summary.py'), samples=CTX.samples, rank=KRAKEN_RANK
+            resources: mem_mb=16000, runtime=60, sample_slots=1
+            conda: CTX.env('core-python')
+            log: CTX.log('microbial_profiles', 'shared', 'kraken2_summary.log')
+            shell: 'python {params.script:q} --samples {params.samples:q} --reports {input.reports:q} --rank {params.rank:q} --merged {output.merged:q} --taxonomy {output.taxonomy:q} > {log:q} 2>&1'
+        CTX.targets.extend(list(rules.microbial_kraken2_summary.output))
     if PROFILE_TOOLS.get('metaphlan', False) or PROFILE_TOOLS.get('humann', False):
         METAPHLAN_DATABASE = CTX.db('metaphlan')
         METAPHLAN_INDEX = PROFILE_SETTINGS.get('metaphlan_index')

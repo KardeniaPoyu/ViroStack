@@ -2,7 +2,7 @@
 
 Resources are separate from the code and user projects. Inspect the [registry](../../resources/databases/registry.yaml); each entry declares its version, official source, access mode and required files. `user-supplied` entries are templates: copy the registry into the project and replace that label with the actual release before registration.
 
-The current automatic archive recipes cover CheckV and geNomad. Other resources have explicit manual/existing-resource routes while tool-specific builders are validated. This is not a claim that the complete database collection is automatically installable today.
+Use the selected registry entry and [resource acquisition guidance](resource-acquisition.md) for its actual source, access requirements, expected layout and preparation route. Those details vary by resource; a registered entry is not a claim that it is installed or scientifically validated.
 
 ## Inspect first
 
@@ -11,14 +11,22 @@ python workflow/scripts/databases/manage.py list --registry resources/databases/
 python workflow/scripts/databases/manage.py plan --registry resources/databases/registry.yaml --resource checkv --root /shared/references
 ```
 
+`list` shows available resource IDs and access modes. For each resource selected by the analysis, inspect its registry entry and `plan` output for the pinned version, source and documentation links, access mode, destination, builder, space estimate and validation scope. Locate each selected resource ID in [resource acquisition](resource-acquisition.md), reading only the relevant sections and, when needed, the linked official instructions. The registry owns the version and file contract; the guide owns acquisition steps. Do not infer required files or commands from a different tool or version.
+
+First check whether an appropriate fixed-version resource already exists on the target machine. If it does, validate and register it as described below, without downloading or modifying it. If absent, distinguish a supported automatic recipe from a manual resource and identify any sign-in, agreement, license acceptance or restricted access that requires the user's participation. Proceed with authorized preparation within the user's resource budget and site policy; otherwise prepare reviewable steps and state the missing authorization or user action.
+
 Unknown space requirements are reported as unknown. Do not substitute an arbitrary small estimate. Review acquisition permissions and disk capacity before downloading. The code stores no login credentials.
+
+## Controller, environments and resources
+
+Install the separate controller and executor as described in [environment specifications](../../workflow/envs/README.md). `pipeline.py prepare --config FILE` inspects the selected analysis requirements; `--execute` creates selected rule Conda environments. Neither operation downloads nor registers the scientific databases. Database acquisition and building use the manager or preparation DAG below, with the builder's declared environment and site-approved compute resources. An environment solve, a receipt and a real-tool smoke test establish different things.
 
 ## Automatic recipes
 
 ```bash
 # Explicit download only; no analysis and no index construction.
 python workflow/scripts/databases/manage.py fetch --registry resources/databases/registry.yaml --resource checkv --root /shared/references
-# Run decompression/index construction using your permitted compute allocation.
+# Decompress/index on your permitted compute allocation; build also fetches if the archive is absent.
 python workflow/scripts/databases/manage.py build --registry resources/databases/registry.yaml --resource checkv --root /shared/references --threads 1
 ```
 
@@ -43,7 +51,7 @@ python workflow/scripts/databases/manage.py register \
   --receipt /data/study-a/reference-receipts/checkv.json
 ```
 
-Registration reads the resource but writes its receipt outside it. Put the actual data path, version and receipt path in the project's database configuration. For a file-based database such as a DIAMOND index, use the file itself; for a bundle use the directory.
+For a `user-supplied` registry entry, first copy the registry into the project and set that entry’s version to the actual verified release. Registration reads the resource but writes its receipt outside it. Put the actual data path, version and receipt path in the project's database configuration. For a file-based database such as a DIAMOND index, use the file itself; for a bundle use the directory.
 
 Required-file checks and hashes cover the registry's listed files, not every undeclared file in a directory. Receipts state this scope. `--structure-only` has no content identity and is not adequate for a reproducibility claim. A receipt does not claim a scientific smoke test or upstream authenticity. An official expected checksum, when present, is checked separately from locally computed hashes.
 

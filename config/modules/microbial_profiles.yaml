@@ -3,5 +3,7 @@ tools:
   metaphlan: false
   humann: false
 kraken_confidence: 0.1
+# One Kraken rank (D/P/C/O/F/G/S) for the clade-read taxonomy matrix.
+kraken_taxonomy_rank: S
 # Explicit index matching the selected MetaPhlAn database, including for HUMAnN.
 metaphlan_index: null

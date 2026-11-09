@@ -13,7 +13,7 @@ Identify the repository checkout/version, user project, configuration entrypoint
 |---|---|
 | Create/change configuration | [configuration](../../config/README.md), then the selected module files |
 | Multiple studies or alternative analyses | [projects](../../docs/usage/projects.md) |
-| Prepare environment/database | [environment specs](../../workflow/envs/README.md), [databases](../../docs/usage/databases.md), selected registry entries |
+| Prepare environment/database | [environment specs](../../workflow/envs/README.md), [databases](../../docs/usage/databases.md), then the selected registry entry and its [acquisition guidance](../../docs/usage/resource-acquisition.md) |
 | Execute locally/on HPC | [running](../../docs/usage/running.md), chosen profile |
 | Resume or investigate failure | [recovery](../../docs/usage/recovery.md), run identity and relevant log excerpt |
 | Find/interpret products | [results](../../docs/usage/results.md), selected module description |
@@ -30,7 +30,7 @@ Run `check --config FILE`, then `plan --config FILE`. Report the selected module
 
 ## Prepare and execute
 
-`prepare --config FILE` inspects requirements. Adding `--execute` creates selected Conda environments. Database preparation uses the separate documented manager/DAG and can be expensive. Follow the user's existing authorization, resource budget and cluster policy; do not repeat permission questions for authorized steps or infer authorization for extra computation.
+`prepare --config FILE` inspects requirements. Adding `--execute` creates selected Conda environments. For each needed database, inspect the manager’s `list`/`plan`, the selected registry entry and locate its resource ID in the acquisition guide. Read only the resources required by the selected modules. Prefer validating and registering an existing compatible resource; if absent, identify the supported acquisition, access conditions, version, disk and compute needs before proceeding. Database download, indexing and registration use the separate documented manager/DAG and can be expensive. Sign-in or license/terms acceptance requiring user action stays with the user. Follow the user's existing authorization, resource budget and cluster policy; do not repeat permission questions for authorized steps or infer authorization for extra computation.
 
 `snapshot --config FILE` freezes a configuration for an explicitly managed native execution; the helper creates its own snapshot for execution. Before remote actions identify which machine holds code, data, configurations and run output. A local edit is not proof that the corresponding remote file changed. Fixed releases must include every actual helper script; never overwrite the code directory used by running or queued jobs.
 

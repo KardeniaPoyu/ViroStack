@@ -16,6 +16,8 @@ faprotax:
   enabled: false
   # Null selects the bundled script; database FAPROTAX.txt is still external.
   script: null
-  # Supply a taxonomy TSV; BIOM input is not supported by this adapter.
+  # external: supply a taxonomy TSV; kraken2: use the enabled Kraken2 summary.
+  # BIOM input is not supported. The Kraken table uses a single selected rank.
+  taxonomy_source: external
   taxonomy_table: null
   taxonomy_format: taxonomy

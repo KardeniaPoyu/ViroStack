@@ -41,3 +41,11 @@ For custom iPHoP prediction, either supply existing trees with their manifest or
 | Gene and functional evidence | `amg_evidence` joins DRAM-v, representative CheckV and abundance; `functional_summary` optionally summarizes MGE or KEGG with selected mappings | Evidence and carrier abundance remain computational annotations; neither establishes expression, transfer, infection or causation. |
 
 The migrated source helpers retain their scientific logic with targeted repairs. The KEGG helper's missing argument wiring was repaired in this implementation. This is not a claim that an earlier KEGG run completed or that the migration has demonstrated scientific equivalence. See [validation](../development/validation.md) for remaining gates.
+
+## Kraken2 reports and FAPROTAX
+
+Selecting Kraken2 produces one report per sample, a merged long report and a taxonomy-by-sample wide table. The wide table uses **clade read counts** at exactly one configured `microbial_profiles.kraken_taxonomy_rank` (`D`, `P`, `C`, `O`, `F`, `G` or `S`; default `S`). It does not use direct taxon-only counts, and it is not a 16S OTU table. Subranks such as `S1` remain visible in the long table but are not treated as `S` in the wide table. The selected rank avoids combining parent and child clade counts in the same input.
+
+To use this table with FAPROTAX, explicitly enable Kraken2 and set `reference_annotation.faprotax.taxonomy_source: kraken2`. This does not enable Kraken2 automatically. For an existing compatible taxonomy TSV, keep `taxonomy_source: external` and set `taxonomy_table`. Guild mapping is a taxonomy-based inference, not a direct measurement of metabolic activity.
+
+During migration two defects in the source summary were corrected: indentation is read from the Kraken name field, and the selected rank is actually applied to the wide table. The adapter also rejects empty or malformed reports and duplicate same-sample lineage strings rather than interpreting missing input as zero or silently overwriting a taxon. A valid report with only unclassified reads is retained. Earlier outputs from the source implementation are not thereby reprocessed or validated.

@@ -64,9 +64,18 @@ if CTX.enabled('reference_annotation'):
 
     if REF['faprotax']['enabled']:
         FAP = REF['faprotax']
-        if not FAP['taxonomy_table']:
-            raise ValueError('FAPROTAX requires an explicit compatible taxonomy table')
-        FAP_TABLE = CTX.data_path(FAP['taxonomy_table'])
+        if FAP['taxonomy_source'] == 'kraken2':
+            if FAP['taxonomy_table']:
+                raise ValueError('FAPROTAX taxonomy_table cannot be combined with taxonomy_source: kraken2')
+            if not CTX.enabled('microbial_profiles') or not CTX.module('microbial_profiles')['tools']['kraken2']:
+                raise ValueError('FAPROTAX taxonomy_source: kraken2 requires an explicitly enabled Kraken2 profile')
+            FAP_TABLE = CTX.result('microbial_profiles', 'kraken2', 'kraken2_taxonomy_table.tsv')
+        elif FAP['taxonomy_source'] == 'external':
+            if not FAP['taxonomy_table']:
+                raise ValueError('FAPROTAX requires an explicit compatible taxonomy table')
+            FAP_TABLE = CTX.data_path(FAP['taxonomy_table'])
+        else:
+            raise ValueError('FAPROTAX taxonomy_source must be external or kraken2')
         FAP_DB = CTX.db('faprotax')
         FAP_SCRIPT = CTX.data_path(FAP['script']) if FAP.get('script') else CTX.script('vendor/faprotax/collapse_table.py')
         rule reference_faprotax:
