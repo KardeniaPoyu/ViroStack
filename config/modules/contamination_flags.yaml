@@ -1,0 +1,26 @@
+# Per-vOTU flags for representatives that look like bacterial chromosome or plasmid fragments.
+# Rule of the original study: likely_bacterial when geNomAD chromosome_score > virus_score, or
+# the sequence carries at least min_ribosomal_protein_genes ribosomal-protein genes;
+# plasmid_like when not likely_bacterial and plasmid_score > virus_score.
+# A flag, not a filter: no vOTU is removed here or in any consumer.
+# A criterion whose source is not available is not_applicable, never a negative result.
+
+# geNomAD aggregated classification (seq_name, chromosome_score, plasmid_score, virus_score) of
+# the catalog representatives. Null selects viral_annotation's geNomAD output when geNomAD is
+# selected there; an explicit path takes precedence. Neither: the geNomAD criterion is not_applicable.
+genomad_classification: null
+# Ribosomal proteins are counted in the flag-corrected DRAM-v annotation table. Null selects
+# viral_annotation's DRAM-v, or the one DRAM-v table imported by another module; an explicit
+# native DRAM-v table here is one more such import (all imports must name the same file).
+# No DRAM-v table anywhere: the ribosomal-protein criterion is not_applicable.
+# A vOTU with no DRAM-v rows (e.g. shorter than DRAM-v's minimum contig size) or no geNomAD row
+# has that criterion not_applicable for itself, not 0 genes or a negative score comparison.
+dramv_annotations: null
+# likely_bacterial threshold: number of ribosomal-protein genes on one representative.
+min_ribosomal_protein_genes: 3
+# Case-sensitive regular expression searched per gene in the DRAM-v columns below (joined by a space).
+# The Pfam alternative needs Pfam names in pfam_hits (DRAM run with PFAM descriptions).
+ribosomal_protein_pattern: 'ribosomal protein [LS][0-9]|Ribosomal_[LS]'
+ribosomal_protein_columns:
+  - kegg_hit
+  - pfam_hits

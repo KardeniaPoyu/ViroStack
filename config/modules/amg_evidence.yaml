@@ -3,3 +3,23 @@ annotations: null
 quality_summary: null
 abundance: null
 max_contamination: 5.0
+# Report-only genome-context columns appended to genes.tsv; evidence tiers are not changed.
+# at_contig_end: the gene lies within this many bp of either end of its catalog contig
+# (DRAM-v's own F flag uses 5000 bp). Contig lengths come from the catalog; without one the
+# column is not_applicable.
+contig_end_window_bp: 5000
+# near_mobile_gene: one of this many genes on either side (same scaffold, coordinate order)
+# is a mobile-element gene.
+mobile_gene_window: 2
+# Case-insensitive expression searched in DRAM-v kegg_hit and pfam_hits; DRAM-v
+# is_transposon=True also counts.
+mobile_gene_pattern: 'transpos|integrase'
+# Carrier-vOTU flags: null reads the enabled contamination_flags module (columns are not_run
+# when it is disabled); an explicit votu_flags.tsv path takes precedence.
+contamination_flags: null
+# Opt-in tier change (off: tiers are exactly as without contamination flags). When true, a gene
+# whose carrier vOTU has likely_bacterial = true cannot be high_confidence; it becomes review with
+# reason carrier_votu_likely_bacterial (unresolved is not demoted). A KO whose carriers are all
+# flagged then has no high-confidence gene, as in the source study's "only on bacterial
+# fragments" verdict. Requires contamination flags.
+demote_likely_bacterial: false

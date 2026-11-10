@@ -102,11 +102,17 @@ modules:
           - {kind: module_param, module: amg_evidence, path: [annotations]}
           - {kind: module_param, module: functional_summary, path: [mge, annotations],
              when: {path: [mge, enabled], equals: true}}
+          - {kind: module_param, module: contamination_flags, path: [dramv_annotations]}
       - id: genomad
         path: results/viral_annotation/genomad/taxonomy.tsv
         when_tool: genomad
         binds:
           - {kind: module_param, module: result_summary, path: [imports, genomad]}
+      - id: genomad_classification
+        path: results/viral_annotation/genomad/classification.tsv
+        when_tool: genomad
+        binds:
+          - {kind: module_param, module: contamination_flags, path: [genomad_classification]}
       - id: phabox
         path: results/viral_annotation/phabox/native.tsv
         when_tool: phabox

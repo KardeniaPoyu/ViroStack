@@ -35,6 +35,7 @@ modules:
   reference_annotation: {enabled: false, config: modules/reference_annotation.yaml}
   euk_rrna: {enabled: false, config: modules/euk_rrna.yaml}
   catalog_quality: {enabled: false, config: modules/catalog_quality.yaml}
+  contamination_flags: {enabled: false, config: modules/contamination_flags.yaml}
   result_summary: {enabled: false, config: modules/result_summary.yaml}
   amg_evidence: {enabled: false, config: modules/amg_evidence.yaml}
   functional_summary: {enabled: false, config: modules/functional_summary.yaml}

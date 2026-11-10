@@ -426,6 +426,18 @@ def test_amg_guard_rejects_ordinary_or_unknown_context_and_preserves_zero_hit(tm
         str(out / "qc.tsv"),
         "--max-contamination",
         "5",
+        "--catalog",
+        "",
+        "--flags",
+        "",
+        "--end-window",
+        "5000",
+        "--mobile-window",
+        "2",
+        "--mobile-pattern",
+        "transpos|integrase",
+        "--demote-likely-bacterial",
+        "false",
     ]
     header = annotation.read_text().splitlines()[0]
     row = annotation.read_text().splitlines()[1]

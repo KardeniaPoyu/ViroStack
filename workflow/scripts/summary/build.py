@@ -61,6 +61,15 @@ ANNOTATION_FIELDS += [
     "crispropendb_host_rank",
     "crispropendb_status",
 ]
+# vOTU flags from the contamination_flags module; appended after every earlier column.
+FLAG_SOURCE = "contamination_flags"
+FLAG_COLUMNS = {
+    "likely_bacterial": "likely_bacterial",
+    "plasmid_like": "plasmid_like",
+    "flags": "contamination_flags",
+    "reason": "contamination_flag_reason",
+}
+ANNOTATION_FIELDS += list(FLAG_COLUMNS.values()) + [f"{FLAG_SOURCE}_state"]
 LIFESTYLE_FIELDS = [
     "sample_id",
     "lifestyle",
@@ -140,6 +149,19 @@ def matrix(path, expected):
     return values, samples
 
 
+def read_flags(path, expected):
+    """Flags are carried over unchanged; they never remove or reorder a vOTU."""
+    flags = {}
+    for row in read_rows(path):
+        votu = row.get("votu", "")
+        if not votu or votu in flags or any(key not in row for key in FLAG_COLUMNS):
+            raise ValueError(f"Duplicate vOTU or missing flag column: {path}")
+        flags[votu] = {column: row[key] for key, column in FLAG_COLUMNS.items()}
+    if set(flags) != expected:
+        raise ValueError("contamination_flags and catalog IDs differ")
+    return flags
+
+
 def fields(rows, required):
     result = list(required)
     for row in rows:
@@ -164,7 +186,7 @@ def main():
     records = fasta(a.catalog)
     lengths = {item[0]: len(item[2]) for item in records}
     expected = set(lengths)
-    states = {tool: ("provided" if tool in inputs else "not_run") for tool in TOOLS}
+    states = {tool: ("provided" if tool in inputs else "not_run") for tool in (*TOOLS, FLAG_SOURCE)}
     for tool, path in statuses.items():
         record = json.loads(Path(path).read_text())
         state = record.get("state")
@@ -189,6 +211,9 @@ def main():
         loaded["eggnog"] = source.read_eggnog(Path(inputs["eggnog"]), {name: name for name in expected})
     if "imgvr" in inputs and states["imgvr"] != "no_candidates":
         loaded["imgvr"] = source.best_imgvr_hits(Path(inputs["imgvr"]))
+    flags = {}
+    if FLAG_SOURCE in inputs and states[FLAG_SOURCE] != "no_candidates":
+        flags = read_flags(inputs[FLAG_SOURCE], expected)
     checkv = {}
     if "checkv" in inputs:
         for row in read_rows(inputs["checkv"]):
@@ -238,6 +263,8 @@ def main():
             rec["consensus_confidence"] = ""
         for tool in TOOLS:
             rec[f"{tool}_state"] = states[tool]
+        rec.update(flags.get(votu, {}))
+        rec[f"{FLAG_SOURCE}_state"] = states[FLAG_SOURCE]
         annotation.append(rec)
     abundance = []
     has_abundance = all(k in inputs for k in ("counts", "tpm", "rpkm", "mean_depth"))
@@ -311,6 +338,7 @@ def main():
             path=inputs.get("imgvr_metadata", ""),
         )
     )
+    source_rows.append(dict(source=FLAG_SOURCE, state=states[FLAG_SOURCE], path=inputs.get(FLAG_SOURCE, "")))
     table(out / "sources.tsv", ["source", "state", "path"], source_rows)
     status(
         out / "status.json",

@@ -41,6 +41,7 @@ MODULES = (
     "reference_annotation",
     "euk_rrna",
     "catalog_quality",
+    "contamination_flags",
     "result_summary",
     "amg_evidence",
     "functional_summary",
@@ -457,6 +458,7 @@ class Context:
             ("result_summary", ("imports", "dramv")),
             ("result_summary", ("extensions", "dramv_annotations")),
             ("functional_summary", ("mge", "annotations")),
+            ("contamination_flags", ("dramv_annotations",)),
         )
         imported = set()
         for module, path in keys:

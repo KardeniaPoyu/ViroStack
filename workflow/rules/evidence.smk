@@ -14,6 +14,36 @@ def evidence_abundance(settings):
     raise ValueError('Select viral abundance or provide abundance explicitly')
 
 
+def amg_context_settings(settings):
+    """Catalog for contig lengths (None when no catalog is configured), flags table, context windows."""
+    try:
+        catalog = CTX.catalog()
+    except ConfigError:
+        catalog = None
+    if settings['contamination_flags']:
+        flags = CTX.data_path(settings['contamination_flags'])
+    elif CTX.enabled('contamination_flags'):
+        flags = CTX.result('contamination_flags', 'votu_flags.tsv')
+    else:
+        flags = None
+    end_window, mobile_window = settings['contig_end_window_bp'], settings['mobile_gene_window']
+    pattern, demote = settings['mobile_gene_pattern'], settings['demote_likely_bacterial']
+    if type(demote) is not bool:
+        raise ValueError('amg_evidence.demote_likely_bacterial must be true or false')
+    if demote and flags is None:
+        raise ValueError(
+            'amg_evidence.demote_likely_bacterial needs contamination flags: enable contamination_flags '
+            'or set amg_evidence.contamination_flags'
+        )
+    if type(end_window) is not int or end_window < 0:
+        raise ValueError('amg_evidence.contig_end_window_bp must be a non-negative integer')
+    if type(mobile_window) is not int or mobile_window < 1:
+        raise ValueError('amg_evidence.mobile_gene_window must be a positive integer')
+    if not isinstance(pattern, str) or not pattern:
+        raise ValueError('amg_evidence.mobile_gene_pattern must be a nonempty expression')
+    return catalog, flags, (end_window, mobile_window, pattern, str(demote).lower())
+
+
 if CTX.enabled('amg_evidence'):
     AMG_SETTINGS = CTX.module('amg_evidence')
     AMG_ANNOTATIONS = evidence_annotations(AMG_SETTINGS)
@@ -24,15 +54,24 @@ if CTX.enabled('amg_evidence'):
         AMG_QUALITY = CTX.result('catalog_quality', 'quality_summary.tsv')
     else:
         raise ValueError('AMG evidence requires representative-sequence CheckV quality_summary')
+    AMG_CATALOG, AMG_FLAGS, AMG_CONTEXT = amg_context_settings(AMG_SETTINGS)
     rule evidence_amg:
-        input: annotations=AMG_ANNOTATIONS, quality=AMG_QUALITY, abundance=AMG_ABUNDANCE
+        input:
+            annotations=AMG_ANNOTATIONS, quality=AMG_QUALITY, abundance=AMG_ABUNDANCE,
+            catalog=[AMG_CATALOG] if AMG_CATALOG else [], flags=[AMG_FLAGS] if AMG_FLAGS else []
         output:
             genes=CTX.result('amg_evidence','genes.tsv'), votu=CTX.result('amg_evidence','votu_summary.tsv'), qc=CTX.result('amg_evidence','qc_summary.tsv')
-        params: script=CTX.script('evidence/guarded_evidence.py'), helper=CTX.script('evidence/build_joint_amg_evidence.py'), contamination=AMG_SETTINGS['max_contamination']
+        params:
+            script=CTX.script('evidence/guarded_evidence.py'), helper=CTX.script('evidence/build_joint_amg_evidence.py'), contamination=AMG_SETTINGS['max_contamination'],
+            catalog=AMG_CATALOG or '', flags=AMG_FLAGS or '', end_window=AMG_CONTEXT[0], mobile_window=AMG_CONTEXT[1], mobile_pattern=AMG_CONTEXT[2],
+            demote=AMG_CONTEXT[3]
         resources: mem_mb=8000, runtime=60, sample_slots=1
         conda: CTX.env('core-python')
         log: CTX.log('amg_evidence','shared','evidence.log')
-        shell: 'python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --max-contamination {params.contamination} > {log:q} 2>&1'
+        shell:
+            'python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --max-contamination {params.contamination} '
+            '--catalog={params.catalog:q} --flags={params.flags:q} --end-window {params.end_window} --mobile-window {params.mobile_window} --mobile-pattern {params.mobile_pattern:q} '
+            '--demote-likely-bacterial {params.demote} > {log:q} 2>&1'
     CTX.targets.extend(list(rules.evidence_amg.output))
 
 if CTX.enabled('functional_summary'):

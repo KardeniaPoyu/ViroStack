@@ -289,6 +289,10 @@ def test_genomad_producer_taxonomy_supplies_consensus(tmp_path, monkeypatch):
         (native / "query_annotate/query_taxonomy.tsv").write_text(
             "seq_name\tlineage\tagreement\ttaxid\nv1\tViruses;realm;kingdom;phylum;class\t0.9\t123\n"
         )
+        (native / "query_aggregated_classification").mkdir()
+        (native / "query_aggregated_classification/query_aggregated_classification.tsv").write_text(
+            "seq_name\tchromosome_score\tplasmid_score\tvirus_score\tn_genes\nv1\t0.01\t0.02\t0.97\t1\n"
+        )
 
     monkeypatch.setattr(module, "run", fake_run)
     output = tmp_path / "genomad"
@@ -314,6 +318,7 @@ def test_genomad_producer_taxonomy_supplies_consensus(tmp_path, monkeypatch):
         ],
     )
     module.main()
+    assert (output / "classification.tsv").read_text().startswith("seq_name\tchromosome_score")
     result, out = run_summary(tmp_path, {"genomad": str(output / "taxonomy.tsv")})
     assert result.returncode == 0, result.stdout + result.stderr
     row = read(out / "annotation.tsv")[0]

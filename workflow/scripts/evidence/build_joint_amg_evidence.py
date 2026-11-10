@@ -6,6 +6,8 @@ claim. A high-confidence row requires DRAM-v M with no A/V/P/T flags,
 auxiliary_score in 1..3, a CheckV
 Complete/High-quality scaffold with low contamination, and detectable joint
 vOTU abundance. All other flagged genes remain visible with a review reason.
+Opt-in (--demote-scaffolds): a gene on a listed scaffold (a vOTU flagged likely bacterial)
+cannot be high_confidence; it is reported as review with reason carrier_votu_likely_bacterial.
 """
 
 from __future__ import annotations
@@ -106,7 +108,15 @@ def main() -> None:
     parser.add_argument("--votu-summary", required=True, type=Path)
     parser.add_argument("--qc-summary", required=True, type=Path)
     parser.add_argument("--max-contamination", type=float, default=5.0)
+    parser.add_argument(
+        "--demote-scaffolds",
+        type=Path,
+        help="optional file of scaffold IDs (one per line) whose genes cannot be high_confidence",
+    )
     args = parser.parse_args()
+    demoted = set()
+    if args.demote_scaffolds:
+        demoted = {line.strip() for line in args.demote_scaffolds.read_text().splitlines() if line.strip()}
 
     for path in (args.annotations, args.checkv, args.abundance):
         if not path.is_file() or path.stat().st_size == 0:
@@ -174,9 +184,11 @@ def main() -> None:
             reasons.append("auxiliary_context_missing")
         elif aux not in (1, 2, 3):
             reasons.append("auxiliary_score_not_high_confidence")
+        if scaffold in demoted:
+            reasons.append("carrier_votu_likely_bacterial")
         tier = (
             "high_confidence"
-            if context_ok and quality_ok and abundance_row["max_tpm"] > 0
+            if context_ok and quality_ok and abundance_row["max_tpm"] > 0 and scaffold not in demoted
             else (
                 "review"
                 if quality_label in QUALITY_MEDIUM or abundance_row["max_tpm"] > 0

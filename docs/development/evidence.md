@@ -51,8 +51,9 @@ has at most a Conda solve.
 | `reference_annotation` | <=L2 | PHROGs is metadata normalization, not similarity search | Resource and tool runs |
 | `euk_rrna` | <=L2 | | barrnap/SILVA runs |
 | `catalog_quality` | <=L2 | The CheckV pilot ran through `viral_quality` | This module's CheckV run |
+| `contamination_flags` | <=L2 | Hand-made geNomAD/DRAM-v tables only; the geNomAD aggregated-classification path and columns kept by `viral_annotation` are not yet checked against a real geNomAD run | Real geNomAD/DRAM-v outputs |
 | `result_summary` | <=L2 | | Real producer outputs |
-| `amg_evidence` | <=L2 | | Real DRAM-v/CheckV inputs |
+| `amg_evidence` | <=L2 | Genome-context columns and the opt-in demotion tested on a hand-made 10 kb contig | Real DRAM-v/CheckV inputs |
 | `functional_summary` | <=L2 | KEGG argument wiring repaired; no earlier successful run is known | Real-tool and input-contract checks |
 | `mag_virus_integration` | L3 (Linux, synthetic tables) | Two real Snakemake rules in a prebuilt `core-python` environment; opt-in test, needs `VIROME_TEST_CONDA_PREFIX` (skipped otherwise, including in CI); passed on Linux | MAG science tools |
 | `reference_comparison` | <=L2 | | Reference identities |

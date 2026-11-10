@@ -30,7 +30,7 @@ shell.prefix(
     + "export TMPDIR=" + shlex.quote(CTX.work("tmp")) + "; mkdir -p \"$TMPDIR\"; "
 )
 
-for rule_file in ("reads", "viruses", "catalog", "genes", "annotation", "abundance", "mag_collection", "mag", "extensions", "reference_extensions", "euk_rrna", "host", "gene_sharing", "summary", "evidence", "mag_virus_integration", "comparison", "trees", "sample_summary", "diversity", "crispr_host", "report"):
+for rule_file in ("reads", "viruses", "catalog", "genes", "annotation", "abundance", "mag_collection", "mag", "extensions", "reference_extensions", "euk_rrna", "host", "gene_sharing", "contamination", "summary", "evidence", "mag_virus_integration", "comparison", "trees", "sample_summary", "diversity", "crispr_host", "report"):
     include: str(REPO / "workflow/rules" / (rule_file + ".smk"))
 
 if not CTX.targets:

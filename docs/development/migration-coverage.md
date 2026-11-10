@@ -17,6 +17,7 @@ Internal migration inventory: which source outputs have an implementation path h
 | Reference annotation and taxonomy metadata join | `workflow/rules/reference_extensions.smk`, `workflow/scripts/extensions/reference_tools.py` |
 | Catalog quality, source summaries, viral composition and AMG/MGE/KEGG evidence | `workflow/rules/summary.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `workflow/rules/evidence.smk`, `workflow/scripts/evidence/` |
 | Explicit public-reference comparison and marker-family trees | `workflow/rules/comparison.smk`, `workflow/rules/trees.smk`, `workflow/scripts/comparison/` |
+| Likely-bacterial / plasmid-like vOTU flags and AMG genome context | `workflow/rules/contamination.smk`, `workflow/scripts/contamination/`, `workflow/scripts/evidence/amg_context.py` |
 | Eukaryotic rRNA extraction, optional chunked SILVA similarity and per-sequence LCA | `workflow/rules/euk_rrna.smk`, `workflow/scripts/euk_rrna/`, `config/modules/euk_rrna.yaml` |
 | Report navigation | `workflow/rules/report.smk`, `workflow/scripts/control/report.py` |
 

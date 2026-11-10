@@ -68,6 +68,10 @@ CLEAN = [
     "workflow/scripts/euk_rrna/barrnap_check.py",
     "workflow/rules/euk_rrna.smk",
     "tests/test_euk_rrna_silva.py",
+    "workflow/rules/contamination.smk",
+    "workflow/scripts/contamination/flags.py",
+    "workflow/scripts/evidence/amg_context.py",
+    "tests/test_contamination_flags.py",
 ]
 MAX_LINE = 110
 

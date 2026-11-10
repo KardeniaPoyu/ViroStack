@@ -55,6 +55,23 @@ def imgvr_prefix(directory, relative):
     return prefix
 
 
+GENOMAD_CLASSIFICATION = ("seq_name", "chromosome_score", "plasmid_score", "virus_score")
+
+
+def genomad_classification(path, allowed, destination):
+    """Keep geNomAD's per-sequence chromosome/plasmid/virus scores (aggregated classification)."""
+    if not path.is_file():
+        raise ValueError("geNomAD did not produce its aggregated classification table")
+    with path.open(newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if not set(GENOMAD_CLASSIFICATION) <= set(reader.fieldnames or []):
+            raise ValueError("geNomAD aggregated classification is missing required columns")
+        ids = [row["seq_name"] for row in reader]
+    if len(ids) != len(set(ids)) or set(ids) - allowed:
+        raise ValueError("geNomAD aggregated classification contains duplicate or unknown IDs")
+    copy(path, destination)
+
+
 def native_rows(path, tool):
     if tool == "imgvr":
         fields = [
@@ -119,6 +136,7 @@ def main():
     if not allowed:
         if a.tool == "genomad":
             table(out / "taxonomy.tsv", ["seq_name", "lineage", "agreement", "taxid"], [])
+            table(out / "classification.tsv", list(GENOMAD_CLASSIFICATION), [])
         table(out / "evidence.tsv", ["entity_id", "entity_type", "tool", "evidence_json"], [])
         table(out / "native.tsv", ["status"], [])
         status(out / "status.json", "no_candidates", tool=a.tool, records=0)
@@ -142,6 +160,11 @@ def main():
         if len(ids) != len(set(ids)) or set(ids) - allowed:
             raise ValueError("geNomAD taxonomy contains duplicate or unknown IDs")
         copy(taxonomy, out / "taxonomy.tsv")
+        genomad_classification(
+            native / "query_aggregated_classification/query_aggregated_classification.tsv",
+            allowed,
+            out / "classification.tsv",
+        )
     elif a.tool == "phabox":
         native = work / "phabox"
         native.mkdir()
