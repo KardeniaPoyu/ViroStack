@@ -352,6 +352,34 @@ REGISTRY: dict[str, ErrorInfo] = {
         "For config/reuse.yaml restore it from the checkout (`git checkout -- config/reuse.yaml`). For a",
         "reuse record, regenerate the configuration with `python scripts/pipeline.py extend`.",
     ),
+    # Read intake and disk preflight
+    "INT001": _info(
+        "A read file is corrupt, truncated or not FASTQ",
+        "Re-copy or re-download the file named in the message from the original source and compare it",
+        "with the provider's md5; keep the damaged copy. Do not trim it by hand. Then rerun",
+        f"`{CHECK}`.",
+    ),
+    "INT002": _info(
+        "Read 1 and read 2 have different numbers of records",
+        "One file lost reads. Re-copy both files from the original source (compare their md5); if the",
+        "provider delivered them unequal, ask the user before repairing pairs with a pairing tool.",
+    ),
+    "INT003": _info(
+        "Read names of read 1 and read 2 do not pair up",
+        "Check the read1/read2 columns of the samples table for swapped or mismatched files of",
+        f"different samples, then rerun `{CHECK}`.",
+    ),
+    "INT004": _info(
+        "A read file does not match the md5 in the samples table",
+        "The file is damaged or is not the one the md5 was made for. Re-copy it from the source, or",
+        "correct the read1_md5/read2_md5 column if the listed value is wrong.",
+    ),
+    "DSK001": _info(
+        "Not enough free disk space for the run",
+        "Free space on the filesystem named in the message, or choose a run.directory on a larger one",
+        "(jobs write to RUN/work/tmp). To adjust the estimate set VIROME_MIN_FREE_GB or",
+        "VIROME_DISK_FACTOR for this command; the default only refuses an obviously too-small disk.",
+    ),
     # Execution entrypoint
     "RUN001": _info(
         "Snakemake could not load the workflow",

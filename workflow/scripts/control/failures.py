@@ -12,6 +12,11 @@ LINE_LIMIT = 300
 BLOCK_START = re.compile(r"^(Error in rule|localrule|rule|checkpoint|localcheckpoint) (\S+):\s*$")
 FIELD = re.compile(r"^ {4}(\w+): (.*)$")
 LOG_HINT = " (check log file(s) for error details)"
+DISK_FULL = re.compile(r"Errno 28|No space left on device|R_TempDir|cannot create temp", re.IGNORECASE)
+DISK_FULL_HINT = (
+    "Disk or TMPDIR is full: run `df -h` on the run directory (jobs write to RUN/work/tmp), free space "
+    "or choose a larger filesystem for run.directory, then resume"
+)
 CONFIG_LINE = re.compile(r"^\s*Config file\(s\): (.+)$", re.MULTILINE)
 
 
@@ -85,6 +90,11 @@ def tail_lines(path: Path) -> list[str]:
     return [line[:LINE_LIMIT] for line in lines]
 
 
+def disk_full(tails: dict) -> bool:
+    """True when any bounded log tail shows the tell-tale of a full disk or TMPDIR."""
+    return any(DISK_FULL.search(line) for tail in tails.values() for line in tail or [])
+
+
 def locate_log(run: Path, relative: str, attempt: str | None) -> Path | None:
     run = Path(run).resolve()
     candidates = [run / relative]
@@ -106,4 +116,5 @@ def failed_jobs(run: Path, attempt: dict | None) -> list[dict]:
         for relative in job["logs"]:
             found = locate_log(run, relative, attempt["attempt"])
             job["log_tails"][relative] = tail_lines(found) if found else None
+        job["disk_full"] = disk_full(job["log_tails"])
     return jobs

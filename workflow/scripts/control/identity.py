@@ -139,12 +139,13 @@ def scientific_identity(ctx):
     imports = []
     sample_table = Path(ctx.config["samples"]) if ctx.config.get("samples") is not None else None
     from control.products import verify_import
+    from control.statcache import cached_content_identity
     for path in sorted(ctx.input_paths):
         if path == sample_table: continue
         imported = verify_import(path)
-        if imported: imports.append({"content_identity": identify_path(path)["content_identity"], "run_identity": imported["run_identity"]})
-        identified = identify_path(path)
-        inputs[str(path)] = identified["content_identity"]
+        content = cached_content_identity(path, ctx.project)
+        if imported: imports.append({"content_identity": content, "run_identity": imported["run_identity"]})
+        inputs[str(path)] = content
     resources = {}
     for req in ctx.requirements:
         if req["kind"] != "database": continue

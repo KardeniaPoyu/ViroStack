@@ -13,7 +13,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from control.failures import config_snapshot, failed_jobs, find_snakemake_log
+from control.failures import DISK_FULL_HINT, config_snapshot, failed_jobs, find_snakemake_log
 from control.identity import IdentityError, atomic_json, finish_attempt, now
 from lib.states import public_state
 
@@ -364,4 +364,6 @@ def render_failures(jobs: list[dict]) -> list[str]:
         for relative, tail in job["log_tails"].items():
             lines.append(f"    log {relative}" + ("" if tail is not None else "  (file not found)"))
             lines += [f"      | {line}" for line in tail or []]
+        if job.get("disk_full"):
+            lines.append(f"    HINT: {DISK_FULL_HINT}")
     return lines

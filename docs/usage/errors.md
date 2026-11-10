@@ -320,6 +320,31 @@ NEXT: Read the reasons printed above for each module. Fix the cause, or run the 
 
 NEXT: For config/reuse.yaml restore it from the checkout (`git checkout -- config/reuse.yaml`). For a reuse record, regenerate the configuration with `python scripts/pipeline.py extend`.
 
+<a id="int001"></a>
+## INT001: A read file is corrupt, truncated or not FASTQ
+
+NEXT: Re-copy or re-download the file named in the message from the original source and compare it with the provider's md5; keep the damaged copy. Do not trim it by hand. Then rerun `python scripts/pipeline.py check --config CONFIG`.
+
+<a id="int002"></a>
+## INT002: Read 1 and read 2 have different numbers of records
+
+NEXT: One file lost reads. Re-copy both files from the original source (compare their md5); if the provider delivered them unequal, ask the user before repairing pairs with a pairing tool.
+
+<a id="int003"></a>
+## INT003: Read names of read 1 and read 2 do not pair up
+
+NEXT: Check the read1/read2 columns of the samples table for swapped or mismatched files of different samples, then rerun `python scripts/pipeline.py check --config CONFIG`.
+
+<a id="int004"></a>
+## INT004: A read file does not match the md5 in the samples table
+
+NEXT: The file is damaged or is not the one the md5 was made for. Re-copy it from the source, or correct the read1_md5/read2_md5 column if the listed value is wrong.
+
+<a id="dsk001"></a>
+## DSK001: Not enough free disk space for the run
+
+NEXT: Free space on the filesystem named in the message, or choose a run.directory on a larger one (jobs write to RUN/work/tmp). To adjust the estimate set VIROME_MIN_FREE_GB or VIROME_DISK_FACTOR for this command; the default only refuses an obviously too-small disk.
+
 <a id="run001"></a>
 ## RUN001: Snakemake could not load the workflow
 

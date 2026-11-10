@@ -76,7 +76,8 @@ def test_pipeline_run_rejects_profile_from_different_release(tmp_path, monkeypat
     profile, release_a, release_b, _ = binding_fixture(tmp_path)
     spec = importlib.util.spec_from_file_location('pipeline_profile_test', ROOT / 'scripts/pipeline.py')
     pipeline = importlib.util.module_from_spec(spec); spec.loader.exec_module(pipeline)
-    ctx = SimpleNamespace(project=tmp_path, run=tmp_path/'run',
+    ctx = SimpleNamespace(project=tmp_path, run=tmp_path/'run', input_paths=set(), sample_rows={},
+                          work=lambda *parts: str(tmp_path/'run/work/tmp'),
                           config={'modules': {'report': {'enabled': True}}}, enabled=lambda name: True)
     monkeypatch.setattr(pipeline, 'inspect_configuration', lambda source, args: (ctx, {'missing_paths': []}))
     monkeypatch.setattr(pipeline, 'freeze_configuration', lambda ctx: tmp_path/'frozen.yaml')
@@ -122,7 +123,8 @@ def test_pipeline_from_frozen_release_keeps_bound_location(tmp_path, monkeypatch
     profile, release_a, _, _ = binding_fixture(tmp_path)
     spec = importlib.util.spec_from_file_location('pipeline_frozen_profile_test', ROOT / 'scripts/pipeline.py')
     pipeline = importlib.util.module_from_spec(spec); spec.loader.exec_module(pipeline)
-    ctx = SimpleNamespace(project=tmp_path, run=tmp_path/'run',
+    ctx = SimpleNamespace(project=tmp_path, run=tmp_path/'run', input_paths=set(), sample_rows={},
+                          work=lambda *parts: str(tmp_path/'run/work/tmp'),
                           config={'modules': {'report': {'enabled': True}}}, enabled=lambda name: True)
     monkeypatch.setattr(pipeline, 'REPO', release_a)
     monkeypatch.setattr(pipeline, 'inspect_configuration', lambda source, args: (ctx, {'missing_paths': []}))

@@ -22,6 +22,8 @@ from control.config import ConfigError, Context, MODULES, load_context, load_def
 from control.dbguide import REQUIRED_MARKER, build_guidance, render_guidance
 from control.errors import render_error
 from control.identity import IdentityError
+from control.intake import intake_errors
+from control.preflight import disk_errors
 from control.release import create_release, verify_release
 from control.profile import verify_profile
 from control.snapshot import freeze_configuration
@@ -95,6 +97,12 @@ def database_guidance(source, inspection=None, error_text=""):
 def print_database_guidance(items):
     text = render_guidance(items, REPO)
     if text: print("\n".join(text), file=sys.stderr)
+
+
+def report_problems(problems, config):
+    """Print every preflight problem with its NEXT line; the caller decides whether to stop."""
+    for problem in problems:
+        print("\n".join(render_error(problem, config=config)), file=sys.stderr)
 
 
 def initialize(args):
@@ -249,9 +257,12 @@ def main(argv=None):
             print(freeze_configuration(ctx)); return 0
         if args.command == "check":
             inspection["database_guidance"] = database_guidance(source, inspection)
+            problems = intake_errors(ctx)
+            inspection["intake_problems"] = [{"code": item.code, "message": str(item)} for item in problems]
             print(json.dumps(inspection, indent=2))
             print_database_guidance(inspection["database_guidance"])
-            return 2 if inspection["missing_paths"] else 0
+            report_problems(problems, source)
+            return 2 if inspection["missing_paths"] or problems else 0
         if args.command == "prepare" and not args.execute:
             print(json.dumps(inspection, indent=2))
             print("Use --execute to create environments. Prepare databases separately using the documented database workflow.")
@@ -273,6 +284,11 @@ def main(argv=None):
                 command = snakemake(REPO, source, tmp, args) + ["--dry-run", "--printshellcmds"]
                 if args.profile: command += ["--profile", str(args.profile.resolve())]
                 return subprocess.call(command)
+        if args.command in ("run", "resume"):
+            problems = disk_errors(ctx) or intake_errors(ctx)
+            if problems:
+                report_problems(problems[1:], source)
+                raise problems[0]
         biological = any(ctx.enabled(name) for name in ctx.config["modules"] if name != "report")
         if biological and (platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}):
             raise ConfigError("Scientific execution and environment creation require Linux x86_64", code="RUN004")

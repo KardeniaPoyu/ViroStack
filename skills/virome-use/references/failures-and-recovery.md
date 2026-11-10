@@ -76,6 +76,10 @@ Owner documents: [recovery](../../../docs/usage/recovery.md) (full decision tabl
    It writes `/data/study-a/support/case-001/` with diagnostics and bounded log tails. Review it
    before sharing anything. Then route to [virome-maintain](../../virome-maintain/SKILL.md).
 
+## Input and disk preflight
+
+`INT001`-`INT004` (corrupt gzip, unequal R1/R2 counts, unpaired read names, md5 mismatch) and `DSK001` (low disk) come from `check`/`run`/`resume` before any compute. Fix the file or free space as the NEXT line says; never trim FASTQ by hand. Results are cached under `PROJECT/.workflow/intake` and `.workflow/hashes`; `VIROME_FORCE_REHASH=1` re-reads everything (see docs/usage/running.md).
+
 ## If you see
 
 - `IDN002`: science changed since the run began. Do not resume. Set a new `run.directory`.
