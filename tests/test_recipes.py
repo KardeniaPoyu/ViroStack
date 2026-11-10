@@ -207,3 +207,12 @@ def test_quick_start_init_command_runs(tmp_path):
     result = subprocess.run([sys.executable, *words[1:]], capture_output=True, text=True, cwd=ROOT)
     assert result.returncode == 0, result.stderr
     assert (project / "NEXT-STEPS.md").is_file()
+
+
+def test_readme_module_count_matches_registry():
+    from control.config import MODULES
+
+    text = (ROOT / "README.md").read_text()
+    pairs = re.findall(r"\b(\d+) (?:independent )?modules\b|modules-(\d+)-", text)
+    counts = {int(number) for pair in pairs for number in pair if number}
+    assert counts == {len(MODULES)}

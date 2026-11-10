@@ -11,7 +11,7 @@
   <a href="workflow/envs/README.md"><img alt="Deployment: conda" src="https://img.shields.io/badge/deploy-conda-3EB049?logo=anaconda&logoColor=white"></a>
   <a href="docs/usage/running.md"><img alt="Platform: Linux x86_64" src="https://img.shields.io/badge/platform-Linux%20x86__64-555555?logo=linux&logoColor=white"></a>
   <a href="profiles/README.md"><img alt="Executor: local or Slurm" src="https://img.shields.io/badge/executor-local%20%7C%20Slurm-1f6feb"></a>
-  <a href="docs/modules/README.md"><img alt="34 modules" src="https://img.shields.io/badge/modules-34-7c3aed"></a>
+  <a href="docs/modules/README.md"><img alt="35 modules" src="https://img.shields.io/badge/modules-35-7c3aed"></a>
   <a href="skills/virome-use/SKILL.md"><img alt="AI-assisted use and repair" src="https://img.shields.io/badge/AI--assisted-use%20%26%20repair-f4b740"></a>
   <!--
     Add these once they exist (replace ORG/REPO, the workflow file, licence and DOI):
@@ -38,13 +38,13 @@ ViroStack is a configurable Snakemake workflow for viral discovery, catalog cons
 
 ## Highlights
 
-- **Modular and pluggable.** Each of the 34 modules has its own switch and its own parameter file. Turn on only what you need; a disabled module never runs and needs no database. Existing assemblies, viral catalogs, MAGs or tool outputs plug in as explicit inputs, and `check` tells you which inputs or upstream modules a selection still needs.
-- **End to end, broadest coverage.** One workflow goes from raw reads to an annotated, quantified virome: QC and host removal, assembly, viral detection with three callers (VIBRANT, VirSorter2, DeepVirFinder), CheckV quality tiers, a dereplicated vOTU catalog, abundance and diversity, viral annotation with corrected DRAM-v AMG flags, host prediction (iPHoP, CrisprOpenDB), gene sharing (vConTACT3), a full MAG track, functional panels, CRISPR, defense systems, microdiversity, eukaryotic rRNA, summaries and an HTML report. Each module's verification level is listed in [evidence](docs/development/evidence.md).
-- **Built for AI operators.** Bundled, tested instructions ([use](skills/virome-use/SKILL.md), [maintain](skills/virome-maintain/SKILL.md)) give a coding assistant one way to configure, run, monitor and diagnose the workflow, and to prepare patches, under your explicit authorization. `status --json` is the single source of truth for progress and failures, and every control-plane error carries a code, a `NEXT:` action and a documentation link ([error codes](docs/usage/errors.md)).
-- **Easy to start.** `init --recipe` writes a complete project skeleton (samples sheet, configuration, database checklist and `NEXT-STEPS.md`); `check` prints the exact commands for each missing database, and `plan` shows the jobs before anything runs.
-- **Recovers from failures.** `status` explains a run and names the next step; `resume` continues it, `add` appends modules to finished work, and `extend --from-run` starts a new run on hash-verified results. Preflight checks catch corrupt FASTQ, unpaired reads, full disks and HTML pages saved as databases before a long job starts.
-- **Traceable.** Every run executes from a frozen release with its effective configuration, input and database identities recorded, so each result can be traced back to the exact code and settings that produced it.
-- **Local or Slurm.** The same project runs on a workstation or a Slurm cluster through a profile; Snakemake owns the DAG, scheduling and retries, with per-rule conda environments. `run --detach` keeps the controller alive when the SSH session drops.
+- **Modular and pluggable.** 35 independent modules: switch on what you need, plug in what you already have; disabled modules never run and need no database.
+- **End to end.** From raw reads to an annotated, quantified virome: assembly, three viral callers, CheckV, vOTU catalog, abundance, diversity, annotation, AMGs, hosts, gene sharing and a full MAG track.
+- **Easy to start.** `init --recipe` writes a project skeleton; `check` lists exactly what is missing and how to get it.
+- **Built for AI operators.** Bundled skills give any coding assistant one tested way to configure, run, monitor and repair; every error comes with a `NEXT:` step.
+- **Recovers from failures.** `status` explains a run, `resume` continues it, `add` and `extend` build on finished work.
+- **Traceable.** Every result points back to the frozen code, configuration, inputs and databases that produced it.
+- **Local or Slurm.** One project, a workstation or a cluster; Snakemake schedules, conda isolates each tool.
 
 <p align="center"><img src="docs/assets/lifecycle.svg" alt="Run lifecycle: init --recipe, check and plan, prepare and run, status, then resume or extend --from-run, with the safety checks at each stage" width="900"></p>
 
