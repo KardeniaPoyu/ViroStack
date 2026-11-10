@@ -69,10 +69,12 @@ if CTX.enabled('host_prediction'):
             conda: CTX.env('iphop')
             log: CTX.log('host_prediction', 'shared', 'iphop-custom.log')
             shell: 'python {params.script:q} predict --query {input.query:q} --database {params.database:q} --out {params.out:q} --threads {threads} --custom-record {input.record:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.host_prediction_custom.output))
+    CTX.targets.extend(selected_outputs({'host_prediction_custom': HOST_MODE == 'both'}))
 
     if HOST_SETTINGS['tool_evidence']:
         HOST_EVIDENCE_MODES = ['prediction', 'custom_prediction'] if HOST_MODE == 'both' else ['prediction']
+        CTX.targets.extend(expand(CTX.result('host_prediction', '{prediction}', 'iphop_tool_evidence.tsv'), prediction=HOST_EVIDENCE_MODES))
+        CTX.targets.extend(expand(CTX.result('host_prediction', '{prediction}', 'iphop_tool_evidence_provenance.json'), prediction=HOST_EVIDENCE_MODES))
         rule host_tool_evidence:
             input: native=CTX.result('host_prediction', '{prediction}', 'native'), record=CTX.result('host_prediction', '{prediction}', 'predictions.json')
             output: table=CTX.result('host_prediction', '{prediction}', 'iphop_tool_evidence.tsv'), provenance=CTX.result('host_prediction', '{prediction}', 'iphop_tool_evidence_provenance.json')
@@ -81,8 +83,6 @@ if CTX.enabled('host_prediction'):
             conda: CTX.env('core-python')
             log: CTX.log('host_prediction', '{prediction}', 'tool-evidence.log')
             shell: 'python {params.script:q} --native {input.native:q} --record {input.record:q} --output {output.table:q} --provenance {output.provenance:q} > {log:q} 2>&1'
-        CTX.targets.extend(expand(CTX.result('host_prediction', '{prediction}', 'iphop_tool_evidence.tsv'), prediction=HOST_EVIDENCE_MODES))
-        CTX.targets.extend(expand(CTX.result('host_prediction', '{prediction}', 'iphop_tool_evidence_provenance.json'), prediction=HOST_EVIDENCE_MODES))
 
 if CTX.enabled('host_prediction'):
     import json

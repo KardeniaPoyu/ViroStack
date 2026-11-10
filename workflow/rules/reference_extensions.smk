@@ -22,7 +22,7 @@ if CTX.enabled('reference_annotation'):
             conda: CTX.env('core-python')
             log: CTX.log('reference_annotation','phrog_metadata.log')
             shell: 'python {params.script:q} --source {input.source:q} --table {output.table:q} --manifest {output.manifest:q} --hhm-dir {params.hhm:q} > {log:q} 2>&1'
-        REF_TARGETS.extend(list(rules.reference_phrog_metadata.output))
+    REF_TARGETS.extend(selected_outputs({'reference_phrog_metadata': REF['phrog_metadata']['enabled']}))
 
     if REF['envhogdb_mmseqs']['enabled']:
         ENVHOG_DB = CTX.db('envhogdb_mmseqs')
@@ -47,7 +47,7 @@ if CTX.enabled('reference_annotation'):
                 printf '%s\t%s\t%s\t%s\tPASS\n' {input.proteins:q} {params.database:q} 'mmseqs_profile_seq_vs_profile' "mmseqs-$(mmseqs version)" >> {output.status:q}
                 test -s {output.hits:q}; test -s {output.status:q}
                 """
-        REF_TARGETS.extend(list(rules.reference_envhog.output))
+    REF_TARGETS.extend(selected_outputs({'reference_envhog': REF['envhogdb_mmseqs']['enabled']}))
 
     if REF['refseq_viral']['enabled']:
         REFSEQ_DB = CTX.db('refseq_viral')
@@ -60,7 +60,6 @@ if CTX.enabled('reference_annotation'):
             conda: CTX.env('diamond')
             log: CTX.log('reference_annotation', 'refseq_viral.log')
             shell: 'python {params.script:q} --query {input.proteins:q} --database {params.database:q} --output {output.hits:q} --status {output.status:q} --database-id refseq_viral --threads {threads} --evalue {params.evalue} --min-id {params.identity} --query-cover {params.query} --subject-cover {params.subject} > {log:q} 2>&1'
-        REF_TARGETS.extend(list(rules.reference_refseq.output))
         rule reference_refseq_summary:
             input: hits=rules.reference_refseq.output.hits, status=rules.reference_refseq.output.status
             output: CTX.result('reference_annotation', 'refseq_viral', 'summary.tsv')
@@ -68,7 +67,7 @@ if CTX.enabled('reference_annotation'):
             conda: CTX.env('core-python')
             log: CTX.log('reference_annotation', 'refseq_viral_summary.log')
             shell: 'python {params.script:q} refseq --hits {input.hits:q} --status {input.status:q} --database {params.database:q} --output {output:q} > {log:q} 2>&1'
-        REF_TARGETS.extend(list(rules.reference_refseq_summary.output))
+    REF_TARGETS.extend(selected_outputs({'reference_refseq': REF['refseq_viral']['enabled'], 'reference_refseq_summary': REF['refseq_viral']['enabled']}))
 
     if REF['ictv_join']['enabled']:
         ICTV = REF['ictv_join']
@@ -84,7 +83,7 @@ if CTX.enabled('reference_annotation'):
             conda: CTX.env('python')
             log: CTX.log('reference_annotation', 'ictv.log')
             shell: 'python {params.script:q} join --left {input.left:q} --right {input.right:q} --key-left {params.left:q} --key-right {params.right:q} --output {output:q} > {log:q} 2>&1'
-        REF_TARGETS.extend(list(rules.reference_ictv_join.output))
+    REF_TARGETS.extend(selected_outputs({'reference_ictv_join': REF['ictv_join']['enabled']}))
 
     if REF['faprotax']['enabled']:
         FAP = REF['faprotax']
@@ -110,6 +109,6 @@ if CTX.enabled('reference_annotation'):
             conda: CTX.env('core-python')
             log: CTX.log('reference_annotation', 'faprotax.log')
             shell: 'python {params.script:q} faprotax --taxonomy {input.taxonomy:q} --database {params.database:q} --format {params.fmt:q} --output {output:q} --script {input.script:q} > {log:q} 2>&1'
-        REF_TARGETS.extend(list(rules.reference_faprotax.output))
+    REF_TARGETS.extend(selected_outputs({'reference_faprotax': REF['faprotax']['enabled']}))
 
     CTX.targets.extend(REF_TARGETS)

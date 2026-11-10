@@ -49,7 +49,7 @@ if CTX.enabled('functional_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('functional_summary','shared','mge.log')
             shell: 'python {params.script:q} --annotation {input.annotations:q} --abundance {input.abundance:q} --outdir {params.out:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.evidence_mge.output))
+    CTX.targets.extend(selected_outputs({'evidence_mge': FS_SETTINGS['mge']['enabled']}))
 
     if FS_SETTINGS['kegg']['enabled']:
         KEGG_SETTINGS = FS_SETTINGS['kegg']
@@ -98,4 +98,4 @@ if CTX.enabled('functional_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('functional_summary','shared','kegg.log')
             shell: 'python {params.script:q} kegg --script {params.helper:q} --master {input.master:q} --abundance {input.abundance:q} --metadata {input.metadata:q} --kofam-dir {params.database:q} --outdir {params.out:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.evidence_kegg.output))
+    CTX.targets.extend(selected_outputs({'evidence_kegg': FS_SETTINGS['kegg']['enabled']}))
