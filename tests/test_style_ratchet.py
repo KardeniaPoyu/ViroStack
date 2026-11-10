@@ -64,6 +64,10 @@ CLEAN = [
     "docs/assets/src/detail_figures.py",
     "workflow/scripts/control/append.py",
     "tests/test_append.py",
+    "workflow/scripts/euk_rrna/silva.py",
+    "workflow/scripts/euk_rrna/barrnap_check.py",
+    "workflow/rules/euk_rrna.smk",
+    "tests/test_euk_rrna_silva.py",
 ]
 MAX_LINE = 110
 

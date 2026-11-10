@@ -97,6 +97,8 @@ def run(a):
                     a.iqtree,
                     "-s",
                     str(tmp / "filtered.faa"),
+                    "-st",
+                    "AA",
                     "-m",
                     a.model,
                     "-B",
