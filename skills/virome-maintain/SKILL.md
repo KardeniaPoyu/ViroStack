@@ -23,24 +23,23 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 4. Open the one reference from the table below. Follow its steps in order.
 5. Run the tests ([testing](references/testing.md)) and report exactly what was verified.
 
-## Hard rules
+## How the code is organised
 
-- Snakemake owns the DAG, scheduling and retries. Never add a second scheduler, a job loop,
-  a polling service or dependency logic outside rule `input:`/`output:`.
-- A disabled module must not execute through any entrypoint. Never define its rules or add its
-  targets outside `if CTX.enabled('module'):`.
-- No defaults in code. Defaults live only in `config/modules/NAME.yaml`; code reads
-  `settings['key']`, never `settings.get('key', default)`.
-- Never write fake outputs, success markers, receipts or placeholder files, and never relax a
-  check so a broken result passes.
-- Never edit a release used by an active or queued job. A code change means a new release and a new run.
-- Never change `config/defaults_contract.json` or a historical hash without the contract
+- Snakemake owns the DAG, scheduling and retries; dependencies are rule `input:`/`output:` only,
+  with no second scheduler, job loop or polling service.
+- A module's rules and targets are defined inside `if CTX.enabled('module'):`, so a disabled
+  module cannot run through any entrypoint.
+- Defaults live only in `config/modules/NAME.yaml`; code reads `settings['key']`, so a missing key
+  fails loudly instead of silently using a second default.
+- Outputs, markers and receipts come from real runs, and checks are fixed rather than relaxed:
+  downstream users trust them.
+- Running jobs keep their frozen release; a code change means a new release and a new run.
+- `config/defaults_contract.json` and historical hashes change only through the contract
   procedure in [adding-a-module](references/adding-a-module.md).
-- Never put tool versions, thresholds or other parameters into skills or new docs. Link to the
-  owner file instead (see the table in [architecture](../../docs/development/architecture.md)).
-- Never push, publish, open a PR, cancel jobs or touch remote systems without explicit permission.
-- Never copy private research data, credentials, full environment dumps or private paths into
-  the repository, an issue or a commit.
+- Tool versions, thresholds and parameters have one owner file each (table in
+  [architecture](../../docs/development/architecture.md)); skills and docs link to it.
+- Pushing, publishing, opening a PR, cancelling jobs and remote actions need explicit permission.
+  Private research data, credentials, environment dumps and private paths stay out of git and issues.
 
 ## Read next
 
@@ -51,7 +50,7 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 | Write tests, run the suite, DAG dry-run tests, style ratchet | [testing](references/testing.md) |
 | Repair a user's failed run, build a patch release, contribute upstream | [repair-and-release](references/repair-and-release.md) |
 | Where does information belong | [architecture](../../docs/development/architecture.md) |
-| How far is each module verified | [evidence](../../docs/development/evidence.md), [validation levels](../../docs/development/validation.md) |
+| How far is each module verified | [evidence](../../docs/development/evidence.md) |
 | Contribution and public report rules | [contributing](../../CONTRIBUTING.md) |
 
 ## Facts that are easy to get wrong
@@ -62,10 +61,9 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 - Control-plane errors (`workflow/scripts/control/*.py`, `scripts/pipeline.py`) need a registered
   code in `workflow/scripts/control/errors.py`; then regenerate `docs/usage/errors.md`.
 - `docs/development/module-map.md` and `docs/usage/errors.md` are generated. Never edit them by hand.
-- A passing synthetic test is not a real-tool run, and a real-tool run is not scientific acceptance.
 
 ## Report precisely
 
 Name the files changed, the tests run and their counts, method/interface changes (listed
-separately from refactoring), and what remains unverified (environment build, real tool, Slurm,
-science). Use the [validation levels](../../docs/development/validation.md).
+separately from refactoring), and the [verification level](../../docs/development/evidence.md#verification-levels)
+reached. Update the module's evidence row when a real-tool run promotes it.

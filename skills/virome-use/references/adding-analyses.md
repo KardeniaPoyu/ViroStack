@@ -11,7 +11,7 @@ You need:
 - A new output configuration path `NEW_OUT` that does not exist yet, and a new run directory
   `NEW_RUN` (for example `runs/annotation-001`, relative to `project.root`).
 
-Owner document: [recovery, section extend](../../../docs/usage/recovery.md#adding-a-module-to-finished-work-extend).
+Reuse conditions and limits: [recovery, section extend](../../../docs/usage/recovery.md#adding-a-module-to-finished-work-extend).
 Which product feeds which input: [configuration](../../../config/README.md#product--input-bindings-for-extend).
 
 ## Steps
@@ -72,14 +72,12 @@ Which product feeds which input: [configuration](../../../config/README.md#produ
 - `REU008`: the consumer in `NEW_IN` already names a different file. Empty that field and rerun.
 - `REU009`: nothing could be reused. Read the reasons; or run `NEW_IN` as an ordinary new run.
 
-## Do not
+## Good to know
 
-- Do not copy files of the old run into `inputs` or the sample table by hand to skip checks.
-- Do not use `resume` for a new module. A new module is always a new run.
+- `extend` records where each reused product came from; copying old files into `inputs` by hand
+  loses that record.
+- A new module is always a new run, never `resume`.
 - Different parameters for an already finished module are not an extension: that module is
-  recomputed in a new run.
-
-## Limits (stated by the owner document)
-
-Reuse compares recorded settings, input hashes, database receipts and the module's code files.
-Changes to the Snakefile, `control/` code or shared helpers outside the module map are not compared.
+  recomputed in the new run.
+- Changes to the Snakefile, `control/` code or shared helpers outside the module map are not
+  compared when judging reuse.

@@ -10,9 +10,9 @@ You need:
 - The user's permission for every download, large build or tool setup, and for any licence or
   sign-in step. Sign-in and licence acceptance are done by the user, not by you.
 
-Owner documents (do not copy their details here): [databases](../../../docs/usage/databases.md)
-and [resource acquisition](../../../docs/usage/resource-acquisition.md). The registry
-`resources/databases/registry.yaml` owns versions and required files.
+Background: [databases](../../../docs/usage/databases.md) (what registration checks, receipts,
+scheduled preparation) and [resource acquisition](../../../docs/usage/resource-acquisition.md)
+(per-resource routes). The registry `resources/databases/registry.yaml` owns versions and files.
 
 ## Steps
 
@@ -57,7 +57,8 @@ and [resource acquisition](../../../docs/usage/resource-acquisition.md). The reg
       ```
 
       If the block says the registry version is `user-supplied`, add `--version LABEL`, where
-      LABEL names the release the user really has. Never make up a version.
+      LABEL names the release the user really has (see
+      [version labels](../../../docs/usage/resource-acquisition.md#version-labels-for-user-supplied-resources)).
 
 4. `--write-config DATABASES_YAML` writes `path`, `version` and `manifest` into the project's
    `databases.yaml` for you. Do not hand-edit those three fields.
@@ -82,8 +83,5 @@ and [resource acquisition](../../../docs/usage/resource-acquisition.md). The reg
 - A tool you disabled still appears: you do not need its database. Remove its entry from
   `databases.yaml` only if `check` no longer lists it.
 
-## Not verified by this repository
-
-The real `virsorter setup` download and environment solve inside `tool-setup` are not exercised
-by the repository's tests. Treat the first real run as unverified and check its log under
-`REF_ROOT/.logs`.
+`tool-setup` has not yet run the real `virsorter setup` download on a cluster; check its log
+under `REF_ROOT/.logs` after the first run.

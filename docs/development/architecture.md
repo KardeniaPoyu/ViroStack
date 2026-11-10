@@ -6,7 +6,7 @@ Module inputs resolve to enabled producers or explicit external products. Extern
 
 Code releases contain executable source and configuration/asset specifications, never reads, installed environments or database contents. Actual resource identity is recorded separately. Queued and running tasks reference the fixed release, including helper scripts; developer worktree changes must not leak into it.
 
-Run identity distinguishes scientific inputs/settings/resources from permitted scheduling retries. Configuration and output protocols carry versions. Public interface changes require tests of direct consumers and explicit migration semantics. Do not build a hidden inheritance hierarchy of configuration overlays.
+Run identity distinguishes scientific inputs/settings/resources from permitted scheduling retries. Configuration and output protocols carry versions. Public interface changes come with tests of direct consumers and explicit migration semantics. Configuration has no hidden overlay hierarchy.
 
 ## Where information belongs
 
@@ -20,5 +20,8 @@ Run identity distinguishes scientific inputs/settings/resources from permitted s
 | Scientific references and output meaning | docs/modules/ and docs/references/ |
 | Private diagnosis and patch tracking | user project/support/ |
 | Reusable fix and regression test | source implementation and tests/ |
+| Step-by-step procedures | skills/*/references/ |
+| Concepts and reference tables (outputs, states, errors, resources) | docs/usage/ |
+| What has been verified, at which level | docs/development/evidence.md |
 
-Keep navigation lists short and checked; do not copy the DAG or parameter table into several documents. The two repository skills route tasks to these owners.
+Each fact has one owner; other documents link to it. The two repository skills route tasks to these owners.

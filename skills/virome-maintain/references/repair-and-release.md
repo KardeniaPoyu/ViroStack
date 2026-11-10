@@ -10,8 +10,7 @@ You need:
 - A development checkout or branch that is NOT the release used by any active or queued job.
 - The user's permission for anything remote: uploads, job submission, cancellation, publishing.
 
-Owner documents: [recovery](../../../docs/usage/recovery.md#repair-sequence),
-[contributing](../../../CONTRIBUTING.md).
+Background: [recovery](../../../docs/usage/recovery.md), [contributing](../../../CONTRIBUTING.md).
 
 ## Steps
 
@@ -29,7 +28,7 @@ Owner documents: [recovery](../../../docs/usage/recovery.md#repair-sequence),
 
    Add a short `case.md` there: base version, observed versus expected behaviour, evidence,
    possible impact. For a defect with no run (source or preflight), record source hashes and
-   write "not applicable" for run, writer and commit fields. Never invent them.
+   write "not applicable" for run, writer and commit fields.
 
 4. Classify the failure: input/configuration, resources (memory/time), environment,
    implementation defect, or method problem. Only implementation and method problems need code.
@@ -77,9 +76,9 @@ Owner documents: [recovery](../../../docs/usage/recovery.md#repair-sequence),
    defaults, IDs, output fields, states). Do not copy the private case, credentials, research
    paths or full logs.
 2. Check the [public report rules](../../../CONTRIBUTING.md#public-reports) before claiming that a
-   defect affects upstream or production. Mark applicability "unverified" without evidence.
+   defect affects upstream or production; without evidence, mark applicability "unverified".
 3. If the integration branch moved, re-check affected contracts and rerun relevant tests on the
-   combined result. A conflict-free merge does not prove compatibility.
+   combined result: a conflict-free merge can still break a contract.
 4. Push or open a PR only with explicit permission.
 
 ## Retiring a local patch
@@ -89,7 +88,5 @@ Retire the local patch for NEW runs only after an upstream release contains an e
 passes the original reproducer. Keep old releases available for old runs. Never apply an already
 merged patch twice.
 
-## Never
-
-Do not fabricate success receipts, copy workflow state, write placeholder outputs, relax a
-validation to fit a broken result, or edit the immutable release of an active or queued job.
+Success receipts, workflow state and outputs always come from a real run, and validations are
+fixed rather than relaxed: the next reader trusts them.

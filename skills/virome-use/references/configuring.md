@@ -6,7 +6,7 @@ configuration.
 
 You need: the project's configuration file (`CONFIG`), the user's goal and their input files.
 Parameter meanings live in [configuration](../../../config/README.md) and in each module file
-`config/modules/NAME.yaml`. Read only the modules you will enable. Do not copy their values here.
+`config/modules/NAME.yaml`; read the ones you will enable.
 
 ## Steps
 
@@ -33,7 +33,7 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
 3. Fill `samples.tsv` (tab-separated). Columns: `sample`, `read1`, `read2`, `contigs`,
    `viral_candidates`. Fill only the columns that the enabled modules need.
    - A module that works only on global inputs (for example annotation of a given catalog) needs
-     no samples: use `samples: null` or a header-only table. Never invent a placeholder sample.
+     no samples: use `samples: null` or a header-only table.
    - If you see `CFG012`: an enabled module needs samples. Add real samples or disable it.
    - If you see `CFG015`: a module needs an input. Either fill the column / `inputs.*`, or enable
      the producer module. Ask the user which one they want.
@@ -45,7 +45,7 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
 
 5. Give each distinct analysis its own `run.directory` (for example `runs/catalog-001`,
    `runs/annotation-001`). One study may hold several configurations; see
-   [projects](../../../docs/usage/projects.md).
+   [projects and runs](../../../docs/usage/running.md#projects-configurations-and-runs).
 
 6. Validate after every edit:
 

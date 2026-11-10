@@ -35,7 +35,6 @@ In the commands, replace `/data/study-a` with the user's project directory and `
    `sample  read1  read2  contigs  viral_candidates`. One row per sample. Put absolute paths of
    the paired FASTQ files in `read1` and `read2`. Leave `contigs` and `viral_candidates` empty.
    Sample IDs use letters, digits, `.`, `_` or `-` and start with a letter or digit.
-   Never add a fake sample or a placeholder path.
 
 3. Optional choices in `CONFIG` (comments in the file mark the lines):
    - Without DeepVirFinder: set `deepvirfinder: false`. The `dvf_models` database is then not needed.
@@ -93,8 +92,8 @@ In the commands, replace `/data/study-a` with the user's project directory and `
    first `--rehearse-pairs` read pairs of each sample (default 20000) in a separate area
    `/data/study-a/.workflow/rehearsal/`; the real run directory is not touched. It surfaces
    summary, gate and wiring errors in minutes instead of at the end. Limits: only the read columns
-   are subsampled, databases and contigs are used as given, and a pass proves wiring, not
-   science. Not verified on a real Linux install yet.
+   are subsampled, databases and contigs are used as given, and a pass checks wiring, not
+   science.
 
 9. Run (only with the user's permission). Add `--detach` (or use `tmux` or `screen`), because the
    run stops if your terminal closes:
@@ -122,5 +121,4 @@ In the commands, replace `/data/study-a` with the user's project directory and `
 
 ## Report to the user
 
-Say which steps you ran, which you only proposed, the run directory, and what is not verified
-(for example: databases registered but no real tool run yet).
+Say which steps you ran, which you only proposed, and the run directory.

@@ -142,11 +142,8 @@ job ID. Never start a second controller for the same run while the first may be 
   [failures-and-recovery](failures-and-recovery.md) (raise `mem_mb`/`runtime`, then `resume`).
 - The controller died: run `python scripts/pipeline.py status --run RUN --json` and follow it.
   `release-guard` works only on the host recorded in the guard. With option B, that is a compute
-  node, so the guard may only be cleared from that node. **Not verified here:** how to do that on
-  a given site, and whether jobs already submitted keep running after the controller exits.
-  Ask the user or site administrator before acting.
+  node, so the guard may only be cleared from that node. Whether submitted jobs keep running
+  after the controller exits depends on the site; ask the user or administrator.
 
-## Not verified by this repository
-
-The example profiles have not been validated against a production scheduler in this checkout.
-Do a small pilot (one or two samples) before a large run.
+The QC pilot is the only Slurm run so far ([evidence](../../../docs/development/evidence.md)).
+Start a new site with a one- or two-sample pilot.

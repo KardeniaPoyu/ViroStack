@@ -9,7 +9,7 @@ You need:
 - Access to the machine where the run lives. For Slurm, also `squeue`/`sacct`.
 - The user's permission before resuming, starting a new run, cancelling jobs or clearing a guard.
 
-Owner documents: [recovery](../../../docs/usage/recovery.md) (full decision table) and
+Background: [recovery](../../../docs/usage/recovery.md) (decision table, guard, `extend`) and
 [error codes](../../../docs/usage/errors.md).
 
 ## Steps
@@ -80,7 +80,7 @@ Owner documents: [recovery](../../../docs/usage/recovery.md) (full decision tabl
 
 ## Input and disk preflight
 
-`INT001`-`INT004` (corrupt gzip, unequal R1/R2 counts, unpaired read names, md5 mismatch) and `DSK001` (low disk) come from `check`/`run`/`resume` before any compute. Fix the file or free space as the NEXT line says; never trim FASTQ by hand. Results are cached under `PROJECT/.workflow/intake` and `.workflow/hashes`; `VIROME_FORCE_REHASH=1` re-reads everything (see docs/usage/running.md).
+`INT001`-`INT004` (corrupt gzip, unequal R1/R2 counts, unpaired read names, md5 mismatch) and `DSK001` (low disk) come from `check`/`run`/`resume` before any compute. Fix the file or free space as the NEXT line says. Results are cached under `PROJECT/.workflow/intake` and `.workflow/hashes`; `VIROME_FORCE_REHASH=1` re-reads everything ([preflight checks](../../../docs/usage/running.md#preflight-checks-and-caches)).
 
 ## If you see
 
@@ -96,8 +96,6 @@ Owner documents: [recovery](../../../docs/usage/recovery.md) (full decision tabl
   [snakemake-for-users](snakemake-for-users.md#locks-two-different-things) before doing anything.
 - Any other code: look it up in [error codes](../../../docs/usage/errors.md) and do what `NEXT:` says.
 
-## Never
-
-Do not delete results, `.snakemake/`, `.writer` or `provenance/`. Do not touch or copy outputs to
-make a job look finished. Do not cancel jobs you did not start without the user's permission.
-Do not change parameters and then `resume`: that is a new run.
+Keep results, `.snakemake/`, `.writer` and `provenance/`: they are how `status` and `resume` know
+what happened. Changed parameters mean a new run, not `resume`. Cancel jobs only with the user's
+go-ahead.

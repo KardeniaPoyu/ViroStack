@@ -9,9 +9,8 @@ This skill helps a user run the virome workflow on their own data. It covers cre
 setting up databases, previewing, running locally or on Slurm, and recovering from failures.
 Changing code, rules or methods belongs to [virome-maintain](../virome-maintain/SKILL.md).
 
-Use the copy of this file that lives in the checkout you will run. Resolve every link below from
-that checkout. Do not assume you have a terminal or SSH access: if you cannot run a command, give
-the user the exact command and say that you did not run it.
+Use the copy of this file in the checkout you will run, and resolve links from there. Without a
+terminal or SSH access, give the user the exact commands and say you did not run them.
 
 ## How to work
 
@@ -20,25 +19,21 @@ the user the exact command and say that you did not run it.
 2. Open the one reference from the table below that matches the situation. Read it fully.
    Read another reference only when the first one tells you to.
 3. Run commands from the workflow checkout as `python scripts/pipeline.py SUBCOMMAND ...`.
-   If you are unsure about a flag, run `python scripts/pipeline.py SUBCOMMAND --help`. Never guess.
+   `python scripts/pipeline.py SUBCOMMAND --help` is authoritative for flags.
 4. Every error from `pipeline.py` prints `ERROR [CODE]`, a `NEXT:` line and a `DOCS:` link.
    Do what `NEXT:` says. If `NEXT:` says "ask the user", stop and ask.
 
-## Hard rules
+## Rules that protect results
 
-Never do these, even if it looks like it would fix the problem:
-
-- Never edit, move or delete files of a release that an active or queued run uses.
-- Never create, touch, copy or fake an output file, `status.json`, PASS marker or `.done` file.
-- Never delete `.snakemake/`, `.writer`, `provenance/`, `results/` or a run directory to "fix" a run.
-- Never call `snakemake` directly instead of `pipeline.py`, unless a reference tells you to.
-- Never use `--touch`, `--forceall`, `--forcerun`, `--unlock`, `--nolock` or
-  `--delete-all-output` as a repair. See [snakemake-for-users](references/snakemake-for-users.md).
-- Never invent a flag, a database version, a sample or a placeholder path.
-- Never edit `config/modules/*.yaml` or `config/defaults_contract.json` in the checkout for one
-  project. Edit the project's own configuration file.
-- Never download, submit jobs, cancel jobs, delete data or publish anything without the user's
-  permission. Permission to inspect is not permission to change.
+- Outputs, `status.json` files and markers come from running the tools. A placeholder or touched
+  file hides a failure from everyone who reads the results later; find the cause instead.
+- Run state (`.snakemake/`, `.writer`, `provenance/`, `results/`) is the record of what happened.
+  Keep it; `status` and `resume` rely on it. Release files used by a running job stay unchanged.
+- Use `pipeline.py` rather than raw `snakemake` repair flags (`--touch`, `--forcerun`, `--unlock`,
+  ...); [snakemake-for-users](references/snakemake-for-users.md) explains why each one misleads.
+- Samples, database versions and paths come from the user. If one is unknown, ask.
+- Per-project changes go in the project's configuration, not in `config/` of the checkout.
+- Downloads, job submission, cancelling, deleting and publishing need the user's go-ahead.
 
 ## Read next
 
@@ -63,10 +58,9 @@ Never do these, even if it looks like it would fix the problem:
   file in the configuration or ask the user to enable the producer.
 - Changing science (parameters, inputs, databases, code) means a new run with a new
   `run.directory`. Only a transient failure with nothing changed uses `resume`.
-- A successful dry-run or a valid configuration is not a finished analysis.
 
 ## Report precisely
 
 Say which configuration and run you used, which commands you ran (and which you only proposed),
-what passed, where outputs and logs are, and what is still unverified. Missing results, no hits,
+what passed, and where outputs and logs are. Missing results, no hits,
 filtered candidates, modules that did not run and failed jobs are different states.

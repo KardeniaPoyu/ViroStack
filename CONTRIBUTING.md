@@ -1,30 +1,44 @@
 # Contributing
 
-Start with the [maintenance skill](skills/virome-maintain/SKILL.md). Contributions may fix code, improve installation, add a reference adapter, or clarify documentation. Keep fixes, scientific method changes and dependency upgrades reviewable as separate changes.
+Start with the [maintenance skill](skills/virome-maintain/SKILL.md); its
+[repair-and-release](skills/virome-maintain/references/repair-and-release.md) reference has the
+step-by-step procedure for fixes, patch releases and upstream contributions. Contributions may fix
+code, improve installation, add a reference adapter or clarify documentation. Keep fixes,
+scientific method changes and dependency upgrades in separate, reviewable changes.
 
-1. Identify the workflow version, module and minimal failing request. Confirm the Git root is the intended source checkout before any branch or commit operation; a release without `.git` can otherwise resolve to a parent repository. Preserve other uncommitted work.
-2. Reproduce in an isolated user project or temporary directory. A user's private `support/case-id` is not a source folder. For source/preflight problems with no run, record source hashes and mark absent run, writer or commit fields not applicable.
-3. Add a regression test with synthetic or explicitly redistributable data. The original failure must be observable; matching wording alone is not a useful test.
-4. Change the responsible implementation and direct consumers. Keep configuration, schema, output description and references consistent.
-5. Run the focused tests, affected DAG scenarios and public-interface tests when required. State which real tools/databases were and were not exercised.
-6. Prepare an issue or PR with problem, reproduction, change, validation and compatibility impact. Push/open the PR only when the task includes that authorization.
+A good change has a regression test with synthetic or redistributable data that fails without the
+fix (on the wrong value or file, not only on wording), updates the responsible code and its direct
+consumers together with configuration, schema, output descriptions and references, and states which
+real tools or databases it exercised. Confirm the Git root is this checkout before committing (a
+release without `.git` can resolve to a parent repository), and work in a temporary project rather
+than a user's `support/` case.
 
-Substantial scientific code and defaults were retained from a source baseline, with targeted patches. Review the private baseline/patch ledger when available; do not claim method equivalence without comparison, or copy private identifiers and paths into a public contribution. Ownership, attribution and third-party license clearance remain release gates.
+The scientific code and defaults come from an internal source workflow with targeted patches; claim
+method equivalence only after a comparison, and keep private identifiers and paths out of public
+contributions.
 
 ## Interface and method changes
 
-Declare any changes to configuration keys/defaults, sequence IDs, result fields/units, candidate selection, database/model identity or evidence states. A Git merge without conflicts does not establish scientific or interface compatibility. Revalidate against the latest integration branch before merging.
-
-Environment updates must rebuild the relevant environment and compare fixed test inputs. Upstream tool inactivity is not permission to replace its algorithm. Keep the previous supported version usable for old runs.
+Declare changes to configuration keys or defaults, sequence IDs, result fields or units, candidate
+selection, database or model identity, and evidence states, in CHANGELOG.md and in the PR. Recheck
+against the latest integration branch before merging: a merge without conflicts can still break a
+contract. Environment updates rebuild the environment and compare fixed test inputs; the previous
+supported version stays usable for old runs. Upstream inactivity does not justify replacing a tool's
+algorithm.
 
 ## Public reports
 
-Include the workflow version, selected module, anonymized configuration, relevant error excerpt, expected behavior and a minimal reproducer. Do not attach complete run trees, authentication files, all environment variables or unpublished biological data by default. Review a diagnostic export before publishing it.
-
-Confirm the affected release and compare the local source with upstream before asserting that a defect applies there. Mark upstream applicability as unverified when evidence is missing; a training exercise alone is not evidence of a production defect.
+Include the workflow version, module, anonymized configuration, the relevant error excerpt, expected
+behaviour and a minimal reproducer. Leave out complete run trees, authentication files, environment
+variables and unpublished data, and review a `diagnose` export before publishing it. Before saying a
+defect affects upstream, confirm the affected release and compare the source; otherwise mark
+applicability as unverified (a training exercise is not evidence of a production defect).
 
 ## Local patches and upstream releases
 
-Record the patch commit, base version and issue/PR in the private support case. Do not retire a patch just because an issue was closed. Confirm the upstream release contains an equivalent fix and passes the original reproducer. Start new runs from that release; keep the old patch release available for previous run provenance.
+Record the patch commit, base version and issue/PR in the private support case. Retire a local patch
+when an upstream release contains an equivalent fix and passes the original reproducer, not when an
+issue is closed; keep the old patch release for the provenance of earlier runs.
 
-Publication is gated on [license clearance](LICENSE) and [validation](docs/development/validation.md). Third-party code, models and data require their own source and redistribution review.
+Public release waits on [license clearance](LICENSE), citation ownership and the gates in
+[evidence](docs/development/evidence.md#release-gates).

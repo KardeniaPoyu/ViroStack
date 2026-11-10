@@ -1,26 +1,64 @@
 # Running locally or on Slurm
 
-Start with [project organization](projects.md), [configuration](../../config/README.md), [environments](../../workflow/envs/README.md) and [database preparation](databases.md). Only read the module instructions relevant to the selected analysis.
+Step-by-step guides live in the use skill: [first run on one machine](../../skills/virome-use/references/first-run-local.md)
+and [Slurm and profiles](../../skills/virome-use/references/slurm-and-profiles.md). This page
+explains how projects, runs and the commands fit together.
 
-## Before execution
+## Projects, configurations and runs
 
-1. Confirm the code version, configuration entrypoint, project root and new run directory.
-2. Check the sample table and imported input type. Viral candidates and an existing catalog are different inputs.
-3. Validate the configuration and inspect the actual dry-run. Confirm disabled modules do not appear among pending jobs.
-4. Prepare the selected rule environments and references. `prepare --execute` also runs the per-environment smoke commands in `workflow/envs/smoke.yaml` once per environment content and records them in `.workflow/environments/smoke.json`; this shows that each tool starts, not that results are right.
-5. Select a local or private site profile with an appropriate resource budget.
+One code version serves many studies. A study can hold several analysis configurations, and each
+configuration produces its own runs. What runs is decided only by the configuration you pass;
+there is no current-project file or directory scan.
 
-```bash
-python scripts/pipeline.py check --config /data/study-a/configs/viral-catalog/config.yaml
-python scripts/pipeline.py plan --config /data/study-a/configs/viral-catalog/config.yaml
-python scripts/pipeline.py prepare --config /data/study-a/configs/viral-catalog/config.yaml
-# Add --execute only to create the selected Conda environments.
-python scripts/pipeline.py run --config /data/study-a/configs/viral-catalog/config.yaml --profile profiles/local
+```text
+study-a/
+  samples.tsv
+  configs/viral-catalog/config.yaml
+  configs/annotation/config.yaml
+  runs/catalog-001/
+  runs/annotation-001/
+  support/case-001/
 ```
 
-`run` executes. A Slurm profile changes that execution into scheduler submissions. Use `plan` when only a preview is authorized. Inspect `python scripts/pipeline.py --help` and the relevant subcommand help in the installed version.
+Path resolution is described in [configuration](../../config/README.md#paths-and-composition);
+the shell's current directory never changes it. The sample table carries explicit file paths;
+filenames do not define treatments, time points, replicates or lane merging. Matching sample names
+in different projects are fine; duplicates within one table are not.
 
-The native entrypoint is `workflow/Snakefile`; use the same explicit configuration and its declared run directory. Native dry-runs may inspect a development checkout. Real execution must use a release created by `python scripts/pipeline.py release --output /data/workflow-releases`; `pipeline.py run` freezes such a release automatically. The configuration must also be snapshotted; the snapshot command prints its immutable path. Use the frozen release for both commands and the same release-bound cluster-generic profile, if selected:
+Keep raw data outside run directories. Share immutable reference versions and prepared
+environments, never writable run directories. A run can import completed products from another
+run explicitly ([`extend`](recovery.md#adding-a-module-to-finished-work-extend)), with their
+identity recorded.
+
+Adding samples is a scientific choice: quantify them against the existing fixed catalog, or build a
+new catalog. A new catalog changes the reference identity and can change membership,
+representatives and abundance denominators.
+
+A project configuration is an independent copy, not a live view of the repository template.
+Upgrading writes a new configuration and a diff (`migrate`); earlier runs keep their effective
+configuration and code identity.
+
+## The commands
+
+| Command | Does |
+|---|---|
+| `check` | Validates the configuration, inputs and databases; prints missing databases with commands to get them |
+| `plan` | Dry-run of the full computation in a temporary directory |
+| `prepare [--execute]` | Lists, or with `--execute` creates, the selected rule Conda environments and smoke-tests each once |
+| `run` | Freezes a code release and the configuration, then executes (with a Slurm profile: submits) |
+| `status`, `resume`, `extend`, `diagnose` | See [recovery](recovery.md) |
+
+The smoke commands are in `workflow/envs/smoke.yaml`; results are recorded once per environment
+content in `.workflow/environments/smoke.json`. A smoke test shows that each tool starts.
+`python scripts/pipeline.py SUBCOMMAND --help` is authoritative for flags. `run` and `resume`
+take one `--profile PATH` (Snakemake's `--workflow-profile` is not used) and pass `--cores` only
+when you give it; other Snakemake options go into the profile ([profiles](../../profiles/README.md)).
+
+## Native Snakemake
+
+The native entrypoint is `workflow/Snakefile`, with the same explicit configuration and its declared
+run directory. Dry-runs may use a development checkout; real execution uses a frozen release and a
+configuration snapshot (`pipeline.py run` does both automatically):
 
 ```bash
 release=$(/path/to/controller/bin/python scripts/pipeline.py release --output /data/study-a/.workflow/releases)
@@ -30,13 +68,27 @@ snapshot=$(/path/to/controller/bin/python "$release/scripts/pipeline.py" snapsho
   --software-deployment-method conda --cores 16
 ```
 
-First generate the profile for that exact release as described in [profiles](../../profiles/README.md). Choose the run directory from the configuration; this command executes and may submit jobs. The same module and identity checks apply through native Snakemake. Do not create dummy output files to bypass upstream work.
+Generate the cluster-generic profile for that exact release first ([profiles](../../profiles/README.md)).
+The same module and identity checks apply as through `pipeline.py`.
 
-## Preflight checks, caches and how to force them
+## Preflight checks and caches
 
-`check` (and `run`/`resume` before launching) verify the paired reads of enabled modules once: gzip stream integrity, equal R1/R2 record counts, read-name pairing at the start and end of both files (`/1`, `/2` and Illumina comments are ignored; swapped mates are reported), and the optional `read1_md5` / `read2_md5` columns of `samples.tsv`. Failures are coded `INT001`-`INT004` and name the sample, file and record index. `run`/`resume` also refuse `DSK001` when the filesystem of the run directory (jobs write to `RUN/work/tmp`) has less free space than `max(2 GiB, 2 x read input)`. Adjust the estimate per command with `VIROME_MIN_FREE_GB` and `VIROME_DISK_FACTOR`; the default only stops an obviously too-small disk. `status` adds a hint when a failed job's log shows `No space left on device`, `Errno 28` or `R_TempDir`.
+`check` (and `run`/`resume` before launching) verify the paired reads of enabled modules once: gzip
+stream integrity, equal R1/R2 record counts, read-name pairing at the start and end of both files
+(`/1`, `/2` and Illumina comments are ignored; swapped mates are reported), and the optional
+`read1_md5` / `read2_md5` columns of `samples.tsv`. Failures are `INT001`-`INT004` and name the
+sample, file and record index.
 
-Two caches live under `PROJECT/.workflow/` and are keyed by path, size, mtime and inode, so a large file is read once and again only when it changes: `intake/` (read check facts) and `hashes/` (input SHA-256 used for run identity; the identity still records content hashes). A file modified within the last 2 seconds is never cached. To force a full re-read, run the command with `VIROME_FORCE_REHASH=1` or delete those two directories. An in-place edit that preserves size, mtime and inode is not noticed by the caches.
+`run`/`resume` refuse with `DSK001` when the run directory's filesystem (jobs write to
+`RUN/work/tmp`) has less free space than `max(2 GiB, 2 x read input)`. Adjust per command with
+`VIROME_MIN_FREE_GB` and `VIROME_DISK_FACTOR`. `status` adds a hint when a failed job's log shows
+`No space left on device`, `Errno 28` or `R_TempDir`.
+
+Two caches under `PROJECT/.workflow/` are keyed by path, size, mtime and inode, so a large file is
+read again only when it changes: `intake/` (read checks) and `hashes/` (input SHA-256 for run
+identity). Files modified within the last 2 seconds are never cached. An in-place edit that keeps
+size, mtime and inode is not noticed; force a full re-read with `VIROME_FORCE_REHASH=1` or by
+deleting those two directories.
 
 ## HPC layout
 
@@ -49,12 +101,14 @@ projects/study-a/runs/                     run results and execution state
 projects/study-a/support/                  private diagnosis and patch records
 ```
 
-These are roles, not mandatory absolute paths. The administrator's site policy determines where downloads may occur; indexing, decompression and scientific computation must use the approved compute mechanism. Never assume that an interactive login shell is a compute allocation.
-
-Create and verify a new code release before submission. Every running and queued task must use that fixed release, including helper scripts. Uploading a patch to a different release does not stop an old job. Do not overwrite, rename or switch the path of code referenced by queued tasks.
-
-The controller needs only its own bounded resources; each scientific rule declares its needs. Validate node visibility, environment creation and real logs with a small pilot before broad execution. A configured resource limit for one run does not cap another concurrent run.
+These are roles, not required paths. Site policy decides where downloads happen; indexing,
+decompression and computation belong on compute allocations, not the login shell. Every running and
+queued job uses its fixed release, including helper scripts, so a patch goes into a new release and
+never replaces code that queued jobs reference. The controller needs only modest resources; each
+rule declares its own. A resource limit in one run's profile does not cap another concurrent run.
 
 ## Completion
 
-Check scheduler terminal state, Snakemake status, required products and content checks. A job ID, an existing file, a log saying 'started', or a successful dry-run does not establish completion. The report is a navigation aid; it does not turn predicted functions into experimental evidence.
+A run is complete when the scheduler, Snakemake and `pipeline.py status` agree and the required
+products exist. The report under `RUN/report/index.html` is for navigation; [results](results.md)
+explains the states.

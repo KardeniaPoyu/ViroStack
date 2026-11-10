@@ -1,46 +1,119 @@
-# Evidence by module
+# Evidence and validation
 
-One row per module: the highest [verification level](validation.md#verification-levels) that the repository's own records state, what that record covers, and what it does not. It only restates [implementation status](implementation-status.md) and [validation](validation.md); it adds no new evidence. Update it, not prose elsewhere, when a module is promoted. Files implementing each module: [module map](module-map.md).
+This is the single record of what has been verified. When a module is promoted, update its row
+here and nowhere else. Files implementing each module: [module map](module-map.md); what each
+module does: [module guide](../modules/README.md).
 
-Levels (from validation): L1 configuration/schema and interface checks; L2 DAG construction and disabled-module checks; L3 clean environment construction and actual program invocation; L4 resource compatibility and real-tool small-input tests; L5 representative complete local and Slurm paths; L6 scientific result comparison and independent checks.
+## Verification levels
 
-`<=L2` means no module-specific run is recorded in the docs: the module is covered only by the local synthetic suite in `tests/`, and its tool environment, where it has one, is at most among the solve-only environments. No module has reached L5 or L6. Every L3/L4 row below is synthetic or toy input and is not biological validation.
+| Level | Meaning |
+|---|---|
+| L1 | Configuration, schema and interface checks |
+| L2 | DAG construction, disabled-module and external-input checks (the local suite in `tests/`) |
+| L3 | Clean environment construction and actual program invocation |
+| L4 | Resource content/index compatibility and real-tool runs on small inputs |
+| L5 | Representative complete local and Slurm paths |
+| L6 | Scientific result comparison with independent input/output checks |
 
-| Module | Highest recorded | What the record covers | Not established |
+Each level is distinct: a passing test suite, an environment solve, an installation, a scheduler run
+and scientific acceptance establish different things. No module has reached L5 or L6, and every
+L3/L4 row below used synthetic or toy input. When promoting a module, record the exact version,
+input, resource identity, environment, result and remaining limits.
+
+## By module
+
+`<=L2` means the module is covered by the local synthetic suite only; its tool environment, if any,
+has at most a Conda solve.
+
+| Module | Level | Record | Next gate |
 |---|---|---|---|
-| `qc` | L4 (synthetic) | fastp on synthetic paired reads, Linux: local executor inside a Slurm allocation and cluster-generic with a Slurm child job; 8 reads retained, 5 product identities recorded, sealed jobscript matched scheduler copy | Representative reads, so L5 is not claimed; other modules |
-| `host_filter` | <=L2 | Local tests only | BWA host-filtering run, representative data |
-| `assembly` | <=L2 | Local tests only | MEGAHIT run, representative data |
-| `viral_detection` | <=L2 | Local tests only; VIBRANT environment is a candidate reconstruction; DeepVirFinder models stay external | Any caller run; candidate comparisons |
-| `viral_quality` | L4 (real resource) | CheckV 1.1.1 with the v1.5 database (91 files, 6,834,680,055 bytes), mixed reference and synthetic input (2 candidates, 1 retained), empty input gives `no_candidates`, independent checker passed | Completeness accuracy, no-hit behavior, upstream checksum, other databases |
-| `viral_catalog` | L4 (synthetic) | Real BLAST 2.17.0 and ANI helpers; three independent projects, two concurrent on one node, expected clusters, source and environment unchanged | Viral identity, reference-database concurrency, biological accuracy |
-| `viral_abundance` | <=L2 for `breadth_filtered`; L4 (synthetic) earlier for the shared BWA/samtools mapping and CoverM policies | Breadth-filtered matrices equal a direct re-implementation and the migration-source aggregator byte for byte on a hand-computed fixture; the mapping step and CoverM policies had a fresh two-sample BWA/CoverM run before the default changed | Real-tool rerun of the new split rules, representative data, scientific accuracy |
-| `viral_annotation` | <=L2 | Local tests only; DRAM-v flag correction covered by local tests | Any selected tool or database run; DRAM-v context |
-| `mag_binning` | <=L2 | Local tests only | Binning tools, real data |
-| `mag_quality` | <=L2 | Local tests only | CheckM2/GUNC runs |
-| `mag_collection` | <=L2 | Local tests only | Real-tool run (the Linux integration test is for `mag_virus_integration`) |
-| `mag_catalog` | <=L2 | Local tests only | Dereplication and taxonomy tool runs |
-| `mag_abundance` | <=L2 | Local tests only | CoverM run on MAGs |
-| `mag_annotation` | <=L2 | Local tests only | eggNOG/KOfam/DIAMOND runs |
-| `host_prediction` | <=L2 | Local tests only | iPHoP, WiSH, RaFAH runs; predictions are not infection evidence |
-| `gene_sharing` | L3 (installation only) | vConTACT3 3.2.4 installed in an isolated Linux environment; dependency check, CLI version/help, MMseqs2 and Networkit checks passed; installed code matched source | Reference database, any sample analysis or result |
-| `functional_annotation` | L4 (resource preparation, toy) | Real DIAMOND 2.0.4 database build and search on a 69-amino-acid toy resource, schema 2 registration, read-only attachment, truncated and wrong-checksum rejection, same-version lock; the module's own rules are <=L2 | Official databases, biological annotation, the cleanup-after-publish ordering |
-| `microbial_profiles` | <=L2 | Local tests only | Kraken2/MetaPhlAn/HUMAnN runs; Bracken is not implemented; not for enriched viromes |
-| `crispr` | <=L2 | Local tests only | Tool runs, interpretable output contract |
-| `defense` | <=L2 | Local tests only | Tool runs |
-| `microdiversity` | <=L2 | Local tests only; inStrain environment (source-recorded 1.12.0, Python 3.14) is solve-only | inStrain run |
-| `reference_annotation` | <=L2 | Local tests only | Resource and real-tool runs; PHROGs metadata is not a similarity search |
-| `euk_rrna` | <=L2 | Local tests only | barrnap/SILVA runs |
-| `catalog_quality` | <=L2 | Local tests only (the CheckV pilot above ran through `viral_quality`) | Run of this module's CheckV assessment |
-| `result_summary` | <=L2 | Local tests only | Real producer outputs, scientific validation |
-| `amg_evidence` | <=L2 | Local tests only | Real DRAM-v/CheckV inputs |
-| `functional_summary` | <=L2 | Local tests only; KEGG wiring repaired, no prior successful run implied | Real-tool and input-contract validation |
-| `mag_virus_integration` | L3 (Linux, opt-in, synthetic tables) | Two real Snakemake rules run in a prebuilt `core-python` Conda environment (needs `VIROME_TEST_CONDA_PREFIX`; skipped otherwise); passed on Linux | MAG science tools, biological results |
-| `reference_comparison` | <=L2 | Local tests only | Reference identities and validation |
-| `marker_tree` | <=L2 | Local tests only | Tree-tool runs |
-| `sample_summary` | <=L2 | Local tests only | Run on real upstream outputs |
-| `viral_diversity` | <=L2 | Local tests only | Run on a real abundance matrix |
-| `crispr_host_prediction` | <=L2 | Local tests only | Run against a CrisprOpenDB checkout |
-| `report` | <=L2 | Local tests only | Completeness or scientific acceptance |
+| `qc` | L4 (synthetic) | fastp on synthetic paired reads on Linux, through the local executor inside a Slurm allocation and through cluster-generic with a Slurm child job (2 CPUs, 4000 MB, 10 min); 8 reads retained, 5 product identities recorded, sealed jobscript matched the scheduler copy by SHA256 | Representative reads |
+| `host_filter` | <=L2 | | BWA host-filtering run |
+| `assembly` | <=L2 | | MEGAHIT run |
+| `viral_detection` | <=L2 | VIBRANT environment is a candidate reconstruction; DeepVirFinder models are external | Caller runs, candidate comparisons |
+| `viral_quality` | L4 (real resource) | CheckV 1.1.1 (DIAMOND 2.0.4, HMMER 3.4, pyrodigal 3.7.0, pyrodigal-gv 0.3.2, 4 threads) with database v1.5 (schema 2 receipt: 91 files, 3 directories, 6,834,680,055 bytes; identity matched before and after the run); mixed reference/synthetic input gave 2 candidates, 1 retained; empty input gave `no_candidates`; independent checker passed | Completeness accuracy, no-hit behaviour, upstream checksum, other database versions |
+| `viral_catalog` | L4 (synthetic) | Real BLAST 2.17.0 and bundled ANI helpers, one thread per BLAST call; three independent projects (two concurrent on one node, sharing a prepared environment) each gave 3 candidates in the 2 expected clusters; release, environment payload and prefix metadata unchanged | Viral identity, concurrent reference-database use |
+| `viral_abundance` | <=L2 for `breadth_filtered`; L4 (synthetic) for mapping and CoverM policies | Breadth-filtered matrices equal a direct re-implementation and the source aggregator byte for byte on a hand-computed fixture. Before the default changed, a two-sample BWA/CoverM run with a verified catalog input passed an independent check of every alignment, a true-zero reference, unmapped reads, both policy matrices and 28 product identities | Real-tool run of the split breadth-filtered rules, representative data |
+| `viral_annotation` | <=L2 | DRAM-v flag correction covered by local tests | Each selected tool and database |
+| `mag_binning` | <=L2 | | Binning tools |
+| `mag_quality` | <=L2 | | CheckM2/GUNC runs |
+| `mag_collection` | <=L2 | | Real-tool run |
+| `mag_catalog` | <=L2 | | Dereplication and taxonomy runs |
+| `mag_abundance` | <=L2 | | CoverM on MAGs |
+| `mag_annotation` | <=L2 | | eggNOG/KOfam/DIAMOND runs |
+| `host_prediction` | <=L2 | | iPHoP, WiSH, RaFAH runs |
+| `gene_sharing` | L3 (installation) | vConTACT3 3.2.4 in an isolated Linux environment: dependency check, CLI version/help, MMseqs2 18.8cc5c and Networkit 11.0 checks passed; the 15 source Python files, version file and HTML template matched source. Installed `tqdm` is 4.66.3 (Conda metadata still lists 4.70.0) | Reference database, sample analysis |
+| `functional_annotation` | L4 (resource preparation, toy) | Real DIAMOND 2.0.4 build and search on a 69-amino-acid toy resource: exact query gave a unique 100% hit, no-hit query no row; schema 2 registration, read-only attachment, reuse of a ready version, rejection of truncated and wrong-checksum downloads, same-version lock (the loser cleaned up before the winner published; the reverse order is untested). The module's own rules are <=L2 | Official databases |
+| `microbial_profiles` | <=L2 | Bracken is not implemented | Kraken2/MetaPhlAn/HUMAnN runs |
+| `crispr` | <=L2 | | Tool runs, output contract |
+| `defense` | <=L2 | | Tool runs |
+| `microdiversity` | <=L2 | inStrain environment (source-recorded 1.12.0, Python 3.14) has a solve only | inStrain run |
+| `reference_annotation` | <=L2 | PHROGs is metadata normalization, not similarity search | Resource and tool runs |
+| `euk_rrna` | <=L2 | | barrnap/SILVA runs |
+| `catalog_quality` | <=L2 | The CheckV pilot ran through `viral_quality` | This module's CheckV run |
+| `result_summary` | <=L2 | | Real producer outputs |
+| `amg_evidence` | <=L2 | | Real DRAM-v/CheckV inputs |
+| `functional_summary` | <=L2 | KEGG argument wiring repaired; no earlier successful run is known | Real-tool and input-contract checks |
+| `mag_virus_integration` | L3 (Linux, synthetic tables) | Two real Snakemake rules in a prebuilt `core-python` environment; opt-in test, needs `VIROME_TEST_CONDA_PREFIX` (skipped otherwise, including in CI); passed on Linux | MAG science tools |
+| `reference_comparison` | <=L2 | | Reference identities |
+| `marker_tree` | <=L2 | | Tree-tool runs |
+| `sample_summary` | <=L2 | | Real upstream outputs |
+| `viral_diversity` | <=L2 | | Real abundance matrix |
+| `crispr_host_prediction` | <=L2 | | CrisprOpenDB checkout run |
+| `report` | <=L2 | | Real products |
 
-Outside the module rows: 34 rule-referenced environment specifications have exact-SHA Conda dry-run (solve) evidence only; controller and fastp environments were created for the QC pilot; the local suite on revision `f3e9860` reported 353 passed, 3 skipped, 0 failed. Real Slurm execution beyond the QC pilot, concurrent shared-resource operation and interrupted-submission recovery remain untested.
+## Workflow-wide records
+
+- **Controller:** a clean Linux controller with pinned Snakemake/executor versions passed its
+  dependency check on the target HPC (an earlier failed bootstrap is recorded privately).
+- **Environments:** 34 rule-referenced environment specifications have exact-SHA Linux Conda
+  dry-run (solve) evidence. Controller and fastp were created for the QC pilot; core-python was
+  installed for the abundance fixture; Bracken is unreferenced and excluded.
+- **Slurm:** the two QC pilots above, on one site and one earlier frozen release, using the
+  [slurm-generic](../../profiles/README.md) status adapter.
+- **Release isolation:** in a maintenance exercise an agent with only the repository, the
+  maintenance skill and a case found and fixed an injected interface error (absent from production
+  source); the fixed release and a new run passed the abundance fixture. Resuming the old run with
+  changed code was refused before a new attempt or writer; its logs and provenance stayed unchanged
+  (Snakemake diagnostic/cache entries were added).
+- **Local suite:** on revision `f3e9860` with source-parity checks, 353 passed, 3 skipped (two for
+  a missing `snakemake.utils`, one Linux-only MAG DAG on macOS), 0 failed; a SHA256 snapshot of 207
+  code/config/schema/test files was unchanged. The profile tests and the MAG integration test
+  passed separately on Linux.
+- **Source helpers:** CheckV, DeepVirFinder and FAPROTAX helper scripts are copied unchanged from
+  the source; DeepVirFinder models and the FAPROTAX database are external. Resource wiring fixes:
+  [resource review](resource-review.md).
+
+## Not yet tested
+
+- Real-tool runs for every `<=L2` module, and comparison of each environment with its source.
+- Representative data locally and on Slurm, beyond the QC pilot.
+- Concurrent projects sharing resources, interrupted or ambiguous submission recovery.
+- Scientific comparison (L6) for any module.
+
+## What the suite must keep covering
+
+- Projects with matching sample names stay isolated; configuration discovery is explicit.
+- Disabled modules never run through `pipeline.py` or native Snakemake.
+- Same identifiers with different sequence content are never silently joined.
+- Missing IDs, true zeros and unexecuted modules stay distinguishable.
+- Same-run science changes are rejected; resource retries keep their attempt records.
+- Shared resources stay unchanged during analyses; bad downloads, traversal archives, stale locks,
+  wrong checksums, empty resources and invalid indexes fail visibly.
+- Code releases stay stable while development and queued jobs coexist.
+- A private diagnosis can yield a minimal public reproducer without the study data.
+
+Scientific regression uses both the prior implementation and independently calculable fixtures,
+with positive/negative and empty cases, candidate overlap, trimming, representative membership and
+evidence joins; method changes are reported apart from migration effects. AI forward tests give an
+independent agent only the repository, the relevant skill and a realistic task (configuration, a
+missing resource, a failure diagnosis, a patch, a contribution) and judge the files and commands it
+produces.
+
+## Release gates
+
+Before a public release: license clearance for code, models and test data; citation ownership;
+validated supported environments and resources; a real scheduler pilot; checked documentation
+examples. The public name, license and authorship are deferred by the owner to the paper; until
+then the repository is an internal development candidate. Modules without real-tool evidence may
+stay visible but are not advertised as production-supported.

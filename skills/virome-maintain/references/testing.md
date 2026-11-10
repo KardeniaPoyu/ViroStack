@@ -6,9 +6,9 @@ You need:
 - A Python with the packages in `requirements-dev.txt` (pytest, PyYAML, jsonschema, numpy).
 - The controller's `snakemake` on `PATH`, at the pinned version
   ([environment specs](../../../workflow/envs/README.md)). DAG tests find it with
-  `shutil.which("snakemake")` and SKIP when it is missing. A skip is not a pass.
+  `shutil.which("snakemake")` and SKIP when it is missing, so check the skip reasons.
 
-Owner document: [validation](../../../docs/development/validation.md) (verification levels).
+Verification levels and the per-module record: [evidence](../../../docs/development/evidence.md).
 
 ## Run the suite
 
@@ -42,7 +42,7 @@ Owner document: [validation](../../../docs/development/validation.md) (verificat
 | Contract/ratchet | Generated docs current, style kept | `tests/test_module_map.py`, `tests/test_style_ratchet.py`, `tests/test_skills.py` |
 | Linux-only real execution | Real Snakemake jobs in a prepared Conda env | `tests/test_mag_delivery.py` (needs `VIROME_TEST_CONDA_PREFIX`) |
 
-None of these runs a real bioinformatics tool on real data. Report that as unverified.
+These layers reach L2 (L3 for the Linux-only test); a real tool on real data is a separate step.
 
 ## Write a DAG dry-run test
 
@@ -96,4 +96,4 @@ the failure. Matching an error message alone is not enough; assert the wrong val
 ## Report
 
 Give the command, the pass/skip counts, the skip reasons that matter, and the highest
-[verification level](../../../docs/development/validation.md#verification-levels) reached.
+[verification level](../../../docs/development/evidence.md#verification-levels) reached.
