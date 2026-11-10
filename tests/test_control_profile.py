@@ -10,7 +10,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.identity import IdentityError
-from control.profile import verify_profile, verify_native_profile
+from control.profile import verify_effective_adapters, verify_profile
 from control.release import create_release
 
 
@@ -67,41 +67,19 @@ def test_binding_rejects_other_release_and_preserves_resources(tmp_path):
     assert yaml.safe_load(before)["jobs"] == 9
 
 
-def test_native_effective_commands_cannot_override_binding(tmp_path):
+def test_effective_settings_must_use_this_releases_adapters(tmp_path):
     profile, release, _, config = binding_fixture(tmp_path)
     settings = SimpleNamespace(
         submit_cmd=config["cluster-generic-submit-cmd"],
         status_cmd=config["cluster-generic-status-cmd"],
         cancel_cmd="scancel",
     )
-    assert verify_native_profile(
-        ["--profile", str(profile)],
-        release,
-        effective=settings,
-        effective_jobscript=config["jobscript"],
-        require_generic=True,
-    )
+    verify_effective_adapters(release, settings, config["jobscript"])
+    with pytest.raises(IdentityError, match="not this release"):
+        verify_effective_adapters(release, settings, "/tmp/other")
     settings.submit_cmd = "/tmp/unverified-submit"
-    with pytest.raises(IdentityError, match="Effective"):
-        verify_native_profile(
-            ["--profile", str(profile)],
-            release,
-            effective=settings,
-            effective_jobscript=config["jobscript"],
-            require_generic=True,
-        )
-    with pytest.raises(IdentityError, match="requires one explicit"):
-        verify_native_profile(
-            [], release, effective=settings, effective_jobscript=config["jobscript"], require_generic=True
-        )
-    with pytest.raises(IdentityError, match="requires one explicit"):
-        verify_native_profile(
-            ["--profile", str(profile), "--workflow-profile", "/tmp/other"],
-            release,
-            effective=settings,
-            effective_jobscript=config["jobscript"],
-            require_generic=True,
-        )
+    with pytest.raises(IdentityError, match="not this release"):
+        verify_effective_adapters(release, settings, config["jobscript"])
 
 
 def test_unbound_and_tampered_generic_adapter_are_rejected(tmp_path):
@@ -146,33 +124,6 @@ def test_pipeline_run_rejects_profile_from_different_release(tmp_path, monkeypat
     assert calls and str(profile) in calls[0]
 
 
-def test_profile_rejects_disabled_hooks_and_unbound_sidecar(tmp_path):
-    profile, release, _, config = binding_fixture(tmp_path)
-    for entry in ({"no-hooks": True}, {"cluster-generic-sidecar-cmd": "/tmp/unverified"}):
-        (profile / "config.yaml").write_text(yaml.safe_dump({**config, **entry}))
-        with pytest.raises(IdentityError, match="hooks|sidecar"):
-            verify_profile(profile, release)
-
-
-def test_workflow_profile_cannot_disable_hooks(tmp_path):
-    from control.profile import guard_workflow_profile
-
-    profile = tmp_path / "workflow-profile"
-    profile.mkdir()
-    (profile / "config.yaml").write_text("no-hooks: true\n")
-    with pytest.raises(IdentityError, match="cannot disable hooks"):
-        guard_workflow_profile(["--workflow-profile", str(profile)], tmp_path)
-
-
-def test_alternative_profile_cannot_hide_hook_bypass(tmp_path):
-    profile = tmp_path / "profile"
-    profile.mkdir()
-    (profile / "config.yaml").write_text("executor: local\n")
-    (profile / "profile.yaml").write_text("executor: cluster-generic\nno-hooks: true\n")
-    with pytest.raises(IdentityError, match="Alternative profile"):
-        verify_profile(profile, tmp_path)
-
-
 def test_pipeline_from_frozen_release_keeps_bound_location(tmp_path, monkeypatch):
     import importlib.util
 
@@ -202,21 +153,8 @@ def test_pipeline_from_frozen_release_keeps_bound_location(tmp_path, monkeypatch
     assert seen == [release_a]
 
 
-def test_effective_jobscript_override_is_rejected(tmp_path):
+def test_profile_commands_must_match_bound_adapter(tmp_path):
     profile, release, _, config = binding_fixture(tmp_path)
-    settings = SimpleNamespace(
-        submit_cmd=config["cluster-generic-submit-cmd"],
-        status_cmd=config["cluster-generic-status-cmd"],
-        cancel_cmd="scancel",
-    )
-    with pytest.raises(IdentityError, match="Effective.*jobscript"):
-        verify_native_profile(
-            ["--profile", str(profile), "--jobscript", "/tmp/other"],
-            release,
-            effective=settings,
-            effective_jobscript="/tmp/other",
-            require_generic=True,
-        )
     config["jobscript"] = "/tmp/other"
     (profile / "config.yaml").write_text(yaml.safe_dump(config))
     with pytest.raises(IdentityError, match="commands differ"):

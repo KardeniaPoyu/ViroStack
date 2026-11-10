@@ -133,7 +133,7 @@ NEXT: set a new run.directory in CONFIG pointing at an empty or non-existing dir
 <a id="idn004"></a>
 ## IDN004: A writer guard is held on this run
 
-NEXT: Run `python scripts/pipeline.py status --run RUN` and follow its NEXT line. Clear the guard only with `release-guard --run RUN --confirm-stale` when status says it is stale; never delete .writer by hand.
+NEXT: Run `python scripts/pipeline.py status --run RUN` and follow its NEXT line. `resume` clears the guard itself when status says it is stale; never delete .writer by hand.
 
 <a id="idn005"></a>
 ## IDN005: Writer guard cannot be released
@@ -158,7 +158,7 @@ NEXT: Do not resume. Restore the original environment, or set a new run.director
 <a id="idn009"></a>
 ## IDN009: Conda environment contains content that cannot be identified
 
-NEXT: Recreate it without editable or external installs: `python scripts/pipeline.py prepare --config CONFIG --execute --conda-prefix NEW_DIR`, using a fresh prefix.
+NEXT: Recreate it without external installs: `python scripts/pipeline.py prepare --config CONFIG --execute --conda-prefix NEW_DIR`, using a fresh prefix.
 
 <a id="idn010"></a>
 ## IDN010: Imported result is incomplete, changed or still being written
@@ -215,20 +215,10 @@ NEXT: Do not resume. set a new run.directory in CONFIG and start a new run so th
 
 NEXT: Pass an existing profile directory or config.yaml with `--profile PATH`; see profiles/README.md.
 
-<a id="prf002"></a>
-## PRF002: Profile disables workflow hooks
-
-NEXT: Remove `no-hooks` (and any cluster-generic executor in alternative files) from the profile, or generate a new profile as in profiles/README.md.
-
 <a id="prf003"></a>
 ## PRF003: Cluster-generic profile is not bound to this release
 
 NEXT: Generate a profile for this exact release with profiles/slurm-generic/configure.py (see profiles/README.md) and pass it as `--profile`; do not hand-edit profile-binding.json.
-
-<a id="prf004"></a>
-## PRF004: Profile selection is invalid
-
-NEXT: Pass exactly one `--profile PATH` and no `--workflow-profile`; see docs/usage/running.md.
 
 <a id="prj001"></a>
 ## PRJ001: Refusing to overwrite existing files
@@ -278,7 +268,7 @@ NEXT: Pass `--reuse` module names from the list in the message (table: config/re
 <a id="reu002"></a>
 ## REU002: The source run has a writer guard
 
-NEXT: Do not reuse a run that may still be writing. Check it with `python scripts/pipeline.py status --run SOURCE_RUN`, wait for it or clear a stale guard with `release-guard` as that report says, then rerun extend.
+NEXT: Do not reuse a run that may still be writing. Check it with `python scripts/pipeline.py status --run SOURCE_RUN`, wait for it or `resume` it if that report says the guard is stale, then rerun extend.
 
 <a id="reu003"></a>
 ## REU003: The source run is not a usable, completed source

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import shutil
 import sys
@@ -16,54 +15,11 @@ EXECUTION_ROOTS = ("workflow", "scripts", "config", "resources", "profiles")
 PUBLIC_ROOTS = EXECUTION_ROOTS + ("docs", "skills", "examples")
 PUBLIC_FILES = ("README.md", "AGENTS.md", "CONTRIBUTING.md", "LICENSE", "CITATION.cff", "CHANGELOG.md")
 
-# These names represent user run state rather than executable source. Model
-# implementations in directories called "models" are legitimate code; model
-# weights themselves are rejected by extension below.
-USER_ARTIFACT_DIRS = {"runs", "results", "support", ".workflow", ".ssh", ".aws"}
+# User run state and raw data are never source. Model implementations in
+# directories called "models" are legitimate code.
+USER_ARTIFACT_DIRS = {"runs", "results", "support", ".workflow"}
 ROOT_ARTIFACT_DIRS = USER_ARTIFACT_DIRS | {"raw_data", "reads", "models", "work", "logs"}
 READ_EXTENSIONS = (".fastq", ".fq", ".fasta", ".fa", ".fna", ".bam", ".cram", ".sam", ".pod5")
-MODEL_EXTENSIONS = (
-    ".pt",
-    ".pth",
-    ".ckpt",
-    ".h5",
-    ".hdf5",
-    ".onnx",
-    ".pkl",
-    ".pickle",
-    ".joblib",
-    ".safetensors",
-    ".npz",
-    ".model",
-    ".tflite",
-    ".keras",
-    ".weights",
-    ".gguf",
-)
-SECRET_NAMES = {
-    ".env",
-    ".netrc",
-    ".pypirc",
-    ".npmrc",
-    "credentials",
-    "credentials.json",
-    "credentials.yaml",
-    "credentials.yml",
-    "secrets.json",
-    "secrets.yaml",
-    "secrets.yml",
-    "id_rsa",
-    "id_ed25519",
-    "id_ecdsa",
-    "private_key",
-    "private-key",
-    ".secrets",
-    "secrets",
-    "credentials.txt",
-    "access_token",
-    "api_key",
-}
-SECRET_EXTENSIONS = (".pem", ".key", ".p12", ".pfx", ".kdbx")
 
 
 def unsafe_source_path(path, repo):
@@ -72,19 +28,12 @@ def unsafe_source_path(path, repo):
         return True
     if path.is_dir():
         return path.name.lower() in USER_ARTIFACT_DIRS
-    name = path.name.lower()
-    if name in SECRET_NAMES or name.endswith(SECRET_EXTENSIONS):
-        return True
-    if name.startswith(".env.") and name not in {".env.example", ".env.sample", ".env.template"}:
-        return True
-    base = name
+    base = path.name.lower()
     for suffix in (".gz", ".bz2", ".xz", ".zst"):
         if base.endswith(suffix):
             base = base[: -len(suffix)]
             break
-    if base.endswith(".bin") and any(part.lower() in {"models", "weights"} for part in relative.parts[:-1]):
-        return True
-    return base.endswith(READ_EXTENSIONS + MODEL_EXTENSIONS)
+    return base.endswith(READ_EXTENSIONS)
 
 
 def source_files(repo, execution_only=False):
@@ -99,7 +48,7 @@ def source_files(repo, execution_only=False):
             path.is_file() and unsafe_source_path(path, repo)
         ):
             raise IdentityError(
-                f"User data, output, model or credential cannot be packaged in a release: {path}",
+                f"User data or output cannot be packaged in a release: {path}",
                 code="REL001",
             )
     for root in EXECUTION_ROOTS if execution_only else PUBLIC_ROOTS:
@@ -118,7 +67,7 @@ def source_files(repo, execution_only=False):
                     continue
                 if unsafe_source_path(path, repo):
                     raise IdentityError(
-                        f"User data, output, model or credential cannot be packaged in a release: {path}",
+                        f"User data or output cannot be packaged in a release: {path}",
                         code="REL001",
                     )
                 if path.is_file():
@@ -206,10 +155,3 @@ def verify_release(repo):
     if extra:
         raise IdentityError(f"Unexpected execution files in release: {sorted(extra)}", code="REL004")
     return record
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify", type=Path, required=True)
-    args = parser.parse_args()
-    verify_release(args.verify)

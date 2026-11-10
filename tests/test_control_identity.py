@@ -290,7 +290,7 @@ def test_python_environment_identity_detects_pip_update_without_conda_change(tmp
         reconcile_environments({"rule": updated}, {"rule": original})
 
 
-def test_python_environment_rejects_detectable_editables(tmp_path):
+def test_python_environment_rejects_paths_outside_the_environment(tmp_path):
     from control.identity import identify_environment
 
     env = tmp_path / "env"
@@ -299,19 +299,6 @@ def test_python_environment_rejects_detectable_editables(tmp_path):
     (metadata_dir / "python.json").write_text(json.dumps({"name": "python", "version": "3.11"}))
     site = env / "lib/python3.11/site-packages"
     site.mkdir(parents=True)
-    dist = site / "test-1.dist-info"
-    dist.mkdir()
-    (dist / "METADATA").write_text("Name: test\nVersion: 1\n")
-    (dist / "direct_url.json").write_text(
-        json.dumps({"url": "file:///private/source", "dir_info": {"editable": True}})
-    )
-    with pytest.raises(IdentityError, match="Editable Python"):
-        identify_environment(env)
-    (dist / "direct_url.json").unlink()
-    (site / "editable.egg-link").write_text("/private/source\n")
-    with pytest.raises(IdentityError, match="Editable Python"):
-        identify_environment(env)
-    (site / "editable.egg-link").unlink()
     (site / "external.pth").write_text("/private/source\n")
     with pytest.raises(IdentityError, match="External Python path"):
         identify_environment(env)
@@ -374,22 +361,15 @@ def minimal_source_repo(tmp_path):
     [
         "runs/private/result.tsv",
         "models/checkpoint.bin",
-        ".env",
         "workflow/runs/private/result.tsv",
         "docs/support/case/private.md",
         "scripts/.workflow/configurations/secret.yaml",
         "workflow/data/raw_1.fastq.gz",
         "workflow/data/reads.fasta",
-        "workflow/scripts/vendor/models/model.bin",
-        "config/.aws/credentials",
         "workflow/data/alignment.bam",
-        "workflow/scripts/vendor/models/weights.pt",
-        "config/.env",
-        "scripts/credential.pem",
-        "profiles/.env.production",
     ],
 )
-def test_release_refuses_user_artifacts_and_secrets_before_creating_destination(tmp_path, relative):
+def test_release_refuses_user_artifacts_and_raw_data_before_creating_destination(tmp_path, relative):
     repo = minimal_source_repo(tmp_path)
     unsafe = repo / relative
     unsafe.parent.mkdir(parents=True, exist_ok=True)

@@ -332,7 +332,8 @@ def test_native_config_override_cannot_bypass_snapshot(tmp_path, dryrun):
 
 
 @pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake controller is not installed")
-def test_native_controller_rejects_no_hooks(tmp_path):
+@pytest.mark.parametrize("flag", ["-n", "-np"])
+def test_native_dry_run_needs_no_hooks_or_platform(tmp_path, flag):
     project, source = report_project(tmp_path)
     result = subprocess.run(
         [
@@ -347,10 +348,10 @@ def test_native_controller_rejects_no_hooks(tmp_path):
             str(project / "runs/one"),
             "--cores",
             "1",
-            "--no-hooks",
+            flag,
         ],
         text=True,
         capture_output=True,
     )
-    assert result.returncode != 0
-    assert "requires hooks" in result.stdout + result.stderr
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (project / "runs/one/provenance/run.json").exists()

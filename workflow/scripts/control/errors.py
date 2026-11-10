@@ -166,8 +166,8 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "IDN004": _info(
         "A writer guard is held on this run",
-        f"Run `{STATUS}` and follow its NEXT line. Clear the guard only with `release-guard --run RUN",
-        "--confirm-stale` when status says it is stale; never delete .writer by hand.",
+        f"Run `{STATUS}` and follow its NEXT line. `resume` clears the guard itself when status says it",
+        "is stale; never delete .writer by hand.",
     ),
     "IDN005": _info(
         "Writer guard cannot be released",
@@ -191,7 +191,7 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "IDN009": _info(
         "Conda environment contains content that cannot be identified",
-        "Recreate it without editable or external installs: `python scripts/pipeline.py prepare",
+        "Recreate it without external installs: `python scripts/pipeline.py prepare",
         "--config CONFIG --execute --conda-prefix NEW_DIR`, using a fresh prefix.",
     ),
     "IDN010": _info(
@@ -250,19 +250,10 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Execution profile cannot be read",
         "Pass an existing profile directory or config.yaml with `--profile PATH`; see profiles/README.md.",
     ),
-    "PRF002": _info(
-        "Profile disables workflow hooks",
-        "Remove `no-hooks` (and any cluster-generic executor in alternative files) from the profile,",
-        "or generate a new profile as in profiles/README.md.",
-    ),
     "PRF003": _info(
         "Cluster-generic profile is not bound to this release",
         "Generate a profile for this exact release with profiles/slurm-generic/configure.py (see",
         "profiles/README.md) and pass it as `--profile`; do not hand-edit profile-binding.json.",
-    ),
-    "PRF004": _info(
-        "Profile selection is invalid",
-        "Pass exactly one `--profile PATH` and no `--workflow-profile`; see docs/usage/running.md.",
     ),
     # Project creation and recipes
     "PRJ001": _info(
@@ -311,8 +302,8 @@ REGISTRY: dict[str, ErrorInfo] = {
     "REU002": _info(
         "The source run has a writer guard",
         "Do not reuse a run that may still be writing. Check it with",
-        "`python scripts/pipeline.py status --run SOURCE_RUN`, wait for it or clear a stale guard with",
-        "`release-guard` as that report says, then rerun extend.",
+        "`python scripts/pipeline.py status --run SOURCE_RUN`, wait for it or `resume` it if that",
+        "report says the guard is stale, then rerun extend.",
     ),
     "REU003": _info(
         "The source run is not a usable, completed source",

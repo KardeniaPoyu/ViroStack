@@ -153,11 +153,3 @@ def verify_configuration(source):
         if asset_members(root) != expected:
             raise IdentityError(f"External source assets changed: {root}", code="SNP004")
     return record
-
-
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify", type=Path, required=True)
-    verify_configuration(parser.parse_args().verify)

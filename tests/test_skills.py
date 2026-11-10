@@ -145,7 +145,7 @@ def test_manager_commands_use_real_actions_and_flags():
 
 def test_commands_are_found():
     found = {sub for path in skill_files() for sub, _ in commands(path, PIPELINE)}
-    assert {"init", "check", "plan", "run", "resume", "status", "release-guard", "extend"} <= found
+    assert {"init", "check", "plan", "run", "resume", "status", "extend"} <= found
 
 
 def test_command_scanner_sees_flags_and_continuations(tmp_path):

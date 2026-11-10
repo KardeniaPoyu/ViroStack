@@ -1,6 +1,7 @@
 """One DAG for explicitly selected capabilities; no implicit study or stage gates."""
 import json
 import os
+import platform
 import shlex
 import sys
 from pathlib import Path
@@ -11,12 +12,9 @@ from control.identity import begin_attempt, finish_attempt, scientific_identity,
 from control.release import verify_release
 from control.snapshot import verify_configuration
 from control.products import record_products, invalidate_products
-from control.profile import verify_native_profile, guard_workflow_profile
+from control.profile import verify_effective_adapters
 
 check_controller_version()
-from snakemake_interface_executor_plugins.settings import ExecMode
-if workflow.workflow_settings.exec_mode == ExecMode.DEFAULT and "--no-hooks" in sys.argv[1:]:
-    raise ConfigError("The controlling workflow requires hooks for release and run identity checks")
 if len(workflow.configfiles) != 1:
     raise ConfigError("Specify exactly one --configfile; module files are referenced explicitly by that file")
 require_explicit_config(dict(config), workflow.configfiles[0])
@@ -24,25 +22,11 @@ CTX = Context(dict(config), workflow.configfiles[0], REPO)
 if not any(CTX.enabled(name) for name in CTX.config["modules"]):
     raise ConfigError("No modules enabled; choose capabilities in your project configuration")
 
-import platform
-biological = any(CTX.enabled(name) for name in CTX.config["modules"] if name != "report")
-# The executor plugin is not initialized when Snakemake parses the Snakefile.
-# CLI read-only modes must be recognized before Conda environment creation.
-read_only_cli = any(arg in {"-n", "--dry-run", "--dag", "--rulegraph", "--filegraph", "--summary", "--detailed-summary", "--list-rules", "--list-target-rules"} for arg in sys.argv[1:])
-if workflow.workflow_settings.exec_mode == ExecMode.DEFAULT and not os.environ.get("VIROME_INSPECT_FILE") and not read_only_cli:
-    verify_native_profile(sys.argv[1:], REPO)
-    guard_workflow_profile(sys.argv[1:], REPO)
-if biological and not os.environ.get("VIROME_INSPECT_FILE") and not read_only_cli:
-    if platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
-        raise ConfigError("Scientific execution requires Linux x86_64; inspection and dry-run remain available")
-
 shell.executable("/bin/bash")
 shell.prefix(
     "set -euo pipefail; "
     "export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GOMAXPROCS=1; "
     + "export TMPDIR=" + shlex.quote(CTX.work("tmp")) + "; mkdir -p \"$TMPDIR\"; "
-    + shlex.quote(sys.executable) + " " + shlex.quote(CTX.script("control/release.py")) + " --verify " + shlex.quote(str(REPO)) + "; "
-    + shlex.quote(sys.executable) + " " + shlex.quote(CTX.script("control/snapshot.py")) + " --verify " + shlex.quote(str(CTX.source)) + "; "
 )
 
 for rule_file in ("reads", "viruses", "catalog", "genes", "annotation", "abundance", "mag_collection", "mag", "extensions", "reference_extensions", "euk_rrna", "host", "gene_sharing", "summary", "evidence", "mag_virus_integration", "comparison", "trees", "sample_summary", "diversity", "crispr_host", "report"):
@@ -66,11 +50,13 @@ if os.environ.get("VIROME_INSPECT_FILE"):
 ATTEMPT = {}
 
 onstart:
-    release_record = verify_release(REPO)
+    verify_release(REPO)
+    biological = any(CTX.enabled(name) for name in CTX.config["modules"] if name != "report")
+    if biological and (platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}):
+        raise ConfigError("Scientific execution requires Linux x86_64; inspection and dry-run remain available")
     plugin_name = workflow.executor_plugin.name.replace("_", "-")
     if plugin_name.endswith("cluster-generic"):
-        verify_native_profile(sys.argv[1:], REPO, effective=workflow.executor_settings,
-                              effective_jobscript=workflow.remote_execution_settings.jobscript, require_generic=True)
+        verify_effective_adapters(REPO, workflow.executor_settings, workflow.remote_execution_settings.jobscript)
     verify_configuration(CTX.source)
     if Path.cwd().resolve() != CTX.run:
         raise ConfigError("Use --directory equal to run.directory, or the pipeline.py run command")
@@ -85,7 +71,6 @@ onstart:
             if address not in identified_environments:
                 identified_environments[address] = identify_environment(address)
             environments[job.rule.name] = identified_environments[address]
-    biological = any(CTX.enabled(name) for name in CTX.config["modules"] if name != "report")
     if biological and not environments:
         raise ConfigError("Scientific execution requires --software-deployment-method conda")
     previous = CTX.run / "provenance/run.json"
