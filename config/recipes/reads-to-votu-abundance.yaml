@@ -1,0 +1,53 @@
+# Recipe data for `pipeline.py init --recipe reads-to-votu-abundance`.
+# A recipe is only a generated project config: it sets module selections and the
+# few non-default values it needs. It never changes config/modules/*.yaml.
+name: reads-to-votu-abundance
+summary: Paired reads, QC, assembly, viral detection (3 tools), CheckV quality, vOTU catalog, abundance, report.
+assay: metagenome
+sample_columns: [sample, read1, read2]
+sample_hint: One row per sample; read1/read2 are paired FASTQ(.gz) files. Leave contigs and viral_candidates empty.
+modules:
+  - name: qc
+    enabled: true
+  - name: host_filter
+    enabled: false
+    comment: |
+      Optional host-read removal, off by default. To use it set enabled: true and
+      add `parameters: {reference: /path/to/host_genome.fna}` to this entry.
+  - name: assembly
+    enabled: true
+  - name: viral_detection
+    enabled: true
+    comment: |
+      Union of three detectors, matching the source study.
+      To use VIBRANT + VirSorter2 only, change `deepvirfinder: true` to
+      `deepvirfinder: false` below; the dvf_models database is then not needed.
+    parameters:
+      tools:
+        vibrant: true
+        virsorter2: true
+        deepvirfinder: true
+  - name: viral_quality
+    enabled: true
+  - name: viral_catalog
+    enabled: true
+  - name: viral_abundance
+    enabled: true
+  - name: report
+    enabled: true
+resources:
+  - id: vibrant
+    tool: vibrant
+    how: "Run VIBRANT's own setup (download-db.sh) in an isolated install, then register the HMM directory."
+  - id: vibrant_models
+    tool: vibrant
+    how: "Model directory (*.sav) from the same VIBRANT setup; register separately from vibrant."
+  - id: virsorter2
+    tool: virsorter2
+    how: "`virsorter setup -d DIR -j 4` in the virsorter2 environment, then register DIR."
+  - id: dvf_models
+    tool: deepvirfinder
+    how: "A verified DeepVirFinder PyTorch model and calibration bundle; its source is still to be confirmed. Delete this entry if deepvirfinder is turned off."
+  - id: checkv
+    tool: checkv
+    how: "Automatic recipe: `manage.py fetch` then `build` for resource checkv (docs/usage/databases.md)."

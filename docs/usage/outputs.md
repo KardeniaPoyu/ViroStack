@@ -1,0 +1,54 @@
+# Where are my results?
+
+All paths are relative to the run directory (`run.directory` in the config, for a project made by `init`: `PROJECT/runs/run-001`). A file exists only if its module is enabled and finished; check `results/<module>/status.json` (or `pipeline.py status --run RUN --json`) before concluding that something is absent. Meaning and evidence limits of each product: [results](results.md) and the [module guide](../modules/README.md).
+
+`<sample>` is a sample ID from `samples.tsv`; `<tool>` is one of the selected annotation tools.
+
+## Viral sequences and catalog
+
+| I want | File | Produced by module | More |
+|---|---|---|---|
+| The vOTU representative sequences (one per cluster) | `results/viral_catalog/representatives.fna` | `viral_catalog` | [modules](../modules/README.md) |
+| Which sequences belong to which vOTU | `results/viral_catalog/membership.tsv` (`representative_id`, `member_id`); `results/viral_catalog/clusters.tsv` is the raw ANI cluster list | `viral_catalog` | [modules](../modules/README.md) |
+| Where every catalog input sequence came from (sample, original ID, length, SHA256) | `results/viral_catalog/members.tsv` | `viral_catalog` | [modules](../modules/README.md) |
+| Raw viral candidates of one sample, and which tool found each | `results/viral_detection/<sample>/candidates.fna`, `sources.tsv` | `viral_detection` | [modules](../modules/README.md) |
+| Candidates passing quality tiers (community / genome-quality / uncertain) | `results/viral_quality/<sample>/community.fna`, `genome_quality.fna`, `uncertain.fna`; reasons in `decisions.tsv` | `viral_quality` | [modules](../modules/README.md) |
+
+## Quality
+
+| I want | File | Produced by module | More |
+|---|---|---|---|
+| CheckV quality of each sample's candidates | `results/viral_quality/<sample>/quality_summary.tsv` | `viral_quality` | [modules](../modules/README.md) |
+| CheckV quality of the final representatives (separate assessment) | `results/catalog_quality/quality_summary.tsv`, `complete_genomes.tsv`, `contamination.tsv` | `catalog_quality` (optional, not in the recipe) | [modules](../modules/README.md) |
+| Assembly, QC, detection and quality counts per sample | `results/sample_summary/qc.tsv`, `assembly.tsv`, `candidate_support.tsv`, `viral_quality.tsv`, `catalog.tsv` | `sample_summary` (optional) | [results](results.md) |
+| QC read statistics of one sample | `results/qc/<sample>/fastp.json`, `fastp.html` | `qc` | [results](results.md) |
+
+## Abundance and diversity
+
+Matrices are vOTU rows by sample columns. Files with the `strict_` prefix use the stricter mapping policy (95% identity, MAPQ 10, 90% breadth); unprefixed files are the primary policy. Values are DNA abundance, not expression.
+
+| I want | File | Produced by module | More |
+|---|---|---|---|
+| vOTU abundance, TPM | `results/viral_abundance/votu_tpm.tsv`, `strict_votu_tpm.tsv` | `viral_abundance` | [modules](../modules/README.md) |
+| Read counts after breadth filtering | `results/viral_abundance/votu_counts_breadth_filtered.tsv`, `strict_votu_counts_breadth_filtered.tsv` | `viral_abundance` | [modules](../modules/README.md) |
+| Other matrices: RPKM, mean depth, breadth, raw filtered counts | `votu_rpkm.tsv`, `votu_mean_depth.tsv`, `votu_reference_breadth_fraction.tsv`, `votu_read_filtered_counts.tsv` (each also with `strict_`) in `results/viral_abundance/` | `viral_abundance` | [modules](../modules/README.md) |
+| Mapped reads per sample | `results/viral_abundance/sample_mapping_summary.tsv`, `strict_sample_mapping_summary.tsv` | `viral_abundance` | [modules](../modules/README.md) |
+| How much the two policies differ | `results/viral_abundance/mapping_policy_sensitivity.tsv` | `viral_abundance` | [modules](../modules/README.md) |
+| Alpha diversity per sample | `results/viral_diversity/alpha.tsv` | `viral_diversity` (optional) | [modules](../modules/README.md) |
+| Bray-Curtis distances, PCoA coordinates and eigenvalues | `results/viral_diversity/bray_curtis.tsv`, `pcoa_scores.tsv`, `pcoa_eigenvalues.tsv` | `viral_diversity` (optional) | [modules](../modules/README.md) |
+
+## Annotation
+
+| I want | File | Produced by module | More |
+|---|---|---|---|
+| Per-tool annotation tables (taxonomy, function, lifestyle, host) | `results/viral_annotation/<tool>/native.tsv` (geNomAD also `taxonomy.tsv`) | `viral_annotation` (optional) | [modules](../modules/README.md) |
+| Normalized evidence across tools | `results/viral_annotation/evidence.tsv`, `manifest.tsv` | `viral_annotation` (optional) | [modules](../modules/README.md) |
+| One annotation table per vOTU joined with abundance | `results/result_summary/annotation.tsv`, `abundance.tsv`, `sources.tsv` | `result_summary` (optional) | [results](results.md) |
+
+## Report and run state
+
+| I want | File | Produced by module | More |
+|---|---|---|---|
+| An HTML overview of the finished run | `report/index.html` (directly under the run directory) | `report` | [results](results.md) |
+| Whether a module finished, and why not | `results/<module>/status.json`, `logs/<module>/` | every module | [recovery](recovery.md) |
+| Which code, config and databases made the run | `provenance/` in the run directory | pipeline helper | [recovery](recovery.md) |
