@@ -28,7 +28,8 @@ Owner documents: [recovery](../../../docs/usage/recovery.md) (full decision tabl
 
    | Field | What it tells you |
    |---|---|
-   | `phase` | `not_started`, `running`, `stale_guard`, `guard_other_host`, `guard_unreadable`, `failed`, `succeeded` or `unknown` |
+   | `phase` | `not_started`, `running`, `failing`, `stale_guard`, `guard_other_host`, `guard_unreadable`, `failed`, `succeeded` or `unknown` |
+   | `controller` | Present after `run --detach`: pid, host and the controller log to `tail -f` |
    | `guard` | Is a controller still writing? `liveness` is `alive`, `dead` (stale), `unknown_other_host` or `unreadable` |
    | `attempts.latest` | The last attempt and whether it `succeeded` or `failed` |
    | `failed_jobs` | Failed rule names, wildcards (often the sample), declared log files and their last lines |
@@ -41,6 +42,7 @@ Owner documents: [recovery](../../../docs/usage/recovery.md) (full decision tabl
    | Situation | What to do |
    |---|---|
    | Guard held and the controller is alive | Wait. Never start a second run on the same directory |
+   | Phase `failing`: controller alive but a job already failed | Read `failed_jobs` now; letting it finish (keep-going) or stopping it yourself is the user's call. Then fix and `resume` |
    | Guard held, same host, controller dead | `python scripts/pipeline.py release-guard --run RUN --confirm-stale` |
    | Guard held on another host | Check that host (`ps -p PID`, or `squeue -j JOBID`); run `release-guard` there |
    | Guard owner unreadable | Inspect by hand and ask the user; nothing is automatic |

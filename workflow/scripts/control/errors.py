@@ -371,6 +371,34 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Scientific execution needs Linux x86_64",
         "Use `check` and `plan` on this machine, and run or prepare environments on a Linux x86_64 host.",
     ),
+    "RUN005": _info(
+        "A controller already holds this run",
+        f"Do not start another controller. Run `{STATUS}` and follow its NEXT line; follow the",
+        "running controller through its log (the path is printed by `status`).",
+    ),
+    "RUN006": _info(
+        "The detached controller exited right after starting",
+        "Read the controller log named in the message for the Snakemake error, fix the cause, then",
+        f"rerun the same command. `{STATUS}` shows whether an attempt was recorded.",
+    ),
+    "RUN007": _info(
+        "A rehearsal cannot be built from this configuration",
+        "Read the message: a rehearsal subsamples the read columns of the samples table, so it needs",
+        "readable FASTQ files (plain or .gz) for at least one sample. Run the real command without",
+        "`--rehearse` if the project has no reads.",
+    ),
+    # Environment smoke test
+    "ENV001": _info(
+        "An environment was created but a tool in it does not start",
+        "The message names the environment and the command. Fix the environment YAML (pin the",
+        "failing dependency; see workflow/envs/README.md) or the command in workflow/envs/smoke.yaml,",
+        "recreate with a fresh `--conda-prefix NEW_DIR` and rerun `prepare --execute`.",
+    ),
+    "ENV002": _info(
+        "A created environment cannot be located for the smoke test",
+        "Pass the same `--conda-prefix` used for environment creation, or rerun",
+        "`python scripts/pipeline.py prepare --config CONFIG --execute` to create it again.",
+    ),
 }
 
 

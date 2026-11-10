@@ -209,6 +209,10 @@ DECISIONS = {
     "not_started": ("{tool} run --config {config}", "no attempt recorded yet"),
     "running": ("wait", "attempt {attempt} holds the guard (pid {pid}); re-run `{tool} status --run {run}` "
                         "later; do not start another run"),
+    "failing": ("inspect_failures",
+                "attempt {attempt} (pid {pid}) is still running but {failed} job(s) already failed "
+                "(keep-going lets unrelated jobs continue); read the failed jobs above and decide "
+                "whether to let it finish or stop it yourself and `resume` after the fix"),
     "stale_guard": ("{tool} release-guard --run {run} --confirm-stale",
                     "guard holder is a dead process on this host; this clears it "
                     "and marks the attempt interrupted"),
@@ -244,7 +248,8 @@ def decide_next(report: dict, config: str) -> dict:
     phase = effective_phase(report)
     context = {"tool": TOOL, "config": config, "run": report["run"], "attempt": owner.get("attempt"),
                "pid": owner.get("pid"), "host": owner.get("hostname"), "slurm": owner.get("slurm_job_id"),
-               "changes": ", ".join(report["config_drift"].get("differences", []))}
+               "changes": ", ".join(report["config_drift"].get("differences", [])),
+               "failed": len(report["failed_jobs"])}
     command, why = DECISIONS[phase]
     return {"rule": phase, "command": command.format(**context), "why": why.format(**context)}
 
@@ -270,9 +275,18 @@ def build_report(run: Path, config: Path | None = None, repo: Path | None = None
         "guard": guard, "failed_jobs": failed_jobs(run, latest), "modules": module_states(run, modules),
         "config_drift": config_drift(run, latest, config, repo or Path(__file__).resolve().parents[3]),
         "reuse": reuse_summary(run, latest),
+        "controller": controller_summary(run),
     }
+    if report["phase"] == "running" and report["failed_jobs"]:
+        report["phase"] = "failing"
     report["next"] = decide_next(report, str(config) if config else "CONFIG")
     return report
+
+
+def controller_summary(run: Path) -> dict | None:
+    """The last detached start (pid, host, log), when ``run --detach`` was used."""
+    from control.detach import read_controller
+    return read_controller(run)
 
 
 def release_guard(run: Path, host: str | None = None) -> Path:
@@ -330,9 +344,17 @@ def render_text(report: dict) -> str:
     lines += render_failures(report["failed_jobs"])
     lines += ["Modules:"] + [f"  {name}: {state}" for name, state in report["modules"].items()]
     lines += render_reuse(report.get("reuse"))
+    lines += render_controller(report.get("controller"))
     lines += [f"Config check: {report['config_drift']}"]
     lines += [f"Why: {report['next']['why']}", f"NEXT: {report['next']['command']}"]
     return "\n".join(lines)
+
+
+def render_controller(controller: dict | None) -> list[str]:
+    if not controller:
+        return []
+    return [f"Detached controller: pid {controller.get('pid')} on {controller.get('host')}, "
+            f"log {controller.get('log')}"]
 
 
 def render_reuse(reuse: dict | None) -> list[str]:

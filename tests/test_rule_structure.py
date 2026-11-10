@@ -1,0 +1,184 @@
+"""Structural contract of every rule (P11: an input-only rule is an alias that "succeeds").
+
+Rules are read from the rule files; reachability comes from native dry-runs of the module
+configurations the suite already builds. No tool is executed.
+"""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SNAKEMAKE = shutil.which("snakemake")
+RULE_HEADER = re.compile(r"^(\s*)rule (\w+):")
+SECTION = re.compile(r"^(\s*)(input|output|log|conda|shell|run|script|localrule|wrapper):")
+ACTIONS = {"shell", "run", "script", "wrapper"}
+RULE_FILES = sorted((ROOT / "workflow/rules").glob("*.smk"))
+# Rules no dry-run configuration of this suite reaches yet. A rule leaves this set when a fixture
+# reaches it; the set may only shrink (test_unreached_list_is_current fails on stale entries).
+NOT_YET_EXERCISED = {
+    "assess_catalog_quality", "crispr_host_evidence", "crispr_host_run",
+    "euk_rrna_silva_similarity", "evidence_amg", "evidence_kegg",
+    "evidence_kegg_abundance_adapter", "evidence_mge", "functional_amrfinder",
+    "functional_amrfinder_summary", "functional_resfinder", "gene_sharing_references",
+    "gene_sharing_run", "gene_sharing_summary", "host_build_trees", "host_custom_database",
+    "host_filter_reads", "host_prediction_custom", "host_tool_evidence", "infer_marker_tree",
+    "mag_candidate_promotion", "mag_collect_candidates", "mag_collect_existing",
+    "mag_functional_panel", "mag_kofam", "mag_refinem", "mag_virus_join", "mag_virus_matrix",
+    "microdiversity_compare", "public_reference_comparison", "public_reference_manifest",
+    "public_reference_search", "reference_envhog", "reference_faprotax", "reference_ictv_join",
+    "reference_phrog_metadata", "reference_refseq", "reference_refseq_summary",
+    "summary_amg_context", "summary_amg_host", "summary_amg_tiers", "summary_host_evidence",
+    "summary_imgvr_comparison", "summary_lifestyle_evidence", "summary_taxonomy_composition",
+    "viral_annotation_genomad", "viral_diversity",
+}
+
+SIMPLE_MODULES = {"euk_rrna": {}, "result_summary": {}, "sample_summary": {}, "report": {}}
+
+
+def parse_rules(path: Path) -> dict[str, dict]:
+    """rule name -> {file, sections}; sections are the keywords at the rule's own body indent."""
+    lines = path.read_text().splitlines()
+    rules = {}
+    index = 0
+    while index < len(lines):
+        header = RULE_HEADER.match(lines[index])
+        index += 1
+        if not header:
+            continue
+        indent = len(header.group(1))
+        body = []
+        while index < len(lines):
+            line = lines[index]
+            if line.strip() and len(line) - len(line.lstrip()) <= indent:
+                break
+            body.append(line)
+            index += 1
+        sections = set()
+        base = None
+        for line in (item for item in body if item.strip()):
+            base = len(line) - len(line.lstrip()) if base is None else base
+            match = SECTION.match(line)
+            if match and len(match.group(1)) == base:
+                sections.add(match.group(2))
+        rules[header.group(2)] = {"file": path.name, "sections": sections, "text": "\n".join(body)}
+    return rules
+
+
+def all_rules() -> dict[str, dict]:
+    rules = {}
+    for path in RULE_FILES:
+        rules.update(parse_rules(path))
+    return rules
+
+
+def violations(rules: dict[str, dict]) -> list[str]:
+    """Every way a rule can break the contract; a localrule with a run block needs no log or env."""
+    problems = []
+    for name, rule in sorted(rules.items()):
+        sections = rule["sections"]
+        local = "localrule" in sections
+        if "output" not in sections:
+            problems.append(f"{name}: no output (an input-only rule is a silent alias)")
+        if not sections & ACTIONS:
+            problems.append(f"{name}: no shell/run/script action")
+        if "log" not in sections and not local:
+            problems.append(f"{name}: no log")
+        if "conda" not in sections and not local and "run" not in sections:
+            problems.append(f"{name}: no conda environment")
+    return problems
+
+
+def test_every_rule_has_output_action_log_and_environment():
+    rules = all_rules()
+    assert len(rules) > 100
+    assert violations(rules) == []
+
+
+def test_parser_rejects_input_only_rule(tmp_path):
+    path = tmp_path / "bad.smk"
+    path.write_text(
+        "if True:\n"
+        "    rule alias:\n"
+        "        input: 'a.txt'\n"
+        "    rule fine:\n"
+        "        output: 'b.txt'\n"
+        "        log: 'b.log'\n"
+        "        conda: 'x'\n"
+        "        shell: 'touch b.txt'\n"
+        "    rule local_run:\n"
+        "        output: 'c.txt'\n"
+        "        localrule: True\n"
+        "        run:\n"
+        "            pass\n"
+    )
+    problems = violations(parse_rules(path))
+    assert any(item.startswith("alias: no output") for item in problems)
+    assert not any(item.startswith(("fine", "local_run")) for item in problems)
+
+
+def dry_run_rules(directory: Path, config: Path) -> set[str]:
+    command = [
+        SNAKEMAKE, "-s", str(ROOT / "workflow/Snakefile"), "--configfile", str(config),
+        "--directory", str(directory), "--runtime-source-cache-path", str(directory / ".cache"),
+        "--cores", "4", "--dry-run", "--rerun-triggers", "mtime",
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=180)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return set(re.findall(r"^rule (\w+):", result.stdout, flags=re.M))
+
+
+@pytest.fixture(scope="module")
+def reached(tmp_path_factory) -> set[str]:
+    if SNAKEMAKE is None:
+        pytest.skip("Snakemake controller unavailable")
+    import test_extensions_dag as extensions
+    import test_viral_dag as viral
+
+    found: set[str] = set()
+    for module, parameters in {**extensions.CASES, **SIMPLE_MODULES}.items():
+        directory = tmp_path_factory.mktemp(module)
+        config = extensions.make_config(directory, module, parameters)
+        found |= dry_run_rules(directory, config)
+    for number, (modules, options) in enumerate(viral_cases()):
+        directory = tmp_path_factory.mktemp(f"viral{number}")
+        result = viral.run_dag(directory, modules, **options)
+        assert result.returncode == 0, result.stdout + result.stderr
+        found |= set(re.findall(r"^rule (\w+):", result.stdout, flags=re.M))
+    return found
+
+
+def viral_cases() -> list[tuple[dict, dict]]:
+    chain = {name: {"enabled": True} for name in (
+        "qc", "assembly", "viral_detection", "viral_quality", "viral_catalog",
+        "viral_abundance", "viral_annotation")}
+    chain["viral_detection"]["parameters"] = {"tools": {"virsorter2": True}}
+    chain["viral_catalog"]["parameters"] = {"anicalc_script": "anicalc.py", "aniclust_script": "aniclust.py"}
+    tools = {"dramv": True, "eggnog": True}
+    chain["viral_annotation"]["parameters"] = {"tools": tools, "dramv_context": True}
+    return [
+        (chain, {"reads": True}),
+        ({"viral_quality": {"enabled": True}}, {"candidates": True}),
+        ({"viral_abundance": {"enabled": True}}, {"reads": True}),
+    ]
+
+
+def workflow_rules() -> set[str]:
+    """Rules of the analysis DAG; databases.smk belongs to the separate DatabaseSnakefile."""
+    return {name for name, rule in all_rules().items() if rule["file"] != "databases.smk"}
+
+
+def test_every_rule_is_reached_or_listed(reached):
+    unreached = workflow_rules() - reached
+    new = sorted(unreached - NOT_YET_EXERCISED)
+    assert new == [], f"rules no module configuration reaches: {new}"
+
+
+def test_unreached_list_is_current(reached):
+    stale = sorted(NOT_YET_EXERCISED & reached)
+    assert stale == [], f"remove from NOT_YET_EXERCISED, a fixture now reaches them: {stale}"
+    unknown = sorted(NOT_YET_EXERCISED - workflow_rules())
+    assert unknown == [], f"not rules any more: {unknown}"

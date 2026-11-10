@@ -98,8 +98,12 @@ Owner documents: [profiles](../../../profiles/README.md), [running](../../../doc
 `pipeline.py run` is the controller. It must keep running until all jobs finish, which can take
 days. If it dies, no new jobs are submitted and the run stops in an unclear state.
 
-- Option A (preferred when the site allows long processes on login nodes): start it inside
-  `tmux` or `screen` on a login node. Write down that node's hostname (`hostname`).
+- Option A (preferred when the site allows long processes on login nodes): add `--detach` to
+  `run` or `resume`. The controller then runs in its own session, so closing the terminal or
+  losing the SSH connection does not stop it. Its log is
+  `RUN/.snakemake/controller/controller.log`; `status` shows the pid and log path. Write down
+  that node's hostname (`hostname`). `tmux` or `screen` on a login node work too.
+  Some sites kill background processes on login nodes; then use option B.
 - Option B: submit the controller itself as a small, long Slurm job. Ask the user first: some
   sites do not allow jobs to submit jobs. Values in CAPITALS come from the user or site policy.
 
@@ -116,6 +120,12 @@ days. If it dies, no new jobs are submitted and the run stops in an unclear stat
   ```
 
   Activate the controller environment inside the script the way the site requires.
+
+- If the controller died anyway, `status` reports it (`failed`, attempt `interrupted`) and
+  `resume` continues. Do not start a second controller while `status` says `running`.
+- `--keep-going` (flag or profile) keeps unrelated jobs running after a failure, so a failure
+  on day 1 can stay hidden until day 3. `run` prints a warning; `status` reports phase
+  `failing` as soon as any job has failed. Check `status` early.
 
 The run's writer guard (`RUN/.writer/owner.json`) records the controller's host, pid and Slurm
 job ID. Never start a second controller for the same run while the first may be alive.

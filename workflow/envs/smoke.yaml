@@ -1,0 +1,120 @@
+# First-use smoke commands per environment (B5/P03): "solves" is not "starts".
+# `pipeline.py prepare --execute` runs each command with `bash -c` inside the created environment,
+# once per environment-YAML content, and records the result in
+# PROJECT/.workflow/environments/smoke.json. A command passes when it exits 0.
+# Keep commands fast and offline; import checks catch the dependency drift that --version misses.
+# These commands are candidates: none has been run against a real Linux installation yet. Fix a
+# command here (not in code) when a tool's --version returns non-zero or is slow.
+abundance:
+  - coverm --version
+  - samtools --version
+  - python -c "import pandas"
+amrfinderplus:
+  - amrfinder --version
+barrnap:
+  - barrnap --version
+blast:
+  - blastn -version
+  - python -c "import yaml"
+bowtie2:
+  - bowtie2 --version
+  - samtools --version
+bracken:
+  - bracken -v
+bwa:
+  - bwa 2>&1 | grep -q Version
+  - samtools --version
+catalog:
+  - blastn -version
+  - python -c "import Bio, numpy"
+checkm2:
+  - checkm2 -h
+checkv:
+  - checkv -h
+  - python -c "import pyrodigal, pyrodigal_gv"
+core-python:
+  - python -c "import yaml, jsonschema, Bio, numpy, pandas"
+coverm:
+  - coverm --version
+  - samtools --version
+crispropendb:
+  - blastn -version
+  - python -c "import Bio, pandas, numpy"
+defensefinder:
+  - defense-finder --version
+diamond:
+  - diamond version
+  - python -c "import yaml"
+dramv:
+  - python -c "import pkg_resources"
+  - DRAM-v.py --help
+  - hmmsearch -h
+  - mmseqs version
+drep:
+  - dRep -h
+dvf:
+  - python -c "import torch, Bio, numpy"
+eggnog:
+  - emapper.py --version
+  - diamond version
+fastp:
+  - fastp --version
+genomad:
+  - genomad --version
+gtdbtk:
+  - gtdbtk -h
+gunc:
+  - gunc --version
+hmmer:
+  - hmmsearch -h
+  - python -c "import yaml"
+humann:
+  - python -c "import humann"
+  - humann --version
+  - metaphlan --version
+instrain:
+  - inStrain -h
+iphop:
+  - iphop -h
+kofam:
+  - exec_annotation --version
+  - hmmsearch -h
+kraken2:
+  - kraken2 --version
+mag-binning:
+  - python -c "import pkg_resources"
+  - concoct --version
+  - metabat2 --help
+  - run_MaxBin.pl -h
+  - DAS_Tool --version
+  - prodigal -v
+  - samtools --version
+marker-tree:
+  - mafft --version
+  - iqtree --version
+megahit:
+  - megahit --version
+metaphlan:
+  - metaphlan --version
+minced:
+  - minced --version
+mmseqs2:
+  - mmseqs version
+phabox:
+  - phabox2 --help
+  - python -c "import sklearn; print(sklearn.__version__)"
+prodigal:
+  - prodigal -v
+python:
+  - python --version
+refinem:
+  - refinem -h
+seqkit-blast:
+  - seqkit version
+  - blastn -version
+vcontact3:
+  - vcontact3 --version
+vibrant:
+  - VIBRANT_run.py -h
+virsorter2:
+  - virsorter --help

@@ -20,10 +20,14 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 from control.config import ConfigError, Context, MODULES, load_context, load_defaults_contract, read_yaml, resolve
 from control.dbguide import REQUIRED_MARKER, build_guidance, render_guidance
+from control.detach import follow_instructions, start_detached
 from control.errors import render_error
 from control.identity import IdentityError
+from control.keepgoing import WARNING as KEEP_GOING_WARNING, keep_going_requested
+from control.rehearse import DEFAULT_PAIRS, build_rehearsal, describe as describe_rehearsal
 from control.release import create_release, verify_release
 from control.profile import verify_profile
+from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration
 from control.status import build_report, release_guard, render_text
 
@@ -186,6 +190,28 @@ def extend(args):
     print("\n".join(lines))
 
 
+def print_smoke(summary):
+    """One line per outcome of the environment smoke test."""
+    print("Environment smoke test: tested " + (", ".join(summary["tested"]) or "none")
+          + "; already passed " + (", ".join(summary["cached"]) or "none"))
+    if summary["no_spec"]:
+        print("No smoke commands in workflow/envs/smoke.yaml for: " + ", ".join(summary["no_spec"]))
+
+
+def rehearse(args, source):
+    """Run the selected DAG on a read subsample in a separate run; never touches the real run."""
+    ctx = load_context(source, REPO)
+    info = build_rehearsal(ctx, REPO, args.rehearse_pairs)
+    print("\n".join(describe_rehearsal(info, ctx.run)))
+    forwarded = ["run", "--config", str(info["config"])]
+    for flag in ("cores", "profile", "conda_prefix"):
+        value = getattr(args, flag)
+        if value is not None:
+            forwarded += ["--" + flag.replace("_", "-"), str(value)]
+    forwarded += [flag for flag, on in (("--detach", args.detach), ("--keep-going", args.keep_going)) if on]
+    return main(forwarded)
+
+
 def show_status(args):
     report = build_report(args.run, args.config, REPO)
     print(json.dumps(report, indent=2) if args.json else render_text(report))
@@ -219,7 +245,13 @@ def main(argv=None):
         cmd.add_argument("--cores", type=int, help="Overrides the profile's cores; default 1 without a profile")
         cmd.add_argument("--profile", type=Path)
         cmd.add_argument("--conda-prefix", type=Path)
-        if name == "prepare": cmd.add_argument("--execute", action="store_true", help="Create selected Conda environments only")
+        if name == "prepare": cmd.add_argument("--execute", action="store_true", help="Create selected Conda environments, then smoke-test each once")
+        if name in ("run", "resume"):
+            cmd.add_argument("--detach", action="store_true", help="Start the controller in its own session so a closed terminal or dropped SSH connection does not stop it")
+            cmd.add_argument("--keep-going", action="store_true", help="Let unrelated jobs continue after a failure (status then reports 'failing')")
+        if name == "run":
+            cmd.add_argument("--rehearse", action="store_true", help="Run the whole selected DAG on a read subsample in a separate rehearsal run; the real run is not touched")
+            cmd.add_argument("--rehearse-pairs", type=int, default=DEFAULT_PAIRS, help="Read pairs per sample kept for --rehearse")
     diagnose = sub.add_parser("diagnose", help="Create a private case without exporting reads, env vars or complete logs")
     diagnose.add_argument("--run", required=True, type=Path)
     diagnose.add_argument("--project", required=True, type=Path)
@@ -244,6 +276,8 @@ def main(argv=None):
             print(create_case(args.project, args.run, args.case)); return 0
         source = args.config.resolve()
         if args.cores is not None and args.cores < 1: raise ConfigError("--cores must be positive", code="RUN002")
+        if getattr(args, "rehearse", False):
+            return rehearse(args, source)
         ctx, inspection = inspect_configuration(source, args)
         if args.command == "snapshot":
             print(freeze_configuration(ctx)); return 0
@@ -285,13 +319,25 @@ def main(argv=None):
         if args.profile: verify_profile(args.profile, repo)
         if args.command == "prepare":
             # Keep Conda's transient workflow metadata outside the future run identity.
+            conda_prefix = args.conda_prefix.resolve() if args.conda_prefix else ctx.project / ".workflow/environments"
             with tempfile.TemporaryDirectory(prefix="virome-envs-") as tmp:
                 command = snakemake(repo, source, tmp, args) + ["--software-deployment-method", "conda", "--conda-create-envs-only"]
-                command += ["--conda-prefix", str(args.conda_prefix.resolve() if args.conda_prefix else ctx.project / ".workflow/environments")]
-                return subprocess.call(command)
+                command += ["--conda-prefix", str(conda_prefix)]
+                status = subprocess.call(command)
+            if status:
+                return status
+            environments = [Path(item["path"]) for item in inspection["requirements"] if item["kind"] == "environment"]
+            print_smoke(smoke_environments(repo, ctx.project, conda_prefix, environments))
+            return 0
         command = snakemake(repo, source, ctx.run, args) + ["--software-deployment-method", "conda", "--rerun-incomplete", "--printshellcmds"]
         command += ["--conda-prefix", str(args.conda_prefix.resolve() if args.conda_prefix else ctx.project / ".workflow/environments")]
         if args.profile: command += ["--profile", str(args.profile.resolve())]
+        if keep_going_requested(args.keep_going, args.profile):
+            print(KEEP_GOING_WARNING, file=sys.stderr)
+        if args.keep_going: command += ["--keep-going"]
+        if args.detach:
+            print("\n".join(follow_instructions(start_detached(command, ctx.run, args.config.resolve()))))
+            return 0
         return subprocess.call(command)
     except (ConfigError, IdentityError, OSError, ValueError) as exc:
         config = getattr(args, "config", None)
