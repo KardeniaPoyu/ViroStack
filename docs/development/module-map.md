@@ -312,13 +312,14 @@ literals is listed under "Not statically resolved".
 ### `euk_rrna`
 
 - config template: `config/modules/euk_rrna.yaml`
-- rules: `workflow/rules/euk_rrna.smk`: `euk_rrna_extract`, `euk_rrna_silva_similarity`
-- scripts: none
+- rules: `workflow/rules/euk_rrna.smk`: `euk_rrna_extract`, `euk_rrna_silva_chunk`, `euk_rrna_silva_database`, `euk_rrna_silva_lca`, `euk_rrna_silva_merge`, `euk_rrna_silva_query`, `euk_rrna_silva_split`
+- scripts: `workflow/scripts/euk_rrna/barrnap_check.py`, `workflow/scripts/euk_rrna/silva.py`
+- helpers (imported): `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/barrnap.yaml`, `workflow/envs/seqkit-blast.yaml`
 - databases: `silva_ssu`
-- results: `results/euk18S_all.fa`, `results/euk18S_vs_silva.tsv`, `results/silva_tax.tsv.gz`, `results/{sample}.euk_rrna.fa`, `results/{sample}.euk_rrna.gff`
+- results: `results/euk18S_all.fa`, `results/euk18S_lca.tsv`, `results/euk18S_vs_silva.tsv`, `results/silva_tax.tsv.gz`, `results/{sample}.euk_rrna.fa`, `results/{sample}.euk_rrna.gff`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
-- tests (grep: scripts, rules or template): `tests/test_euk_phrog.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_euk_phrog.py`, `tests/test_euk_rrna_silva.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`
 - not statically resolved: `CTX.result('euk_rrna', <non-literal first path part>, ...)`
 
 ### `catalog_quality`

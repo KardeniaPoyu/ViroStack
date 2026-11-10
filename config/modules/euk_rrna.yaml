@@ -1,3 +1,10 @@
 # Extract barrnap fungal-kingdom rRNA from each sample's assembly or supplied contigs.
 # When enabled, SILVA SSU FASTA is supplied explicitly as databases.silva_ssu.
 classify: false
+# SILVA similarity runs as this many single-thread megablast chunks that Snakemake schedules
+# independently. The search is the same; the chunk count only sets the parallelism.
+silva_chunks: 32
+# Per-sequence LCA (euk18S_lca.tsv): a hit counts when its alignment covers at least this
+# fraction of the query; hits within this fraction of the best counting bitscore are kept.
+lca_min_query_coverage: 0.5
+lca_bitscore_fraction: 0.98

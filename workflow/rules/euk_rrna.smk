@@ -1,67 +1,235 @@
-"""Barrnap fungal-kingdom rRNA and optional SILVA 18S similarity search."""
+"""Barrnap fungal-kingdom rRNA and optional SILVA 18S similarity with a per-sequence LCA."""
 import re
+
+
+def euk_chunk_ids(count):
+    """Fixed chunk identifiers of the SILVA search; the number comes from the module settings."""
+    if type(count) is not int or count < 1:
+        raise ValueError('euk_rrna.silva_chunks must be a positive integer')
+    return [f'{index:04d}' for index in range(count)]
+
+
+def euk_lca_settings(settings):
+    """Validated LCA thresholds."""
+    fraction = settings['lca_bitscore_fraction']
+    coverage = settings['lca_min_query_coverage']
+    if type(fraction) not in (int, float) or not 0 < fraction <= 1:
+        raise ValueError('euk_rrna.lca_bitscore_fraction must be a number in (0, 1]')
+    if type(coverage) not in (int, float) or not 0 <= coverage <= 1:
+        raise ValueError('euk_rrna.lca_min_query_coverage must be a number in [0, 1]')
+    return fraction, coverage
+
 
 if CTX.enabled('euk_rrna'):
     EUK_SETTINGS = CTX.module('euk_rrna')
     EUK_ROOT = CTX.result('euk_rrna')
     EUK_CONTIGS = {sample: CTX.contigs(sample) for sample in CTX.samples}
+
     rule euk_rrna_extract:
-        input: contigs=lambda wc: EUK_CONTIGS[wc.sample]
-        output: fasta=CTX.result('euk_rrna','{sample}.euk_rrna.fa'), gff=CTX.result('euk_rrna','{sample}.euk_rrna.gff')
-        wildcard_constraints: sample='|'.join(re.escape(sample) for sample in CTX.samples)
+        input:
+            contigs=lambda wc: EUK_CONTIGS[wc.sample]
+        output:
+            fasta=CTX.result('euk_rrna', '{sample}.euk_rrna.fa'),
+            gff=CTX.result('euk_rrna', '{sample}.euk_rrna.gff')
+        wildcard_constraints:
+            sample='|'.join(re.escape(sample) for sample in CTX.samples)
+        params:
+            check=CTX.script('euk_rrna/barrnap_check.py')
         threads: 1
-        resources: mem_mb=8000, runtime=240, sample_slots=1
-        conda: CTX.env('barrnap')
-        log: CTX.log('euk_rrna','{sample}','barrnap.log')
+        resources:
+            mem_mb=8000,
+            runtime=240,
+            sample_slots=1
+        conda:
+            CTX.env('barrnap')
+        log:
+            CTX.log('euk_rrna', '{sample}', 'barrnap.log')
         shell:
             r"""
-            barrnap --kingdom fun --threads {threads} --quiet --outseq {output.fasta:q} {input.contigs:q} > {output.gff:q} 2> {log:q}
+            barrnap --kingdom fun --threads {threads} --quiet --outseq {output.fasta:q} {input.contigs:q} \
+              > {output.gff:q} 2> {log:q}
             test -s {output.gff:q}
-            if [ ! -f {output.fasta:q} ]; then
-              if awk -F'\t' '!/^#/ && NF>=9 {{found=1}} END {{exit !found}}' {output.gff:q}; then
-                echo 'barrnap reported features but did not create FASTA' >> {log:q}; exit 1
-              fi
-              : > {output.fasta:q}
-            fi
+            python {params.check:q} --gff {output.gff:q} --fasta {output.fasta:q} 2>> {log:q} \
+              || {{ cat {log:q} >&2; exit 1; }}
             """
-    CTX.targets.extend(expand(CTX.result('euk_rrna','{sample}.euk_rrna.fa'), sample=CTX.samples))
-    CTX.targets.extend(expand(CTX.result('euk_rrna','{sample}.euk_rrna.gff'), sample=CTX.samples))
+
+    CTX.targets.extend(expand(CTX.result('euk_rrna', '{sample}.euk_rrna.fa'), sample=CTX.samples))
+    CTX.targets.extend(expand(CTX.result('euk_rrna', '{sample}.euk_rrna.gff'), sample=CTX.samples))
 
     if EUK_SETTINGS['classify']:
         EUK_SILVA = CTX.db('silva_ssu')
-        rule euk_rrna_silva_similarity:
+        EUK_CHUNKS = euk_chunk_ids(EUK_SETTINGS['silva_chunks'])
+        EUK_LCA_FRACTION, EUK_LCA_COVERAGE = euk_lca_settings(EUK_SETTINGS)
+        EUK_SCRIPT = CTX.script('euk_rrna/silva.py')
+        EUK_QUERY_CHUNKS = expand(CTX.work('euk_rrna', 'silva_chunks', 'query_{chunk}.fa'), chunk=EUK_CHUNKS)
+        EUK_HIT_CHUNKS = expand(CTX.work('euk_rrna', 'silva_chunks', 'hits_{chunk}.tsv'), chunk=EUK_CHUNKS)
+
+        rule euk_rrna_silva_query:
             input:
-                fasta=expand(CTX.result('euk_rrna','{sample}.euk_rrna.fa'), sample=CTX.samples),
-                gff=expand(CTX.result('euk_rrna','{sample}.euk_rrna.gff'), sample=CTX.samples),
+                fasta=expand(CTX.result('euk_rrna', '{sample}.euk_rrna.fa'), sample=CTX.samples),
+                gff=expand(CTX.result('euk_rrna', '{sample}.euk_rrna.gff'), sample=CTX.samples)
+            output:
+                query=CTX.result('euk_rrna', 'euk18S_all.fa')
+            params:
+                root=EUK_ROOT,
+                samples=CTX.samples
+            threads: 1
+            resources:
+                mem_mb=4000,
+                runtime=60,
+                sample_slots=1
+            conda:
+                CTX.env('seqkit-blast')
+            log:
+                CTX.log('euk_rrna', 'shared', 'silva_query.log')
+            shell:
+                r"""
+                ROOT={params.root:q}
+                W=$(mktemp -d "$ROOT/.silva.XXXXXX"); export TMPDIR="$W"; trap 'rm -rf -- "$W"' EXIT
+                : > {output.query:q}; n_ids=0
+                for s in {params.samples:q}; do
+                  awk -F'\t' '!/^#/ && $9 ~ /Name=18S_rRNA/ {{print $1":"($4-1)"-"$5"("$7")"}}' \
+                    "$ROOT/$s.euk_rrna.gff" | sort -u > "$W/$s.ids"
+                  n_ids=$((n_ids + $(wc -l < "$W/$s.ids")))
+                  seqkit grep -n -f "$W/$s.ids" "$ROOT/$s.euk_rrna.fa" | seqkit rmdup -n 2>/dev/null \
+                    | sed "s/^>/>$s|/" >> {output.query:q}
+                done
+                n_seq=$(grep -c '>' {output.query:q} || true)
+                [ "$n_ids" -eq "$n_seq" ] || {{
+                  echo "18S identifiers $n_ids differ from extracted sequences $n_seq" >&2; exit 1
+                }}
+                """
+
+        rule euk_rrna_silva_database:
+            input:
                 silva=EUK_SILVA
             output:
-                query=CTX.result('euk_rrna','euk18S_all.fa'),
-                hits=CTX.result('euk_rrna','euk18S_vs_silva.tsv'),
-                taxonomy=CTX.result('euk_rrna','silva_tax.tsv.gz')
-            params: root=EUK_ROOT, samples=CTX.samples
-            threads: 16
-            resources: mem_mb=48000, runtime=360, sample_slots=1
-            conda: CTX.env('seqkit-blast')
-            log: CTX.log('euk_rrna','shared','silva_similarity.log')
+                database=directory(CTX.work('euk_rrna', 'silva_db')),
+                taxonomy=CTX.result('euk_rrna', 'silva_tax.tsv.gz')
+            threads: 1
+            resources:
+                mem_mb=16000,
+                runtime=120,
+                sample_slots=1
+            conda:
+                CTX.env('seqkit-blast')
+            log:
+                CTX.log('euk_rrna', 'shared', 'silva_database.log')
             shell:
                 r"""
                 test -s {input.silva:q}
-                ROOT={params.root:q}
-                W=$(mktemp -d "$ROOT/.silva.XXXXXX"); export TMPDIR="$W" GOMAXPROCS=1; trap 'rm -rf -- "$W"' EXIT
-                : > {output.query:q}; n_ids=0
-                for s in {params.samples:q}; do
-                  awk -F'\t' '!/^#/ && $9 ~ /Name=18S_rRNA/ {{print $1":"($4-1)"-"$5"("$7")"}}' "$ROOT/$s.euk_rrna.gff" | sort -u > "$W/$s.ids"
-                  n_ids=$((n_ids + $(wc -l < "$W/$s.ids")))
-                  seqkit grep -n -f "$W/$s.ids" "$ROOT/$s.euk_rrna.fa" | seqkit rmdup -n 2>/dev/null | sed "s/^>/>$s|/" >> {output.query:q}
-                done
-                n_seq=$(grep -c '>' {output.query:q} || true)
-                [ "$n_ids" -eq "$n_seq" ] || {{ echo "18S identifiers $n_ids differ from extracted sequences $n_seq" >&2; exit 1; }}
+                mkdir -p {output.database:q}
+                W=$(mktemp -d {output.database:q}/.build.XXXXXX); trap 'rm -rf -- "$W"' EXIT
                 gzip -dc {input.silva:q} | seqkit seq -w 0 | awk -v tax="$W/silva_tax.tsv" '
-                  /^>/ {{ n++; h=substr($0,2); sp=index(h," "); print "s" n "\t" substr(h,1,sp-1) "\t" substr(h,sp+1) > tax; print ">s" n; next }}
+                  /^>/ {{
+                    n++; h=substr($0,2); sp=index(h," ")
+                    print "s" n "\t" substr(h,1,sp-1) "\t" substr(h,sp+1) > tax
+                    print ">s" n; next
+                  }}
                   {{ s=toupper($0); gsub(/U/,"T",s); print s }}' > "$W/silva_dna.fa"
-                makeblastdb -in "$W/silva_dna.fa" -dbtype nucl -out "$W/silva_db" > {log:q} 2>&1
-                blastn -task megablast -query {output.query:q} -db "$W/silva_db" -evalue 1e-20 -max_target_seqs 10 -num_threads {threads} \
-                  -outfmt "6 qseqid stitle pident length qlen slen evalue bitscore" > {output.hits:q} 2>> {log:q}
+                makeblastdb -in "$W/silva_dna.fa" -dbtype nucl -out {output.database:q}/silva_db \
+                  > {log:q} 2>&1
                 gzip -c "$W/silva_tax.tsv" > {output.taxonomy:q}
                 """
-        CTX.targets.extend(list(rules.euk_rrna_silva_similarity.output))
+
+        rule euk_rrna_silva_split:
+            input:
+                query=rules.euk_rrna_silva_query.output.query
+            output:
+                chunks=EUK_QUERY_CHUNKS
+            params:
+                script=EUK_SCRIPT
+            threads: 1
+            resources:
+                mem_mb=2000,
+                runtime=30,
+                sample_slots=1
+            conda:
+                CTX.env('seqkit-blast')
+            log:
+                CTX.log('euk_rrna', 'shared', 'silva_split.log')
+            shell:
+                'python {params.script:q} split --query {input.query:q} '
+                '--chunks {output.chunks:q} > {log:q} 2>&1'
+
+        rule euk_rrna_silva_chunk:
+            input:
+                query=CTX.work('euk_rrna', 'silva_chunks', 'query_{chunk}.fa'),
+                database=rules.euk_rrna_silva_database.output.database
+            output:
+                hits=CTX.work('euk_rrna', 'silva_chunks', 'hits_{chunk}.tsv')
+            wildcard_constraints:
+                chunk='|'.join(EUK_CHUNKS)
+            threads: 1
+            resources:
+                mem_mb=6000,
+                runtime=360
+            conda:
+                CTX.env('seqkit-blast')
+            log:
+                CTX.log('euk_rrna', 'chunks', '{chunk}.log')
+            shell:
+                r"""
+                if [ -s {input.query:q} ]; then
+                  blastn -task megablast -query {input.query:q} -db {input.database:q}/silva_db \
+                    -evalue 1e-20 -max_target_seqs 10 -num_threads 1 \
+                    -outfmt "6 qseqid stitle pident length qlen slen evalue bitscore" \
+                    > {output.hits:q}.tmp 2> {log:q}
+                else
+                  : > {output.hits:q}.tmp; echo 'empty query chunk' > {log:q}
+                fi
+                mv {output.hits:q}.tmp {output.hits:q}
+                """
+
+        rule euk_rrna_silva_merge:
+            input:
+                hits=EUK_HIT_CHUNKS
+            output:
+                hits=CTX.result('euk_rrna', 'euk18S_vs_silva.tsv')
+            params:
+                script=EUK_SCRIPT
+            threads: 1
+            resources:
+                mem_mb=2000,
+                runtime=30,
+                sample_slots=1
+            conda:
+                CTX.env('seqkit-blast')
+            log:
+                CTX.log('euk_rrna', 'shared', 'silva_merge.log')
+            shell:
+                'python {params.script:q} merge --hits {input.hits:q} --output {output.hits:q} > {log:q} 2>&1'
+
+        rule euk_rrna_silva_lca:
+            input:
+                query=rules.euk_rrna_silva_query.output.query,
+                hits=rules.euk_rrna_silva_merge.output.hits,
+                taxonomy=rules.euk_rrna_silva_database.output.taxonomy
+            output:
+                lca=CTX.result('euk_rrna', 'euk18S_lca.tsv')
+            params:
+                script=EUK_SCRIPT,
+                fraction=EUK_LCA_FRACTION,
+                coverage=EUK_LCA_COVERAGE
+            threads: 1
+            resources:
+                mem_mb=4000,
+                runtime=30,
+                sample_slots=1
+            conda:
+                CTX.env('seqkit-blast')
+            log:
+                CTX.log('euk_rrna', 'shared', 'silva_lca.log')
+            shell:
+                'python {params.script:q} lca --query {input.query:q} --hits {input.hits:q} '
+                '--taxonomy {input.taxonomy:q} --bitscore-fraction {params.fraction} '
+                '--min-query-coverage {params.coverage} --output {output.lca:q} > {log:q} 2>&1'
+
+        CTX.targets.extend(
+            [
+                rules.euk_rrna_silva_query.output.query,
+                rules.euk_rrna_silva_merge.output.hits,
+                rules.euk_rrna_silva_database.output.taxonomy,
+                rules.euk_rrna_silva_lca.output.lca,
+            ]
+        )

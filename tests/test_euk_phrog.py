@@ -107,7 +107,7 @@ def test_independent_native_dag(tmp_path, kind):
         assert "rule euk_rrna_extract:" not in result.stdout and "hhsearch" not in result.stdout
     else:
         assert "rule euk_rrna_extract:" in result.stdout and "barrnap --kingdom fun" in result.stdout
-        assert ("rule euk_rrna_silva_similarity:" in result.stdout) == (kind == "euk_silva")
+        assert ("rule euk_rrna_silva_chunk:" in result.stdout) == (kind == "euk_silva")
         assert "reference_phrog_metadata:" not in result.stdout
         if kind == "euk_silva":
             assert (
