@@ -135,3 +135,32 @@ def test_amg_context_rejects_mismatched_or_missing_gene_coordinates(tmp_path,pos
     assert result.returncode!=0
     assert 'coordinate mismatch' in result.stderr if position else 'missing numeric value' in result.stderr
     assert not (out/'amg-context_status.json').exists()
+
+
+def test_crispropendb_is_listed_but_never_voted_into_host_consensus(tmp_path):
+    inputs=fixture(tmp_path);ann=inputs[0]
+    base=read(ann)
+    plain,out=run('host',tmp_path,inputs);assert plain.returncode==0,plain.stdout+plain.stderr
+    before=read(out/'host_consensus.tsv');sankey_before=read(out/'host_sankey.tsv')
+    extra=['crispropendb_host','crispropendb_native_level','crispropendb_host_rank','crispropendb_status']
+    hit={'v1':('Escherichia','2','genus'),'v2':('Bacillus','4','family_or_order_unresolved')}
+    rows=[dict(r,**dict(zip(extra,hit[r['votu']]+('predicted',)))) for r in base]
+    write(ann,list(base[0])+extra,rows)
+    write(inputs[3],['source','state'],[{'source':x,'state':'succeeded'} for x in ['genomad','imgvr','phabox','iphop','crispropendb']])
+    result,out=run('host',tmp_path,inputs);assert result.returncode==0,result.stdout+result.stderr
+    assert read(out/'host_consensus.tsv')==before and read(out/'host_sankey.tsv')==sankey_before
+    evidence=read(out/'host_evidence.tsv')
+    crispr={e['votu']:e for e in evidence if e['source']=='crispropendb'}
+    assert (crispr['v1']['candidate_host'],crispr['v1']['native_level'],crispr['v1']['host_rank'])==('Escherichia','2','genus')
+    assert crispr['v2']['host_rank']=='family_or_order_unresolved'
+    assert {e['counted_in_consensus'] for e in crispr.values()}=={'false'}
+    assert {e['counted_in_consensus'] for e in evidence if e['source']!='crispropendb'}=={'true'}
+
+
+def test_crispropendb_alone_is_enough_for_host_evidence_and_unrun_is_not(tmp_path):
+    inputs=fixture(tmp_path)
+    write(inputs[3],['source','state'],[{'source':'crispropendb','state':'no_hits'}])
+    result,_=run('host',tmp_path,inputs);assert result.returncode==0,result.stdout+result.stderr
+    write(inputs[3],['source','state'],[{'source':'crispropendb','state':'not_run'}])
+    result,_=run('host',tmp_path,inputs)
+    assert result.returncode!=0 and 'requires an observed prediction source' in result.stderr

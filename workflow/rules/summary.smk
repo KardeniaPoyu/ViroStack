@@ -14,6 +14,10 @@ if CTX.enabled('result_summary'):
         _summary_sources['dramv']=CTX.dramv_annotations()
     if CTX.enabled('host_prediction') and 'iphop' not in _summary_sources:
         _summary_sources['iphop_record']=CTX.result('host_prediction','prediction','predictions.json')
+    # CrisprOpenDB is parallel host evidence from the same run; there is no import for it.
+    if CTX.enabled('crispr_host_prediction'):
+        _summary_sources['crispropendb']=CTX.result('crispr_host_prediction','host_evidence.tsv')
+        _summary_statuses['crispropendb']=CTX.result('crispr_host_prediction','status.json')
     if CTX.enabled('catalog_quality') and 'checkv' not in _summary_sources:
         _summary_sources['checkv']=CTX.result('catalog_quality','quality_summary.tsv')
         _summary_statuses['checkv']=CTX.result('catalog_quality','status.json')
@@ -57,7 +61,7 @@ if CTX.enabled('result_summary'):
     _ext_script=CTX.script('summary/extensions.py')
     _ext_out=CTX.result('result_summary','extensions')
     _has_taxonomy=any(k in _summary_sources for k in ('genomad','phabox')) or all(k in _summary_sources for k in ('imgvr','imgvr_metadata'))
-    _has_host=any(k in _summary_sources for k in ('iphop','iphop_record','phabox')) or all(k in _summary_sources for k in ('imgvr','imgvr_metadata'))
+    _has_host=any(k in _summary_sources for k in ('iphop','iphop_record','phabox','crispropendb')) or all(k in _summary_sources for k in ('imgvr','imgvr_metadata'))
     _has_abundance=all(k in _summary_sources for k in ('counts','tpm','rpkm','mean_depth'))
     if any(_virome_ext[k] for k in ('taxonomy_composition','imgvr_comparison','amg_context','amg_summary')) and not _has_abundance:
         raise ValueError('Selected result_summary extensions require abundance matrices')

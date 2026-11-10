@@ -186,3 +186,103 @@ def test_dag_declares_genomad_taxonomy_and_breadth_filtered_counts(tmp_path):
     job=result.stdout[start:result.stdout.index('\n\n',start)]
     assert 'votu_counts_breadth_filtered.tsv' in job
     assert 'votu_read_filtered_counts.tsv' not in job
+
+
+CRISPR_FIELDS='virus_id\thost\tnative_level\thost_rank\tmethod\tstatus\tevidence\tlimitation\n'
+CATALOG3='>v1\nACGT\n>v2\nAAAA\n>v3\nCCCC\n'
+CRISPR_ROWS=[
+    ['v1','Escherichia','2','genus','CrisprOpenDB','predicted','database_spacer_based_host_prediction','x'],
+    ['v2','Bacillaceae','4','family_or_order_unresolved','CrisprOpenDB','predicted','database_spacer_based_host_prediction','x'],
+    ['v3','','','','CrisprOpenDB','no_alignment_hit_reported','no_supported_host','x'],
+]
+
+
+def crispr_table(tmp_path,rows):
+    path=tmp_path/'crispr_host_evidence.tsv'
+    path.write_text(CRISPR_FIELDS+''.join('\t'.join(r)+'\n' for r in rows))
+    return str(path)
+
+
+def crispr_files(tmp_path,rows):
+    files={'crispropendb':crispr_table(tmp_path,rows)}
+    for name in ('counts','tpm','rpkm','mean_depth'):
+        path=tmp_path/(name+'.tsv');path.write_text('vOTU\tS1\nv1\t2\nv2\t3\nv3\t0\n');files[name]=str(path)
+    return files
+
+
+def test_crispropendb_columns_state_and_parallel_host_edges(tmp_path):
+    (tmp_path/'catalog.fna').write_text(CATALOG3)
+    result,out=run_summary(tmp_path,crispr_files(tmp_path,CRISPR_ROWS))
+    assert result.returncode==0,result.stdout+result.stderr
+    rows={r['votu']:r for r in read(out/'annotation.tsv')}
+    assert (rows['v1']['crispropendb_host'],rows['v1']['crispropendb_native_level'],rows['v1']['crispropendb_host_rank'])==('Escherichia','2','genus')
+    assert rows['v2']['crispropendb_host_rank']=='family_or_order_unresolved' and rows['v2']['crispropendb_native_level']=='4'
+    assert rows['v3']['crispropendb_host']=='' and rows['v3']['crispropendb_status']=='no_alignment_hit_reported'
+    assert all(r['crispropendb_state']=='provided' for r in rows.values())
+    states={r['source']:r['state'] for r in read(out/'sources.tsv')}
+    assert states['crispropendb']=='provided' and states['phabox']=='not_run'
+    edges=read(out/'host_coupling.tsv')
+    assert {(e['source'],e['host'],e['votu']) for e in edges}=={('crispropendb','Escherichia','v1'),('crispropendb','Bacillaceae','v2')}
+    assert 'native_level=2;host_rank=genus' in [e for e in edges if e['votu']=='v1'][0]['method']
+    assert {e['source'] for e in read(out/'host_coupling_aggregates.tsv')}=={'crispropendb'}
+
+
+def test_crispropendb_unresolved_host_keeps_method_status_without_edge(tmp_path):
+    (tmp_path/'catalog.fna').write_text(CATALOG3)
+    rows=[['v1','UNKNOWN','3','','CrisprOpenDB','unresolved_host','no_supported_host','x'],
+          ['v2','','','','CrisprOpenDB','no_spacer_match_at_threshold','no_supported_host','x'],
+          ['v3','','','','CrisprOpenDB','no_alignment_hit_reported','no_supported_host','x']]
+    result,out=run_summary(tmp_path,crispr_files(tmp_path,rows))
+    assert result.returncode==0,result.stdout+result.stderr
+    got={r['votu']:(r['crispropendb_host'],r['crispropendb_status']) for r in read(out/'annotation.tsv')}
+    assert got=={'v1':('','unresolved_host'),'v2':('','no_spacer_match_at_threshold'),'v3':('','no_alignment_hit_reported')}
+    assert read(out/'host_coupling.tsv')==[]
+
+
+def test_crispropendb_no_hits_state_is_distinct_from_not_run(tmp_path):
+    (tmp_path/'catalog.fna').write_text(CATALOG3)
+    rows=[[v,'','','','CrisprOpenDB','no_alignment_hit_reported','no_supported_host','x'] for v in ('v1','v2','v3')]
+    files=crispr_files(tmp_path,rows)
+    status=tmp_path/'crispr_status.json';status.write_text(json.dumps({'state':'no_hits'}))
+    out=tmp_path/'out'
+    result=subprocess.run([sys.executable,str(SUMMARY),'--catalog',str(tmp_path/'catalog.fna'),'--sources',json.dumps(files),
+        '--statuses',json.dumps({'crispropendb':str(status)}),'--metadata','','--out',str(out)],capture_output=True,text=True)
+    assert result.returncode==0,result.stdout+result.stderr
+    assert {r['source']:r['state'] for r in read(out/'sources.tsv')}['crispropendb']=='no_hits'
+    assert read(out/'host_coupling.tsv')==[]
+    assert {r['crispropendb_status'] for r in read(out/'annotation.tsv')}=={'no_alignment_hit_reported'}
+
+
+def test_crispropendb_disabled_is_not_run_with_empty_columns(tmp_path):
+    result,out=run_summary(tmp_path,{})
+    assert result.returncode==0,result.stdout+result.stderr
+    assert {r['source']:r['state'] for r in read(out/'sources.tsv')}['crispropendb']=='not_run'
+    rows=read(out/'annotation.tsv')
+    assert all(r['crispropendb_state']=='not_run' and r['crispropendb_host']=='' and r['crispropendb_status']=='' for r in rows)
+
+
+def test_crispropendb_rejects_unknown_row_status(tmp_path):
+    rows=[['v1','Escherichia','2','genus','CrisprOpenDB','guess','x','x']]
+    result,_=run_summary(tmp_path,{'crispropendb':crispr_table(tmp_path,rows)})
+    assert result.returncode!=0 and 'Unknown CrisprOpenDB row status' in result.stderr
+
+
+def test_summary_dag_takes_crispr_evidence_as_input(tmp_path):
+    import shutil
+    command=shutil.which('snakemake')
+    if not command:pytest.skip('Snakemake unavailable')
+    (tmp_path/'catalog.fna').write_text('>v1\nACGT\n')
+    (tmp_path/'cli').mkdir();(tmp_path/'cli/CL_Interface.py').write_text('# fixture\n')
+    (tmp_path/'db').mkdir()
+    (tmp_path/'databases.yaml').write_text(yaml.safe_dump({'crispropendb':{'path':'db','version':'fixture'}}))
+    modules={'result_summary':{'enabled':True},'crispr_host_prediction':{'enabled':True,'parameters':{'cli':'cli/CL_Interface.py'}}}
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
+            'run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fna'},'databases':'databases.yaml','modules':modules}
+    config_file=tmp_path/'config.yaml';config_file.write_text(yaml.safe_dump(config))
+    result=subprocess.run([command,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(config_file),'--directory',str(tmp_path/'run'),
+        '--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','1','--rerun-triggers','mtime','--dry-run'],
+        capture_output=True,text=True)
+    assert result.returncode==0,result.stdout+result.stderr
+    block=result.stdout.split('rule build_result_summary:')[1].split('\n\n')[0]
+    assert 'crispr_host_prediction/host_evidence.tsv' in block and 'crispr_host_prediction/status.json' in block
+    assert 'rule crispr_host_evidence:' in result.stdout
