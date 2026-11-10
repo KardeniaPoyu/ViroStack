@@ -89,3 +89,35 @@ if CTX.enabled('viral_annotation'):
         conda: CTX.env('core-python')
         log: CTX.log('viral_annotation','shared','summary.log')
         shell: 'python {params.script:q} --root {params.root:q} --selected {params.tools:q} > {log:q} 2>&1'
+
+
+# DRAM 1.4.6 cannot set the A and T auxiliary flags; every DRAM-v consumer reads
+# the corrected table from CTX.dramv_annotations(), never the native one.
+DRAMV_NATIVE = CTX.dramv_native()
+if DRAMV_NATIVE is not None:
+    DRAMV_ANNOTATIONS = CTX.dramv_annotations()
+    DRAMV_AUDIT = str(Path(DRAMV_ANNOTATIONS).parent / "flag_correction")
+
+    rule dramv_flag_correction:
+        input:
+            native=DRAMV_NATIVE,
+        output:
+            annotations=DRAMV_ANNOTATIONS,
+            delta=DRAMV_AUDIT + "/flag_delta.tsv",
+            gained=DRAMV_AUDIT + "/gained_genes.tsv",
+            status=DRAMV_AUDIT + "/status.json",
+        params:
+            script=CTX.script("annotation/dramv_flags.py"),
+            audit=DRAMV_AUDIT,
+        threads: 1
+        resources:
+            mem_mb=4000,
+            runtime=60,
+        conda: CTX.env("dramv")
+        log: CTX.log("dramv_flag_correction", "flag_correction.log")
+        shell:
+            "python {params.script:q} --native {input.native:q} --output {output.annotations:q} "
+            "--audit {params.audit:q} > {log:q} 2>&1"
+
+    if DRAMV_NATIVE == CTX.result("viral_annotation", "dramv", "native.tsv"):
+        CTX.targets.extend(list(rules.dramv_flag_correction.output))

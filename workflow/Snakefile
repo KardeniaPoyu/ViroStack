@@ -45,7 +45,7 @@ shell.prefix(
     + shlex.quote(sys.executable) + " " + shlex.quote(CTX.script("control/snapshot.py")) + " --verify " + shlex.quote(str(CTX.source)) + "; "
 )
 
-for rule_file in ("reads", "viruses", "catalog", "genes", "annotation", "abundance", "mag_collection", "mag", "extensions", "reference_extensions", "euk_rrna", "host", "gene_sharing", "summary", "evidence", "mag_virus_integration", "comparison", "trees", "report"):
+for rule_file in ("reads", "viruses", "catalog", "genes", "annotation", "abundance", "mag_collection", "mag", "extensions", "reference_extensions", "euk_rrna", "host", "gene_sharing", "summary", "evidence", "mag_virus_integration", "comparison", "trees", "sample_summary", "diversity", "crispr_host", "report"):
     include: str(REPO / "workflow/rules" / (rule_file + ".smk"))
 
 if not CTX.targets:

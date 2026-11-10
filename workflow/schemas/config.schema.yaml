@@ -17,7 +17,7 @@ properties:
     const: 1
   defaults_contract:
     type: integer
-    const: 1
+    const: 2
   project:
     type: object
     required:
@@ -118,4 +118,7 @@ properties:
       mag_virus_integration: *id002
       reference_comparison: *id002
       marker_tree: *id002
+      sample_summary: *id002
+      viral_diversity: *id002
+      crispr_host_prediction: *id002
       report: *id002

@@ -91,7 +91,7 @@ def test_native_dag_with_explicit_inputs(tmp_path,kind):
     if kind=='amg': modules={'amg_evidence':{'enabled':True,'parameters':{'annotations':str(annotation),'quality_summary':str(quality),'abundance':str(wide)}}}
     elif kind=='mge': modules={'functional_summary':{'enabled':True,'parameters':{'mge':{'enabled':True,'annotations':str(annotation),'abundance':str(wide)}}}}
     else: modules={'functional_summary':{'enabled':True,'parameters':{'kegg':{'enabled':True,'master':str(master),'abundance':str(abundance),'metadata':str(metadata)}}}}
-    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml','modules':modules}
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml','modules':modules}
     cfg=write(tmp_path/'config.yaml',yaml.safe_dump(config))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(cfg),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--rerun-triggers','mtime']
     r=subprocess.run(cmd,capture_output=True,text=True,timeout=90);assert r.returncode==0,r.stdout+r.stderr
@@ -126,7 +126,7 @@ def test_native_dag_connects_enabled_producers(tmp_path):
     for d in ('dramv','checkv'):(tmp_path/d).mkdir()
     write(tmp_path/'databases.yaml',yaml.safe_dump({name:{'path':str(tmp_path/name),'version':'fixture'} for name in ('dramv','checkv','mapping')} | {'kegg_mapping':{'path':str(kegg),'version':'fixture'}}))
     modules={'viral_annotation':{'enabled':True,'parameters':{'tools':{'dramv':True}}},'viral_abundance':{'enabled':True},'catalog_quality':{'enabled':True},'result_summary':{'enabled':True},'amg_evidence':{'enabled':True},'functional_summary':{'enabled':True,'parameters':{'mge':{'enabled':True},'kegg':{'enabled':True}}}}
-    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{'viral_catalog':'viral.fna'},'modules':modules}
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{'viral_catalog':'viral.fna'},'modules':modules}
     cfg=write(tmp_path/'config.yaml',yaml.safe_dump(config))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(cfg),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--rerun-triggers','mtime']
     r=subprocess.run(cmd,capture_output=True,text=True,timeout=90);assert r.returncode==0,r.stdout+r.stderr
@@ -138,7 +138,7 @@ def test_native_dag_connects_enabled_producers(tmp_path):
 def test_disabled_evidence_modules_do_not_declare_rules(tmp_path):
     write(tmp_path/'samples.tsv','sample\tread1\tread2\ns1\tr1.fq\tr2.fq\n')
     for name in ('r1.fq','r2.fq'):write(tmp_path/name,'@x\nACGT\n+\nIIII\n')
-    cfg=write(tmp_path/'config.yaml',yaml.safe_dump({'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'modules':{'qc':{'enabled':True},'amg_evidence':{'enabled':False},'functional_summary':{'enabled':False,'parameters':{'mge':{'enabled':True},'kegg':{'enabled':True}}}}}))
+    cfg=write(tmp_path/'config.yaml',yaml.safe_dump({'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'modules':{'qc':{'enabled':True},'amg_evidence':{'enabled':False},'functional_summary':{'enabled':False,'parameters':{'mge':{'enabled':True},'kegg':{'enabled':True}}}}}))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(cfg),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--list-rules']
     r=subprocess.run(cmd,capture_output=True,text=True,timeout=90);assert r.returncode==0,r.stdout+r.stderr
     assert 'evidence_amg' not in r.stdout and 'evidence_mge' not in r.stdout and 'evidence_kegg' not in r.stdout

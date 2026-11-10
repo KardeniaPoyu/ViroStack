@@ -99,7 +99,7 @@ def test_native_dry_runs(tmp_path):
     for name in ('iphop','gtdb','vc'):(tmp_path/name).mkdir()
     (tmp_path/'vc/v232').mkdir();(tmp_path/'vc/v232/RefSeq.232.g2g.parquet').touch()
     (tmp_path/'databases.yaml').write_text(yaml.safe_dump({'iphop':{'path':'iphop','manifest':'base.json'},'gtdb':{'path':'gtdb','manifest':'base.json'},'vcontact3':{'path':'vc','version':232}}))
-    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'demo','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/x'},'databases':'databases.yaml','inputs':{'viral_catalog':'virus.fa','mags':'mags'},'modules':{'host_prediction':{'enabled':True,'parameters':{'mode':'custom','build_trees':True,'taxonomy':'taxonomy.tsv','gtdb_release':'r232','compatibility_evidence':'compat.json','bacteria_outgroup':'p__Out'}},'gene_sharing':{'enabled':True}}}
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'demo','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/x'},'databases':'databases.yaml','inputs':{'viral_catalog':'virus.fa','mags':'mags'},'modules':{'host_prediction':{'enabled':True,'parameters':{'mode':'custom','build_trees':True,'taxonomy':'taxonomy.tsv','gtdb_release':'r232','compatibility_evidence':'compat.json','bacteria_outgroup':'p__Out'}},'gene_sharing':{'enabled':True}}}
     file=tmp_path/'config.yaml'; file.write_text(yaml.safe_dump(config))
     cmd=[snakemake,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(file),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'.cache'),'--cores','4','--dry-run','--rerun-triggers','mtime']
     p=subprocess.run(cmd,capture_output=True,text=True,timeout=90)

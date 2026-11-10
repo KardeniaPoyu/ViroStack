@@ -17,7 +17,7 @@ def run_dag(tmp_path,modules,*,reads=False,candidates=False):
     for name in ['anicalc.py','aniclust.py','dvf.py']:(tmp_path/name).write_text('# structural fixture only\n')
     (tmp_path/'db').mkdir()
     (tmp_path/'databases.yaml').write_text(yaml.safe_dump({name:{'path':'db','version':'fixture-not-a-real-db'} for name in ['vibrant','vibrant_models','virsorter2','dvf_models','checkv','genomad','phabox','dramv','eggnog','imgvr']}))
-    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv',
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv',
             'run':{'directory':'runs/a'},'databases':'databases.yaml','inputs':{'viral_catalog':'catalog.fna'},'modules':modules}
     path=tmp_path/'config.yaml';path.write_text(yaml.safe_dump(config))
     command=shutil.which('snakemake')

@@ -1,5 +1,5 @@
 schema_version: 1
-defaults_contract: 1
+defaults_contract: 2
 project:
   id: synthetic-catalog
   root: .

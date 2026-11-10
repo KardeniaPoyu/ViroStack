@@ -1,0 +1,9 @@
+# Design-free descriptive diversity of the viral catalog from one abundance matrix:
+# observed vOTUs, Shannon (natural log), Gini-Simpson, Bray-Curtis on relative
+# abundance and classical PCoA. No sample metadata or grouping is read.
+# Null selects the enabled viral_abundance producer; an explicit path takes precedence.
+abundance: null
+# primary or strict: which viral_abundance mapping policy supplies the matrix.
+policy: primary
+# Number of ordination axes written to pcoa_scores.tsv; all eigenvalues are reported.
+pcoa_axes: 2

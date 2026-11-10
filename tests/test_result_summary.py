@@ -82,7 +82,7 @@ def test_summary_and_catalog_quality_are_independent_in_dag(tmp_path):
     (tmp_path/'catalog.fna').write_text('>v1\nACGT\n')
     (tmp_path/'db').mkdir()
     (tmp_path/'databases.yaml').write_text(yaml.safe_dump({'checkv':{'path':'db','version':'fixture'}}))
-    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
             'run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fna'},'databases':'databases.yaml',
             'modules':{'result_summary':{'enabled':True}}}
     config_file=tmp_path/'config.yaml';config_file.write_text(yaml.safe_dump(config))
@@ -113,7 +113,7 @@ def test_summary_dag_uses_only_selected_annotation_source(tmp_path):
     if not command:pytest.skip('Snakemake unavailable')
     (tmp_path/'catalog.fna').write_text('>v1\nACGT\n');(tmp_path/'db').mkdir()
     (tmp_path/'databases.yaml').write_text(yaml.safe_dump({'phabox':{'path':'db','version':'fixture'}}))
-    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
         'run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fna'},'databases':'databases.yaml',
         'modules':{'result_summary':{'enabled':True},'viral_annotation':{'enabled':True,'parameters':{'tools':{'phabox':True}}}}}
     file=tmp_path/'config.yaml';file.write_text(yaml.safe_dump(config))
@@ -170,7 +170,7 @@ def test_dag_declares_genomad_taxonomy_and_breadth_filtered_counts(tmp_path):
     (tmp_path/'samples.tsv').write_text('sample\tread1\tread2\nS1\tr1.fq\tr2.fq\n')
     for name in ('r1.fq','r2.fq'):(tmp_path/name).write_text('@r\nACGT\n+\nIIII\n')
     (tmp_path/'db').mkdir();(tmp_path/'databases.yaml').write_text(yaml.safe_dump({'genomad':{'path':'db','version':'fixture'}}))
-    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
         'samples':'samples.tsv','run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fna'},'databases':'databases.yaml',
         'modules':{'result_summary':{'enabled':True},'viral_abundance':{'enabled':True},
                    'viral_annotation':{'enabled':True,'parameters':{'tools':{'genomad':True}}}}}

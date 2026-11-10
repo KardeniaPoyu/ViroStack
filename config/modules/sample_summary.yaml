@@ -1,0 +1,4 @@
+# Cross-sample descriptive tables from whichever upstream modules are enabled:
+# QC retention, assembly size and N50, candidate tool support, CheckV quality
+# counts and catalog size. No parameters; it never enables an upstream module.
+{}

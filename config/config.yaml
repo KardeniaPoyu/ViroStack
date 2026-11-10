@@ -1,7 +1,7 @@
 # Copy with `python scripts/pipeline.py init --project /path/to/study`.
 # This template is not a runnable study: select input files and capabilities.
 schema_version: 1
-defaults_contract: 1
+defaults_contract: 2
 project:
   id: example-study
   root: /path/to/study
@@ -42,4 +42,7 @@ modules:
   mag_virus_integration: {enabled: false, config: modules/mag_virus_integration.yaml}
   reference_comparison: {enabled: false, config: modules/reference_comparison.yaml}
   marker_tree: {enabled: false, config: modules/marker_tree.yaml}
+  sample_summary: {enabled: false, config: modules/sample_summary.yaml}
+  viral_diversity: {enabled: false, config: modules/viral_diversity.yaml}
+  crispr_host_prediction: {enabled: false, config: modules/crispr_host_prediction.yaml}
   report: {enabled: false, config: modules/report.yaml}

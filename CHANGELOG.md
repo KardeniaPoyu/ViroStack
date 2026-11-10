@@ -11,6 +11,9 @@
 - Pin CheckV and its called scientific dependencies to the identified source versions.
 - Add a focused abundance rule-to-summary interface regression and clarify applicability checks for public defect reports.
 - Separate each database preparation invocation into a fresh operation root; canonical resource paths remain stable.
+- Correct DRAM-v 1.4.6 auxiliary flags before any downstream use: `A` (cell-entry CAZy; the `.hmm` suffix prevented matching) and `T` (transposon PFAM without descriptions) are re-derived from DRAM's own constants. Every consumer reads `annotations.tsv` via one resolver; DRAM's value stays in `amg_flags_native`. **Output change:** high-confidence AMG sets can shrink.
+- Defaults contract 2: adds the `sample_summary`, `viral_diversity` and `crispr_host_prediction` module templates. Contract 1 configurations need the matching earlier release or migration.
+- Bound MEGAHIT's SdBG memory to 80% of the rule's `mem_mb`; add a separate read-only report preview for failed or partial runs.
 - Production claims remain gated on clean Linux environments, real reference/tool smoke tests, scientific regression and Slurm acceptance.
 
 No historical study results or prior production acceptance are inherited by this version.

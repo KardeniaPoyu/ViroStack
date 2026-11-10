@@ -68,7 +68,7 @@ def test_faprotax_source_explicit_native_dag(tmp_path, source, enable_kraken, ex
     if source=='external':fap['taxonomy_table']='taxonomy.tsv'
     modules={'reference_annotation':{'enabled':True,'parameters':{'faprotax':fap}}}
     if enable_kraken: modules['microbial_profiles']={'enabled':True,'parameters':{'tools':{'kraken2':True}}}
-    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml','modules':modules}
+    cfg={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml','modules':modules}
     config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump(cfg))
     cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(config),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)

@@ -83,7 +83,7 @@ def test_catalog_explicit_collection_and_conflicts_native_dag(tmp_path):
     exe=shutil.which('snakemake')
     if not exe:pytest.skip('Snakemake unavailable')
     setup_focus(tmp_path,'focus_a','g1','ACGT');setup_focus(tmp_path,'focus_b','g2','TTTT');manifest=setup_manifest(tmp_path)
-    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{},'modules':{'mag_collection':{'enabled':True,'parameters':{'manifest':str(manifest.relative_to(tmp_path))}},'mag_catalog':{'enabled':True,'parameters':{'source':'collection','taxonomy':False}}}}
+    cfg={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{},'modules':{'mag_collection':{'enabled':True,'parameters':{'manifest':str(manifest.relative_to(tmp_path))}},'mag_catalog':{'enabled':True,'parameters':{'source':'collection','taxonomy':False}}}}
     (tmp_path/'databases.yaml').write_text('{}\n');path=tmp_path/'config.yaml';path.write_text(yaml.safe_dump(cfg))
     cmd=[exe,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(path),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'.cache'),'--cores','4','--dry-run','--rerun-triggers','mtime']
     run=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
@@ -221,7 +221,7 @@ def test_candidate_collection_quality_catalog_native_dag(tmp_path):
     manifest=candidates_manifest(tmp_path)
     for db in ('checkm2','gunc'):(tmp_path/db).mkdir()
     (tmp_path/'databases.yaml').write_text(yaml.safe_dump({x:{'path':x,'version':'fixture'} for x in ('checkm2','gunc')}))
-    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{},'modules':{'mag_collection':{'enabled':True,'parameters':{'mode':'candidates','manifest':str(manifest.relative_to(tmp_path))}},'mag_quality':{'enabled':True,'parameters':{'source':'collection'}},'mag_catalog':{'enabled':True,'parameters':{'taxonomy':False}}}}
+    cfg={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{},'modules':{'mag_collection':{'enabled':True,'parameters':{'mode':'candidates','manifest':str(manifest.relative_to(tmp_path))}},'mag_quality':{'enabled':True,'parameters':{'source':'collection'}},'mag_catalog':{'enabled':True,'parameters':{'taxonomy':False}}}}
     path=tmp_path/'config.yaml';path.write_text(yaml.safe_dump(cfg))
     cmd=[exe,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(path),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'.cache'),'--cores','4','--dry-run','--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
@@ -295,7 +295,7 @@ def test_candidate_assembly_is_declared_input_and_changes_run_identity(tmp_path)
     candidate_input(tmp_path,'focus_a',{'a':'renamed'})
     assembly=tmp_path/'assembly.fa';assembly.write_text('>original\nACGT\n')
     manifest=tmp_path/'manifest.tsv';table(manifest,['focus_sample','genomes_dir','contig_map','assembly_fasta'],[{'focus_sample':'focus_a','genomes_dir':'focus_a','contig_map':'focus_a/contigs.tsv','assembly_fasta':'assembly.fa'}])
-    config={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'modules':{'mag_collection':{'enabled':True,'parameters':{'mode':'candidates','manifest':'manifest.tsv'}}}}
+    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':None,'run':{'directory':'runs/one'},'modules':{'mag_collection':{'enabled':True,'parameters':{'mode':'candidates','manifest':'manifest.tsv'}}}}
     path=tmp_path/'config.yaml';path.write_text(yaml.safe_dump(config))
     inspect=tmp_path/'inspect.json';cmd=[exe,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(path),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','1','--dry-run','--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,env=dict(os.environ,VIROME_INSPECT_FILE=str(inspect)),timeout=90)

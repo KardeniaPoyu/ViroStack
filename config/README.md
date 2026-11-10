@@ -14,7 +14,7 @@ The main configuration declares `schema_version`, `defaults_contract`, `project`
 
 ```yaml
 schema_version: 1
-defaults_contract: 1
+defaults_contract: 2
 project:
   id: study-a
   root: ../..

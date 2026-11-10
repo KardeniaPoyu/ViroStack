@@ -13,7 +13,7 @@ The module parameter files in [config/modules](../../config/modules/) are the pr
 | MAG abundance / annotation | Reads or existing genomes to selected products | Imported MAGs retain explicit genome identity |
 | Host prediction | Viral sequences and public/custom host references; optional GTDB tree building for custom references | Prediction is not infection evidence; compatibility evidence records the user’s basis and does not prove compatibility |
 | Result summary | Catalog plus explicitly imported or selected producer outputs, source states and descriptive summaries | Preserve native evidence and do not turn unavailable sources into negative results |
-| AMG evidence | DRAM-v annotations, representative CheckV quality and abundance | An annotation and its context do not demonstrate expression or metabolism |
+| AMG evidence | Flag-corrected DRAM-v annotations, representative CheckV quality and abundance | An annotation and its context do not demonstrate expression or metabolism |
 | Functional summary | MGE gene evidence or KEGG aggregation, with explicit selected inputs | Carrier abundance is not gene expression; KEGG results depend on supplied mappings |
 | Gene sharing | vConTACT3 3.2.4 against RefSeq 232 prokaryotes, with native outputs and derived summaries | Gene-sharing clusters are separate from taxonomy abundance and host infection |
 | Functional annotation | Proteins against selected reference panels | Database evidence levels stay separate |
@@ -27,6 +27,8 @@ All families are engineering candidates until their relevant environment, asset 
 Module-specific implementation details and method exceptions must be documented with the responsible module as they are verified. Do not infer full biological acceptance from the existence of a rule or configuration switch.
 
 PHROGs metadata normalization is available from an explicitly supplied annotation TSV. The source PHROGs similarity search was a stub and remains unimplemented; metadata are not hits. Bracken is not supported by the current microbial-profile interface; do not infer Bracken results from Kraken2 output.
+
+DRAM 1.4.6 never sets the `A` (cell-entry CAZy) flag and loses `T` (transposon) when PFAM descriptions are absent. Before any use, `dramv_flag_correction` re-derives only those two flags from DRAM's own `CELL_ENTRY_CAZYS` and `TRANSPOSON_PFAMS`, adding and never removing flags; M/K/E are not recomputed. Downstream rules read `results/viral_annotation/dramv/annotations.tsv` (or `work/dramv_import/annotations.tsv` for one imported table); `native.tsv` and the per-row `amg_flags_native` keep DRAM's values, and `flag_correction/` records per-flag counts and gained genes. `pfam_description_form: bare` in its status warns that DRAM ran without PFAM descriptions, which this correction does not repair for M/K/E. Supplying different DRAM-v tables through `amg_evidence.annotations`, `result_summary.imports.dramv`, `result_summary.extensions.dramv_annotations` or `functional_summary.mge.annotations` is an error. The per-tool `evidence.tsv` keeps DRAM's native record.
 
 The assembly rule passes 80% of its configured `mem_mb` resource, using decimal megabytes, to MEGAHIT as an absolute byte budget. This controls its SdBG construction budget and is not a hard limit on total process RSS; provision the scheduler allocation accordingly.
 

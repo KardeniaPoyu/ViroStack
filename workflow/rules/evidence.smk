@@ -2,11 +2,8 @@
 
 
 def evidence_annotations(settings):
-    if settings.get('annotations'):
-        return CTX.data_path(settings['annotations'])
-    if CTX.enabled('viral_annotation') and CTX.module('viral_annotation')['tools'].get('dramv', False):
-        return CTX.result('viral_annotation', 'dramv', 'native.tsv')
-    raise ValueError('Select DRAM-v annotation or provide annotations explicitly')
+    """Flag-corrected DRAM-v annotations; explicit imports are corrected the same way."""
+    return CTX.dramv_annotations()
 
 
 def evidence_abundance(settings):

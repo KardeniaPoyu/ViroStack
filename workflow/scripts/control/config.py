@@ -20,7 +20,8 @@ MODULES = (
     "mag_quality", "mag_collection", "mag_catalog", "mag_abundance", "mag_annotation",
     "host_prediction", "gene_sharing", "functional_annotation", "microbial_profiles",
     "crispr", "defense", "microdiversity", "reference_annotation", "euk_rrna",
-    "catalog_quality", "result_summary", "amg_evidence", "functional_summary", "mag_virus_integration", "reference_comparison", "marker_tree", "report",
+    "catalog_quality", "result_summary", "amg_evidence", "functional_summary", "mag_virus_integration", "reference_comparison", "marker_tree",
+    "sample_summary", "viral_diversity", "crispr_host_prediction", "report",
 )
 INPUTS = {"viral_catalog", "viral_candidates", "proteins", "gff", "mags"}
 SAMPLE_MODULES = {
@@ -29,9 +30,12 @@ SAMPLE_MODULES = {
     "microbial_profiles", "crispr", "microdiversity", "euk_rrna",
 }
 SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
-DEFAULTS_CONTRACT_ID = 1
+DEFAULTS_CONTRACT_ID = 2
 # Append new IDs when defaults change; the hash for an existing ID is historical.
-HISTORICAL_DEFAULTS_HASHES = {1: "364f7c1292b72d49e3938329a3f444fe8871fb578dbec55f350560dee2481e9d"}
+HISTORICAL_DEFAULTS_HASHES = {
+    1: "364f7c1292b72d49e3938329a3f444fe8871fb578dbec55f350560dee2481e9d",
+    2: "7a14b84239b6993bb8870285fe62c70c2c2eaabbbf0fbf240b7027f75473b451",
+}
 
 
 class ConfigError(ValueError):
@@ -300,6 +304,37 @@ class Context:
         path = self._inputs.get("viral_catalog")
         if not path: raise ConfigError("Provide inputs.viral_catalog or enable viral_catalog")
         return self.data_path(path)
+
+    def dramv_native(self):
+        """DRAM-v table before flag correction: one explicit import, else the enabled producer, else None."""
+        keys = (("amg_evidence", ("annotations",)), ("result_summary", ("imports", "dramv")),
+                ("result_summary", ("extensions", "dramv_annotations")),
+                ("functional_summary", ("mge", "annotations")))
+        imported = set()
+        for module, path in keys:
+            if not self.enabled(module):
+                continue
+            value = self.module(module)
+            for key in path:
+                value = value.get(key) if isinstance(value, dict) else None
+            if value:
+                imported.add(self.data_path(value))
+        if len(imported) > 1:
+            raise ConfigError("DRAM-v annotation imports name different files; supply one table")
+        if imported:
+            return imported.pop()
+        if self.enabled("viral_annotation") and self.module("viral_annotation")["tools"]["dramv"]:
+            return self.result("viral_annotation", "dramv", "native.tsv")
+        return None
+
+    def dramv_annotations(self):
+        """Flag-corrected DRAM-v annotations: the only DRAM-v table downstream rules may read."""
+        native = self.dramv_native()
+        if native is None:
+            raise ConfigError("Select DRAM-v in viral_annotation or import one DRAM-v annotation table")
+        if native == self.result("viral_annotation", "dramv", "native.tsv"):
+            return self.result("viral_annotation", "dramv", "annotations.tsv")
+        return self.work("dramv_import", "annotations.tsv")
 
     def mags(self):
         if self.enabled("mag_catalog"): return self.result("mag_catalog", "genomes")

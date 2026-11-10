@@ -31,7 +31,7 @@ def make_config(tmp_path,module,parameters):
     for name in ['checkm2','gunc','gtdb','eggnog','kofam_profiles','kofam_ko_list','iphop','kraken2','metaphlan','humann_nucleotide','humann_protein','defensefinder','custom','hmm']:
         (tmp_path/name).mkdir();db[name]={'path':name,'version':'fixture'}
     (tmp_path/'databases.yaml').write_text(yaml.safe_dump(db))
-    cfg={'schema_version':1,'defaults_contract': 1, 'project':{'id':'fixture','root':str(tmp_path)},
+    cfg={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},
          'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},
          'databases':'databases.yaml','inputs':{'viral_catalog':'viruses.fa','proteins':'proteins.faa','mags':'mags'},
          'modules':{module:{'enabled':True,'parameters':parameters}}}

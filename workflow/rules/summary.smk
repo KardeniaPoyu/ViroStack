@@ -10,6 +10,8 @@ if CTX.enabled('result_summary'):
             if _selected and _tool not in _summary_sources:
                 _summary_sources[_tool]=CTX.result('viral_annotation',_tool,'taxonomy.tsv' if _tool=='genomad' else 'native.tsv')
                 _summary_statuses[_tool]=CTX.result('viral_annotation',_tool,'status.json')
+    if 'dramv' in _summary_sources:
+        _summary_sources['dramv']=CTX.dramv_annotations()
     if CTX.enabled('host_prediction') and 'iphop' not in _summary_sources:
         _summary_sources['iphop_record']=CTX.result('host_prediction','prediction','predictions.json')
     if CTX.enabled('catalog_quality') and 'checkv' not in _summary_sources:
@@ -78,11 +80,7 @@ if CTX.enabled('result_summary'):
         else:raise ValueError('Selected AMG extension requires amg_evidence or an explicit AMG genes table')
     _ext_dramv=None
     if _virome_ext['amg_context']:
-        if _virome_ext['dramv_annotations']:_ext_dramv=CTX.data_path(_virome_ext['dramv_annotations'])
-        elif 'dramv' in _summary_sources:_ext_dramv=_summary_sources['dramv']
-        elif CTX.enabled('amg_evidence') and CTX.module('amg_evidence').get('annotations'):
-            _ext_dramv=CTX.data_path(CTX.module('amg_evidence')['annotations'])
-        else:raise ValueError('AMG neighborhood requires explicit DRAM-v gene annotations')
+        _ext_dramv=CTX.dramv_annotations()
 
     if _virome_ext['taxonomy_composition']:
         rule summary_taxonomy_composition:

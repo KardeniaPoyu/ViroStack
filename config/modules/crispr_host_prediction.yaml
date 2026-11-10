@@ -1,0 +1,7 @@
+# Host prediction for viral catalog sequences against the public CrisprOpenDB
+# spacer database (databases.crispropendb). Predictions are not infection evidence
+# and are not links to this project's MAGs.
+# Path to the upstream CL_Interface.py inside a complete CrisprOpenDB source checkout.
+cli: null
+# Maximum spacer mismatches passed to the native tool (-m).
+mismatches: 2
