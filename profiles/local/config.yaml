@@ -9,6 +9,11 @@ printshellcmds: true
 resources:
   mem_mb: 16000
   sample_slots: 2
+# Rules declaring more memory than the global limit above cannot be scheduled.
+# MEGAHIT's memory budget follows assemble_reads' mem_mb, so keep it within the limit.
+set-resources:
+  assemble_reads:
+    mem_mb: 14000
 default-resources:
   mem_mb: 2000
   runtime: 60

@@ -30,7 +30,14 @@ def snakemake(repo, source, directory, args):
     if not executable: raise ConfigError("Install the pinned controller environment; snakemake is not on PATH")
     return [executable, "--snakefile", str(repo / "workflow/Snakefile"), "--configfile", str(source),
             "--directory", str(directory), "--runtime-source-cache-path", str(Path(directory) / ".snakemake/source-cache"),
-            "--cores", str(args.cores)]
+            *cores_option(args)]
+
+
+def cores_option(args):
+    """An explicit --cores wins; otherwise a profile decides, and without a profile one core is used."""
+    if args.cores is not None:
+        return ["--cores", str(args.cores)]
+    return [] if args.profile else ["--cores", "1"]
 
 
 def inspect_configuration(source, args):
@@ -149,7 +156,7 @@ def main(argv=None):
     for name in ("check", "plan", "snapshot", "prepare", "run", "resume"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--config", type=Path, required=True)
-        cmd.add_argument("--cores", type=int, default=1)
+        cmd.add_argument("--cores", type=int, help="Overrides the profile's cores; default 1 without a profile")
         cmd.add_argument("--profile", type=Path)
         cmd.add_argument("--conda-prefix", type=Path)
         if name == "prepare": cmd.add_argument("--execute", action="store_true", help="Create selected Conda environments only")
@@ -166,7 +173,7 @@ def main(argv=None):
             from control.diagnostics import create_case
             print(create_case(args.project, args.run, args.case)); return 0
         source = args.config.resolve()
-        if args.cores < 1: raise ConfigError("--cores must be positive")
+        if args.cores is not None and args.cores < 1: raise ConfigError("--cores must be positive")
         ctx, inspection = inspect_configuration(source, args)
         if args.command == "snapshot":
             print(freeze_configuration(ctx)); return 0
@@ -179,6 +186,13 @@ def main(argv=None):
             return 0
         if args.command == "resume" and not (ctx.run / "provenance/run.json").is_file():
             raise ConfigError("No owned run to resume; use run for a new run directory")
+        if inspection["missing_paths"] and args.command in ("plan", "run", "resume"):
+            listing = "\n  ".join(inspection["missing_paths"])
+            message = (f"{len(inspection['missing_paths'])} configured input or resource paths do not exist:\n  {listing}\n"
+                       f"NEXT: provide or register them, then rerun: python scripts/pipeline.py check --config {source}")
+            if args.command != "plan":
+                raise ConfigError(message)
+            print("WARNING: the plan below cannot run yet. " + message, file=sys.stderr)
         if args.command == "plan":
             with tempfile.TemporaryDirectory(prefix="virome-plan-") as tmp:
                 command = snakemake(REPO, source, tmp, args) + ["--dry-run", "--printshellcmds"]

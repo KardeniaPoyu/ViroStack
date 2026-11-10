@@ -78,7 +78,7 @@ def test_pipeline_run_rejects_profile_from_different_release(tmp_path, monkeypat
     pipeline = importlib.util.module_from_spec(spec); spec.loader.exec_module(pipeline)
     ctx = SimpleNamespace(project=tmp_path, run=tmp_path/'run',
                           config={'modules': {'report': {'enabled': True}}}, enabled=lambda name: True)
-    monkeypatch.setattr(pipeline, 'inspect_configuration', lambda source, args: (ctx, {}))
+    monkeypatch.setattr(pipeline, 'inspect_configuration', lambda source, args: (ctx, {'missing_paths': []}))
     monkeypatch.setattr(pipeline, 'freeze_configuration', lambda ctx: tmp_path/'frozen.yaml')
     monkeypatch.setattr(pipeline, 'create_release', lambda repo, out: release_b)
     monkeypatch.setattr(pipeline, 'snakemake', lambda *args: ['snakemake'])
@@ -125,7 +125,7 @@ def test_pipeline_from_frozen_release_keeps_bound_location(tmp_path, monkeypatch
     ctx = SimpleNamespace(project=tmp_path, run=tmp_path/'run',
                           config={'modules': {'report': {'enabled': True}}}, enabled=lambda name: True)
     monkeypatch.setattr(pipeline, 'REPO', release_a)
-    monkeypatch.setattr(pipeline, 'inspect_configuration', lambda source, args: (ctx, {}))
+    monkeypatch.setattr(pipeline, 'inspect_configuration', lambda source, args: (ctx, {'missing_paths': []}))
     monkeypatch.setattr(pipeline, 'freeze_configuration', lambda ctx: tmp_path/'frozen.yaml')
     monkeypatch.setattr(pipeline, 'create_release', lambda *args: pytest.fail('release must be reused'))
     seen = []
@@ -146,3 +146,27 @@ def test_effective_jobscript_override_is_rejected(tmp_path):
     (profile / 'config.yaml').write_text(yaml.safe_dump(config))
     with pytest.raises(IdentityError, match='commands differ'):
         verify_profile(profile, release)
+
+
+def test_run_refuses_missing_resources_before_freezing_anything(tmp_path, monkeypatch, capsys):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('pipeline_preflight', ROOT / 'scripts/pipeline.py')
+    pipeline = importlib.util.module_from_spec(spec); spec.loader.exec_module(pipeline)
+    config = tmp_path / 'config.yaml'
+    config.write_text('{}')
+    monkeypatch.setattr(pipeline, 'inspect_configuration',
+                        lambda source, args: (object(), {'missing_paths': ['/absent/checkv']}))
+    monkeypatch.setattr(pipeline, 'create_release', lambda *a: (_ for _ in ()).throw(AssertionError('froze')))
+    assert pipeline.main(['run', '--config', str(config)]) == 2
+    error = capsys.readouterr().err
+    assert '/absent/checkv' in error and 'NEXT:' in error
+
+
+def test_cores_follow_profile_unless_given():
+    import importlib.util
+    from types import SimpleNamespace
+    spec = importlib.util.spec_from_file_location('pipeline_cores', ROOT / 'scripts/pipeline.py')
+    pipeline = importlib.util.module_from_spec(spec); spec.loader.exec_module(pipeline)
+    assert pipeline.cores_option(SimpleNamespace(cores=None, profile=Path('p'))) == []
+    assert pipeline.cores_option(SimpleNamespace(cores=None, profile=None)) == ['--cores', '1']
+    assert pipeline.cores_option(SimpleNamespace(cores=8, profile=Path('p'))) == ['--cores', '8']

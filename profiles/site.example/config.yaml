@@ -16,8 +16,8 @@ default-resources:
 # tmpdir must be visible/appropriate on the executing node. Run-specific TMPDIR
 # is set by the workflow; do not point every job at one shared writable directory.
 # set-resources:
-#   assemble_contigs:
+#   assemble_reads:
 #     mem_mb: 64000
 #     runtime: 1440
 # set-threads:
-#   assemble_contigs: 16
+#   assemble_reads: 16

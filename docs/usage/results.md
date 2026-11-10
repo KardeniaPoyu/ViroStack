@@ -25,7 +25,7 @@ The normal `report` rule still waits for every selected scientific target and wr
 
 ```bash
 python workflow/scripts/control/report.py --run /data/study-a/runs/failed-001 \
-  --output-dir /data/study-a/support/case-001/report-preview
+  --output-dir /data/study-a/support/report-preview-001
 ```
 
 The output directory must not already exist. This command only reads the source run and writes `index.html` in the new directory; it does not resume Snakemake, change run identity, create missing scientific products or mark a failed attempt complete. Result, log, provenance, bundled reference-registry and documentation links point to files that existed when the preview was rendered. The attempt and module tables are diagnostic records, not a guarantee that every selected module completed. A later log or result change requires a new preview directory.
