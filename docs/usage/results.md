@@ -18,6 +18,15 @@ Classification, host prediction, lifestyle and gene-function fields retain evide
 
 Results depend on the selected tools, filters and reference catalog. Comparing different configurations requires acknowledging changes to candidate sets, representative selection and denominators. Existing sequence IDs are not renamed merely to make software naming generic.
 
-The offline preview reads compact summaries, shows stage/module status and links to relevant products and logs. It is not a publication statistics module. A missing preview can be regenerated without repeating scientific computation when its input identities remain valid.
+The offline preview is a lightweight file index with bounded TSV excerpts. It reads the latest attempt journal, available module `status.json` files and the completed-product receipt when present. It shows recorded states as written; an absent status is `unknown`, not proof of `not_run` or success. Receipt-listed files missing on disk and present files without a receipt entry are shown separately. The preview does not recheck product hashes, validate biological results or compute publication statistics.
+
+The normal `report` rule still waits for every selected scientific target and writes `run/report/index.html`. For a failed or partly completed run, generate a **separate, read-only-source** preview with the existing renderer and a new absolute output directory outside the run and code tree:
+
+```bash
+python workflow/scripts/control/report.py --run /data/study-a/runs/failed-001 \
+  --output-dir /data/study-a/support/case-001/report-preview
+```
+
+The output directory must not already exist. This command only reads the source run and writes `index.html` in the new directory; it does not resume Snakemake, change run identity, create missing scientific products or mark a failed attempt complete. Result, log, provenance, bundled reference-registry and documentation links point to files that existed when the preview was rendered. The attempt and module tables are diagnostic records, not a guarantee that every selected module completed. A later log or result change requires a new preview directory.
 
 Viral abundance stores per-sample sorted BAMs and indexes with idxstats, coverage and flagstat under `results/viral_abundance/mapping/`, plus primary/strict tables and `mapping_policy_sensitivity.tsv`. Gene-sharing summaries are under `results/gene_sharing/summary/`; the native vConTACT3 output remains under `work/gene_sharing/native/` with acceptance evidence. Preserve both native and derived outputs when interpreting or transferring a run. These files indicate computational products, not scientific acceptance.

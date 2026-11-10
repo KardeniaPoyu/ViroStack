@@ -11,7 +11,7 @@ def main():
     p.add_argument('--task',choices=['qc','host_filter','assembly'],required=True)
     p.add_argument('--read1',required=True);p.add_argument('--read2',required=True)
     p.add_argument('--output',required=True);p.add_argument('--work',required=True);p.add_argument('--log',required=True)
-    p.add_argument('--reference');p.add_argument('--threads',type=int,default=4);p.add_argument('--settings',default='{}')
+    p.add_argument('--reference');p.add_argument('--threads',type=int,default=4);p.add_argument('--memory-mb',type=int);p.add_argument('--settings',default='{}')
     a=p.parse_args();settings=json.loads(a.settings);out=Path(a.output);out.mkdir(parents=True,exist_ok=True);work=attempt(a.work)
     if a.task=='qc':
         run(['fastp','-i',a.read1,'-I',a.read2,'-o',out/'reads_1.fq.gz','-O',out/'reads_2.fq.gz',
@@ -19,8 +19,10 @@ def main():
              '--qualified_quality_phred',settings.get('qualified_quality_phred',20),'--n_base_limit',settings.get('n_base_limit',0),
              '--json',out/'fastp.json','--html',out/'fastp.html'],a.log)
     elif a.task=='assembly':
+        if a.memory_mb is None or a.memory_mb <= 0:raise ValueError('assembly requires a positive --memory-mb resource budget')
         native=work/'assembly'
         run(['megahit','-1',a.read1,'-2',a.read2,'-o',native,'-t',a.threads,
+             '-m',a.memory_mb*1000000*4//5,
              '--min-count',settings.get('min_count',2),'--k-list',settings.get('k_list','27,37,47,57,67,77,87,97,107,117,127,137'),
              '--min-contig-len',settings.get('min_contig_length_bp',1000)],a.log)
         copy(native/'final.contigs.fa',out/'contigs.fna')

@@ -59,4 +59,5 @@ if CTX.enabled('assembly'):
         log: CTX.log('assembly','{sample}','megahit.log')
         shell:
             'python {params.script:q} --task assembly --read1 {input.r1:q} --read2 {input.r2:q} '
-            '--output {params.out:q} --work {params.work:q} --log {log:q} --threads {threads} --settings {params.settings:q}'
+            '--output {params.out:q} --work {params.work:q} --log {log:q} --threads {threads} '
+            '--memory-mb {resources.mem_mb} --settings {params.settings:q}'
