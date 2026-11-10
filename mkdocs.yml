@@ -2,7 +2,7 @@
 # Build later with: pip install mkdocs-material && mkdocs build --strict
 # Pages outside docs/ (README, config, profiles, skills) are linked from the
 # README; copy or include them (e.g. mkdocs-include-markdown-plugin) before publishing.
-site_name: PIPELINE_NAME
+site_name: ViroStack
 site_description: Modular virome analysis, from reads to report.
 docs_dir: docs
 theme:

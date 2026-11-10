@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "Development citation metadata; confirm contributors and public release details before citation."
-title: "Virome Workflow"
+title: "ViroStack"
 type: software
 version: "0.1.0-dev"
 # Authors, repository URL and identifier require copyright-holder confirmation.

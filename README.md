@@ -1,10 +1,5 @@
-<!--
-  Branding placeholder: PIPELINE_NAME is a single search-and-replace token for the final project name.
-  Replace it in this README, docs/assets/logo-placeholder.svg and docs/assets/README.md once the name is chosen.
--->
-
 <h1 align="center">
-  <img src="docs/assets/logo-placeholder.svg" alt="PIPELINE_NAME" width="440">
+  <img src="docs/assets/logo-placeholder.svg" alt="ViroStack" width="440">
 </h1>
 
 <p align="center">
@@ -37,7 +32,7 @@
   <a href="#citation">Citation</a>
 </p>
 
-PIPELINE_NAME is a configurable Snakemake workflow for viral discovery, catalog construction, annotation, abundance and optional microbial genome analysis. Start with paired reads, assemblies, viral sequences or supported existing genome products. Select the analyses you need in a project configuration; disabled modules never run and need no databases.
+ViroStack is a configurable Snakemake workflow for viral discovery, catalog construction, annotation, abundance and optional microbial genome analysis. Start with paired reads, assemblies, viral sequences or supported existing genome products. Select the analyses you need in a project configuration; disabled modules never run and need no databases.
 
 **Status:** development candidate (0.1.0-dev); per-module verification levels are recorded in [evidence](docs/development/evidence.md).
 
@@ -56,7 +51,7 @@ PIPELINE_NAME is a configurable Snakemake workflow for viral discovery, catalog 
 <!--
   Designed figure slot: replace the Mermaid diagram with docs/assets/overview.svg when it exists
   (see docs/assets/README.md), e.g.
-  <p align="center"><img src="docs/assets/overview.svg" alt="PIPELINE_NAME overview" width="900"></p>
+  <p align="center"><img src="docs/assets/overview.svg" alt="ViroStack overview" width="900"></p>
 -->
 
 ```mermaid
@@ -214,18 +209,18 @@ The repository holds no research data, databases, environments or run snapshots.
 
 ## Citation
 
-If you use PIPELINE_NAME, please cite:
+If you use ViroStack, please cite:
 
 > **PAPER_TITLE.**
 > AUTHORS. _JOURNAL_ YEAR. doi: [PAPER_DOI](https://doi.org/PAPER_DOI)
 
 Software archive: [ZENODO_DOI](https://doi.org/ZENODO_DOI). Machine-readable metadata: [CITATION.cff](CITATION.cff).
 
-PIPELINE_NAME orchestrates published tools and databases. Please also cite the tools and resources your run actually used: the exact versions are recorded in the run's provenance, and the [references](docs/references/README.md) page lists primary sources with [BibTeX records](docs/references/references.bib).
+ViroStack orchestrates published tools and databases. Please also cite the tools and resources your run actually used: the exact versions are recorded in the run's provenance, and the [references](docs/references/README.md) page lists primary sources with [BibTeX records](docs/references/references.bib).
 
 ## Developed by
 
-PIPELINE_NAME is developed and maintained by **LAB_NAME** at **INSTITUTION** ([LAB_URL](https://LAB_URL)).
+ViroStack is developed and maintained by **LAB_NAME** at **INSTITUTION** ([LAB_URL](https://LAB_URL)).
 
 <!-- Optional: lab logo at docs/assets/lab-logo.svg, contributor list, funding acknowledgements (FUNDER, GRANT_ID). -->
 

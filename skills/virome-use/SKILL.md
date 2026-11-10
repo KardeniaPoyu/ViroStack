@@ -1,9 +1,9 @@
 ---
 name: virome-use
-description: Configure, prepare, run, resume, diagnose and inspect this Virome Workflow repository for one or more research projects, locally or on Slurm. Use its matching repository version; code changes belong to virome-maintain.
+description: Configure, prepare, run, resume, diagnose and inspect this ViroStack repository for one or more research projects, locally or on Slurm. Use its matching repository version; code changes belong to virome-maintain.
 ---
 
-# Use Virome Workflow
+# Use ViroStack
 
 This skill helps a user run the virome workflow on their own data. It covers creating a project,
 setting up databases, previewing, running locally or on Slurm, and recovering from failures.

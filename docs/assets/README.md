@@ -1,6 +1,6 @@
 # Figure and branding assets
 
-Slots for the designed figures. `PIPELINE_NAME` is the placeholder project-name token; replace it everywhere once the name is chosen. Deliver each figure as SVG (vector, text kept as text or outlined consistently) plus a PNG export at 2x for slides and the paper. Every figure must read on both GitHub light and dark themes: either give it its own background plate or provide `*-light.svg` / `*-dark.svg` variants and switch with `<picture>` in the README.
+Slots for the designed figures. The project name is ViroStack. Deliver each figure as SVG (vector, text kept as text or outlined consistently) plus a PNG export at 2x for slides and the paper. Every figure must read on both GitHub light and dark themes: either give it its own background plate or provide `*-light.svg` / `*-dark.svg` variants and switch with `<picture>` in the README.
 
 | Slot | File | Status | Used in | Intended size |
 |---|---|---|---|---|

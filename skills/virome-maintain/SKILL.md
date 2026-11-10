@@ -1,9 +1,9 @@
 ---
 name: virome-maintain
-description: Maintain or repair this Virome Workflow repository, including configuration/output interfaces, tool or database adapters, regression tests, immutable HPC patch releases and upstream contributions. Use for implementation changes rather than routine project configuration.
+description: Maintain or repair this ViroStack repository, including configuration/output interfaces, tool or database adapters, regression tests, immutable HPC patch releases and upstream contributions. Use for implementation changes rather than routine project configuration.
 ---
 
-# Maintain Virome Workflow
+# Maintain ViroStack
 
 This skill is for changing the workflow itself: rules, scripts, module templates, control code,
 tests, and patch releases. Running a user's project belongs to [virome-use](../virome-use/SKILL.md).
