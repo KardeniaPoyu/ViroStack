@@ -30,17 +30,17 @@ modules:
     config: modules/viral_detection.yaml
 ```
 
-This excerpt is illustrative, not a complete runnable analysis: provide assemblies or enable their required upstream producer, and configure the selected tool databases. An omitted module is disabled. A false module never becomes enabled because a later target needs its output.
+To run this excerpt you would also provide assemblies (or enable their producer) and the tool databases. An omitted module is disabled. A false module never becomes enabled because a later target needs its output.
 
 ## Samples and existing inputs
 
 For analyses using only global inputs (for example, IMG/VR annotation of an existing viral catalog), set `samples: null`, omit `samples`, or provide a header-only table; no placeholder sample is needed. Sample-based modules require at least one sample. A declared table path must exist.
 
-The TSV columns are `sample`, `read1`, `read2`, `contigs`, `viral_candidates`. `sample` must be unique and use letters, digits, dots, underscores or hyphens, beginning with a letter or digit. Required file columns depend on the selected modules. Do not fill unused fields with fake paths.
+The TSV columns are `sample`, `read1`, `read2`, `contigs`, `viral_candidates`. `sample` must be unique and use letters, digits, dots, underscores or hyphens, beginning with a letter or digit. Required file columns depend on the selected modules; leave unused ones empty.
 
-Global `inputs` can explicitly provide a `viral_catalog`, `proteins`, `gff` or `mags` directory for supported downstream tasks. A candidate FASTA and a dereplicated catalog are different objects. User sequence identifiers are preserved; an imported file does not acquire a fabricated history of tool execution.
+Global `inputs` can explicitly provide a `viral_catalog`, `proteins`, `gff` or `mags` directory for supported downstream tasks. A candidate FASTA and a dereplicated catalog are different objects. User sequence identifiers are preserved, and an imported file is recorded as an external input.
 
-The workflow uses enabled upstream producers or explicitly supplied input files. It does not interpret a file placed at an internal output path as permission to skip identity checks. Read-based abundance still needs reads; contextual gene analysis needs the appropriate sequence and coordinate relationships.
+The workflow uses enabled upstream producers or explicitly supplied input files. A file placed at an internal output path is not treated as a finished product. Read-based abundance still needs reads; contextual gene analysis needs the appropriate sequence and coordinate relationships.
 
 ## Resource locations
 
@@ -53,9 +53,9 @@ checkv:
   manifest: reference-receipts/checkv.json
 ```
 
-Register an existing resource using [the resource manager](../docs/usage/databases.md). Directory resources require a matching content receipt for execution. Structure checks are not content identity and neither one proves a scientific smoke test. Do not enter `ready`, `pass` or a made-up database version.
+`manage.py ... --write-config` fills these entries ([databases](../docs/usage/databases.md)). Directory resources need a matching content receipt for execution; `version` is the release you actually have.
 
-Scheduler account, partition, memory, runtime and concurrency belong in a [profile](../profiles/README.md). Tool choices, filtering thresholds and input identities remain in this configuration. A profile does not authorize submission by itself.
+Scheduler account, partition, memory, runtime and concurrency belong in a [profile](../profiles/README.md). Tool choices, filtering thresholds and input identities stay in this configuration.
 
 ## Changing or upgrading a configuration
 
@@ -88,4 +88,4 @@ python scripts/pipeline.py migrate --config /data/study-a/configs/default/config
 
 Not bound (never reused automatically): `viral_quality`, IMG/VR annotation (its import needs a metadata companion), KEGG abundance inputs, MAG quality/taxonomy tables, mapping BAMs and every other product. A consumer in the new configuration that is not enabled receives nothing.
 
-For AI-assisted use, start with [the use skill](../skills/virome-use/SKILL.md). This file and the relevant module configuration are the normal source of operating context; private research history is not required.
+Step-by-step configuration help: [the use skill](../skills/virome-use/SKILL.md).

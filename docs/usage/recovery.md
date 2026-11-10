@@ -32,7 +32,9 @@ Starting an attempt creates the directory `RUN/.writer` containing `owner.json` 
 
 `resume` clears a stale guard itself; there is no separate command. It refuses (`IDN005`) when the recorded pid is alive, the host is another host or the owner record is unreadable. For a stale guard it writes `RUN/provenance/guard-releases/<time>-<id>.json` (owner record, user, host, criterion), marks the abandoned attempt `failed` with `interrupted: true`, updates `latest-attempt.json`, and removes the guard. It does not delete results or work files. Do not remove `.writer` by hand when this command applies.
 
-First identify the machine, code release, effective run configuration, scheduler job and actual writer state. Use the recorded configuration for the failed run, not only the editable configuration that may have changed afterwards.
+## Same run or new run
+
+Judge a failed run by its recorded configuration, not only the editable file that may have changed since.
 
 | Change | Action |
 |---|---|
@@ -42,7 +44,7 @@ First identify the machine, code release, effective run configuration, scheduler
 | Additional analysis module | New run, explicitly attach completed upstream products |
 | Files moved with identical content | Verify identity before rebinding paths |
 
-Thread changes are not automatically method-neutral. A tool's numerical behavior or internal algorithm may depend on parallel execution. Only documented execution-only settings may bypass a new science identity.
+Thread changes can change a tool's numerical results, so only documented execution-only settings keep the science identity.
 
 ## Adding a module to finished work: `extend`
 
@@ -63,32 +65,31 @@ python scripts/pipeline.py extend --from-run /data/study-a/runs/catalog-001 \
 
 It writes `--output` (the new configuration: reused modules disabled, products bound as read-only external inputs, `reuse:` pointing at the record), `OUTPUT.reuse.json` (source run, attempt, release, product path and sha256) and, if a samples column is bound, `OUTPUT.samples.tsv`. Your original files are never edited, existing outputs are never overwritten (`REU006`), and outputs or the new run inside the source run are refused (`REU005`). `.done`, PASS markers and Snakemake state are never copied. Because the products live in the source run and are ordinary hashed inputs, the new run's identity depends on their content and on the source run's identity (`imports` in `provenance/run.json`); `status --run NEW_RUN` prints the reused inputs and their source run. Continue with `check`, `plan`, `run` on the output configuration. The binding table (which product feeds which input) is in [configuration](../../config/README.md#product--input-bindings-for-extend).
 
-Limits, stated plainly: reuse is judged from recorded settings, input hashes, database receipts and the module-map code files (rules, scripts, imported helpers, environments). Changes to the Snakefile, `control/` code or shared helpers outside the module map are not compared; module parameters naming files are compared by path, not content; and a module another enabled module reads internally (for example `sample_summary` reading assemblies) sees a reused module as not run.
+Reuse is judged from recorded settings, input hashes, database receipts and the module-map code files (rules, scripts, imported helpers, environments). Changes to the Snakefile, `control/` code or shared helpers outside the module map are not compared; module parameters naming files are compared by path, not content; and a module another enabled module reads internally (for example `sample_summary` reading assemblies) sees a reused module as not run.
 
 ## Private support cases
 
-Store diagnosis in `project/support/case-id/`, including a short `case.md`, structured diagnostics, selected log excerpts, a minimal reproducer and validation results as needed. Link to the original run; do not duplicate its entire tree.
+Diagnosis lives in `project/support/case-id/`: a short `case.md`, structured diagnostics, selected log excerpts, a minimal reproducer and validation results, linking to the original run rather than copying it.
 
 ```bash
 python scripts/pipeline.py diagnose --project /data/study-a --run /data/study-a/runs/catalog-001 --case case-001
 ```
 
-The case's `diagnostics.json` includes `failed_jobs` (rule, wildcards, declared logs, bounded log tails) from the same extraction `status` uses. Inspect the generated diagnostics before any external disclosure. Full environment dumps, credentials and unpublished data are not diagnostic defaults. Public reports use a separately reviewed minimal reproducer.
+The case's `diagnostics.json` includes `failed_jobs` (rule, wildcards, declared logs, bounded log tails) from the same extraction `status` uses. It contains no environment dumps or credentials; review it before sharing, and use a minimal reproducer for public reports.
 
-## Repair sequence
+## Repairing a defect
 
-1. Preserve evidence and determine whether the old job is still writing. Do not blindly unlock, cancel or resubmit.
-2. Classify input/configuration, resource, environment, implementation or method failure.
-3. Reproduce the failure in isolation and define a focused regression check.
-4. Patch a development checkout/branch, never the release used by active or queued jobs.
-5. Review affected shared functions, identifiers, inputs and outputs. Reuse is justified by provenance and tests, not by an AI assertion that something is unaffected.
-6. Build a fixed patch release, verify deployed bytes, and use a new run when execution identity changed.
-7. Import only completed, verified products without active writers. Never copy `.done`, PASS files or workflow state to simulate execution.
+The step-by-step repair, patch release and upstream procedure is in the maintenance skill:
+[repair-and-release](../../skills/virome-maintain/references/repair-and-release.md). In short: keep
+the evidence, reproduce the defect in isolation, patch a development checkout (never a release that
+active or queued jobs use), freeze a new release, start a new run, and reuse only completed,
+identity-checked products through `extend`. A legitimately empty tool result is recorded as its
+state; a missing expected output is a defect to investigate.
 
-Changing a job state or a success marker is not a scientific repair. If the tool produced a legitimate empty result, record that state; if it omitted expected output, investigate rather than inventing an empty file.
+## External source directories
 
-## Upstream contribution and patch retirement
-
-The private case records base version, patch commit, local release, validation and upstream issue/PR. Submit only authorized, reviewable, non-private material. When upstream releases the fix, verify the actual release contains an equivalent patch and passes the original reproducer before retiring the local patch for new runs. Existing runs keep their original code identity and patch release.
-
-For externally supplied executable source, provide an independent, self-contained source directory. The configuration snapshot fixes its file names and contents and jobs verify that directory at startup; it does not copy the tool directory. Dependencies loaded dynamically from outside it are not automatically discovered: include them in the controlled directory or separately in the controlled environment. The run-identity protocol has changed; do not directly resume a run recorded under the old identity protocol.
+Externally supplied executable source (for example a CrisprOpenDB checkout) is an independent,
+self-contained directory. The configuration snapshot fixes its file names and contents, and jobs
+verify that directory at startup; it is not copied. Dependencies loaded dynamically from outside it
+are not discovered: put them in the directory or in the controlled environment. Runs recorded under
+the previous run-identity protocol cannot be resumed directly.

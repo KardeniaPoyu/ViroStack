@@ -1,15 +1,28 @@
 # Working in this repository
 
-Use `skills/virome-use/SKILL.md` for project configuration, preparation, execution and diagnosis. Use `skills/virome-maintain/SKILL.md` when changing code, methods, resources or public interfaces. Read only the referenced material needed for the current task.
+A Snakemake workflow for viral and microbial metagenomics. Users keep their projects,
+databases and runs outside this checkout; `scripts/pipeline.py` is the entry point.
 
-- Code/templates are shared and may be read-only. User configuration, results, diagnostics and run state belong outside this checkout.
-- Snakemake owns the computational DAG, scheduling and retries. Do not add a parallel scheduler or infer dependencies from documentation alone.
-- A disabled module must not execute through any entrypoint. Accept explicit existing inputs without fabricating producer outputs or success markers.
-- Preserve methods unless a method change is part of the task. Report tool, model, database, threshold, identifier or output-semantics changes separately from refactoring.
-- Fixes require a reproducer or focused regression test. Shared interface changes also require direct consumer tests and a schema/protocol compatibility decision.
-- Never edit an active or queued job's immutable release. Code/method changes use a new release and run; permitted scheduling-only retries retain attempt history.
-- Follow the user's authorization. Do not infer permission to publish, send data, cancel jobs or delete results from permission to inspect or repair.
-- Do not write credentials, complete environment dumps or private research data into issues, documentation or source control.
-- Report verification precisely: configuration/DAG checks, environment creation, true tool execution and scientific acceptance are different levels.
+## Where to start
+- Helping someone run an analysis: `skills/virome-use/SKILL.md`
+- Changing code, methods or resources: `skills/virome-maintain/SKILL.md`
+- Which files own a module: `docs/development/module-map.md`
+- What an error code means: `docs/usage/errors.md` (every error prints a `NEXT:` step)
+- What is verified, and at which level: `docs/development/evidence.md`
 
-Architecture and module responsibilities: `docs/development/architecture.md`. Tests and readiness: `docs/development/validation.md`. No private historical workspace is needed to use or maintain this project.
+## How it works
+- Snakemake owns the DAG and scheduling. A module's rules exist only when it is enabled.
+- `pipeline.py run` freezes the code and configuration it uses, so every run is traceable.
+  `status` says what happened, `resume` continues the same run, `extend` starts a new run
+  on top of finished results. Running jobs keep their frozen release; changes go into a new one.
+
+## Three things that protect results
+1. Outputs come from running the tool. If a step fails, find out why: an empty file or a
+   hand-written status hides the problem from the next person.
+2. A method change (tool, version, threshold, database, identifier or column meaning) is
+   reported in CHANGELOG.md separately from refactoring, because it changes results.
+3. A fix comes with a test that fails without it.
+
+Ask before sending data anywhere, downloading, submitting or cancelling jobs, or deleting results.
+Keep credentials and private research data out of issues, docs and git.
+Say what you actually ran and what you only checked on paper.

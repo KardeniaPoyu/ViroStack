@@ -5,19 +5,19 @@ The module parameter files in [config/modules](../../config/modules/) are the pr
 | Module family | Inputs and formal purpose | Important boundary |
 |---|---|---|
 | QC / host filtering / assembly | Paired reads to processed reads and assemblies | No inferred grouping or pooling |
-| Viral detection | Assemblies to viral candidates with source-tool evidence | Tool combinations change candidate sets |
-| Viral quality / catalog / catalog quality | Candidate evidence tiers, representatives and membership; optional separate CheckV assessment of representatives | Provirus trimming and original sequence mappings matter; representative quality is a separate assessment |
+| Viral detection | Assemblies to viral candidates with source-tool evidence (VIBRANT, VirSorter2, PyTorch DeepVirFinder) | Tool combinations change candidate sets |
+| Viral quality / catalog / catalog quality | CheckV evidence tiers, BLAST/ANI clustering into representatives and membership; optional separate CheckV assessment of representatives | Provirus trimming and original sequence mappings matter; representative quality is a separate assessment |
 | Viral abundance | Reads mapped to an explicit viral reference | Preserve metric definitions, reference and sample identities |
-| Viral annotation | Selected taxonomy/function/lifestyle tools on viral sequences | Unexecuted tools are not negative results |
-| MAG construction / quality / catalog | Assemblies and reads to checked, dereplicated genomes | Independent of viral host prediction |
+| Viral annotation | geNomad, PhaBOX, IMG/VR, eggNOG and DRAM-v adapters on viral sequences; optional separate DRAM-v context | Unexecuted tools are not negative results |
+| MAG construction / quality / catalog | Binning, CheckM2/GUNC, dereplication and optional taxonomy; multi-focus collection | Independent of viral host prediction |
 | MAG abundance / annotation | Reads or existing genomes to selected products | Imported MAGs retain explicit genome identity |
-| Host prediction | Viral sequences and public/custom host references; optional GTDB tree building for custom references | Prediction is not infection evidence; compatibility evidence records the user’s basis and does not prove compatibility |
+| Host prediction | iPHoP default, custom or both modes; optional GTDB tree building for custom references and native WiSH/RaFAH evidence | Prediction is not infection evidence; compatibility evidence records the user’s basis and does not prove compatibility |
 | Result summary | Catalog plus explicitly imported or selected producer outputs, source states and descriptive summaries | Preserve native evidence and do not turn unavailable sources into negative results |
 | AMG evidence | Flag-corrected DRAM-v annotations, representative CheckV quality and abundance | An annotation and its context do not demonstrate expression or metabolism |
 | Functional summary | MGE gene evidence or KEGG aggregation, with explicit selected inputs | Carrier abundance is not gene expression; KEGG results depend on supplied mappings |
 | Gene sharing | vConTACT3 3.2.4 against RefSeq 232 prokaryotes, with native outputs and derived summaries | Gene-sharing clusters are separate from taxonomy abundance and host infection |
 | Functional annotation | Proteins against selected reference panels | Database evidence levels stay separate |
-| Microbial profiles | Appropriate metagenomic reads to selected profiles | Enriched viromes are not complete community samples |
+| Microbial profiles | Kraken2, MetaPhlAn and HUMAnN on metagenomic reads, with cross-sample joins | Enriched viromes are not complete community samples |
 | Reference annotation | PHROGs metadata normalization, envHOGDB MMseqs search, RefSeq viral DIAMOND search, explicit ICTV table join, FAPROTAX taxonomy mapping | PHROGs metadata does not provide search hits; FAPROTAX requires metagenomic assay and a compatible taxonomy table |
 | Eukaryotic rRNA | Per-sample barrnap `--kingdom fun` on contigs; optional 18S similarity to an explicit SILVA SSU reference | This is sequence extraction and similarity evidence, not a host-infection or LCA result |
 | Sample summary | Per-sample QC retention, assembly size and N50, candidate tool support and CheckV class counts, plus catalog size, from whichever upstream modules are enabled | Never enables an upstream module; a missing number is NA, not 0; a disabled upstream gives no table |
@@ -25,9 +25,7 @@ The module parameter files in [config/modules](../../config/modules/) are the pr
 | CrisprOpenDB host prediction | Viral catalog against a user-supplied CrisprOpenDB checkout and registered spacer database | Public-spacer host evidence; not infection and not linked to project MAGs |
 | CRISPR / defense / microdiversity | Explicit assembly, genome or read/reference inputs | Results need their own evidence and parameter interpretation |
 
-All families are engineering candidates until their relevant environment, asset and real-tool gates have passed. See [validation](../development/validation.md). A historical tool execution elsewhere is not a verification receipt for this checkout.
-
-Module-specific implementation details and method exceptions must be documented with the responsible module as they are verified. Do not infer full biological acceptance from the existence of a rule or configuration switch.
+How far each module is verified: [evidence](../development/evidence.md). Method details and exceptions follow, per module.
 
 PHROGs metadata normalization is available from an explicitly supplied annotation TSV. The source PHROGs similarity search was a stub and remains unimplemented; metadata are not hits. Bracken is not supported by the current microbial-profile interface; do not infer Bracken results from Kraken2 output.
 
@@ -56,7 +54,7 @@ For custom iPHoP prediction, either supply existing trees with their manifest or
 | Abundance and sample metadata | Four matrices (counts, TPM, RPKM and mean depth) are supplied together or obtained from viral abundance; sample metadata comes from the configured table when present | IDs must match. Metadata are supplied by the user; treatment and replicate relationships are not inferred. Lifestyle/host summaries are descriptive. |
 | Gene and functional evidence | `amg_evidence` joins DRAM-v, representative CheckV and abundance; `functional_summary` optionally summarizes MGE or KEGG with selected mappings | Evidence and carrier abundance remain computational annotations; neither establishes expression, transfer, infection or causation. |
 
-The migrated source helpers retain their scientific logic with targeted repairs. The KEGG helper's missing argument wiring was repaired in this implementation. This is not a claim that an earlier KEGG run completed or that the migration has demonstrated scientific equivalence. See [validation](../development/validation.md) for remaining gates.
+The migrated source helpers keep their scientific logic with targeted repairs; the KEGG helper's missing argument wiring was repaired here.
 
 ## Kraken2 reports and FAPROTAX
 
@@ -64,7 +62,7 @@ Selecting Kraken2 produces one report per sample, a merged long report and a tax
 
 To use this table with FAPROTAX, explicitly enable Kraken2 and set `reference_annotation.faprotax.taxonomy_source: kraken2`. This does not enable Kraken2 automatically. For an existing compatible taxonomy TSV, keep `taxonomy_source: external` and set `taxonomy_table`. Guild mapping is a taxonomy-based inference, not a direct measurement of metabolic activity.
 
-During migration two defects in the source summary were corrected: indentation is read from the Kraken name field, and the selected rank is actually applied to the wide table. The adapter also rejects empty or malformed reports and duplicate same-sample lineage strings rather than interpreting missing input as zero or silently overwriting a taxon. A valid report with only unclassified reads is retained. Earlier outputs from the source implementation are not thereby reprocessed or validated.
+During migration two defects in the source summary were corrected: indentation is read from the Kraken name field, and the selected rank is actually applied to the wide table. The adapter also rejects empty or malformed reports and duplicate same-sample lineage strings rather than interpreting missing input as zero or silently overwriting a taxon. A valid report with only unclassified reads is retained.
 
 ## MetaPhlAn and HUMAnN merged tables
 

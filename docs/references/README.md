@@ -2,7 +2,7 @@
 
 Scientific tool references are distinct from workflow software versions, database releases and the user's experimental literature. User study papers and unpublished materials do not belong in this generic repository.
 
-[Bibliographic records](references.bib) provide a starting set of method citations, checked against the primary publication pages. They do not imply full-text review or validation of this workflow. Use the official tool pages below to retrieve citations for additional selected tools.
+[Bibliographic records](references.bib) provide a starting set of method citations, checked against the primary publication pages. Use the official tool pages below to retrieve citations for additional selected tools.
 
 | Capability | Primary source |
 |---|---|
@@ -20,4 +20,4 @@ Scientific tool references are distinct from workflow software versions, databas
 
 The exact software/database versions used for a result are in that run's provenance, not inferred from the newest upstream documentation. Cite the original tools and resources actually used, as well as the workflow once its release citation is established.
 
-Database acquisition URLs and access restrictions have one maintained home in [the resource registry](../../resources/databases/registry.yaml). Before including upstream source, models or examples, record source revision and redistribution terms; a link does not grant permission to redistribute.
+Database acquisition URLs and access restrictions have one maintained home in [the resource registry](../../resources/databases/registry.yaml). Before including upstream source, models or examples, record the source revision and redistribution terms.

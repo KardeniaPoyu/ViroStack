@@ -21,4 +21,4 @@ python "$catalog_project/check_expected.py" --project "$catalog_project"
 
 The generator writes `defaults_contract: 3`, a separate run directory and the exact synthetic inputs; it does not create a success marker or run any tool. If generation fails after creating its new destination, it leaves that directory for inspection rather than deleting it. The read-only checker only reports success after examining actual workflow products.
 
-A previous frozen Linux release ran this small fixture with real BLAST and ANI tools, including independent same-node projects sharing a prepared environment. That observation is limited to the recorded synthetic inputs and release: it does not establish viral identity, biological accuracy, full reference compatibility or production readiness.
+A frozen Linux release ran this fixture with real BLAST and ANI tools, including independent same-node projects sharing a prepared environment ([evidence](../../docs/development/evidence.md), `viral_catalog`).

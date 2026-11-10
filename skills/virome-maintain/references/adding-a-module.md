@@ -85,7 +85,7 @@ bump were one commit; the rule, script and tests were a second commit.
 13. Documentation (owners, not skills):
     - `docs/modules/README.md`: a table row and a paragraph (inputs, outputs, states, boundary).
     - `docs/usage/outputs.md`: where the user finds the new files, if users read them.
-    - `docs/development/evidence.md`: a row, normally `<=L2` "Local tests only" (a test requires it).
+    - `docs/development/evidence.md`: a row, normally `<=L2` with the next gate (a test requires it).
     - `CHANGELOG.md`: what was added and any method difference from a source script.
 
 14. Run the full suite and `python .test/check_documentation.py`. Report the contract bump as an
