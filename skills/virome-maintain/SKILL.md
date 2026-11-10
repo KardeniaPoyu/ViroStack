@@ -37,6 +37,8 @@ Use explicit existing-input bindings for reusable upstream products. Do not over
 
 Prepare an issue/PR containing the problem, minimal public reproducer, fix, tests and compatibility impact. Do not copy the private support case, credentials, research paths or complete logs into the source repository. Publication/push requires the corresponding task authorization.
 
+Follow the [public report applicability checks](../../CONTRIBUTING.md#public-reports) before describing any defect as affecting upstream or production.
+
 When another contributor has changed the integration branch, recheck affected contracts and run the relevant tests on the combined result. A conflict-free Git merge does not prove semantic compatibility. Public schema/output changes need a version decision and migration notes.
 
 Record the patch commit, applicable base version, deployed release and upstream issue/PR in the private case. Compare with upstream before proposing or applying the patch again. Retire a local patch for future runs only after confirming an upstream release contains the equivalent fix and passes the original reproducer. Keep previous releases available for old runs; do not apply an already merged patch twice.

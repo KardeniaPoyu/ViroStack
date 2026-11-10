@@ -21,6 +21,8 @@ Environment updates must rebuild the relevant environment and compare fixed test
 
 Include the workflow version, selected module, anonymized configuration, relevant error excerpt, expected behavior and a minimal reproducer. Do not attach complete run trees, authentication files, all environment variables or unpublished biological data by default. Review a diagnostic export before publishing it.
 
+Confirm the affected release and compare the local source with upstream before asserting that a defect applies there. Mark upstream applicability as unverified when evidence is missing; a training exercise alone is not evidence of a production defect.
+
 ## Local patches and upstream releases
 
 Record the patch commit, base version and issue/PR in the private support case. Do not retire a patch just because an issue was closed. Confirm the upstream release contains an equivalent fix and passes the original reproducer. Start new runs from that release; keep the old patch release available for previous run provenance.
