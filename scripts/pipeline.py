@@ -19,6 +19,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 from control.config import ConfigError, Context, MODULES, load_context, load_defaults_contract, read_yaml, resolve
+from control.dbguide import REQUIRED_MARKER, build_guidance, render_guidance
 from control.errors import render_error
 from control.identity import IdentityError
 from control.release import create_release, verify_release
@@ -66,6 +67,34 @@ def inspect_configuration(source, args):
     data["missing_paths"] = sorted(set(missing))
     data["validation"] = "configuration_and_paths_only"
     return ctx, data
+
+
+def databases_file_of(source):
+    """The databases file a configuration points at, or None when it has none."""
+    try:
+        raw = read_yaml(source)
+    except (ConfigError, OSError, ValueError):
+        return None
+    reference = raw.get("databases") if isinstance(raw, dict) else None
+    return resolve(reference, Path(source).parent) if reference else None
+
+
+def database_guidance(source, inspection=None, error_text=""):
+    """Per-resource setup blocks for databases the project still needs (never raises)."""
+    missing = {}
+    for entry in (inspection or {}).get("requirements", []):
+        if entry.get("kind") == "database" and not Path(entry["path"]).exists():
+            missing[entry["name"]] = entry["path"]
+    try:
+        return build_guidance(REPO, databases_file_of(source), missing=missing, error_text=error_text,
+                              scan_file=inspection is None)
+    except (ConfigError, OSError, ValueError, KeyError):
+        return []
+
+
+def print_database_guidance(items):
+    text = render_guidance(items, REPO)
+    if text: print("\n".join(text), file=sys.stderr)
 
 
 def initialize(args):
@@ -204,7 +233,9 @@ def main(argv=None):
         if args.command == "snapshot":
             print(freeze_configuration(ctx)); return 0
         if args.command == "check":
+            inspection["database_guidance"] = database_guidance(source, inspection)
             print(json.dumps(inspection, indent=2))
+            print_database_guidance(inspection["database_guidance"])
             return 2 if inspection["missing_paths"] else 0
         if args.command == "prepare" and not args.execute:
             print(json.dumps(inspection, indent=2))
@@ -217,6 +248,7 @@ def main(argv=None):
             message = (f"{len(inspection['missing_paths'])} configured input or resource paths "
                        f"do not exist:\n  {listing}")
             error = ConfigError(message, code="RES005")
+            print_database_guidance(database_guidance(source, inspection))
             if args.command != "plan":
                 raise error
             print("WARNING: the plan below cannot run yet.", file=sys.stderr)
@@ -250,6 +282,8 @@ def main(argv=None):
         config = getattr(args, "config", None)
         run = getattr(args, "run", None)
         print("\n".join(render_error(exc, config=config and config.resolve(), run=run)), file=sys.stderr)
+        if config is not None and REQUIRED_MARKER in str(exc):
+            print_database_guidance(database_guidance(config.resolve(), error_text=str(exc)))
         return 2
 
 

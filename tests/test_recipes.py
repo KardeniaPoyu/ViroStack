@@ -17,7 +17,7 @@ from control.config import load_context  # noqa: E402
 SUBCOMMANDS = {"init", "check", "plan", "prepare", "run", "resume", "status", "snapshot",
                "migrate", "release", "diagnose"}
 KNOWN_TOOLS = {"cp", "python", "cd", "git", "pip", "conda", "mamba", "snakemake", "ssh"}
-MANAGER_ACTIONS = {"list", "plan", "fetch", "build", "register"}
+MANAGER_ACTIONS = {"list", "plan", "fetch", "build", "register", "tool-setup"}
 
 
 def init_project(project: Path, *extra: str) -> subprocess.CompletedProcess:

@@ -44,10 +44,10 @@ resources:
     how: "Model directory (*.sav) from the same VIBRANT setup; register separately from vibrant."
   - id: virsorter2
     tool: virsorter2
-    how: "`virsorter setup -d DIR -j 4` in the virsorter2 environment, then register DIR."
+    how: "`manage.py tool-setup --resource virsorter2 --root REF_ROOT --write-config THIS_FILE` (Linux + conda); it runs the tool's own setup and fills this entry."
   - id: dvf_models
     tool: deepvirfinder
     how: "A verified DeepVirFinder PyTorch model and calibration bundle; its source is still to be confirmed. Delete this entry if deepvirfinder is turned off."
   - id: checkv
     tool: checkv
-    how: "Automatic recipe: `manage.py fetch` then `build` for resource checkv (docs/usage/databases.md)."
+    how: "Automatic recipe: `manage.py build --resource checkv --root REF_ROOT --write-config THIS_FILE` downloads, checks and fills this entry (docs/usage/databases.md)."

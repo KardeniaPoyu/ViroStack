@@ -17,6 +17,35 @@ First check whether an appropriate fixed-version resource already exists on the 
 
 Unknown space requirements are reported as unknown. Do not substitute an arbitrary small estimate. Review acquisition permissions and disk capacity before downloading. The code stores no login credentials.
 
+## Fastest path: let `check` tell you what is missing
+
+`python scripts/pipeline.py check --config FILE` prints, for every database the project still needs, a block with what it is, its access type (automatic recipe, tool setup or manual), the exact commands with your paths filled in, and the documentation anchor. The JSON on stdout gains a `database_guidance` list with the same content; the blocks go to stderr. Run the commands, then rerun `check`. Every command below takes `--write-config PROJECT_DATABASES_YAML`, which adds or updates that resource's `path`, `version` and `manifest` (receipt) in your `databases.yaml` so nothing is edited by hand:
+
+- Other entries and comments in the file are kept. If a line edit cannot be proven correct the file is rewritten and the old bytes are kept next to it as `databases.yaml.bak`.
+- An entry that already names a different path is refused. Pass `--replace` to repoint it; the previous file is then kept as a `.bak` copy.
+- The refusal is decided before the receipt is written (and before `tool-setup` starts its work), so a refused command leaves no stray receipt or half-made resource.
+
+`REF_ROOT` below is a directory outside this checkout with enough free disk. Downloads and large builds still need the user's approval.
+
+| Resource | Access | Command |
+|---|---|---|
+| `checkv` | automatic recipe | `manage.py build --resource checkv --root REF_ROOT --write-config DB_YAML` (downloads, unpacks, checks, writes the manifest; use `plan` and `fetch` first to review or download only) |
+| `virsorter2` | tool setup | `manage.py tool-setup --resource virsorter2 --root REF_ROOT --write-config DB_YAML` (Linux x86_64 and conda; add `--dry-run` first) |
+| `vibrant`, `vibrant_models` | tool setup, run by hand | VIBRANT's own setup writes into its installation, so `tool-setup` does not run it yet. Follow the [acquisition guide](resource-acquisition.md#vibrant-and-vibrant_models), then `manage.py register --resource vibrant --source HMM_DIR --receipt R.json --write-config DB_YAML` and the same for `vibrant_models` with `--version LABEL` |
+| `dvf_models` | manual | `manage.py register --resource dvf_models --source MODEL_DIR --receipt R.json --write-config DB_YAML`; the model bundle's source is still to be confirmed. Delete the entry if `deepvirfinder: false` |
+
+`manage.py` uses this checkout's registry unless `--registry` is given. For a registry entry whose version is `user-supplied`, `--version LABEL` pins the release you actually have without copying the registry (see "Version labels" in [resource acquisition](resource-acquisition.md#version-labels-for-user-supplied-resources)).
+
+### Tool setup (`tool-setup`)
+
+For resources that a tool prepares with its own command (currently VirSorter2: `virsorter setup`), `tool-setup` removes the need to locate Snakemake's hashed Conda environment:
+
+1. It builds the pinned environment from `workflow/envs/<tool>.yaml` in an explicit prefix, `REF_ROOT/.tool-envs/<tool>-<spec hash>`, reused when it exists. `conda`, `mamba` or `micromamba` is taken from `--conda-exe` or `PATH`.
+2. It runs the tool's setup with `conda run -p PREFIX` into a fresh staging directory under `REF_ROOT/.staging`, under the per-resource lock, logging to `REF_ROOT/.logs`.
+3. It validates the result against the registry patterns, writes a schema 2 `manifest.json` and publishes `REF_ROOT/<resource>/<version>/{data,manifest.json}` atomically.
+
+The version label is `--version LABEL`, default `<pinned tool version>-setup<YYYYMMDD>` because upstream does not version these databases. An existing version directory or staging directory is never reused or overwritten: a ready resource is not upgraded in place, and a failed attempt stays for diagnosis, so retry with a new `--version`. `--dry-run` prints every path and command (environment creation, setup call, staging, destination, log) and changes nothing; it works on macOS and without conda. Real execution requires Linux x86_64. The environment solve and the tool's download are not exercised by this repository's tests on a real system; treat the first run as unverified until you have checked the result.
+
 ## Controller, environments and resources
 
 Install the separate controller and executor as described in [environment specifications](../../workflow/envs/README.md). `pipeline.py prepare --config FILE` inspects the selected analysis requirements; `--execute` creates selected rule Conda environments. Neither operation downloads nor registers the scientific databases. Database acquisition and building use the manager or preparation DAG below, with the builder's declared environment and site-approved compute resources. An environment solve, a receipt and a real-tool smoke test establish different things.
@@ -60,7 +89,7 @@ python workflow/scripts/databases/manage.py register \
   --receipt /data/study-a/reference-receipts/checkv.json
 ```
 
-For a `user-supplied` registry entry, first copy the registry into the project and set that entry’s version to the actual verified release. Registration reads the resource but writes its receipt outside it. Put the actual data path, version and receipt path in the project's database configuration. For a file-based database such as a DIAMOND index, use the file itself; for a bundle use the directory.
+For a `user-supplied` registry entry, pass `--version LABEL` (or, to keep a project-specific registry, copy it and set that entry's version). Registration reads the resource but writes its receipt outside it. Add `--write-config PROJECT_DATABASES_YAML` to have the path, version and receipt written into the project's database configuration; otherwise put them there yourself. For a file-based database such as a DIAMOND index, use the file itself; for a bundle use the directory.
 
 The registry's listed files define minimum structural checks; a schema 2 directory receipt identifies every regular file by relative path and content hash, plus directory membership. Symlinks and special files inside resource directories are rejected rather than omitted. A file resource is identified as a single file. Registration and each execution identity check read the complete resource and may require substantial I/O, so schedule them under site policy and keep resources stable and read-only. Old schema 1 subset receipts cannot establish complete identity: register again to a new receipt path and keep the old receipt for provenance. Receipt paths are never overwritten. `--structure-only` has no content identity and is not adequate for execution or a reproducibility claim. A receipt does not claim a scientific smoke test or upstream authenticity. An official expected checksum, when present, is checked separately from locally computed hashes.
 

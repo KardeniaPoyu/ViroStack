@@ -5,6 +5,7 @@ resources:
   checkv:
     version: v1.5
     access: automatic
+    summary: CheckV genome and HMM reference used to judge viral genome completeness and contamination
     homepage: https://portal.nersc.gov/CheckV/
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -21,6 +22,7 @@ resources:
   genomad:
     version: v1.9
     access: automatic
+    summary: geNomAD marker and classifier database for virus and plasmid detection
     homepage: https://portal.nersc.gov/genomad/quickstart.html
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -41,6 +43,7 @@ resources:
   virsorter2:
     version: user-supplied
     access: manual
+    summary: VirSorter2 HMM and classifier database for viral contig detection
     homepage: https://github.com/jiarong/VirSorter2
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -52,6 +55,7 @@ resources:
   vibrant:
     version: 1.0.1-reference
     access: manual
+    summary: VIBRANT KEGG/Pfam/VOG HMM databases for viral contig detection
     homepage: https://github.com/AnantharamanLab/VIBRANT
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -76,6 +80,7 @@ resources:
   vibrant_models:
     version: user-supplied
     access: manual
+    summary: VIBRANT machine-learning model files (*.sav) for viral contig detection
     homepage: https://github.com/AnantharamanLab/VIBRANT
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -86,6 +91,7 @@ resources:
   dvf_models:
     version: pytorch-protocol
     access: manual
+    summary: DeepVirFinder PyTorch checkpoints and calibration files for viral contig detection
     homepage: https://github.com/jessieren/DeepVirFinder
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -107,6 +113,7 @@ resources:
   faprotax:
     version: user-supplied
     access: manual
+    summary: FAPROTAX functional database for prokaryotic taxa
     homepage: http://www.zoology.ubc.ca/louca/FAPROTAX
     license: Check bundled README and upstream terms before redistribution.
     expected:
@@ -117,6 +124,7 @@ resources:
   silva_ssu:
     version: user-supplied
     access: manual
+    summary: SILVA SSU rRNA reference FASTA for 18S similarity
     homepage: https://www.arb-silva.de/
     license: Check provider terms before acquisition or redistribution.
     expected:
@@ -127,6 +135,7 @@ resources:
   phabox:
     version: user-supplied
     access: manual
+    summary: PhaBOX reference bundle for phage taxonomy, lifestyle and host prediction
     homepage: https://github.com/KennthShang/PhaBOX
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -138,6 +147,7 @@ resources:
   dramv:
     version: 1.4.6-compatible
     access: manual
+    summary: DRAM-v annotation databases and CONFIG for viral gene annotation
     homepage: https://github.com/WrightonLabCSU/DRAM
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -150,6 +160,7 @@ resources:
   eggnog:
     version: 5.0.2
     access: manual
+    summary: eggNOG-mapper annotation database and DIAMOND index
     homepage: https://github.com/eggnogdb/eggnog-mapper/wiki
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -161,6 +172,7 @@ resources:
   imgvr:
     version: '7.1'
     access: manual
+    summary: IMG/VR viral genome BLAST database for catalog comparison
     homepage: https://img.jgi.doe.gov/vr/
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -173,6 +185,7 @@ resources:
   checkm2:
     version: user-supplied
     access: manual
+    summary: CheckM2 DIAMOND database for MAG completeness and contamination
     homepage: https://github.com/chklovski/CheckM2
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -183,6 +196,7 @@ resources:
   gunc:
     version: progenomes2.1
     access: manual
+    summary: GUNC DIAMOND database for MAG chimerism checks
     homepage: https://github.com/grp-bork/gunc
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -193,6 +207,7 @@ resources:
   gtdb:
     version: r232
     access: manual
+    summary: GTDB-Tk reference data for genome taxonomy
     homepage: https://ecogenomics.github.io/GTDBTk/installing/index.html
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -205,6 +220,7 @@ resources:
   kofam_profiles:
     version: user-supplied
     access: manual
+    summary: KOfam HMM profiles for KEGG ortholog annotation
     homepage: https://www.genome.jp/tools/kofamkoala/
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -215,6 +231,7 @@ resources:
   kofam_ko_list:
     version: user-supplied
     access: manual
+    summary: KOfam KO list with score thresholds
     homepage: https://www.genome.jp/tools/kofamkoala/
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -225,6 +242,7 @@ resources:
   iphop:
     version: Jun_2025
     access: manual
+    summary: iPHoP host-prediction database
     homepage: https://bitbucket.org/srouxjgi/iphop/src/main/
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -236,6 +254,7 @@ resources:
   kraken2:
     version: user-supplied
     access: manual
+    summary: Kraken2 k-mer taxonomic classification database
     homepage: https://github.com/DerrickWood/kraken2/wiki
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -248,6 +267,7 @@ resources:
   metaphlan:
     version: vJun23-compatible
     access: manual
+    summary: MetaPhlAn marker database for community profiling
     homepage: https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -259,6 +279,7 @@ resources:
   humann_nucleotide:
     version: user-supplied
     access: manual
+    summary: HUMAnN nucleotide pangenome database
     homepage: https://github.com/biobakery/humann
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -269,6 +290,7 @@ resources:
   humann_protein:
     version: user-supplied
     access: manual
+    summary: HUMAnN protein database
     homepage: https://github.com/biobakery/humann
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -279,6 +301,7 @@ resources:
   defensefinder:
     version: 3.1.0
     access: manual
+    summary: DefenseFinder defense-system models
     homepage: https://github.com/mdmparis/defense-finder-models
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -290,6 +313,7 @@ resources:
   amrfinderplus:
     version: user-supplied
     access: manual
+    summary: AMRFinderPlus antimicrobial resistance database
     homepage: https://github.com/ncbi/amr/wiki
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -301,6 +325,7 @@ resources:
   phrogs:
     version: user-supplied
     access: manual
+    summary: PHROGs viral protein family annotations
     homepage: https://phrogs.lmge.uca.fr/
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -312,6 +337,7 @@ resources:
   vogdb:
     version: user-supplied
     access: manual
+    summary: VOGDB viral orthologous group HMMs
     homepage: https://vogdb.org/
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -322,6 +348,7 @@ resources:
   crispropendb:
     version: user-supplied
     access: manual
+    summary: CRISPRopenDB spacer database for CRISPR host links
     homepage: https://github.com/edzuf/CrisprOpenDB
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -335,6 +362,7 @@ resources:
   refseq_viral:
     version: user-supplied
     access: manual
+    summary: NCBI RefSeq viral proteins or genomes for similarity search
     homepage: https://ftp.ncbi.nlm.nih.gov/refseq/release/viral/
     license: Check upstream terms before acquisition or redistribution.
     expected:
@@ -345,6 +373,7 @@ resources:
   functional_proteins:
     version: user-supplied
     access: manual
+    summary: User-selected functional protein reference for DIAMOND search
     homepage: https://www.ncbi.nlm.nih.gov/protein/
     license: Check upstream terms before acquisition or redistribution.
     expected:
