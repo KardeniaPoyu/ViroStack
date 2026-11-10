@@ -2,6 +2,8 @@
 
 This document tracks the public implementation, not historical project status. The substantial scientific implementation and defaults derive from a source baseline with targeted portability and defect patches. The detailed baseline/patch ledger is private pending review; copying code and passing synthetic tests do not establish scientific equivalence. The scoped internal code and generic output migration is complete. Consolidated validation remains deferred; this candidate is not a production or public release.
 
+Per-module verification level: [evidence by module](evidence.md). Files per module: [module map](module-map.md).
+
 | Capability | Current implementation | Readiness boundary |
 |---|---|---|
 | Project/configuration control | Explicit project roots, module selection, samples, checks, plans and isolated run/release paths; schema 1 requires an explicit defaults contract | Missing historical contract identity is not inferred. Materialization writes a distinct configuration/run and diff; unknown contracts require the original effective values. These checks are not a scientific run. |
@@ -41,12 +43,12 @@ A synthetic resource-preparation integration exercised real DIAMOND 2.0.4 databa
 
 The local suite on revision `f3e9860`, with source-parity checks enabled, reported **353 passed, 3 skipped, 0 failed**. Two skips were due to the test interpreter lacking `snakemake.utils`; one was a Linux x86_64-only MAG integration DAG on macOS. A before/after SHA256 snapshot of 207 code, configuration, schema and test files was unchanged. The two profile tests and the MAG external-table integration test separately passed on Linux; the latter does not validate MAG binning, quality tools or biological results.
 
-The controller/fastp observations apply only to the frozen releases and synthetic QC inputs used in those pilots. Local fixtures, environment solving, actual installation, scheduler execution and scientific acceptance are distinct levels. Earlier source-file checks found no changes to the two original source trees.
+The controller/fastp observations apply only to the frozen releases and synthetic QC inputs used in those pilots. The highest level reached by each module is tabulated in [evidence by module](evidence.md); local fixtures, environment solving, actual installation, scheduler execution and scientific acceptance are distinct levels. Earlier source-file checks found no changes to the two original source trees.
 
 ## Constraints for a release
 
 - User projects, data, diagnostics and run state stay outside the code checkout. Explicit existing inputs retain their identity and do not acquire fabricated upstream receipts.
 - Snakemake owns the DAG and scheduling. Disabled modules must remain disabled through every entrypoint. Each running or queued job uses immutable release bytes; a code or method change starts a new release/run. Preserve active writers and original evidence during repair.
 - Methods, tool/model/database identity, thresholds, IDs and output semantics need explicit compatibility decisions. An environment solve, DAG, prior run or test receipt is not a biological result.
-- Synthetic fixtures and focused regression tests check specific behavior. Other clean Linux tool environments, real references, module-specific real-tool runs, representative workflows and scientific comparisons remain separate gates; see [validation](validation.md).
+- Synthetic fixtures and focused regression tests check specific behavior. Remaining gates per module are listed in [evidence by module](evidence.md); levels are defined in [validation](validation.md).
 - The user chose to complete internal migration acceptance first and determine the public name, license and authorship later in connection with the paper. Internal verification can continue; public release remains unauthorized. Third-party code, models, assets and redistribution also need clearance before publication. Do not invent attribution or citation details.

@@ -5,7 +5,7 @@ description: Maintain or repair this Virome Workflow repository, including confi
 
 # Maintain Virome Workflow
 
-Bind this skill to the checkout/version being changed. Read [architecture](../../docs/development/architecture.md) and [contribution rules](../../CONTRIBUTING.md), then only the affected module's configuration, rules, helper implementation, interface and direct tests. Do not require private historical workspaces.
+Bind this skill to the checkout/version being changed. First find the module in [module map](../../docs/development/module-map.md) (generated; `python scripts/module_map.py` refreshes it) and read only the files listed for it: configuration template, rules, scripts, environments, databases, result directories and tests. Then read [architecture](../../docs/development/architecture.md) and [contribution rules](../../CONTRIBUTING.md) as needed. Verified level per module: [evidence](../../docs/development/evidence.md). Do not require private historical workspaces.
 
 ## Distinguish the change
 
