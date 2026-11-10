@@ -11,6 +11,10 @@ Method (one choice, stated in docs/modules/README.md):
 * A sample whose total is zero has no composition. Its values are ``NA`` and its state is
   ``not_applicable``; it never enters the distance or ordination of the other samples.
 
+Incidence-based tables (accumulation curve, Chao2 and Jackknife richness, Baselga beta partition,
+prevalence and core vOTUs) are defined in ``diversity/incidence.py``; they use the valid samples only
+and follow the same ``not_applicable`` rule for zero-total samples.
+
 No sample metadata, grouping or treatment information is read.
 """
 
@@ -24,6 +28,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from diversity import incidence  # noqa: E402
 from lib.states import COMPLETED, EMPTY_CANDIDATES, NOT_APPLICABLE, write_status  # noqa: E402
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 
@@ -31,6 +36,29 @@ AXIS_TOLERANCE = 1e-12
 POLICIES = ("primary", "strict", "explicit")
 ALPHA_FIELDS = ["sample", "observed_votus", "shannon", "simpson", "total_abundance", "state"]
 EIGEN_FIELDS = ["axis", "eigenvalue", "explained_fraction"]
+ACCUMULATION_FIELDS = ["n_samples", "votu_mean", "votu_sd", "permutations", "seed"]
+RICHNESS_FIELDS = [
+    "n_samples",
+    "observed_votus",
+    "q1",
+    "q2",
+    "chao2",
+    "jackknife1",
+    "jackknife2",
+    "observed_fraction_of_chao2",
+    "new_votu_last_sample",
+    "state",
+]
+MULTISITE_FIELDS = ["n_samples", "beta_sor", "beta_sim", "beta_sne", "state"]
+PREVALENCE_FIELDS = [
+    "votu",
+    "detected_samples",
+    "prevalence",
+    "mean_relative_abundance",
+    "max_relative_abundance",
+]
+CORE_FIELDS = ["threshold", *PREVALENCE_FIELDS]
+CORE_SUMMARY_FIELDS = ["threshold", "n_core_votus", "core_mean_relative_abundance"]
 
 
 def parse_value(text: str, feature: str, sample: str) -> float:
@@ -170,7 +198,63 @@ def eigenvalue_rows(values: np.ndarray) -> list[dict]:
     ]
 
 
-def run(abundance: Path, policy: str, axes: int, outdir: Path) -> str:
+def accumulation_rows(presence: np.ndarray, permutations: int, seed: int) -> tuple[list[dict], list[float]]:
+    mean, spread = incidence.accumulation(presence, permutations, seed)
+    rows = [
+        {
+            "n_samples": index + 1,
+            "votu_mean": float(mean[index]),
+            "votu_sd": finite_or_none(spread[index]),
+            "permutations": permutations,
+            "seed": seed,
+        }
+        for index in range(mean.size)
+    ]
+    return rows, [float(value) for value in mean]
+
+
+def richness_rows(presence: np.ndarray, curve: list[float]) -> list[dict]:
+    row = incidence.richness_estimates(presence)
+    row["new_votu_last_sample"] = curve[-1] - curve[-2] if len(curve) >= 2 else None
+    row["state"] = COMPLETED if presence.shape[0] else NOT_APPLICABLE
+    return [row]
+
+
+def multisite_rows(presence: np.ndarray) -> list[dict]:
+    total = incidence.beta_multisite(presence)
+    if total is None:
+        return [
+            {
+                "n_samples": presence.shape[0],
+                "beta_sor": None,
+                "beta_sim": None,
+                "beta_sne": None,
+                "state": NOT_APPLICABLE,
+            }
+        ]
+    return [{**total, "state": COMPLETED}]
+
+
+def write_incidence_outputs(outdir, samples, features, values, valid, proportions, settings) -> None:
+    """Accumulation, richness estimates, beta partition, prevalence and core tables."""
+    presence = incidence.incidence(values[valid])
+    permutations, seed, thresholds = settings
+    curve_rows, curve = accumulation_rows(presence, permutations, seed) if valid.size else ([], [])
+    write_tsv(outdir / "accumulation.tsv", curve_rows, ACCUMULATION_FIELDS)
+    write_tsv(outdir / "richness_estimates.tsv", richness_rows(presence, curve), RICHNESS_FIELDS)
+    matrices = incidence.beta_partition(presence)
+    names = ("beta_sorensen", "beta_turnover", "beta_nestedness")
+    for name, matrix in zip(names, matrices):
+        write_tsv(outdir / f"{name}.tsv", distance_rows(samples, valid, matrix), ["sample", *samples])
+    write_tsv(outdir / "beta_multisite.tsv", multisite_rows(presence), MULTISITE_FIELDS)
+    rows = incidence.prevalence_table(features, presence, proportions[valid])
+    write_tsv(outdir / "prevalence.tsv", rows, PREVALENCE_FIELDS)
+    members, summary = incidence.core_tables(rows, thresholds, int(valid.size), proportions[valid])
+    write_tsv(outdir / "core_votus.tsv", members, CORE_FIELDS)
+    write_tsv(outdir / "core_summary.tsv", summary, CORE_SUMMARY_FIELDS)
+
+
+def run(abundance: Path, policy: str, axes: int, outdir: Path, incidence_settings: tuple) -> str:
     """Compute and write every output; return the module state."""
     samples, features, values = parse_matrix(abundance)
     proportions, totals = relative_abundance(values)
@@ -184,6 +268,7 @@ def run(abundance: Path, policy: str, axes: int, outdir: Path) -> str:
     score_table = score_rows(samples, valid, scores) if ordinate else []
     write_tsv(outdir / "pcoa_scores.tsv", score_table, score_fields)
     write_tsv(outdir / "pcoa_eigenvalues.tsv", eigenvalue_rows(eigenvalues), EIGEN_FIELDS)
+    write_incidence_outputs(outdir, samples, features, values, valid, proportions, incidence_settings)
     state = COMPLETED if features else EMPTY_CANDIDATES
     write_status(
         outdir / "status.json",
@@ -196,6 +281,9 @@ def run(abundance: Path, policy: str, axes: int, outdir: Path) -> str:
         policy=policy,
         ordination=COMPLETED if ordinate else NOT_APPLICABLE,
         pcoa_axes=axes,
+        accumulation_permutations=incidence_settings[0],
+        accumulation_seed=incidence_settings[1],
+        core_thresholds=list(incidence_settings[2]),
         negative_eigenvalues=int((eigenvalues < -AXIS_TOLERANCE).sum()),
     )
     return state
@@ -207,10 +295,28 @@ def main() -> None:
     parser.add_argument("--policy", choices=POLICIES, required=True)
     parser.add_argument("--pcoa-axes", type=int, required=True)
     parser.add_argument("--outdir", type=Path, required=True)
+    parser.add_argument("--accumulation-permutations", type=int, required=True)
+    parser.add_argument("--accumulation-seed", type=int, required=True)
+    parser.add_argument(
+        "--core-thresholds", required=True, help="comma-separated prevalence thresholds in (0, 1]"
+    )
     args = parser.parse_args()
     if args.pcoa_axes < 1:
         parser.error("--pcoa-axes must be a positive integer")
-    run(args.abundance, args.policy, args.pcoa_axes, args.outdir)
+    if args.accumulation_permutations < 1:
+        parser.error("--accumulation-permutations must be a positive integer")
+    try:
+        thresholds = [float(text) for text in args.core_thresholds.split(",")]
+    except ValueError:
+        parser.error("--core-thresholds must be comma-separated numbers")
+    if (
+        not thresholds
+        or any(not 0 < value <= 1 for value in thresholds)
+        or len(set(thresholds)) != len(thresholds)
+    ):
+        parser.error("--core-thresholds must be distinct numbers in (0, 1]")
+    settings = (args.accumulation_permutations, args.accumulation_seed, thresholds)
+    run(args.abundance, args.policy, args.pcoa_axes, args.outdir, settings)
 
 
 if __name__ == "__main__":

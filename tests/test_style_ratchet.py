@@ -19,6 +19,7 @@ CLEAN = [
     "workflow/scripts/annotation/dramv_flags.py",
     "workflow/scripts/sample_summary/build.py",
     "workflow/scripts/diversity/compute.py",
+    "workflow/scripts/diversity/incidence.py",
     "workflow/scripts/host/crispropendb.py",
     "workflow/rules/sample_summary.smk",
     "workflow/rules/diversity.smk",

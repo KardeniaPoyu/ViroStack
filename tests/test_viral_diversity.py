@@ -14,7 +14,7 @@ np = pytest.importorskip("numpy")
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from diversity import compute  # noqa: E402
+from diversity import compute, incidence  # noqa: E402
 from lib.tables import read_tsv  # noqa: E402
 
 SCRIPT = ROOT / "workflow/scripts/diversity/compute.py"
@@ -27,7 +27,7 @@ def write_matrix(path, samples, rows):
     return path
 
 
-def execute(matrix, outdir, axes=2, policy="primary"):
+def execute(matrix, outdir, axes=2, policy="primary", permutations=50, seed=7, thresholds="0.5,0.8,1.0"):
     command = [
         sys.executable,
         str(SCRIPT),
@@ -37,6 +37,12 @@ def execute(matrix, outdir, axes=2, policy="primary"):
         policy,
         "--pcoa-axes",
         str(axes),
+        "--accumulation-permutations",
+        str(permutations),
+        "--accumulation-seed",
+        str(seed),
+        "--core-thresholds",
+        thresholds,
         "--outdir",
         str(outdir),
     ]
@@ -226,6 +232,162 @@ def test_independent_implementation_crosscheck():
     assert values_ours[:3] == pytest.approx(expected[:3], rel=1e-6)
 
 
+# ---- incidence-based tables ----------------------------------------------------------------------
+
+
+def presence(columns):
+    """Samples-by-features boolean matrix from per-feature strings such as '1100' (one char per sample)."""
+    return np.array([[ch == "1" for ch in column] for column in columns]).T
+
+
+def test_richness_estimators_hand_computed():
+    # S=6, Q1=2 (f2, f3), Q2=2 (f4, f5), n=4.
+    row = incidence.richness_estimates(presence(["1111", "1000", "0100", "1100", "0011", "1110"]))
+    assert (row["observed_votus"], row["q1"], row["q2"], row["n_samples"]) == (6, 2, 2, 4)
+    assert row["chao2"] == pytest.approx(6 + 3 / 4 * 4 / 4)
+    assert row["jackknife1"] == pytest.approx(7.5)
+    assert row["jackknife2"] == pytest.approx(6 + 2 * 5 / 4 - 2 * 4 / 12)
+    assert row["observed_fraction_of_chao2"] == pytest.approx(6 / 6.75)
+
+
+def test_chao2_bias_corrected_when_no_doubletons():
+    # n=3, S=4, Q1=3, Q2=0: Chao2 = 4 + (2/3) * 3*2/2 = 6; Jack1 = 4 + 3*2/3; Jack2 = 4 + 3*3/3.
+    row = incidence.richness_estimates(presence(["111", "100", "010", "001"]))
+    assert (row["q1"], row["q2"]) == (3, 0)
+    assert row["chao2"] == pytest.approx(6.0)
+    assert row["jackknife1"] == pytest.approx(6.0)
+    assert row["jackknife2"] == pytest.approx(7.0)
+
+
+def test_single_sample_estimators():
+    row = incidence.richness_estimates(presence(["1", "1", "1"]))
+    assert row["chao2"] == pytest.approx(3.0) and row["jackknife1"] == pytest.approx(3.0)
+    assert row["jackknife2"] is None
+
+
+def test_beta_partition_hand_computed():
+    # A={1,2,3}, B={2,3,4}, C={1..5}: AB a=2 b=c=1; AC a=3 b=0 c=2; BC a=3 b=0 c=2.
+    p = presence(["101", "111", "111", "011", "001"])
+    sor, sim, sne = incidence.beta_partition(p)
+    assert sor[0, 1] == pytest.approx(1 / 3) and sim[0, 1] == pytest.approx(1 / 3)
+    assert sne[0, 1] == pytest.approx(0)
+    assert sor[0, 2] == pytest.approx(0.25) and sim[0, 2] == pytest.approx(0)
+    assert sne[0, 2] == pytest.approx(0.25)
+    assert np.array_equal(sor, sor.T) and np.all(np.diag(sor) == 0) and np.all(np.diag(sne) == 0)
+    assert sim + sne == pytest.approx(sor)
+    # Multi-site: sum S_i = 11, S_T = 5; sum min = 1, sum(b+c) = 6.
+    total = incidence.beta_multisite(p)
+    assert total["beta_sim"] == pytest.approx(1 / 7)
+    assert total["beta_sor"] == pytest.approx(1 / 3)
+    assert total["beta_sne"] == pytest.approx(1 / 3 - 1 / 7)
+    assert incidence.beta_multisite(p[:1]) is None
+
+
+def test_beta_partition_extremes():
+    sor, sim, sne = incidence.beta_partition(presence(["10", "01"]))
+    assert (sor[0, 1], sim[0, 1], sne[0, 1]) == (1.0, 1.0, 0.0)
+    sor, sim, sne = incidence.beta_partition(presence(["11", "11"]))
+    assert (sor[0, 1], sim[0, 1], sne[0, 1]) == (0.0, 0.0, 0.0)
+
+
+def test_beta_sorensen_matches_scipy_dice():
+    scipy_distance = pytest.importorskip("scipy.spatial.distance")
+    rng = np.random.default_rng(3)
+    p = rng.random((6, 30)) > 0.6
+    p[:, 0] = True
+    sor, sim, sne = incidence.beta_partition(p)
+    assert sor == pytest.approx(scipy_distance.squareform(scipy_distance.pdist(p, "dice")))
+    assert sim + sne == pytest.approx(sor)
+
+
+def test_accumulation_is_seeded_and_converges():
+    p = presence(["1111", "1000", "0100", "1100", "0011", "1110"])
+    first = incidence.accumulation(p, 200, 11)
+    again = incidence.accumulation(p, 200, 11)
+    other = incidence.accumulation(p, 200, 12)
+    assert np.array_equal(first[0], again[0]) and np.array_equal(first[1], again[1])
+    assert not np.array_equal(first[0], other[0])
+    mean, spread = first
+    assert mean[-1] == 6 and spread[-1] == 0
+    # Expected curve in closed form: sum over vOTUs of 1 - C(n - f, k) / C(n, k).
+    frequencies = p.sum(axis=0)
+    exact = [sum(1 - math.comb(4 - f, k) / math.comb(4, k) for f in frequencies) for k in range(1, 5)]
+    big = incidence.accumulation(p, 20000, 5)[0]
+    assert big == pytest.approx(exact, abs=0.05)
+
+
+def test_prevalence_and_core_hand_computed():
+    values = np.array([[4.0, 1.0, 0.0], [4.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 3.0, 5.0]])
+    proportions, _ = compute.relative_abundance(values)
+    rows = incidence.prevalence_table(["v1", "v2", "v3"], values > 0, proportions)
+    assert [r["detected_samples"] for r in rows] == [3, 2, 1]
+    assert [r["prevalence"] for r in rows] == [0.75, 0.5, 0.25]
+    assert rows[0]["mean_relative_abundance"] == pytest.approx((0.8 + 1.0 + 1.0 + 0.0) / 4)
+    assert rows[2]["max_relative_abundance"] == pytest.approx(5 / 8)
+    members, summary = incidence.core_tables(rows, [0.5, 0.75, 1.0], 4, proportions)
+    assert [(m["threshold"], m["votu"]) for m in members] == [(0.5, "v1"), (0.5, "v2"), (0.75, "v1")]
+    assert [s["n_core_votus"] for s in summary] == [2, 1, 0]
+    assert summary[1]["core_mean_relative_abundance"] == pytest.approx(rows[0]["mean_relative_abundance"])
+    assert summary[2]["core_mean_relative_abundance"] == 0.0
+
+
+def test_end_to_end_incidence_outputs_and_zero_total(tmp_path):
+    rows = [("v1", [1, 2, 0, 1]), ("v2", [1, 0, 0, 1]), ("v3", [0, 3, 0, 0]), ("v4", [0, 0, 0, 4])]
+    matrix = write_matrix(tmp_path / "m.tsv", ["A", "B", "Z", "C"], rows)
+    first = execute(matrix, tmp_path / "o1")
+    assert first.returncode == 0, first.stderr
+    assert execute(matrix, tmp_path / "o2").returncode == 0
+    out = tmp_path / "o1"
+    for name in ("accumulation.tsv", "beta_sorensen.tsv", "prevalence.tsv", "core_votus.tsv"):
+        assert (out / name).read_bytes() == (tmp_path / "o2" / name).read_bytes()
+    curve = table(out / "accumulation.tsv")
+    assert [r["n_samples"] for r in curve] == ["1", "2", "3"]  # Z is not a valid sample
+    assert curve[-1]["votu_mean"] == "4.0" and curve[-1]["votu_sd"] == "0.0"
+    assert {r["permutations"] for r in curve} == {"50"} and {r["seed"] for r in curve} == {"7"}
+    estimate = table(out / "richness_estimates.tsv")[0]
+    assert estimate["n_samples"] == "3" and estimate["observed_votus"] == "4"
+    assert estimate["state"] == "completed" and (estimate["q1"], estimate["q2"]) == ("2", "1")
+    assert float(estimate["chao2"]) == pytest.approx(4 + 2 / 3 * 4 / 2)
+    sorensen = {r["sample"]: r for r in table(out / "beta_sorensen.tsv")}
+    assert sorensen["Z"]["A"] == "NA" and sorensen["A"]["Z"] == "NA" and sorensen["A"]["A"] == "0.0"
+    turnover = {r["sample"]: r for r in table(out / "beta_turnover.tsv")}
+    nested = {r["sample"]: r for r in table(out / "beta_nestedness.tsv")}
+    assert float(sorensen["A"]["B"]) == pytest.approx(float(turnover["A"]["B"]) + float(nested["A"]["B"]))
+    multi = table(out / "beta_multisite.tsv")[0]
+    assert float(multi["beta_sor"]) == pytest.approx(float(multi["beta_sim"]) + float(multi["beta_sne"]))
+    prevalence = {r["votu"]: r for r in table(out / "prevalence.tsv")}
+    assert prevalence["v1"]["detected_samples"] == "3" and float(prevalence["v1"]["prevalence"]) == 1.0
+    assert float(prevalence["v3"]["prevalence"]) == pytest.approx(1 / 3)
+    core = {(r["threshold"], r["votu"]) for r in table(out / "core_votus.tsv")}
+    assert ("1.0", "v1") in core and ("0.5", "v2") in core and ("0.5", "v3") not in core
+    summary = {r["threshold"]: r for r in table(out / "core_summary.tsv")}
+    assert summary["1.0"]["n_core_votus"] == "1"
+    status = json.loads((out / "status.json").read_text())
+    assert status["accumulation_permutations"] == 50 and status["accumulation_seed"] == 7
+    assert status["core_thresholds"] == [0.5, 0.8, 1.0]
+
+
+def test_incidence_outputs_with_single_or_no_valid_sample(tmp_path):
+    matrix = write_matrix(tmp_path / "m.tsv", ["A", "Z"], [("v1", [2, 0]), ("v2", [3, 0])])
+    assert execute(matrix, tmp_path / "one").returncode == 0
+    multi = table(tmp_path / "one/beta_multisite.tsv")[0]
+    assert multi["state"] == "not_applicable" and multi["beta_sor"] == "NA"
+    assert table(tmp_path / "one/richness_estimates.tsv")[0]["jackknife2"] == "NA"
+    zero = write_matrix(tmp_path / "z.tsv", ["Z1", "Z2"], [("v1", [0, 0])])
+    assert execute(zero, tmp_path / "none").returncode == 0
+    assert table(tmp_path / "none/accumulation.tsv") == []
+    assert table(tmp_path / "none/richness_estimates.tsv")[0]["state"] == "not_applicable"
+    assert table(tmp_path / "none/prevalence.tsv")[0]["prevalence"] == "NA"
+    assert table(tmp_path / "none/core_votus.tsv") == []
+
+
+@pytest.mark.parametrize("thresholds", ["0", "1.5", "0.5,0.5", "x", ""])
+def test_invalid_core_thresholds_fail(tmp_path, thresholds):
+    matrix = write_matrix(tmp_path / "m.tsv", ["A", "B"], [("v1", [1, 2])])
+    assert execute(matrix, tmp_path / "out", thresholds=thresholds).returncode != 0
+    assert execute(matrix, tmp_path / "out", permutations=0).returncode != 0
+
+
 # ---- dry-run DAG -------------------------------------------------------------------------------
 
 
@@ -315,3 +477,19 @@ def test_dag_requires_a_matrix_and_valid_settings(tmp_path):
     assert bad.returncode != 0 and "breadth_filtered, primary or strict" in bad.stdout + bad.stderr
     axes = dry_run(tmp_path, {"abundance": "matrix.tsv", "pcoa_axes": 0})
     assert axes.returncode != 0 and "positive integer" in axes.stdout + axes.stderr
+
+
+def test_dag_validates_incidence_settings(tmp_path):
+    good = {"abundance": "matrix.tsv", "accumulation_permutations": 5, "core_prevalence_thresholds": [0.9]}
+    ok = dry_run(tmp_path, good)
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    assert "--accumulation-permutations 5" in ok.stdout and "--core-thresholds 0.9" in ok.stdout
+    assert "results/viral_diversity/core_votus.tsv" in ok.stdout
+    for bad, message in (
+        ({"accumulation_permutations": 0}, "accumulation_permutations"),
+        ({"accumulation_seed": -1}, "accumulation_seed"),
+        ({"core_prevalence_thresholds": [1.2]}, "core_prevalence_thresholds"),
+        ({"core_prevalence_thresholds": []}, "core_prevalence_thresholds"),
+    ):
+        result = dry_run(tmp_path, {"abundance": "matrix.tsv", **bad})
+        assert result.returncode != 0 and message in result.stdout + result.stderr

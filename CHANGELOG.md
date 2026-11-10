@@ -26,3 +26,4 @@
 
 No historical study results or prior production acceptance are inherited by this version.
 - `result_summary` lists CrisprOpenDB (`crispr_host_prediction`, same run only) as parallel host evidence: new `crispropendb_*` annotation columns, `crispropendb` host edges, and a `crispropendb` source state; it is never counted in `host_consensus.tsv`.
+- `viral_diversity` adds design-free incidence tables ported from thesis analyses: a seeded sample-based accumulation curve, Chao2 and first/second-order Jackknife richness estimates, Sørensen beta diversity partitioned into turnover and nestedness (pairwise matrices and multi-site totals, Baselga 2010), and per-vOTU prevalence with core vOTUs at configurable thresholds. New parameters `accumulation_permutations`, `accumulation_seed` and `core_prevalence_thresholds`; existing outputs are unchanged.

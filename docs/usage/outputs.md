@@ -36,6 +36,9 @@ Matrices are vOTU rows by sample columns. The default policy `breadth_filtered` 
 | How much the two CoverM policies differ (only when both are listed) | `results/viral_abundance/mapping_policy_sensitivity.tsv` | `viral_abundance` | [modules](../modules/README.md) |
 | Alpha diversity per sample | `results/viral_diversity/alpha.tsv` | `viral_diversity` (optional) | [modules](../modules/README.md) |
 | Bray-Curtis distances, PCoA coordinates and eigenvalues | `results/viral_diversity/bray_curtis.tsv`, `pcoa_scores.tsv`, `pcoa_eigenvalues.tsv` | `viral_diversity` (optional) | [modules](../modules/README.md) |
+| vOTU accumulation curve and Chao2 / Jackknife richness estimates | `results/viral_diversity/accumulation.tsv`, `richness_estimates.tsv` | `viral_diversity` (optional) | [modules](../modules/README.md) |
+| Sorensen dissimilarity partitioned into turnover and nestedness (pairwise matrices and multi-site totals) | `results/viral_diversity/beta_sorensen.tsv`, `beta_turnover.tsv`, `beta_nestedness.tsv`, `beta_multisite.tsv` | `viral_diversity` (optional) | [modules](../modules/README.md) |
+| Per-vOTU prevalence, mean relative abundance and core vOTUs | `results/viral_diversity/prevalence.tsv`, `core_votus.tsv`, `core_summary.tsv` | `viral_diversity` (optional) | [modules](../modules/README.md) |
 
 ## Annotation
 

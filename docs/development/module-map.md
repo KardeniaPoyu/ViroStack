@@ -434,10 +434,10 @@ literals is listed under "Not statically resolved".
 - config template: `config/modules/viral_diversity.yaml`
 - rules: `workflow/rules/diversity.smk`: `viral_diversity`
 - scripts: `workflow/scripts/diversity/compute.py`
-- helpers (imported): `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
+- helpers (imported): `workflow/scripts/diversity/incidence.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
-- results: `results/alpha.tsv`, `results/bray_curtis.tsv`, `results/pcoa_eigenvalues.tsv`, `results/pcoa_scores.tsv`, `results/status.json`
+- results: `results/accumulation.tsv`, `results/alpha.tsv`, `results/beta_multisite.tsv`, `results/beta_nestedness.tsv`, `results/beta_sorensen.tsv`, `results/beta_turnover.tsv`, `results/bray_curtis.tsv`, `results/core_summary.tsv`, `results/core_votus.tsv`, `results/pcoa_eigenvalues.tsv`, `results/pcoa_scores.tsv`, `results/prevalence.tsv`, `results/richness_estimates.tsv`, `results/status.json`
 - tests (grep: scripts, rules or template): `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`, `tests/test_viral_diversity.py`
 - not statically resolved: `CTX.result('viral_diversity', <non-literal first path part>, ...)`
 
