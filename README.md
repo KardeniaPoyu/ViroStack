@@ -62,7 +62,7 @@ Every module is off unless your configuration enables it. Parameters live in [`c
 |---|---|---|---|
 | Reads | `qc`, `host_filter`, `assembly` | Trimming and filtering, host-read removal, per-sample assembly | fastp, BWA, MEGAHIT |
 | Viral discovery | `viral_detection` | Viral candidates with per-tool evidence (union of selected callers) | VIBRANT, VirSorter2, DeepVirFinder (PyTorch) |
-| Quality | `viral_quality`, `catalog_quality` | CheckV evidence tiers per sample; separate assessment of representatives | CheckV |
+| Quality | `viral_quality`, `catalog_quality`, `contamination_flags` | CheckV evidence tiers per sample; separate assessment of representatives; likely-bacterial / plasmid-like vOTU flags (not a filter) | CheckV, geNomad scores, DRAM-v ribosomal proteins |
 | Catalog | `viral_catalog` | Dereplicated vOTU representatives with full membership and provenance | BLAST, ANI clustering |
 | Abundance and diversity | `viral_abundance`, `viral_diversity` | Breadth-filtered counts, TPM, RPKM, depth; alpha, Bray-Curtis, PCoA | BWA-MEM, samtools, optional CoverM |
 | Viral annotation | `viral_annotation`, `amg_evidence` | Taxonomy, lifestyle, function and AMG evidence (with corrected DRAM-v flags) | geNomad, PhaBOX, IMG/VR, eggNOG-mapper, DRAM-v |

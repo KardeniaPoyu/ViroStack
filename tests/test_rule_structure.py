@@ -75,7 +75,14 @@ NOT_YET_EXERCISED = {
     "viral_diversity",
 }
 
-SIMPLE_MODULES = {"euk_rrna": {}, "result_summary": {}, "sample_summary": {}, "report": {}}
+# contamination_flags needs one score source; any existing fixture file satisfies the dry run.
+SIMPLE_MODULES = {
+    "euk_rrna": {},
+    "result_summary": {},
+    "sample_summary": {},
+    "report": {},
+    "contamination_flags": {"genomad_classification": "quality.tsv"},
+}
 
 
 def parse_rules(path: Path) -> dict[str, dict]:

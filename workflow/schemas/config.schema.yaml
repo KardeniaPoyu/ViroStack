@@ -126,6 +126,7 @@ properties:
       reference_annotation: *id002
       euk_rrna: *id002
       catalog_quality: *id002
+      contamination_flags: *id002
       result_summary: *id002
       amg_evidence: *id002
       functional_summary: *id002

@@ -18,6 +18,10 @@ if CTX.enabled('result_summary'):
     if CTX.enabled('crispr_host_prediction'):
         _summary_sources['crispropendb']=CTX.result('crispr_host_prediction','host_evidence.tsv')
         _summary_statuses['crispropendb']=CTX.result('crispr_host_prediction','status.json')
+    # Likely-bacterial / plasmid-like flags are appended as columns; nothing is filtered.
+    if CTX.enabled('contamination_flags'):
+        _summary_sources['contamination_flags']=CTX.result('contamination_flags','votu_flags.tsv')
+        _summary_statuses['contamination_flags']=CTX.result('contamination_flags','status.json')
     if CTX.enabled('catalog_quality') and 'checkv' not in _summary_sources:
         _summary_sources['checkv']=CTX.result('catalog_quality','quality_summary.tsv')
         _summary_statuses['checkv']=CTX.result('catalog_quality','status.json')

@@ -62,6 +62,7 @@ if CTX.enabled('viral_annotation'):
             output:
                 native=CTX.result('viral_annotation','genomad','native.tsv'),
                 taxonomy=CTX.result('viral_annotation','genomad','taxonomy.tsv'),
+                classification=CTX.result('viral_annotation','genomad','classification.tsv'),
                 evidence=CTX.result('viral_annotation','genomad','evidence.tsv'),
                 status=CTX.result('viral_annotation','genomad','status.json')
             params:
