@@ -127,7 +127,7 @@ def test_faprotax_source_explicit_native_dag(tmp_path, source, enable_kraken, ex
         modules["microbial_profiles"] = {"enabled": True, "parameters": {"tools": {"kraken2": True}}}
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

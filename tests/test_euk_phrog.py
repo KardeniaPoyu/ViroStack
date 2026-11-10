@@ -74,7 +74,7 @@ def test_independent_native_dag(tmp_path, kind):
         modules = {"euk_rrna": {"enabled": True, "parameters": {"classify": kind == "euk_silva"}}}
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -123,7 +123,7 @@ def test_euk_classification_does_not_guess_silva_and_disabled_rule_absent(tmp_pa
     (tmp_path / "contigs.fa").write_text(">c\nACGT\n")
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -159,7 +159,7 @@ def test_disabled_euk_and_phrog_rules_are_not_declared(tmp_path):
         (tmp_path / name).write_text("@r\nACGT\n+\nIIII\n")
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

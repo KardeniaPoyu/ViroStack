@@ -9,6 +9,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 CLEAN = [
     "workflow/scripts/lib/__init__.py",
+    "workflow/scripts/abundance/breadth_filtered.py",
+    "tests/test_abundance_breadth.py",
     "workflow/scripts/lib/fasta.py",
     "workflow/scripts/lib/states.py",
     "workflow/scripts/lib/tables.py",

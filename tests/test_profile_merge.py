@@ -154,7 +154,7 @@ def test_merge_dag_only_for_selected_tool(tmp_path, tool):
     (tmp_path / "db.yaml").write_text(yaml.safe_dump(db))
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

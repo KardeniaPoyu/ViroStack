@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aggregate paired primary/strict CoverM profiles into auditable vOTU matrices."""
+"""Aggregate the CoverM profiles of one optional policy into breadth-filtered vOTU matrices."""
 
 from __future__ import annotations
 import argparse, csv, math
@@ -71,52 +71,46 @@ def main():
     a.add_argument("--metadata", required=True)
     a.add_argument("--profile-dir", type=Path, required=True)
     a.add_argument("--output-dir", type=Path, required=True)
-    a.add_argument("--primary-breadth", type=float, required=True)
-    a.add_argument("--strict-breadth", type=float, required=True)
+    a.add_argument("--policy", choices=["primary", "strict"], required=True)
+    a.add_argument("--breadth", type=float, required=True)
     x = a.parse_args()
     ids = samples(x.metadata)
-    sets = {}
-    for policy, breadth in [("primary", x.primary_breadth), ("strict", x.strict_breadth)]:
-        data = {s: profile(x.profile_dir / f"{s}.{policy}.coverm.tsv") for s in ids}
-        feature_sets = {tuple(sorted(v)) for v in data.values()}
-        if len(feature_sets) != 1:
-            raise ValueError(f"reference set differs in {policy} profiles")
-        features = list(next(iter(feature_sets)))
-        sets[policy] = features
-        x.output_dir.mkdir(parents=True, exist_ok=True)
-        prefix = "" if policy == "primary" else "strict_"
-        matrix(x.output_dir / (prefix + "votu_read_filtered_counts.tsv"), features, ids, data, "counts", None)
-        for metric, name in [
-            ("counts", "votu_counts_breadth_filtered.tsv"),
-            ("tpm", "votu_tpm.tsv"),
-            ("rpkm", "votu_rpkm.tsv"),
-            ("mean_depth", "votu_mean_depth.tsv"),
-            ("breadth_fraction", "votu_reference_breadth_fraction.tsv"),
-        ]:
-            matrix(x.output_dir / (prefix + name), features, ids, data, metric, breadth)
-        with (x.output_dir / (prefix + "sample_mapping_summary.tsv")).open("w", newline="") as h:
-            w = csv.writer(h, delimiter="\t")
+    breadth = x.breadth
+    data = {s: profile(x.profile_dir / f"{s}.{x.policy}.coverm.tsv") for s in ids}
+    feature_sets = {tuple(sorted(v)) for v in data.values()}
+    if len(feature_sets) != 1:
+        raise ValueError(f"reference set differs in {x.policy} profiles")
+    features = list(next(iter(feature_sets)))
+    x.output_dir.mkdir(parents=True, exist_ok=True)
+    for metric, name in [
+        ("counts", "votu_counts_breadth_filtered.tsv"),
+        ("tpm", "votu_tpm.tsv"),
+        ("rpkm", "votu_rpkm.tsv"),
+        ("mean_depth", "votu_mean_depth.tsv"),
+        ("breadth_fraction", "votu_reference_breadth_fraction.tsv"),
+    ]:
+        matrix(x.output_dir / name, features, ids, data, metric, breadth)
+    with (x.output_dir / "sample_mapping_summary.tsv").open("w", newline="") as h:
+        w = csv.writer(h, delimiter="\t")
+        w.writerow(
+            [
+                "sample_id",
+                "read_filtered_detected_votu",
+                "breadth_retained_votu",
+                "min_reference_breadth_fraction",
+                "policy",
+            ]
+        )
+        for s in ids:
             w.writerow(
                 [
-                    "sample_id",
-                    "read_filtered_detected_votu",
-                    "breadth_retained_votu",
-                    "min_reference_breadth_fraction",
-                    "policy",
+                    s,
+                    sum(data[s][f]["counts"] > 0 for f in features),
+                    sum(data[s][f]["breadth_fraction"] >= breadth for f in features),
+                    breadth,
+                    x.policy,
                 ]
             )
-            for s in ids:
-                w.writerow(
-                    [
-                        s,
-                        sum(data[s][f]["counts"] > 0 for f in features),
-                        sum(data[s][f]["breadth_fraction"] >= breadth for f in features),
-                        breadth,
-                        policy,
-                    ]
-                )
-    if sets["primary"] != sets["strict"]:
-        raise ValueError("primary and strict reference sets differ")
 
 
 if __name__ == "__main__":

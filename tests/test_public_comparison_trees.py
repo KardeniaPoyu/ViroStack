@@ -164,7 +164,7 @@ def test_independent_modules_build_declared_dag(tmp_path):
         (tmp_path / name).write_text(content)
     config = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "run": {"directory": "run"},

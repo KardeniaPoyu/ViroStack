@@ -5,8 +5,8 @@ def diversity_settings(settings):
     """Validated copy of the module settings; explicit values only, no defaults here."""
     policy = settings['policy']
     axes = settings['pcoa_axes']
-    if policy not in ('primary', 'strict'):
-        raise ValueError('viral_diversity.policy must be primary or strict')
+    if policy not in ('breadth_filtered', 'primary', 'strict'):
+        raise ValueError('viral_diversity.policy must be breadth_filtered, primary or strict')
     if type(axes) is not int or axes < 1:
         raise ValueError('viral_diversity.pcoa_axes must be a positive integer')
     return policy, axes
@@ -17,8 +17,7 @@ def diversity_abundance(settings, policy):
     if settings['abundance']:
         return CTX.data_path(settings['abundance'])
     if CTX.enabled('viral_abundance'):
-        name = 'votu_tpm.tsv' if policy == 'primary' else 'strict_votu_tpm.tsv'
-        return CTX.result('viral_abundance', name)
+        return CTX.viral_abundance('tpm', policy)
     raise ValueError('viral_diversity requires viral_abundance or an explicit abundance matrix')
 
 

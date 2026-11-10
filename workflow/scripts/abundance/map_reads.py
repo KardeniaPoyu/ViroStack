@@ -1,4 +1,4 @@
-"""Map paired reads against a private index, then emit primary/strict CoverM profiles."""
+"""Map paired reads with BWA-MEM into a sorted BAM with samtools summaries; optional CoverM profiles."""
 
 from __future__ import annotations
 import argparse, json, subprocess, sys
@@ -7,10 +7,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
 from common import attempt, copy, fasta, run, status, table
 
+COVERM_LABELS = ("Read Count", "TPM", "RPKM", "Mean", "Covered Fraction")
+
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--task", choices=["index", "map"], required=True)
+    p.add_argument("--task", choices=["index", "map", "coverm"], required=True)
     p.add_argument("--reference", required=True)
     p.add_argument("--read1")
     p.add_argument("--read2")
@@ -20,6 +22,7 @@ def main():
     p.add_argument("--mapping-output")
     p.add_argument("--log", required=True)
     p.add_argument("--sample")
+    p.add_argument("--policies", default="")
     p.add_argument("--threads", type=int, default=8)
     p.add_argument("--settings", default="{}")
     a = p.parse_args()
@@ -36,28 +39,17 @@ def main():
             out / "status.json", "succeeded" if records else "no_candidates", reference_records=len(records)
         )
         return
+    if a.task == "coverm":
+        coverm_profiles(a, settings)
+        return
     if not a.read1 or not a.read2 or not a.sample or not a.mapping_output:
         raise ValueError("Mapping requires reads, sample ID and mapping output directory")
     mapping = Path(a.mapping_output)
     mapping.mkdir(parents=True, exist_ok=True)
-    if settings.get("protocol", "bwa_coverm_primary_strict") != "bwa_coverm_primary_strict":
+    if settings["protocol"] != "bwa_samtools_breadth_filtered":
         raise ValueError("Unsupported abundance protocol")
     if not records:
-        for policy in ("primary", "strict"):
-            table(
-                out / f"{a.sample}.{policy}.coverm.tsv",
-                [
-                    "Contig",
-                    a.sample + " Read Count",
-                    a.sample + " TPM",
-                    a.sample + " RPKM",
-                    a.sample + " Mean",
-                    a.sample + " Covered Fraction",
-                ],
-                [],
-            )
         status(mapping / "status.json", "no_candidates")
-        status(out / f"{a.sample}.status.json", "no_candidates")
         return
     bam = mapping / "reads.sorted.bam"
     Path(a.log).parent.mkdir(parents=True, exist_ok=True)
@@ -94,9 +86,24 @@ def main():
         if not (mapping / name).is_file() or not (mapping / name).stat().st_size:
             raise ValueError(f"Missing mapping output: {name}")
     status(mapping / "status.json", "succeeded")
-    for policy in ("primary", "strict"):
+
+
+def coverm_profiles(a, settings: dict) -> None:
+    """Run CoverM on the existing BAM for each requested optional policy."""
+    out = Path(a.output)
+    mapping = Path(a.mapping_output)
+    policies = [name for name in a.policies.split(",") if name]
+    for policy in policies:
+        if policy not in ("primary", "strict"):
+            raise ValueError(f"Unknown CoverM policy: {policy}")
+    if not fasta(a.reference):
+        for policy in policies:
+            fields = ["Contig"] + [f"{a.sample} {label}" for label in COVERM_LABELS]
+            table(out / f"{a.sample}.{policy}.coverm.tsv", fields, [])
+        return
+    bam = mapping / "reads.sorted.bam"
+    for policy in policies:
         values = settings[policy]
-        result = out / f"{a.sample}.{policy}.coverm.tsv"
         run(
             [
                 "coverm",
@@ -119,16 +126,10 @@ def main():
                 values["mapq"],
                 "--exclude-supplementary",
                 "--output-file",
-                result,
+                out / f"{a.sample}.{policy}.coverm.tsv",
             ],
             a.log,
         )
-    status(
-        out / f"{a.sample}.status.json",
-        "succeeded",
-        protocol="bwa_coverm_primary_strict",
-        mapping_output=str(mapping),
-    )
 
 
 if __name__ == "__main__":

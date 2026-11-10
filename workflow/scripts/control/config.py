@@ -70,11 +70,29 @@ SAMPLE_MODULES = {
     "euk_rrna",
 }
 SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
-DEFAULTS_CONTRACT_ID = 2
+BREADTH_POLICY = "breadth_filtered"
+COVERM_POLICIES = ("primary", "strict")
+_COVERM_FILES = {
+    "counts": "votu_counts_breadth_filtered.tsv",
+    "tpm": "votu_tpm.tsv",
+    "rpkm": "votu_rpkm.tsv",
+    "mean_depth": "votu_mean_depth.tsv",
+    "breadth": "votu_reference_breadth_fraction.tsv",
+    "summary": "sample_mapping_summary.tsv",
+    "status": "status.json",
+}
+# Product -> file name per abundance policy. The default policy owns the unprefixed names.
+ABUNDANCE_FILES = {
+    BREADTH_POLICY: _COVERM_FILES | {"breadth": "votu_reference_breadth_percent.tsv"},
+    "primary": _COVERM_FILES,
+    "strict": _COVERM_FILES,
+}
+DEFAULTS_CONTRACT_ID = 3
 # Append new IDs when defaults change; the hash for an existing ID is historical.
 HISTORICAL_DEFAULTS_HASHES = {
     1: "364f7c1292b72d49e3938329a3f444fe8871fb578dbec55f350560dee2481e9d",
     2: "7a14b84239b6993bb8870285fe62c70c2c2eaabbbf0fbf240b7027f75473b451",
+    3: "12f5f98a0288b35b8bfb1a38e9b50584461a18f5dc30aec05148943b96920105",
 }
 
 
@@ -506,6 +524,37 @@ class Context:
         if native == self.result("viral_annotation", "dramv", "native.tsv"):
             return self.result("viral_annotation", "dramv", "annotations.tsv")
         return self.work("dramv_import", "annotations.tsv")
+
+    def viral_abundance_policies(self):
+        """Policies the enabled viral_abundance module computes; breadth_filtered is always one."""
+        settings = self.module("viral_abundance")
+        extra = settings["coverm_policies"]
+        if not isinstance(extra, list) or any(name not in COVERM_POLICIES for name in extra):
+            raise ConfigError(
+                f"viral_abundance.coverm_policies may only list {list(COVERM_POLICIES)}", code="CFG015"
+            )
+        if len(set(extra)) != len(extra):
+            raise ConfigError("viral_abundance.coverm_policies lists a policy twice", code="CFG015")
+        return [BREADTH_POLICY] + extra
+
+    def viral_abundance(self, metric, policy=None):
+        """The only way a consumer finds an abundance matrix; policy None means default_policy."""
+        if not self.enabled("viral_abundance"):
+            raise ConfigError("viral_abundance is not enabled; provide the matrix explicitly", code="CFG015")
+        policies = self.viral_abundance_policies()
+        policy = policy or self.module("viral_abundance")["default_policy"]
+        if policy not in policies:
+            raise ConfigError(
+                f"viral_abundance policy {policy!r} is not computed; computed: {policies}", code="CFG015"
+            )
+        if metric not in ABUNDANCE_FILES[policy]:
+            raise ConfigError(f"Unknown abundance product {metric!r} for policy {policy}", code="CFG015")
+        folder = () if policy == BREADTH_POLICY else (f"coverm_{policy}",)
+        return self.result("viral_abundance", *folder, ABUNDANCE_FILES[policy][metric])
+
+    def viral_coverm_pattern(self, metric):
+        """Rule-output pattern with a {policy} wildcard for the optional CoverM policies."""
+        return self.result("viral_abundance", "coverm_{policy}", ABUNDANCE_FILES["primary"][metric])
 
     def mags(self):
         if self.enabled("mag_catalog"):

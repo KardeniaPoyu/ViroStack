@@ -43,7 +43,7 @@ NEXT: Create a new configuration with `python scripts/pipeline.py migrate --conf
 <a id="cfg008"></a>
 ## CFG008: defaults_contract is not declared
 
-NEXT: Ask the user which release wrote this configuration. Add `defaults_contract: 2` to CONFIG only if they confirm it was written for the current defaults; otherwise use that old release.
+NEXT: Ask the user which release wrote this configuration. Add `defaults_contract: 3` to CONFIG only if they confirm it was written for the current defaults; otherwise use that old release.
 
 <a id="cfg009"></a>
 ## CFG009: defaults_contract is not available in this code release

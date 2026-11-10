@@ -217,6 +217,10 @@ def viral_cases() -> list[tuple[dict, dict]]:
         (chain, {"reads": True}),
         ({"viral_quality": {"enabled": True}}, {"candidates": True}),
         ({"viral_abundance": {"enabled": True}}, {"reads": True}),
+        (
+            {"viral_abundance": {"enabled": True, "parameters": {"coverm_policies": ["primary", "strict"]}}},
+            {"reads": True},
+        ),
     ]
 
 

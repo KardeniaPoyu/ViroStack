@@ -9,6 +9,8 @@
 # when_tool:  product exists only if that viral_annotation tool was selected in the source run.
 # binds:      sample_column (samples table column), input (inputs.KEY) or module_param
 #             (a parameter path in a consumer module; optional `when` on another parameter).
+# NOTE viral_abundance: the unprefixed matrices are the breadth_filtered policy; a source run that
+#             changed viral_abundance.default_policy is not reflected here (bindings stay breadth_filtered).
 # omitted_consumers: modules that read the reused module only while it is enabled; in the new
 #             run they see it as not run (listed in the extend summary when they are enabled).
 schema_version: 1
@@ -67,7 +69,7 @@ modules:
           - {kind: module_param, module: functional_summary, path: [mge, abundance],
              when: {path: [mge, enabled], equals: true}}
           - {kind: module_param, module: viral_diversity, path: [abundance],
-             when: {path: [policy], equals: primary}}
+             when: {path: [policy], equals: breadth_filtered}}
       - id: rpkm
         path: results/viral_abundance/votu_rpkm.tsv
         group: matrices
@@ -78,8 +80,13 @@ modules:
         group: matrices
         binds:
           - {kind: module_param, module: result_summary, path: [imports, mean_depth]}
+      - id: primary_tpm
+        path: results/viral_abundance/coverm_primary/votu_tpm.tsv
+        binds:
+          - {kind: module_param, module: viral_diversity, path: [abundance],
+             when: {path: [policy], equals: primary}}
       - id: strict_tpm
-        path: results/viral_abundance/strict_votu_tpm.tsv
+        path: results/viral_abundance/coverm_strict/votu_tpm.tsv
         binds:
           - {kind: module_param, module: viral_diversity, path: [abundance],
              when: {path: [policy], equals: strict}}

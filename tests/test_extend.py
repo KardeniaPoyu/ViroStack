@@ -65,7 +65,7 @@ class World:
     def write_config(self, name, run, modules, inputs=None):
         config = {
             "schema_version": 1,
-            "defaults_contract": 2,
+            "defaults_contract": 3,
             "project": {"id": "fixture", "root": ".."},
             "assay": "metagenome",
             "samples": "samples.tsv",
@@ -374,6 +374,8 @@ def test_binding_table_matches_the_code_base():
     entries = importlib.import_module("control.reuse_equiv").module_entries(str(ROOT))
     for name, entry in table.items():
         rules = " ".join((ROOT / path).read_text() for path in entries[name].rules)
+        # abundance file names are owned by the resolver table in the control code
+        rules += (ROOT / "workflow/scripts/control/config.py").read_text()
         for product in entry.products:
             assert Path(product.path).name.replace("{sample}", "") in rules or product.id in rules
             for bind in product.binds:

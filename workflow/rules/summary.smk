@@ -25,8 +25,8 @@ if CTX.enabled('result_summary'):
         for _name,_file in (('members','members.tsv'),('clusters','clusters.tsv')):
             if _name not in _summary_sources:_summary_sources[_name]=CTX.result('viral_catalog',_file)
     if CTX.enabled('viral_abundance'):
-        for _name,_file in (('counts','votu_counts_breadth_filtered.tsv'),('tpm','votu_tpm.tsv'),('rpkm','votu_rpkm.tsv'),('mean_depth','votu_mean_depth.tsv')):
-            if _name not in _summary_sources:_summary_sources[_name]=CTX.result('viral_abundance',_file)
+        for _name in ('counts','tpm','rpkm','mean_depth'):
+            if _name not in _summary_sources:_summary_sources[_name]=CTX.viral_abundance(_name)
     if any(k in _summary_sources for k in ('counts','tpm','rpkm','mean_depth')) and not all(k in _summary_sources for k in ('counts','tpm','rpkm','mean_depth')):
         raise ValueError('result_summary requires all four abundance matrices or none')
     if ('members' in _summary_sources) != ('clusters' in _summary_sources):

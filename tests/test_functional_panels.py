@@ -139,7 +139,7 @@ def test_only_selected_functional_summaries_in_native_dag(tmp_path, all_tools):
         modules["reference_annotation"] = {"enabled": True, "parameters": {"refseq_viral": {"enabled": True}}}
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "virome",
         "samples": "samples.tsv",

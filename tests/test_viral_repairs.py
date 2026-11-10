@@ -142,6 +142,7 @@ elif name=='coverm': pathlib.Path(args[args.index('--output-file')+1]).write_tex
     ref = tmp_path / "ref.fa"
     ref.write_text(">v1\nACGT\n")
     settings = {
+        "protocol": "bwa_samtools_breadth_filtered",
         "primary": {"identity_percent": 90, "aligned_percent": 75, "mapq": 0},
         "strict": {"identity_percent": 95, "aligned_percent": 75, "mapq": 10},
     }
@@ -184,6 +185,7 @@ elif name=='coverm': pathlib.Path(args[args.index('--output-file')+1]).write_tex
     for name in ("reads.sorted.bam", "reads.sorted.bam.bai", "idxstats.tsv", "coverage.tsv", "flagstat.txt"):
         assert (mapping / name).stat().st_size > 0
     assert json.loads((mapping / "status.json").read_text())["state"] == "succeeded"
+    assert not list((tmp_path / "profiles").glob("*.coverm.tsv")), "CoverM is an optional separate task"
 
 
 def test_quality_wrapper_applies_source_evidence_gate(tmp_path, monkeypatch):

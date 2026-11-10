@@ -10,7 +10,7 @@ def evidence_abundance(settings):
     if settings.get('abundance'):
         return CTX.data_path(settings['abundance'])
     if CTX.enabled('viral_abundance'):
-        return CTX.result('viral_abundance', 'votu_tpm.tsv')
+        return CTX.viral_abundance('tpm')
     raise ValueError('Select viral abundance or provide abundance explicitly')
 
 
@@ -74,8 +74,8 @@ if CTX.enabled('functional_summary'):
             KEGG_METADATA = CTX.work('functional_summary','kegg','sample_metadata.tsv')
             rule evidence_kegg_abundance_adapter:
                 input:
-                    tpm=CTX.result('viral_abundance','votu_tpm.tsv'),
-                    counts=CTX.result('viral_abundance','votu_counts_breadth_filtered.tsv'),
+                    tpm=CTX.viral_abundance('tpm'),
+                    counts=CTX.viral_abundance('counts'),
                     samples=CTX.config['samples']
                 output: abundance=KEGG_ABUNDANCE, metadata=KEGG_METADATA
                 params: script=CTX.script('evidence/abundance_adapter.py')

@@ -14,7 +14,7 @@ The main configuration declares `schema_version`, `defaults_contract`, `project`
 
 ```yaml
 schema_version: 1
-defaults_contract: 2
+defaults_contract: 3
 project:
   id: study-a
   root: ../..
@@ -79,8 +79,9 @@ python scripts/pipeline.py migrate --config /data/study-a/configs/default/config
 | `viral_catalog` | `results/viral_catalog/representatives.fna` | `inputs.viral_catalog` |
 | `viral_catalog` | `members.tsv`, `clusters.tsv` (together) | `result_summary` `imports.members`, `imports.clusters` |
 | `viral_abundance` | `votu_counts_breadth_filtered.tsv`, `votu_tpm.tsv`, `votu_rpkm.tsv`, `votu_mean_depth.tsv` (together) | `result_summary` `imports.counts/tpm/rpkm/mean_depth` |
-| `viral_abundance` | `votu_tpm.tsv` | `amg_evidence.abundance`, `functional_summary.mge.abundance` (if `mge.enabled`), `viral_diversity.abundance` (policy `primary`) |
-| `viral_abundance` | `strict_votu_tpm.tsv` | `viral_diversity.abundance` (policy `strict`) |
+| `viral_abundance` | `votu_tpm.tsv` | `amg_evidence.abundance`, `functional_summary.mge.abundance` (if `mge.enabled`), `viral_diversity.abundance` (policy `breadth_filtered`, the default) |
+| `viral_abundance` | `coverm_primary/votu_tpm.tsv` | `viral_diversity.abundance` (policy `primary`) |
+| `viral_abundance` | `coverm_strict/votu_tpm.tsv` | `viral_diversity.abundance` (policy `strict`) |
 | `viral_annotation` | `dramv/native.tsv` (if DRAM-v was selected) | the single DRAM-v import: `result_summary.imports.dramv`, `amg_evidence.annotations`, `functional_summary.mge.annotations` (flag-corrected again in the new run) |
 | `viral_annotation` | `genomad/taxonomy.tsv`, `phabox/native.tsv`, `eggnog/native.tsv` (selected tools) | `result_summary` `imports.genomad/phabox/eggnog` |
 | `mag_catalog` | `results/mag_catalog/genomes` (directory) | `inputs.mags` |

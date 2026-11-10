@@ -1,6 +1,16 @@
-# BWA + CoverM primary/strict profiles. Values are DNA abundance, not expression.
-# This named protocol preserves the migration-source primary/strict thresholds.
-protocol: bwa_coverm_primary_strict
+# vOTU DNA abundance (not expression). Reads are mapped once with BWA-MEM; samtools writes the
+# sorted BAM, idxstats and coverage. The default policy reproduces the original study.
+protocol: bwa_samtools_breadth_filtered
+# Policy that consumers (result_summary, amg_evidence, KEGG adapter, ...) read when they do not
+# name one. breadth_filtered is always computed; primary/strict must be listed in coverm_policies.
+default_policy: breadth_filtered
+breadth_filtered:
+  # Reads of a sample-vOTU pair count only when samtools coverage (percent of reference bases
+  # covered) is >= this floor; TPM, RPKM and mean depth are zero for pairs below it.
+  min_reference_coverage_percent: 90
+# Optional CoverM policies, computed in addition from the same BAM. Empty by default.
+# Allowed entries: primary, strict. Their matrices are written to results/viral_abundance/coverm_<name>/.
+coverm_policies: []
 primary:
   identity_percent: 90
   aligned_percent: 75

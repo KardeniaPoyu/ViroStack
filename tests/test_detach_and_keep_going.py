@@ -175,7 +175,7 @@ def make_project(tmp_path, reads=4):
     (base / "db").mkdir()
     config = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "p", "root": ".."},
         "assay": "metagenome",
         "samples": "samples.tsv",

@@ -190,7 +190,7 @@ def test_native_dag_with_explicit_inputs(tmp_path, kind):
         }
     config = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -317,7 +317,7 @@ def test_native_dag_connects_enabled_producers(tmp_path):
     }
     config = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -356,6 +356,9 @@ def test_native_dag_connects_enabled_producers(tmp_path):
         "evidence_kegg",
     ):
         assert "rule " + rule + ":" in r.stdout
+    for rule in ("evidence_kegg_abundance_adapter", "evidence_amg"):
+        block = r.stdout.split("rule " + rule + ":")[1].split("\n\n")[0]
+        assert "results/viral_abundance/votu_tpm.tsv" in block, rule
 
 
 @pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake unavailable")
@@ -368,7 +371,7 @@ def test_disabled_evidence_modules_do_not_declare_rules(tmp_path):
         yaml.safe_dump(
             {
                 "schema_version": 1,
-                "defaults_contract": 2,
+                "defaults_contract": 3,
                 "project": {"id": "fixture", "root": str(tmp_path)},
                 "assay": "metagenome",
                 "samples": "samples.tsv",

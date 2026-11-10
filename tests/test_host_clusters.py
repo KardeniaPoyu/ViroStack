@@ -197,7 +197,7 @@ def test_native_dry_runs(tmp_path):
     )
     config = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "demo", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

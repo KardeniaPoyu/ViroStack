@@ -17,7 +17,7 @@ properties:
     const: 1
   defaults_contract:
     type: integer
-    const: 2
+    const: 3
   project:
     type: object
     required:

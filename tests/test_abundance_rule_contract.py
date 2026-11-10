@@ -15,10 +15,10 @@ SUMMARIZE = ROOT / "workflow/scripts/abundance/summarize.py"
 
 
 class AbundanceRuleContractTest(unittest.TestCase):
-    def test_rule_invokes_summary_with_supported_strict_breadth_option(self):
+    def test_coverm_rule_invokes_summary_with_supported_breadth_option(self):
         rule = RULE.read_text()
-        match = re.search(r"(--strict-breadth(?:-value)?) \{params\.strict\}", rule)
-        self.assertIsNotNone(match, "summary rule must pass the configured strict breadth")
+        match = re.search(r"--policy \{wildcards\.policy\} (--breadth) \{params\.breadth\}", rule)
+        self.assertIsNotNone(match, "CoverM summary rule must pass its policy and configured breadth")
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "samples.tsv").write_text("sample_id\nfixture\nzero\n")
@@ -49,8 +49,8 @@ class AbundanceRuleContractTest(unittest.TestCase):
                     str(output),
                     "--log",
                     str(root / "summary.log"),
-                    "--primary-breadth",
-                    "0.75",
+                    "--policy",
+                    "strict",
                     match.group(1),
                     "0.9",
                 ],
@@ -62,7 +62,7 @@ class AbundanceRuleContractTest(unittest.TestCase):
                 rows = list(csv.DictReader(handle, delimiter="\t"))
             self.assertEqual(rows[1]["zero"], "0.000000")
             self.assertEqual(rows[0]["fixture"], "20.000000")
-            self.assertTrue((output / "strict_votu_tpm.tsv").is_file())
+            self.assertFalse((output / "votu_read_filtered_counts.tsv").exists())
 
 
 if __name__ == "__main__":

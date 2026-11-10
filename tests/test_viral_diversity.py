@@ -243,7 +243,7 @@ def dry_run(tmp_path, parameters, extra_modules=None, reads=False):
     modules.update(extra_modules or {})
     config = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -288,10 +288,18 @@ def test_dag_explicit_matrix(tmp_path):
     assert "summarize_viral_abundance" not in result.stdout
 
 
-@pytest.mark.parametrize("policy,name", [("primary", "votu_tpm.tsv"), ("strict", "strict_votu_tpm.tsv")])
+@pytest.mark.parametrize(
+    "policy,name",
+    [
+        (None, "votu_tpm.tsv"),
+        ("breadth_filtered", "votu_tpm.tsv"),
+        ("primary", "coverm_primary/votu_tpm.tsv"),
+        ("strict", "coverm_strict/votu_tpm.tsv"),
+    ],
+)
 def test_dag_policy_selects_producer_matrix(tmp_path, policy, name):
-    extra = {"viral_abundance": {"enabled": True}}
-    result = dry_run(tmp_path, {"policy": policy}, extra, reads=True)
+    extra = {"viral_abundance": {"enabled": True, "parameters": {"coverm_policies": ["primary", "strict"]}}}
+    result = dry_run(tmp_path, {} if policy is None else {"policy": policy}, extra, reads=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "rule viral_diversity" in result.stdout
     block = result.stdout.split("rule viral_diversity")[1].split("\n\n")[0]
@@ -305,6 +313,6 @@ def test_dag_requires_a_matrix_and_valid_settings(tmp_path):
         missing.stdout + missing.stderr
     )
     bad = dry_run(tmp_path, {"abundance": "matrix.tsv", "policy": "loose"})
-    assert bad.returncode != 0 and "primary or strict" in bad.stdout + bad.stderr
+    assert bad.returncode != 0 and "breadth_filtered, primary or strict" in bad.stdout + bad.stderr
     axes = dry_run(tmp_path, {"abundance": "matrix.tsv", "pcoa_axes": 0})
     assert axes.returncode != 0 and "positive integer" in axes.stdout + axes.stderr

@@ -47,7 +47,7 @@ def run_dag(tmp_path, modules, *, reads=False, candidates=False):
     )
     config = {
         "schema_version": 1,
-        "defaults_contract": 2,
+        "defaults_contract": 3,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -130,7 +130,7 @@ def test_core_dag_and_explicit_dram_context_parse(tmp_path):
         "rule viral_caller",
         "rule assess_viral_quality",
         "rule build_viral_catalog",
-        "rule viral_read_profiles",
+        "rule viral_read_mapping",
         "rule annotation_viral_context",
         "rule predict_viral_genes",
     ]:
@@ -144,9 +144,51 @@ def test_quality_import_does_not_run_detection(tmp_path):
     assert "rule viral_caller" not in result.stdout
 
 
-def test_abundance_target_includes_mapping_policy_comparison(tmp_path):
+def abundance_block(stdout, rule):
+    return stdout.split(f"rule {rule}:")[1].split("\n\n")[0]
+
+
+def test_default_abundance_is_breadth_filtered_without_coverm(tmp_path):
     result = run_dag(tmp_path, {"viral_abundance": {"enabled": True}}, reads=True)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "rule summarize_viral_abundance" in result.stdout
-    assert "rule viral_mapping_sensitivity" in result.stdout
+    for rule in ("viral_read_mapping", "summarize_viral_abundance"):
+        assert f"rule {rule}:" in result.stdout
+    for absent in ("viral_coverm_profiles", "summarize_viral_coverm", "viral_mapping_sensitivity", "coverm"):
+        assert absent not in result.stdout
+    block = abundance_block(result.stdout, "summarize_viral_abundance")
+    assert "votu_tpm.tsv" in block and "votu_reference_breadth_percent.tsv" in block
+    assert "votu_read_filtered_counts" not in result.stdout
+
+
+def test_optional_coverm_policies_are_added_beside_the_default(tmp_path):
+    params = {"coverm_policies": ["primary", "strict"]}
+    result = run_dag(tmp_path, {"viral_abundance": {"enabled": True, "parameters": params}}, reads=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for rule in ("viral_coverm_profiles", "summarize_viral_coverm", "viral_mapping_sensitivity"):
+        assert f"rule {rule}:" in result.stdout
+    assert "results/viral_abundance/coverm_strict/votu_tpm.tsv" in result.stdout
+    assert "results/viral_abundance/coverm_primary/votu_tpm.tsv" in result.stdout
     assert "mapping_policy_sensitivity.tsv" in result.stdout
+    assert "rule summarize_viral_abundance:" in result.stdout
+
+
+def test_default_policy_must_be_computed(tmp_path):
+    params = {"default_policy": "strict"}
+    result = run_dag(tmp_path, {"viral_abundance": {"enabled": True, "parameters": params}}, reads=True)
+    assert result.returncode != 0 and "not computed" in result.stdout + result.stderr
+
+
+def test_result_summary_reads_the_default_matrices_and_follows_default_policy(tmp_path):
+    modules = {"viral_abundance": {"enabled": True}, "result_summary": {"enabled": True}}
+    result = run_dag(tmp_path, modules, reads=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    block = abundance_block(result.stdout, "build_result_summary")
+    for name in ("votu_counts_breadth_filtered", "votu_tpm", "votu_rpkm", "votu_mean_depth"):
+        assert f"results/viral_abundance/{name}.tsv" in block
+    params = {"default_policy": "strict", "coverm_policies": ["strict"]}
+    modules["viral_abundance"] = {"enabled": True, "parameters": params}
+    result = run_dag(tmp_path / "second", modules, reads=True) if (tmp_path / "second").mkdir() is None else None
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "results/viral_abundance/coverm_strict/votu_tpm.tsv" in abundance_block(
+        result.stdout, "build_result_summary"
+    )

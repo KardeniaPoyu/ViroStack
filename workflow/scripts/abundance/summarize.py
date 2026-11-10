@@ -1,4 +1,4 @@
-"""Validate catalog identity before aggregating read profiles."""
+"""Validate catalog identity, then aggregate the CoverM profiles of one optional policy."""
 
 from __future__ import annotations
 import argparse, sys
@@ -16,19 +16,17 @@ def main():
     p.add_argument("--profiles", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--log", required=True)
-    p.add_argument("--primary-breadth", type=float, required=True)
-    p.add_argument("--strict-breadth", type=float, required=True)
+    p.add_argument("--policy", choices=["primary", "strict"], required=True)
+    p.add_argument("--breadth", type=float, required=True)
     a = p.parse_args()
     ids = samples(a.samples)
     expected = {row[0] for row in fasta(a.catalog)}
-    for cutoff in (a.primary_breadth, a.strict_breadth):
-        if not 0 <= cutoff <= 1:
-            raise ValueError("Breadth must be a fraction between zero and one")
+    if not 0 <= a.breadth <= 1:
+        raise ValueError("Breadth must be a fraction between zero and one")
     for sample in ids:
-        for policy in ("primary", "strict"):
-            observed = profile(Path(a.profiles) / f"{sample}.{policy}.coverm.tsv")
-            if set(observed) != expected:
-                raise ValueError(f"Catalog/profile ID mismatch: {sample}/{policy}; missing is not zero")
+        observed = profile(Path(a.profiles) / f"{sample}.{a.policy}.coverm.tsv")
+        if set(observed) != expected:
+            raise ValueError(f"Catalog/profile ID mismatch: {sample}/{a.policy}; missing is not zero")
     run(
         [
             sys.executable,
@@ -39,10 +37,10 @@ def main():
             a.profiles,
             "--output-dir",
             a.output,
-            "--primary-breadth",
-            a.primary_breadth,
-            "--strict-breadth",
-            a.strict_breadth,
+            "--policy",
+            a.policy,
+            "--breadth",
+            a.breadth,
         ],
         a.log,
     )
@@ -51,7 +49,10 @@ def main():
         "succeeded" if expected else "no_candidates",
         samples=ids,
         reference_sequences=len(expected),
-        protocol="bwa_coverm_primary_strict",
+        protocol="bwa_coverm_" + a.policy,
+        policy="coverm_" + a.policy,
+        min_reference_breadth_fraction=a.breadth,
+        breadth_filtered=True,
         interpretation="DNA abundance metrics; not expression",
     )
 
