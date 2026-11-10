@@ -20,6 +20,7 @@ Everything is derived from the repository text, nothing is hand-listed:
 Anything that cannot be resolved from literals is listed under "Not statically resolved"
 instead of being guessed.
 """
+
 from __future__ import annotations
 
 import ast
@@ -122,7 +123,7 @@ def rules_in(chunk: Chunk) -> list[tuple[str, list[str]]]:
             continue
         indent = len(match.group(1))
         body = []
-        for follow in lines[index + 1:]:
+        for follow in lines[index + 1 :]:
             if follow.strip() and len(follow) - len(follow.lstrip()) <= indent:
                 break
             body.append(follow)
@@ -293,8 +294,10 @@ def render_entry(
     if entry.foreign:
         lines.append(f"- reads results of other modules: {code(entry.foreign)}")
     if entry.ctx_helpers:
-        lines.append(f"- inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): "
-                     f"{code(entry.ctx_helpers)}")
+        lines.append(
+            f"- inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): "
+            f"{code(entry.ctx_helpers)}"
+        )
     lines.append(f"- tests (grep: scripts, rules or template): {code('tests/' + t for t in tests[0])}")
     if tests[1]:
         lines.append(f"- tests quoting only the module name: {code('tests/' + t for t in tests[1])}")
@@ -340,16 +343,23 @@ def shared_section(chunk: Chunk, entry: Entry, mentioned: list[str], tests: dict
     lines = [f"### {chunk.file}: {names}", "", f"- guard: `{guard}`"]
     if mentioned:
         lines.append(f"- modules named by the guard: {code(mentioned)}")
-    lines += render_entry(entry, test_hits(
-        tests, None, entry.scripts | entry.helpers, None, {n for ns in entry.rules.values() for n in ns}))
+    lines += render_entry(
+        entry,
+        test_hits(
+            tests, None, entry.scripts | entry.helpers, None, {n for ns in entry.rules.values() for n in ns}
+        ),
+    )
     if entry.unresolved:
         lines.append("- not statically resolved: " + code(entry.unresolved))
     return lines + [""]
 
 
 def render() -> str:
-    tests = {str(p.relative_to(REPO / "tests")): p.read_text() for p in sorted((REPO / "tests").glob("*.py"))
-             if p.name != "test_style_ratchet.py"}
+    tests = {
+        str(p.relative_to(REPO / "tests")): p.read_text()
+        for p in sorted((REPO / "tests").glob("*.py"))
+        if p.name != "test_style_ratchet.py"
+    }
     modules, shared, _ = analyse()
     templates = config_templates()
     for entry in [*modules.values(), *(item[1] for item in shared)]:

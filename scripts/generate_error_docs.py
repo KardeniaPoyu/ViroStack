@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate docs/usage/errors.md from the control-plane error registry."""
+
 from __future__ import annotations
 
 import sys

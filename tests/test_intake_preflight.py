@@ -1,4 +1,5 @@
 """Read intake check, input hash cache and disk preflight (pitfalls P27, P28, P05, input re-hashing)."""
+
 import gzip
 import hashlib
 import os

@@ -1,90 +1,127 @@
 """Regression coverage for index resolution and schedulable catalog shards."""
+
 import importlib.util
 from pathlib import Path
 import sys
 
 import pytest
 
-ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/'workflow/scripts/catalogs'))
-sys.path.insert(0,str(ROOT/'workflow/scripts/annotation'))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "workflow/scripts/catalogs"))
+sys.path.insert(0, str(ROOT / "workflow/scripts/annotation"))
 
-def load(name,path):
-    spec=importlib.util.spec_from_file_location(name,path)
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
     return module
 
-annotation=load('annotation_adapter',ROOT/'workflow/scripts/annotation/run_tool.py')
-catalog=load('catalog_adapter',ROOT/'workflow/scripts/catalogs/build_catalog.py')
-split=load('split_adapter',ROOT/'workflow/scripts/catalogs/split_fasta_balanced.py')
+
+annotation = load("annotation_adapter", ROOT / "workflow/scripts/annotation/run_tool.py")
+catalog = load("catalog_adapter", ROOT / "workflow/scripts/catalogs/build_catalog.py")
+split = load("split_adapter", ROOT / "workflow/scripts/catalogs/split_fasta_balanced.py")
+
 
 def test_imgvr_prefix_requires_complete_volumes_and_blocks_escape(tmp_path):
-    db=tmp_path/'db';db.mkdir()
-    for ext in ('nhr','nin','nsq'):(db/f'index.{ext}').write_text('x')
-    assert annotation.imgvr_prefix(db,'index')==db/'index'
-    (db/'index.nsq').unlink()
-    with pytest.raises(ValueError,match='incomplete'):annotation.imgvr_prefix(db,'index')
-    with pytest.raises(ValueError,match='inside'):annotation.imgvr_prefix(db,'../escape')
-    with pytest.raises(ValueError,match='relative'):annotation.imgvr_prefix(db,str(db/'index'))
-    (db/'linked').symlink_to(tmp_path,target_is_directory=True)
-    with pytest.raises(ValueError,match='inside'):annotation.imgvr_prefix(db,'linked/index')
+    db = tmp_path / "db"
+    db.mkdir()
+    for ext in ("nhr", "nin", "nsq"):
+        (db / f"index.{ext}").write_text("x")
+    assert annotation.imgvr_prefix(db, "index") == db / "index"
+    (db / "index.nsq").unlink()
+    with pytest.raises(ValueError, match="incomplete"):
+        annotation.imgvr_prefix(db, "index")
+    with pytest.raises(ValueError, match="inside"):
+        annotation.imgvr_prefix(db, "../escape")
+    with pytest.raises(ValueError, match="relative"):
+        annotation.imgvr_prefix(db, str(db / "index"))
+    (db / "linked").symlink_to(tmp_path, target_is_directory=True)
+    with pytest.raises(ValueError, match="inside"):
+        annotation.imgvr_prefix(db, "linked/index")
+
 
 def test_imgvr_sharded_index_needs_complete_volumes_and_alias(tmp_path):
-    for volume in ('00','01'):
-        for ext in ('nhr','nin','nsq'):(tmp_path/f'index.{volume}.{ext}').write_text('x')
-    with pytest.raises(ValueError,match='alias'):annotation.imgvr_prefix(tmp_path,'index')
-    (tmp_path/'index.nal').write_text('DBLIST index.00 index.01\n')
-    assert annotation.imgvr_prefix(tmp_path,'index')==tmp_path/'index'
-    (tmp_path/'index.nal').write_text('DBLIST index.00 index.01 index.02\n')
-    with pytest.raises(ValueError,match='alias references'):annotation.imgvr_prefix(tmp_path,'index')
-    (tmp_path/'index.nal').write_text('DBLIST index.00 index.01\n')
-    (tmp_path/'index.01.nin').unlink()
-    with pytest.raises(ValueError,match='incomplete'):annotation.imgvr_prefix(tmp_path,'index')
+    for volume in ("00", "01"):
+        for ext in ("nhr", "nin", "nsq"):
+            (tmp_path / f"index.{volume}.{ext}").write_text("x")
+    with pytest.raises(ValueError, match="alias"):
+        annotation.imgvr_prefix(tmp_path, "index")
+    (tmp_path / "index.nal").write_text("DBLIST index.00 index.01\n")
+    assert annotation.imgvr_prefix(tmp_path, "index") == tmp_path / "index"
+    (tmp_path / "index.nal").write_text("DBLIST index.00 index.01 index.02\n")
+    with pytest.raises(ValueError, match="alias references"):
+        annotation.imgvr_prefix(tmp_path, "index")
+    (tmp_path / "index.nal").write_text("DBLIST index.00 index.01\n")
+    (tmp_path / "index.01.nin").unlink()
+    with pytest.raises(ValueError, match="incomplete"):
+        annotation.imgvr_prefix(tmp_path, "index")
 
-@pytest.mark.parametrize('sequences',[[],[('one','ACGT')],[('one','ACGT'),('two','AC'),('three','ACGTACGT')]])
-def test_split_and_shard_keep_all_candidates_and_skip_empty_queries(tmp_path,monkeypatch,sequences):
-    allseq=tmp_path/'all.fna';catalog.write_fasta(allseq,sequences)
-    rows=split.split_fasta(allseq,tmp_path/'queries',4,'query')
-    ids=[];calls=[]
-    def fake_run(argv,log):
+
+@pytest.mark.parametrize(
+    "sequences", [[], [("one", "ACGT")], [("one", "ACGT"), ("two", "AC"), ("three", "ACGTACGT")]]
+)
+def test_split_and_shard_keep_all_candidates_and_skip_empty_queries(tmp_path, monkeypatch, sequences):
+    allseq = tmp_path / "all.fna"
+    catalog.write_fasta(allseq, sequences)
+    rows = split.split_fasta(allseq, tmp_path / "queries", 4, "query")
+    ids = []
+    calls = []
+
+    def fake_run(argv, log):
         calls.append(argv)
-        Path(argv[argv.index('-out')+1]).write_text('hit\n')
-    monkeypatch.setattr(catalog,'run',fake_run)
-    for i,row in enumerate(rows):
-        query=Path(row['path']);ids.extend(item[0] for item in catalog.fasta(query))
-        output=tmp_path/'blast'/f'{i}.tsv'
-        catalog.shard_stage(query,allseq,tmp_path/'db',output,2,tmp_path/'log')
-        assert output.read_text()==('hit\n' if row['records'] else '')
-    assert sorted(ids)==sorted(i for i,_ in sequences)
-    assert len(calls)==min(len(sequences),4)
-    assert all(argv[argv.index('-max_target_seqs')+1]==len(sequences) for argv in calls)
+        Path(argv[argv.index("-out") + 1]).write_text("hit\n")
+
+    monkeypatch.setattr(catalog, "run", fake_run)
+    for i, row in enumerate(rows):
+        query = Path(row["path"])
+        ids.extend(item[0] for item in catalog.fasta(query))
+        output = tmp_path / "blast" / f"{i}.tsv"
+        catalog.shard_stage(query, allseq, tmp_path / "db", output, 2, tmp_path / "log")
+        assert output.read_text() == ("hit\n" if row["records"] else "")
+    assert sorted(ids) == sorted(i for i, _ in sequences)
+    assert len(calls) == min(len(sequences), 4)
+    assert all(argv[argv.index("-max_target_seqs") + 1] == len(sequences) for argv in calls)
+
 
 def test_quality_source_evidence_gate():
     from types import SimpleNamespace
-    spec=load('checkv_source_policy',ROOT/'workflow/scripts/catalogs/checkv_policy.py')
-    args=SimpleNamespace(community_min_length=2000,community_max_contamination=100,
-        genome_min_length=5000,genome_max_contamination=10,allow_complete_below_length=True,
-        min_viral_genes=1,genome_min_quality='medium-quality')
-    quality={'checkv_quality':'low-quality','contamination':'0','viral_genes':'0','host_genes':'0'}
-    assert not spec.classify('A'*2000,quality,'single',args)[0]
-    assert spec.classify('A'*2000,quality,'caller1,caller2',args)[0]
-    quality['viral_genes']='1'
-    assert spec.classify('A'*2000,quality,'single',args)[0]
-    assert not spec.classify('A'*1999,quality,'single',args)[0]
+
+    spec = load("checkv_source_policy", ROOT / "workflow/scripts/catalogs/checkv_policy.py")
+    args = SimpleNamespace(
+        community_min_length=2000,
+        community_max_contamination=100,
+        genome_min_length=5000,
+        genome_max_contamination=10,
+        allow_complete_below_length=True,
+        min_viral_genes=1,
+        genome_min_quality="medium-quality",
+    )
+    quality = {"checkv_quality": "low-quality", "contamination": "0", "viral_genes": "0", "host_genes": "0"}
+    assert not spec.classify("A" * 2000, quality, "single", args)[0]
+    assert spec.classify("A" * 2000, quality, "caller1,caller2", args)[0]
+    quality["viral_genes"] = "1"
+    assert spec.classify("A" * 2000, quality, "single", args)[0]
+    assert not spec.classify("A" * 1999, quality, "single", args)[0]
+
 
 def test_catalog_header_restores_source_description(tmp_path):
-    source=tmp_path/'source.fa';source.write_text('>v description here\nACGT\n')
-    allseq=tmp_path/'all.fa';members=tmp_path/'members.tsv'
-    catalog.collect_stage({'sample':source},allseq,members)
-    text=allseq.read_text()
-    assert ' source=sample original=v description here\n' in text
-    assert catalog.fasta(allseq)[0][0].startswith('sample__v__')
+    source = tmp_path / "source.fa"
+    source.write_text(">v description here\nACGT\n")
+    allseq = tmp_path / "all.fa"
+    members = tmp_path / "members.tsv"
+    catalog.collect_stage({"sample": source}, allseq, members)
+    text = allseq.read_text()
+    assert " source=sample original=v description here\n" in text
+    assert catalog.fasta(allseq)[0][0].startswith("sample__v__")
+
 
 def test_mapping_produces_original_quality_artifacts(tmp_path):
     import json
     import os
     import subprocess
-    tool='''import pathlib,sys
+
+    tool = """import pathlib,sys
 args=sys.argv[1:]; name=pathlib.Path(sys.argv[0]).name
 if name=='bwa': print('alignment')
 elif name=='samtools':
@@ -95,74 +132,177 @@ elif name=='samtools':
     elif cmd=='index': pathlib.Path(args[-1]+'.bai').write_text('bai')
     else: print('quality output')
 elif name=='coverm': pathlib.Path(args[args.index('--output-file')+1]).write_text('profile')
-'''
-    bins=tmp_path/'bin';bins.mkdir()
-    for name in ('bwa','samtools','coverm'):
-        path=bins/name;path.write_text(f'#!{sys.executable}\n'+tool);path.chmod(0o755)
-    ref=tmp_path/'ref.fa';ref.write_text('>v1\nACGT\n')
-    settings={'primary':{'identity_percent':90,'aligned_percent':75,'mapq':0},
-              'strict':{'identity_percent':95,'aligned_percent':75,'mapq':10}}
-    mapping=tmp_path/'results'/'S1'
-    command=[sys.executable,str(ROOT/'workflow/scripts/abundance/map_reads.py'),'--task','map',
-        '--reference',str(ref),'--prefix',str(ref),'--read1','r1','--read2','r2','--sample','S1',
-        '--output',str(tmp_path/'profiles'),'--work',str(tmp_path/'work'),'--mapping-output',str(mapping),
-        '--log',str(tmp_path/'run.log'),'--threads','40','--settings',json.dumps(settings)]
-    result=subprocess.run(command,capture_output=True,text=True,env=dict(os.environ,PATH=str(bins)+os.pathsep+os.environ['PATH']))
-    assert result.returncode==0,result.stdout+result.stderr
-    for name in ('reads.sorted.bam','reads.sorted.bam.bai','idxstats.tsv','coverage.tsv','flagstat.txt'):
-        assert (mapping/name).stat().st_size>0
-    assert json.loads((mapping/'status.json').read_text())['state']=='succeeded'
+"""
+    bins = tmp_path / "bin"
+    bins.mkdir()
+    for name in ("bwa", "samtools", "coverm"):
+        path = bins / name
+        path.write_text(f"#!{sys.executable}\n" + tool)
+        path.chmod(0o755)
+    ref = tmp_path / "ref.fa"
+    ref.write_text(">v1\nACGT\n")
+    settings = {
+        "primary": {"identity_percent": 90, "aligned_percent": 75, "mapq": 0},
+        "strict": {"identity_percent": 95, "aligned_percent": 75, "mapq": 10},
+    }
+    mapping = tmp_path / "results" / "S1"
+    command = [
+        sys.executable,
+        str(ROOT / "workflow/scripts/abundance/map_reads.py"),
+        "--task",
+        "map",
+        "--reference",
+        str(ref),
+        "--prefix",
+        str(ref),
+        "--read1",
+        "r1",
+        "--read2",
+        "r2",
+        "--sample",
+        "S1",
+        "--output",
+        str(tmp_path / "profiles"),
+        "--work",
+        str(tmp_path / "work"),
+        "--mapping-output",
+        str(mapping),
+        "--log",
+        str(tmp_path / "run.log"),
+        "--threads",
+        "40",
+        "--settings",
+        json.dumps(settings),
+    ]
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        env=dict(os.environ, PATH=str(bins) + os.pathsep + os.environ["PATH"]),
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    for name in ("reads.sorted.bam", "reads.sorted.bam.bai", "idxstats.tsv", "coverage.tsv", "flagstat.txt"):
+        assert (mapping / name).stat().st_size > 0
+    assert json.loads((mapping / "status.json").read_text())["state"] == "succeeded"
 
-def test_quality_wrapper_applies_source_evidence_gate(tmp_path,monkeypatch):
+
+def test_quality_wrapper_applies_source_evidence_gate(tmp_path, monkeypatch):
     import json
-    wrapper=load('quality_wrapper_test',ROOT/'workflow/scripts/catalogs/quality.py')
-    source=tmp_path/'candidates.fna';source.write_text('>one\n'+'A'*2000+'\n')
-    def fake_run(argv,log):
-        out=Path(argv[3]);out.mkdir(parents=True)
-        (out/'quality_summary.tsv').write_text('contig_id\tcheckv_quality\tcontamination\tviral_genes\thost_genes\tprovirus\none\tLow-quality\t0\t0\t0\tNo\n')
-        (out/'viruses.fna').write_text(source.read_text());(out/'proviruses.fna').write_text('')
-    monkeypatch.setattr(wrapper,'run',fake_run)
-    out=tmp_path/'output'
-    monkeypatch.setattr(sys,'argv',['quality.py','--input',str(source),'--database',str(tmp_path),
-        '--output',str(out),'--work',str(tmp_path/'work'),'--log',str(tmp_path/'log')])
-    wrapper.main()
-    assert (out/'community.fna').read_text()==''
-    assert json.loads((out/'status.json').read_text())['state']=='all_filtered'
-    assert json.loads((out/'status.json').read_text())['policy']=='evidence_tiers'
 
-def test_provirus_decision_audits_parent_evidence(tmp_path,monkeypatch):
-    import csv
-    wrapper=load('quality_provirus_audit',ROOT/'workflow/scripts/catalogs/quality.py')
-    source=tmp_path/'candidates.fna';source.write_text('>parent\n'+'A'*2010+'\n')
-    provenance=tmp_path/'sources.tsv';provenance.write_text('candidate_id\tsource_tools\nparent\tA,B\n')
-    def fake_run(argv,log):
-        out=Path(argv[3]);out.mkdir(parents=True)
-        (out/'quality_summary.tsv').write_text('contig_id\tcheckv_quality\tcompleteness\tcontamination\tviral_genes\thost_genes\tprovirus\nparent\tMedium-quality\t60\t2\t3\t4\tYes\n')
-        (out/'viruses.fna').write_text('')
-        (out/'proviruses.fna').write_text('>parent_1 3-2002/2010\n'+'A'*2000+'\n')
-    monkeypatch.setattr(wrapper,'run',fake_run)
-    out=tmp_path/'output'
-    monkeypatch.setattr(sys,'argv',['quality.py','--input',str(source),'--provenance',str(provenance),
-        '--database',str(tmp_path),'--output',str(out),'--work',str(tmp_path/'work'),'--log',str(tmp_path/'log')])
+    wrapper = load("quality_wrapper_test", ROOT / "workflow/scripts/catalogs/quality.py")
+    source = tmp_path / "candidates.fna"
+    source.write_text(">one\n" + "A" * 2000 + "\n")
+
+    def fake_run(argv, log):
+        out = Path(argv[3])
+        out.mkdir(parents=True)
+        (out / "quality_summary.tsv").write_text(
+            "contig_id\tcheckv_quality\tcontamination\tviral_genes\thost_genes\tprovirus\none\tLow-quality\t0\t0\t0\tNo\n"
+        )
+        (out / "viruses.fna").write_text(source.read_text())
+        (out / "proviruses.fna").write_text("")
+
+    monkeypatch.setattr(wrapper, "run", fake_run)
+    out = tmp_path / "output"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "quality.py",
+            "--input",
+            str(source),
+            "--database",
+            str(tmp_path),
+            "--output",
+            str(out),
+            "--work",
+            str(tmp_path / "work"),
+            "--log",
+            str(tmp_path / "log"),
+        ],
+    )
     wrapper.main()
-    with (out/'decisions.tsv').open() as handle:row=next(csv.DictReader(handle,delimiter='\t'))
-    assert row['contig_id']=='parent_1' and row['parent_contig_id']=='parent'
-    assert row['quality_evidence_scope']=='parent_single_region' and row['coordinates']=='3-2002/2010'
-    assert row['completeness']=='60' and row['viral_genes']=='3' and row['host_genes']=='4'
-    assert row['multi_tool']=='true' and row['source_tools']=='A,B'
-    assert row['source_fasta'].endswith('/checkv/proviruses.fna')
-    assert row['checkv_file'].endswith('/checkv/quality_summary.tsv')
-    assert row['community_decision']=='keep'
+    assert (out / "community.fna").read_text() == ""
+    assert json.loads((out / "status.json").read_text())["state"] == "all_filtered"
+    assert json.loads((out / "status.json").read_text())["policy"] == "evidence_tiers"
+
+
+def test_provirus_decision_audits_parent_evidence(tmp_path, monkeypatch):
+    import csv
+
+    wrapper = load("quality_provirus_audit", ROOT / "workflow/scripts/catalogs/quality.py")
+    source = tmp_path / "candidates.fna"
+    source.write_text(">parent\n" + "A" * 2010 + "\n")
+    provenance = tmp_path / "sources.tsv"
+    provenance.write_text("candidate_id\tsource_tools\nparent\tA,B\n")
+
+    def fake_run(argv, log):
+        out = Path(argv[3])
+        out.mkdir(parents=True)
+        (out / "quality_summary.tsv").write_text(
+            "contig_id\tcheckv_quality\tcompleteness\tcontamination\tviral_genes\thost_genes\tprovirus\nparent\tMedium-quality\t60\t2\t3\t4\tYes\n"
+        )
+        (out / "viruses.fna").write_text("")
+        (out / "proviruses.fna").write_text(">parent_1 3-2002/2010\n" + "A" * 2000 + "\n")
+
+    monkeypatch.setattr(wrapper, "run", fake_run)
+    out = tmp_path / "output"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "quality.py",
+            "--input",
+            str(source),
+            "--provenance",
+            str(provenance),
+            "--database",
+            str(tmp_path),
+            "--output",
+            str(out),
+            "--work",
+            str(tmp_path / "work"),
+            "--log",
+            str(tmp_path / "log"),
+        ],
+    )
+    wrapper.main()
+    with (out / "decisions.tsv").open() as handle:
+        row = next(csv.DictReader(handle, delimiter="\t"))
+    assert row["contig_id"] == "parent_1" and row["parent_contig_id"] == "parent"
+    assert row["quality_evidence_scope"] == "parent_single_region" and row["coordinates"] == "3-2002/2010"
+    assert row["completeness"] == "60" and row["viral_genes"] == "3" and row["host_genes"] == "4"
+    assert row["multi_tool"] == "true" and row["source_tools"] == "A,B"
+    assert row["source_fasta"].endswith("/checkv/proviruses.fna")
+    assert row["checkv_file"].endswith("/checkv/quality_summary.tsv")
+    assert row["community_decision"] == "keep"
+
 
 def test_mapping_sensitivity_source_comparison(tmp_path):
     import csv
     import subprocess
-    primary=tmp_path/'primary.tsv';strict=tmp_path/'strict.tsv';output=tmp_path/'sensitivity.tsv'
-    primary.write_text('vOTU\tS1\nv1\t1\nv2\t2\n')
-    strict.write_text('vOTU\tS1\nv1\t0\nv2\t2\n')
-    result=subprocess.run([sys.executable,str(ROOT/'workflow/scripts/abundance/compare_policies.py'),
-        '--primary',str(primary),'--strict',str(strict),'--output',str(output)],capture_output=True,text=True)
-    assert result.returncode==0,result.stdout+result.stderr
-    with output.open() as handle:row=next(csv.DictReader(handle,delimiter='\t'))
-    assert row['primary_detected']=='2' and row['strict_detected']=='1'
-    assert row['detected_jaccard']=='0.500000' and row['strict_over_primary']=='0.500000'
+
+    primary = tmp_path / "primary.tsv"
+    strict = tmp_path / "strict.tsv"
+    output = tmp_path / "sensitivity.tsv"
+    primary.write_text("vOTU\tS1\nv1\t1\nv2\t2\n")
+    strict.write_text("vOTU\tS1\nv1\t0\nv2\t2\n")
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "workflow/scripts/abundance/compare_policies.py"),
+            "--primary",
+            str(primary),
+            "--strict",
+            str(strict),
+            "--output",
+            str(output),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    with output.open() as handle:
+        row = next(csv.DictReader(handle, delimiter="\t"))
+    assert row["primary_detected"] == "2" and row["strict_detected"] == "1"
+    assert row["detected_jaccard"] == "0.500000" and row["strict_over_primary"] == "0.500000"

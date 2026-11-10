@@ -5,6 +5,7 @@ source run's receipt, nothing else is writing to that run, and the new configura
 same module settings, inputs, databases and code. Anything else is reported with its reason and
 left to the new run to compute.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -13,7 +14,12 @@ from pathlib import Path
 from control.config import ConfigError, Context, MODULES
 from control.identity import IdentityError
 from control.reuse_equiv import (
-    code_files, code_reasons, database_reasons, global_reasons, input_reasons, sample_reasons,
+    code_files,
+    code_reasons,
+    database_reasons,
+    global_reasons,
+    input_reasons,
+    sample_reasons,
     settings_reasons,
 )
 from control.reuse_source import Source, Verified, completion_problem, verify_product
@@ -104,8 +110,9 @@ def plan_product(ctx: Context, source: Source, product: Product, decision: Decis
     targets: list[str] = []
     verified: list[Verified] = []
     for sample, relative in product_paths(product, source):
-        bound = [bind for bind in product.binds
-                 if bind_one(ctx, bind, source.run / relative, sample, decision)]
+        bound = [
+            bind for bind in product.binds if bind_one(ctx, bind, source.run / relative, sample, decision)
+        ]
         if not bound:
             continue
         found, error = verify_product(source, relative)
@@ -136,16 +143,21 @@ def drop_incomplete_groups(entry: ModuleEntry, decision: Decision) -> None:
                 key = (product.group, assignment.bind.module or assignment.bind.kind)
                 units[key] = units.get(key, set()) | {product.id}
     for (group, consumer), present in units.items():
-        wanted = {p.id for p in entry.products if p.group == group
-                  and any((b.module or b.kind) == consumer for b in p.binds)}
+        wanted = {
+            p.id
+            for p in entry.products
+            if p.group == group and any((b.module or b.kind) == consumer for b in p.binds)
+        }
         if present != wanted:
             missing = ", ".join(sorted(wanted - present))
-            decision.reasons.append(("REU008", f"{group} needs {missing} for {consumer} too; "
-                                               f"it cannot be bound partially"))
+            decision.reasons.append(
+                ("REU008", f"{group} needs {missing} for {consumer} too; " f"it cannot be bound partially")
+            )
 
 
-def equivalence_reasons(ctx: Context, source: Source, repo: Path, entry: ModuleEntry,
-                        shared: Shared) -> list[Reason]:
+def equivalence_reasons(
+    ctx: Context, source: Source, repo: Path, entry: ModuleEntry, shared: Shared
+) -> list[Reason]:
     chain = [entry.name, *entry.upstream]
     enabled = [name for name in chain if name in source.enabled_modules()]
     files, databases, helpers = code_files(repo, enabled)
@@ -191,8 +203,9 @@ def requested_entries(table: dict[str, ModuleEntry], requested: list[str] | None
     return [table[name] for name in names]
 
 
-def decide_all(ctx: Context, source: Source, repo: Path, table: dict[str, ModuleEntry],
-               requested: list[str] | None) -> dict[str, Decision]:
+def decide_all(
+    ctx: Context, source: Source, repo: Path, table: dict[str, ModuleEntry], requested: list[str] | None
+) -> dict[str, Decision]:
     entries = requested_entries(table, requested)
     shared = shared_checks(ctx, source)
     decisions = {entry.name: decide(ctx, source, repo, entry, shared) for entry in entries}

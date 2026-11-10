@@ -1,4 +1,5 @@
 """Style ratchet: files listed here stay clean. Add a file once it is cleaned; never remove one."""
+
 import io
 import tokenize
 from pathlib import Path

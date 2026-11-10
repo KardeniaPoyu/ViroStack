@@ -6,6 +6,7 @@ One row per configured sample (long tables: one row per sample and category). A 
 ``status.json`` records ``disabled`` (or ``unavailable`` when the samples bring no contigs). An
 enabled module with a missing or inconsistent input is an error, never a silent skip.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -29,13 +30,29 @@ from lib.tables import read_tsv, write_tsv  # noqa: E402
 
 TABLES = ("qc", "assembly", "candidate_support", "viral_quality", "catalog")
 SKIP_STATES = (DISABLED, UNAVAILABLE)
-QC_FIELDS = ["sample", "reads_before", "reads_after", "retention_percent", "q20_percent", "q30_percent",
-             "gc_percent", "state"]
+QC_FIELDS = [
+    "sample",
+    "reads_before",
+    "reads_after",
+    "retention_percent",
+    "q20_percent",
+    "q30_percent",
+    "gc_percent",
+    "state",
+]
 ASSEMBLY_FIELDS = ["sample", "origin", "contigs", "total_bases", "n50", "max_length", "state"]
 SUPPORT_FIELDS = ["sample", "support", "candidates", "state"]
 QUALITY_FIELDS = ["sample", "checkv_quality", "count", "state"]
-CATALOG_FIELDS = ["votus", "total_bases", "min_length", "median_length", "max_length", "clustered_members",
-                  "singleton_votus", "state"]
+CATALOG_FIELDS = [
+    "votus",
+    "total_bases",
+    "min_length",
+    "median_length",
+    "max_length",
+    "clustered_members",
+    "singleton_votus",
+    "state",
+]
 # CheckV's own categories plus the label for a blank category; unseen labels are appended, not dropped.
 CHECKV_CATEGORIES = (
     "Complete",
@@ -130,23 +147,28 @@ def candidate_support_table(samples: list[str], results: Path) -> list[dict]:
     rows = []
     for sample, (state, counts, _) in gathered.items():
         for support in ["any", "multi_tool", *tools]:
-            rows.append({"sample": sample, "support": support, "candidates": counts.get(support, 0),
-                         "state": state})
+            rows.append(
+                {"sample": sample, "support": support, "candidates": counts.get(support, 0), "state": state}
+            )
     return rows
 
 
 def quality_rows(sample: str, results: Path) -> list[dict]:
     """CheckV category counts; every fixed category gets a row, absent ones are a real 0."""
     state = public_state(load_status(sample_file(results, "viral_quality", sample, "status.json"))["state"])
-    _, records = read_tsv(sample_file(results, "viral_quality", sample, "quality_summary.tsv"),
-                          required=["contig_id", "checkv_quality"])
+    _, records = read_tsv(
+        sample_file(results, "viral_quality", sample, "quality_summary.tsv"),
+        required=["contig_id", "checkv_quality"],
+    )
     counts = {name: 0 for name in CHECKV_CATEGORIES}
     for record in records:
         label = record["checkv_quality"] or "Unresolved"
         counts[label] = counts.get(label, 0) + 1
     extra = sorted(label for label in counts if label not in CHECKV_CATEGORIES)
-    return [{"sample": sample, "checkv_quality": label, "count": counts[label], "state": state}
-            for label in [*CHECKV_CATEGORIES, *extra]]
+    return [
+        {"sample": sample, "checkv_quality": label, "count": counts[label], "state": state}
+        for label in [*CHECKV_CATEGORIES, *extra]
+    ]
 
 
 def viral_quality_table(samples: list[str], results: Path) -> list[dict]:
@@ -196,8 +218,10 @@ def build_tables(args: argparse.Namespace) -> dict[str, str]:
     out = Path(args.output)
     builders = {
         "qc": (lambda: qc_table(samples, results), QC_FIELDS),
-        "assembly": (lambda: assembly_table(samples, json.loads(args.contigs), args.assembly_origin, results),
-                     ASSEMBLY_FIELDS),
+        "assembly": (
+            lambda: assembly_table(samples, json.loads(args.contigs), args.assembly_origin, results),
+            ASSEMBLY_FIELDS,
+        ),
         "candidate_support": (lambda: candidate_support_table(samples, results), SUPPORT_FIELDS),
         "viral_quality": (lambda: viral_quality_table(samples, results), QUALITY_FIELDS),
         "catalog": (lambda: [catalog_row(Path(args.catalog), results)], CATALOG_FIELDS),

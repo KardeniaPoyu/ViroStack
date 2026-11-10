@@ -1,4 +1,5 @@
 """Environment smoke test (P03): command spec, once-per-content caching and coded failures."""
+
 import json
 import sys
 from pathlib import Path
@@ -11,7 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts")
 from control.config import ConfigError
 from control.errors import REGISTRY, render_error
 from control.smoke import (
-    RECORD, environment_digest, find_prefix, load_spec, smoke_environments,
+    RECORD,
+    environment_digest,
+    find_prefix,
+    load_spec,
+    smoke_environments,
 )
 
 
@@ -33,10 +38,14 @@ class FakeConda:
 def repo(tmp_path):
     base = tmp_path / "repo"
     (base / "workflow/envs").mkdir(parents=True)
-    (base / "workflow/envs/smoke.yaml").write_text(yaml.safe_dump({
-        "dramv": ["python -c 'import pkg_resources'", "DRAM-v.py --help"],
-        "humann": ["humann --version"],
-    }))
+    (base / "workflow/envs/smoke.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "dramv": ["python -c 'import pkg_resources'", "DRAM-v.py --help"],
+                "humann": ["humann --version"],
+            }
+        )
+    )
     for name in ("dramv", "humann", "nospec"):
         (base / f"workflow/envs/{name}.yaml").write_text(f"dependencies: [{name}]\n")
     return base
@@ -67,7 +76,7 @@ def test_shipped_spec_covers_every_rule_environment():
 
 def test_shipped_spec_names_the_p03_checks():
     spec = load_spec(ROOT)
-    assert "python -c \"import pkg_resources\"" in spec["dramv"]
+    assert 'python -c "import pkg_resources"' in spec["dramv"]
     assert "DRAM-v.py --help" in spec["dramv"]
     assert "concoct --version" in spec["mag-binning"]
     assert "humann --version" in spec["humann"]
@@ -78,11 +87,15 @@ def test_first_use_runs_every_command_and_records_hashes(tmp_path, repo, prefix)
     summary = smoke_environments(repo, tmp_path / "proj", prefix, paths(repo, "dramv", "humann"), runner)
     assert summary["tested"] == ["dramv", "humann"]
     assert [call[1] for call in runner.calls] == [
-        "python -c 'import pkg_resources'", "DRAM-v.py --help", "humann --version"]
+        "python -c 'import pkg_resources'",
+        "DRAM-v.py --help",
+        "humann --version",
+    ]
     record = json.loads((tmp_path / "proj" / RECORD).read_text())
     assert record["dramv"]["passed"] is True
     assert record["dramv"]["digest"] == environment_digest(
-        repo / "workflow/envs/dramv.yaml", load_spec(repo)["dramv"])
+        repo / "workflow/envs/dramv.yaml", load_spec(repo)["dramv"]
+    )
 
 
 def test_unchanged_environment_is_not_tested_again(tmp_path, repo, prefix):

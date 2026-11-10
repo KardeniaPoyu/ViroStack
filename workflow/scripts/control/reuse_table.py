@@ -1,4 +1,5 @@
 """The product -> input binding table (config/reuse.yaml) as validated, immutable objects."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -59,9 +60,15 @@ def parse_bind(raw: dict) -> Bind:
     keys(when, {"path", "equals"}, "reuse bind when")
     if kind == "module_param" and (raw.get("module") not in MODULES or not raw.get("path")):
         raise malformed("module_param binds need a known module and a path")
-    return Bind(kind=kind, column=raw.get("column"), key=raw.get("key"), module=raw.get("module"),
-                path=tuple(raw.get("path") or ()), when_path=tuple(when.get("path") or ()),
-                when_equals=when.get("equals"))
+    return Bind(
+        kind=kind,
+        column=raw.get("column"),
+        key=raw.get("key"),
+        module=raw.get("module"),
+        path=tuple(raw.get("path") or ()),
+        when_path=tuple(when.get("path") or ()),
+        when_equals=when.get("equals"),
+    )
 
 
 def parse_product(raw: dict) -> Product:

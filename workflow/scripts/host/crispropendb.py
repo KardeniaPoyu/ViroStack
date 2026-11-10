@@ -9,6 +9,7 @@ A failed, killed or empty native run is never read as "no host predicted": the p
 either printed predictions or explicitly reported that nothing matched, with a clean stderr. Predictions
 come from public spacer data; they are not infection evidence and are not linked to this project's MAGs.
 """
+
 from __future__ import annotations
 
 import argparse

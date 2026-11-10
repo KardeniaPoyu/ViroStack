@@ -5,6 +5,7 @@ The workflow supplies a database prefix and output path. This helper keeps the
 command and hit schema identical across curated functional databases while
 leaving database readiness to the project configuration and preflight audit.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -14,9 +15,21 @@ import subprocess
 from pathlib import Path
 
 OUTFMT = [
-    "qseqid", "sseqid", "pident", "length", "mismatch", "gapopen",
-    "qstart", "qend", "sstart", "send", "evalue", "bitscore",
-    "qcovhsp", "scovhsp", "stitle",
+    "qseqid",
+    "sseqid",
+    "pident",
+    "length",
+    "mismatch",
+    "gapopen",
+    "qstart",
+    "qend",
+    "sstart",
+    "send",
+    "evalue",
+    "bitscore",
+    "qcovhsp",
+    "scovhsp",
+    "stitle",
 ]
 
 
@@ -39,11 +52,12 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.status.parent.mkdir(parents=True, exist_ok=True)
     if args.query.stat().st_size == 0:
-        args.output.write_text('')
-        args.status.write_text('database\tquery\tstatus\n'
-                               f'{args.database_id}\t{args.query}\tno_query_sequences\n')
+        args.output.write_text("")
+        args.status.write_text(
+            "database\tquery\tstatus\n" f"{args.database_id}\t{args.query}\tno_query_sequences\n"
+        )
         return 0
-    index = args.database if args.database.suffix == '.dmnd' else Path(f"{args.database}.dmnd")
+    index = args.database if args.database.suffix == ".dmnd" else Path(f"{args.database}.dmnd")
     if not index.is_file():
         raise SystemExit(f"missing DIAMOND index: {index}")
     diamond = shutil.which("diamond")
@@ -53,11 +67,29 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.status.parent.mkdir(parents=True, exist_ok=True)
     command = [
-        diamond, "blastp", "--db", str(args.database), "--query", str(args.query),
-        "--out", str(args.output), "--outfmt", "6", *OUTFMT,
-        "--threads", str(args.threads), "--max-target-seqs", "1",
-        "--evalue", str(args.evalue), "--id", str(args.min_id),
-        "--query-cover", str(args.query_cover), "--subject-cover", str(args.subject_cover),
+        diamond,
+        "blastp",
+        "--db",
+        str(args.database),
+        "--query",
+        str(args.query),
+        "--out",
+        str(args.output),
+        "--outfmt",
+        "6",
+        *OUTFMT,
+        "--threads",
+        str(args.threads),
+        "--max-target-seqs",
+        "1",
+        "--evalue",
+        str(args.evalue),
+        "--id",
+        str(args.min_id),
+        "--query-cover",
+        str(args.query_cover),
+        "--subject-cover",
+        str(args.subject_cover),
         "--sensitive",
     ]
     subprocess.run(command, check=True)

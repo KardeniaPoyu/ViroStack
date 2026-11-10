@@ -1,4 +1,5 @@
 """Regression for the Snakemake abundance summary command interface."""
+
 import csv
 import re
 import subprocess
@@ -28,15 +29,34 @@ class AbundanceRuleContractTest(unittest.TestCase):
                 for policy in ("primary", "strict"):
                     with (profiles / f"{sample}.{policy}.coverm.tsv").open("w", newline="") as handle:
                         writer = csv.writer(handle, delimiter="\t")
-                        writer.writerow(["Contig", "x Read Count", "x TPM", "x RPKM", "x Mean", "x Covered Fraction"])
+                        writer.writerow(
+                            ["Contig", "x Read Count", "x TPM", "x RPKM", "x Mean", "x Covered Fraction"]
+                        )
                         for identifier, count in zip(("v1", "v2"), counts):
                             writer.writerow([identifier, count, count * 10, count * 5, count, int(count > 0)])
             output = root / "output"
-            result = subprocess.run([sys.executable, str(SUMMARIZE), "--samples", str(root / "samples.tsv"),
-                                     "--catalog", str(root / "catalog.fna"), "--profiles", str(profiles),
-                                     "--output", str(output), "--log", str(root / "summary.log"),
-                                     "--primary-breadth", "0.75", match.group(1), "0.9"],
-                                    text=True, capture_output=True)
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(SUMMARIZE),
+                    "--samples",
+                    str(root / "samples.tsv"),
+                    "--catalog",
+                    str(root / "catalog.fna"),
+                    "--profiles",
+                    str(profiles),
+                    "--output",
+                    str(output),
+                    "--log",
+                    str(root / "summary.log"),
+                    "--primary-breadth",
+                    "0.75",
+                    match.group(1),
+                    "0.9",
+                ],
+                text=True,
+                capture_output=True,
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
             with (output / "votu_tpm.tsv").open(newline="") as handle:
                 rows = list(csv.DictReader(handle, delimiter="\t"))

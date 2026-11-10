@@ -1,4 +1,5 @@
 """Strict TSV reading and atomic TSV writing."""
+
 from __future__ import annotations
 
 import csv

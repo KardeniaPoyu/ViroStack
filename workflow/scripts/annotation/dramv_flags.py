@@ -16,6 +16,7 @@ changes nothing for a DRAM release that sets these flags itself, so it always
 runs. ``pfam_description_form: bare`` in the status record warns that DRAM ran
 without PFAM descriptions, which also weakens M/K/E and is not fixed here.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -102,14 +103,16 @@ def correct_flags(
         corrected_counts.update(flag_set(corrected))
         corrected_rows.append({**row, "amg_flags": corrected, NATIVE_FLAG_COLUMN: native})
         if gained:
-            gained_rows.append({
-                "gene": row[fields[0]],
-                "scaffold": row.get("scaffold", ""),
-                "native_flags": native,
-                "gained_flags": "".join(gained),
-                "cazy_best_hit": row.get("cazy_best_hit", ""),
-                "pfam_hits": row.get("pfam_hits", ""),
-            })
+            gained_rows.append(
+                {
+                    "gene": row[fields[0]],
+                    "scaffold": row.get("scaffold", ""),
+                    "native_flags": native,
+                    "gained_flags": "".join(gained),
+                    "cazy_best_hit": row.get("cazy_best_hit", ""),
+                    "pfam_hits": row.get("pfam_hits", ""),
+                }
+            )
     return FlagCorrection(corrected_rows, native_counts, corrected_counts, gained_rows, checks)
 
 

@@ -4,6 +4,7 @@ Nothing here runs a process. ``manage.py tool-setup`` executes the commands buil
 resource rules (fresh staging, lock, verification, schema 2 receipt). Only named setups are
 supported; configuration never supplies a shell command.
 """
+
 from __future__ import annotations
 
 import hashlib

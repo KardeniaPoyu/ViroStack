@@ -5,6 +5,7 @@
 inside the environment. The outcome is recorded per environment together with the content hash of
 the environment YAML and of its commands, so an unchanged environment is tested once.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -95,8 +96,13 @@ def smoke_one(commands: list[str], prefix: Path, runner: Runner) -> dict:
         code, output = runner(prefix, command)
         if code != 0:
             failures.append({"command": command, "exit": code, "output": output[-TAIL_CHARS:]})
-    return {"commands": commands, "passed": not failures, "failures": failures,
-            "checked": datetime.now(timezone.utc).isoformat(), "prefix": str(prefix)}
+    return {
+        "commands": commands,
+        "passed": not failures,
+        "failures": failures,
+        "checked": datetime.now(timezone.utc).isoformat(),
+        "prefix": str(prefix),
+    }
 
 
 def failure_message(failed: dict[str, dict]) -> str:
@@ -104,13 +110,19 @@ def failure_message(failed: dict[str, dict]) -> str:
     for name, entry in sorted(failed.items()):
         for failure in entry["failures"]:
             tail = failure["output"].strip().splitlines()[-3:]
-            lines.append(f"environment {name}: `{failure['command']}` exited {failure['exit']}: "
-                         + " | ".join(tail))
+            lines.append(
+                f"environment {name}: `{failure['command']}` exited {failure['exit']}: " + " | ".join(tail)
+            )
     return "Environment smoke test failed:\n  " + "\n  ".join(lines)
 
 
-def smoke_environments(repo: Path, project: Path, conda_prefix: Path, environment_paths: list[Path],
-                       runner: Runner = conda_runner) -> dict:
+def smoke_environments(
+    repo: Path,
+    project: Path,
+    conda_prefix: Path,
+    environment_paths: list[Path],
+    runner: Runner = conda_runner,
+) -> dict:
     """Smoke-test the selected environments once per content; raise ENV001 naming every failure."""
     spec = load_spec(repo)
     record_path = Path(project) / RECORD
@@ -129,8 +141,7 @@ def smoke_environments(repo: Path, project: Path, conda_prefix: Path, environmen
             continue
         prefix = find_prefix(conda_prefix, path)
         if prefix is None:
-            raise ConfigError(f"Created environment for {name} not found under {conda_prefix}",
-                              code="ENV002")
+            raise ConfigError(f"Created environment for {name} not found under {conda_prefix}", code="ENV002")
         entry = {**smoke_one(spec[name], prefix, runner), "digest": digest}
         record[name] = entry
         summary["tested"].append(name)

@@ -1,4 +1,5 @@
 """Database last mile: register/build/tool-setup --write-config, tool-setup commands, check guidance."""
+
 import importlib.util
 import json
 import shutil
@@ -62,6 +63,7 @@ def make_virsorter_dir(path):
 
 # ---- --write-config -----------------------------------------------------------------------------
 
+
 def test_new_entry_keeps_comments_and_other_entries(tmp_path):
     target = databases_file(tmp_path)
     result = config_entry.write_config_entry(target, "virsorter2", values())
@@ -97,8 +99,12 @@ def test_same_path_updates_version_and_manifest(tmp_path):
     data = yaml.safe_load(target.read_text())
     assert result["action"] == "updated"
     assert data["virsorter2"] == values(version="v2", manifest="/ref/new.json")
-    assert config_entry.write_config_entry(
-        target, "virsorter2", values(version="v2", manifest="/ref/new.json"))["action"] == "unchanged"
+    assert (
+        config_entry.write_config_entry(target, "virsorter2", values(version="v2", manifest="/ref/new.json"))[
+            "action"
+        ]
+        == "unchanged"
+    )
 
 
 def test_other_keys_of_an_entry_are_preserved(tmp_path):
@@ -148,8 +154,19 @@ def test_register_writes_config_and_check_passes_paths(tmp_path, capsys):
     source = make_virsorter_dir(tmp_path / "vs2")
     target = databases_file(tmp_path)
     receipt = tmp_path / "receipts" / "virsorter2.json"
-    code = run_manager("register", "--resource", "virsorter2", "--source", source, "--version", "vs2-test",
-                       "--receipt", receipt, "--write-config", target)
+    code = run_manager(
+        "register",
+        "--resource",
+        "virsorter2",
+        "--source",
+        source,
+        "--version",
+        "vs2-test",
+        "--receipt",
+        receipt,
+        "--write-config",
+        target,
+    )
     assert code == 0
     printed = json.loads(capsys.readouterr().out)
     assert printed["config_update"]["action"] == "updated"
@@ -178,8 +195,17 @@ def test_version_flag_only_pins_user_supplied_entries(tmp_path):
     with pytest.raises(SystemExit):
         run_manager("plan", "--resource", "checkv", "--root", tmp_path / "ref", "--version", "other")
     with pytest.raises(SystemExit):
-        run_manager("register", "--resource", "virsorter2", "--source", tmp_path, "--version", "bad label",
-                    "--receipt", tmp_path / "r.json")
+        run_manager(
+            "register",
+            "--resource",
+            "virsorter2",
+            "--source",
+            tmp_path,
+            "--version",
+            "bad label",
+            "--receipt",
+            tmp_path / "r.json",
+        )
 
 
 def test_write_config_is_refused_for_validate_and_structure_only(tmp_path):
@@ -187,8 +213,17 @@ def test_write_config_is_refused_for_validate_and_structure_only(tmp_path):
     target = databases_file(tmp_path)
     for extra in (["validate"], ["register", "--structure-only", "--receipt", tmp_path / "r.json"]):
         with pytest.raises(SystemExit):
-            run_manager(*extra, "--resource", "virsorter2", "--version", "v", "--source", source,
-                        "--write-config", target)
+            run_manager(
+                *extra,
+                "--resource",
+                "virsorter2",
+                "--version",
+                "v",
+                "--source",
+                source,
+                "--write-config",
+                target,
+            )
     assert target.read_text() == RECIPE_DATABASES
 
 
@@ -200,13 +235,29 @@ def test_build_writes_config_for_an_automatic_recipe(tmp_path, monkeypatch):
     with tarfile.open(raw, "w:gz") as tar:
         tar.add(payload.parent, arcname=".")
     registry = tmp_path / "registry.yaml"
-    definition = {"version": "1.0", "access": "automatic", "source_url": "https://example.invalid/a.tar.gz",
-                  "archive": "tar.gz", "strip_components": 1, "expected": ["genes.faa"], "validator": "fasta"}
+    definition = {
+        "version": "1.0",
+        "access": "automatic",
+        "source_url": "https://example.invalid/a.tar.gz",
+        "archive": "tar.gz",
+        "strip_components": 1,
+        "expected": ["genes.faa"],
+        "validator": "fasta",
+    }
     registry.write_text(yaml.safe_dump({"schema_version": 1, "resources": {"toy": definition}}))
     monkeypatch.setattr(manager, "_fetch", lambda url, path, sha: path.write_bytes(raw.read_bytes()))
     target = databases_file(tmp_path, "{}\n")
-    code = run_manager("build", "--registry", registry, "--resource", "toy", "--root", tmp_path / "ref",
-                       "--write-config", target)
+    code = run_manager(
+        "build",
+        "--registry",
+        registry,
+        "--resource",
+        "toy",
+        "--root",
+        tmp_path / "ref",
+        "--write-config",
+        target,
+    )
     assert code == 0
     entry = yaml.safe_load(target.read_text())["toy"]
     assert entry["version"] == "1.0"
@@ -216,12 +267,13 @@ def test_build_writes_config_for_an_automatic_recipe(tmp_path, monkeypatch):
 
 # ---- tool-setup ---------------------------------------------------------------------------------
 
+
 def fake_conda(tmp_path, fail=False):
     """A stand-in conda that records its calls and fakes `virsorter setup` output."""
     script = tmp_path / "fake-bin" / "conda"
     script.parent.mkdir(exist_ok=True)
     calls = tmp_path / "calls.jsonl"
-    body = f'''#!{sys.executable}
+    body = f"""#!{sys.executable}
 import json, sys
 from pathlib import Path
 argv = sys.argv[1:]
@@ -236,7 +288,7 @@ elif argv[0] == "run":
     (target / "hmm" / "viral.hmm").write_text("HMMER3/f\\n")
     (target / "rbs").mkdir()
     (target / "rbs" / "model.pkl").write_text("pickle\\n")
-'''
+"""
     script.write_text(body)
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
     return script, calls
@@ -252,11 +304,30 @@ def test_plan_command_construction(tmp_path):
     plan = tool_setup.build_plan(ROOT, setup, tmp_path / "ref", "2.2.4-x", 4, "/opt/conda/bin/conda")
     prefix = plan["environment_prefix"]
     assert prefix.startswith(str(tmp_path / "ref" / ".tool-envs" / "virsorter2-"))
-    assert plan["create_environment"] == ["/opt/conda/bin/conda", "env", "create", "-y", "-p", prefix, "-f",
-                                          str(ROOT / "workflow/envs/virsorter2.yaml")]
+    assert plan["create_environment"] == [
+        "/opt/conda/bin/conda",
+        "env",
+        "create",
+        "-y",
+        "-p",
+        prefix,
+        "-f",
+        str(ROOT / "workflow/envs/virsorter2.yaml"),
+    ]
     stage = tmp_path / "ref/.staging/virsorter2-2.2.4-x/data"
-    assert plan["setup_command"] == ["/opt/conda/bin/conda", "run", "-p", prefix, "--no-capture-output",
-                                     "virsorter", "setup", "-d", str(stage), "-j", "4"]
+    assert plan["setup_command"] == [
+        "/opt/conda/bin/conda",
+        "run",
+        "-p",
+        prefix,
+        "--no-capture-output",
+        "virsorter",
+        "setup",
+        "-d",
+        str(stage),
+        "-j",
+        "4",
+    ]
     assert plan["destination"] == str(tmp_path / "ref/virsorter2/2.2.4-x/data")
     assert registry["virsorter2"]["environment"] == setup.environment
 
@@ -331,8 +402,9 @@ def test_real_run_needs_linux_x86_64(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(manager, "platform_supports_tools", lambda: False)
     conda, calls = fake_conda(tmp_path)
     with pytest.raises(SystemExit):
-        run_manager("tool-setup", "--resource", "virsorter2", "--root", tmp_path / "ref",
-                    "--conda-exe", conda)
+        run_manager(
+            "tool-setup", "--resource", "virsorter2", "--root", tmp_path / "ref", "--conda-exe", conda
+        )
     assert "Linux x86_64" in capsys.readouterr().err
     assert not calls.exists()
 
@@ -342,8 +414,21 @@ def test_execution_with_a_fake_conda_publishes_and_registers(tmp_path, monkeypat
     conda, calls = fake_conda(tmp_path)
     root = tmp_path / "ref"
     target = databases_file(tmp_path)
-    code = run_manager("tool-setup", "--resource", "virsorter2", "--root", root, "--version", "vs2-a",
-                       "--conda-exe", conda, "--threads", "3", "--write-config", target)
+    code = run_manager(
+        "tool-setup",
+        "--resource",
+        "virsorter2",
+        "--root",
+        root,
+        "--version",
+        "vs2-a",
+        "--conda-exe",
+        conda,
+        "--threads",
+        "3",
+        "--write-config",
+        target,
+    )
     assert code == 0
     result = json.loads(capsys.readouterr().out)
     final = root / "virsorter2" / "vs2-a"
@@ -361,11 +446,21 @@ def test_execution_with_a_fake_conda_publishes_and_registers(tmp_path, monkeypat
     recorded = [json.loads(line) for line in calls.read_text().splitlines()]
     assert recorded[0][:2] == ["env", "create"] and recorded[1][0] == "run" and recorded[1][-1] == "3"
     with pytest.raises(SystemExit):
-        run_manager("tool-setup", "--resource", "virsorter2", "--root", root, "--version", "vs2-a",
-                    "--conda-exe", conda)
+        run_manager(
+            "tool-setup",
+            "--resource",
+            "virsorter2",
+            "--root",
+            root,
+            "--version",
+            "vs2-a",
+            "--conda-exe",
+            conda,
+        )
     assert len(calls.read_text().splitlines()) == 2
-    second = run_manager("tool-setup", "--resource", "virsorter2", "--root", root, "--version", "vs2-b",
-                         "--conda-exe", conda)
+    second = run_manager(
+        "tool-setup", "--resource", "virsorter2", "--root", root, "--version", "vs2-b", "--conda-exe", conda
+    )
     assert second == 0
     assert [json.loads(line)[0] for line in calls.read_text().splitlines()][2:] == ["run"]
 
@@ -375,8 +470,19 @@ def test_tool_setup_refuses_a_different_config_path_before_any_work(tmp_path, mo
     conda, calls = fake_conda(tmp_path)
     target = databases_file(tmp_path, "virsorter2:\n  path: /somewhere/else\n")
     with pytest.raises(SystemExit):
-        run_manager("tool-setup", "--resource", "virsorter2", "--root", tmp_path / "ref",
-                    "--version", "vs2-a", "--conda-exe", conda, "--write-config", target)
+        run_manager(
+            "tool-setup",
+            "--resource",
+            "virsorter2",
+            "--root",
+            tmp_path / "ref",
+            "--version",
+            "vs2-a",
+            "--conda-exe",
+            conda,
+            "--write-config",
+            target,
+        )
     assert not calls.exists()
     assert not (tmp_path / "ref").exists()
 
@@ -386,15 +492,33 @@ def test_failed_setup_keeps_staging_and_publishes_nothing(tmp_path, monkeypatch,
     conda, _ = fake_conda(tmp_path, fail=True)
     root = tmp_path / "ref"
     with pytest.raises(SystemExit):
-        run_manager("tool-setup", "--resource", "virsorter2", "--root", root, "--version", "vs2-a",
-                    "--conda-exe", conda)
+        run_manager(
+            "tool-setup",
+            "--resource",
+            "virsorter2",
+            "--root",
+            root,
+            "--version",
+            "vs2-a",
+            "--conda-exe",
+            conda,
+        )
     assert "staging" in capsys.readouterr().err
     assert (root / ".staging" / "virsorter2-vs2-a").is_dir()
     assert not (root / "virsorter2" / "vs2-a").exists()
     assert not (root / ".locks" / "virsorter2-vs2-a.lock").exists()
     with pytest.raises(SystemExit):
-        run_manager("tool-setup", "--resource", "virsorter2", "--root", root, "--version", "vs2-a",
-                    "--conda-exe", conda)
+        run_manager(
+            "tool-setup",
+            "--resource",
+            "virsorter2",
+            "--root",
+            root,
+            "--version",
+            "vs2-a",
+            "--conda-exe",
+            conda,
+        )
     assert "earlier attempt" in capsys.readouterr().err
 
 
@@ -404,8 +528,17 @@ def test_locked_resource_is_refused(tmp_path, monkeypatch, capsys):
     root = tmp_path / "ref"
     (root / ".locks" / "virsorter2-vs2-a.lock").mkdir(parents=True)
     with pytest.raises(SystemExit):
-        run_manager("tool-setup", "--resource", "virsorter2", "--root", root, "--version", "vs2-a",
-                    "--conda-exe", conda)
+        run_manager(
+            "tool-setup",
+            "--resource",
+            "virsorter2",
+            "--root",
+            root,
+            "--version",
+            "vs2-a",
+            "--conda-exe",
+            conda,
+        )
     assert "locked" in capsys.readouterr().err
     assert not calls.exists()
 
@@ -418,6 +551,7 @@ def test_plan_reports_the_route():
 
 
 # ---- check guidance -----------------------------------------------------------------------------
+
 
 def init_recipe(project):
     command = [sys.executable, str(PIPELINE), "init", "--project", str(project), "--recipe", RECIPE]
@@ -472,8 +606,9 @@ needs_snakemake = pytest.mark.skipif(shutil.which("snakemake") is None, reason="
 
 
 def run_check(config):
-    return subprocess.run([sys.executable, str(PIPELINE), "check", "--config", str(config)],
-                          capture_output=True, text=True)
+    return subprocess.run(
+        [sys.executable, str(PIPELINE), "check", "--config", str(config)], capture_output=True, text=True
+    )
 
 
 @needs_snakemake
@@ -503,8 +638,20 @@ def test_check_json_gains_guidance_and_register_then_check_passes(tmp_path):
     assert [item["resource"] for item in report["database_guidance"]] == ["virsorter2"]
     assert "DATABASES: 1 resource(s)" in first.stderr
     source = make_virsorter_dir(tmp_path / "vs2")
-    code = run_manager("register", "--resource", "virsorter2", "--source", source, "--version", "vs2-test",
-                       "--receipt", tmp_path / "receipts/vs2.json", "--write-config", dbfile, "--replace")
+    code = run_manager(
+        "register",
+        "--resource",
+        "virsorter2",
+        "--source",
+        source,
+        "--version",
+        "vs2-test",
+        "--receipt",
+        tmp_path / "receipts/vs2.json",
+        "--write-config",
+        dbfile,
+        "--replace",
+    )
     assert code == 0
     second = run_check(config_dir / "config.yaml")
     assert second.returncode == 0, second.stderr

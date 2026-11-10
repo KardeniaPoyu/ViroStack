@@ -2,6 +2,7 @@
 
 ``release_guard`` is the only function here that writes, and only on explicit confirmation.
 """
+
 from __future__ import annotations
 
 import csv
@@ -74,8 +75,15 @@ def list_attempts(run: Path, guard: dict) -> list[dict]:
         state = record.get("state", "unknown")
         if state == "running" and held != record.get("attempt"):
             state = "interrupted"
-        attempts.append({"attempt": record.get("attempt"), "state": state, "started": record.get("started"),
-                         "ended": record.get("ended"), "release": record.get("release")})
+        attempts.append(
+            {
+                "attempt": record.get("attempt"),
+                "state": state,
+                "started": record.get("started"),
+                "ended": record.get("ended"),
+                "release": record.get("release"),
+            }
+        )
     return sorted(attempts, key=lambda item: str(item["started"]))
 
 
@@ -128,6 +136,7 @@ def selected_modules(run: Path, attempt: dict | None) -> list[str]:
 
 def check_release(attempt: dict | None) -> dict:
     from control.release import verify_release
+
     path = attempt.get("release") if attempt else None
     if not path:
         return {"path": None, "state": "unknown"}
@@ -142,6 +151,7 @@ def check_release(attempt: dict | None) -> dict:
 
 def check_snapshot(path: str | None) -> dict:
     from control.snapshot import verify_configuration
+
     if not path:
         return {"path": None, "state": "unknown"}
     try:
@@ -164,6 +174,7 @@ def config_drift(run: Path, attempt: dict | None, config: Path | None, repo: Pat
     if config is None or attempt is None:
         return {"checked": False}
     from control.config import ConfigError, load_context
+
     effective = effective_config(run, attempt)
     if effective is None:
         return {"checked": False, "reason": "no recorded effective configuration"}
@@ -184,19 +195,30 @@ def reuse_summary(run: Path, attempt: dict | None) -> dict | None:
     record = effective.get("reuse")
     if not isinstance(record, dict):
         return None
-    entries = [{"module": item.get("module"), "path": item.get("path"), "sha256": item.get("sha256"),
-                "binds": item.get("binds")} for item in record.get("entries", [])]
-    return {"source_run": record.get("source_run"),
-            "source_run_identity": record.get("source_run_identity"),
-            "source_attempt": record.get("source_attempt"),
-            "source_release": record.get("source_release"), "entries": entries}
+    entries = [
+        {
+            "module": item.get("module"),
+            "path": item.get("path"),
+            "sha256": item.get("sha256"),
+            "binds": item.get("binds"),
+        }
+        for item in record.get("entries", [])
+    ]
+    return {
+        "source_run": record.get("source_run"),
+        "source_run_identity": record.get("source_run_identity"),
+        "source_attempt": record.get("source_attempt"),
+        "source_release": record.get("source_release"),
+        "entries": entries,
+    }
 
 
 def phase_of(guard: dict, attempts: list[dict]) -> str:
     """One word for where the run stands, from guard and attempt records only."""
     if guard["present"]:
         return {ALIVE: "running", DEAD: "stale_guard", OTHER_HOST: "guard_other_host"}.get(
-            guard["liveness"], "guard_unreadable")
+            guard["liveness"], "guard_unreadable"
+        )
     if not attempts:
         return "not_started"
     state = attempts[-1]["state"]
@@ -207,28 +229,44 @@ NEW_RUN = "  # set a new run.directory first"
 TOOL = "python scripts/pipeline.py"
 DECISIONS = {
     "not_started": ("{tool} run --config {config}", "no attempt recorded yet"),
-    "running": ("wait", "attempt {attempt} holds the guard (pid {pid}); re-run `{tool} status --run {run}` "
-                        "later; do not start another run"),
-    "failing": ("inspect_failures",
-                "attempt {attempt} (pid {pid}) is still running but {failed} job(s) already failed "
-                "(keep-going lets unrelated jobs continue); read the failed jobs above and decide "
-                "whether to let it finish or stop it yourself and `resume` after the fix"),
-    "stale_guard": ("{tool} release-guard --run {run} --confirm-stale",
-                    "guard holder is a dead process on this host; this clears it "
-                    "and marks the attempt interrupted"),
-    "guard_other_host": ("verify_on_other_host",
-                         "guard recorded on {host}; confirm process/Slurm job {slurm} is gone there, "
-                         "then run release-guard on that host"),
+    "running": (
+        "wait",
+        "attempt {attempt} holds the guard (pid {pid}); re-run `{tool} status --run {run}` "
+        "later; do not start another run",
+    ),
+    "failing": (
+        "inspect_failures",
+        "attempt {attempt} (pid {pid}) is still running but {failed} job(s) already failed "
+        "(keep-going lets unrelated jobs continue); read the failed jobs above and decide "
+        "whether to let it finish or stop it yourself and `resume` after the fix",
+    ),
+    "stale_guard": (
+        "{tool} release-guard --run {run} --confirm-stale",
+        "guard holder is a dead process on this host; this clears it " "and marks the attempt interrupted",
+    ),
+    "guard_other_host": (
+        "verify_on_other_host",
+        "guard recorded on {host}; confirm process/Slurm job {slurm} is gone there, "
+        "then run release-guard on that host",
+    ),
     "guard_unreadable": ("inspect_manually", "guard owner record unreadable; see docs/usage/recovery.md"),
-    "release_not_verified": ("{tool} run --config {config}" + NEW_RUN,
-                             "the recorded release no longer verifies; do not resume this run"),
-    "config_changed": ("{tool} run --config {config}" + NEW_RUN,
-                       "configuration differs from the run: {changes}"),
-    "failed": ("{tool} resume --config {config}",
-               "same identity assumed; if configuration, code or inputs changed since, pass --config to "
-               "status to check, or use a new run directory"),
-    "succeeded": ("results are under {run}/results; report at {run}/report/index.html",
-                  "latest attempt succeeded; module states are recorded, not scientific acceptance"),
+    "release_not_verified": (
+        "{tool} run --config {config}" + NEW_RUN,
+        "the recorded release no longer verifies; do not resume this run",
+    ),
+    "config_changed": (
+        "{tool} run --config {config}" + NEW_RUN,
+        "configuration differs from the run: {changes}",
+    ),
+    "failed": (
+        "{tool} resume --config {config}",
+        "same identity assumed; if configuration, code or inputs changed since, pass --config to "
+        "status to check, or use a new run directory",
+    ),
+    "succeeded": (
+        "results are under {run}/results; report at {run}/report/index.html",
+        "latest attempt succeeded; module states are recorded, not scientific acceptance",
+    ),
     "unknown": ("inspect_manually", "attempt records are incomplete; read provenance/attempts"),
 }
 
@@ -246,17 +284,24 @@ def decide_next(report: dict, config: str) -> dict:
     """Explicit decision table; the same rows are documented in docs/usage/recovery.md."""
     owner = report["guard"].get("owner") or {}
     phase = effective_phase(report)
-    context = {"tool": TOOL, "config": config, "run": report["run"], "attempt": owner.get("attempt"),
-               "pid": owner.get("pid"), "host": owner.get("hostname"), "slurm": owner.get("slurm_job_id"),
-               "changes": ", ".join(report["config_drift"].get("differences", [])),
-               "failed": len(report["failed_jobs"])}
+    context = {
+        "tool": TOOL,
+        "config": config,
+        "run": report["run"],
+        "attempt": owner.get("attempt"),
+        "pid": owner.get("pid"),
+        "host": owner.get("hostname"),
+        "slurm": owner.get("slurm_job_id"),
+        "changes": ", ".join(report["config_drift"].get("differences", [])),
+        "failed": len(report["failed_jobs"]),
+    }
     command, why = DECISIONS[phase]
     return {"rule": phase, "command": command.format(**context), "why": why.format(**context)}
 
 
-
-def build_report(run: Path, config: Path | None = None, repo: Path | None = None,
-                 host: str | None = None) -> dict:
+def build_report(
+    run: Path, config: Path | None = None, repo: Path | None = None, host: str | None = None
+) -> dict:
     run = Path(run).resolve()
     if not run.is_dir():
         raise IdentityError(f"Not a run directory: {run}", code="IDN001")
@@ -267,12 +312,19 @@ def build_report(run: Path, config: Path | None = None, repo: Path | None = None
     record = read_json(run / "provenance/run.json") or {}
     modules = selected_modules(run, latest)
     report = {
-        "schema_version": SCHEMA_VERSION, "run": str(run), "phase": phase_of(guard, attempts),
-        "identity": {"project": (record.get("scientific_identity") or {}).get("project_id"),
-                     "created": record.get("created"), "release": check_release(latest),
-                     "config_snapshot": check_snapshot(config_snapshot(log))},
+        "schema_version": SCHEMA_VERSION,
+        "run": str(run),
+        "phase": phase_of(guard, attempts),
+        "identity": {
+            "project": (record.get("scientific_identity") or {}).get("project_id"),
+            "created": record.get("created"),
+            "release": check_release(latest),
+            "config_snapshot": check_snapshot(config_snapshot(log)),
+        },
         "attempts": {"count": len(attempts), "latest": latest, "all": attempts},
-        "guard": guard, "failed_jobs": failed_jobs(run, latest), "modules": module_states(run, modules),
+        "guard": guard,
+        "failed_jobs": failed_jobs(run, latest),
+        "modules": module_states(run, modules),
         "config_drift": config_drift(run, latest, config, repo or Path(__file__).resolve().parents[3]),
         "reuse": reuse_summary(run, latest),
         "controller": controller_summary(run),
@@ -286,6 +338,7 @@ def build_report(run: Path, config: Path | None = None, repo: Path | None = None
 def controller_summary(run: Path) -> dict | None:
     """The last detached start (pid, host, log), when ``run --detach`` was used."""
     from control.detach import read_controller
+
     return read_controller(run)
 
 
@@ -300,9 +353,17 @@ def release_guard(run: Path, host: str | None = None) -> Path:
     owner = guard["owner"]
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     event = run / "provenance/guard-releases" / f"{stamp}-{uuid.uuid4().hex[:8]}.json"
-    atomic_json(event, {"schema_version": SCHEMA_VERSION, "released": now(), "released_by": getpass.getuser(),
-                        "released_on": guard["checked_on"], "owner": owner,
-                        "criterion": "recorded host equals this host and recorded pid is not alive"})
+    atomic_json(
+        event,
+        {
+            "schema_version": SCHEMA_VERSION,
+            "released": now(),
+            "released_by": getpass.getuser(),
+            "released_on": guard["checked_on"],
+            "owner": owner,
+            "criterion": "recorded host equals this host and recorded pid is not alive",
+        },
+    )
     close_attempt(run, owner, event)
     return event
 
@@ -312,8 +373,10 @@ def refusal(guard: dict) -> str:
         return f"Refusing: writer pid {guard['owner']['pid']} is alive on this host; wait for it"
     if guard["liveness"] == OTHER_HOST:
         host = guard["owner"]["hostname"]
-        return (f"Refusing: guard was recorded on {host}, not {guard['checked_on']}; verify the process or "
-                f"Slurm job there and run release-guard on that host")
+        return (
+            f"Refusing: guard was recorded on {host}, not {guard['checked_on']}; verify the process or "
+            f"Slurm job there and run release-guard on that host"
+        )
     return "Refusing: guard owner record is unreadable; follow docs/usage/recovery.md manually"
 
 
@@ -333,13 +396,18 @@ def render_text(report: dict) -> str:
     """Human-readable report; the last line is always ``NEXT:``."""
     identity = report["identity"]
     attempts = report["attempts"]
-    lines = [f"Run: {report['run']}", f"Phase: {report['phase']}",
-             f"Project: {identity['project']}  created: {identity['created']}",
-             f"Release: {identity['release']['state']}  {identity['release']['path']}",
-             "Config snapshot: {state}  {path}".format(**identity["config_snapshot"]),
-             f"Attempts: {attempts['count']}"]
-    lines += [f"  {item['attempt']}  {item['state']}  {item['started']} -> {item['ended']}"
-              for item in attempts["all"]]
+    lines = [
+        f"Run: {report['run']}",
+        f"Phase: {report['phase']}",
+        f"Project: {identity['project']}  created: {identity['created']}",
+        f"Release: {identity['release']['state']}  {identity['release']['path']}",
+        "Config snapshot: {state}  {path}".format(**identity["config_snapshot"]),
+        f"Attempts: {attempts['count']}",
+    ]
+    lines += [
+        f"  {item['attempt']}  {item['state']}  {item['started']} -> {item['ended']}"
+        for item in attempts["all"]
+    ]
     lines += render_guard(report["guard"])
     lines += render_failures(report["failed_jobs"])
     lines += ["Modules:"] + [f"  {name}: {state}" for name, state in report["modules"].items()]
@@ -353,16 +421,20 @@ def render_text(report: dict) -> str:
 def render_controller(controller: dict | None) -> list[str]:
     if not controller:
         return []
-    return [f"Detached controller: pid {controller.get('pid')} on {controller.get('host')}, "
-            f"log {controller.get('log')}"]
+    return [
+        f"Detached controller: pid {controller.get('pid')} on {controller.get('host')}, "
+        f"log {controller.get('log')}"
+    ]
 
 
 def render_reuse(reuse: dict | None) -> list[str]:
     if not reuse:
         return []
     identity = str(reuse["source_run_identity"])[:12]
-    lines = [f"Reused inputs from run {reuse['source_run']} (identity {identity}, "
-             f"attempt {reuse['source_attempt']}, release {reuse['source_release']}):"]
+    lines = [
+        f"Reused inputs from run {reuse['source_run']} (identity {identity}, "
+        f"attempt {reuse['source_attempt']}, release {reuse['source_release']}):"
+    ]
     for item in reuse["entries"]:
         lines.append(f"  {item['module']}: {item['path']}  sha256 {str(item['sha256'])[:12]}")
     return lines
@@ -372,9 +444,11 @@ def render_guard(guard: dict) -> list[str]:
     if not guard["present"]:
         return ["Writer guard: none"]
     owner = guard.get("owner") or {}
-    return [f"Writer guard: held, liveness={guard['liveness']}",
-            f"  attempt={owner.get('attempt')} host={owner.get('hostname')} pid={owner.get('pid')} "
-            f"slurm_job={owner.get('slurm_job_id')} since={owner.get('started')}"]
+    return [
+        f"Writer guard: held, liveness={guard['liveness']}",
+        f"  attempt={owner.get('attempt')} host={owner.get('hostname')} pid={owner.get('pid')} "
+        f"slurm_job={owner.get('slurm_job_id')} since={owner.get('started')}",
+    ]
 
 
 def render_failures(jobs: list[dict]) -> list[str]:

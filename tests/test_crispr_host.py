@@ -1,4 +1,5 @@
 """CrisprOpenDB module: native-output parsing, failure handling, workspace preparation and DAG selection."""
+
 import json
 import shutil
 import sqlite3
@@ -46,9 +47,19 @@ def execute(*args):
 
 def parse_args(tmp_path):
     return [
-        "parse", "--catalog", tmp_path / "catalog.fna", "--stdout", tmp_path / "out.txt",
-        "--stderr", tmp_path / "err.txt", "--provenance", tmp_path / "inputs.json",
-        "--evidence", tmp_path / "ev.tsv", "--status", tmp_path / "status.json",
+        "parse",
+        "--catalog",
+        tmp_path / "catalog.fna",
+        "--stdout",
+        tmp_path / "out.txt",
+        "--stderr",
+        tmp_path / "err.txt",
+        "--provenance",
+        tmp_path / "inputs.json",
+        "--evidence",
+        tmp_path / "ev.tsv",
+        "--status",
+        tmp_path / "status.json",
     ]
 
 
@@ -145,10 +156,27 @@ def test_provenance_must_match_catalog_and_invocation(tmp_path):
 
 def run_args(tmp_path, catalog, cli, sqlite_path, work=None):
     return [
-        "run", "--catalog", catalog, "--cli", cli, "--sqlite", sqlite_path,
-        "--blast-db", tmp_path / "db/SpacersDB", "--work", work or tmp_path / "work",
-        "--mismatches", 2, "--threads", 2, "--stdout", tmp_path / "o/stdout.txt",
-        "--stderr", tmp_path / "o/stderr.txt", "--provenance", tmp_path / "o/inputs.json",
+        "run",
+        "--catalog",
+        catalog,
+        "--cli",
+        cli,
+        "--sqlite",
+        sqlite_path,
+        "--blast-db",
+        tmp_path / "db/SpacersDB",
+        "--work",
+        work or tmp_path / "work",
+        "--mismatches",
+        2,
+        "--threads",
+        2,
+        "--stdout",
+        tmp_path / "o/stdout.txt",
+        "--stderr",
+        tmp_path / "o/stderr.txt",
+        "--provenance",
+        tmp_path / "o/inputs.json",
     ]
 
 
@@ -228,9 +256,15 @@ def run_dag(tmp_path, modules, databases=True):
     entries = {n: {"path": "db", "version": "fixture-not-a-real-db"} for n in names}
     (tmp_path / "databases.yaml").write_text(yaml.safe_dump(entries))
     config = {
-        "schema_version": 1, "defaults_contract": 2, "project": {"id": "fixture", "root": str(tmp_path)},
-        "assay": "metagenome", "samples": "samples.tsv", "run": {"directory": "runs/a"},
-        "databases": "databases.yaml", "inputs": {"viral_catalog": "catalog.fna"}, "modules": modules,
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "fixture", "root": str(tmp_path)},
+        "assay": "metagenome",
+        "samples": "samples.tsv",
+        "run": {"directory": "runs/a"},
+        "databases": "databases.yaml",
+        "inputs": {"viral_catalog": "catalog.fna"},
+        "modules": modules,
     }
     path = tmp_path / "config.yaml"
     path.write_text(yaml.safe_dump(config))
@@ -238,10 +272,24 @@ def run_dag(tmp_path, modules, databases=True):
     if not command:
         pytest.skip("Snakemake is not installed")
     return subprocess.run(
-        [command, "-s", str(ROOT / "workflow/Snakefile"), "--configfile", str(path),
-         "--directory", str(tmp_path / "runs/a"), "--runtime-source-cache-path", str(tmp_path / "cache"),
-         "--cores", "1", "--rerun-triggers", "mtime", "--dry-run"],
-        capture_output=True, text=True,
+        [
+            command,
+            "-s",
+            str(ROOT / "workflow/Snakefile"),
+            "--configfile",
+            str(path),
+            "--directory",
+            str(tmp_path / "runs/a"),
+            "--runtime-source-cache-path",
+            str(tmp_path / "cache"),
+            "--cores",
+            "1",
+            "--rerun-triggers",
+            "mtime",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
     )
 
 
@@ -284,7 +332,9 @@ def test_cli_checkout_is_bound_into_source_identity_without_git_metadata(tmp_pat
     ctx = SimpleNamespace(
         enabled=lambda name: name in enabled,
         module=lambda name: {"cli": str(checkout / "CL_Interface.py"), "mismatches": 2},
-        project=tmp_path / "project", run=tmp_path / "project/run", repo=ROOT,
+        project=tmp_path / "project",
+        run=tmp_path / "project/run",
+        repo=ROOT,
     )
     assets = source_assets(ctx)
     assert list(assets) == [str(checkout.resolve())]

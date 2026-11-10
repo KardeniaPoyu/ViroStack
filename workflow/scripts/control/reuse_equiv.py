@@ -4,6 +4,7 @@ Every function returns human-readable reasons; an empty list means "no differenc
 is weaker than a proof: code outside the module map, Snakefile changes and module parameters that
 name files are compared by path or not at all (see docs/usage/recovery.md).
 """
+
 from __future__ import annotations
 
 import functools
@@ -17,8 +18,12 @@ from control.reuse_source import Source
 from control.snapshot import source_assets
 from control.status import read_json
 
-INPUT_HELPERS = {"catalog": "viral_catalog", "candidates": "viral_candidates", "mags": "mags",
-                 "proteins": "proteins"}
+INPUT_HELPERS = {
+    "catalog": "viral_catalog",
+    "candidates": "viral_candidates",
+    "mags": "mags",
+    "proteins": "proteins",
+}
 
 
 @functools.lru_cache(maxsize=4)
@@ -47,8 +52,10 @@ def global_reasons(source: Source, ctx: Context) -> list[str]:
     except IdentityError as exc:
         return reasons + [f"external source assets cannot be verified: {exc}"]
     if not recorded <= current:
-        reasons.append("an external source-script directory used by the source run changed or is not "
-                       "configured in the new run")
+        reasons.append(
+            "an external source-script directory used by the source run changed or is not "
+            "configured in the new run"
+        )
     return reasons
 
 

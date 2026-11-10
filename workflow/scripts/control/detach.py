@@ -8,6 +8,7 @@ runs in the foreground, so its errors appear on the terminal.
 The log lives under ``RUN/.snakemake/controller/`` because ``RUN/logs`` is created and archived by
 the attempt itself: a file there before the attempt starts would make the run look unowned.
 """
+
 from __future__ import annotations
 
 import getpass
@@ -122,4 +123,3 @@ def follow_instructions(data: dict) -> list[str]:
         "Closing this terminal or losing the SSH connection does not stop the controller.",
         "If it is killed anyway, `status` reports the interruption and `resume` continues.",
     ]
-

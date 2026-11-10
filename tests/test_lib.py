@@ -1,4 +1,5 @@
 """Shared table, FASTA and state helpers used by new workflow scripts."""
+
 import json
 import sys
 from pathlib import Path

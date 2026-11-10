@@ -23,12 +23,13 @@ QUALITY_MEDIUM = {"Medium-quality"}
 
 def read_tsv(path: Path):
     with path.open(newline="") as handle:
-        reader=csv.DictReader(handle, delimiter="\t")
-        fields=reader.fieldnames or []
-        if not fields or len(fields)!=len(set(fields)):
+        reader = csv.DictReader(handle, delimiter="\t")
+        fields = reader.fieldnames or []
+        if not fields or len(fields) != len(set(fields)):
             raise ValueError(f"invalid/duplicate header: {path}")
         for row in reader:
-            if None in row or any(v is None for v in row.values()):raise ValueError(f"ragged row: {path}")
+            if None in row or any(v is None for v in row.values()):
+                raise ValueError(f"ragged row: {path}")
             yield row
 
 
@@ -61,8 +62,10 @@ def read_abundance(path: Path):
             votu = row.get(id_key, "")
             sample = row.get(sample_key, "")
             value = parse_float(row.get("tpm"))
-            if not votu or not sample or sample in long_values[votu]:raise ValueError("duplicate/blank abundance vOTU-sample ID")
-            if value is None or value<0:raise ValueError("invalid abundance TPM")
+            if not votu or not sample or sample in long_values[votu]:
+                raise ValueError("duplicate/blank abundance vOTU-sample ID")
+            if value is None or value < 0:
+                raise ValueError("invalid abundance TPM")
             if votu and sample:
                 long_values[votu][sample] = value
         for votu, sample_values in long_values.items():
@@ -83,7 +86,8 @@ def read_abundance(path: Path):
             for key, value in row.items()
             if key not in {"votu", "vOTU", "feature", "ContigID", "sample", "sample_id"}
         ]
-        if any(v is None or v<0 for v in values):raise ValueError("invalid abundance value")
+        if any(v is None or v < 0 for v in values):
+            raise ValueError("invalid abundance value")
         positive = [value for value in values if value > 0]
         abundance[votu] = {
             "max_tpm": max(values, default=0.0),
@@ -121,17 +125,21 @@ def main() -> None:
     by_votu = defaultdict(list)
     candidate_rows = []
     candidate_scaffolds = set()
-    gene_keys=set()
+    gene_keys = set()
 
     for row in read_tsv(args.annotations):
         scaffold = row.get("scaffold", "")
-        if not {"scaffold","start_position","end_position","amg_flags"}<=set(row):raise ValueError("missing DRAM annotation schema")
-        start,end=parse_float(row["start_position"]),parse_float(row["end_position"])
-        if start is None or end is None or start<1 or end<start or int(start)!=start or int(end)!=end:raise ValueError("invalid DRAM gene coordinates")
-        key=(scaffold,int(start),int(end))
-        if key in gene_keys:raise ValueError("duplicate DRAM gene coordinates")
+        if not {"scaffold", "start_position", "end_position", "amg_flags"} <= set(row):
+            raise ValueError("missing DRAM annotation schema")
+        start, end = parse_float(row["start_position"]), parse_float(row["end_position"])
+        if start is None or end is None or start < 1 or end < start or int(start) != start or int(end) != end:
+            raise ValueError("invalid DRAM gene coordinates")
+        key = (scaffold, int(start), int(end))
+        if key in gene_keys:
+            raise ValueError("duplicate DRAM gene coordinates")
         gene_keys.add(key)
-        if scaffold not in checkv or scaffold not in abundance:raise ValueError("DRAM scaffold missing from CheckV/abundance")
+        if scaffold not in checkv or scaffold not in abundance:
+            raise ValueError("DRAM scaffold missing from CheckV/abundance")
         flag = row.get("amg_flags", "")
         if not scaffold or not flag or flag == "F":
             continue
@@ -141,7 +149,11 @@ def main() -> None:
         contamination = parse_float(quality.get("contamination"))
         abundance_row = abundance.get(scaffold, {"max_tpm": 0.0, "mean_tpm": 0.0, "sample_count": 0})
         reasons = []
-        if quality_label in QUALITY_HIGH and contamination is not None and contamination <= args.max_contamination:
+        if (
+            quality_label in QUALITY_HIGH
+            and contamination is not None
+            and contamination <= args.max_contamination
+        ):
             quality_ok = True
         else:
             quality_ok = False
@@ -154,12 +166,22 @@ def main() -> None:
             reasons.append("checkv_missing")
         aux = parse_float(row.get("auxiliary_score"))
         context_ok = "M" in flag and not (set(flag) & set("AVPT")) and aux in (1, 2, 3)
-        if "M" not in flag: reasons.append("no_metabolic_flag")
-        if set(flag) & set("AVPT"): reasons.append("excluded_viral_structure_or_transposon_flag")
-        if aux is None: reasons.append("auxiliary_context_missing")
-        elif aux not in (1, 2, 3): reasons.append("auxiliary_score_not_high_confidence")
-        tier = "high_confidence" if context_ok and quality_ok and abundance_row["max_tpm"] > 0 else (
-            "review" if quality_label in QUALITY_MEDIUM or abundance_row["max_tpm"] > 0 else "not_supported"
+        if "M" not in flag:
+            reasons.append("no_metabolic_flag")
+        if set(flag) & set("AVPT"):
+            reasons.append("excluded_viral_structure_or_transposon_flag")
+        if aux is None:
+            reasons.append("auxiliary_context_missing")
+        elif aux not in (1, 2, 3):
+            reasons.append("auxiliary_score_not_high_confidence")
+        tier = (
+            "high_confidence"
+            if context_ok and quality_ok and abundance_row["max_tpm"] > 0
+            else (
+                "review"
+                if quality_label in QUALITY_MEDIUM or abundance_row["max_tpm"] > 0
+                else "not_supported"
+            )
         )
         candidate = {
             "scaffold": scaffold,
@@ -191,23 +213,54 @@ def main() -> None:
 
     checkv_overlap = candidate_scaffolds.intersection(checkv)
     if candidate_scaffolds and not checkv_overlap:
-        raise SystemExit("CheckV IDs do not overlap DRAM-v scaffold IDs; refusing to produce unsupported AMG tiers")
+        raise SystemExit(
+            "CheckV IDs do not overlap DRAM-v scaffold IDs; refusing to produce unsupported AMG tiers"
+        )
     missing_checkv = candidate_scaffolds.difference(checkv)
     if missing_checkv:
-        raise SystemExit(f"CheckV is missing {len(missing_checkv)} AMG scaffold IDs; refusing to produce partial tiers")
+        raise SystemExit(
+            f"CheckV is missing {len(missing_checkv)} AMG scaffold IDs; refusing to produce partial tiers"
+        )
     abundance_overlap = candidate_scaffolds.intersection(abundance)
     if candidate_scaffolds and not abundance_overlap:
-        raise SystemExit("abundance IDs do not overlap DRAM-v scaffold IDs; refusing to produce unsupported AMG tiers")
+        raise SystemExit(
+            "abundance IDs do not overlap DRAM-v scaffold IDs; refusing to produce unsupported AMG tiers"
+        )
     missing_abundance = candidate_scaffolds.difference(abundance)
     if missing_abundance:
-        raise SystemExit(f"abundance is missing {len(missing_abundance)} AMG scaffold IDs; refusing to produce partial tiers")
+        raise SystemExit(
+            f"abundance is missing {len(missing_abundance)} AMG scaffold IDs; refusing to produce partial tiers"
+        )
 
-    fields = list(candidate_rows[0]) if candidate_rows else [
-        "scaffold", "gene_position", "start_position", "end_position", "strandedness", "rank",
-        "amg_flags", "auxiliary_score", "context_status", "ko_id", "kegg_hit", "pfam_hits", "cazy_ids", "cazy_best_hit",
-        "checkv_quality", "checkv_completeness", "checkv_contamination", "checkv_provirus",
-        "max_tpm", "mean_tpm", "sample_count", "evidence_tier", "review_reason",
-    ]
+    fields = (
+        list(candidate_rows[0])
+        if candidate_rows
+        else [
+            "scaffold",
+            "gene_position",
+            "start_position",
+            "end_position",
+            "strandedness",
+            "rank",
+            "amg_flags",
+            "auxiliary_score",
+            "context_status",
+            "ko_id",
+            "kegg_hit",
+            "pfam_hits",
+            "cazy_ids",
+            "cazy_best_hit",
+            "checkv_quality",
+            "checkv_completeness",
+            "checkv_contamination",
+            "checkv_provirus",
+            "max_tpm",
+            "mean_tpm",
+            "sample_count",
+            "evidence_tier",
+            "review_reason",
+        ]
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, delimiter="\t", fieldnames=fields)
@@ -219,33 +272,50 @@ def main() -> None:
         tiers = Counter(row["evidence_tier"] for row in rows)
         flags = sorted({row["amg_flags"] for row in rows})
         first = rows[0]
-        votu_rows.append({
-            "scaffold": scaffold,
-            "amg_gene_count": len(rows),
-            "amg_flags": ";".join(flags),
-            "high_confidence_gene_count": tiers["high_confidence"],
-            "review_gene_count": tiers["review"],
-            "not_supported_gene_count": tiers["not_supported"],
-            "checkv_quality": first["checkv_quality"],
-            "checkv_completeness": first["checkv_completeness"],
-            "checkv_contamination": first["checkv_contamination"],
-            "max_tpm": first["max_tpm"],
-            "mean_tpm": first["mean_tpm"],
-            "sample_count": first["sample_count"],
-            "votu_evidence_tier": (
-                "high_confidence" if tiers["high_confidence"] else
-                "review" if tiers["review"] else
-                "not_supported"
-            ),
-        })
+        votu_rows.append(
+            {
+                "scaffold": scaffold,
+                "amg_gene_count": len(rows),
+                "amg_flags": ";".join(flags),
+                "high_confidence_gene_count": tiers["high_confidence"],
+                "review_gene_count": tiers["review"],
+                "not_supported_gene_count": tiers["not_supported"],
+                "checkv_quality": first["checkv_quality"],
+                "checkv_completeness": first["checkv_completeness"],
+                "checkv_contamination": first["checkv_contamination"],
+                "max_tpm": first["max_tpm"],
+                "mean_tpm": first["mean_tpm"],
+                "sample_count": first["sample_count"],
+                "votu_evidence_tier": (
+                    "high_confidence"
+                    if tiers["high_confidence"]
+                    else "review"
+                    if tiers["review"]
+                    else "not_supported"
+                ),
+            }
+        )
     args.votu_summary.parent.mkdir(parents=True, exist_ok=True)
     with args.votu_summary.open("w", newline="") as handle:
-        fields = list(votu_rows[0]) if votu_rows else [
-            "scaffold", "amg_gene_count", "amg_flags", "high_confidence_gene_count",
-            "review_gene_count", "not_supported_gene_count", "checkv_quality",
-            "checkv_completeness", "checkv_contamination", "max_tpm", "mean_tpm",
-            "sample_count", "votu_evidence_tier",
-        ]
+        fields = (
+            list(votu_rows[0])
+            if votu_rows
+            else [
+                "scaffold",
+                "amg_gene_count",
+                "amg_flags",
+                "high_confidence_gene_count",
+                "review_gene_count",
+                "not_supported_gene_count",
+                "checkv_quality",
+                "checkv_completeness",
+                "checkv_contamination",
+                "max_tpm",
+                "mean_tpm",
+                "sample_count",
+                "votu_evidence_tier",
+            ]
+        )
         writer = csv.DictWriter(handle, delimiter="\t", fieldnames=fields)
         writer.writeheader()
         writer.writerows(votu_rows)

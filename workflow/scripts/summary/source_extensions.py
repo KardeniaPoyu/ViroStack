@@ -1,9 +1,12 @@
 """Source-derived independent virome table functions."""
-import csv,math
-from collections import Counter,defaultdict
+
+import csv, math
+from collections import Counter, defaultdict
 from pathlib import Path
-UNCLASSIFIED={"", "unclassified", "na", "n/a", "-"}
-RANKS=("family", "genus")
+
+UNCLASSIFIED = {"", "unclassified", "na", "n/a", "-"}
+RANKS = ("family", "genus")
+
 
 def read_tsv(path: Path):
     if not path.is_file():
@@ -82,17 +85,31 @@ def build_taxonomy(annotation, abundance, outdir):
             record["statuses"].add(status)
     rows = []
     for (sample_id, rank, label), record in sorted(aggregate.items()):
-        rows.append({
-            "sample_id": sample_id,
-            "rank": rank,
-            "taxon": label,
-            "tpm_sum": f"{record['tpm']:.8g}",
-            "positive_votu_count": len(record["votus"]),
-            "classification_status": ";".join(sorted(record["statuses"])),
-            "interpretation": "vOTU DNA abundance aggregated by the stored consensus taxonomy",
-        })
+        rows.append(
+            {
+                "sample_id": sample_id,
+                "rank": rank,
+                "taxon": label,
+                "tpm_sum": f"{record['tpm']:.8g}",
+                "positive_votu_count": len(record["votus"]),
+                "classification_status": ";".join(sorted(record["statuses"])),
+                "interpretation": "vOTU DNA abundance aggregated by the stored consensus taxonomy",
+            }
+        )
     path = outdir / "taxonomy_composition_by_sample.tsv"
-    write_tsv(path, rows, ["sample_id", "rank", "taxon", "tpm_sum", "positive_votu_count", "classification_status", "interpretation"])
+    write_tsv(
+        path,
+        rows,
+        [
+            "sample_id",
+            "rank",
+            "taxon",
+            "tpm_sum",
+            "positive_votu_count",
+            "classification_status",
+            "interpretation",
+        ],
+    )
     return path
 
 
@@ -127,34 +144,73 @@ def build_novelty(annotation, abundance, outdir, identity_threshold, coverage_th
         }
         per_votu.append(record)
         by_votu[votu] = record
-    write_tsv(outdir / "novelty_by_votu.tsv", per_votu, list(per_votu[0]) if per_votu else [
-        "votu", "imgvr_status", "imgvr_uvig", "imgvr_pident", "imgvr_qcov", "imgvr_scov", "imgvr_evalue", "imgvr_bitscore", "catalog", "identity_threshold_percent", "query_coverage_threshold_percent", "interpretation",
-    ])
+    write_tsv(
+        outdir / "novelty_by_votu.tsv",
+        per_votu,
+        list(per_votu[0])
+        if per_votu
+        else [
+            "votu",
+            "imgvr_status",
+            "imgvr_uvig",
+            "imgvr_pident",
+            "imgvr_qcov",
+            "imgvr_scov",
+            "imgvr_evalue",
+            "imgvr_bitscore",
+            "catalog",
+            "identity_threshold_percent",
+            "query_coverage_threshold_percent",
+            "interpretation",
+        ],
+    )
 
     per_sample = []
     for (sample_id, votu), tpm in sorted(abundance.items()):
         record = by_votu[votu]
-        per_sample.append({
-            "sample_id": sample_id,
-            "votu": votu,
-            "imgvr_status": record["imgvr_status"],
-            "tpm": f"{tpm:.8g}",
-            "interpretation": "vOTU DNA abundance grouped by IMG/VR comparison status",
-        })
-    write_tsv(outdir / "novelty_by_sample.tsv", per_sample, ["sample_id", "votu", "imgvr_status", "tpm", "interpretation"])
+        per_sample.append(
+            {
+                "sample_id": sample_id,
+                "votu": votu,
+                "imgvr_status": record["imgvr_status"],
+                "tpm": f"{tpm:.8g}",
+                "interpretation": "vOTU DNA abundance grouped by IMG/VR comparison status",
+            }
+        )
+    write_tsv(
+        outdir / "novelty_by_sample.tsv",
+        per_sample,
+        ["sample_id", "votu", "imgvr_status", "tpm", "interpretation"],
+    )
 
     counts = Counter(row["imgvr_status"] for row in per_votu)
-    write_tsv(outdir / "novelty_threshold_manifest.tsv", [{
-        "catalog": "IMG/VR",
-        "identity_threshold_percent": f"{identity_threshold:g}",
-        "query_coverage_threshold_percent": f"{coverage_threshold * 100:g}",
-        "search_status": "uses best hit retained by the upstream IMG/VR search and master-table builder",
-        "classification_boundary": "does not assign species, genus, family, or novelty from this single comparison",
-        "votu_count": len(per_votu),
-        "matched_count": counts["imgvr_match_at_audited_threshold"],
-        "related_below_threshold_count": counts["imgvr_related_below_audited_threshold"],
-        "no_hit_count": counts["no_imgvr_hit_at_search_threshold"],
-    }], ["catalog", "identity_threshold_percent", "query_coverage_threshold_percent", "search_status", "classification_boundary", "votu_count", "matched_count", "related_below_threshold_count", "no_hit_count"])
+    write_tsv(
+        outdir / "novelty_threshold_manifest.tsv",
+        [
+            {
+                "catalog": "IMG/VR",
+                "identity_threshold_percent": f"{identity_threshold:g}",
+                "query_coverage_threshold_percent": f"{coverage_threshold * 100:g}",
+                "search_status": "uses best hit retained by the upstream IMG/VR search and master-table builder",
+                "classification_boundary": "does not assign species, genus, family, or novelty from this single comparison",
+                "votu_count": len(per_votu),
+                "matched_count": counts["imgvr_match_at_audited_threshold"],
+                "related_below_threshold_count": counts["imgvr_related_below_audited_threshold"],
+                "no_hit_count": counts["no_imgvr_hit_at_search_threshold"],
+            }
+        ],
+        [
+            "catalog",
+            "identity_threshold_percent",
+            "query_coverage_threshold_percent",
+            "search_status",
+            "classification_boundary",
+            "votu_count",
+            "matched_count",
+            "related_below_threshold_count",
+            "no_hit_count",
+        ],
+    )
 
 
 def dram_index(rows):
@@ -176,11 +232,16 @@ def dram_index(rows):
 
 
 def compact_gene(row):
-    return "|".join([
-        str(row.get("gene_position", "")), str(row.get("rank", "")),
-        str(row.get("ko_id", "")), str(row.get("pfam_hits", "")),
-        str(row.get("amg_flags", "")), str(row.get("is_transposon", "")),
-    ])
+    return "|".join(
+        [
+            str(row.get("gene_position", "")),
+            str(row.get("rank", "")),
+            str(row.get("ko_id", "")),
+            str(row.get("pfam_hits", "")),
+            str(row.get("amg_flags", "")),
+            str(row.get("is_transposon", "")),
+        ]
+    )
 
 
 def build_amg_context(amg_rows, dram_rows, abundance, outdir, window):
@@ -195,11 +256,13 @@ def build_amg_context(amg_rows, dram_rows, abundance, outdir, window):
             raise ValueError(f"non-integral AMG gene_position {amg.get('gene_position')!r} in {scaffold}")
         key = (scaffold, int(position))
         if key not in indexed:
-            raise ValueError(f"AMG evidence gene does not match DRAM-v annotation: {scaffold}/{int(position)}")
+            raise ValueError(
+                f"AMG evidence gene does not match DRAM-v annotation: {scaffold}/{int(position)}"
+            )
         genes = dram[scaffold]
         current_index = next(index for index, row in enumerate(genes) if row["_position"] == int(position))
-        left = genes[max(0, current_index - window):current_index]
-        right = genes[current_index + 1:current_index + 1 + window]
+        left = genes[max(0, current_index - window) : current_index]
+        right = genes[current_index + 1 : current_index + 1 + window]
         context = {
             "scaffold": scaffold,
             "gene_position": str(int(position)),
@@ -216,21 +279,53 @@ def build_amg_context(amg_rows, dram_rows, abundance, outdir, window):
         }
         contexts.append(context)
         carrier[scaffold][amg.get("evidence_tier", "unspecified") or "unspecified"] += 1
-    write_tsv(outdir / "amg_context.tsv", contexts, ["scaffold", "gene_position", "start_position", "end_position", "amg_flags", "evidence_tier", "review_reason", "left_neighbors", "right_neighbors", "left_neighbor_count", "right_neighbor_count", "context_basis"])
+    write_tsv(
+        outdir / "amg_context.tsv",
+        contexts,
+        [
+            "scaffold",
+            "gene_position",
+            "start_position",
+            "end_position",
+            "amg_flags",
+            "evidence_tier",
+            "review_reason",
+            "left_neighbors",
+            "right_neighbors",
+            "left_neighbor_count",
+            "right_neighbor_count",
+            "context_basis",
+        ],
+    )
 
     carriers = []
     for (sample_id, votu), tpm in sorted(abundance.items()):
         tiers = carrier.get(votu, Counter())
         if not tiers:
             continue
-        carriers.append({
-            "sample_id": sample_id,
-            "votu": votu,
-            "tpm": f"{tpm:.8g}",
-            "amg_gene_count": sum(tiers.values()),
-            "high_confidence_gene_count": tiers["high_confidence"],
-            "review_gene_count": tiers["review"],
-            "not_supported_gene_count": tiers["not_supported"],
-            "interpretation": "carrier-vOTU DNA abundance, not individual gene abundance, expression, transfer, or activity",
-        })
-    write_tsv(outdir / "amg_carrier_abundance.tsv", carriers, ["sample_id", "votu", "tpm", "amg_gene_count", "high_confidence_gene_count", "review_gene_count", "not_supported_gene_count", "interpretation"])
+        carriers.append(
+            {
+                "sample_id": sample_id,
+                "votu": votu,
+                "tpm": f"{tpm:.8g}",
+                "amg_gene_count": sum(tiers.values()),
+                "high_confidence_gene_count": tiers["high_confidence"],
+                "review_gene_count": tiers["review"],
+                "not_supported_gene_count": tiers["not_supported"],
+                "interpretation": "carrier-vOTU DNA abundance, not individual gene abundance, expression, transfer, or activity",
+            }
+        )
+    write_tsv(
+        outdir / "amg_carrier_abundance.tsv",
+        carriers,
+        [
+            "sample_id",
+            "votu",
+            "tpm",
+            "amg_gene_count",
+            "high_confidence_gene_count",
+            "review_gene_count",
+            "not_supported_gene_count",
+            "interpretation",
+        ],
+    )

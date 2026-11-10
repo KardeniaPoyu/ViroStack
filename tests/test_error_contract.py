@@ -1,4 +1,5 @@
 """Every control-plane error carries a registered code; the docs and the CLI output follow the registry."""
+
 import ast
 import importlib.util
 import sys
@@ -13,9 +14,29 @@ from control.config import ConfigError
 from control.identity import IdentityError
 
 CONTROL = ROOT / "workflow/scripts/control"
-NAMES = ("config", "identity", "profile", "release", "snapshot", "products", "diagnostics", "recipes",
-         "status", "reuse", "reuse_source", "reuse_equiv", "reuse_table", "reuse_write", "reuse_extend",
-         "intake", "preflight", "statcache", "smoke", "detach", "rehearse")
+NAMES = (
+    "config",
+    "identity",
+    "profile",
+    "release",
+    "snapshot",
+    "products",
+    "diagnostics",
+    "recipes",
+    "status",
+    "reuse",
+    "reuse_source",
+    "reuse_equiv",
+    "reuse_table",
+    "reuse_write",
+    "reuse_extend",
+    "intake",
+    "preflight",
+    "statcache",
+    "smoke",
+    "detach",
+    "rehearse",
+)
 SCOPE = [CONTROL / f"{name}.py" for name in NAMES]
 SCOPE.append(ROOT / "scripts/pipeline.py")
 ERROR_CLASSES = {"ConfigError", "IdentityError"}
@@ -27,8 +48,11 @@ def error_calls():
     for path in SCOPE:
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, ast.Call) and getattr(node.func, "id", None) in ERROR_CLASSES:
-                codes = [k.value.value for k in node.keywords
-                         if k.arg == "code" and isinstance(k.value, ast.Constant)]
+                codes = [
+                    k.value.value
+                    for k in node.keywords
+                    if k.arg == "code" and isinstance(k.value, ast.Constant)
+                ]
                 found.append((path.name, node.lineno, codes[0] if codes else None))
     return found
 
@@ -84,8 +108,11 @@ def test_pipeline_prints_three_lines_for_missing_resources(tmp_path, monkeypatch
     pipeline = load_pipeline()
     config = tmp_path / "config.yaml"
     config.write_text("{}")
-    monkeypatch.setattr(pipeline, "inspect_configuration",
-                        lambda source, args: (object(), {"missing_paths": ["/absent/checkv"]}))
+    monkeypatch.setattr(
+        pipeline,
+        "inspect_configuration",
+        lambda source, args: (object(), {"missing_paths": ["/absent/checkv"]}),
+    )
     assert pipeline.main(["run", "--config", str(config)]) == 2
     err = capsys.readouterr().err.splitlines()
     assert err[0].startswith("ERROR [RES005]:") and "/absent/checkv" in "\n".join(err)

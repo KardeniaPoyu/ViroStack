@@ -1,8 +1,19 @@
 """Source-derived table parsing and taxonomy-priority functions."""
+
 import csv
 from pathlib import Path
+
 RANKS = ["realm", "kingdom", "phylum", "class", "order", "family", "genus"]
-PREFIX_TO_RANK = {"r__":"realm", "k__":"kingdom", "p__":"phylum", "c__":"class", "o__":"order", "f__":"family", "g__":"genus"}
+PREFIX_TO_RANK = {
+    "r__": "realm",
+    "k__": "kingdom",
+    "p__": "phylum",
+    "c__": "class",
+    "o__": "order",
+    "f__": "family",
+    "g__": "genus",
+}
+
 
 def parse_imgvr_taxonomy(tax):
     out = {r: "Unclassified" for r in RANKS}
@@ -18,7 +29,7 @@ def parse_imgvr_taxonomy(tax):
         for prefix, r in PREFIX_TO_RANK.items():
             if item.startswith(prefix):
                 rank = r
-                name = item[len(prefix):] or "Unclassified"
+                name = item[len(prefix) :] or "Unclassified"
                 break
         if rank:
             out[rank] = name
@@ -31,6 +42,7 @@ def parse_imgvr_taxonomy(tax):
         elif nearest != "Unclassified":
             out[r] = f"{nearest}_Unclassified"
     return out
+
 
 def split_multi(value):
     if not value:
@@ -99,7 +111,13 @@ def read_dramv(path):
         rec["dramv_rank_summary"] = ";".join(
             f"{rank}:{count}" for rank, count in sorted(rec["dramv_rank_counts"].items())
         )
-        for key in ["dramv_ko_ids", "dramv_kegg_hits", "dramv_pfam_hits", "dramv_cazy_ids", "dramv_amg_flags"]:
+        for key in [
+            "dramv_ko_ids",
+            "dramv_kegg_hits",
+            "dramv_pfam_hits",
+            "dramv_cazy_ids",
+            "dramv_amg_flags",
+        ]:
             rec[key] = ";".join(sorted(rec[key]))
         del rec["dramv_rank_counts"]
     return agg
@@ -121,7 +139,7 @@ def parse_iphop_lineage(lineage):
         part = part.strip()
         for prefix, rank in prefix_to_rank.items():
             if part.startswith(prefix):
-                value = part[len(prefix):].strip()
+                value = part[len(prefix) :].strip()
                 if value:
                     out[rank] = value
     return out
@@ -152,7 +170,10 @@ def read_iphop(path):
 
 
 CRISPROPENDB_STATUSES = (
-    "predicted", "unresolved_host", "no_spacer_match_at_threshold", "no_alignment_hit_reported",
+    "predicted",
+    "unresolved_host",
+    "no_spacer_match_at_threshold",
+    "no_alignment_hit_reported",
 )
 
 
@@ -254,9 +275,16 @@ def read_eggnog(path, base_to_votu):
         rec["eggnog_pfam_count"] = len(rec["eggnog_pfam"])
         rec["eggnog_cazy_count"] = len(rec["eggnog_cazy"])
         for key in [
-            "eggnog_cog_categories", "eggnog_preferred_names", "eggnog_go_terms",
-            "eggnog_ec", "eggnog_ko", "eggnog_pathways", "eggnog_modules",
-            "eggnog_reactions", "eggnog_cazy", "eggnog_pfam",
+            "eggnog_cog_categories",
+            "eggnog_preferred_names",
+            "eggnog_go_terms",
+            "eggnog_ec",
+            "eggnog_ko",
+            "eggnog_pathways",
+            "eggnog_modules",
+            "eggnog_reactions",
+            "eggnog_cazy",
+            "eggnog_pfam",
         ]:
             rec[key] = ";".join(sorted(rec[key]))
     return agg
@@ -284,15 +312,25 @@ def parse_phabox_lineage(lineage):
     out = {r: "" for r in RANKS}
     if not lineage or lineage in {"-", "filtered", "no hits to database"}:
         return out
-    mapping = {"realm": "realm", "kingdom": "kingdom", "phylum": "phylum", "class": "class", "order": "order", "family": "family", "genus": "genus"}
+    mapping = {
+        "realm": "realm",
+        "kingdom": "kingdom",
+        "phylum": "phylum",
+        "class": "class",
+        "order": "order",
+        "family": "family",
+        "genus": "genus",
+    }
     for part in lineage.split(";"):
         if ":" not in part:
             continue
         k, v = part.split(":", 1)
-        k = k.strip(); v = v.strip()
+        k = k.strip()
+        v = v.strip()
         if k in mapping and v:
             out[mapping[k]] = v
     return out
+
 
 def fasta_lengths(path: Path):
     lengths = {}
@@ -325,10 +363,14 @@ def read_clusters(path: Path, manifest):
             fields = line.rstrip("\n").split("\t", 1)
             representative = fields[0]
             members = fields[1].split(",") if len(fields) > 1 and fields[1] else [representative]
-            samples = sorted({
-                manifest[member].get("sample") or manifest[member].get("sample_id", "")
-                for member in members if member in manifest
-            } - {""})
+            samples = sorted(
+                {
+                    manifest[member].get("sample") or manifest[member].get("sample_id", "")
+                    for member in members
+                    if member in manifest
+                }
+                - {""}
+            )
             clusters[representative] = {
                 "cluster_member_count": len(members),
                 "cluster_source_sample_count": len(samples),
@@ -448,8 +490,4 @@ def read_iphop_tools(path: Path | None):
     if path is None or not path.exists():
         return {}
     with path.open(newline="") as handle:
-        return {
-            row["votu"]: row
-            for row in csv.DictReader(handle, delimiter="\t")
-            if row.get("votu")
-        }
+        return {row["votu"]: row for row in csv.DictReader(handle, delimiter="\t") if row.get("votu")}

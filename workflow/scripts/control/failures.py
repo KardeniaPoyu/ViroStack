@@ -1,4 +1,5 @@
 """Failed-job extraction from Snakemake 9 logs, shared by ``status`` and ``diagnose``."""
+
 from __future__ import annotations
 
 import os
@@ -50,15 +51,22 @@ def parse_failed_jobs(text: str) -> list[dict]:
         elif "wildcards" in fields:
             pairs = fields["wildcards"].split(", ")
             wildcards[key] = dict(pair.split("=", 1) for pair in pairs if "=" in pair)
-    return [describe_job(rule, jobid, fields, wildcards.get((rule, jobid), {}))
-            for (rule, jobid), fields in failed.items()]
+    return [
+        describe_job(rule, jobid, fields, wildcards.get((rule, jobid), {}))
+        for (rule, jobid), fields in failed.items()
+    ]
 
 
 def describe_job(rule: str, jobid: str, fields: dict, wildcards: dict) -> dict:
     logs = fields.get("log", "").replace(LOG_HINT, "")
-    return {"rule": rule, "jobid": jobid, "wildcards": wildcards,
-            "logs": [item for item in logs.split(", ") if item and item != "None"],
-            "output": fields.get("output"), "scheduler_job": fields.get("external_jobid")}
+    return {
+        "rule": rule,
+        "jobid": jobid,
+        "wildcards": wildcards,
+        "logs": [item for item in logs.split(", ") if item and item != "None"],
+        "output": fields.get("output"),
+        "scheduler_job": fields.get("external_jobid"),
+    }
 
 
 def find_snakemake_log(run: Path, started: str | None) -> Path | None:

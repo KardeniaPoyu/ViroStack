@@ -1,4 +1,5 @@
 """`pipeline.py extend --from-run`: explicit, verified reuse of a finished run's products."""
+
 import importlib
 import importlib.util
 import json
@@ -15,7 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import ConfigError, load_context
 from control.identity import (
-    IdentityError, begin_attempt, finish_attempt, identify_path, scientific_identity,
+    IdentityError,
+    begin_attempt,
+    finish_attempt,
+    identify_path,
+    scientific_identity,
 )
 from control.products import record_products, verify_import
 from control.release import create_release
@@ -24,8 +29,11 @@ from control.reuse_table import load_table
 from control.status import build_report, host_name, render_text
 from lib.states import write_status
 
-CATALOG_FILES = {"representatives.fna": ">v1\nACGTACGT\n", "members.tsv": "member\trep\nv1\tv1\n",
-                 "clusters.tsv": "cluster\trep\nc1\tv1\n"}
+CATALOG_FILES = {
+    "representatives.fna": ">v1\nACGTACGT\n",
+    "members.tsv": "member\trep\nv1\tv1\n",
+    "clusters.tsv": "cluster\trep\nc1\tv1\n",
+}
 
 
 @pytest.fixture(scope="module")
@@ -44,18 +52,28 @@ class World:
         for name in ("S1", "S2"):
             (self.project / f"{name}.candidates.fna").write_text(f">{name}\nACGTACGTAC\n")
         (self.project / "samples.tsv").write_text(
-            "sample\tviral_candidates\nS1\tS1.candidates.fna\nS2\tS2.candidates.fna\n")
+            "sample\tviral_candidates\nS1\tS1.candidates.fna\nS2\tS2.candidates.fna\n"
+        )
         (self.project / "db").mkdir()
-        (self.project / "databases.yaml").write_text(yaml.safe_dump(
-            {"imgvr": {"path": "db", "version": "fixture"}}))
+        (self.project / "databases.yaml").write_text(
+            yaml.safe_dump({"imgvr": {"path": "db", "version": "fixture"}})
+        )
         self.old_config = self.write_config("old.yaml", "runs/old", {"viral_catalog": {"enabled": True}})
         self.run = self.project / "runs/old"
         self.build_source(state, catalog_state)
 
     def write_config(self, name, run, modules, inputs=None):
-        config = {"schema_version": 1, "defaults_contract": 2, "project": {"id": "fixture", "root": ".."},
-                  "assay": "metagenome", "samples": "samples.tsv", "run": {"directory": run},
-                  "databases": "../databases.yaml", "inputs": inputs or {}, "modules": modules}
+        config = {
+            "schema_version": 1,
+            "defaults_contract": 2,
+            "project": {"id": "fixture", "root": ".."},
+            "assay": "metagenome",
+            "samples": "samples.tsv",
+            "run": {"directory": run},
+            "databases": "../databases.yaml",
+            "inputs": inputs or {},
+            "modules": modules,
+        }
         path = self.project / "configs" / name
         path.parent.mkdir(exist_ok=True)
         path.write_text(yaml.safe_dump(config))
@@ -66,10 +84,18 @@ class World:
         for name, row in ctx.sample_rows.items():
             content = identify_path(row["viral_candidates"])["content_identity"]
             samples[name] = {"viral_candidates": {"content_identity": content}}
-        return {"code": "fixture", "assay": "metagenome", "project_id": "fixture",
-                "modules": {"viral_catalog": ctx.config["modules"]["viral_catalog"]},
-                "samples": samples, "input_roles": {}, "input_contents": [], "source_assets": [],
-                "databases": {}, "imports": []}
+        return {
+            "code": "fixture",
+            "assay": "metagenome",
+            "project_id": "fixture",
+            "modules": {"viral_catalog": ctx.config["modules"]["viral_catalog"]},
+            "samples": samples,
+            "input_roles": {},
+            "input_contents": [],
+            "source_assets": [],
+            "databases": {},
+            "imports": [],
+        }
 
     def build_source(self, state, catalog_state):
         ctx = load_context(self.old_config, ROOT)
@@ -89,8 +115,10 @@ class World:
         return self.run / "results/viral_catalog" / name
 
     def new_config(self, modules=None, inputs=None, name="new.yaml"):
-        chosen = {"viral_catalog": {"enabled": True},
-                  "viral_annotation": {"enabled": True, "parameters": {"tools": {"imgvr": True}}}}
+        chosen = {
+            "viral_catalog": {"enabled": True},
+            "viral_annotation": {"enabled": True, "parameters": {"tools": {"imgvr": True}}},
+        }
         return self.write_config(name, "runs/new", modules or chosen, inputs)
 
     def extend(self, requested=None, dry_run=False, config=None, output=None, run="runs/new"):
@@ -165,8 +193,12 @@ def test_new_run_identity_depends_on_product_and_source_run(world):
     ctx = load_context(world.project / "out/extended.yaml", ROOT)
     ctx.catalog()
     identity = scientific_identity(ctx)
-    expected = [{"content_identity": identify_path(world.product())["content_identity"],
-                 "run_identity": json.loads((world.run / "provenance/run.json").read_text())["identity"]}]
+    expected = [
+        {
+            "content_identity": identify_path(world.product())["content_identity"],
+            "run_identity": json.loads((world.run / "provenance/run.json").read_text())["identity"],
+        }
+    ]
     assert identity["imports"] == expected
     world.product().chmod(0o644)
     world.product().write_text(">v1\nTTTT\n")
@@ -182,10 +214,25 @@ def test_snakemake_dry_run_has_no_catalog_rules(world):
     world.extend()
     out = world.project / "out/extended.yaml"
     result = subprocess.run(
-        [snakemake, "-s", str(ROOT / "workflow/Snakefile"), "--configfile", str(out), "--directory",
-         str(world.project / "runs/new"), "--runtime-source-cache-path", str(world.root / "cache"),
-         "--cores", "1", "--rerun-triggers", "mtime", "--dry-run"],
-        capture_output=True, text=True)
+        [
+            snakemake,
+            "-s",
+            str(ROOT / "workflow/Snakefile"),
+            "--configfile",
+            str(out),
+            "--directory",
+            str(world.project / "runs/new"),
+            "--runtime-source-cache-path",
+            str(world.root / "cache"),
+            "--cores",
+            "1",
+            "--rerun-triggers",
+            "mtime",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "wildcards: tool=imgvr" in result.stdout
     for forbidden in ("build_viral_catalog", "collect_viral_catalog", "split_viral_catalog"):
@@ -206,8 +253,9 @@ def test_status_of_the_new_run_names_its_source(world):
 def test_live_writer_guard_is_refused(world):
     guard = world.run / ".writer"
     guard.mkdir()
-    (guard / "owner.json").write_text(json.dumps(
-        {"attempt": "x", "pid": os.getpid(), "hostname": host_name(), "started": "now"}))
+    (guard / "owner.json").write_text(
+        json.dumps({"attempt": "x", "pid": os.getpid(), "hostname": host_name(), "started": "now"})
+    )
     refusal(world, "REU002")
 
 
@@ -300,8 +348,17 @@ def test_cli_prints_summary_and_coded_error(world, capsys):
     spec = importlib.util.spec_from_file_location("pipeline_extend", ROOT / "scripts/pipeline.py")
     pipeline = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pipeline)
-    command = ["extend", "--from-run", str(world.run), "--config", str(world.new_config()),
-               "--output", str(world.project / "out/cli.yaml"), "--run", "runs/new"]
+    command = [
+        "extend",
+        "--from-run",
+        str(world.run),
+        "--config",
+        str(world.new_config()),
+        "--output",
+        str(world.project / "out/cli.yaml"),
+        "--run",
+        "runs/new",
+    ]
     assert pipeline.main(command + ["--dry-run"]) == 0
     assert "Dry run" in capsys.readouterr().out
     assert pipeline.main(command) == 0

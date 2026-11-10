@@ -5,6 +5,7 @@ Every ``ConfigError``/``IdentityError`` raised by the control plane names a regi
 ``docs/usage/errors.md`` is generated from this registry (``scripts/generate_error_docs.py``).
 Placeholders ``CONFIG`` and ``RUN`` in a next step are replaced by the actual paths when known.
 """
+
 from __future__ import annotations
 
 import re

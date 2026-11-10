@@ -5,6 +5,7 @@ is sometimes wanted, but a run whose first job failed early still looks "running
 (P22). The controller prints a warning at start and ``status`` reports phase ``failing`` as soon as
 any job has failed while the controller is alive.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

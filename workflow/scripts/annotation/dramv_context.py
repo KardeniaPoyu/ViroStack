@@ -8,6 +8,7 @@ VS2 sequences are explicitly audited and never coordinate-lifted.  The normal
 catalog annotation remains the complete fallback; exact context rows replace
 only matching catalog rows during merge.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -21,8 +22,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sequence_io import digest, fasta, read, write
 
 CONTEXT_FIELDS = [
-    "context_scaffold", "catalog_scaffold", "length", "sequence_sha256",
-    "virsorter_status", "mapping_status", "reason",
+    "context_scaffold",
+    "catalog_scaffold",
+    "length",
+    "sequence_sha256",
+    "virsorter_status",
+    "mapping_status",
+    "reason",
 ]
 NATIVE_CONTEXT = re.compile(r"(?P<source>.+)-cat_[1-6]$")
 AFFI_GENE_FIELDS = 12
@@ -81,7 +87,8 @@ def prepare(catalog: Path, context_fasta: Path, affi: Path, output: Path) -> dic
     audited_context: list[dict[str, str | int]] = []
     candidate_reason_by_catalog: dict[str, str] = {
         catalog_id: "ambiguous_identical_catalog_sequence"
-        for ids in duplicate_sequences.values() for catalog_id in ids
+        for ids in duplicate_sequences.values()
+        for catalog_id in ids
     }
     ambiguous = set()
     for context_id, sequence in context_records.items():
@@ -99,32 +106,41 @@ def prepare(catalog: Path, context_fasta: Path, affi: Path, output: Path) -> dic
             else:
                 catalog_id = catalog_by_sequence.get(sequence, "")
                 if not catalog_id:
-                    status, reason = "not_mapped", ("ambiguous_identical_catalog_sequence" if sequence in duplicate_sequences
-                                                   else "partial_trimmed_or_unmatched_no_coordinate_lift")
-                elif re.search(r"__\d+_partial$",source_id):
-                    status,reason="not_mapped","partial_context_not_eligible"
-                    candidate_reason_by_catalog[catalog_id]=reason
+                    status, reason = (
+                        "not_mapped",
+                        (
+                            "ambiguous_identical_catalog_sequence"
+                            if sequence in duplicate_sequences
+                            else "partial_trimmed_or_unmatched_no_coordinate_lift"
+                        ),
+                    )
+                elif re.search(r"__\d+_partial$", source_id):
+                    status, reason = "not_mapped", "partial_context_not_eligible"
+                    candidate_reason_by_catalog[catalog_id] = reason
                 elif catalog_id in exact_by_catalog or catalog_id in ambiguous:
                     ambiguous.add(catalog_id)
-                    exact_by_catalog.pop(catalog_id,None)
-                    candidate_reason_by_catalog[catalog_id]="duplicate_exact_context_sequence"
+                    exact_by_catalog.pop(catalog_id, None)
+                    candidate_reason_by_catalog[catalog_id] = "duplicate_exact_context_sequence"
                     for prior in audited_context:
-                        if prior["catalog_scaffold"]==catalog_id:
-                            prior["mapping_status"]="not_mapped";prior["reason"]="duplicate_exact_context_sequence"
+                        if prior["catalog_scaffold"] == catalog_id:
+                            prior["mapping_status"] = "not_mapped"
+                            prior["reason"] = "duplicate_exact_context_sequence"
                     status, reason = "not_mapped", "duplicate_exact_context_sequence"
                     catalog_id = ""
                 else:
                     exact_by_catalog[catalog_id] = (context_id, source_id, sequence)
                     status, reason = "exact_sequence_verified", "native_vs2_context"
-        audited_context.append({
-            "context_scaffold": context_id,
-            "catalog_scaffold": catalog_id,
-            "length": len(sequence),
-            "sequence_sha256": sha256_sequence(sequence),
-            "virsorter_status": source_id,
-            "mapping_status": status,
-            "reason": reason,
-        })
+        audited_context.append(
+            {
+                "context_scaffold": context_id,
+                "catalog_scaffold": catalog_id,
+                "length": len(sequence),
+                "sequence_sha256": sha256_sequence(sequence),
+                "virsorter_status": source_id,
+                "mapping_status": status,
+                "reason": reason,
+            }
+        )
 
     mapping_rows: list[dict[str, str | int]] = []
     selected: dict[str, str] = {}
@@ -133,25 +149,29 @@ def prepare(catalog: Path, context_fasta: Path, affi: Path, output: Path) -> dic
         if exact:
             context_id, source_id, _ = exact
             selected[context_id] = sequence
-            mapping_rows.append({
-                "context_scaffold": context_id,
-                "catalog_scaffold": catalog_id,
-                "length": len(sequence),
-                "sequence_sha256": sha256_sequence(sequence),
-                "virsorter_status": source_id,
-                "mapping_status": "exact_sequence_verified",
-                "reason": "native_vs2_context",
-            })
+            mapping_rows.append(
+                {
+                    "context_scaffold": context_id,
+                    "catalog_scaffold": catalog_id,
+                    "length": len(sequence),
+                    "sequence_sha256": sha256_sequence(sequence),
+                    "virsorter_status": source_id,
+                    "mapping_status": "exact_sequence_verified",
+                    "reason": "native_vs2_context",
+                }
+            )
         else:
-            mapping_rows.append({
-                "context_scaffold": "",
-                "catalog_scaffold": catalog_id,
-                "length": len(sequence),
-                "sequence_sha256": sha256_sequence(sequence),
-                "virsorter_status": "",
-                "mapping_status": "ordinary_annotation_only",
-                "reason": candidate_reason_by_catalog.get(catalog_id, "no_exact_native_vs2_context"),
-            })
+            mapping_rows.append(
+                {
+                    "context_scaffold": "",
+                    "catalog_scaffold": catalog_id,
+                    "length": len(sequence),
+                    "sequence_sha256": sha256_sequence(sequence),
+                    "virsorter_status": "",
+                    "mapping_status": "ordinary_annotation_only",
+                    "reason": candidate_reason_by_catalog.get(catalog_id, "no_exact_native_vs2_context"),
+                }
+            )
 
     output.mkdir(parents=True, exist_ok=True)
     context_subset = output / "exact_context_subset.fa"
@@ -163,16 +183,24 @@ def prepare(catalog: Path, context_fasta: Path, affi: Path, output: Path) -> dic
     receipt = {
         "schema_version": 1,
         "ambiguous_catalog_sequence_groups": len(duplicate_sequences),
-        "ambiguous_catalog_scaffolds": sorted(candidate_reason_by_catalog[k] and k for ids in duplicate_sequences.values() for k in ids),
+        "ambiguous_catalog_scaffolds": sorted(
+            candidate_reason_by_catalog[k] and k for ids in duplicate_sequences.values() for k in ids
+        ),
         "status": "exact_context_subset_prepared_not_tool_smoke",
         "catalog": {"path": str(catalog), "sha256": digest(catalog), "sequences": len(catalog_records)},
-        "native_vs2_context": {"path": str(context_fasta), "sha256": digest(context_fasta), "sequences": len(context_records)},
+        "native_vs2_context": {
+            "path": str(context_fasta),
+            "sha256": digest(context_fasta),
+            "sequences": len(context_records),
+        },
         "native_vs2_affi": {"path": str(affi), "sha256": digest(affi), "scaffolds": len(affi_blocks)},
         "exact_context_sequences": len(selected),
         "ordinary_annotation_only_sequences": len(catalog_records) - len(selected),
         "limitations": "Partial, trimmed, rotated, reverse-complemented, duplicate, and unmatched VS2 sequences are not coordinate-lifted.",
     }
-    (output / "receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (output / "receipt.json").write_text(
+        json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     return receipt
 
 
@@ -185,7 +213,9 @@ def _mapping(mapping: Path, catalog: Path) -> tuple[dict[str, dict[str, str]], d
         catalog_id = row["catalog_scaffold"]
         if catalog_id not in catalog_records or catalog_id in by_catalog:
             raise ValueError("mapping must contain one row for every unique catalog scaffold")
-        if int(row["length"]) != len(catalog_records[catalog_id]) or row["sequence_sha256"] != sha256_sequence(catalog_records[catalog_id]):
+        if int(row["length"]) != len(catalog_records[catalog_id]) or row[
+            "sequence_sha256"
+        ] != sha256_sequence(catalog_records[catalog_id]):
             raise ValueError("catalog changed since context preparation")
         by_catalog[catalog_id] = row["mapping_status"]
         if row["mapping_status"] == "exact_sequence_verified":
@@ -201,7 +231,9 @@ def _mapping(mapping: Path, catalog: Path) -> tuple[dict[str, dict[str, str]], d
 def normalize(context_annotations: Path, mapping: Path, catalog: Path, output: Path) -> None:
     """Restore catalog scaffold IDs after a context-only ``DRAM-v.py annotate -v``."""
     by_context, catalog_records = _mapping(mapping, catalog)
-    rows, fields = read(context_annotations, ["scaffold", "start_position", "end_position", "amg_flags", "auxiliary_score"])
+    rows, fields = read(
+        context_annotations, ["scaffold", "start_position", "end_position", "amg_flags", "auxiliary_score"]
+    )
     seen: set[tuple[str, int, int]] = set()
     for row in rows:
         source = row["scaffold"]
@@ -227,11 +259,23 @@ def normalize(context_annotations: Path, mapping: Path, catalog: Path, output: P
     write(output, rows, [*fields, "context_native_scaffold", "context_status"])
 
 
-def merge(ordinary_annotations: Path, context_annotations: Path, mapping: Path, catalog: Path, output: Path, receipt: Path) -> dict:
+def merge(
+    ordinary_annotations: Path,
+    context_annotations: Path,
+    mapping: Path,
+    catalog: Path,
+    output: Path,
+    receipt: Path,
+) -> dict:
     """Replace whole catalog scaffolds only where strict context annotations exist."""
     by_context, catalog_records = _mapping(mapping, catalog)
-    ordinary_rows, ordinary_fields = read(ordinary_annotations, ["scaffold", "start_position", "end_position"])
-    context_rows, context_fields = read(context_annotations, ["scaffold", "start_position", "end_position", "auxiliary_score", "context_status"])
+    ordinary_rows, ordinary_fields = read(
+        ordinary_annotations, ["scaffold", "start_position", "end_position"]
+    )
+    context_rows, context_fields = read(
+        context_annotations,
+        ["scaffold", "start_position", "end_position", "auxiliary_score", "context_status"],
+    )
     ordinary_by_scaffold: dict[str, list[dict[str, str]]] = {catalog_id: [] for catalog_id in catalog_records}
     for row in ordinary_rows:
         if row["scaffold"] not in ordinary_by_scaffold:
@@ -252,10 +296,22 @@ def merge(ordinary_annotations: Path, context_annotations: Path, mapping: Path, 
     for catalog_id in catalog_records:
         if catalog_id in context_by_scaffold:
             for row in context_by_scaffold[catalog_id]:
-                merged.append({**row, "annotation_source": "dramv_context_exact", "context_status": "exact_sequence_verified"})
+                merged.append(
+                    {
+                        **row,
+                        "annotation_source": "dramv_context_exact",
+                        "context_status": "exact_sequence_verified",
+                    }
+                )
         else:
             for row in ordinary_by_scaffold[catalog_id]:
-                merged.append({**row, "annotation_source": "dramv_ordinary_catalog", "context_status": "ordinary_annotation_only"})
+                merged.append(
+                    {
+                        **row,
+                        "annotation_source": "dramv_ordinary_catalog",
+                        "context_status": "ordinary_annotation_only",
+                    }
+                )
     write(output, merged, fields)
     payload = {
         "schema_version": 1,
@@ -292,7 +348,14 @@ def main() -> None:
     elif args.action == "normalize":
         normalize(args.annotations, args.mapping, args.catalog, args.output)
     else:
-        merge(args.ordinary_annotations, args.context_annotations, args.mapping, args.catalog, args.output, args.receipt)
+        merge(
+            args.ordinary_annotations,
+            args.context_annotations,
+            args.mapping,
+            args.catalog,
+            args.output,
+            args.receipt,
+        )
 
 
 if __name__ == "__main__":

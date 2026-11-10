@@ -10,6 +10,7 @@ check_incomplete; the unchanged final postprocess rebuilds it from the DAG.
 No installed package edits, metadata deletion, new DAG, or science changes.
 Unknown versions fail closed: they need their own tested compatibility policy.
 """
+
 from __future__ import annotations
 
 import sys
@@ -44,6 +45,7 @@ def install_fix(module=None, dag_class=None):
 
 def main():
     import snakemake
+
     install_fix(snakemake)
     # VirSorter2 supplies --nolock by default. Retain native directory locking
     # in the checked entry point; do not auto-unlock an unknown owner.

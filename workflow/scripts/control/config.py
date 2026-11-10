@@ -3,6 +3,7 @@
 Loading has no filesystem mutations and never searches for an implicit project.
 Data paths resolve against project.root; config references against their owner.
 """
+
 from __future__ import annotations
 
 import copy
@@ -17,19 +18,56 @@ import yaml
 from control.errors import ControlError
 
 MODULES = (
-    "qc", "host_filter", "assembly", "viral_detection", "viral_quality",
-    "viral_catalog", "viral_abundance", "viral_annotation", "mag_binning",
-    "mag_quality", "mag_collection", "mag_catalog", "mag_abundance", "mag_annotation",
-    "host_prediction", "gene_sharing", "functional_annotation", "microbial_profiles",
-    "crispr", "defense", "microdiversity", "reference_annotation", "euk_rrna",
-    "catalog_quality", "result_summary", "amg_evidence", "functional_summary", "mag_virus_integration", "reference_comparison", "marker_tree",
-    "sample_summary", "viral_diversity", "crispr_host_prediction", "report",
+    "qc",
+    "host_filter",
+    "assembly",
+    "viral_detection",
+    "viral_quality",
+    "viral_catalog",
+    "viral_abundance",
+    "viral_annotation",
+    "mag_binning",
+    "mag_quality",
+    "mag_collection",
+    "mag_catalog",
+    "mag_abundance",
+    "mag_annotation",
+    "host_prediction",
+    "gene_sharing",
+    "functional_annotation",
+    "microbial_profiles",
+    "crispr",
+    "defense",
+    "microdiversity",
+    "reference_annotation",
+    "euk_rrna",
+    "catalog_quality",
+    "result_summary",
+    "amg_evidence",
+    "functional_summary",
+    "mag_virus_integration",
+    "reference_comparison",
+    "marker_tree",
+    "sample_summary",
+    "viral_diversity",
+    "crispr_host_prediction",
+    "report",
 )
 INPUTS = {"viral_catalog", "viral_candidates", "proteins", "gff", "mags"}
 SAMPLE_MODULES = {
-    "qc", "host_filter", "assembly", "viral_detection", "viral_quality",
-    "viral_catalog", "viral_abundance", "mag_binning", "mag_abundance",
-    "microbial_profiles", "crispr", "microdiversity", "euk_rrna",
+    "qc",
+    "host_filter",
+    "assembly",
+    "viral_detection",
+    "viral_quality",
+    "viral_catalog",
+    "viral_abundance",
+    "mag_binning",
+    "mag_abundance",
+    "microbial_profiles",
+    "crispr",
+    "microdiversity",
+    "euk_rrna",
 }
 SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
 DEFAULTS_CONTRACT_ID = 2
@@ -63,12 +101,20 @@ def load_defaults_contract(repo):
         contract = json.loads(path.read_text())
     except (OSError, ValueError) as exc:
         raise ConfigError(f"Cannot read defaults contract {path}: {exc}", code="CFG002") from exc
-    if (not isinstance(contract, dict) or set(contract) != {"schema_version", "id", "semantic_sha256"}
-        or contract.get("schema_version") != 1 or type(contract.get("id")) is not int
-        or contract["id"] != DEFAULTS_CONTRACT_ID):
-        raise ConfigError("Invalid or unsupported defaults contract; use the matching code release", code="CFG002")
+    if (
+        not isinstance(contract, dict)
+        or set(contract) != {"schema_version", "id", "semantic_sha256"}
+        or contract.get("schema_version") != 1
+        or type(contract.get("id")) is not int
+        or contract["id"] != DEFAULTS_CONTRACT_ID
+    ):
+        raise ConfigError(
+            "Invalid or unsupported defaults contract; use the matching code release", code="CFG002"
+        )
     if contract["semantic_sha256"] != HISTORICAL_DEFAULTS_HASHES[contract["id"]]:
-        raise ConfigError("Defaults contract ID was reused with a different historical hash; assign a new ID", code="CFG002")
+        raise ConfigError(
+            "Defaults contract ID was reused with a different historical hash; assign a new ID", code="CFG002"
+        )
     defaults = {}
     for name in MODULES:
         template = repo / "config/modules" / f"{name}.yaml"
@@ -77,13 +123,16 @@ def load_defaults_contract(repo):
         defaults[name] = read_yaml(template)
     digest = hashlib.sha256(json.dumps(defaults, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     if digest != contract["semantic_sha256"]:
-        raise ConfigError("Module template defaults differ from defaults_contract.json; version and review the contract before execution", code="CFG002")
+        raise ConfigError(
+            "Module template defaults differ from defaults_contract.json; version and review the contract before execution",
+            code="CFG002",
+        )
     return contract["id"], defaults
-
 
 
 def check_controller_version(installed=None):
     from importlib.metadata import version
+
     installed = installed if installed is not None else version("snakemake")
     if installed != "9.23.1":
         raise ConfigError(f"Snakemake 9.23.1 is required; detected {installed}", code="CFG003")
@@ -92,15 +141,21 @@ def check_controller_version(installed=None):
 def require_explicit_config(effective, source):
     """Reject command-line overrides: only the named configuration is authoritative."""
     declared = read_yaml(source)
+
     def same(left, right):
-        if type(left) is not type(right): return False
+        if type(left) is not type(right):
+            return False
         if isinstance(left, dict):
             return left.keys() == right.keys() and all(same(left[key], right[key]) for key in left)
         if isinstance(left, list):
             return len(left) == len(right) and all(same(a, b) for a, b in zip(left, right))
         return left == right
+
     if not same(effective, declared):
-        raise ConfigError("Snakemake config overrides are not supported; edit the explicit config file and create a new snapshot", code="CFG004")
+        raise ConfigError(
+            "Snakemake config overrides are not supported; edit the explicit config file and create a new snapshot",
+            code="CFG004",
+        )
 
 
 def keys(value, allowed, label):
@@ -132,18 +187,31 @@ def merge_settings(defaults, override, label):
             result[name] = merge_settings(original, value, f"{label}.{name}")
         else:
             if original is not None:
-                valid = (type(value) is int if type(original) is int else
-                         type(value) in (int, float) if type(original) is float else
-                         isinstance(value, type(original)))
-                if isinstance(original, bool): valid = isinstance(value, bool)
+                valid = (
+                    type(value) is int
+                    if type(original) is int
+                    else type(value) in (int, float)
+                    if type(original) is float
+                    else isinstance(value, type(original))
+                )
+                if isinstance(original, bool):
+                    valid = isinstance(value, bool)
                 if not valid:
                     raise ConfigError(f"{label}.{name} has an invalid type", code="CFG006")
             result[name] = copy.deepcopy(value)
     return result
 
 
-REUSE_KEYS = {"schema_version", "source_run", "source_run_identity", "source_attempt", "source_release",
-              "entries", "not_reused", "modules_disabled"}
+REUSE_KEYS = {
+    "schema_version",
+    "source_run",
+    "source_run_identity",
+    "source_attempt",
+    "source_release",
+    "entries",
+    "not_reused",
+    "modules_disabled",
+}
 REUSE_ENTRY_KEYS = {"module", "product", "relative_path", "path", "sha256", "bytes", "binds"}
 
 
@@ -156,7 +224,9 @@ def load_reuse_record(value, base, sources):
             value = json.loads(file.read_text())
         except (OSError, ValueError) as exc:
             raise ConfigError(f"Cannot read reuse record {file}: {exc}", code="REU010") from exc
-    value = {key: item for key, item in value.items() if key != "created"} if isinstance(value, dict) else value
+    value = (
+        {key: item for key, item in value.items() if key != "created"} if isinstance(value, dict) else value
+    )
     keys(value, REUSE_KEYS, "reuse")
     if value.get("schema_version") != 1 or not isinstance(value.get("entries"), list):
         raise ConfigError("reuse record needs schema_version 1 and an entries list", code="REU010")
@@ -172,15 +242,38 @@ class Context:
         self.repo = Path(repo).resolve()
         self.source = Path(source).resolve()
         self.config_sources = [self.source]
-        keys(raw, {"schema_version", "defaults_contract", "project", "assay", "samples", "run", "modules", "inputs", "databases", "reuse"}, "config")
+        keys(
+            raw,
+            {
+                "schema_version",
+                "defaults_contract",
+                "project",
+                "assay",
+                "samples",
+                "run",
+                "modules",
+                "inputs",
+                "databases",
+                "reuse",
+            },
+            "config",
+        )
         if type(raw.get("schema_version")) is not int or raw["schema_version"] != 1:
-            raise ConfigError("schema_version must be 1; migrate into a new configuration file", code="CFG007")
+            raise ConfigError(
+                "schema_version must be 1; migrate into a new configuration file", code="CFG007"
+            )
         if "defaults_contract" not in raw:
-            raise ConfigError("defaults_contract is required; this historical configuration has no recorded defaults identity. Use its matching old release and verified effective snapshot for manual review", code="CFG008")
+            raise ConfigError(
+                "defaults_contract is required; this historical configuration has no recorded defaults identity. Use its matching old release and verified effective snapshot for manual review",
+                code="CFG008",
+            )
         contract_id, module_defaults = load_defaults_contract(self.repo)
         requested_contract = raw["defaults_contract"]
         if type(requested_contract) is not int or requested_contract != contract_id:
-            raise ConfigError(f"defaults_contract {requested_contract!r} is unavailable in this code release; use the matching old release or a verified frozen configuration before migration", code="CFG009")
+            raise ConfigError(
+                f"defaults_contract {requested_contract!r} is unavailable in this code release; use the matching old release or a verified frozen configuration before migration",
+                code="CFG009",
+            )
         keys(raw.get("project"), {"id", "root"}, "project")
         self.project = resolve(raw["project"].get("root"), self.source.parent)
         project_id = raw["project"].get("id")
@@ -191,7 +284,9 @@ class Context:
         keys(raw.get("run"), {"directory"}, "run")
         self.run = resolve(raw["run"].get("directory"), self.project)
         if self.run == self.project or self.run == self.repo or self.repo in self.run.parents:
-            raise ConfigError("run.directory must be separate from the project root and source repository", code="CFG010")
+            raise ConfigError(
+                "run.directory must be separate from the project root and source repository", code="CFG010"
+            )
         if self.run in self.source.parents:
             raise ConfigError("Editable config must be outside the run directory", code="CFG010")
         self.targets = []
@@ -214,14 +309,17 @@ class Context:
                     if len(reader.fieldnames) != len(set(reader.fieldnames)):
                         raise ConfigError("samples table has duplicate column names", code="CFG011")
                     for row in reader:
-                        if None in row: raise ConfigError("samples table row has extra fields", code="CFG011")
+                        if None in row:
+                            raise ConfigError("samples table row has extra fields", code="CFG011")
                         name = row.get("sample", "").strip()
                         if not name or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
                             raise ConfigError(f"Unsafe or empty sample ID: {name!r}", code="CFG011")
-                        if name in self.sample_rows: raise ConfigError(f"Duplicate sample ID: {name}", code="CFG011")
+                        if name in self.sample_rows:
+                            raise ConfigError(f"Duplicate sample ID: {name}", code="CFG011")
                         normalized = {key: (value or "").strip() for key, value in row.items()}
                         for key in SAMPLE_COLUMNS - {"sample"}:
-                            if normalized.get(key): normalized[key] = self._external(normalized[key])
+                            if normalized.get(key):
+                                normalized[key] = self._external(normalized[key])
                         self.sample_rows[name] = normalized
             except OSError as exc:
                 raise ConfigError(f"Cannot read samples table {samples_path}: {exc}", code="CFG011") from exc
@@ -241,14 +339,22 @@ class Context:
                 file = resolve(entry["config"], self.source.parent)
                 self.config_sources.append(file)
                 settings = read_yaml(file)
-            self._modules[name] = {"enabled": entry.get("enabled", False),
-                                   "parameters": merge_settings(defaults, settings, f"modules.{name}")}
+            self._modules[name] = {
+                "enabled": entry.get("enabled", False),
+                "parameters": merge_settings(defaults, settings, f"modules.{name}"),
+            }
         if not self.samples:
             needing_samples = sorted(name for name in SAMPLE_MODULES if self.enabled(name))
             if needing_samples:
-                raise ConfigError("These enabled modules require at least one sample: " + ", ".join(needing_samples), code="CFG012")
+                raise ConfigError(
+                    "These enabled modules require at least one sample: " + ", ".join(needing_samples),
+                    code="CFG012",
+                )
         if raw["assay"] == "virome" and any(self.enabled(x) for x in ("mag_binning", "microbial_profiles")):
-            raise ConfigError("MAG construction/community profiling require assay: metagenome; do not infer community representation from enriched viromes", code="CFG013")
+            raise ConfigError(
+                "MAG construction/community profiling require assay: metagenome; do not infer community representation from enriched viromes",
+                code="CFG013",
+            )
         self.databases = {}
         if raw.get("databases"):
             file = resolve(raw["databases"], self.source.parent)
@@ -256,18 +362,25 @@ class Context:
             database_data = read_yaml(file)
             for name, entry in database_data.items():
                 keys(entry, {"path", "version", "manifest"}, f"databases.{name}")
-                if not entry.get("path"): continue
+                if not entry.get("path"):
+                    continue
                 self.databases[name] = {**entry, "path": self._external(entry["path"])}
                 if entry.get("manifest"):
                     self.databases[name]["manifest"] = self._external(entry["manifest"])
         self.reuse = None
         if raw.get("reuse"):
             self.reuse = load_reuse_record(raw["reuse"], self.source.parent, self.config_sources)
-        self.config = {"schema_version": 1, "defaults_contract": contract_id,
-                       "project": {"id": project_id, "root": str(self.project)},
-                       "assay": raw["assay"], "samples": str(samples_path) if samples_path is not None else None,
-                       "run": {"directory": str(self.run)}, "inputs": self._inputs,
-                       "databases": self.databases, "modules": self._modules}
+        self.config = {
+            "schema_version": 1,
+            "defaults_contract": contract_id,
+            "project": {"id": project_id, "root": str(self.project)},
+            "assay": raw["assay"],
+            "samples": str(samples_path) if samples_path is not None else None,
+            "run": {"directory": str(self.run)},
+            "inputs": self._inputs,
+            "databases": self.databases,
+            "modules": self._modules,
+        }
         if self.reuse is not None:
             self.config["reuse"] = self.reuse
 
@@ -278,20 +391,29 @@ class Context:
         return str(path)
 
     def enabled(self, name):
-        if name not in self._modules: raise ConfigError(f"Unknown module {name}", code="CFG014")
+        if name not in self._modules:
+            raise ConfigError(f"Unknown module {name}", code="CFG014")
         return self._modules[name]["enabled"]
 
     def module(self, name):
         return copy.deepcopy(self._modules[name]["parameters"])
 
-    def result(self, module, *parts): return str(self.run.joinpath("results", module, *parts))
-    def work(self, module, *parts): return str(self.run.joinpath("work", module, *parts))
-    def log(self, module, *parts): return str(self.run.joinpath("logs", module, *parts))
-    def script(self, relative): return str(self.repo / "workflow/scripts" / relative)
+    def result(self, module, *parts):
+        return str(self.run.joinpath("results", module, *parts))
+
+    def work(self, module, *parts):
+        return str(self.run.joinpath("work", module, *parts))
+
+    def log(self, module, *parts):
+        return str(self.run.joinpath("logs", module, *parts))
+
+    def script(self, relative):
+        return str(self.repo / "workflow/scripts" / relative)
 
     def _require(self, kind, name, path):
         item = {"kind": kind, "name": name, "path": str(path)}
-        if item not in self.requirements: self.requirements.append(item)
+        if item not in self.requirements:
+            self.requirements.append(item)
         return str(path)
 
     def env(self, name):
@@ -316,32 +438,45 @@ class Context:
             return tuple(self.result("qc", sample, f"reads_{i}.fq.gz") for i in (1, 2))
         row = self.sample_rows[sample]
         if not row.get("read1") or not row.get("read2"):
-            raise ConfigError(f"sample {sample}: paired read1/read2 are required for the selected module", code="CFG015")
+            raise ConfigError(
+                f"sample {sample}: paired read1/read2 are required for the selected module", code="CFG015"
+            )
         return tuple(self.data_path(row[key]) for key in ("read1", "read2"))
 
     def contigs(self, sample):
-        if self.enabled("assembly"): return self.result("assembly", sample, "contigs.fna")
+        if self.enabled("assembly"):
+            return self.result("assembly", sample, "contigs.fna")
         path = self.sample_rows[sample].get("contigs")
-        if not path: raise ConfigError(f"sample {sample}: provide contigs or enable assembly", code="CFG015")
+        if not path:
+            raise ConfigError(f"sample {sample}: provide contigs or enable assembly", code="CFG015")
         return self.data_path(path)
 
     def candidates(self, sample):
-        if self.enabled("viral_detection"): return self.result("viral_detection", sample, "candidates.fna")
+        if self.enabled("viral_detection"):
+            return self.result("viral_detection", sample, "candidates.fna")
         path = self.sample_rows[sample].get("viral_candidates") or self._inputs.get("viral_candidates")
-        if not path: raise ConfigError(f"sample {sample}: provide viral_candidates or enable viral_detection", code="CFG015")
+        if not path:
+            raise ConfigError(
+                f"sample {sample}: provide viral_candidates or enable viral_detection", code="CFG015"
+            )
         return self.data_path(path)
 
     def catalog(self):
-        if self.enabled("viral_catalog"): return self.result("viral_catalog", "representatives.fna")
+        if self.enabled("viral_catalog"):
+            return self.result("viral_catalog", "representatives.fna")
         path = self._inputs.get("viral_catalog")
-        if not path: raise ConfigError("Provide inputs.viral_catalog or enable viral_catalog", code="CFG015")
+        if not path:
+            raise ConfigError("Provide inputs.viral_catalog or enable viral_catalog", code="CFG015")
         return self.data_path(path)
 
     def dramv_native(self):
         """DRAM-v table before flag correction: one explicit import, else the enabled producer, else None."""
-        keys = (("amg_evidence", ("annotations",)), ("result_summary", ("imports", "dramv")),
-                ("result_summary", ("extensions", "dramv_annotations")),
-                ("functional_summary", ("mge", "annotations")))
+        keys = (
+            ("amg_evidence", ("annotations",)),
+            ("result_summary", ("imports", "dramv")),
+            ("result_summary", ("extensions", "dramv_annotations")),
+            ("functional_summary", ("mge", "annotations")),
+        )
         imported = set()
         for module, path in keys:
             if not self.enabled(module):
@@ -352,7 +487,9 @@ class Context:
             if value:
                 imported.add(self.data_path(value))
         if len(imported) > 1:
-            raise ConfigError("DRAM-v annotation imports name different files; supply one table", code="CFG016")
+            raise ConfigError(
+                "DRAM-v annotation imports name different files; supply one table", code="CFG016"
+            )
         if imported:
             return imported.pop()
         if self.enabled("viral_annotation") and self.module("viral_annotation")["tools"]["dramv"]:
@@ -363,15 +500,19 @@ class Context:
         """Flag-corrected DRAM-v annotations: the only DRAM-v table downstream rules may read."""
         native = self.dramv_native()
         if native is None:
-            raise ConfigError("Select DRAM-v in viral_annotation or import one DRAM-v annotation table", code="CFG016")
+            raise ConfigError(
+                "Select DRAM-v in viral_annotation or import one DRAM-v annotation table", code="CFG016"
+            )
         if native == self.result("viral_annotation", "dramv", "native.tsv"):
             return self.result("viral_annotation", "dramv", "annotations.tsv")
         return self.work("dramv_import", "annotations.tsv")
 
     def mags(self):
-        if self.enabled("mag_catalog"): return self.result("mag_catalog", "genomes")
+        if self.enabled("mag_catalog"):
+            return self.result("mag_catalog", "genomes")
         path = self._inputs.get("mags")
-        if not path: raise ConfigError("Provide inputs.mags or enable mag_catalog", code="CFG015")
+        if not path:
+            raise ConfigError("Provide inputs.mags or enable mag_catalog", code="CFG015")
         return self.data_path(path)
 
     def proteins(self):

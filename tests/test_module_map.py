@@ -1,4 +1,5 @@
 """The checked-in module map is generated; it must match the code and point at real files."""
+
 import importlib.util
 import re
 import sys

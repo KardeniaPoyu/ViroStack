@@ -3,6 +3,7 @@
 A large input is read once; later runs and resumes reuse the stored result while the file is
 unchanged. Set VIROME_FORCE_REHASH=1 (or delete the cache directory) to read everything again.
 """
+
 from __future__ import annotations
 
 import hashlib

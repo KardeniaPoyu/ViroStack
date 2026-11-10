@@ -1,4 +1,5 @@
 """Collect a minimal private repair case. Public export is a separate review step."""
+
 import json
 import re
 from pathlib import Path
@@ -8,17 +9,24 @@ from control.status import latest_failed_jobs
 
 
 def create_case(project, run, case):
-    project = Path(project).resolve(); run = Path(run).resolve()
+    project = Path(project).resolve()
+    run = Path(run).resolve()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", case):
         raise IdentityError("Case ID must be a safe identifier", code="IDN011")
     if project not in run.parents:
         raise IdentityError("Run must belong to the explicitly selected project", code="IDN011")
     output = project / "support" / case
     output.mkdir(parents=True, exist_ok=False)
-    metadata = {"schema_version": 1, "created": now(), "private": True, "run": str(run),
-                "writer_guard_present": (run / ".writer").exists(),
-                "logs": [str(path.relative_to(run)) for path in sorted((run / "logs").rglob("*")) if path.is_file()],
-                "attempts": [], "failed_jobs": latest_failed_jobs(run)}
+    metadata = {
+        "schema_version": 1,
+        "created": now(),
+        "private": True,
+        "run": str(run),
+        "writer_guard_present": (run / ".writer").exists(),
+        "logs": [str(path.relative_to(run)) for path in sorted((run / "logs").rglob("*")) if path.is_file()],
+        "attempts": [],
+        "failed_jobs": latest_failed_jobs(run),
+    }
     for path in sorted((run / "provenance/attempts").glob("*/record.json")):
         item = json.loads(path.read_text())
         metadata["attempts"].append({key: item.get(key) for key in ("attempt", "state", "started", "ended")})

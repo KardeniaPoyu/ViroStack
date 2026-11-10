@@ -1,4 +1,5 @@
 """Write the extended configuration, its sample-table copy and the reuse record; render the summary."""
+
 from __future__ import annotations
 
 import copy
@@ -70,14 +71,28 @@ def reuse_record(source: Source, decisions: list[Decision], skipped: list[dict])
     entries = []
     for decision in decisions:
         for item in decision.reused:
-            entries.append({"module": item.module, "product": item.product,
-                            "relative_path": item.verified.relative, "path": str(item.verified.path),
-                            "sha256": item.verified.sha256, "bytes": item.verified.size,
-                            "binds": list(item.targets)})
-    return {"schema_version": 1, "created": now(), "source_run": str(source.run),
-            "source_run_identity": source.run_identity, "source_attempt": source.attempt["attempt"],
-            "source_release": source.release_id, "entries": entries, "not_reused": skipped,
-            "modules_disabled": sorted(item.module for item in decisions)}
+            entries.append(
+                {
+                    "module": item.module,
+                    "product": item.product,
+                    "relative_path": item.verified.relative,
+                    "path": str(item.verified.path),
+                    "sha256": item.verified.sha256,
+                    "bytes": item.verified.size,
+                    "binds": list(item.targets),
+                }
+            )
+    return {
+        "schema_version": 1,
+        "created": now(),
+        "source_run": str(source.run),
+        "source_run_identity": source.run_identity,
+        "source_attempt": source.attempt["attempt"],
+        "source_release": source.release_id,
+        "entries": entries,
+        "not_reused": skipped,
+        "modules_disabled": sorted(item.module for item in decisions),
+    }
 
 
 def skipped_list(all_decisions: dict[str, Decision]) -> list[dict]:
@@ -91,18 +106,29 @@ def skipped_list(all_decisions: dict[str, Decision]) -> list[dict]:
 
 
 def proposed_config(ctx: Context, new_run: Path, databases: Path | None) -> dict:
-    proposed = {"schema_version": 1, "defaults_contract": ctx.config["defaults_contract"],
-                "project": copy.deepcopy(ctx.config["project"]), "assay": ctx.config["assay"],
-                "samples": ctx.config["samples"], "run": {"directory": str(new_run)},
-                "inputs": copy.deepcopy(ctx.config["inputs"]),
-                "modules": {name: copy.deepcopy(ctx.config["modules"][name]) for name in MODULES}}
+    proposed = {
+        "schema_version": 1,
+        "defaults_contract": ctx.config["defaults_contract"],
+        "project": copy.deepcopy(ctx.config["project"]),
+        "assay": ctx.config["assay"],
+        "samples": ctx.config["samples"],
+        "run": {"directory": str(new_run)},
+        "inputs": copy.deepcopy(ctx.config["inputs"]),
+        "modules": {name: copy.deepcopy(ctx.config["modules"][name]) for name in MODULES},
+    }
     if databases is not None:
         proposed["databases"] = str(databases)
     return proposed
 
 
-def build(ctx: Context, source: Source, config_in: Path, new_run: Path,
-          all_decisions: dict[str, Decision], outputs: Outputs) -> tuple[dict, str | None, dict]:
+def build(
+    ctx: Context,
+    source: Source,
+    config_in: Path,
+    new_run: Path,
+    all_decisions: dict[str, Decision],
+    outputs: Outputs,
+) -> tuple[dict, str | None, dict]:
     """The proposed config (record inline), the new sample-table text or None, the record."""
     chosen = accepted(all_decisions)
     raw = read_yaml(config_in)
@@ -133,12 +159,14 @@ def validate(proposed: dict, samples_text: str | None, record: dict, output: Pat
 
 
 def has_dramv(record: dict) -> bool:
-    return any(item["module"] == "viral_annotation" and item["product"] == "dramv"
-               for item in record["entries"])
+    return any(
+        item["module"] == "viral_annotation" and item["product"] == "dramv" for item in record["entries"]
+    )
 
 
-def write_all(proposed: dict, samples_text: str | None, record: dict, outputs: Outputs,
-              source: Source) -> None:
+def write_all(
+    proposed: dict, samples_text: str | None, record: dict, outputs: Outputs, source: Source
+) -> None:
     created: list[Path] = []
     try:
         if samples_text is not None:
@@ -146,8 +174,10 @@ def write_all(proposed: dict, samples_text: str | None, record: dict, outputs: O
             proposed["samples"] = str(outputs.samples)
         create_text(outputs.record, json.dumps(record, indent=2, sort_keys=True) + "\n", created)
         proposed["reuse"] = str(outputs.record)
-        header = (f"# Extension of {source.run}\n# Reused products are bound from that run; see "
-                  f"{outputs.record.name}. Review, then: check, plan, run.\n")
+        header = (
+            f"# Extension of {source.run}\n# Reused products are bound from that run; see "
+            f"{outputs.record.name}. Review, then: check, plan, run.\n"
+        )
         create_text(outputs.config, header + yaml.safe_dump(proposed, sort_keys=False), created)
     except BaseException:
         for path in created:
@@ -162,18 +192,28 @@ def create_text(path: Path, text: str, created: list[Path]) -> None:
         handle.write(text)
 
 
-def render_summary(source: Source, new_run: Path, all_decisions: dict[str, Decision],
-                   outputs: Outputs, dry_run: bool, table: dict) -> list[str]:
-    lines = [f"Source run: {source.run}",
-             f"  identity {source.run_identity[:12]}  attempt {source.attempt['attempt'][:12]} "
-             f"{source.attempt['state']}  release {str(source.release_id)[:12]}",
-             f"New run:    {new_run}"]
+def render_summary(
+    source: Source,
+    new_run: Path,
+    all_decisions: dict[str, Decision],
+    outputs: Outputs,
+    dry_run: bool,
+    table: dict,
+) -> list[str]:
+    lines = [
+        f"Source run: {source.run}",
+        f"  identity {source.run_identity[:12]}  attempt {source.attempt['attempt'][:12]} "
+        f"{source.attempt['state']}  release {str(source.release_id)[:12]}",
+        f"New run:    {new_run}",
+    ]
     chosen = accepted(all_decisions)
     lines.append("Reused (these modules are disabled in the new run):" if chosen else "Reused: nothing")
     for decision in chosen:
         for item in decision.reused:
-            lines.append(f"  {item.module}: {item.verified.relative} -> {', '.join(item.targets)}"
-                         f"  sha256 {item.verified.sha256[:12]}")
+            lines.append(
+                f"  {item.module}: {item.verified.relative} -> {', '.join(item.targets)}"
+                f"  sha256 {item.verified.sha256[:12]}"
+            )
     lines += caution_lines(chosen, table, all_decisions)
     lines.append("Not reused:")
     rest = [(name, d) for name, d in all_decisions.items() if not d.accepted]
@@ -187,8 +227,10 @@ def caution_lines(chosen: list[Decision], table: dict, all_decisions: dict) -> l
     names = [item for decision in chosen for item in table[decision.module].omitted_consumers]
     if not names:
         return []
-    return ["Note: these consumers read a reused module only while it is enabled and will see it as "
-            "not run if they are enabled: " + ", ".join(sorted(set(names)))]
+    return [
+        "Note: these consumers read a reused module only while it is enabled and will see it as "
+        "not run if they are enabled: " + ", ".join(sorted(set(names)))
+    ]
 
 
 def next_lines(outputs: Outputs, dry_run: bool, any_reused: bool) -> list[str]:
@@ -197,6 +239,9 @@ def next_lines(outputs: Outputs, dry_run: bool, any_reused: bool) -> list[str]:
     if not any_reused:
         return []
     config = outputs.config
-    return [f"Wrote {config}", f"Wrote {outputs.record}",
-            f"NEXT: python scripts/pipeline.py check --config {config}  "
-            f"# then plan, then run (same --config)"]
+    return [
+        f"Wrote {config}",
+        f"Wrote {outputs.record}",
+        f"NEXT: python scripts/pipeline.py check --config {config}  "
+        f"# then plan, then run (same --config)",
+    ]

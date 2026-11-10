@@ -3,6 +3,7 @@
 Each file is streamed once; its facts are cached under PROJECT/.workflow/intake by path, size,
 mtime and inode (control.statcache), so a large file is not read again until it changes.
 """
+
 from __future__ import annotations
 
 import hashlib

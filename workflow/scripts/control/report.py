@@ -1,4 +1,5 @@
 """Small offline result index; never load an entire sequencing or abundance file."""
+
 import argparse
 import html
 import json
@@ -37,11 +38,11 @@ def label_for(path, run):
 
 
 def table(headers, rows, empty):
-    head = ''.join(f'<th>{html.escape(item)}</th>' for item in headers)
-    cells = ''.join('<tr>' + ''.join(f'<td>{item}</td>' for item in row) + '</tr>' for row in rows)
+    head = "".join(f"<th>{html.escape(item)}</th>" for item in headers)
+    cells = "".join("<tr>" + "".join(f"<td>{item}</td>" for item in row) + "</tr>" for row in rows)
     if not cells:
         cells = f'<tr><td colspan="{len(headers)}">{html.escape(empty)}</td></tr>'
-    return f'<table><thead><tr>{head}</tr></thead><tbody>{cells}</tbody></table>'
+    return f"<table><thead><tr>{head}</tr></thead><tbody>{cells}</tbody></table>"
 
 
 def independent_destination(run, output_dir):
@@ -63,7 +64,9 @@ def render(run, title="Virome workflow results", max_rows=20, output_dir=None):
         raise ValueError("Run directory is missing")
     if not 1 <= max_rows <= 100:
         raise ValueError("max_rows must be between 1 and 100")
-    destination = independent_destination(run, output_dir) if output_dir is not None else run / "report/index.html"
+    destination = (
+        independent_destination(run, output_dir) if output_dir is not None else run / "report/index.html"
+    )
     results = run / "results"
     result_files = [path for path in sorted(results.rglob("*")) if path.is_file() and not path.is_symlink()]
     record = read_json(run / "provenance/run.json")
@@ -91,28 +94,44 @@ def render(run, title="Virome workflow results", max_rows=20, output_dir=None):
     missing = sorted(relative for relative in recorded if relative not in present)
     unrecorded = sorted(present - set(recorded))
     receipt_state = "available" if products else "missing or unreadable"
-    product_note = (f"Product receipt {receipt_state}; lists {len(recorded)} files; {len(missing)} missing; "
-                    f"{len(unrecorded)} present without a receipt entry. Content hashes were not rechecked.")
+    product_note = (
+        f"Product receipt {receipt_state}; lists {len(recorded)} files; {len(missing)} missing; "
+        f"{len(unrecorded)} present without a receipt entry. Content hashes were not rechecked."
+    )
 
     module_rows = []
     for name in sorted(modules):
         status_path = results / name / "status.json"
         status = read_json(status_path)
         declared = status.get("state") or "unknown (no readable module status file)"
-        module_rows.append((html.escape(str(name)), html.escape(str(declared)),
-                            link(status_path, destination, str(status_path.relative_to(run))) if status else "—"))
-    result_rows = [(link(path, destination, str(path.relative_to(run))),
-                    html.escape(f"{path.stat().st_size:,}")) for path in result_files]
+        module_rows.append(
+            (
+                html.escape(str(name)),
+                html.escape(str(declared)),
+                link(status_path, destination, str(status_path.relative_to(run))) if status else "—",
+            )
+        )
+    result_rows = [
+        (link(path, destination, str(path.relative_to(run))), html.escape(f"{path.stat().st_size:,}"))
+        for path in result_files
+    ]
     status_rows = []
     for path in result_files:
         if path.name == "status.json":
             declared = read_json(path).get("state") or "unknown"
-            status_rows.append((link(path, destination, str(path.relative_to(run))), html.escape(str(declared))))
+            status_rows.append(
+                (link(path, destination, str(path.relative_to(run))), html.escape(str(declared)))
+            )
     missing_rows = [(html.escape(relative),) for relative in missing]
 
-    log_files = [path for root in (run / "logs", run / "provenance/attempts")
-                 for path in sorted(root.rglob("*")) if path.is_file() and not path.is_symlink()
-                 and (root == run / "logs" or "logs" in path.relative_to(root).parts)]
+    log_files = [
+        path
+        for root in (run / "logs", run / "provenance/attempts")
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+        and not path.is_symlink()
+        and (root == run / "logs" or "logs" in path.relative_to(root).parts)
+    ]
     log_rows = [(link(path, destination, str(path.relative_to(run))),) for path in log_files[:100]]
     provenance_files = [run / "provenance/run.json", latest_path, products_path]
     if attempt_path:
@@ -120,47 +139,74 @@ def render(run, title="Virome workflow results", max_rows=20, output_dir=None):
     release = attempt.get("release")
     if isinstance(release, str) and release:
         provenance_files.append(Path(release) / "release.json")
-    provenance_rows = [(link(path, destination, label_for(path, run)),)
-                       for path in provenance_files if path.is_file() and not path.is_symlink()]
-    references = [REPO / "docs/references/README.md", REPO / "resources/databases/registry.yaml",
-                  REPO / "docs/modules/README.md", REPO / "docs/usage/results.md"]
-    reference_rows = [(link(path, destination, str(path.relative_to(REPO))),)
-                      for path in references if path.is_file() and not path.is_symlink()]
+    provenance_rows = [
+        (link(path, destination, label_for(path, run)),)
+        for path in provenance_files
+        if path.is_file() and not path.is_symlink()
+    ]
+    references = [
+        REPO / "docs/references/README.md",
+        REPO / "resources/databases/registry.yaml",
+        REPO / "docs/modules/README.md",
+        REPO / "docs/usage/results.md",
+    ]
+    reference_rows = [
+        (link(path, destination, str(path.relative_to(REPO))),)
+        for path in references
+        if path.is_file() and not path.is_symlink()
+    ]
     databases = identity.get("databases", {})
     databases = databases if isinstance(databases, dict) else {}
     database_rows = []
     for name, value in sorted(databases.items()):
         details = value if isinstance(value, dict) else {}
-        database_rows.append((html.escape(str(name)), html.escape(str(details.get("version", "unknown"))),
-                              html.escape(str(details.get("content_identity", "unknown")))))
+        database_rows.append(
+            (
+                html.escape(str(name)),
+                html.escape(str(details.get("version", "unknown"))),
+                html.escape(str(details.get("content_identity", "unknown"))),
+            )
+        )
 
-    body = [f"""<!doctype html><html lang="en"><meta charset="utf-8">
+    body = [
+        f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
 <style>body{{font:16px system-ui;max-width:1050px;margin:3rem auto;padding:0 1.5rem;color:#18313a;background:#fafcfc}}h1{{font-weight:650}}h2{{margin-top:2rem}}table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:.65rem;border-bottom:1px solid #dbe5e7}}a{{color:#176579}}small{{color:#52666d}}pre{{overflow:auto;background:#eef3f4;padding:1rem}}</style>
 <h1>{html.escape(title)}</h1><p>Selected modules: {html.escape(', '.join(modules) or 'unknown')}</p>
 <p>Latest attempt: {html.escape(str(attempt_summary))}. Latest journal: {html.escape(str(latest_state))}; attempt record: {html.escape(str(attempt_state))}.</p>
 <p><small>Preview of files and recorded states only. Missing, not_run, failed and unknown are distinct; no scientific result is inferred from file presence. {html.escape(product_note)}</small></p>
 <h2>Selected module status</h2>""",
-            table(("Module", "Declared state", "Status file"), module_rows,
-                  "No selected modules recorded; status unknown."),
-            "<h2>Available result files</h2>",
-            table(("Result", "Bytes"), result_rows, "No result files yet."),
-            "<h2>Declared result states</h2>",
-            table(("Status file", "Declared state"), status_rows, "No readable status files found."),
-            "<h2>Receipt entries missing on disk</h2>",
-            table(("Recorded path",), missing_rows, "No missing receipt-listed files observed."),
-            "<h2>Logs</h2>", table(("Log file",), log_rows, "No log files found."),
-            f"<p><small>Showing {min(len(log_files), 100)} of {len(log_files)} log files.</small></p>",
-            "<h2>Run provenance</h2>", table(("File",), provenance_rows, "No provenance files found."),
-            "<h2>Recorded reference identities</h2>",
-            table(("Resource", "Version", "Content identity"), database_rows,
-                  "No reference identities recorded; source unknown."),
-            "<h2>Reference and result documentation</h2>",
-            table(("File",), reference_rows, "No bundled documentation files found.")]
+        table(
+            ("Module", "Declared state", "Status file"),
+            module_rows,
+            "No selected modules recorded; status unknown.",
+        ),
+        "<h2>Available result files</h2>",
+        table(("Result", "Bytes"), result_rows, "No result files yet."),
+        "<h2>Declared result states</h2>",
+        table(("Status file", "Declared state"), status_rows, "No readable status files found."),
+        "<h2>Receipt entries missing on disk</h2>",
+        table(("Recorded path",), missing_rows, "No missing receipt-listed files observed."),
+        "<h2>Logs</h2>",
+        table(("Log file",), log_rows, "No log files found."),
+        f"<p><small>Showing {min(len(log_files), 100)} of {len(log_files)} log files.</small></p>",
+        "<h2>Run provenance</h2>",
+        table(("File",), provenance_rows, "No provenance files found."),
+        "<h2>Recorded reference identities</h2>",
+        table(
+            ("Resource", "Version", "Content identity"),
+            database_rows,
+            "No reference identities recorded; source unknown.",
+        ),
+        "<h2>Reference and result documentation</h2>",
+        table(("File",), reference_rows, "No bundled documentation files found."),
+    ]
     for path in [item for item in result_files if item.suffix == ".tsv"][:12]:
         with path.open(errors="replace") as handle:
             excerpt = "".join(next(handle, "")[:2000] for _ in range(max_rows + 1))
-        body.append(f"<details><summary>{html.escape(str(path.relative_to(run)))}</summary><pre>{html.escape(excerpt)}</pre></details>")
+        body.append(
+            f"<details><summary>{html.escape(str(path.relative_to(run)))}</summary><pre>{html.escape(excerpt)}</pre></details>"
+        )
     body.append("</html>")
     destination.parent.mkdir(parents=True, exist_ok=output_dir is None)
     if output_dir is None:
@@ -174,7 +220,11 @@ def render(run, title="Virome workflow results", max_rows=20, output_dir=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, help="New directory outside the source run and code tree for a read-only preview")
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="New directory outside the source run and code tree for a read-only preview",
+    )
     parser.add_argument("--title", default="Virome workflow results")
     parser.add_argument("--max-rows", type=int, default=20)
     args = parser.parse_args()

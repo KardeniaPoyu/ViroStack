@@ -13,6 +13,7 @@ Method (one choice, stated in docs/modules/README.md):
 
 No sample metadata, grouping or treatment information is read.
 """
+
 from __future__ import annotations
 
 import argparse

@@ -3,6 +3,7 @@
 Required space is the larger of a floor and a multiple of the paired-read input size. Both can be
 set per command line session with VIROME_MIN_FREE_GB and VIROME_DISK_FACTOR.
 """
+
 from __future__ import annotations
 
 import os

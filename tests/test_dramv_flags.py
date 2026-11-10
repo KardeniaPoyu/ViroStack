@@ -1,4 +1,5 @@
 """DRAM-v 1.4.6 auxiliary-flag correction: A (cell-entry CAZy) and T (transposon PFAM)."""
+
 import csv
 import json
 import os
@@ -21,7 +22,14 @@ HEADER = "\t".join(FIELDS) + "\n"
 
 
 def gene(name, flags="", cazy="", pfam=""):
-    return {"": name, "scaffold": "v1", "amg_flags": flags, "auxiliary_score": "2", "cazy_best_hit": cazy, "pfam_hits": pfam}
+    return {
+        "": name,
+        "scaffold": "v1",
+        "amg_flags": flags,
+        "auxiliary_score": "2",
+        "cazy_best_hit": cazy,
+        "pfam_hits": pfam,
+    }
 
 
 def test_cazy_family_strips_hmm_suffix_and_subfamily():
@@ -71,12 +79,15 @@ def test_delta_counts_per_flag():
     assert delta["M"]["gained"] == 0 and delta["M"]["check"] == "unchanged_by_correction"
 
 
-@pytest.mark.parametrize("values,form", [
-    (["Transposase [PF01609.24]"], "bracketed"),
-    (["PF01609"], "bare"),
-    (["PF01609", "x [PF00001.2]"], "mixed"),
-    (["", "nan"], "absent"),
-])
+@pytest.mark.parametrize(
+    "values,form",
+    [
+        (["Transposase [PF01609.24]"], "bracketed"),
+        (["PF01609"], "bare"),
+        (["PF01609", "x [PF00001.2]"], "mixed"),
+        (["", "nan"], "absent"),
+    ],
+)
 def test_pfam_description_form_flags_missing_description_database(values, form):
     rows = [gene(f"g{i}", pfam=value) for i, value in enumerate(values)]
     assert pfam_description_form(rows, FIELDS) == form
@@ -97,12 +108,17 @@ def correct_file(tmp_path, text):
     audit = tmp_path / "flag_correction"
     result = subprocess.run(
         [sys.executable, str(SCRIPT), "--native", str(native), "--output", str(out), "--audit", str(audit)],
-        capture_output=True, text=True, env=fake_dram_site(tmp_path))
+        capture_output=True,
+        text=True,
+        env=fake_dram_site(tmp_path),
+    )
     return result, out, audit
 
 
 def test_cli_writes_corrected_table_audit_and_status(tmp_path):
-    result, out, audit = correct_file(tmp_path, HEADER + "g1\tv1\tM\t2\tGH23.hmm\tPF00001\ng2\tv1\tM\t1\tnan\tnan\n")
+    result, out, audit = correct_file(
+        tmp_path, HEADER + "g1\tv1\tM\t2\tGH23.hmm\tPF00001\ng2\tv1\tM\t1\tnan\tnan\n"
+    )
     assert result.returncode == 0, result.stderr
     with out.open() as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
@@ -128,7 +144,9 @@ def test_cli_fails_on_missing_required_column_without_output(tmp_path):
 
 def test_amg_consumer_excludes_cell_entry_gene_after_correction(tmp_path):
     """Reproducer: DRAM 1.4.6 writes only M for a GH23 lysozyme, so it passed the no-AVPT gate."""
-    header = "\tscaffold\tstart_position\tend_position\tamg_flags\tauxiliary_score\tcazy_best_hit\tpfam_hits\n"
+    header = (
+        "\tscaffold\tstart_position\tend_position\tamg_flags\tauxiliary_score\tcazy_best_hit\tpfam_hits\n"
+    )
     _, out, _ = correct_file(tmp_path, header + "g1\tv1\t1\t30\tM\t2\tGH23.hmm\t\n")
     quality = tmp_path / "quality.tsv"
     quality.write_text("contig_id\tcheckv_quality\tcontamination\nv1\tHigh-quality\t1\n")
@@ -136,10 +154,25 @@ def test_amg_consumer_excludes_cell_entry_gene_after_correction(tmp_path):
     abundance.write_text("vOTU\ts1\nv1\t2\n")
     genes = tmp_path / "genes.tsv"
     result = subprocess.run(
-        [sys.executable, str(ROOT / "workflow/scripts/evidence/build_joint_amg_evidence.py"),
-         "--annotations", str(out), "--checkv", str(quality), "--abundance", str(abundance), "--output", str(genes),
-         "--votu-summary", str(tmp_path / "votu.tsv"), "--qc-summary", str(tmp_path / "qc.tsv")],
-        capture_output=True, text=True)
+        [
+            sys.executable,
+            str(ROOT / "workflow/scripts/evidence/build_joint_amg_evidence.py"),
+            "--annotations",
+            str(out),
+            "--checkv",
+            str(quality),
+            "--abundance",
+            str(abundance),
+            "--output",
+            str(genes),
+            "--votu-summary",
+            str(tmp_path / "votu.tsv"),
+            "--qc-summary",
+            str(tmp_path / "qc.tsv"),
+        ],
+        capture_output=True,
+        text=True,
+    )
     assert result.returncode == 0, result.stderr
     with genes.open() as handle:
         row = next(csv.DictReader(handle, delimiter="\t"))
@@ -153,7 +186,10 @@ def test_every_dramv_consumer_reads_the_corrected_table():
     offenders = []
     for path in rules.glob("*.smk"):
         for number, line in enumerate(path.read_text().splitlines(), start=1):
-            if re.search(r"""['"]dramv['"]\s*,\s*['"]native\.tsv['"]""", line) and "DRAMV_NATIVE ==" not in line:
+            if (
+                re.search(r"""['"]dramv['"]\s*,\s*['"]native\.tsv['"]""", line)
+                and "DRAMV_NATIVE ==" not in line
+            ):
                 offenders.append(f"{path.name}:{number}")
     assert offenders == []
     for name in ("annotations", "dramv_annotations"):

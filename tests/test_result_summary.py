@@ -1,288 +1,612 @@
 """Small source-priority, evidence-state, and catalog quality fixtures."""
-import csv,importlib.util,json,subprocess,sys
+
+import csv, importlib.util, json, subprocess, sys
 from pathlib import Path
 
 import pytest
 import yaml
 
-ROOT=Path(__file__).resolve().parents[1]
-SUMMARY=ROOT/'workflow/scripts/summary/build.py'
-sys.path.insert(0,str(ROOT/'workflow/scripts/catalogs'))
+ROOT = Path(__file__).resolve().parents[1]
+SUMMARY = ROOT / "workflow/scripts/summary/build.py"
+sys.path.insert(0, str(ROOT / "workflow/scripts/catalogs"))
 
 
-def run_summary(tmp_path,files,metadata=''):
-    catalog=tmp_path/'catalog.fna'
-    if not catalog.exists():catalog.write_text('>v1\nACGT\n>v2\nAAAA\n')
-    out=tmp_path/'out'
-    result=subprocess.run([sys.executable,str(SUMMARY),'--catalog',str(catalog),'--sources',json.dumps(files),
-        '--statuses','{}','--metadata',metadata,'--out',str(out)],capture_output=True,text=True)
-    return result,out
+def run_summary(tmp_path, files, metadata=""):
+    catalog = tmp_path / "catalog.fna"
+    if not catalog.exists():
+        catalog.write_text(">v1\nACGT\n>v2\nAAAA\n")
+    out = tmp_path / "out"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SUMMARY),
+            "--catalog",
+            str(catalog),
+            "--sources",
+            json.dumps(files),
+            "--statuses",
+            "{}",
+            "--metadata",
+            metadata,
+            "--out",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    return result, out
 
 
 def read(path):
-    with path.open() as handle:return list(csv.DictReader(handle,delimiter='\t'))
+    with path.open() as handle:
+        return list(csv.DictReader(handle, delimiter="\t"))
 
 
 def test_unselected_sources_remain_not_run(tmp_path):
-    result,out=run_summary(tmp_path,{})
-    assert result.returncode==0,result.stdout+result.stderr
-    rows=read(out/'annotation.tsv')
-    assert all(row['phabox_state']=='not_run' and row['phabox_lifestyle']=='' and row['consensus_source']=='' for row in rows)
-    assert json.loads((out/'status.json').read_text())['abundance']=='not_run'
-    assert read(out/'host_coupling.tsv')==[] and read(out/'lifestyle_by_sample.tsv')==[]
+    result, out = run_summary(tmp_path, {})
+    assert result.returncode == 0, result.stdout + result.stderr
+    rows = read(out / "annotation.tsv")
+    assert all(
+        row["phabox_state"] == "not_run" and row["phabox_lifestyle"] == "" and row["consensus_source"] == ""
+        for row in rows
+    )
+    assert json.loads((out / "status.json").read_text())["abundance"] == "not_run"
+    assert read(out / "host_coupling.tsv") == [] and read(out / "lifestyle_by_sample.tsv") == []
 
 
 def test_source_priority_and_host_lifestyle_summaries(tmp_path):
-    phabox=tmp_path/'phabox.tsv';phabox.write_text('Accession\tLineage\tTYPE\tPhaTYPScore\tHost\tCHERRYScore\tMethod\nv1\tfamily:PhageFamily\ttemperate\t0.9\tHostA\t80\tCHERRY\n')
-    genomad=tmp_path/'genomad.tsv';genomad.write_text('seq_name\tlineage\tagreement\ttaxid\nv1\tViruses;realm;kingdom;phylum;class\t1\t1\n')
-    imgvr=tmp_path/'imgvr.tsv';imgvr.write_text('v1\tu1|x\t96\t4\t0\t0\t1\t4\t1\t4\t1e-20\t200\t4\t4\n')
-    meta=tmp_path/'imgvr_meta.tsv';meta.write_text('UVIG\tTaxonomic classification\tHost taxonomy prediction\tHost prediction method\nu1\tr__Realm;p__P\tHostB\tmethod\n')
-    files={k:str(v) for k,v in [('phabox',phabox),('genomad',genomad),('imgvr',imgvr),('imgvr_metadata',meta)]}
-    for name in ('counts','tpm','rpkm','mean_depth'):
-        path=tmp_path/(name+'.tsv');path.write_text('vOTU\tS1\nv1\t2\nv2\t0\n');files[name]=str(path)
-    result,out=run_summary(tmp_path,files)
-    assert result.returncode==0,result.stdout+result.stderr
-    rows=read(out/'annotation.tsv');assert rows[0]['consensus_source']=='IMGVR_strict'
-    assert rows[0]['phabox_lifestyle']=='temperate' and rows[1]['iphop_state']=='not_run'
-    abundance=read(out/'abundance.tsv');assert [(x['sample_id'],x['votu'],x['tpm']) for x in abundance]==[('S1','v1','2'),('S1','v2','0')]
-    host=read(out/'host_coupling.tsv');assert {(x['source'],x['host']) for x in host}=={('phabox2','HostA'),('imgvr','HostB')}
-    lifestyle=read(out/'lifestyle_by_sample.tsv');assert {x['lifestyle'] for x in lifestyle}=={'temperate','Unresolved'}
-    assert all('not confirmed infection' in x['evidence'] for x in read(out/'host_coupling_aggregates.tsv'))
+    phabox = tmp_path / "phabox.tsv"
+    phabox.write_text(
+        "Accession\tLineage\tTYPE\tPhaTYPScore\tHost\tCHERRYScore\tMethod\nv1\tfamily:PhageFamily\ttemperate\t0.9\tHostA\t80\tCHERRY\n"
+    )
+    genomad = tmp_path / "genomad.tsv"
+    genomad.write_text("seq_name\tlineage\tagreement\ttaxid\nv1\tViruses;realm;kingdom;phylum;class\t1\t1\n")
+    imgvr = tmp_path / "imgvr.tsv"
+    imgvr.write_text("v1\tu1|x\t96\t4\t0\t0\t1\t4\t1\t4\t1e-20\t200\t4\t4\n")
+    meta = tmp_path / "imgvr_meta.tsv"
+    meta.write_text(
+        "UVIG\tTaxonomic classification\tHost taxonomy prediction\tHost prediction method\nu1\tr__Realm;p__P\tHostB\tmethod\n"
+    )
+    files = {
+        k: str(v)
+        for k, v in [("phabox", phabox), ("genomad", genomad), ("imgvr", imgvr), ("imgvr_metadata", meta)]
+    }
+    for name in ("counts", "tpm", "rpkm", "mean_depth"):
+        path = tmp_path / (name + ".tsv")
+        path.write_text("vOTU\tS1\nv1\t2\nv2\t0\n")
+        files[name] = str(path)
+    result, out = run_summary(tmp_path, files)
+    assert result.returncode == 0, result.stdout + result.stderr
+    rows = read(out / "annotation.tsv")
+    assert rows[0]["consensus_source"] == "IMGVR_strict"
+    assert rows[0]["phabox_lifestyle"] == "temperate" and rows[1]["iphop_state"] == "not_run"
+    abundance = read(out / "abundance.tsv")
+    assert [(x["sample_id"], x["votu"], x["tpm"]) for x in abundance] == [
+        ("S1", "v1", "2"),
+        ("S1", "v2", "0"),
+    ]
+    host = read(out / "host_coupling.tsv")
+    assert {(x["source"], x["host"]) for x in host} == {("phabox2", "HostA"), ("imgvr", "HostB")}
+    lifestyle = read(out / "lifestyle_by_sample.tsv")
+    assert {x["lifestyle"] for x in lifestyle} == {"temperate", "Unresolved"}
+    assert all("not confirmed infection" in x["evidence"] for x in read(out / "host_coupling_aggregates.tsv"))
 
 
 def test_rejects_unmatched_matrix_ids(tmp_path):
-    files={}
-    for name in ('counts','tpm','rpkm','mean_depth'):
-        path=tmp_path/(name+'.tsv');path.write_text('vOTU\tS1\nv1\t2\n');files[name]=str(path)
-    result,_=run_summary(tmp_path,files)
-    assert result.returncode!=0 and 'matrix/catalog ID mismatch' in result.stderr
+    files = {}
+    for name in ("counts", "tpm", "rpkm", "mean_depth"):
+        path = tmp_path / (name + ".tsv")
+        path.write_text("vOTU\tS1\nv1\t2\n")
+        files[name] = str(path)
+    result, _ = run_summary(tmp_path, files)
+    assert result.returncode != 0 and "matrix/catalog ID mismatch" in result.stderr
 
 
-def test_catalog_quality_uses_same_catalog_ids(tmp_path,monkeypatch):
-    spec=importlib.util.spec_from_file_location('catalog_quality',ROOT/'workflow/scripts/summary/catalog_quality.py')
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    source=tmp_path/'catalog.fa';source.write_text('>v1\nACGT\n')
-    def fake_run(argv,log):
-        native=Path(argv[3]);native.mkdir(parents=True)
-        (native/'quality_summary.tsv').write_text('contig_id\tcheckv_quality\nv1\tHigh-quality\n')
-        (native/'complete_genomes.tsv').write_text('contig_id\n')
-        (native/'contamination.tsv').write_text('contig_id\n')
-    monkeypatch.setattr(module,'run',fake_run)
-    out=tmp_path/'quality';monkeypatch.setattr(sys,'argv',['quality','--input',str(source),'--database',str(tmp_path),
-        '--output',str(out),'--work',str(tmp_path/'work'),'--log',str(tmp_path/'log')])
+def test_catalog_quality_uses_same_catalog_ids(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location(
+        "catalog_quality", ROOT / "workflow/scripts/summary/catalog_quality.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    source = tmp_path / "catalog.fa"
+    source.write_text(">v1\nACGT\n")
+
+    def fake_run(argv, log):
+        native = Path(argv[3])
+        native.mkdir(parents=True)
+        (native / "quality_summary.tsv").write_text("contig_id\tcheckv_quality\nv1\tHigh-quality\n")
+        (native / "complete_genomes.tsv").write_text("contig_id\n")
+        (native / "contamination.tsv").write_text("contig_id\n")
+
+    monkeypatch.setattr(module, "run", fake_run)
+    out = tmp_path / "quality"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "quality",
+            "--input",
+            str(source),
+            "--database",
+            str(tmp_path),
+            "--output",
+            str(out),
+            "--work",
+            str(tmp_path / "work"),
+            "--log",
+            str(tmp_path / "log"),
+        ],
+    )
     module.main()
-    assert read(out/'quality_summary.tsv')[0]['contig_id']=='v1'
-    assert json.loads((out/'status.json').read_text())['scope']=='catalog_representatives'
+    assert read(out / "quality_summary.tsv")[0]["contig_id"] == "v1"
+    assert json.loads((out / "status.json").read_text())["scope"] == "catalog_representatives"
 
 
 def test_summary_and_catalog_quality_are_independent_in_dag(tmp_path):
     import shutil
-    command=shutil.which('snakemake')
-    if not command:pytest.skip('Snakemake unavailable')
-    (tmp_path/'catalog.fna').write_text('>v1\nACGT\n')
-    (tmp_path/'db').mkdir()
-    (tmp_path/'databases.yaml').write_text(yaml.safe_dump({'checkv':{'path':'db','version':'fixture'}}))
-    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
-            'run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fna'},'databases':'databases.yaml',
-            'modules':{'result_summary':{'enabled':True}}}
-    config_file=tmp_path/'config.yaml';config_file.write_text(yaml.safe_dump(config))
+
+    command = shutil.which("snakemake")
+    if not command:
+        pytest.skip("Snakemake unavailable")
+    (tmp_path / "catalog.fna").write_text(">v1\nACGT\n")
+    (tmp_path / "db").mkdir()
+    (tmp_path / "databases.yaml").write_text(yaml.safe_dump({"checkv": {"path": "db", "version": "fixture"}}))
+    config = {
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "fixture", "root": str(tmp_path)},
+        "assay": "metagenome",
+        "run": {"directory": "run"},
+        "inputs": {"viral_catalog": "catalog.fna"},
+        "databases": "databases.yaml",
+        "modules": {"result_summary": {"enabled": True}},
+    }
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.safe_dump(config))
+
     def inspect():
-        return subprocess.run([command,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(config_file),
-            '--directory',str(tmp_path/'run'),'--runtime-source-cache-path',str(tmp_path/'cache'),
-            '--cores','1','--rerun-triggers','mtime','--dry-run'],capture_output=True,text=True)
-    first=inspect();assert first.returncode==0,first.stdout+first.stderr
-    assert 'rule build_result_summary' in first.stdout and 'rule assess_catalog_quality' not in first.stdout
-    config['modules']['catalog_quality']={'enabled':True};config_file.write_text(yaml.safe_dump(config))
-    second=inspect();assert second.returncode==0,second.stdout+second.stderr
-    assert 'rule assess_catalog_quality' in second.stdout and 'quality_summary.tsv' in second.stdout
+        return subprocess.run(
+            [
+                command,
+                "-s",
+                str(ROOT / "workflow/Snakefile"),
+                "--configfile",
+                str(config_file),
+                "--directory",
+                str(tmp_path / "run"),
+                "--runtime-source-cache-path",
+                str(tmp_path / "cache"),
+                "--cores",
+                "1",
+                "--rerun-triggers",
+                "mtime",
+                "--dry-run",
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+    first = inspect()
+    assert first.returncode == 0, first.stdout + first.stderr
+    assert "rule build_result_summary" in first.stdout and "rule assess_catalog_quality" not in first.stdout
+    config["modules"]["catalog_quality"] = {"enabled": True}
+    config_file.write_text(yaml.safe_dump(config))
+    second = inspect()
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert "rule assess_catalog_quality" in second.stdout and "quality_summary.tsv" in second.stdout
 
 
 def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path):
-    phabox=tmp_path/'phabox.tsv';phabox.write_text('Accession\tLineage\nv1\tfamily:PhageFamily\n')
-    genomad=tmp_path/'genomad.tsv';genomad.write_text('seq_name\tlineage\nv1\tViruses;realm;kingdom;phylum;class\n')
-    imgvr=tmp_path/'imgvr.tsv';imgvr.write_text('v1\tu1|x\t94\t4\t0\t0\t1\t4\t1\t4\t1e-20\t200\t4\t4\n')
-    meta=tmp_path/'meta.tsv';meta.write_text('UVIG\tTaxonomic classification\nu1\tr__Realm;p__P\n')
-    result,out=run_summary(tmp_path,{k:str(v) for k,v in [('phabox',phabox),('genomad',genomad),('imgvr',imgvr),('imgvr_metadata',meta)]})
-    assert result.returncode==0,result.stdout+result.stderr
-    assert read(out/'annotation.tsv')[0]['consensus_source']=='geNomAD'
+    phabox = tmp_path / "phabox.tsv"
+    phabox.write_text("Accession\tLineage\nv1\tfamily:PhageFamily\n")
+    genomad = tmp_path / "genomad.tsv"
+    genomad.write_text("seq_name\tlineage\nv1\tViruses;realm;kingdom;phylum;class\n")
+    imgvr = tmp_path / "imgvr.tsv"
+    imgvr.write_text("v1\tu1|x\t94\t4\t0\t0\t1\t4\t1\t4\t1e-20\t200\t4\t4\n")
+    meta = tmp_path / "meta.tsv"
+    meta.write_text("UVIG\tTaxonomic classification\nu1\tr__Realm;p__P\n")
+    result, out = run_summary(
+        tmp_path,
+        {
+            k: str(v)
+            for k, v in [("phabox", phabox), ("genomad", genomad), ("imgvr", imgvr), ("imgvr_metadata", meta)]
+        },
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert read(out / "annotation.tsv")[0]["consensus_source"] == "geNomAD"
 
 
 def test_summary_dag_uses_only_selected_annotation_source(tmp_path):
     import shutil
-    command=shutil.which('snakemake')
-    if not command:pytest.skip('Snakemake unavailable')
-    (tmp_path/'catalog.fna').write_text('>v1\nACGT\n');(tmp_path/'db').mkdir()
-    (tmp_path/'databases.yaml').write_text(yaml.safe_dump({'phabox':{'path':'db','version':'fixture'}}))
-    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
-        'run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fna'},'databases':'databases.yaml',
-        'modules':{'result_summary':{'enabled':True},'viral_annotation':{'enabled':True,'parameters':{'tools':{'phabox':True}}}}}
-    file=tmp_path/'config.yaml';file.write_text(yaml.safe_dump(config))
-    result=subprocess.run([command,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(file),
-        '--directory',str(tmp_path/'run'),'--runtime-source-cache-path',str(tmp_path/'cache'),
-        '--cores','1','--rerun-triggers','mtime','--dry-run'],capture_output=True,text=True)
-    assert result.returncode==0,result.stdout+result.stderr
-    assert 'wildcards: tool=phabox' in result.stdout
-    for name in ('genomad','imgvr','dramv','eggnog'):assert f'wildcards: tool={name}' not in result.stdout
-    assert 'rule assess_catalog_quality' not in result.stdout
+
+    command = shutil.which("snakemake")
+    if not command:
+        pytest.skip("Snakemake unavailable")
+    (tmp_path / "catalog.fna").write_text(">v1\nACGT\n")
+    (tmp_path / "db").mkdir()
+    (tmp_path / "databases.yaml").write_text(yaml.safe_dump({"phabox": {"path": "db", "version": "fixture"}}))
+    config = {
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "fixture", "root": str(tmp_path)},
+        "assay": "metagenome",
+        "run": {"directory": "run"},
+        "inputs": {"viral_catalog": "catalog.fna"},
+        "databases": "databases.yaml",
+        "modules": {
+            "result_summary": {"enabled": True},
+            "viral_annotation": {"enabled": True, "parameters": {"tools": {"phabox": True}}},
+        },
+    }
+    file = tmp_path / "config.yaml"
+    file.write_text(yaml.safe_dump(config))
+    result = subprocess.run(
+        [
+            command,
+            "-s",
+            str(ROOT / "workflow/Snakefile"),
+            "--configfile",
+            str(file),
+            "--directory",
+            str(tmp_path / "run"),
+            "--runtime-source-cache-path",
+            str(tmp_path / "cache"),
+            "--cores",
+            "1",
+            "--rerun-triggers",
+            "mtime",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "wildcards: tool=phabox" in result.stdout
+    for name in ("genomad", "imgvr", "dramv", "eggnog"):
+        assert f"wildcards: tool={name}" not in result.stdout
+    assert "rule assess_catalog_quality" not in result.stdout
 
 
-def test_genomad_producer_taxonomy_supplies_consensus(tmp_path,monkeypatch):
-    spec=importlib.util.spec_from_file_location('genomad_test_adapter',ROOT/'workflow/scripts/annotation/run_tool.py')
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    catalog=tmp_path/'catalog.fna';catalog.write_text('>v1\nACGT\n')
-    def fake_run(argv,log):
-        native=Path(argv[5]);(native/'query_summary').mkdir(parents=True);(native/'query_annotate').mkdir()
-        (native/'query_summary/query_virus_summary.tsv').write_text('seq_name\tlength\tvirus_score\nv1\t4\t0.99\n')
-        (native/'query_annotate/query_taxonomy.tsv').write_text('seq_name\tlineage\tagreement\ttaxid\nv1\tViruses;realm;kingdom;phylum;class\t0.9\t123\n')
-    monkeypatch.setattr(module,'run',fake_run)
-    output=tmp_path/'genomad';monkeypatch.setattr(sys,'argv',['run_tool.py','--tool','genomad','--input',str(catalog),
-        '--database',str(tmp_path),'--output',str(output),'--work',str(tmp_path/'work'),'--log',str(tmp_path/'log')])
+def test_genomad_producer_taxonomy_supplies_consensus(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location(
+        "genomad_test_adapter", ROOT / "workflow/scripts/annotation/run_tool.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    catalog = tmp_path / "catalog.fna"
+    catalog.write_text(">v1\nACGT\n")
+
+    def fake_run(argv, log):
+        native = Path(argv[5])
+        (native / "query_summary").mkdir(parents=True)
+        (native / "query_annotate").mkdir()
+        (native / "query_summary/query_virus_summary.tsv").write_text(
+            "seq_name\tlength\tvirus_score\nv1\t4\t0.99\n"
+        )
+        (native / "query_annotate/query_taxonomy.tsv").write_text(
+            "seq_name\tlineage\tagreement\ttaxid\nv1\tViruses;realm;kingdom;phylum;class\t0.9\t123\n"
+        )
+
+    monkeypatch.setattr(module, "run", fake_run)
+    output = tmp_path / "genomad"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "run_tool.py",
+            "--tool",
+            "genomad",
+            "--input",
+            str(catalog),
+            "--database",
+            str(tmp_path),
+            "--output",
+            str(output),
+            "--work",
+            str(tmp_path / "work"),
+            "--log",
+            str(tmp_path / "log"),
+        ],
+    )
     module.main()
-    result,out=run_summary(tmp_path,{'genomad':str(output/'taxonomy.tsv')})
-    assert result.returncode==0,result.stdout+result.stderr
-    row=read(out/'annotation.tsv')[0]
-    assert row['consensus_source']=='geNomAD' and row['genomad_class']=='class'
-    assert row['genomad_agreement']=='0.9' and row['genomad_taxid']=='123'
+    result, out = run_summary(tmp_path, {"genomad": str(output / "taxonomy.tsv")})
+    assert result.returncode == 0, result.stdout + result.stderr
+    row = read(out / "annotation.tsv")[0]
+    assert row["consensus_source"] == "geNomAD" and row["genomad_class"] == "class"
+    assert row["genomad_agreement"] == "0.9" and row["genomad_taxid"] == "123"
 
 
 def test_low_breadth_count_and_tpm_are_both_filtered(tmp_path):
-    spec=importlib.util.spec_from_file_location('coverm_for_summary',ROOT/'workflow/scripts/abundance/aggregate_coverm.py')
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    data={'S1':{'v1':{'counts':25,'tpm':10,'rpkm':8,'mean_depth':3,'breadth_fraction':0.2},
-                'v2':{'counts':5,'tpm':2,'rpkm':1,'mean_depth':1,'breadth_fraction':0.9}}}
-    files={}
-    for name,metric in [('counts','counts'),('tpm','tpm'),('rpkm','rpkm'),('mean_depth','mean_depth')]:
-        path=tmp_path/(name+'.tsv');module.matrix(path,['v1','v2'],['S1'],data,metric,0.75);files[name]=str(path)
-    raw=tmp_path/'raw_counts.tsv';module.matrix(raw,['v1','v2'],['S1'],data,'counts',None)
-    assert read(raw)[0]['S1']=='25.000000'
-    result,out=run_summary(tmp_path,files)
-    assert result.returncode==0,result.stdout+result.stderr
-    rows=read(out/'abundance.tsv')
-    assert float(rows[0]['count'])==0 and float(rows[0]['tpm'])==0
-    assert float(rows[1]['count'])==5 and float(rows[1]['tpm'])==2
+    spec = importlib.util.spec_from_file_location(
+        "coverm_for_summary", ROOT / "workflow/scripts/abundance/aggregate_coverm.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    data = {
+        "S1": {
+            "v1": {"counts": 25, "tpm": 10, "rpkm": 8, "mean_depth": 3, "breadth_fraction": 0.2},
+            "v2": {"counts": 5, "tpm": 2, "rpkm": 1, "mean_depth": 1, "breadth_fraction": 0.9},
+        }
+    }
+    files = {}
+    for name, metric in [
+        ("counts", "counts"),
+        ("tpm", "tpm"),
+        ("rpkm", "rpkm"),
+        ("mean_depth", "mean_depth"),
+    ]:
+        path = tmp_path / (name + ".tsv")
+        module.matrix(path, ["v1", "v2"], ["S1"], data, metric, 0.75)
+        files[name] = str(path)
+    raw = tmp_path / "raw_counts.tsv"
+    module.matrix(raw, ["v1", "v2"], ["S1"], data, "counts", None)
+    assert read(raw)[0]["S1"] == "25.000000"
+    result, out = run_summary(tmp_path, files)
+    assert result.returncode == 0, result.stdout + result.stderr
+    rows = read(out / "abundance.tsv")
+    assert float(rows[0]["count"]) == 0 and float(rows[0]["tpm"]) == 0
+    assert float(rows[1]["count"]) == 5 and float(rows[1]["tpm"]) == 2
 
 
 def test_dag_declares_genomad_taxonomy_and_breadth_filtered_counts(tmp_path):
     import shutil
-    command=shutil.which('snakemake')
-    if not command:pytest.skip('Snakemake unavailable')
-    (tmp_path/'catalog.fna').write_text('>v1\nACGT\n')
-    (tmp_path/'samples.tsv').write_text('sample\tread1\tread2\nS1\tr1.fq\tr2.fq\n')
-    for name in ('r1.fq','r2.fq'):(tmp_path/name).write_text('@r\nACGT\n+\nIIII\n')
-    (tmp_path/'db').mkdir();(tmp_path/'databases.yaml').write_text(yaml.safe_dump({'genomad':{'path':'db','version':'fixture'}}))
-    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
-        'samples':'samples.tsv','run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fna'},'databases':'databases.yaml',
-        'modules':{'result_summary':{'enabled':True},'viral_abundance':{'enabled':True},
-                   'viral_annotation':{'enabled':True,'parameters':{'tools':{'genomad':True}}}}}
-    file=tmp_path/'config.yaml';file.write_text(yaml.safe_dump(config))
-    result=subprocess.run([command,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(file),
-        '--directory',str(tmp_path/'run'),'--runtime-source-cache-path',str(tmp_path/'cache'),
-        '--cores','1','--rerun-triggers','mtime','--dry-run'],capture_output=True,text=True)
-    assert result.returncode==0,result.stdout+result.stderr
-    assert 'rule viral_annotation_genomad' in result.stdout
-    assert 'viral_annotation/genomad/taxonomy.tsv' in result.stdout
-    for tool in ('phabox','imgvr','dramv','eggnog'):assert f'wildcards: tool={tool}' not in result.stdout
-    start=result.stdout.index('rule build_result_summary:')
-    job=result.stdout[start:result.stdout.index('\n\n',start)]
-    assert 'votu_counts_breadth_filtered.tsv' in job
-    assert 'votu_read_filtered_counts.tsv' not in job
+
+    command = shutil.which("snakemake")
+    if not command:
+        pytest.skip("Snakemake unavailable")
+    (tmp_path / "catalog.fna").write_text(">v1\nACGT\n")
+    (tmp_path / "samples.tsv").write_text("sample\tread1\tread2\nS1\tr1.fq\tr2.fq\n")
+    for name in ("r1.fq", "r2.fq"):
+        (tmp_path / name).write_text("@r\nACGT\n+\nIIII\n")
+    (tmp_path / "db").mkdir()
+    (tmp_path / "databases.yaml").write_text(
+        yaml.safe_dump({"genomad": {"path": "db", "version": "fixture"}})
+    )
+    config = {
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "fixture", "root": str(tmp_path)},
+        "assay": "metagenome",
+        "samples": "samples.tsv",
+        "run": {"directory": "run"},
+        "inputs": {"viral_catalog": "catalog.fna"},
+        "databases": "databases.yaml",
+        "modules": {
+            "result_summary": {"enabled": True},
+            "viral_abundance": {"enabled": True},
+            "viral_annotation": {"enabled": True, "parameters": {"tools": {"genomad": True}}},
+        },
+    }
+    file = tmp_path / "config.yaml"
+    file.write_text(yaml.safe_dump(config))
+    result = subprocess.run(
+        [
+            command,
+            "-s",
+            str(ROOT / "workflow/Snakefile"),
+            "--configfile",
+            str(file),
+            "--directory",
+            str(tmp_path / "run"),
+            "--runtime-source-cache-path",
+            str(tmp_path / "cache"),
+            "--cores",
+            "1",
+            "--rerun-triggers",
+            "mtime",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "rule viral_annotation_genomad" in result.stdout
+    assert "viral_annotation/genomad/taxonomy.tsv" in result.stdout
+    for tool in ("phabox", "imgvr", "dramv", "eggnog"):
+        assert f"wildcards: tool={tool}" not in result.stdout
+    start = result.stdout.index("rule build_result_summary:")
+    job = result.stdout[start : result.stdout.index("\n\n", start)]
+    assert "votu_counts_breadth_filtered.tsv" in job
+    assert "votu_read_filtered_counts.tsv" not in job
 
 
-CRISPR_FIELDS='virus_id\thost\tnative_level\thost_rank\tmethod\tstatus\tevidence\tlimitation\n'
-CATALOG3='>v1\nACGT\n>v2\nAAAA\n>v3\nCCCC\n'
-CRISPR_ROWS=[
-    ['v1','Escherichia','2','genus','CrisprOpenDB','predicted','database_spacer_based_host_prediction','x'],
-    ['v2','Bacillaceae','4','family_or_order_unresolved','CrisprOpenDB','predicted','database_spacer_based_host_prediction','x'],
-    ['v3','','','','CrisprOpenDB','no_alignment_hit_reported','no_supported_host','x'],
+CRISPR_FIELDS = "virus_id\thost\tnative_level\thost_rank\tmethod\tstatus\tevidence\tlimitation\n"
+CATALOG3 = ">v1\nACGT\n>v2\nAAAA\n>v3\nCCCC\n"
+CRISPR_ROWS = [
+    [
+        "v1",
+        "Escherichia",
+        "2",
+        "genus",
+        "CrisprOpenDB",
+        "predicted",
+        "database_spacer_based_host_prediction",
+        "x",
+    ],
+    [
+        "v2",
+        "Bacillaceae",
+        "4",
+        "family_or_order_unresolved",
+        "CrisprOpenDB",
+        "predicted",
+        "database_spacer_based_host_prediction",
+        "x",
+    ],
+    ["v3", "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"],
 ]
 
 
-def crispr_table(tmp_path,rows):
-    path=tmp_path/'crispr_host_evidence.tsv'
-    path.write_text(CRISPR_FIELDS+''.join('\t'.join(r)+'\n' for r in rows))
+def crispr_table(tmp_path, rows):
+    path = tmp_path / "crispr_host_evidence.tsv"
+    path.write_text(CRISPR_FIELDS + "".join("\t".join(r) + "\n" for r in rows))
     return str(path)
 
 
-def crispr_files(tmp_path,rows):
-    files={'crispropendb':crispr_table(tmp_path,rows)}
-    for name in ('counts','tpm','rpkm','mean_depth'):
-        path=tmp_path/(name+'.tsv');path.write_text('vOTU\tS1\nv1\t2\nv2\t3\nv3\t0\n');files[name]=str(path)
+def crispr_files(tmp_path, rows):
+    files = {"crispropendb": crispr_table(tmp_path, rows)}
+    for name in ("counts", "tpm", "rpkm", "mean_depth"):
+        path = tmp_path / (name + ".tsv")
+        path.write_text("vOTU\tS1\nv1\t2\nv2\t3\nv3\t0\n")
+        files[name] = str(path)
     return files
 
 
 def test_crispropendb_columns_state_and_parallel_host_edges(tmp_path):
-    (tmp_path/'catalog.fna').write_text(CATALOG3)
-    result,out=run_summary(tmp_path,crispr_files(tmp_path,CRISPR_ROWS))
-    assert result.returncode==0,result.stdout+result.stderr
-    rows={r['votu']:r for r in read(out/'annotation.tsv')}
-    assert (rows['v1']['crispropendb_host'],rows['v1']['crispropendb_native_level'],rows['v1']['crispropendb_host_rank'])==('Escherichia','2','genus')
-    assert rows['v2']['crispropendb_host_rank']=='family_or_order_unresolved' and rows['v2']['crispropendb_native_level']=='4'
-    assert rows['v3']['crispropendb_host']=='' and rows['v3']['crispropendb_status']=='no_alignment_hit_reported'
-    assert all(r['crispropendb_state']=='provided' for r in rows.values())
-    states={r['source']:r['state'] for r in read(out/'sources.tsv')}
-    assert states['crispropendb']=='provided' and states['phabox']=='not_run'
-    edges=read(out/'host_coupling.tsv')
-    assert {(e['source'],e['host'],e['votu']) for e in edges}=={('crispropendb','Escherichia','v1'),('crispropendb','Bacillaceae','v2')}
-    assert 'native_level=2;host_rank=genus' in [e for e in edges if e['votu']=='v1'][0]['method']
-    assert {e['source'] for e in read(out/'host_coupling_aggregates.tsv')}=={'crispropendb'}
+    (tmp_path / "catalog.fna").write_text(CATALOG3)
+    result, out = run_summary(tmp_path, crispr_files(tmp_path, CRISPR_ROWS))
+    assert result.returncode == 0, result.stdout + result.stderr
+    rows = {r["votu"]: r for r in read(out / "annotation.tsv")}
+    assert (
+        rows["v1"]["crispropendb_host"],
+        rows["v1"]["crispropendb_native_level"],
+        rows["v1"]["crispropendb_host_rank"],
+    ) == ("Escherichia", "2", "genus")
+    assert (
+        rows["v2"]["crispropendb_host_rank"] == "family_or_order_unresolved"
+        and rows["v2"]["crispropendb_native_level"] == "4"
+    )
+    assert (
+        rows["v3"]["crispropendb_host"] == ""
+        and rows["v3"]["crispropendb_status"] == "no_alignment_hit_reported"
+    )
+    assert all(r["crispropendb_state"] == "provided" for r in rows.values())
+    states = {r["source"]: r["state"] for r in read(out / "sources.tsv")}
+    assert states["crispropendb"] == "provided" and states["phabox"] == "not_run"
+    edges = read(out / "host_coupling.tsv")
+    assert {(e["source"], e["host"], e["votu"]) for e in edges} == {
+        ("crispropendb", "Escherichia", "v1"),
+        ("crispropendb", "Bacillaceae", "v2"),
+    }
+    assert "native_level=2;host_rank=genus" in [e for e in edges if e["votu"] == "v1"][0]["method"]
+    assert {e["source"] for e in read(out / "host_coupling_aggregates.tsv")} == {"crispropendb"}
 
 
 def test_crispropendb_unresolved_host_keeps_method_status_without_edge(tmp_path):
-    (tmp_path/'catalog.fna').write_text(CATALOG3)
-    rows=[['v1','UNKNOWN','3','','CrisprOpenDB','unresolved_host','no_supported_host','x'],
-          ['v2','','','','CrisprOpenDB','no_spacer_match_at_threshold','no_supported_host','x'],
-          ['v3','','','','CrisprOpenDB','no_alignment_hit_reported','no_supported_host','x']]
-    result,out=run_summary(tmp_path,crispr_files(tmp_path,rows))
-    assert result.returncode==0,result.stdout+result.stderr
-    got={r['votu']:(r['crispropendb_host'],r['crispropendb_status']) for r in read(out/'annotation.tsv')}
-    assert got=={'v1':('','unresolved_host'),'v2':('','no_spacer_match_at_threshold'),'v3':('','no_alignment_hit_reported')}
-    assert read(out/'host_coupling.tsv')==[]
+    (tmp_path / "catalog.fna").write_text(CATALOG3)
+    rows = [
+        ["v1", "UNKNOWN", "3", "", "CrisprOpenDB", "unresolved_host", "no_supported_host", "x"],
+        ["v2", "", "", "", "CrisprOpenDB", "no_spacer_match_at_threshold", "no_supported_host", "x"],
+        ["v3", "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"],
+    ]
+    result, out = run_summary(tmp_path, crispr_files(tmp_path, rows))
+    assert result.returncode == 0, result.stdout + result.stderr
+    got = {
+        r["votu"]: (r["crispropendb_host"], r["crispropendb_status"]) for r in read(out / "annotation.tsv")
+    }
+    assert got == {
+        "v1": ("", "unresolved_host"),
+        "v2": ("", "no_spacer_match_at_threshold"),
+        "v3": ("", "no_alignment_hit_reported"),
+    }
+    assert read(out / "host_coupling.tsv") == []
 
 
 def test_crispropendb_no_hits_state_is_distinct_from_not_run(tmp_path):
-    (tmp_path/'catalog.fna').write_text(CATALOG3)
-    rows=[[v,'','','','CrisprOpenDB','no_alignment_hit_reported','no_supported_host','x'] for v in ('v1','v2','v3')]
-    files=crispr_files(tmp_path,rows)
-    status=tmp_path/'crispr_status.json';status.write_text(json.dumps({'state':'no_hits'}))
-    out=tmp_path/'out'
-    result=subprocess.run([sys.executable,str(SUMMARY),'--catalog',str(tmp_path/'catalog.fna'),'--sources',json.dumps(files),
-        '--statuses',json.dumps({'crispropendb':str(status)}),'--metadata','','--out',str(out)],capture_output=True,text=True)
-    assert result.returncode==0,result.stdout+result.stderr
-    assert {r['source']:r['state'] for r in read(out/'sources.tsv')}['crispropendb']=='no_hits'
-    assert read(out/'host_coupling.tsv')==[]
-    assert {r['crispropendb_status'] for r in read(out/'annotation.tsv')}=={'no_alignment_hit_reported'}
+    (tmp_path / "catalog.fna").write_text(CATALOG3)
+    rows = [
+        [v, "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"]
+        for v in ("v1", "v2", "v3")
+    ]
+    files = crispr_files(tmp_path, rows)
+    status = tmp_path / "crispr_status.json"
+    status.write_text(json.dumps({"state": "no_hits"}))
+    out = tmp_path / "out"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SUMMARY),
+            "--catalog",
+            str(tmp_path / "catalog.fna"),
+            "--sources",
+            json.dumps(files),
+            "--statuses",
+            json.dumps({"crispropendb": str(status)}),
+            "--metadata",
+            "",
+            "--out",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert {r["source"]: r["state"] for r in read(out / "sources.tsv")}["crispropendb"] == "no_hits"
+    assert read(out / "host_coupling.tsv") == []
+    assert {r["crispropendb_status"] for r in read(out / "annotation.tsv")} == {"no_alignment_hit_reported"}
 
 
 def test_crispropendb_disabled_is_not_run_with_empty_columns(tmp_path):
-    result,out=run_summary(tmp_path,{})
-    assert result.returncode==0,result.stdout+result.stderr
-    assert {r['source']:r['state'] for r in read(out/'sources.tsv')}['crispropendb']=='not_run'
-    rows=read(out/'annotation.tsv')
-    assert all(r['crispropendb_state']=='not_run' and r['crispropendb_host']=='' and r['crispropendb_status']=='' for r in rows)
+    result, out = run_summary(tmp_path, {})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert {r["source"]: r["state"] for r in read(out / "sources.tsv")}["crispropendb"] == "not_run"
+    rows = read(out / "annotation.tsv")
+    assert all(
+        r["crispropendb_state"] == "not_run"
+        and r["crispropendb_host"] == ""
+        and r["crispropendb_status"] == ""
+        for r in rows
+    )
 
 
 def test_crispropendb_rejects_unknown_row_status(tmp_path):
-    rows=[['v1','Escherichia','2','genus','CrisprOpenDB','guess','x','x']]
-    result,_=run_summary(tmp_path,{'crispropendb':crispr_table(tmp_path,rows)})
-    assert result.returncode!=0 and 'Unknown CrisprOpenDB row status' in result.stderr
+    rows = [["v1", "Escherichia", "2", "genus", "CrisprOpenDB", "guess", "x", "x"]]
+    result, _ = run_summary(tmp_path, {"crispropendb": crispr_table(tmp_path, rows)})
+    assert result.returncode != 0 and "Unknown CrisprOpenDB row status" in result.stderr
 
 
 def test_summary_dag_takes_crispr_evidence_as_input(tmp_path):
     import shutil
-    command=shutil.which('snakemake')
-    if not command:pytest.skip('Snakemake unavailable')
-    (tmp_path/'catalog.fna').write_text('>v1\nACGT\n')
-    (tmp_path/'cli').mkdir();(tmp_path/'cli/CL_Interface.py').write_text('# fixture\n')
-    (tmp_path/'db').mkdir()
-    (tmp_path/'databases.yaml').write_text(yaml.safe_dump({'crispropendb':{'path':'db','version':'fixture'}}))
-    modules={'result_summary':{'enabled':True},'crispr_host_prediction':{'enabled':True,'parameters':{'cli':'cli/CL_Interface.py'}}}
-    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome',
-            'run':{'directory':'run'},'inputs':{'viral_catalog':'catalog.fna'},'databases':'databases.yaml','modules':modules}
-    config_file=tmp_path/'config.yaml';config_file.write_text(yaml.safe_dump(config))
-    result=subprocess.run([command,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(config_file),'--directory',str(tmp_path/'run'),
-        '--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','1','--rerun-triggers','mtime','--dry-run'],
-        capture_output=True,text=True)
-    assert result.returncode==0,result.stdout+result.stderr
-    block=result.stdout.split('rule build_result_summary:')[1].split('\n\n')[0]
-    assert 'crispr_host_prediction/host_evidence.tsv' in block and 'crispr_host_prediction/status.json' in block
-    assert 'rule crispr_host_evidence:' in result.stdout
+
+    command = shutil.which("snakemake")
+    if not command:
+        pytest.skip("Snakemake unavailable")
+    (tmp_path / "catalog.fna").write_text(">v1\nACGT\n")
+    (tmp_path / "cli").mkdir()
+    (tmp_path / "cli/CL_Interface.py").write_text("# fixture\n")
+    (tmp_path / "db").mkdir()
+    (tmp_path / "databases.yaml").write_text(
+        yaml.safe_dump({"crispropendb": {"path": "db", "version": "fixture"}})
+    )
+    modules = {
+        "result_summary": {"enabled": True},
+        "crispr_host_prediction": {"enabled": True, "parameters": {"cli": "cli/CL_Interface.py"}},
+    }
+    config = {
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "fixture", "root": str(tmp_path)},
+        "assay": "metagenome",
+        "run": {"directory": "run"},
+        "inputs": {"viral_catalog": "catalog.fna"},
+        "databases": "databases.yaml",
+        "modules": modules,
+    }
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.safe_dump(config))
+    result = subprocess.run(
+        [
+            command,
+            "-s",
+            str(ROOT / "workflow/Snakefile"),
+            "--configfile",
+            str(config_file),
+            "--directory",
+            str(tmp_path / "run"),
+            "--runtime-source-cache-path",
+            str(tmp_path / "cache"),
+            "--cores",
+            "1",
+            "--rerun-triggers",
+            "mtime",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    block = result.stdout.split("rule build_result_summary:")[1].split("\n\n")[0]
+    assert (
+        "crispr_host_prediction/host_evidence.tsv" in block and "crispr_host_prediction/status.json" in block
+    )
+    assert "rule crispr_host_evidence:" in result.stdout

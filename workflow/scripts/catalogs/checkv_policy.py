@@ -1,26 +1,46 @@
 #!/usr/bin/env python3
 """Build auditable community, genome-quality, and uncertain viral candidate tiers."""
+
 from __future__ import annotations
 import argparse, csv
 from pathlib import Path
 
-RANK = {'not-determined':0, 'low-quality':1, 'medium-quality':2, 'high-quality':3, 'complete':4}
+RANK = {"not-determined": 0, "low-quality": 1, "medium-quality": 2, "high-quality": 3, "complete": 4}
+
+
 def rows(path):
-    with Path(path).open(encoding='utf-8', newline='') as h:return list(csv.DictReader(h, delimiter='\t'))
-def norm(value):return (value or '').strip().lower()
+    with Path(path).open(encoding="utf-8", newline="") as h:
+        return list(csv.DictReader(h, delimiter="\t"))
+
+
+def norm(value):
+    return (value or "").strip().lower()
+
+
 def number(value, default=0.0):
-    try:return float(value)
-    except (TypeError, ValueError):return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def fasta(path):
-    name=None;seq=[]
-    with Path(path).open(encoding='utf-8') as h:
+    name = None
+    seq = []
+    with Path(path).open(encoding="utf-8") as h:
         for raw in h:
-            line=raw.strip()
-            if line.startswith('>'):
-                if name is not None:yield name,''.join(seq)
-                name=line[1:].split()[0];seq=[]
-            elif name is not None:seq.append(line)
-    if name is not None:yield name,''.join(seq)
+            line = raw.strip()
+            if line.startswith(">"):
+                if name is not None:
+                    yield name, "".join(seq)
+                name = line[1:].split()[0]
+                seq = []
+            elif name is not None:
+                seq.append(line)
+    if name is not None:
+        yield name, "".join(seq)
+
+
 def checkv_records(directory, quality, sources):
     """Join both CheckV FASTAs to parent evidence; never silently drop a parent.
 
@@ -29,6 +49,7 @@ def checkv_records(directory, quality, sources):
     duplicated across multi-region parents: those require a separate policy.
     """
     import re
+
     records = []
     seen_ids = set()
     represented = set()
@@ -60,7 +81,9 @@ def checkv_records(directory, quality, sources):
                 if not (1 <= start <= end <= total) or len(seq) != end - start + 1:
                     raise ValueError(f"CheckV provirus coordinate/length mismatch: {name}")
                 if parent in represented:
-                    raise ValueError(f"multiple proviral regions require region-level quality policy: {parent}")
+                    raise ValueError(
+                        f"multiple proviral regions require region-level quality policy: {parent}"
+                    )
             if name in seen_ids or not seq:
                 raise ValueError(f"duplicate or empty CheckV sequence: {name}")
             if parent not in quality:
@@ -72,32 +95,61 @@ def checkv_records(directory, quality, sources):
                 raise ValueError(f"CheckV provirus status differs from sequence output: {parent}")
             seen_ids.add(name)
             represented.add(parent)
-            records.append({"name": name, "parent_id": parent, "sequence": seq,
-                            "coordinates": coords, "sequence_file": str(path)})
+            records.append(
+                {
+                    "name": name,
+                    "parent_id": parent,
+                    "sequence": seq,
+                    "coordinates": coords,
+                    "sequence_file": str(path),
+                }
+            )
     missing = set(quality) - represented
     if missing:
         raise ValueError(f"unrepresented CheckV parents: {sorted(missing)[:10]}")
     return records
 
+
 def write_fasta(path, records):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with Path(path).open('w',encoding='utf-8') as h:
-        for name,seq in records:h.write(f'>{name}\n{seq}\n')
+    with Path(path).open("w", encoding="utf-8") as h:
+        for name, seq in records:
+            h.write(f">{name}\n{seq}\n")
+
 
 def classify(seq, q, source_tools, a):
-    quality=norm(q.get('checkv_quality',q.get('quality','Not-determined')))
-    contamination=number(q.get('contamination'),0.0)
-    viral_genes=int(number(q.get('viral_genes'),0)); host_genes=int(number(q.get('host_genes'),0))
-    multi_tool=',' in source_tools
-    evidence = multi_tool or viral_genes >= a.min_viral_genes or RANK.get(quality,0) >= RANK['medium-quality']
+    quality = norm(q.get("checkv_quality", q.get("quality", "Not-determined")))
+    contamination = number(q.get("contamination"), 0.0)
+    viral_genes = int(number(q.get("viral_genes"), 0))
+    host_genes = int(number(q.get("host_genes"), 0))
+    multi_tool = "," in source_tools
+    evidence = (
+        multi_tool or viral_genes >= a.min_viral_genes or RANK.get(quality, 0) >= RANK["medium-quality"]
+    )
     base = len(seq) >= a.community_min_length and contamination <= a.community_max_contamination
     community = base and evidence
-    genome_length_ok = len(seq) >= a.genome_min_length or (a.allow_complete_below_length and quality == 'complete')
-    genome = (genome_length_ok and contamination <= a.genome_max_contamination
-              and RANK.get(quality,0) >= RANK[a.genome_min_quality])
-    reasons=[]
-    if len(seq)<a.community_min_length:reasons.append('below_community_min_length')
-    if contamination>a.community_max_contamination:reasons.append('community_contamination_above_limit')
-    if not evidence:reasons.append('insufficient_viral_evidence')
-    return community,genome,quality,contamination,viral_genes,host_genes,multi_tool,(';'.join(reasons) or 'community_eligible')
-
+    genome_length_ok = len(seq) >= a.genome_min_length or (
+        a.allow_complete_below_length and quality == "complete"
+    )
+    genome = (
+        genome_length_ok
+        and contamination <= a.genome_max_contamination
+        and RANK.get(quality, 0) >= RANK[a.genome_min_quality]
+    )
+    reasons = []
+    if len(seq) < a.community_min_length:
+        reasons.append("below_community_min_length")
+    if contamination > a.community_max_contamination:
+        reasons.append("community_contamination_above_limit")
+    if not evidence:
+        reasons.append("insufficient_viral_evidence")
+    return (
+        community,
+        genome,
+        quality,
+        contamination,
+        viral_genes,
+        host_genes,
+        multi_tool,
+        (";".join(reasons) or "community_eligible"),
+    )

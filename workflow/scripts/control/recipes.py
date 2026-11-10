@@ -3,6 +3,7 @@
 A recipe lives in config/recipes/NAME.yaml. It selects modules and sets the few values it needs;
 the generated config is an ordinary editable file and the workflow never reads the recipe again.
 """
+
 from __future__ import annotations
 
 import re

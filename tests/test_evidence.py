@@ -1,4 +1,5 @@
 """Evidence adapters: source equivalence and dependency wiring with synthetic inputs."""
+
 import hashlib
 import importlib.util
 import os
@@ -10,174 +11,476 @@ import sys
 import pytest
 import yaml
 
-ROOT=Path(__file__).resolve().parents[1]
-SOURCES=Path(os.environ['VIROME_MIGRATION_SOURCE']) if os.environ.get('VIROME_MIGRATION_SOURCE') else None
-SCRIPTS=ROOT/'workflow/scripts/evidence'
+ROOT = Path(__file__).resolve().parents[1]
+SOURCES = Path(os.environ["VIROME_MIGRATION_SOURCE"]) if os.environ.get("VIROME_MIGRATION_SOURCE") else None
+SCRIPTS = ROOT / "workflow/scripts/evidence"
 
 
 def write(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True);path.write_text(data);return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data)
+    return path
 
 
 def fixture(tmp):
-    annotation=write(tmp/'annotation.tsv','scaffold\tstart_position\tend_position\tamg_flags\tauxiliary_score\tko_id\tkegg_hit\tis_transposon\n'+'v1\t1\t30\tM\t2\tK00001\tintegrase\ttrue\n')
-    quality=write(tmp/'quality.tsv','contig_id\tcheckv_quality\tcontamination\n'+'v1\tHigh-quality\t1\n')
-    wide=write(tmp/'wide.tsv','vOTU\ts1\ns1_fake\t0\nv1\t2\n')
-    master=write(tmp/'master.tsv','votu\tdramv_ko_ids\teggnog_ko\nv1\tK00001\t\n')
-    abundance=write(tmp/'abundance.tsv','sample_id\tvotu\ttpm\tmapped_reads\ns1\tv1\t2\t5\n')
-    metadata=write(tmp/'metadata.tsv','sample_id\ns1\n')
-    kegg=tmp/'mapping';kegg.mkdir()
-    for layer, ident in [('pathway','map00001'),('module','M00001'),('brite','br00001')]:
-        write(kegg/f'ko_to_{layer}.tsv',f'K00001\t{ident}\n')
-        write(kegg/f'{layer}_list.tsv',f'{ident}\tname\n')
-    return annotation,quality,wide,master,abundance,metadata,kegg
+    annotation = write(
+        tmp / "annotation.tsv",
+        "scaffold\tstart_position\tend_position\tamg_flags\tauxiliary_score\tko_id\tkegg_hit\tis_transposon\n"
+        + "v1\t1\t30\tM\t2\tK00001\tintegrase\ttrue\n",
+    )
+    quality = write(
+        tmp / "quality.tsv", "contig_id\tcheckv_quality\tcontamination\n" + "v1\tHigh-quality\t1\n"
+    )
+    wide = write(tmp / "wide.tsv", "vOTU\ts1\ns1_fake\t0\nv1\t2\n")
+    master = write(tmp / "master.tsv", "votu\tdramv_ko_ids\teggnog_ko\nv1\tK00001\t\n")
+    abundance = write(tmp / "abundance.tsv", "sample_id\tvotu\ttpm\tmapped_reads\ns1\tv1\t2\t5\n")
+    metadata = write(tmp / "metadata.tsv", "sample_id\ns1\n")
+    kegg = tmp / "mapping"
+    kegg.mkdir()
+    for layer, ident in [("pathway", "map00001"), ("module", "M00001"), ("brite", "br00001")]:
+        write(kegg / f"ko_to_{layer}.tsv", f"K00001\t{ident}\n")
+        write(kegg / f"{layer}_list.tsv", f"{ident}\tname\n")
+    return annotation, quality, wide, master, abundance, metadata, kegg
 
 
-def execute(script,args):
-    return subprocess.run([sys.executable,str(script),*map(str,args)],capture_output=True,text=True)
+def execute(script, args):
+    return subprocess.run([sys.executable, str(script), *map(str, args)], capture_output=True, text=True)
 
 
 def test_three_science_helpers_are_exact_copies():
-    for src,dst in [('scripts/common/evidence/build_joint_amg_evidence.py','build_joint_amg_evidence.py'),('scripts/common/analysis/build_mge_evidence.py','build_mge_evidence.py'),('scripts/common/tables/aggregate_kegg_modules.py','aggregate_kegg_modules.py')]:
+    for src, dst in [
+        ("scripts/common/evidence/build_joint_amg_evidence.py", "build_joint_amg_evidence.py"),
+        ("scripts/common/analysis/build_mge_evidence.py", "build_mge_evidence.py"),
+        ("scripts/common/tables/aggregate_kegg_modules.py", "aggregate_kegg_modules.py"),
+    ]:
         # Private source is optional for public repository users.
-        if SOURCES is None: pytest.skip('Optional migration comparison source unavailable')
-        source=SOURCES/src
-        if not source.exists(): pytest.skip('Optional migration comparison source unavailable')
-        assert hashlib.sha256(source.read_bytes()).digest()==hashlib.sha256((SCRIPTS/dst).read_bytes()).digest()
+        if SOURCES is None:
+            pytest.skip("Optional migration comparison source unavailable")
+        source = SOURCES / src
+        if not source.exists():
+            pytest.skip("Optional migration comparison source unavailable")
+        assert (
+            hashlib.sha256(source.read_bytes()).digest()
+            == hashlib.sha256((SCRIPTS / dst).read_bytes()).digest()
+        )
 
 
 def test_amg_and_mge_outputs_and_missing_identity(tmp_path):
-    annotation,quality,wide,*_=fixture(tmp_path)
-    out=tmp_path/'amg'
-    args=['--annotations',annotation,'--checkv',quality,'--abundance',wide,'--output',out/'genes.tsv','--votu-summary',out/'votu.tsv','--qc-summary',out/'qc.tsv']
-    r=execute(SCRIPTS/'build_joint_amg_evidence.py',args);assert r.returncode==0,r.stderr
-    assert '\thigh_confidence\t' in (out/'genes.tsv').read_text()
-    mge=tmp_path/'mge';r=execute(SCRIPTS/'build_mge_evidence.py',['--annotation',annotation,'--abundance',wide,'--outdir',mge]);assert r.returncode==0,r.stderr
-    carrier=(mge/'mge_carrier_abundance.tsv').read_text();assert 'v1\t2' in carrier and 'not individual gene abundance' in carrier
-    quality.write_text('contig_id\tcheckv_quality\tcontamination\nv2\tHigh-quality\t1\n')
-    r=execute(SCRIPTS/'build_joint_amg_evidence.py',args);assert r.returncode!=0 and 'missing from CheckV/abundance' in r.stderr
+    annotation, quality, wide, *_ = fixture(tmp_path)
+    out = tmp_path / "amg"
+    args = [
+        "--annotations",
+        annotation,
+        "--checkv",
+        quality,
+        "--abundance",
+        wide,
+        "--output",
+        out / "genes.tsv",
+        "--votu-summary",
+        out / "votu.tsv",
+        "--qc-summary",
+        out / "qc.tsv",
+    ]
+    r = execute(SCRIPTS / "build_joint_amg_evidence.py", args)
+    assert r.returncode == 0, r.stderr
+    assert "\thigh_confidence\t" in (out / "genes.tsv").read_text()
+    mge = tmp_path / "mge"
+    r = execute(
+        SCRIPTS / "build_mge_evidence.py", ["--annotation", annotation, "--abundance", wide, "--outdir", mge]
+    )
+    assert r.returncode == 0, r.stderr
+    carrier = (mge / "mge_carrier_abundance.tsv").read_text()
+    assert "v1\t2" in carrier and "not individual gene abundance" in carrier
+    quality.write_text("contig_id\tcheckv_quality\tcontamination\nv2\tHigh-quality\t1\n")
+    r = execute(SCRIPTS / "build_joint_amg_evidence.py", args)
+    assert r.returncode != 0 and "missing from CheckV/abundance" in r.stderr
 
 
 def test_kegg_uses_long_abundance_and_missing_is_not_zero(tmp_path):
-    _,_,_,master,abundance,metadata,kegg=fixture(tmp_path);out=tmp_path/'out'
-    args=['--master',master,'--abundance',abundance,'--metadata',metadata,'--kofam-dir',kegg,'--outdir',out]
-    r=execute(SCRIPTS/'aggregate_kegg_modules.py',args);assert r.returncode==0,r.stderr
-    assert 'map00001\tname\t2.0' in (out/'kegg_pathway_tpm.tsv').read_text()
-    assert 'map00001\tname\t5.0' in (out/'kegg_pathway_mapped_reads.tsv').read_text()
-    metadata.write_text('sample_id\ns1\ns2\n')
-    r=execute(SCRIPTS/'aggregate_kegg_modules.py',args);assert r.returncode!=0 and 'must cover every catalog' in r.stderr
+    _, _, _, master, abundance, metadata, kegg = fixture(tmp_path)
+    out = tmp_path / "out"
+    args = [
+        "--master",
+        master,
+        "--abundance",
+        abundance,
+        "--metadata",
+        metadata,
+        "--kofam-dir",
+        kegg,
+        "--outdir",
+        out,
+    ]
+    r = execute(SCRIPTS / "aggregate_kegg_modules.py", args)
+    assert r.returncode == 0, r.stderr
+    assert "map00001\tname\t2.0" in (out / "kegg_pathway_tpm.tsv").read_text()
+    assert "map00001\tname\t5.0" in (out / "kegg_pathway_mapped_reads.tsv").read_text()
+    metadata.write_text("sample_id\ns1\ns2\n")
+    r = execute(SCRIPTS / "aggregate_kegg_modules.py", args)
+    assert r.returncode != 0 and "must cover every catalog" in r.stderr
 
 
 def test_wide_to_long_preserves_zero_and_rejects_missing_carriers(tmp_path):
-    spec=importlib.util.spec_from_file_location('abundance_adapter',SCRIPTS/'abundance_adapter.py'); module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    tpm=write(tmp_path/'tpm.tsv','vOTU\ts1\ns2\n')
-    tpm.write_text('vOTU\ts1\ts2\nv1\t0\t2.5\n')
-    counts=write(tmp_path/'counts.tsv','vOTU\ts2\ts1\nv1\t3\t0\n')
-    samples=write(tmp_path/'samples.tsv','sample\ns1\ns2\n')
-    out=tmp_path/'out'/'long.tsv';meta=tmp_path/'out'/'meta.tsv'
-    module.convert(tpm,counts,samples,out,meta)
-    assert out.read_text().splitlines()==['sample_id\tvotu\ttpm\tmapped_reads','s1\tv1\t0\t0','s2\tv1\t2.5\t3']
-    counts.write_text('vOTU\ts1\ts2\nv2\t0\t3\n')
-    with pytest.raises(ValueError,match='missing is not zero'):module.convert(tpm,counts,samples,out,meta)
+    spec = importlib.util.spec_from_file_location("abundance_adapter", SCRIPTS / "abundance_adapter.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    tpm = write(tmp_path / "tpm.tsv", "vOTU\ts1\ns2\n")
+    tpm.write_text("vOTU\ts1\ts2\nv1\t0\t2.5\n")
+    counts = write(tmp_path / "counts.tsv", "vOTU\ts2\ts1\nv1\t3\t0\n")
+    samples = write(tmp_path / "samples.tsv", "sample\ns1\ns2\n")
+    out = tmp_path / "out" / "long.tsv"
+    meta = tmp_path / "out" / "meta.tsv"
+    module.convert(tpm, counts, samples, out, meta)
+    assert out.read_text().splitlines() == [
+        "sample_id\tvotu\ttpm\tmapped_reads",
+        "s1\tv1\t0\t0",
+        "s2\tv1\t2.5\t3",
+    ]
+    counts.write_text("vOTU\ts1\ts2\nv2\t0\t3\n")
+    with pytest.raises(ValueError, match="missing is not zero"):
+        module.convert(tpm, counts, samples, out, meta)
 
 
-SNAKEMAKE=shutil.which('snakemake')
-@pytest.mark.skipif(not SNAKEMAKE,reason='Snakemake unavailable')
-@pytest.mark.parametrize('kind',['amg','mge','kegg'])
-def test_native_dag_with_explicit_inputs(tmp_path,kind):
-    annotation,quality,wide,master,abundance,metadata,kegg=fixture(tmp_path)
-    write(tmp_path/'samples.tsv','sample\ns1\n')
-    write(tmp_path/'databases.yaml',yaml.safe_dump({'kegg_mapping':{'path':str(kegg),'version':'fixture'}}))
-    if kind=='amg': modules={'amg_evidence':{'enabled':True,'parameters':{'annotations':str(annotation),'quality_summary':str(quality),'abundance':str(wide)}}}
-    elif kind=='mge': modules={'functional_summary':{'enabled':True,'parameters':{'mge':{'enabled':True,'annotations':str(annotation),'abundance':str(wide)}}}}
-    else: modules={'functional_summary':{'enabled':True,'parameters':{'kegg':{'enabled':True,'master':str(master),'abundance':str(abundance),'metadata':str(metadata)}}}}
-    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml','modules':modules}
-    cfg=write(tmp_path/'config.yaml',yaml.safe_dump(config))
-    cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(cfg),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--rerun-triggers','mtime']
-    r=subprocess.run(cmd,capture_output=True,text=True,timeout=90);assert r.returncode==0,r.stdout+r.stderr
-    assert 'rule evidence_'+kind+':' in r.stdout
+SNAKEMAKE = shutil.which("snakemake")
+
+
+@pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake unavailable")
+@pytest.mark.parametrize("kind", ["amg", "mge", "kegg"])
+def test_native_dag_with_explicit_inputs(tmp_path, kind):
+    annotation, quality, wide, master, abundance, metadata, kegg = fixture(tmp_path)
+    write(tmp_path / "samples.tsv", "sample\ns1\n")
+    write(
+        tmp_path / "databases.yaml",
+        yaml.safe_dump({"kegg_mapping": {"path": str(kegg), "version": "fixture"}}),
+    )
+    if kind == "amg":
+        modules = {
+            "amg_evidence": {
+                "enabled": True,
+                "parameters": {
+                    "annotations": str(annotation),
+                    "quality_summary": str(quality),
+                    "abundance": str(wide),
+                },
+            }
+        }
+    elif kind == "mge":
+        modules = {
+            "functional_summary": {
+                "enabled": True,
+                "parameters": {
+                    "mge": {"enabled": True, "annotations": str(annotation), "abundance": str(wide)}
+                },
+            }
+        }
+    else:
+        modules = {
+            "functional_summary": {
+                "enabled": True,
+                "parameters": {
+                    "kegg": {
+                        "enabled": True,
+                        "master": str(master),
+                        "abundance": str(abundance),
+                        "metadata": str(metadata),
+                    }
+                },
+            }
+        }
+    config = {
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "fixture", "root": str(tmp_path)},
+        "assay": "metagenome",
+        "samples": "samples.tsv",
+        "run": {"directory": "runs/one"},
+        "databases": "databases.yaml",
+        "modules": modules,
+    }
+    cfg = write(tmp_path / "config.yaml", yaml.safe_dump(config))
+    cmd = [
+        SNAKEMAKE,
+        "-s",
+        str(ROOT / "workflow/Snakefile"),
+        "--configfile",
+        str(cfg),
+        "--directory",
+        str(tmp_path),
+        "--runtime-source-cache-path",
+        str(tmp_path / "cache"),
+        "--cores",
+        "2",
+        "--dry-run",
+        "--rerun-triggers",
+        "mtime",
+    ]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "rule evidence_" + kind + ":" in r.stdout
 
 
 def test_migrated_helpers_match_source_on_same_fixtures(tmp_path):
-    if SOURCES is None: pytest.skip('Optional migration comparison source unavailable')
-    annotation,quality,wide,master,abundance,metadata,kegg=fixture(tmp_path)
-    for side,base in [('source',SOURCES),('migrated',ROOT)]:
-        root=tmp_path/side
-        amg=base/('scripts/common/evidence/build_joint_amg_evidence.py' if side=='source' else 'workflow/scripts/evidence/build_joint_amg_evidence.py')
-        mge=base/('scripts/common/analysis/build_mge_evidence.py' if side=='source' else 'workflow/scripts/evidence/build_mge_evidence.py')
-        aggreg=base/('scripts/common/tables/aggregate_kegg_modules.py' if side=='source' else 'workflow/scripts/evidence/aggregate_kegg_modules.py')
-        calls=[(amg,['--annotations',annotation,'--checkv',quality,'--abundance',wide,'--output',root/'amg/genes.tsv','--votu-summary',root/'amg/votu.tsv','--qc-summary',root/'amg/qc.tsv']),
-               (mge,['--annotation',annotation,'--abundance',wide,'--outdir',root/'mge']),
-               (aggreg,['--master',master,'--abundance',abundance,'--metadata',metadata,'--kofam-dir',kegg,'--outdir',root/'kegg'])]
-        for script,args in calls:
-            result=execute(script,args);assert result.returncode==0,result.stderr
-    for original in (tmp_path/'source').rglob('*'):
+    if SOURCES is None:
+        pytest.skip("Optional migration comparison source unavailable")
+    annotation, quality, wide, master, abundance, metadata, kegg = fixture(tmp_path)
+    for side, base in [("source", SOURCES), ("migrated", ROOT)]:
+        root = tmp_path / side
+        amg = base / (
+            "scripts/common/evidence/build_joint_amg_evidence.py"
+            if side == "source"
+            else "workflow/scripts/evidence/build_joint_amg_evidence.py"
+        )
+        mge = base / (
+            "scripts/common/analysis/build_mge_evidence.py"
+            if side == "source"
+            else "workflow/scripts/evidence/build_mge_evidence.py"
+        )
+        aggreg = base / (
+            "scripts/common/tables/aggregate_kegg_modules.py"
+            if side == "source"
+            else "workflow/scripts/evidence/aggregate_kegg_modules.py"
+        )
+        calls = [
+            (
+                amg,
+                [
+                    "--annotations",
+                    annotation,
+                    "--checkv",
+                    quality,
+                    "--abundance",
+                    wide,
+                    "--output",
+                    root / "amg/genes.tsv",
+                    "--votu-summary",
+                    root / "amg/votu.tsv",
+                    "--qc-summary",
+                    root / "amg/qc.tsv",
+                ],
+            ),
+            (mge, ["--annotation", annotation, "--abundance", wide, "--outdir", root / "mge"]),
+            (
+                aggreg,
+                [
+                    "--master",
+                    master,
+                    "--abundance",
+                    abundance,
+                    "--metadata",
+                    metadata,
+                    "--kofam-dir",
+                    kegg,
+                    "--outdir",
+                    root / "kegg",
+                ],
+            ),
+        ]
+        for script, args in calls:
+            result = execute(script, args)
+            assert result.returncode == 0, result.stderr
+    for original in (tmp_path / "source").rglob("*"):
         if original.is_file():
-            migrated=tmp_path/'migrated'/original.relative_to(tmp_path/'source')
-            assert original.read_bytes()==migrated.read_bytes(),str(original.name)
+            migrated = tmp_path / "migrated" / original.relative_to(tmp_path / "source")
+            assert original.read_bytes() == migrated.read_bytes(), str(original.name)
 
 
-@pytest.mark.skipif(not SNAKEMAKE,reason='Snakemake unavailable')
+@pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake unavailable")
 def test_native_dag_connects_enabled_producers(tmp_path):
-    _,_,_,_,_,_,kegg=fixture(tmp_path)
-    write(tmp_path/'samples.tsv','sample\tread1\tread2\ns1\tr1.fq\tr2.fq\n')
-    write(tmp_path/'r1.fq','@x\nACGT\n+\nIIII\n');write(tmp_path/'r2.fq','@x\nACGT\n+\nIIII\n')
-    write(tmp_path/'viral.fna','>v1\nACGT\n')
-    for d in ('dramv','checkv'):(tmp_path/d).mkdir()
-    write(tmp_path/'databases.yaml',yaml.safe_dump({name:{'path':str(tmp_path/name),'version':'fixture'} for name in ('dramv','checkv','mapping')} | {'kegg_mapping':{'path':str(kegg),'version':'fixture'}}))
-    modules={'viral_annotation':{'enabled':True,'parameters':{'tools':{'dramv':True}}},'viral_abundance':{'enabled':True},'catalog_quality':{'enabled':True},'result_summary':{'enabled':True},'amg_evidence':{'enabled':True},'functional_summary':{'enabled':True,'parameters':{'mge':{'enabled':True},'kegg':{'enabled':True}}}}
-    config={'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'databases':'databases.yaml','inputs':{'viral_catalog':'viral.fna'},'modules':modules}
-    cfg=write(tmp_path/'config.yaml',yaml.safe_dump(config))
-    cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(cfg),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','2','--dry-run','--rerun-triggers','mtime']
-    r=subprocess.run(cmd,capture_output=True,text=True,timeout=90);assert r.returncode==0,r.stdout+r.stderr
-    for rule in ('assess_catalog_quality','viral_annotation_tool','summarize_viral_abundance','build_result_summary','evidence_amg','evidence_mge','evidence_kegg_abundance_adapter','evidence_kegg'):
-        assert 'rule '+rule+':' in r.stdout
+    _, _, _, _, _, _, kegg = fixture(tmp_path)
+    write(tmp_path / "samples.tsv", "sample\tread1\tread2\ns1\tr1.fq\tr2.fq\n")
+    write(tmp_path / "r1.fq", "@x\nACGT\n+\nIIII\n")
+    write(tmp_path / "r2.fq", "@x\nACGT\n+\nIIII\n")
+    write(tmp_path / "viral.fna", ">v1\nACGT\n")
+    for d in ("dramv", "checkv"):
+        (tmp_path / d).mkdir()
+    write(
+        tmp_path / "databases.yaml",
+        yaml.safe_dump(
+            {
+                name: {"path": str(tmp_path / name), "version": "fixture"}
+                for name in ("dramv", "checkv", "mapping")
+            }
+            | {"kegg_mapping": {"path": str(kegg), "version": "fixture"}}
+        ),
+    )
+    modules = {
+        "viral_annotation": {"enabled": True, "parameters": {"tools": {"dramv": True}}},
+        "viral_abundance": {"enabled": True},
+        "catalog_quality": {"enabled": True},
+        "result_summary": {"enabled": True},
+        "amg_evidence": {"enabled": True},
+        "functional_summary": {
+            "enabled": True,
+            "parameters": {"mge": {"enabled": True}, "kegg": {"enabled": True}},
+        },
+    }
+    config = {
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "fixture", "root": str(tmp_path)},
+        "assay": "metagenome",
+        "samples": "samples.tsv",
+        "run": {"directory": "runs/one"},
+        "databases": "databases.yaml",
+        "inputs": {"viral_catalog": "viral.fna"},
+        "modules": modules,
+    }
+    cfg = write(tmp_path / "config.yaml", yaml.safe_dump(config))
+    cmd = [
+        SNAKEMAKE,
+        "-s",
+        str(ROOT / "workflow/Snakefile"),
+        "--configfile",
+        str(cfg),
+        "--directory",
+        str(tmp_path),
+        "--runtime-source-cache-path",
+        str(tmp_path / "cache"),
+        "--cores",
+        "2",
+        "--dry-run",
+        "--rerun-triggers",
+        "mtime",
+    ]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stdout + r.stderr
+    for rule in (
+        "assess_catalog_quality",
+        "viral_annotation_tool",
+        "summarize_viral_abundance",
+        "build_result_summary",
+        "evidence_amg",
+        "evidence_mge",
+        "evidence_kegg_abundance_adapter",
+        "evidence_kegg",
+    ):
+        assert "rule " + rule + ":" in r.stdout
 
 
-@pytest.mark.skipif(not SNAKEMAKE,reason='Snakemake unavailable')
+@pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake unavailable")
 def test_disabled_evidence_modules_do_not_declare_rules(tmp_path):
-    write(tmp_path/'samples.tsv','sample\tread1\tread2\ns1\tr1.fq\tr2.fq\n')
-    for name in ('r1.fq','r2.fq'):write(tmp_path/name,'@x\nACGT\n+\nIIII\n')
-    cfg=write(tmp_path/'config.yaml',yaml.safe_dump({'schema_version':1,'defaults_contract': 2, 'project':{'id':'fixture','root':str(tmp_path)},'assay':'metagenome','samples':'samples.tsv','run':{'directory':'runs/one'},'modules':{'qc':{'enabled':True},'amg_evidence':{'enabled':False},'functional_summary':{'enabled':False,'parameters':{'mge':{'enabled':True},'kegg':{'enabled':True}}}}}))
-    cmd=[SNAKEMAKE,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(cfg),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--list-rules']
-    r=subprocess.run(cmd,capture_output=True,text=True,timeout=90);assert r.returncode==0,r.stdout+r.stderr
-    assert 'evidence_amg' not in r.stdout and 'evidence_mge' not in r.stdout and 'evidence_kegg' not in r.stdout
+    write(tmp_path / "samples.tsv", "sample\tread1\tread2\ns1\tr1.fq\tr2.fq\n")
+    for name in ("r1.fq", "r2.fq"):
+        write(tmp_path / name, "@x\nACGT\n+\nIIII\n")
+    cfg = write(
+        tmp_path / "config.yaml",
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "defaults_contract": 2,
+                "project": {"id": "fixture", "root": str(tmp_path)},
+                "assay": "metagenome",
+                "samples": "samples.tsv",
+                "run": {"directory": "runs/one"},
+                "modules": {
+                    "qc": {"enabled": True},
+                    "amg_evidence": {"enabled": False},
+                    "functional_summary": {
+                        "enabled": False,
+                        "parameters": {"mge": {"enabled": True}, "kegg": {"enabled": True}},
+                    },
+                },
+            }
+        ),
+    )
+    cmd = [
+        SNAKEMAKE,
+        "-s",
+        str(ROOT / "workflow/Snakefile"),
+        "--configfile",
+        str(cfg),
+        "--directory",
+        str(tmp_path),
+        "--runtime-source-cache-path",
+        str(tmp_path / "cache"),
+        "--list-rules",
+    ]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert (
+        "evidence_amg" not in r.stdout and "evidence_mge" not in r.stdout and "evidence_kegg" not in r.stdout
+    )
 
 
 def test_amg_guard_rejects_ordinary_or_unknown_context_and_preserves_zero_hit(tmp_path):
-    annotation,quality,wide,*_=fixture(tmp_path)
-    out=tmp_path/'guarded'
-    command=[sys.executable,str(SCRIPTS/'guarded_evidence.py'),'amg','--script',str(SCRIPTS/'build_joint_amg_evidence.py'),
-             '--annotations',str(annotation),'--checkv',str(quality),'--abundance',str(wide),'--output',str(out/'genes.tsv'),
-             '--votu-summary',str(out/'votu.tsv'),'--qc-summary',str(out/'qc.tsv'),'--max-contamination','5']
-    header=annotation.read_text().splitlines()[0];row=annotation.read_text().splitlines()[1]
-    for state in ('ordinary_annotation_only','not_supplied',''):
-        annotation.write_text(header+'\tcontext_status\n'+row+'\t'+state+'\n')
-        r=subprocess.run(command,capture_output=True,text=True)
-        assert r.returncode!=0 and 'requires exact_sequence_verified' in r.stderr
-        assert not (out/'genes.tsv').exists()
-    annotation.write_text(header+'\tcontext_status\n'+row+'\texact_sequence_verified\n')
-    r=subprocess.run(command,capture_output=True,text=True);assert r.returncode==0,r.stderr
-    assert '\thigh_confidence\t' in (out/'genes.tsv').read_text()
-    annotation.write_text(header+'\tcontext_status\n'+row.replace('\tM\t2\t','\tF\t2\t')+'\tordinary_annotation_only\n')
-    r=subprocess.run(command,capture_output=True,text=True);assert r.returncode==0,r.stderr
-    assert len((out/'genes.tsv').read_text().splitlines())==1
+    annotation, quality, wide, *_ = fixture(tmp_path)
+    out = tmp_path / "guarded"
+    command = [
+        sys.executable,
+        str(SCRIPTS / "guarded_evidence.py"),
+        "amg",
+        "--script",
+        str(SCRIPTS / "build_joint_amg_evidence.py"),
+        "--annotations",
+        str(annotation),
+        "--checkv",
+        str(quality),
+        "--abundance",
+        str(wide),
+        "--output",
+        str(out / "genes.tsv"),
+        "--votu-summary",
+        str(out / "votu.tsv"),
+        "--qc-summary",
+        str(out / "qc.tsv"),
+        "--max-contamination",
+        "5",
+    ]
+    header = annotation.read_text().splitlines()[0]
+    row = annotation.read_text().splitlines()[1]
+    for state in ("ordinary_annotation_only", "not_supplied", ""):
+        annotation.write_text(header + "\tcontext_status\n" + row + "\t" + state + "\n")
+        r = subprocess.run(command, capture_output=True, text=True)
+        assert r.returncode != 0 and "requires exact_sequence_verified" in r.stderr
+        assert not (out / "genes.tsv").exists()
+    annotation.write_text(header + "\tcontext_status\n" + row + "\texact_sequence_verified\n")
+    r = subprocess.run(command, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "\thigh_confidence\t" in (out / "genes.tsv").read_text()
+    annotation.write_text(
+        header + "\tcontext_status\n" + row.replace("\tM\t2\t", "\tF\t2\t") + "\tordinary_annotation_only\n"
+    )
+    r = subprocess.run(command, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert len((out / "genes.tsv").read_text().splitlines()) == 1
 
 
 def test_kegg_guard_distinguishes_not_run_from_real_zero_hits(tmp_path):
-    annotation,quality,wide,master,abundance,metadata,kegg=fixture(tmp_path)
-    out=tmp_path/'guarded-kegg'
-    command=[sys.executable,str(SCRIPTS/'guarded_evidence.py'),'kegg','--script',str(SCRIPTS/'aggregate_kegg_modules.py'),
-             '--master',str(master),'--abundance',str(abundance),'--metadata',str(metadata),'--kofam-dir',str(kegg),'--outdir',str(out)]
-    for data in ('votu\tdramv_state\teggnog_state\nv1\tnot_run\tnot_run\n',
-                 'votu\tdramv_ko_ids\nv1\tK00001\n',
-                 'votu\tdramv_state\teggnog_state\tdramv_ko_ids\nv1\tnot_run\tno_hits\tK00001\n'):
-        master.write_text(data);r=subprocess.run(command,capture_output=True,text=True)
-        assert r.returncode!=0
-        assert not (out/'kegg_aggregation_manifest.json').exists()
-    for data in ('votu\tdramv_state\teggnog_state\nv1\tno_hits\tnot_run\n',
-                 'votu\tdramv_state\teggnog_state\tdramv_ko_ids\nv1\tprovided\tnot_run\t\n'):
-        master.write_text(data);r=subprocess.run(command,capture_output=True,text=True)
-        assert r.returncode==0,r.stderr
-        assert (out/'kegg_aggregation_manifest.json').exists()
-        assert len((out/'kegg_pathway_tpm.tsv').read_text().splitlines())==1
+    annotation, quality, wide, master, abundance, metadata, kegg = fixture(tmp_path)
+    out = tmp_path / "guarded-kegg"
+    command = [
+        sys.executable,
+        str(SCRIPTS / "guarded_evidence.py"),
+        "kegg",
+        "--script",
+        str(SCRIPTS / "aggregate_kegg_modules.py"),
+        "--master",
+        str(master),
+        "--abundance",
+        str(abundance),
+        "--metadata",
+        str(metadata),
+        "--kofam-dir",
+        str(kegg),
+        "--outdir",
+        str(out),
+    ]
+    for data in (
+        "votu\tdramv_state\teggnog_state\nv1\tnot_run\tnot_run\n",
+        "votu\tdramv_ko_ids\nv1\tK00001\n",
+        "votu\tdramv_state\teggnog_state\tdramv_ko_ids\nv1\tnot_run\tno_hits\tK00001\n",
+    ):
+        master.write_text(data)
+        r = subprocess.run(command, capture_output=True, text=True)
+        assert r.returncode != 0
+        assert not (out / "kegg_aggregation_manifest.json").exists()
+    for data in (
+        "votu\tdramv_state\teggnog_state\nv1\tno_hits\tnot_run\n",
+        "votu\tdramv_state\teggnog_state\tdramv_ko_ids\nv1\tprovided\tnot_run\t\n",
+    ):
+        master.write_text(data)
+        r = subprocess.run(command, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        assert (out / "kegg_aggregation_manifest.json").exists()
+        assert len((out / "kegg_pathway_tpm.tsv").read_text().splitlines()) == 1

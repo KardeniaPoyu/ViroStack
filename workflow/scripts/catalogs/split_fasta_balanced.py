@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Split FASTA records across a fixed number of approximately balanced shards."""
+
 from __future__ import annotations
 
 import argparse
@@ -41,8 +42,10 @@ def split_fasta(input_fasta: Path, output_dir: Path, shard_count: int, prefix: s
             for header, sequence in bucket:
                 handle.write(header + "\n")
                 for start in range(0, len(sequence), 80):
-                    handle.write(sequence[start:start + 80] + "\n")
-        rows.append({"shard": f"{index:03d}", "path": str(path), "records": len(bucket), "bases": loads[index]})
+                    handle.write(sequence[start : start + 80] + "\n")
+        rows.append(
+            {"shard": f"{index:03d}", "path": str(path), "records": len(bucket), "bases": loads[index]}
+        )
     return rows
 
 
@@ -58,7 +61,8 @@ def main() -> int:
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     with args.manifest.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=["shard", "path", "records", "bases"], delimiter="\t")
-        writer.writeheader(); writer.writerows(rows)
+        writer.writeheader()
+        writer.writerows(rows)
     print(f"records={sum(row['records'] for row in rows)} shards={len(rows)}")
     return 0
 

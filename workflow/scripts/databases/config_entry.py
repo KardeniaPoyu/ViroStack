@@ -4,6 +4,7 @@ The edit is line based so comments and other entries survive. The result is re-p
 with the intended data; when a line edit cannot be proven correct, the whole file is rewritten and
 the previous bytes are kept in a ``.bak`` copy. A repointed entry is also backed up.
 """
+
 from __future__ import annotations
 
 import json
@@ -62,7 +63,7 @@ def _field_line(indent: str, field: str, value: str, old_rest: str | None) -> st
 
 def _edit_block(lines: list[str], start: int, values: dict[str, str]) -> list[str]:
     end = _block_end(lines, start)
-    body = lines[start + 1:end]
+    body = lines[start + 1 : end]
     indent = "  "
     for line in body:
         if line.strip() and not line.lstrip().startswith("#"):
@@ -79,7 +80,7 @@ def _edit_block(lines: list[str], start: int, values: dict[str, str]) -> list[st
             if match:
                 body[number] = _field_line(match.group(1), field, pending.pop(field), match.group(2))
     additions = [_field_line(indent, field, value, None) for field, value in pending.items()]
-    body[last_content + 1:last_content + 1] = additions
+    body[last_content + 1 : last_content + 1] = additions
     return lines[: start + 1] + body + lines[end:]
 
 
@@ -178,5 +179,9 @@ def write_config_entry(
         backup.write_text(text)
     _atomic_write(target, new_text)
     action = "updated" if name in data else "added"
-    return {"action": action, "file": str(target), "backup": str(backup) if backup else None,
-            "comments_preserved": not rewritten}
+    return {
+        "action": action,
+        "file": str(target),
+        "backup": str(backup) if backup else None,
+        "comments_preserved": not rewritten,
+    }

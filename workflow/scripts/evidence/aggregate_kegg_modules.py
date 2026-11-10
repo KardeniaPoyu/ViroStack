@@ -7,6 +7,7 @@ Targets overlap: neither category matrices nor KO evidence-detail rows can be
 summed into a catalog total. Gene identities are not reconstructed from this
 vOTU-level annotation table.
 """
+
 import argparse
 import csv
 import hashlib
@@ -42,14 +43,28 @@ def read_mapping(path, layer):
 
 def load_names(path, layer):
     with Path(path).open(newline="") as stream:
-        result = {target_id(row[0], layer): row[1] for row in csv.reader(stream, delimiter="\t") if len(row) >= 2}
+        result = {
+            target_id(row[0], layer): row[1] for row in csv.reader(stream, delimiter="\t") if len(row) >= 2
+        }
     if not result:
         raise ValueError("Empty KEGG name list: " + str(path))
     return result
 
 
 def numeric(value, field):
-    if value is None or str(value).strip().lower() in {"", "na", "n/a", "nan", "none", "null", ".", "unknown", "unresolved", "not_evaluated", "not_available"}:
+    if value is None or str(value).strip().lower() in {
+        "",
+        "na",
+        "n/a",
+        "nan",
+        "none",
+        "null",
+        ".",
+        "unknown",
+        "unresolved",
+        "not_evaluated",
+        "not_available",
+    }:
         return None
     try:
         n = float(value)
@@ -76,8 +91,11 @@ def mapped_reads(row):
 def aggregate(master, abundance, kofam, outdir, metadata):
     kofam, outdir = Path(kofam), Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    mappings = {layer: read_mapping(kofam/("ko_to_"+layer+".tsv"), layer) for layer in ("pathway", "module", "brite")}
-    names = {layer: load_names(kofam/(layer+"_list.tsv"), layer) for layer in mappings}
+    mappings = {
+        layer: read_mapping(kofam / ("ko_to_" + layer + ".tsv"), layer)
+        for layer in ("pathway", "module", "brite")
+    }
+    names = {layer: load_names(kofam / (layer + "_list.tsv"), layer) for layer in mappings}
     annotations = {}
     with Path(master).open(newline="") as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
@@ -86,24 +104,26 @@ def aggregate(master, abundance, kofam, outdir, metadata):
                 raise ValueError("Duplicate/blank annotation vOTU")
             ko_sources = defaultdict(set)
             for field, source in [("dramv_ko_ids", "DRAM-v"), ("eggnog_ko", "eggNOG")]:
-                for ko in split_items(row.get(field)): ko_sources[ko].add(source)
+                for ko in split_items(row.get(field)):
+                    ko_sources[ko].add(source)
             annotations[vid] = ko_sources
     if not annotations:
         raise ValueError("Empty annotation catalog")
-    with Path(metadata).open(newline='') as stream:
-        meta=list(csv.DictReader(stream,delimiter='\t'))
-    expected_samples={r.get('sample_id','') for r in meta}
-    if not expected_samples or '' in expected_samples or len(expected_samples)!=len(meta):
-        raise ValueError('Require nonempty unique metadata samples')
+    with Path(metadata).open(newline="") as stream:
+        meta = list(csv.DictReader(stream, delimiter="\t"))
+    expected_samples = {r.get("sample_id", "") for r in meta}
+    if not expected_samples or "" in expected_samples or len(expected_samples) != len(meta):
+        raise ValueError("Require nonempty unique metadata samples")
     sums = {layer: defaultdict(float) for layer in mappings}
     seen, samples, detail_count = set(), set(), 0
     missing = {layer: set() for layer in mappings}
     catalog_tpm = defaultdict(list)
     overlapping = {layer: set() for layer in mappings}
-    detail = outdir/"kegg_ko_pathway_module_brite_detail.tsv"
+    detail = outdir / "kegg_ko_pathway_module_brite_detail.tsv"
     fields = ["sample", "votu", "ko", "source", "layer", "target", "target_name", "tpm", "mapped_reads"]
     with Path(abundance).open(newline="") as incoming, detail.open("w", newline="") as outgoing:
-        writer = csv.DictWriter(outgoing, fieldnames=fields, delimiter="\t");writer.writeheader()
+        writer = csv.DictWriter(outgoing, fieldnames=fields, delimiter="\t")
+        writer.writeheader()
         reader = csv.DictReader(incoming, delimiter="\t")
         read_columns = [field for field in ("mapped_reads", "count") if field in (reader.fieldnames or [])]
         if not read_columns:
@@ -112,7 +132,8 @@ def aggregate(master, abundance, kofam, outdir, metadata):
             sample, vid = row.get("sample_id", row.get("sample", "")), row.get("votu", "")
             if sample not in expected_samples or vid not in annotations or (sample, vid) in seen:
                 raise ValueError("Unknown/duplicate abundance sample-vOTU")
-            seen.add((sample, vid));samples.add(sample)
+            seen.add((sample, vid))
+            samples.add(sample)
             values = {"tpm": numeric(row.get("tpm"), "tpm"), "mapped_reads": mapped_reads(row)}
             if row.get("status") and row["status"] not in {"observed", "observed_zero", "computed"}:
                 values = {"tpm": None, "mapped_reads": None}
@@ -122,9 +143,22 @@ def aggregate(master, abundance, kofam, outdir, metadata):
                 for ko, sources in annotations[vid].items():
                     for target in sorted(mapping.get(ko, [])):
                         targets.add(target)
-                        writer.writerow(dict(sample=sample, votu=vid, ko=ko, source=";".join(sorted(sources)), layer=layer,
-                                             target=target, target_name=names[layer].get(target, ""),
-                                             **{metric: value if value is not None else "NA" for metric, value in values.items()}));detail_count += 1
+                        writer.writerow(
+                            dict(
+                                sample=sample,
+                                votu=vid,
+                                ko=ko,
+                                source=";".join(sorted(sources)),
+                                layer=layer,
+                                target=target,
+                                target_name=names[layer].get(target, ""),
+                                **{
+                                    metric: value if value is not None else "NA"
+                                    for metric, value in values.items()
+                                },
+                            )
+                        )
+                        detail_count += 1
                 if len(targets) > 1:
                     overlapping[layer].add(vid)
                 for target in targets:
@@ -134,7 +168,7 @@ def aggregate(master, abundance, kofam, outdir, metadata):
                             missing[layer].add(key)
                         else:
                             sums[layer][key] += value
-    if samples != expected_samples or len(seen) != len(expected_samples)*len(annotations):
+    if samples != expected_samples or len(seen) != len(expected_samples) * len(annotations):
         raise ValueError("Abundance must cover every catalog vOTU for every sample; missing is not zero")
     excluded_tpm = {}
     for sample, values in catalog_tpm.items():
@@ -147,37 +181,71 @@ def aggregate(master, abundance, kofam, outdir, metadata):
     for layer in mappings:
         targets = sorted({key[0] for key in set(sums[layer]) | missing[layer]})
         for metric in ("tpm", "mapped_reads"):
-            with (outdir/("kegg_"+layer+"_"+metric+".tsv")).open("w", newline="") as stream:
-                writer=csv.writer(stream,delimiter="\t");writer.writerow([layer,"name",*sorted(samples)])
+            with (outdir / ("kegg_" + layer + "_" + metric + ".tsv")).open("w", newline="") as stream:
+                writer = csv.writer(stream, delimiter="\t")
+                writer.writerow([layer, "name", *sorted(samples)])
                 for target in targets:
-                    writer.writerow([target, names[layer].get(target, ""), *[
-                        "NA" if (target, sample, metric) in missing[layer]
-                            or (metric == "tpm" and sample in excluded_tpm)
-                            or not math.isfinite(sums[layer][target, sample, metric])
-                        else sums[layer][target, sample, metric] for sample in sorted(samples)]])
-    paths=[Path(master),Path(abundance),Path(metadata),*[kofam/("ko_to_"+x+".tsv") for x in mappings],*[kofam/(x+"_list.tsv") for x in mappings]]
-    report=dict(status="computed_with_exclusions" if excluded_tpm or any(missing.values()) else "computed",samples=len(samples),votu_count=len(annotations),detail_rows=detail_count,
-                method="unique_vOTU_carrier_per_target_per_sample; KO sources united; map/ko pathway aliases collapsed",
-                interpretation="DNA carrier abundance; not gene abundance, expression, metabolic activity or module completeness",
-                read_metric="mapped_reads normalized from " + ";".join(read_columns) + "; primary mapping/breadth-screened vOTU DNA read counts",
-                read_input_columns=read_columns, excluded_tpm_samples=excluded_tpm,
-                missing_policy="NA for unknown carrier values; whole-sample TPM excluded for missing or zero catalog total; observed read zeros retained",
-                category_totals_additive=False, detail_rows_additive=False,
-                category_overlap="A carrier may contribute once to several targets; sums across categories are not catalog totals",
-                detail_scope="KO-source/target evidence rows repeat carrier abundance; use deduplicated category matrices",
-                mapping_snapshot_path=str(kofam.resolve()),
-                annotation_scope="vOTU KO union across DRAM-v/eggNOG; not gene counts or inferred gene identity",
-                multi_target_carriers={layer: len(carriers) for layer, carriers in overlapping.items()},
-                input_sha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths})
-    report["output_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                               for path in sorted(outdir.glob("kegg_*.tsv"))}
-    (outdir/"kegg_aggregation_manifest.json").write_text(json.dumps(report,indent=2)+"\n")
+                    writer.writerow(
+                        [
+                            target,
+                            names[layer].get(target, ""),
+                            *[
+                                "NA"
+                                if (target, sample, metric) in missing[layer]
+                                or (metric == "tpm" and sample in excluded_tpm)
+                                or not math.isfinite(sums[layer][target, sample, metric])
+                                else sums[layer][target, sample, metric]
+                                for sample in sorted(samples)
+                            ],
+                        ]
+                    )
+    paths = [
+        Path(master),
+        Path(abundance),
+        Path(metadata),
+        *[kofam / ("ko_to_" + x + ".tsv") for x in mappings],
+        *[kofam / (x + "_list.tsv") for x in mappings],
+    ]
+    report = dict(
+        status="computed_with_exclusions" if excluded_tpm or any(missing.values()) else "computed",
+        samples=len(samples),
+        votu_count=len(annotations),
+        detail_rows=detail_count,
+        method="unique_vOTU_carrier_per_target_per_sample; KO sources united; map/ko pathway aliases collapsed",
+        interpretation="DNA carrier abundance; not gene abundance, expression, metabolic activity or module completeness",
+        read_metric="mapped_reads normalized from "
+        + ";".join(read_columns)
+        + "; primary mapping/breadth-screened vOTU DNA read counts",
+        read_input_columns=read_columns,
+        excluded_tpm_samples=excluded_tpm,
+        missing_policy="NA for unknown carrier values; whole-sample TPM excluded for missing or zero catalog total; observed read zeros retained",
+        category_totals_additive=False,
+        detail_rows_additive=False,
+        category_overlap="A carrier may contribute once to several targets; sums across categories are not catalog totals",
+        detail_scope="KO-source/target evidence rows repeat carrier abundance; use deduplicated category matrices",
+        mapping_snapshot_path=str(kofam.resolve()),
+        annotation_scope="vOTU KO union across DRAM-v/eggNOG; not gene counts or inferred gene identity",
+        multi_target_carriers={layer: len(carriers) for layer, carriers in overlapping.items()},
+        input_sha256={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
+    )
+    report["output_sha256"] = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(outdir.glob("kegg_*.tsv"))
+    }
+    (outdir / "kegg_aggregation_manifest.json").write_text(json.dumps(report, indent=2) + "\n")
     return report
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--master",required=True);p.add_argument("--abundance",required=True);p.add_argument('--metadata',required=True);p.add_argument("--kofam-dir",required=True);p.add_argument("--outdir",required=True)
-    a=p.parse_args();r=aggregate(a.master,a.abundance,a.kofam_dir,a.outdir,a.metadata);print("DONE",a.outdir,r["detail_rows"])
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--master", required=True)
+    p.add_argument("--abundance", required=True)
+    p.add_argument("--metadata", required=True)
+    p.add_argument("--kofam-dir", required=True)
+    p.add_argument("--outdir", required=True)
+    a = p.parse_args()
+    r = aggregate(a.master, a.abundance, a.kofam_dir, a.outdir, a.metadata)
+    print("DONE", a.outdir, r["detail_rows"])
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,5 @@
 """Minimal FASTA reading for summaries; sequences are never rewritten."""
+
 from __future__ import annotations
 
 from pathlib import Path

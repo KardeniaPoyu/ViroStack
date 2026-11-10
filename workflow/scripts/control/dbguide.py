@@ -5,6 +5,7 @@ commands for each missing database instead of searching the documentation. Nothi
 a command or touches the network; it only reads the registry, the docs headings and the
 project's databases file.
 """
+
 from __future__ import annotations
 
 import re
@@ -158,7 +159,7 @@ def build_guidance(
     registry = manage.load_registry(Path(repo) / "resources" / "databases" / "registry.yaml")
     entries = _read_entries(databases_file)
     wanted: dict[str, tuple[str, str | None]] = {}
-    for name, entry in (entries.items() if scan_file else []):
+    for name, entry in entries.items() if scan_file else []:
         if not entry.get("path"):
             wanted[name] = ("not set in databases.yaml (blank path)", None)
         elif not Path(str(entry["path"])).exists():

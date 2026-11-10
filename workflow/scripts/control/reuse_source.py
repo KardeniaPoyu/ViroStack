@@ -1,4 +1,5 @@
 """The source run of an extension: its identity, state, receipts, and verification of its products."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,7 +8,13 @@ from pathlib import Path
 from control.identity import IdentityError, digest
 from control.products import verify_import
 from control.status import (
-    DEAD, effective_config, inspect_guard, list_attempts, module_states, read_json, refusal,
+    DEAD,
+    effective_config,
+    inspect_guard,
+    list_attempts,
+    module_states,
+    read_json,
+    refusal,
 )
 
 
@@ -39,8 +46,10 @@ class Verified:
 
 def guard_message(guard: dict) -> str:
     if guard.get("liveness") == DEAD:
-        return ("the source run holds a stale writer guard (its process is gone); clear it with "
-                "`release-guard --run SOURCE_RUN --confirm-stale` before reusing anything from it")
+        return (
+            "the source run holds a stale writer guard (its process is gone); clear it with "
+            "`release-guard --run SOURCE_RUN --confirm-stale` before reusing anything from it"
+        )
     return refusal(guard)
 
 
@@ -68,13 +77,24 @@ def load_source(run: Path) -> Source:
     effective = effective_config(run, latest)
     receipts = read_json(run / "provenance/products.json")
     if effective is None or receipts is None:
-        raise IdentityError(f"Source run lacks its effective configuration or product receipt: {run}",
-                            code="REU003")
+        raise IdentityError(
+            f"Source run lacks its effective configuration or product receipt: {run}", code="REU003"
+        )
     modules = sorted(name for name, item in effective.get("modules", {}).items() if item.get("enabled"))
     scientific = record.get("scientific_identity") or {}
     release_dir, release_id = release_of(latest)
-    return Source(run, record.get("identity", ""), scientific, latest, effective, receipts, release_dir,
-                  release_id, module_states(run, modules), tuple(sorted(scientific.get("samples", {}))))
+    return Source(
+        run,
+        record.get("identity", ""),
+        scientific,
+        latest,
+        effective,
+        receipts,
+        release_dir,
+        release_id,
+        module_states(run, modules),
+        tuple(sorted(scientific.get("samples", {}))),
+    )
 
 
 def completion_problem(source: Source, module: str) -> str | None:

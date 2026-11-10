@@ -10,6 +10,7 @@ viral candidates, other ``inputs`` and databases are used as given, so a module 
 database still needs it. Tiny inputs can make a tool legitimately find nothing; a rehearsal
 proves the wiring, not the science.
 """
+
 from __future__ import annotations
 
 import copy
@@ -45,8 +46,9 @@ def subsample_fastq(source: Path, target: Path, pairs: int) -> int:
                 if not record[0]:
                     break
                 if not record[0].startswith("@") or not record[3]:
-                    raise ConfigError(f"{source} is not a FASTQ file near record {written + 1}",
-                                      code="RUN007")
+                    raise ConfigError(
+                        f"{source} is not a FASTQ file near record {written + 1}", code="RUN007"
+                    )
                 out.writelines(record)
                 written += 1
     except (OSError, EOFError) as exc:
@@ -106,8 +108,7 @@ def rehearsal_config(ctx: Context, area: Path, samples: Path) -> dict:
     return config
 
 
-def build_rehearsal(ctx: Context, repo: Path, pairs: int = DEFAULT_PAIRS,
-                    stamp: str | None = None) -> dict:
+def build_rehearsal(ctx: Context, repo: Path, pairs: int = DEFAULT_PAIRS, stamp: str | None = None) -> dict:
     """Create the rehearsal area and its configuration; returns paths and per-sample read counts."""
     stamp = stamp or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     area = ctx.project / AREA / f"{ctx.run.name}-{stamp}"

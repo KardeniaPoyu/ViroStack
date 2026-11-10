@@ -1,4 +1,5 @@
 """Recipes generate a plain project config; these tests exercise init, loading and planning."""
+
 import re
 import shutil
 import subprocess
@@ -14,8 +15,19 @@ RECIPE = "reads-to-votu-abundance"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import load_context  # noqa: E402
 
-SUBCOMMANDS = {"init", "check", "plan", "prepare", "run", "resume", "status", "snapshot",
-               "migrate", "release", "diagnose"}
+SUBCOMMANDS = {
+    "init",
+    "check",
+    "plan",
+    "prepare",
+    "run",
+    "resume",
+    "status",
+    "snapshot",
+    "migrate",
+    "release",
+    "diagnose",
+}
 KNOWN_TOOLS = {"cp", "python", "cd", "git", "pip", "conda", "mamba", "snakemake", "ssh"}
 MANAGER_ACTIONS = {"list", "plan", "fetch", "build", "register", "tool-setup"}
 
@@ -44,9 +56,22 @@ def dry_run(project: Path, config: Path) -> subprocess.CompletedProcess:
     command = shutil.which("snakemake")
     if not command:
         pytest.skip("Snakemake is not installed")
-    arguments = [command, "-s", str(ROOT / "workflow/Snakefile"), "--configfile", str(config),
-                 "--directory", str(project / "runs/a"), "--runtime-source-cache-path",
-                 str(project / "cache"), "--cores", "1", "--rerun-triggers", "mtime", "--dry-run"]
+    arguments = [
+        command,
+        "-s",
+        str(ROOT / "workflow/Snakefile"),
+        "--configfile",
+        str(config),
+        "--directory",
+        str(project / "runs/a"),
+        "--runtime-source-cache-path",
+        str(project / "cache"),
+        "--cores",
+        "1",
+        "--rerun-triggers",
+        "mtime",
+        "--dry-run",
+    ]
     return subprocess.run(arguments, capture_output=True, text=True)
 
 
@@ -59,14 +84,27 @@ def test_init_writes_complete_skeleton(tmp_path):
     config = yaml.safe_load((project / "configs" / RECIPE / "config.yaml").read_text())
     assert config["defaults_contract"] == 2
     enabled = {name for name, entry in config["modules"].items() if entry["enabled"]}
-    assert enabled == {"qc", "assembly", "viral_detection", "viral_quality", "viral_catalog",
-                       "viral_abundance", "report"}
+    assert enabled == {
+        "qc",
+        "assembly",
+        "viral_detection",
+        "viral_quality",
+        "viral_catalog",
+        "viral_abundance",
+        "report",
+    }
     assert config["modules"]["host_filter"]["enabled"] is False
     databases = yaml.safe_load((project / "configs" / RECIPE / "databases.yaml").read_text())
     assert set(databases) == {"vibrant", "vibrant_models", "virsorter2", "dvf_models", "checkv"}
     steps = (project / "NEXT-STEPS.md").read_text()
-    for word in ("check --config", "plan --config", "prepare --config", "--execute", "run --config",
-                 "--profile"):
+    for word in (
+        "check --config",
+        "plan --config",
+        "prepare --config",
+        "--execute",
+        "run --config",
+        "--profile",
+    ):
         assert word in steps
 
 
@@ -78,9 +116,15 @@ def test_generated_config_loads_and_plans_with_three_tools(tmp_path):
     assert tools == {"vibrant": True, "virsorter2": True, "deepvirfinder": True}
     result = dry_run(project, config)
     assert result.returncode == 0, result.stdout + result.stderr
-    for rule in ("rule qc_reads", "rule assemble_reads", "rule viral_caller",
-                 "rule assess_viral_quality", "rule build_viral_catalog",
-                 "rule summarize_viral_abundance", "rule report"):
+    for rule in (
+        "rule qc_reads",
+        "rule assemble_reads",
+        "rule viral_caller",
+        "rule assess_viral_quality",
+        "rule build_viral_catalog",
+        "rule summarize_viral_abundance",
+        "rule report",
+    ):
         assert rule in result.stdout
     for tool in ("vibrant", "virsorter2", "deepvirfinder"):
         assert f"tool={tool}" in result.stdout

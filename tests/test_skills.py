@@ -1,4 +1,5 @@
 """Skills stay small, linked and truthful: every command they show exists with those flags."""
+
 import argparse
 import importlib.util
 import re
@@ -72,7 +73,7 @@ def commands(path, pattern):
     text = path.read_text().replace("\\\n", " ")
     for line in text.splitlines():
         for match in pattern.finditer(line):
-            rest = COMMAND_END.split(line[match.end():], maxsplit=1)[0]
+            rest = COMMAND_END.split(line[match.end() :], maxsplit=1)[0]
             yield match.group(1), rest
 
 
@@ -149,14 +150,21 @@ def test_commands_are_found():
 
 def test_command_scanner_sees_flags_and_continuations(tmp_path):
     sample = tmp_path / "sample.md"
-    sample.write_text("`python scripts/pipeline.py status --run RUN --json` and\n"
-                      "python scripts/pipeline.py extend --from-run A \\\n  --dry-run > out.txt --ignored\n")
+    sample.write_text(
+        "`python scripts/pipeline.py status --run RUN --json` and\n"
+        "python scripts/pipeline.py extend --from-run A \\\n  --dry-run > out.txt --ignored\n"
+    )
     found = list(commands(sample, PIPELINE))
     assert [(sub, FLAG.findall(rest)) for sub, rest in found] == [
-        ("status", ["--run", "--json"]), ("extend", ["--from-run", "--dry-run"])]
+        ("status", ["--run", "--json"]),
+        ("extend", ["--from-run", "--dry-run"]),
+    ]
 
 
 def test_no_tool_versions_in_skills():
-    hits = [f"{path.name}: {match}" for path in skill_files()
-            for match in VERSION.findall(outside_text_blocks(path))]
+    hits = [
+        f"{path.name}: {match}"
+        for path in skill_files()
+        for match in VERSION.findall(outside_text_blocks(path))
+    ]
     assert hits == []

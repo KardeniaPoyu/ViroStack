@@ -56,8 +56,11 @@ def write_failure_log(run):
 
 
 def tree(run):
-    files = {str(p.relative_to(run)): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).hexdigest())
-             for p in run.rglob("*") if p.is_file()}
+    files = {
+        str(p.relative_to(run)): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).hexdigest())
+        for p in run.rglob("*")
+        if p.is_file()
+    }
     return files, sorted(str(p.relative_to(run)) for p in run.rglob("*") if p.is_dir())
 
 
@@ -137,7 +140,10 @@ def test_failed_attempt_names_rule_wildcards_and_bounded_log(tmp_path, release):
     assert len(tail) == 20
     assert tail[-1] == "tool exploded"
     assert jobs["2"]["log_tails"]["logs/boom/s2.log"] is None
-    assert report["identity"]["config_snapshot"]["path"] == "/project/.workflow/configurations/abc123/config.yaml"
+    assert (
+        report["identity"]["config_snapshot"]["path"]
+        == "/project/.workflow/configurations/abc123/config.yaml"
+    )
     assert "rule boom" in render_text(report)
 
 
@@ -194,8 +200,15 @@ def make_project(tmp_path):
     (base / "configs").mkdir(parents=True)
     (base / "samples.tsv").write_text("sample\tcontigs\nS1\tassembly.fa\n")
     (base / "assembly.fa").write_text(">x\nACGT\n")
-    config = {"schema_version": 1, "defaults_contract": 2, "project": {"id": "study", "root": ".."},
-              "assay": "metagenome", "samples": "samples.tsv", "run": {"directory": "runs/one"}, "modules": {}}
+    config = {
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "study", "root": ".."},
+        "assay": "metagenome",
+        "samples": "samples.tsv",
+        "run": {"directory": "runs/one"},
+        "modules": {},
+    }
     file = base / "configs/config.yaml"
     file.write_text(yaml.safe_dump(config))
     return file
@@ -269,7 +282,10 @@ def test_release_guard_clears_stale_guard_and_records_provenance(tmp_path, relea
     attempt_record = json.loads((run / "provenance/attempts" / attempt / "record.json").read_text())
     assert attempt_record["state"] == "failed"
     assert attempt_record["interrupted"] is True
-    assert json.loads((run / "provenance/latest-attempt.json").read_text()) == {"attempt": attempt, "state": "failed"}
+    assert json.loads((run / "provenance/latest-attempt.json").read_text()) == {
+        "attempt": attempt,
+        "state": "failed",
+    }
     report = build_report(run)
     assert report["phase"] == "failed"
     assert start(run, release) != attempt
@@ -277,6 +293,7 @@ def test_release_guard_clears_stale_guard_and_records_provenance(tmp_path, relea
 
 def load_pipeline():
     import importlib.util
+
     spec = importlib.util.spec_from_file_location("pipeline_cli", ROOT / "scripts/pipeline.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -297,6 +314,7 @@ def test_cli_status_json_and_exit_codes(tmp_path, release, capsys):
 
 def test_diagnose_case_names_failed_rule_and_log(tmp_path, release):
     from control.diagnostics import create_case
+
     project = tmp_path / "proj"
     run = project / "runs/one"
     attempt = start(run, release)

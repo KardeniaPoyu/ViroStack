@@ -3,6 +3,7 @@
 Rules are read from the rule files; reachability comes from native dry-runs of the module
 configurations the suite already builds. No tool is executed.
 """
+
 import re
 import shutil
 import subprocess
@@ -20,20 +21,53 @@ RULE_FILES = sorted((ROOT / "workflow/rules").glob("*.smk"))
 # Rules no dry-run configuration of this suite reaches yet. A rule leaves this set when a fixture
 # reaches it; the set may only shrink (test_unreached_list_is_current fails on stale entries).
 NOT_YET_EXERCISED = {
-    "assess_catalog_quality", "crispr_host_evidence", "crispr_host_run",
-    "euk_rrna_silva_similarity", "evidence_amg", "evidence_kegg",
-    "evidence_kegg_abundance_adapter", "evidence_mge", "functional_amrfinder",
-    "functional_amrfinder_summary", "functional_resfinder", "gene_sharing_references",
-    "gene_sharing_run", "gene_sharing_summary", "host_build_trees", "host_custom_database",
-    "host_filter_reads", "host_prediction_custom", "host_tool_evidence", "infer_marker_tree",
-    "mag_candidate_promotion", "mag_collect_candidates", "mag_collect_existing",
-    "mag_functional_panel", "mag_kofam", "mag_refinem", "mag_virus_join", "mag_virus_matrix",
-    "microdiversity_compare", "public_reference_comparison", "public_reference_manifest",
-    "public_reference_search", "reference_envhog", "reference_faprotax", "reference_ictv_join",
-    "reference_phrog_metadata", "reference_refseq", "reference_refseq_summary",
-    "summary_amg_context", "summary_amg_host", "summary_amg_tiers", "summary_host_evidence",
-    "summary_imgvr_comparison", "summary_lifestyle_evidence", "summary_taxonomy_composition",
-    "viral_annotation_genomad", "viral_diversity",
+    "assess_catalog_quality",
+    "crispr_host_evidence",
+    "crispr_host_run",
+    "euk_rrna_silva_similarity",
+    "evidence_amg",
+    "evidence_kegg",
+    "evidence_kegg_abundance_adapter",
+    "evidence_mge",
+    "functional_amrfinder",
+    "functional_amrfinder_summary",
+    "functional_resfinder",
+    "gene_sharing_references",
+    "gene_sharing_run",
+    "gene_sharing_summary",
+    "host_build_trees",
+    "host_custom_database",
+    "host_filter_reads",
+    "host_prediction_custom",
+    "host_tool_evidence",
+    "infer_marker_tree",
+    "mag_candidate_promotion",
+    "mag_collect_candidates",
+    "mag_collect_existing",
+    "mag_functional_panel",
+    "mag_kofam",
+    "mag_refinem",
+    "mag_virus_join",
+    "mag_virus_matrix",
+    "microdiversity_compare",
+    "public_reference_comparison",
+    "public_reference_manifest",
+    "public_reference_search",
+    "reference_envhog",
+    "reference_faprotax",
+    "reference_ictv_join",
+    "reference_phrog_metadata",
+    "reference_refseq",
+    "reference_refseq_summary",
+    "summary_amg_context",
+    "summary_amg_host",
+    "summary_amg_tiers",
+    "summary_host_evidence",
+    "summary_imgvr_comparison",
+    "summary_lifestyle_evidence",
+    "summary_taxonomy_composition",
+    "viral_annotation_genomad",
+    "viral_diversity",
 }
 
 SIMPLE_MODULES = {"euk_rrna": {}, "result_summary": {}, "sample_summary": {}, "report": {}}
@@ -122,9 +156,20 @@ def test_parser_rejects_input_only_rule(tmp_path):
 
 def dry_run_rules(directory: Path, config: Path) -> set[str]:
     command = [
-        SNAKEMAKE, "-s", str(ROOT / "workflow/Snakefile"), "--configfile", str(config),
-        "--directory", str(directory), "--runtime-source-cache-path", str(directory / ".cache"),
-        "--cores", "4", "--dry-run", "--rerun-triggers", "mtime",
+        SNAKEMAKE,
+        "-s",
+        str(ROOT / "workflow/Snakefile"),
+        "--configfile",
+        str(config),
+        "--directory",
+        str(directory),
+        "--runtime-source-cache-path",
+        str(directory / ".cache"),
+        "--cores",
+        "4",
+        "--dry-run",
+        "--rerun-triggers",
+        "mtime",
     ]
     result = subprocess.run(command, capture_output=True, text=True, timeout=180)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -152,9 +197,18 @@ def reached(tmp_path_factory) -> set[str]:
 
 
 def viral_cases() -> list[tuple[dict, dict]]:
-    chain = {name: {"enabled": True} for name in (
-        "qc", "assembly", "viral_detection", "viral_quality", "viral_catalog",
-        "viral_abundance", "viral_annotation")}
+    chain = {
+        name: {"enabled": True}
+        for name in (
+            "qc",
+            "assembly",
+            "viral_detection",
+            "viral_quality",
+            "viral_catalog",
+            "viral_abundance",
+            "viral_annotation",
+        )
+    }
     chain["viral_detection"]["parameters"] = {"tools": {"virsorter2": True}}
     chain["viral_catalog"]["parameters"] = {"anicalc_script": "anicalc.py", "aniclust_script": "aniclust.py"}
     tools = {"dramv": True, "eggnog": True}

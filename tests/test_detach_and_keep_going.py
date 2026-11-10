@@ -1,4 +1,5 @@
 """run --detach (B8), keep-going visibility (B9a) and --rehearse (B9b), tested with fakes."""
+
 import gzip
 import json
 import subprocess
@@ -96,8 +97,10 @@ def test_detach_leaves_run_directory_ownable(tmp_path, release):  # noqa: F811
 def test_pipeline_exposes_new_flags():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     import pipeline  # noqa: F401
+
     parser_flags = {}
     import argparse
+
     original = argparse.ArgumentParser.parse_args
     holder = {}
 
@@ -113,8 +116,10 @@ def test_pipeline_exposes_new_flags():
     finally:
         argparse.ArgumentParser.parse_args = original
     sub = next(a for a in holder["parser"]._actions if isinstance(a, argparse._SubParsersAction))
-    for name, expected in {"run": {"--detach", "--keep-going", "--rehearse", "--rehearse-pairs"},
-                           "resume": {"--detach", "--keep-going"}}.items():
+    for name, expected in {
+        "run": {"--detach", "--keep-going", "--rehearse", "--rehearse-pairs"},
+        "resume": {"--detach", "--keep-going"},
+    }.items():
         parser_flags[name] = {f for a in sub.choices[name]._actions for f in a.option_strings}
         assert expected <= parser_flags[name]
     assert "--detach" not in {f for a in sub.choices["plan"]._actions for f in a.option_strings}
@@ -165,13 +170,19 @@ def make_project(tmp_path, reads=4):
         with gzip.open(base / f"S1_{mate}.fastq.gz", "wt") as handle:
             for index in range(reads):
                 handle.write(f"@r{index}/{mate}\nACGT\n+\nIIII\n")
-    (base / "samples.tsv").write_text(
-        "sample\tread1\tread2\tcontigs\nS1\tS1_1.fastq.gz\tS1_2.fastq.gz\t\n")
+    (base / "samples.tsv").write_text("sample\tread1\tread2\tcontigs\nS1\tS1_1.fastq.gz\tS1_2.fastq.gz\t\n")
     (base / "databases.yaml").write_text(yaml.safe_dump({"checkv": {"path": "db", "version": "v1"}}))
     (base / "db").mkdir()
-    config = {"schema_version": 1, "defaults_contract": 2, "project": {"id": "p", "root": ".."},
-              "assay": "metagenome", "samples": "samples.tsv", "databases": "../databases.yaml",
-              "run": {"directory": "runs/real"}, "modules": {"qc": {"enabled": True}}}
+    config = {
+        "schema_version": 1,
+        "defaults_contract": 2,
+        "project": {"id": "p", "root": ".."},
+        "assay": "metagenome",
+        "samples": "samples.tsv",
+        "databases": "../databases.yaml",
+        "run": {"directory": "runs/real"},
+        "modules": {"qc": {"enabled": True}},
+    }
     path = base / "configs/config.yaml"
     path.write_text(yaml.safe_dump(config))
     return base, path
@@ -213,6 +224,7 @@ def test_rehearse_command_forwards_to_a_run_on_the_rehearsal_config(tmp_path, mo
     base, path = make_project(tmp_path, reads=5)
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     import pipeline
+
     seen = []
     real_main = pipeline.main
 
@@ -223,8 +235,9 @@ def test_rehearse_command_forwards_to_a_run_on_the_rehearsal_config(tmp_path, mo
         return real_main(argv)
 
     monkeypatch.setattr(pipeline, "main", fake_main)
-    code = real_main(["run", "--config", str(path), "--rehearse", "--rehearse-pairs", "2", "--cores", "3",
-                      "--keep-going"])
+    code = real_main(
+        ["run", "--config", str(path), "--rehearse", "--rehearse-pairs", "2", "--cores", "3", "--keep-going"]
+    )
     assert code == 0
     forwarded = seen[0]
     assert "--rehearse" not in forwarded
