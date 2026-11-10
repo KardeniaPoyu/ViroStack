@@ -23,6 +23,8 @@ def source_assets(ctx):
         settings = ctx.module("viral_detection")
         if settings.get("tools", {}).get("deepvirfinder") and settings.get("deepvirfinder_script"):
             candidates.append(settings["deepvirfinder_script"])
+    if ctx.enabled("crispr_host_prediction"):
+        candidates.append(ctx.module("crispr_host_prediction")["cli"])
     if ctx.enabled("reference_annotation"):
         settings = ctx.module("reference_annotation").get("faprotax", {})
         if settings.get("enabled") and settings.get("script"):
@@ -45,7 +47,8 @@ def asset_members(root):
     if not root.is_dir(): raise IdentityError(f"External source directory missing: {root}")
     files = {}
     for path in sorted(root.rglob("*")):
-        if "__pycache__" in path.parts or path.suffix == ".pyc": continue
+        # Interpreter caches and version-control metadata are not source code.
+        if {"__pycache__", ".git"} & set(path.relative_to(root).parts) or path.suffix == ".pyc": continue
         if path.is_symlink(): raise IdentityError(f"External source contains a symlink: {path}")
         if path.is_file(): files[str(path.relative_to(root))] = file_hash(path)
     if not files: raise IdentityError(f"External source directory is empty: {root}")

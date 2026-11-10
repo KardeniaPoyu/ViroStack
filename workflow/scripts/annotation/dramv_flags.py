@@ -59,7 +59,12 @@ def flag_set(value: str) -> set[str]:
     return set() if value in NO_FLAG else set(value)
 
 
-def added_flags(row: Mapping[str, str], checks: dict[str, str], cell_entry: set[str], transposon: set[str]) -> list[str]:
+def added_flags(
+    row: Mapping[str, str],
+    checks: dict[str, str],
+    cell_entry: set[str],
+    transposon: set[str],
+) -> list[str]:
     """Flags DRAM should have set for this gene but did not."""
     present = flag_set(row["amg_flags"])
     gained = set()
@@ -155,7 +160,8 @@ def run(native: Path, output: Path, audit: Path) -> None:
     result = correct_flags(rows, fields, cell_entry, transposon)
     out_fields = fields if NATIVE_FLAG_COLUMN in fields else [*fields, NATIVE_FLAG_COLUMN]
     write_tsv(output, result.rows, out_fields)
-    write_tsv(audit / "flag_delta.tsv", delta_rows(result), ["flag", "native_count", "corrected_count", "gained", "check"])
+    delta_fields = ["flag", "native_count", "corrected_count", "gained", "check"]
+    write_tsv(audit / "flag_delta.tsv", delta_rows(result), delta_fields)
     gained_fields = ["gene", "scaffold", "native_flags", "gained_flags", "cazy_best_hit", "pfam_hits"]
     write_tsv(audit / "gained_genes.tsv", result.gained, gained_fields)
     write_status(
@@ -171,10 +177,13 @@ def run(native: Path, output: Path, audit: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--native", type=Path, required=True, help="DRAM-v annotations.tsv as written by DRAM")
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--native", type=Path, required=True, help="annotations.tsv as written by DRAM")
     parser.add_argument("--output", type=Path, required=True, help="corrected annotations table")
-    parser.add_argument("--audit", type=Path, required=True, help="directory for flag_delta, gained_genes, status")
+    parser.add_argument("--audit", type=Path, required=True, help="directory for the correction audit")
     args = parser.parse_args()
     run(args.native, args.output, args.audit)
     return 0

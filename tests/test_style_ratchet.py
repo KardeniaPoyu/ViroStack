@@ -1,0 +1,46 @@
+"""Style ratchet: files listed here stay clean. Add a file once it is cleaned; never remove one."""
+import io
+import tokenize
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+CLEAN = [
+    "workflow/scripts/lib/__init__.py",
+    "workflow/scripts/lib/fasta.py",
+    "workflow/scripts/lib/states.py",
+    "workflow/scripts/lib/tables.py",
+    "workflow/scripts/annotation/dramv_flags.py",
+    "workflow/scripts/sample_summary/build.py",
+    "workflow/scripts/diversity/compute.py",
+    "workflow/scripts/host/crispropendb.py",
+    "workflow/rules/sample_summary.smk",
+    "workflow/rules/diversity.smk",
+    "workflow/rules/crispr_host.smk",
+]
+MAX_LINE = 110
+
+
+def statement_semicolons(source: str) -> set[int]:
+    """Line numbers where a `;` separates Python statements (the dense style being retired)."""
+    tokens = tokenize.generate_tokens(io.StringIO(source).readline)
+    return {token.start[0] for token in tokens if token.type == tokenize.OP and token.string == ";"}
+
+
+@pytest.mark.parametrize("relative", CLEAN)
+def test_clean_file_keeps_style(relative):
+    path = ROOT / relative
+    source = path.read_text()
+    semicolons = statement_semicolons(source) if path.suffix == ".py" else set()
+    problems = []
+    for number, line in enumerate(source.splitlines(), start=1):
+        if len(line) > MAX_LINE:
+            problems.append(f"{number}: longer than {MAX_LINE}")
+        if number in semicolons:
+            problems.append(f"{number}: several statements on one line")
+        if ".get(" in line and "settings" in line or ".setdefault(" in line:
+            problems.append(f"{number}: in-code default; defaults live in config/modules/*.yaml")
+        if "sys.path.insert" in line and "parents[1]" not in line:
+            problems.append(f"{number}: imports must come from workflow/scripts, not sibling feature folders")
+    assert problems == []

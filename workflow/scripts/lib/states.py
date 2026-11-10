@@ -12,7 +12,9 @@ FILTERED_ALL = "filtered_all"
 NO_HITS = "no_hits"
 NOT_APPLICABLE = "not_applicable"
 FAILED = "failed"
-PUBLIC = frozenset({COMPLETED, DISABLED, UNAVAILABLE, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE, FAILED})
+PUBLIC = frozenset({
+    COMPLETED, DISABLED, UNAVAILABLE, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE, FAILED,
+})
 
 # Older producers write these words; new code reads them only through public_state().
 LEGACY = {

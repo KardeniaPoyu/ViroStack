@@ -9,6 +9,7 @@ Each run separates formal `results/`, intermediate `work/`, `logs/`, `provenance
 | empty_candidates | Upstream analysis completed but produced no candidates |
 | filtered_all | Candidates existed and every candidate was excluded by declared criteria |
 | no_hits | A completed search found no accepted hits |
+| not_applicable | The quantity is undefined for this object (for example, the diversity of a sample with zero total abundance); values are NA, not 0 |
 | failed | Execution or content validation failed |
 | completed | The requested computational products passed their declared checks |
 

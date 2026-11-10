@@ -267,3 +267,25 @@ def test_missing_cli_and_database_are_named_errors(tmp_path):
     other.mkdir()
     result = run_dag(other, ENABLED, databases=False)
     assert result.returncode != 0 and "databases.crispropendb.path" in result.stdout + result.stderr
+
+
+def test_cli_checkout_is_bound_into_source_identity_without_git_metadata(tmp_path):
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(ROOT / "workflow/scripts"))
+    from control.snapshot import source_assets
+
+    checkout = tmp_path / "CrisprOpenDB"
+    (checkout / ".git").mkdir(parents=True)
+    (checkout / ".git" / "HEAD").write_text("ref: refs/heads/master\n")
+    (checkout / ".git" / "link").symlink_to(checkout / ".git" / "HEAD")
+    (checkout / "CL_Interface.py").write_text("print('cli')\n")
+    enabled = {"crispr_host_prediction"}
+    ctx = SimpleNamespace(
+        enabled=lambda name: name in enabled,
+        module=lambda name: {"cli": str(checkout / "CL_Interface.py"), "mismatches": 2},
+        project=tmp_path / "project", run=tmp_path / "project/run", repo=ROOT,
+    )
+    assets = source_assets(ctx)
+    assert list(assets) == [str(checkout.resolve())]
+    assert set(assets[str(checkout.resolve())]) == {"CL_Interface.py"}
