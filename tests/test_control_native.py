@@ -85,7 +85,8 @@ def test_frozen_native_report_run_and_private_case(tmp_path):
     assert latest["state"] == "succeeded"
     assert not (run / ".writer").exists()
     case = create_case(project, run, "case-001")
-    assert json.loads((case / "diagnostics.json").read_text())["private"]
+    assert json.loads((case / "status.json").read_text())["phase"] == "succeeded"
+    assert "Private project record" in (case / "summary.md").read_text()
     assert not list(case.rglob("*.fq*"))
 
 

@@ -62,8 +62,9 @@ def test_detach_starts_new_session_with_log_and_record(tmp_path):
 def test_detach_message_says_how_to_follow(tmp_path):
     data = start_detached(["x"], tmp_path / "run", tmp_path / "c.yaml", popen=FakePopen(), sleep=no_sleep)
     text = "\n".join(follow_instructions(data))
-    assert "pipeline.py status --run" in text
-    assert "tail -f" in text
+    assert "--watch" in text and "--brief" in text
+    assert "tail -f" not in text  # one way to follow a run: status
+    assert "controller.log" in text
     assert "pid 4242" in text
 
 

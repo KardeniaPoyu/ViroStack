@@ -14,17 +14,33 @@ import socket
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
-from control.failures import DISK_FULL_HINT, config_snapshot, failed_jobs, find_snakemake_log
+from control.failures import config_snapshot, failed_jobs, find_snakemake_log, query_sacct
 from control.identity import IdentityError, atomic_json, finish_attempt, now
+from control.monitor import brief_line, format_duration
+from control.progress import read_log, timing
+from control.status_schema import ACTIVE_PHASES, SCHEMA
 from lib.states import public_state
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 1  # of guard-release records; the report itself carries SCHEMA
 ALIVE = "alive"
 DEAD = "dead"
 OTHER_HOST = "unknown_other_host"
 UNREADABLE = "unreadable"
 COMPARED = ("assay", "modules", "inputs")
+# Slurm states of a controller job that is still alive (as in profiles/slurm-generic/status-sacct.sh).
+SCHEDULER_ACTIVE = {
+    "PENDING",
+    "RUNNING",
+    "COMPLETING",
+    "CONFIGURING",
+    "SUSPENDED",
+    "RESIZING",
+    "REQUEUED",
+    "SIGNALING",
+    "STAGE_OUT",
+}
 
 
 def host_name() -> str:
@@ -84,6 +100,7 @@ def list_attempts(run: Path, guard: dict) -> list[dict]:
                 "started": record.get("started"),
                 "ended": record.get("ended"),
                 "release": record.get("release"),
+                "interrupted": bool(record.get("interrupted")) or state == "interrupted",
                 "appended_modules": appended.get("modules", []) if appended else [],
             }
         )
@@ -224,16 +241,36 @@ def reuse_summary(run: Path, attempt: dict | None) -> dict | None:
     }
 
 
-def phase_of(guard: dict, attempts: list[dict]) -> str:
-    """One word for where the run stands, from guard and attempt records only."""
+def situation_of(guard: dict, attempts: list[dict]) -> str:
+    """The decision row's starting point, from guard and attempt records only."""
     if guard["present"]:
+        if guard["liveness"] == OTHER_HOST and guard.get("scheduler_state") in SCHEDULER_ACTIVE:
+            return "running"
         return {ALIVE: "running", DEAD: "stale_guard", OTHER_HOST: "guard_other_host"}.get(
             guard["liveness"], "guard_unreadable"
         )
     if not attempts:
         return "not_started"
-    state = attempts[-1]["state"]
-    return {"succeeded": "succeeded", "failed": "failed", "interrupted": "failed"}.get(state, "unknown")
+    latest = attempts[-1]
+    if latest["interrupted"]:
+        return "interrupted"
+    return {"succeeded": "succeeded", "failed": "failed"}.get(latest["state"], "unknown")
+
+
+def phase_of(situation: str, guard: dict) -> str:
+    """The public phase (status_schema.PHASES) of a situation."""
+    if situation == "guard_other_host":
+        return "interrupted" if guard.get("scheduler_state") else "unknown"
+    return {"stale_guard": "interrupted", "guard_unreadable": "unknown"}.get(situation, situation)
+
+
+def controller_job_state(guard: dict, scheduler) -> str | None:
+    """Slurm state of a controller recorded on another host, when the scheduler can be asked."""
+    owner = guard.get("owner") or {}
+    job = str(owner.get("slurm_job_id") or "")
+    if guard.get("liveness") != OTHER_HOST or not job:
+        return None
+    return scheduler([job]).get(job)
 
 
 NEW_RUN = "  # set a new run.directory first"
@@ -250,6 +287,11 @@ DECISIONS = {
         "attempt {attempt} (pid {pid}) is still running but {failed} job(s) already failed "
         "(keep-going lets unrelated jobs continue); read the failed jobs above and decide "
         "whether to let it finish or stop it yourself and `resume` after the fix",
+    ),
+    "interrupted": (
+        "{tool} resume --config {config}",
+        "the latest attempt stopped without finishing (controller killed or its session lost); "
+        "resume continues the same run",
     ),
     "stale_guard": (
         "{tool} resume --config {config}",
@@ -286,22 +328,21 @@ DECISIONS = {
 }
 
 
-def effective_phase(report: dict) -> str:
-    phase = report["phase"]
-    if phase not in {"failed", "succeeded"}:
-        return phase
+def effective_rule(report: dict, situation: str) -> str:
+    if situation not in {"failed", "interrupted", "succeeded"}:
+        return situation
     if report["identity"]["release"]["state"] in {"missing", "not_verified"}:
         return "release_not_verified"
     drift = report["config_drift"]
-    if phase == "succeeded" and drift.get("changed") and drift.get("added_modules"):
+    if situation == "succeeded" and drift.get("changed") and drift.get("added_modules"):
         return "modules_added"
-    return "config_changed" if drift.get("changed") else phase
+    return "config_changed" if drift.get("changed") else situation
 
 
-def decide_next(report: dict, config: str) -> dict:
+def decide_next(report: dict, situation: str, config: str) -> dict:
     """Explicit decision table; the same rows are documented in docs/usage/recovery.md."""
     owner = report["guard"].get("owner") or {}
-    phase = effective_phase(report)
+    phase = effective_rule(report, situation)
     context = {
         "tool": TOOL,
         "config": config,
@@ -319,38 +360,59 @@ def decide_next(report: dict, config: str) -> dict:
 
 
 def build_report(
-    run: Path, config: Path | None = None, repo: Path | None = None, host: str | None = None
+    run: Path,
+    config: Path | None = None,
+    repo: Path | None = None,
+    host: str | None = None,
+    scheduler: Callable[[list[str]], dict[str, str]] | None = None,
 ) -> dict:
+    """The ``virostack.status/1`` report (docs/usage/status-schema.md); reads, never writes.
+
+    ``scheduler`` maps Slurm job ids to states; the default asks ``sacct`` (read-only) when installed.
+    """
     run = Path(run).resolve()
     if not run.is_dir():
         raise IdentityError(f"Not a run directory: {run}", code="IDN001")
+    scheduler = scheduler or query_sacct
     guard = inspect_guard(run, host)
+    if guard.get("liveness") == OTHER_HOST:
+        guard["scheduler_state"] = controller_job_state(guard, scheduler)
     attempts = list_attempts(run, guard)
     latest = attempts[-1] if attempts else None
     log = find_snakemake_log(run, latest["started"]) if latest else None
+    progress, running, submitted = read_log(log)
     record = read_json(run / "provenance/run.json") or {}
-    modules = selected_modules(run, latest)
+    situation = situation_of(guard, attempts)
+    failed = failed_jobs(run, latest, submitted, scheduler)
+    if situation == "running" and failed:
+        situation = "failing"
+    phase = phase_of(situation, guard)
     report = {
-        "schema_version": SCHEMA_VERSION,
+        "schema": SCHEMA,
+        "generated": now(),
         "run": str(run),
-        "phase": phase_of(guard, attempts),
+        "phase": phase,
+        "brief": "",
+        "next": {},
+        "progress": progress,
+        "running_jobs": running,
+        "failed_jobs": failed,
+        "timing": timing(latest, progress, phase in ACTIVE_PHASES),
+        "guard": guard,
+        "attempts": {"count": len(attempts), "latest": latest, "all": attempts},
+        "modules": module_states(run, selected_modules(run, latest)),
         "identity": {
             "project": (record.get("scientific_identity") or {}).get("project_id"),
             "created": record.get("created"),
             "release": check_release(latest),
             "config_snapshot": check_snapshot(config_snapshot(log)),
         },
-        "attempts": {"count": len(attempts), "latest": latest, "all": attempts},
-        "guard": guard,
-        "failed_jobs": failed_jobs(run, latest),
-        "modules": module_states(run, modules),
         "config_drift": config_drift(run, latest, config, repo or Path(__file__).resolve().parents[3]),
         "reuse": reuse_summary(run, latest),
         "controller": controller_summary(run),
     }
-    if report["phase"] == "running" and report["failed_jobs"]:
-        report["phase"] = "failing"
-    report["next"] = decide_next(report, str(config) if config else "CONFIG")
+    report["next"] = decide_next(report, situation, str(config) if config else "CONFIG")
+    report["brief"] = brief_line(report)
     return report
 
 
@@ -421,6 +483,7 @@ def render_text(report: dict) -> str:
     lines = [
         f"Run: {report['run']}",
         f"Phase: {report['phase']}",
+        *render_progress(report),
         f"Project: {identity['project']}  created: {identity['created']}",
         f"Release: {identity['release']['state']}  {identity['release']['path']}",
         "Config snapshot: {state}  {path}".format(**identity["config_snapshot"]),
@@ -439,6 +502,34 @@ def render_text(report: dict) -> str:
     lines += [f"Config check: {report['config_drift']}"]
     lines += [f"Why: {report['next']['why']}", f"NEXT: {report['next']['command']}"]
     return "\n".join(lines)
+
+
+def render_progress(report: dict) -> list[str]:
+    progress = report["progress"]
+    if progress["total"] is None:
+        lines = ["Progress: unknown (no Snakemake progress for the latest attempt yet)"]
+    else:
+        lines = [f"Progress: {progress['done']}/{progress['total']} steps ({progress['percent']}%)"]
+        lines += [
+            f"  {item['rule']}: {item['done']}/{item['total']}"
+            for item in progress["by_rule"]
+            if item["done"] < item["total"]
+        ]
+    times = report["timing"]
+    eta = times["eta_seconds"]
+    lines.append(
+        f"Elapsed: {format_duration(times['elapsed_seconds'])}"
+        + (f"  ETA: ~{format_duration(eta)} (linear estimate)" if eta is not None else "")
+    )
+    running = report["running_jobs"]
+    active = report["phase"] in ACTIVE_PHASES
+    if active or running["count"]:
+        lines.append(f"{'Running jobs' if active else 'Jobs in flight when it stopped'}: {running['count']}")
+        for job in running["jobs"][:10]:
+            wildcards = ",".join(f"{key}={value}" for key, value in job["wildcards"].items())
+            scheduler = f"  slurm {job['scheduler_job_id']}" if job["scheduler_job_id"] else ""
+            lines.append(f"  {job['rule']} {wildcards}  since {job['since']}{scheduler}")
+    return lines
 
 
 def render_controller(controller: dict | None) -> list[str]:
@@ -467,11 +558,14 @@ def render_guard(guard: dict) -> list[str]:
     if not guard["present"]:
         return ["Writer guard: none"]
     owner = guard.get("owner") or {}
-    return [
+    lines = [
         f"Writer guard: held, liveness={guard['liveness']}",
         f"  attempt={owner.get('attempt')} host={owner.get('hostname')} pid={owner.get('pid')} "
         f"slurm_job={owner.get('slurm_job_id')} since={owner.get('started')}",
     ]
+    if "scheduler_state" in guard:
+        lines.append(f"  controller job state: {guard['scheduler_state'] or 'unknown (no sacct answer)'}")
+    return lines
 
 
 def render_failures(jobs: list[dict]) -> list[str]:
@@ -479,10 +573,11 @@ def render_failures(jobs: list[dict]) -> list[str]:
         return ["Failed jobs: none found in the latest attempt's Snakemake log"]
     lines = [f"Failed jobs: {len(jobs)}"]
     for job in jobs:
-        lines.append(f"  rule {job['rule']} jobid={job['jobid']} wildcards={job['wildcards']}")
+        scheduler = f" slurm={job['scheduler_job_id']}" if job["scheduler_job_id"] else ""
+        lines.append(f"  rule {job['rule']} jobid={job['jobid']} wildcards={job['wildcards']}{scheduler}")
+        lines.append(f"    exit class: {job['exit_class']}  evidence: {job['exit_evidence']}")
         for relative, tail in job["log_tails"].items():
             lines.append(f"    log {relative}" + ("" if tail is not None else "  (file not found)"))
             lines += [f"      | {line}" for line in tail or []]
-        if job.get("disk_full"):
-            lines.append(f"    HINT: {DISK_FULL_HINT}")
+        lines.append(f"    HINT: {job['hint']}")
     return lines

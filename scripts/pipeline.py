@@ -240,9 +240,30 @@ def rehearse(args, source):
 
 
 def show_status(args):
+    """One report (text, --json or --brief), or --watch until the run stops running."""
+    if args.watch:
+        from control.monitor import watch
+
+        try:
+            return watch(lambda: build_report(args.run, args.config, REPO), args.interval)
+        except KeyboardInterrupt:
+            print()
+            return 130
     report = build_report(args.run, args.config, REPO)
-    print(json.dumps(report, indent=2) if args.json else render_text(report))
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(report["brief"] if args.brief else render_text(report))
     return 0
+
+
+def interval_seconds(value):
+    from control.monitor import MIN_INTERVAL
+
+    seconds = int(value)
+    if seconds < MIN_INTERVAL:
+        raise argparse.ArgumentTypeError(f"--interval must be at least {MIN_INTERVAL} seconds")
+    return seconds
 
 
 def main(argv=None):
@@ -309,15 +330,27 @@ def main(argv=None):
                 help="Read pairs per sample kept for --rehearse",
             )
     diagnose = sub.add_parser(
-        "diagnose", help="Create a private case without exporting reads, env vars or complete logs"
+        "diagnose",
+        help="Write one private support bundle (PROJECT/support/CASE) without reads, env vars or full logs",
     )
     diagnose.add_argument("--run", required=True, type=Path)
-    diagnose.add_argument("--project", required=True, type=Path)
-    diagnose.add_argument("--case", required=True)
+    diagnose.add_argument(
+        "--project", type=Path, help="Project directory; default: the project root the run recorded"
+    )
+    diagnose.add_argument("--case", help="Case name; default: case-<UTC time>")
     status = sub.add_parser("status", help="Read-only report of a run's state and the next safe command")
     status.add_argument("--run", required=True, type=Path)
     status.add_argument("--config", type=Path, help="Editable configuration, to detect changes since the run")
-    status.add_argument("--json", action="store_true", help="Machine-readable report")
+    shape = status.add_mutually_exclusive_group()
+    shape.add_argument("--json", action="store_true", help="Report as JSON (docs/usage/status-schema.md)")
+    shape.add_argument("--brief", action="store_true", help="One line for a progress update; ends with NEXT")
+    shape.add_argument("--watch", action="store_true", help="Refresh the brief line until the run stops")
+    status.add_argument(
+        "--interval",
+        type=interval_seconds,
+        default=60,
+        help="Seconds between --watch refreshes (default 60, at least 5)",
+    )
     words = argv if argv is not None else sys.argv[1:]
     removed = REMOVED_COMMANDS.get(words[0]) if words else None
     if removed:
@@ -340,7 +373,9 @@ def main(argv=None):
         if args.command == "diagnose":
             from control.diagnostics import create_case
 
-            print(create_case(args.project, args.run, args.case))
+            case = create_case(args.project, args.run, args.case, REPO)
+            print(case)
+            print(f"Read {case / 'summary.md'} first; review the bundle before sharing it.")
             return 0
         source = args.config.resolve()
         if args.cores is not None and args.cores < 1:

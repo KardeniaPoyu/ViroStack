@@ -192,9 +192,10 @@ REGISTRY: dict[str, ErrorInfo] = {
         "only a completed run, or remove the import from CONFIG and enable the producing module.",
     ),
     "IDN011": _info(
-        "Diagnostic case arguments are invalid",
-        "Use `python scripts/pipeline.py diagnose --project DIR --run RUN --case CASE` with a safe CASE",
-        "name and a RUN located inside DIR.",
+        "The support case cannot be created as requested",
+        "Run `python scripts/pipeline.py diagnose --run RUN`. Add `--project DIR` when the run records",
+        "no project root (RUN must lie inside DIR), and `--case NAME` only with a new name made of",
+        "letters, digits, `_`, `.` and `-`; an existing case is never overwritten.",
     ),
     # Frozen releases
     "REL001": _info(

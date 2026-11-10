@@ -101,7 +101,8 @@ def test_stale_guard_recommends_resume(tmp_path, release):
     start(run, release)
     edit_owner(run, pid=dead_pid())
     report = build_report(run)
-    assert report["phase"] == "stale_guard"
+    assert report["phase"] == "interrupted"
+    assert report["next"]["rule"] == "stale_guard"
     assert report["guard"]["liveness"] == "dead"
     assert "resume --config" in report["next"]["command"]
 
@@ -110,9 +111,10 @@ def test_guard_from_other_host_is_unknown(tmp_path, release):
     run = tmp_path / "run"
     start(run, release)
     edit_owner(run, hostname="other-node", pid=dead_pid())
-    report = build_report(run)
+    report = build_report(run, scheduler=lambda ids: {})
     assert report["guard"]["liveness"] == "unknown_other_host"
-    assert report["phase"] == "guard_other_host"
+    assert report["phase"] == "unknown"
+    assert report["next"]["rule"] == "guard_other_host"
     assert "other-node" in report["next"]["why"]
 
 
@@ -120,7 +122,8 @@ def test_unreadable_guard_owner(tmp_path):
     run = tmp_path / "run"
     (run / ".writer").mkdir(parents=True)
     report = build_report(run)
-    assert report["phase"] == "guard_unreadable"
+    assert report["phase"] == "unknown"
+    assert report["next"]["rule"] == "guard_unreadable"
     with pytest.raises(IdentityError, match="unreadable"):
         recover_stale_guard(run)
 
@@ -180,7 +183,9 @@ def test_interrupted_attempt_without_guard(tmp_path, release):
     report = build_report(run)
     assert report["attempts"]["latest"]["attempt"] == attempt
     assert report["attempts"]["latest"]["state"] == "interrupted"
-    assert report["phase"] == "failed"
+    assert report["phase"] == "interrupted"
+    assert report["next"]["rule"] == "interrupted"
+    assert report["next"]["command"].endswith("resume --config CONFIG")
 
 
 def test_modified_release_blocks_resume(tmp_path, release):
@@ -286,7 +291,8 @@ def test_recover_clears_stale_guard_and_records_provenance(tmp_path, release):
         "state": "failed",
     }
     report = build_report(run)
-    assert report["phase"] == "failed"
+    assert report["phase"] == "interrupted"
+    assert report["attempts"]["latest"]["interrupted"] is True
     assert start(run, release) != attempt
 
 
@@ -319,7 +325,7 @@ def test_diagnose_case_names_failed_rule_and_log(tmp_path, release):
     write_failure_log(run)
     finish_attempt(run, attempt, "failed")
     case = create_case(project, run, "case-001")
-    jobs = json.loads((case / "diagnostics.json").read_text())["failed_jobs"]
+    jobs = json.loads((case / "status.json").read_text())["failed_jobs"]
     assert {job["rule"] for job in jobs} == {"boom"}
     assert jobs[0]["logs"] == ["logs/boom/" + jobs[0]["wildcards"]["s"] + ".log"]
 
