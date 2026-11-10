@@ -29,3 +29,6 @@ __pycache__/
 *.key
 .aws/
 .ssh/
+
+# Local agent worktrees and settings.
+.claude/
