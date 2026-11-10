@@ -25,6 +25,8 @@ CLEAN = [
     "scripts/generate_error_docs.py",
     "tests/test_error_contract.py",
     "tests/test_recipes.py",
+    "scripts/module_map.py",
+    "tests/test_module_map.py",
 ]
 MAX_LINE = 110
 
