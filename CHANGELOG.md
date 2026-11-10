@@ -9,6 +9,7 @@
 - Support optional MAG candidate assembly sequence-membership checks; absent assembly evidence remains unverified and does not prove historical sample origin.
 - Require schema 2 full-directory resource receipts; register to a new receipt path, preserving existing databases and receipts.
 - Pin CheckV and its called scientific dependencies to the identified source versions.
+- Add a focused abundance rule-to-summary interface regression and clarify applicability checks for public defect reports.
 - Production claims remain gated on clean Linux environments, real reference/tool smoke tests, scientific regression and Slurm acceptance.
 
 No historical study results or prior production acceptance are inherited by this version.
