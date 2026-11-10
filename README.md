@@ -46,51 +46,13 @@ ViroStack is a configurable Snakemake workflow for viral discovery, catalog cons
 - **Reproducible.** Runs execute from frozen releases with recorded provenance; databases are registered read-only with content receipts; `extend --from-run` adds modules to finished work by reusing hash-verified products.
 - **Scales out.** Runs locally or on Slurm through a profile; Snakemake owns the DAG, scheduling and retries, with per-rule conda environments.
 
+<p align="center"><img src="docs/assets/lifecycle.svg" alt="Run lifecycle: init --recipe, check and plan, prepare and run, status, then resume or extend --from-run, with the safety checks at each stage" width="900"></p>
+
 ## Overview
 
-<!--
-  Designed figure slot: replace the Mermaid diagram with docs/assets/overview.svg when it exists
-  (see docs/assets/README.md), e.g.
-  <p align="center"><img src="docs/assets/overview.svg" alt="ViroStack overview" width="900"></p>
--->
+<p align="center"><img src="docs/assets/overview.svg" alt="ViroStack workflow overview: reads and assembly, viral discovery, quality and vOTU catalog, abundance and diversity, annotation and AMG evidence, host prediction and gene sharing, MAG track, extensions, summaries and report, with the run-control commands" width="900"></p>
 
-```mermaid
-flowchart LR
-    reads[/Paired reads/] --> qc["qc<br/>fastp"]
-    qc --> host["host_filter<br/>BWA"]
-    host --> asm["assembly<br/>MEGAHIT"]
-    contigs[/Assemblies/] -.-> detect
-    asm --> detect["viral_detection<br/>VIBRANT · VirSorter2 · DeepVirFinder"]
-    detect --> quality["viral_quality<br/>CheckV tiers"]
-    quality --> catalog["viral_catalog<br/>BLAST + ANI vOTUs"]
-    vfasta[/Viral FASTA or catalog/] -.-> catalog
-
-    catalog --> abund["viral_abundance<br/>BWA-MEM + samtools"]
-    abund --> div["viral_diversity<br/>alpha · Bray-Curtis · PCoA"]
-    catalog --> annot["viral_annotation<br/>geNomad · PhaBOX · DRAM-v · eggNOG · IMG/VR"]
-    catalog --> hostpred["host prediction<br/>iPHoP · CrisprOpenDB"]
-    catalog --> share["gene_sharing<br/>vConTACT3"]
-    catalog --> extra["CRISPR · defense · microdiversity<br/>functional and reference panels"]
-
-    asm --> mags["MAGs<br/>binning · CheckM2/GUNC · dRep · GTDB-Tk"]
-    mags_in[/Existing MAGs/] -.-> mags
-    mags -.-> hostpred
-    reads --> prof["microbial_profiles<br/>Kraken2 · MetaPhlAn · HUMAnN"]
-
-    abund --> summ["summaries<br/>sample · result · AMG · functional"]
-    annot --> summ
-    hostpred --> summ
-    summ --> report[["report<br/>HTML"]]
-
-    classDef input fill:#f4b740,stroke:#8a6100,color:#1b1b1b
-    classDef core fill:#0f2a33,stroke:#3fd0b0,color:#ffffff
-    classDef opt fill:#e8f7f3,stroke:#3fd0b0,color:#0f2a33
-    class reads,contigs,vfasta,mags_in input
-    class qc,host,asm,detect,quality,catalog,abund,report core
-    class div,annot,hostpred,share,extra,mags,prof,summ opt
-```
-
-Dark boxes are the `reads-to-votu-abundance` recipe (with `host_filter` optional); light boxes are modules you add; dashed arrows are explicit external inputs.
+Numbered panels follow the data: reads are assembled per sample (1), three callers propose viral contigs (2), CheckV tiers and ANI clustering give the vOTU catalog (3), which feeds abundance (4), annotation (5) and host and gene-sharing analyses (6); MAGs (7) and the optional extensions (8) run beside it, and the summaries and HTML report (9) read whatever was enabled. Dashed boxes are optional modules or explicit external inputs.
 
 ## Modules
 
@@ -112,6 +74,19 @@ Every module is off unless your configuration enables it. Parameters live in [`c
 | Community context | `microbial_profiles`, `euk_rrna` | Taxonomic and functional read profiles; eukaryotic rRNA extraction and 18S similarity | Kraken2, MetaPhlAn, HUMAnN, barrnap, SILVA |
 | Comparison and trees | `reference_comparison`, `marker_tree`, `mag_virus_integration` | Catalog comparison with reference catalogs, marker phylogenies, virus-MAG integration tables | BLAST, MAFFT, IQ-TREE |
 | Summaries and report | `sample_summary`, `result_summary`, `report` | Per-sample QC/assembly/detection tables, cross-tool evidence summaries, HTML report | Python |
+
+<details>
+<summary><strong>Module detail figures</strong>: viral discovery and catalog, annotation and host, MAG track</summary>
+
+<p align="center"><img src="docs/assets/viral-discovery.svg" alt="Viral discovery detail: three callers, union, CheckV tiers, BLAST and ANI clustering, breadth-filtered abundance and diversity" width="900"></p>
+
+<p align="center"><img src="docs/assets/annotation-host.svg" alt="Annotation and host detail: annotation tools, DRAM-v flag correction and AMG evidence, vConTACT3 gene sharing, host sources kept side by side" width="900"></p>
+
+<p align="center"><img src="docs/assets/mag-track.svg" alt="MAG track detail: binning, DAS Tool, CheckM2 and GUNC, dRep, GTDB-Tk, CoverM abundance, function and virus-MAG integration" width="900"></p>
+
+Thresholds shown are the defaults in [`config/modules/`](config/modules/); the figures are generated by [`docs/assets/src/make_figures.py`](docs/assets/src/make_figures.py).
+
+</details>
 
 ## Quick start
 

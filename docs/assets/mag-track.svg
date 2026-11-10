@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="762" viewBox="0 0 1640 762" role="img" aria-label="ViroStack MAG track"><title>ViroStack MAG track</title><defs><marker id="head" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#5d6f78"/></marker><marker id="head-dark" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#0f2a33"/></marker></defs><g font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect x="0" y="0" width="1640" height="762" rx="22" fill="#ffffff"/>
+<rect x="20.0" y="18.0" width="514.7" height="376.0" rx="14" fill="#4d7c0f" fill-opacity="0.06" stroke="#4d7c0f" stroke-width="1.4"/>
+<rect x="20.0" y="18.0" width="514.7" height="376.0" rx="14" fill="none" fill-opacity="1.0" stroke="#4d7c0f" stroke-width="1.6"/>
+<circle cx="49.0" cy="44.0" r="15" fill="#4d7c0f"/>
+<text x="49.0" y="52.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+<text x="75.0" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Binning  ·  mag_binning</text>
+<rect x="112.3" y="68.0" width="232.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
+<text x="228.3" y="94.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Selected assemblies</text>
+<rect x="354.3" y="68.0" width="88.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
+<text x="398.3" y="94.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Reads</text>
+<rect x="85.8" y="128.0" width="246.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="208.8" y="154.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">exact-sequence union</text>
+<rect x="361.8" y="128.0" width="107.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="415.3" y="154.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 2.5 kb</text>
+<path d="M331.8,147.0 L361.8,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="67.3" y="188.0" width="139.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="136.8" y="214.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">MetaBAT2</text>
+<rect x="216.3" y="188.0" width="144.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="288.3" y="214.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">CONCOCT</text>
+<rect x="370.3" y="188.0" width="117.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="428.8" y="214.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">MaxBin2</text>
+<rect x="121.8" y="248.0" width="128.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="185.8" y="274.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">DAS Tool</text>
+<rect x="259.8" y="248.0" width="173.0" height="38.0" rx="8" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="346.3" y="274.7" font-size="22" font-weight="bold" fill="#0f2a33" text-anchor="middle">RefineM audit</text>
+<rect x="189.8" y="308.0" width="175.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="277.3" y="334.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Candidate bins</text>
+<path d="M222.1,106.0 L222.1,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M415.3,166.0 L415.3,176.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M136.8,176.0 L428.8,176.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M136.8,176.0 L136.8,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M288.3,176.0 L288.3,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M428.8,176.0 L428.8,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M136.8,226.0 L136.8,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M288.3,226.0 L288.3,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M428.8,226.0 L428.8,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M136.8,236.0 L428.8,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M185.8,236.0 L185.8,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M219.8,286.0 L219.8,308.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="277.3" y="374.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">not a co-assembly; samplewise mode optional</text>
+<rect x="562.7" y="18.0" width="514.7" height="376.0" rx="14" fill="#4d7c0f" fill-opacity="0.06" stroke="#4d7c0f" stroke-width="1.4"/>
+<rect x="562.7" y="18.0" width="514.7" height="376.0" rx="14" fill="none" fill-opacity="1.0" stroke="#4d7c0f" stroke-width="1.6"/>
+<circle cx="591.7" cy="44.0" r="15" fill="#4d7c0f"/>
+<text x="591.7" y="52.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+<text x="617.7" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Quality  ·  mag_quality</text>
+<rect x="642.0" y="68.0" width="175.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="729.5" y="94.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Candidate bins</text>
+<rect x="827.0" y="68.0" width="171.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="912.5" y="94.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Existing MAGs</text>
+<rect x="704.5" y="128.0" width="128.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="768.5" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">CheckM2</text>
+<rect x="842.5" y="128.0" width="93.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="889.0" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">GUNC</text>
+<rect x="582.5" y="188.0" width="475.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="820.0" y="214.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">completeness ≥ 50 %, contamination ≤ 10 %</text>
+<rect x="672.5" y="248.0" width="295.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="820.0" y="274.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">high quality: ≥ 90 %, ≤ 5 %</text>
+<rect x="638.5" y="308.0" width="185.0" height="38.0" rx="8" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="731.0" y="334.7" font-size="22" font-weight="bold" fill="#0f2a33" text-anchor="middle">mag_collection</text>
+<rect x="853.5" y="308.0" width="148.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="927.5" y="334.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">multi-run set</text>
+<path d="M823.5,327.0 L853.5,327.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M729.5,106.0 L729.5,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M912.5,106.0 L912.5,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M729.5,116.0 L912.5,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M768.5,116.0 L768.5,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M768.5,166.0 L768.5,176.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M889.0,166.0 L889.0,176.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M768.5,176.0 L889.0,176.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M820.0,176.0 L820.0,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M820.0,226.0 L820.0,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="820.0" y="374.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">collection gathers MAGs of several runs</text>
+<rect x="1105.3" y="18.0" width="514.7" height="376.0" rx="14" fill="#4d7c0f" fill-opacity="0.06" stroke="#4d7c0f" stroke-width="1.4"/>
+<rect x="1105.3" y="18.0" width="514.7" height="376.0" rx="14" fill="none" fill-opacity="1.0" stroke="#4d7c0f" stroke-width="1.6"/>
+<circle cx="1134.3" cy="44.0" r="15" fill="#4d7c0f"/>
+<text x="1134.3" y="52.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text>
+<text x="1160.3" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Catalog  ·  mag_catalog</text>
+<rect x="1241.7" y="68.0" width="242.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1362.7" y="94.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Quality-passed MAGs</text>
+<rect x="1322.2" y="128.0" width="81.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="1362.7" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">dRep</text>
+<rect x="1202.2" y="188.0" width="321.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="1362.7" y="214.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">ANI 0.90, then 0.95; AF 0.30</text>
+<rect x="1165.2" y="248.0" width="236.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1283.2" y="274.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">MAG representatives</text>
+<rect x="1431.2" y="248.0" width="129.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="1495.7" y="274.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">GTDB-Tk</text>
+<path d="M1401.2,267.0 L1431.2,267.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="1241.2" y="308.0" width="243.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1362.7" y="334.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">GTDB r232 taxonomy</text>
+<path d="M1362.7,106.0 L1362.7,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1362.7,166.0 L1362.7,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1301.7,226.0 L1301.7,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1457.7,286.0 L1457.7,308.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="1362.7" y="374.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">taxonomy step can be switched off</text>
+<rect x="20.0" y="438.0" width="514.7" height="256.0" rx="14" fill="#4d7c0f" fill-opacity="0.06" stroke="#4d7c0f" stroke-width="1.4"/>
+<rect x="20.0" y="438.0" width="514.7" height="256.0" rx="14" fill="none" fill-opacity="1.0" stroke="#4d7c0f" stroke-width="1.6"/>
+<circle cx="49.0" cy="464.0" r="15" fill="#4d7c0f"/>
+<text x="49.0" y="472.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">4</text>
+<text x="75.0" y="473.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Abundance  ·  mag_abundance</text>
+<rect x="107.3" y="488.0" width="88.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
+<text x="151.3" y="514.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Reads</text>
+<rect x="225.3" y="488.0" width="108.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="279.3" y="514.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">CoverM</text>
+<path d="M195.3,507.0 L225.3,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="363.3" y="488.0" width="84.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="405.3" y="514.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">MAGs</text>
+<path d="M363.3,507.0 L333.3,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="169.8" y="548.0" width="215.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="277.3" y="574.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">relative abundance</text>
+<rect x="108.3" y="608.0" width="143.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="179.8" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">mean depth</text>
+<rect x="261.3" y="608.0" width="185.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="353.8" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">covered fraction</text>
+<path d="M279.3,526.0 L279.3,548.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="277.3" y="674.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">methods set in mag_abundance.yaml</text>
+<rect x="562.7" y="438.0" width="514.7" height="256.0" rx="14" fill="#4d7c0f" fill-opacity="0.06" stroke="#4d7c0f" stroke-width="1.4"/>
+<rect x="562.7" y="438.0" width="514.7" height="256.0" rx="14" fill="none" fill-opacity="1.0" stroke="#4d7c0f" stroke-width="1.6"/>
+<circle cx="591.7" cy="464.0" r="15" fill="#4d7c0f"/>
+<text x="591.7" y="472.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">5</text>
+<text x="617.7" y="473.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Function  ·  mag_annotation</text>
+<rect x="707.0" y="488.0" width="84.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="749.0" y="514.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">MAGs</text>
+<rect x="821.0" y="488.0" width="112.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="877.0" y="514.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">Prodigal</text>
+<path d="M791.0,507.0 L821.0,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="663.0" y="548.0" width="207.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="766.5" y="574.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">eggNOG-mapper</text>
+<rect x="880.0" y="548.0" width="97.0" height="38.0" rx="8" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="928.5" y="574.7" font-size="22" font-weight="bold" fill="#0f2a33" text-anchor="middle">KOfam</text>
+<rect x="706.5" y="608.0" width="227.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="820.0" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">gene function tables</text>
+<path d="M877.0,526.0 L877.0,536.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M766.5,536.0 L928.5,536.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M766.5,536.0 L766.5,548.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M928.5,536.0 L928.5,548.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M766.5,586.0 L766.5,596.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M928.5,586.0 L928.5,596.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M766.5,596.0 L928.5,596.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M820.0,596.0 L820.0,608.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="820.0" y="674.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">imported MAGs keep their genome IDs</text>
+<rect x="1105.3" y="438.0" width="514.7" height="256.0" rx="14" fill="#a2522c" fill-opacity="0.06" stroke="#a2522c" stroke-width="1.4"/>
+<rect x="1105.3" y="438.0" width="514.7" height="256.0" rx="14" fill="none" fill-opacity="1.0" stroke="#a2522c" stroke-width="1.6"/>
+<circle cx="1134.3" cy="464.0" r="15" fill="#a2522c"/>
+<text x="1134.3" y="472.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">6</text>
+<text x="1160.3" y="473.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Virus–MAG integration</text>
+<rect x="1181.2" y="488.0" width="190.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1276.2" y="514.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">virus abundance</text>
+<rect x="1381.2" y="488.0" width="163.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1462.7" y="514.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">host evidence</text>
+<rect x="1182.2" y="548.0" width="192.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1278.2" y="574.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">MAG abundance</text>
+<rect x="1384.2" y="548.0" width="159.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1463.7" y="574.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">MAG function</text>
+<rect x="1262.2" y="608.0" width="201.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1362.7" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">virus–MAG tables</text>
+<text x="1362.7" y="674.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">MAGs can also seed a custom iPHoP DB</text>
+<path d="M534.7,44.0 L562.7,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<path d="M1077.3,44.0 L1105.3,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<path d="M534.7,464.0 L562.7,464.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<path d="M1077.3,464.0 L1105.3,464.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<path d="M1165.3,394.0 L1165.3,416.0 L277.3,416.0 L277.3,438.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<rect x="543.0" y="401.0" width="356.6" height="30.0" rx="4" fill="#ffffff" fill-opacity="1.0" stroke="#ffffff" stroke-width="1.6"/>
+<text x="721.3" y="423.7" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">dereplicated MAG representatives</text>
+<rect x="166.0" y="715.0" width="40.0" height="26.0" rx="6" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
+<text x="216.0" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Input</text>
+<rect x="300.9" y="715.0" width="40.0" height="26.0" rx="6" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="350.9" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Software</text>
+<rect x="475.1" y="715.0" width="40.0" height="26.0" rx="6" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="525.1" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Output / table</text>
+<rect x="695.2" y="715.0" width="40.0" height="26.0" rx="6" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="745.2" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Viral sequences</text>
+<rect x="942.0" y="715.0" width="40.0" height="26.0" rx="12" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="992.0" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Threshold</text>
+<rect x="1129.0" y="715.0" width="40.0" height="26.0" rx="6" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="1179.0" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Optional or external (dashed)</text></g></svg>

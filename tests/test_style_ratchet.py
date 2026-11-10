@@ -58,6 +58,9 @@ CLEAN = [
     "tests/test_rule_structure.py",
     "tests/test_env_smoke.py",
     "tests/test_detach_and_keep_going.py",
+    "docs/assets/src/figlib.py",
+    "docs/assets/src/make_figures.py",
+    "docs/assets/src/detail_figures.py",
 ]
 MAX_LINE = 110
 

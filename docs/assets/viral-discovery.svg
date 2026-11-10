@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="762" viewBox="0 0 1640 762" role="img" aria-label="ViroStack viral discovery, quality, catalog and abundance"><title>ViroStack viral discovery, quality, catalog and abundance</title><defs><marker id="head" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#5d6f78"/></marker><marker id="head-dark" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#0f2a33"/></marker></defs><g font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect x="0" y="0" width="1640" height="762" rx="22" fill="#ffffff"/>
+<rect x="20.0" y="18.0" width="514.7" height="376.0" rx="14" fill="#7047d6" fill-opacity="0.06" stroke="#7047d6" stroke-width="1.4"/>
+<rect x="20.0" y="18.0" width="514.7" height="376.0" rx="14" fill="none" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<circle cx="49.0" cy="44.0" r="15" fill="#7047d6"/>
+<text x="49.0" y="52.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+<text x="75.0" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Detection  ·  viral_detection</text>
+<rect x="101.7" y="68.0" width="172.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
+<text x="187.7" y="94.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Contigs ≥ 1 kb</text>
+<text x="293.8" y="94.7" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">or</text>
+<rect x="314.0" y="68.0" width="139.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="383.5" y="94.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Assemblies</text>
+<rect x="46.3" y="128.0" width="129.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="110.8" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">VIBRANT</text>
+<rect x="185.3" y="128.0" width="132.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="251.3" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">VirSorter2</text>
+<rect x="327.3" y="128.0" width="181.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="417.8" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">DeepVirFinder</text>
+<rect x="68.8" y="188.0" width="84.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="110.8" y="214.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">v1.2.1</text>
+<rect x="197.8" y="188.0" width="107.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="251.3" y="214.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 1.5 kb</text>
+<rect x="373.8" y="188.0" width="88.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="417.8" y="214.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 2 kb</text>
+<rect x="149.8" y="248.0" width="255.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="277.3" y="274.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">candidates.fna  (union)</text>
+<rect x="111.3" y="308.0" width="332.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="277.3" y="334.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">sources.tsv: tool per sequence</text>
+<path d="M187.7,106.0 L187.7,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M110.8,116.0 L417.8,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M110.8,116.0 L110.8,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M251.3,116.0 L251.3,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M417.8,116.0 L417.8,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M110.8,166.0 L110.8,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M251.3,166.0 L251.3,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M417.8,166.0 L417.8,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M110.8,226.0 L110.8,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M251.3,226.0 L251.3,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M417.8,226.0 L417.8,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M110.8,236.0 L417.8,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M277.3,236.0 L277.3,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M277.3,286.0 L277.3,308.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="277.3" y="374.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">DeepVirFinder: score ≥ 0.7, p ≤ 0.05</text>
+<rect x="562.7" y="18.0" width="514.7" height="376.0" rx="14" fill="#1f8f74" fill-opacity="0.06" stroke="#1f8f74" stroke-width="1.4"/>
+<rect x="562.7" y="18.0" width="514.7" height="376.0" rx="14" fill="none" fill-opacity="1.0" stroke="#1f8f74" stroke-width="1.6"/>
+<circle cx="591.7" cy="44.0" r="15" fill="#1f8f74"/>
+<text x="591.7" y="52.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+<text x="617.7" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Quality tiers  ·  viral_quality</text>
+<rect x="664.5" y="68.0" width="171.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="750.0" y="94.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">candidates.fna</text>
+<rect x="865.5" y="68.0" width="110.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="920.5" y="94.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">CheckV</text>
+<path d="M835.5,87.0 L865.5,87.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="704.5" y="128.0" width="231.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="820.0" y="154.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">quality_summary.tsv</text>
+<rect x="627.0" y="188.0" width="138.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="696.0" y="214.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">Community</text>
+<rect x="775.0" y="188.0" width="108.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="829.0" y="214.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">Genome</text>
+<rect x="893.0" y="188.0" width="120.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="953.0" y="214.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">Uncertain</text>
+<rect x="652.0" y="248.0" width="88.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="696.0" y="274.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 2 kb</text>
+<rect x="785.0" y="248.0" width="88.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="829.0" y="274.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 5 kb</text>
+<rect x="629.5" y="308.0" width="381.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="820.0" y="334.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">decisions.tsv: reason per sequence</text>
+<path d="M900.5,106.0 L900.5,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M820.0,166.0 L820.0,176.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M696.0,176.0 L953.0,176.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M696.0,176.0 L696.0,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M829.0,176.0 L829.0,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M953.0,176.0 L953.0,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M696.0,226.0 L696.0,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M829.0,226.0 L829.0,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="820.0" y="374.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">genome tier: ≥ medium, contamination ≤ 10 %</text>
+<rect x="1105.3" y="18.0" width="514.7" height="376.0" rx="14" fill="#1f8f74" fill-opacity="0.06" stroke="#1f8f74" stroke-width="1.4"/>
+<rect x="1105.3" y="18.0" width="514.7" height="376.0" rx="14" fill="none" fill-opacity="1.0" stroke="#1f8f74" stroke-width="1.6"/>
+<circle cx="1134.3" cy="44.0" r="15" fill="#1f8f74"/>
+<text x="1134.3" y="52.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text>
+<text x="1160.3" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">vOTU catalog  ·  viral_catalog</text>
+<rect x="1194.7" y="68.0" width="176.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="1282.7" y="94.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">Community tier</text>
+<rect x="1380.7" y="68.0" width="150.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="1455.7" y="94.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Viral FASTA</text>
+<rect x="1262.7" y="128.0" width="200.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="1362.7" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">BLAST all-vs-all</text>
+<rect x="1246.2" y="188.0" width="98.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="1295.2" y="214.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">anicalc</text>
+<rect x="1374.2" y="188.0" width="105.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="1426.7" y="214.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">aniclust</text>
+<path d="M1344.2,207.0 L1374.2,207.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="1232.2" y="248.0" width="261.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="1362.7" y="274.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">ANI ≥ 95 %, AF ≥ 85 %</text>
+<rect x="1157.7" y="308.0" width="217.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="1266.2" y="334.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">representatives.fna</text>
+<rect x="1384.7" y="308.0" width="183.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1476.2" y="334.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">membership.tsv</text>
+<path d="M1282.7,106.0 L1282.7,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M1455.7,106.0 L1455.7,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M1282.7,116.0 L1455.7,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M1362.7,116.0 L1362.7,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1303.4,166.0 L1303.4,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1426.7,226.0 L1426.7,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1362.7,286.0 L1362.7,296.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M1266.2,296.0 L1476.2,296.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M1266.2,296.0 L1266.2,308.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1476.2,296.0 L1476.2,308.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="1362.7" y="374.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">optional: CheckV of representatives</text>
+<rect x="20.0" y="438.0" width="1057.3" height="256.0" rx="14" fill="#c27a00" fill-opacity="0.06" stroke="#c27a00" stroke-width="1.4"/>
+<rect x="20.0" y="438.0" width="1057.3" height="256.0" rx="14" fill="none" fill-opacity="1.0" stroke="#c27a00" stroke-width="1.6"/>
+<circle cx="49.0" cy="464.0" r="15" fill="#c27a00"/>
+<text x="49.0" y="472.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">4</text>
+<text x="75.0" y="473.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Abundance  ·  viral_abundance</text>
+<rect x="217.2" y="488.0" width="215.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
+<text x="324.7" y="514.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Clean paired reads</text>
+<rect x="462.2" y="488.0" width="143.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="533.7" y="514.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">BWA-MEM</text>
+<path d="M432.2,507.0 L462.2,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="635.2" y="488.0" width="245.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="757.7" y="514.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">vOTU representatives</text>
+<path d="M635.2,507.0 L605.2,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="101.7" y="548.0" width="331.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="267.2" y="574.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">samtools idxstats · coverage</text>
+<rect x="462.7" y="548.0" width="178.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="551.7" y="574.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">breadth ≥ 90 %</text>
+<path d="M432.7,567.0 L462.7,567.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="670.7" y="548.0" width="325.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="833.2" y="574.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Counts · TPM · RPKM · depth</text>
+<path d="M640.7,567.0 L670.7,567.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="220.7" y="608.0" width="228.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="334.7" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">unfiltered audit table</text>
+<rect x="458.7" y="608.0" width="108.0" height="38.0" rx="8" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="512.7" y="634.7" font-size="22" font-weight="bold" fill="#0f2a33" text-anchor="middle">CoverM</text>
+<rect x="596.7" y="608.0" width="280.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="736.7" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">primary and strict policies</text>
+<path d="M566.7,627.0 L596.7,627.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M533.7,526.0 L533.7,537.0 L267.2,537.0 L267.2,548.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="548.7" y="674.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">a vOTU counts in a sample only when ≥ 90 % of its length is covered</text>
+<rect x="1105.3" y="438.0" width="514.7" height="256.0" rx="14" fill="#c27a00" fill-opacity="0.06" stroke="#c27a00" stroke-width="1.4"/>
+<rect x="1105.3" y="438.0" width="514.7" height="256.0" rx="14" fill="none" fill-opacity="1.0" stroke="#c27a00" stroke-width="1.6"/>
+<circle cx="1134.3" cy="464.0" r="15" fill="#c27a00"/>
+<text x="1134.3" y="472.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">5</text>
+<text x="1160.3" y="473.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Diversity  ·  viral_diversity</text>
+<rect x="1165.7" y="488.0" width="140.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1235.7" y="514.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">TPM matrix</text>
+<rect x="1335.7" y="488.0" width="224.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1447.7" y="514.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Relative abundance</text>
+<path d="M1305.7,507.0 L1335.7,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="1169.7" y="548.0" width="386.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1362.7" y="574.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Observed · Shannon · Gini-Simpson</text>
+<rect x="1238.7" y="608.0" width="136.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1306.7" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Bray-Curtis</text>
+<rect x="1404.7" y="608.0" width="82.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1445.7" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">PCoA</text>
+<path d="M1374.7,627.0 L1404.7,627.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1445.7,526.0 L1445.7,548.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="1362.7" y="674.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">descriptive only: no grouping or tests</text>
+<path d="M534.7,44.0 L562.7,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<path d="M1077.3,44.0 L1105.3,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<path d="M1077.3,464.0 L1105.3,464.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<path d="M1362.7,394.0 L1362.7,416.0 L817.3,416.0 L817.3,438.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
+<rect x="988.6" y="401.0" width="202.8" height="30.0" rx="4" fill="#ffffff" fill-opacity="1.0" stroke="#ffffff" stroke-width="1.6"/>
+<text x="1090.0" y="423.7" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">mapping reference</text>
+<rect x="166.0" y="715.0" width="40.0" height="26.0" rx="6" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
+<text x="216.0" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Input</text>
+<rect x="300.9" y="715.0" width="40.0" height="26.0" rx="6" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="350.9" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Software</text>
+<rect x="475.1" y="715.0" width="40.0" height="26.0" rx="6" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="525.1" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Output / table</text>
+<rect x="695.2" y="715.0" width="40.0" height="26.0" rx="6" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="745.2" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Viral sequences</text>
+<rect x="942.0" y="715.0" width="40.0" height="26.0" rx="12" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="992.0" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Threshold</text>
+<rect x="1129.0" y="715.0" width="40.0" height="26.0" rx="6" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="1179.0" y="735.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Optional or external (dashed)</text></g></svg>
