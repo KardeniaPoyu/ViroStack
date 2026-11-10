@@ -71,6 +71,21 @@ properties:
         anyOf:
         - *id001
         - type: 'null'
+  reuse:
+    description: Written by `pipeline.py extend`; a path to the reuse record JSON or the same mapping
+      inline. Do not write by hand.
+    anyOf:
+    - type: string
+      minLength: 1
+    - type: object
+      required:
+      - schema_version
+      - entries
+      properties:
+        schema_version:
+          const: 1
+        entries:
+          type: array
   modules:
     type: object
     additionalProperties: false

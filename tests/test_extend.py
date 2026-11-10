@@ -327,3 +327,13 @@ def test_binding_table_matches_the_code_base():
                 for part in bind.path:
                     assert part in node, f"{bind.module} has no parameter {bind.path}"
                     node = node[part]
+
+
+def test_extended_config_satisfies_the_published_schema(world):
+    import jsonschema
+    import yaml
+
+    world.extend()
+    config = yaml.safe_load((world.project / "out/extended.yaml").read_text())
+    schema = yaml.safe_load((ROOT / "workflow/schemas/config.schema.yaml").read_text())
+    jsonschema.validate(config, schema)
