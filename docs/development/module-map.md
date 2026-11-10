@@ -341,7 +341,7 @@ literals is listed under "Not statically resolved".
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/abundance.tsv`, `results/annotation.tsv`, `results/extensions`, `results/host_coupling.tsv`, `results/host_coupling_aggregates.tsv`, `results/lifestyle_by_sample.tsv`, `results/lifestyle_summary.tsv`, `results/sources.tsv`, `results/status.json`
-- reads results of other modules: `amg_evidence/genes.tsv`, `catalog_quality/quality_summary.tsv`, `catalog_quality/status.json`, `host_prediction/prediction`
+- reads results of other modules: `amg_evidence/genes.tsv`, `catalog_quality/quality_summary.tsv`, `catalog_quality/status.json`, `crispr_host_prediction/host_evidence.tsv`, `crispr_host_prediction/status.json`, `host_prediction/prediction`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `dramv_annotations`
 - tests (grep: scripts, rules or template): `tests/test_evidence.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_sample_summary.py`
 - not statically resolved: `CTX.result('result_summary', <non-literal first path part>, ...)`, `CTX.result('viral_abundance', <non-literal first path part>, ...)`, `CTX.result('viral_annotation', <non-literal first path part>, ...)`, `CTX.result('viral_catalog', <non-literal first path part>, ...)`
@@ -446,7 +446,7 @@ literals is listed under "Not statically resolved".
 - databases: `crispropendb`
 - results: `results/host_evidence.tsv`, `results/native`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_databases.py`, `tests/test_error_contract.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_recipes.py`, `tests/test_status.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_databases.py`, `tests/test_error_contract.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_status.py`, `tests/test_viral_diversity.py`
 
 ### `report`
 
