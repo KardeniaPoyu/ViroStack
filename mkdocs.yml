@@ -46,6 +46,7 @@ nav:
       - Results and states: usage/results.md
       - Recovery: usage/recovery.md
       - Error codes: usage/errors.md
+      - Status report schema: usage/status-schema.md
   - Development:
       - Architecture: development/architecture.md
       - Module map: development/module-map.md

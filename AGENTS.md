@@ -8,6 +8,8 @@ databases and runs outside this checkout; `scripts/pipeline.py` is the entry poi
 - Changing code, methods or resources: `skills/virome-maintain/SKILL.md`
 - Which files own a module: `docs/development/module-map.md`
 - What an error code means: `docs/usage/errors.md` (every error prints a `NEXT:` step)
+- Checking or reporting a run's progress: `skills/virome-use/references/monitoring.md`
+  (one command, `status --run RUN --json`; schema in `docs/usage/status-schema.md`)
 - What is verified, and at which level: `docs/development/evidence.md`
 
 ## How it works

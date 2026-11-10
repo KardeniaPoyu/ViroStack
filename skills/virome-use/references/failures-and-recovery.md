@@ -9,8 +9,9 @@ You need:
 - Access to the machine where the run lives. For Slurm, also `squeue`/`sacct`.
 - The user's permission before resuming, starting a new run, cancelling jobs or clearing a guard.
 
-Background: [recovery](../../../docs/usage/recovery.md) (decision table, guard, `extend`) and
-[error codes](../../../docs/usage/errors.md).
+Background: [recovery](../../../docs/usage/recovery.md) (decision table, guard, `extend`),
+[error codes](../../../docs/usage/errors.md) and the [status schema](../../../docs/usage/status-schema.md).
+To report progress or a failure to the user, use the fixed format in [monitoring](monitoring.md).
 
 ## Steps
 
@@ -28,16 +29,18 @@ Background: [recovery](../../../docs/usage/recovery.md) (decision table, guard, 
 
    | Field | What it tells you |
    |---|---|
-   | `phase` | `not_started`, `running`, `failing`, `stale_guard`, `guard_other_host`, `guard_unreadable`, `failed`, `succeeded` or `unknown` |
-   | `controller` | Present after `run --detach`: pid, host and the controller log to `tail -f` |
+   | `schema` | Must be `virostack.status/1` |
+   | `phase` | `not_started`, `running`, `failing`, `failed`, `interrupted`, `succeeded` or `unknown` |
+   | `brief` | One line to post to the user ([monitoring](monitoring.md)) |
+   | `controller` | Present after `run --detach`: pid, host and the controller log |
    | `guard` | Is a controller still writing? `liveness` is `alive`, `dead` (stale), `unknown_other_host` or `unreadable` |
-   | `attempts.latest` | The last attempt and whether it `succeeded` or `failed` |
-   | `failed_jobs` | Failed rule names, wildcards (often the sample), declared log files and their last lines |
+   | `attempts.latest` | The last attempt and whether it `succeeded`, `failed` or was `interrupted` |
+   | `failed_jobs` | Failed rule, wildcards (often the sample), log files with their last lines, Slurm job id and state, `exit_class` (`oom`, `timeout`, `disk`, `node_failure`, `cancelled`, `tool_error`, `unknown`) with `exit_evidence` and `hint` |
    | `config_drift` | `changed: true` means `CONFIG` differs from what the run used |
    | `identity.release` | Whether the frozen code release still verifies |
-   | `next` | The safe next command (`next.command`) and why (`next.why`) |
+   | `next` | The safe next command (`next.command`), why (`next.why`) and the decision row (`next.rule`) |
 
-3. Follow `next.command`. The rules behind it (first match wins):
+3. Follow `next.command`. The rules behind it (first match wins; `next.rule` names the row):
 
    | Situation | What to do |
    |---|---|
@@ -51,12 +54,13 @@ Background: [recovery](../../../docs/usage/recovery.md) (decision table, guard, 
    | Failed or interrupted, nothing changed | `python scripts/pipeline.py resume --config CONFIG` |
    | Succeeded | Results in `RUN/results`, report in `RUN/report/index.html` |
 
-4. Before resuming, understand the failure. Open the log files named in `failed_jobs`.
-   Classify the cause:
+4. Before resuming, understand the failure. Start from `exit_class`, `exit_evidence` and
+   `log_tails` of each entry in `failed_jobs`; they already include the Slurm state when `sacct`
+   answered. Classify the cause:
 
    | Cause | Signs | Action |
    |---|---|---|
-   | Out of memory / time limit | Slurm state `OUT_OF_MEMORY` or `TIMEOUT` (`sacct -j JOBID --format=JobID,State,ExitCode,Elapsed,MaxRSS`), or the tool log says killed | Raise that rule's `mem_mb` or `runtime` in the profile's `set-resources`, then `resume` |
+   | Out of memory / time limit | `exit_class` `oom` or `timeout` | Raise that rule's `mem_mb` or `runtime` in the profile's `set-resources`, then `resume` |
    | Transient (node failure, network, full disk now fixed) | Error unrelated to the data | `resume` |
    | Wrong input, path or setting | Tool reports bad input or missing file | Fix `CONFIG`/inputs, then a NEW run (new `run.directory`) |
    | Database problem | `RES00x` codes | [databases](databases.md); then usually a new run |
@@ -69,14 +73,15 @@ Background: [recovery](../../../docs/usage/recovery.md) (decision table, guard, 
      `python scripts/pipeline.py run --config CONFIG`. Use it whenever science changed.
    - `extend` adds a module on top of a finished run. Read [adding-analyses](adding-analyses.md).
 
-6. For a code defect or anything you cannot explain, create a private support case:
+6. For a code defect or anything you cannot explain, create the standard support bundle:
 
    ```bash
-   python scripts/pipeline.py diagnose --project /data/study-a --run RUN --case case-001
+   python scripts/pipeline.py diagnose --run RUN
    ```
 
-   It writes `/data/study-a/support/case-001/` with diagnostics and bounded log tails. Review it
-   before sharing anything. Then route to [virome-maintain](../../virome-maintain/SKILL.md).
+   It writes `PROJECT/support/case-<time>/` (contents: [monitoring](monitoring.md)). Give the
+   user the path of its `summary.md`; they review it before sharing anything. Then route to
+   [virome-maintain](../../virome-maintain/SKILL.md).
 
 ## Input and disk preflight
 

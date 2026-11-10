@@ -26,9 +26,11 @@ Background: [recovery](../../../docs/usage/recovery.md), [contributing](../../..
    python scripts/pipeline.py diagnose --project /data/study-a --run RUN --case case-001
    ```
 
-   Add a short `case.md` there: base version, observed versus expected behaviour, evidence,
-   possible impact. For a defect with no run (source or preflight), record source hashes and
-   write "not applicable" for run, writer and commit fields.
+   It writes the standard bundle (`summary.md`, `status.json`, `snakemake-log-tail.txt`,
+   `environment.json`, `config-diff.json`; see `docs/usage/recovery.md`). Fill in the
+   "Repair notes" section of `summary.md`: base version, observed versus expected behaviour,
+   evidence, possible impact. For a defect with no run (source or preflight), write a
+   `case.md` by hand with source hashes and "not applicable" for run, writer and commit fields.
 
 4. Classify the failure: input/configuration, resources (memory/time), environment,
    implementation defect, or method problem. Only implementation and method problems need code.
