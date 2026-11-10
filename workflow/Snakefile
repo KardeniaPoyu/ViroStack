@@ -1,14 +1,22 @@
 """One DAG for explicitly selected capabilities; no implicit study or stage gates."""
+
 import json
 import os
 import platform
 import shlex
 import sys
 from pathlib import Path
+
 REPO = Path(workflow.basedir).resolve().parent
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 from control.config import Context, ConfigError, require_explicit_config, check_controller_version
-from control.identity import begin_attempt, finish_attempt, scientific_identity, reconcile_environments, identify_environment
+from control.identity import (
+    begin_attempt,
+    finish_attempt,
+    scientific_identity,
+    reconcile_environments,
+    identify_environment,
+)
 from control.release import verify_release
 from control.snapshot import verify_configuration
 from control.products import record_products, invalidate_products
@@ -31,42 +39,87 @@ shell.prefix(
     f"export TMPDIR={shlex.quote(CTX.work('tmp'))}; mkdir -p \"$TMPDIR\"; "
 )
 
-for rule_file in ("common", "reads", "viruses", "catalog", "genes", "annotation", "abundance", "mag_collection", "mag", "extensions", "reference_extensions", "euk_rrna", "host", "gene_sharing", "contamination", "summary", "evidence", "mag_virus_integration", "comparison", "trees", "sample_summary", "diversity", "crispr_host", "report"):
+for rule_file in (
+    "common",
+    "reads",
+    "viruses",
+    "catalog",
+    "genes",
+    "annotation",
+    "abundance",
+    "mag_collection",
+    "mag",
+    "extensions",
+    "reference_extensions",
+    "euk_rrna",
+    "host",
+    "gene_sharing",
+    "contamination",
+    "summary",
+    "evidence",
+    "mag_virus_integration",
+    "comparison",
+    "trees",
+    "sample_summary",
+    "diversity",
+    "crispr_host",
+    "report",
+):
+
     include: str(REPO / "workflow/rules" / f"{rule_file}.smk")
+
 
 if not CTX.targets:
     raise ConfigError("Selected modules have no executable delivery targets")
 
+
 rule all:
     default_target: True
-    input: CTX.targets
+    input:
+        CTX.targets,
+
 
 # Explicit CLI inspection writes only to its caller-owned temporary file. The variable is
 # optional (set by pipeline.py check/plan), so it is read with get() rather than envvars:.
 INSPECT_FILE = os.environ.get("VIROME_INSPECT_FILE")
 if INSPECT_FILE:
     from control.identity import atomic_json
-    atomic_json(INSPECT_FILE, {
-        "targets": CTX.targets, "requirements": CTX.requirements,
-        "input_paths": sorted(str(p) for p in CTX.input_paths),
-        "run": str(CTX.run), "modules": [name for name in CTX.config["modules"] if CTX.enabled(name)]})
+
+    atomic_json(
+        INSPECT_FILE,
+        {
+            "targets": CTX.targets,
+            "requirements": CTX.requirements,
+            "input_paths": sorted(str(p) for p in CTX.input_paths),
+            "run": str(CTX.run),
+            "modules": [name for name in CTX.config["modules"] if CTX.enabled(name)],
+        },
+    )
 
 ATTEMPT = {}
+
 
 onstart:
     verify_release(REPO)
     biological = any(CTX.enabled(name) for name in CTX.config["modules"] if name != "report")
-    if biological and (platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}):
-        raise ConfigError("Scientific execution requires Linux x86_64; inspection and dry-run remain available")
+    if biological and (
+        platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}
+    ):
+        raise ConfigError(
+            "Scientific execution requires Linux x86_64; inspection and dry-run remain available"
+        )
     plugin_name = workflow.executor_plugin.name.replace("_", "-")
     if plugin_name.endswith("cluster-generic"):
-        verify_effective_adapters(REPO, workflow.executor_settings, workflow.remote_execution_settings.jobscript)
+        verify_effective_adapters(
+            REPO, workflow.executor_settings, workflow.remote_execution_settings.jobscript
+        )
     verify_configuration(CTX.source)
     if Path.cwd().resolve() != CTX.run:
         raise ConfigError("Use --directory equal to run.directory, or the pipeline.py run command")
     identity = scientific_identity(CTX)
     environments = {}
     from snakemake.settings.types import DeploymentMethod
+
     use_conda = DeploymentMethod.CONDA in workflow.deployment_settings.deployment_method
     identified_environments = {}
     for job in workflow.dag.jobs:
@@ -92,6 +145,7 @@ onstart:
         finish_attempt(CTX.run, ATTEMPT["id"], "failed")
         raise
 
+
 onsuccess:
     if ATTEMPT.get("id"):
         try:
@@ -101,6 +155,7 @@ onsuccess:
             finish_attempt(CTX.run, ATTEMPT["id"], "failed")
             raise
         finish_attempt(CTX.run, ATTEMPT["id"], "succeeded")
+
 
 onerror:
     if ATTEMPT.get("id"):

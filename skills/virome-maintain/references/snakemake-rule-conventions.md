@@ -6,7 +6,8 @@ Snakemake syntax is used here.
 You need: the module's entry in the [module map](../../../docs/development/module-map.md), its
 template `config/modules/NAME.yaml`, and the CTX code in `workflow/scripts/control/config.py`.
 Clean examples to copy from: `workflow/rules/diversity.smk`, `sample_summary.smk`, `crispr_host.smk`.
-Older files (for example `reads.smk`) use a dense style; do not copy that style into new code.
+All rule files are formatted with `snakefmt workflow/` (settings in `pyproject.toml`: 110 columns, shell
+commands left untouched); CI runs `snakefmt --check workflow/`.
 
 ## How a rule file is loaded
 
@@ -93,7 +94,7 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
 
 ## Directive rules
 
-- One item per line inside `input:`, `output:`, `params:`, `resources:`. Lines at most 110 characters.
+- One item per line inside `input:`, `output:`, `params:`, `resources:`; `snakefmt` enforces this.
 - Name inputs and outputs (`abundance=...`) and use the names in `shell:`.
 - Every rule needs `output`, an action, a `log` and a `conda` env. Only `localrule: True` rules may omit `log`, and with a `run:` block `conda` too. `tests/test_rule_structure.py` enforces this and lists rules that no fixture configuration reaches yet; a new rule must be reached by a fixture or be added there with the reason.
 - Quote every path in `shell:` with `:q` (`{input.x:q}`, `{log:q}`). Plain numbers (`{threads}`) need no quote.
@@ -127,7 +128,9 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
 8. Thread exports. Wrong: `export OMP_NUM_THREADS=8` in the shell. Right: pass `{threads}` to the
    tool's own thread flag; the prefix caps library threads.
 9. `temp()` outputs, `--touch` hints, or `ancient()` to dodge reruns. Not used here; do not add them.
-10. Dense one-liners like `resources: mem_mb=4000, runtime=120` in new files. Use one item per line.
+10. A statement after a rule inside a nested `if`. Wrong: `CTX.targets.extend(list(rules.x.output))`
+    under the rule inside `if option:`. Right: after the block,
+    `CTX.targets.extend(selected_outputs({'x': option}))`. snakefmt 2.1 silently re-nests the first form.
 11. Path built with `+`. Wrong: `CTX.result('m') + '/out.tsv'` or `sample + '.tsv'`. Right:
     `CTX.result('m', 'out.tsv')` or `f'{sample}.tsv'`.
 12. `def` in a rule file. Wrong: a helper above or inside the guard. Right: put it in `common.smk`

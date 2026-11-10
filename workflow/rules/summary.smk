@@ -1,163 +1,299 @@
 """Source-preserving optional catalog annotation and abundance summaries."""
+
 import json
-if CTX.enabled('result_summary'):
-    _summary_options=CTX.module('result_summary')
-    _summary_imports=_summary_options['imports']
-    _summary_sources={name:CTX.data_path(path) for name,path in _summary_imports.items() if path}
-    _summary_statuses={}
-    if CTX.enabled('viral_annotation'):
-        for _tool,_selected in CTX.module('viral_annotation')['tools'].items():
+
+if CTX.enabled("result_summary"):
+    _summary_options = CTX.module("result_summary")
+    _summary_imports = _summary_options["imports"]
+    _summary_sources = {name: CTX.data_path(path) for name, path in _summary_imports.items() if path}
+    _summary_statuses = {}
+    if CTX.enabled("viral_annotation"):
+        for _tool, _selected in CTX.module("viral_annotation")["tools"].items():
             if _selected and _tool not in _summary_sources:
-                _summary_sources[_tool]=CTX.result('viral_annotation',_tool,'taxonomy.tsv' if _tool=='genomad' else 'native.tsv')
-                _summary_statuses[_tool]=CTX.result('viral_annotation',_tool,'status.json')
-    if 'dramv' in _summary_sources:
-        _summary_sources['dramv']=CTX.dramv_annotations()
-    if CTX.enabled('host_prediction') and 'iphop' not in _summary_sources:
-        _summary_sources['iphop_record']=CTX.result('host_prediction','prediction','predictions.json')
+                _summary_sources[_tool] = CTX.result(
+                    "viral_annotation", _tool, "taxonomy.tsv" if _tool == "genomad" else "native.tsv"
+                )
+                _summary_statuses[_tool] = CTX.result("viral_annotation", _tool, "status.json")
+    if "dramv" in _summary_sources:
+        _summary_sources["dramv"] = CTX.dramv_annotations()
+    if CTX.enabled("host_prediction") and "iphop" not in _summary_sources:
+        _summary_sources["iphop_record"] = CTX.result("host_prediction", "prediction", "predictions.json")
     # CrisprOpenDB is parallel host evidence from the same run; there is no import for it.
-    if CTX.enabled('crispr_host_prediction'):
-        _summary_sources['crispropendb']=CTX.result('crispr_host_prediction','host_evidence.tsv')
-        _summary_statuses['crispropendb']=CTX.result('crispr_host_prediction','status.json')
+    if CTX.enabled("crispr_host_prediction"):
+        _summary_sources["crispropendb"] = CTX.result("crispr_host_prediction", "host_evidence.tsv")
+        _summary_statuses["crispropendb"] = CTX.result("crispr_host_prediction", "status.json")
     # Likely-bacterial / plasmid-like flags are appended as columns; nothing is filtered.
-    if CTX.enabled('contamination_flags'):
-        _summary_sources['contamination_flags']=CTX.result('contamination_flags','votu_flags.tsv')
-        _summary_statuses['contamination_flags']=CTX.result('contamination_flags','status.json')
-    if CTX.enabled('catalog_quality') and 'checkv' not in _summary_sources:
-        _summary_sources['checkv']=CTX.result('catalog_quality','quality_summary.tsv')
-        _summary_statuses['checkv']=CTX.result('catalog_quality','status.json')
-    if CTX.enabled('viral_catalog'):
-        for _name,_file in (('members','members.tsv'),('clusters','clusters.tsv')):
-            if _name not in _summary_sources:_summary_sources[_name]=CTX.result('viral_catalog',_file)
-    if CTX.enabled('viral_abundance'):
-        for _name in ('counts','tpm','rpkm','mean_depth'):
-            if _name not in _summary_sources:_summary_sources[_name]=CTX.viral_abundance(_name)
-    if any(k in _summary_sources for k in ('counts','tpm','rpkm','mean_depth')) and not all(k in _summary_sources for k in ('counts','tpm','rpkm','mean_depth')):
-        raise ValueError('result_summary requires all four abundance matrices or none')
-    if ('members' in _summary_sources) != ('clusters' in _summary_sources):
-        raise ValueError('result_summary requires both members and clusters or neither')
-    _summary_metadata=CTX.config['samples'] or ''
-    CTX.targets.append(CTX.result('result_summary','status.json'))
+    if CTX.enabled("contamination_flags"):
+        _summary_sources["contamination_flags"] = CTX.result("contamination_flags", "votu_flags.tsv")
+        _summary_statuses["contamination_flags"] = CTX.result("contamination_flags", "status.json")
+    if CTX.enabled("catalog_quality") and "checkv" not in _summary_sources:
+        _summary_sources["checkv"] = CTX.result("catalog_quality", "quality_summary.tsv")
+        _summary_statuses["checkv"] = CTX.result("catalog_quality", "status.json")
+    if CTX.enabled("viral_catalog"):
+        for _name, _file in (("members", "members.tsv"), ("clusters", "clusters.tsv")):
+            if _name not in _summary_sources:
+                _summary_sources[_name] = CTX.result("viral_catalog", _file)
+    if CTX.enabled("viral_abundance"):
+        for _name in ("counts", "tpm", "rpkm", "mean_depth"):
+            if _name not in _summary_sources:
+                _summary_sources[_name] = CTX.viral_abundance(_name)
+    if any(k in _summary_sources for k in ("counts", "tpm", "rpkm", "mean_depth")) and not all(
+        k in _summary_sources for k in ("counts", "tpm", "rpkm", "mean_depth")
+    ):
+        raise ValueError("result_summary requires all four abundance matrices or none")
+    if ("members" in _summary_sources) != ("clusters" in _summary_sources):
+        raise ValueError("result_summary requires both members and clusters or neither")
+    _summary_metadata = CTX.config["samples"] or ""
+    CTX.targets.append(CTX.result("result_summary", "status.json"))
+
     rule build_result_summary:
         input:
-            catalog=CTX.catalog(),sources=list(_summary_sources.values()),statuses=list(_summary_statuses.values()),
-            metadata=[_summary_metadata] if _summary_metadata else []
+            catalog=CTX.catalog(),
+            sources=list(_summary_sources.values()),
+            statuses=list(_summary_statuses.values()),
+            metadata=[_summary_metadata] if _summary_metadata else [],
         output:
-            annotation=CTX.result('result_summary','annotation.tsv'),abundance=CTX.result('result_summary','abundance.tsv'),
-            states=CTX.result('result_summary','sources.tsv'),status=CTX.result('result_summary','status.json'),
-            lifestyle=CTX.result('result_summary','lifestyle_by_sample.tsv'),
-            lifestyle_summary=CTX.result('result_summary','lifestyle_summary.tsv'),
-            host=CTX.result('result_summary','host_coupling.tsv'),
-            host_summary=CTX.result('result_summary','host_coupling_aggregates.tsv')
+            annotation=CTX.result("result_summary", "annotation.tsv"),
+            abundance=CTX.result("result_summary", "abundance.tsv"),
+            states=CTX.result("result_summary", "sources.tsv"),
+            status=CTX.result("result_summary", "status.json"),
+            lifestyle=CTX.result("result_summary", "lifestyle_by_sample.tsv"),
+            lifestyle_summary=CTX.result("result_summary", "lifestyle_summary.tsv"),
+            host=CTX.result("result_summary", "host_coupling.tsv"),
+            host_summary=CTX.result("result_summary", "host_coupling_aggregates.tsv"),
+        log:
+            CTX.log("result_summary", "shared", "summary.log"),
+        conda:
+            CTX.env("core-python")
         params:
-            script=CTX.script('summary/build.py'),sources=json.dumps(_summary_sources),statuses=json.dumps(_summary_statuses),
-            metadata=_summary_metadata,out=CTX.result('result_summary')
-        conda: CTX.env('core-python')
-        log: CTX.log('result_summary','shared','summary.log')
+            script=CTX.script("summary/build.py"),
+            sources=json.dumps(_summary_sources),
+            statuses=json.dumps(_summary_statuses),
+            metadata=_summary_metadata,
+            out=CTX.result("result_summary"),
         shell:
-            'python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q} '
-            '--metadata {params.metadata:q} --out {params.out:q} > {log:q} 2>&1'
+            "python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q} "
+            "--metadata {params.metadata:q} --out {params.out:q} > {log:q} 2>&1"
 
-    _virome_ext=_summary_options['extensions']
-    _summary_annotation=CTX.result('result_summary','annotation.tsv')
-    _summary_abundance=CTX.result('result_summary','abundance.tsv')
-    _summary_state=CTX.result('result_summary','status.json')
-    _summary_source_table=CTX.result('result_summary','sources.tsv')
-    _ext_script=CTX.script('summary/extensions.py')
-    _ext_out=CTX.result('result_summary','extensions')
-    _has_taxonomy=any(k in _summary_sources for k in ('genomad','phabox')) or all(k in _summary_sources for k in ('imgvr','imgvr_metadata'))
-    _has_host=any(k in _summary_sources for k in ('iphop','iphop_record','phabox','crispropendb')) or all(k in _summary_sources for k in ('imgvr','imgvr_metadata'))
-    _has_abundance=all(k in _summary_sources for k in ('counts','tpm','rpkm','mean_depth'))
-    if any(_virome_ext[k] for k in ('taxonomy_composition','imgvr_comparison','amg_context','amg_summary')) and not _has_abundance:
-        raise ValueError('Selected result_summary extensions require abundance matrices')
-    if _virome_ext['taxonomy_composition'] and not _has_taxonomy:
-        raise ValueError('Taxonomy composition requires geNomAD, PhaBOX, or IMG/VR metadata')
-    if _virome_ext['imgvr_comparison'] and 'imgvr' not in _summary_sources:
-        raise ValueError('IMG/VR comparison requires an enabled or imported IMG/VR search')
-    if _virome_ext['lifestyle_evidence'] and 'phabox' not in _summary_sources:
-        raise ValueError('Lifestyle evidence requires PhaBOX')
-    if any(_virome_ext[k] for k in ('host_evidence','amg_host')) and not _has_host:
-        raise ValueError('Host evidence requires an observed host prediction source')
-    if not 0 < _virome_ext['imgvr_identity_percent'] <= 100 or not 0 < _virome_ext['imgvr_query_coverage_percent'] <= 100:
-        raise ValueError('IMG/VR comparison thresholds must be in (0,100]')
-    if _virome_ext['amg_neighbor_window'] < 1:
-        raise ValueError('AMG neighbor window must be positive')
-    _ext_amg=None
-    if any(_virome_ext[k] for k in ('amg_context','amg_summary','amg_host')):
-        if _virome_ext['amg_genes']:_ext_amg=CTX.data_path(_virome_ext['amg_genes'])
-        elif CTX.enabled('amg_evidence'):_ext_amg=CTX.result('amg_evidence','genes.tsv')
-        else:raise ValueError('Selected AMG extension requires amg_evidence or an explicit AMG genes table')
-    _ext_dramv=None
-    if _virome_ext['amg_context']:
-        _ext_dramv=CTX.dramv_annotations()
+    _virome_ext = _summary_options["extensions"]
+    _summary_annotation = CTX.result("result_summary", "annotation.tsv")
+    _summary_abundance = CTX.result("result_summary", "abundance.tsv")
+    _summary_state = CTX.result("result_summary", "status.json")
+    _summary_source_table = CTX.result("result_summary", "sources.tsv")
+    _ext_script = CTX.script("summary/extensions.py")
+    _ext_out = CTX.result("result_summary", "extensions")
+    _has_taxonomy = any(k in _summary_sources for k in ("genomad", "phabox")) or all(
+        k in _summary_sources for k in ("imgvr", "imgvr_metadata")
+    )
+    _has_host = any(
+        k in _summary_sources for k in ("iphop", "iphop_record", "phabox", "crispropendb")
+    ) or all(k in _summary_sources for k in ("imgvr", "imgvr_metadata"))
+    _has_abundance = all(k in _summary_sources for k in ("counts", "tpm", "rpkm", "mean_depth"))
+    if (
+        any(
+            _virome_ext[k]
+            for k in ("taxonomy_composition", "imgvr_comparison", "amg_context", "amg_summary")
+        )
+        and not _has_abundance
+    ):
+        raise ValueError("Selected result_summary extensions require abundance matrices")
+    if _virome_ext["taxonomy_composition"] and not _has_taxonomy:
+        raise ValueError("Taxonomy composition requires geNomAD, PhaBOX, or IMG/VR metadata")
+    if _virome_ext["imgvr_comparison"] and "imgvr" not in _summary_sources:
+        raise ValueError("IMG/VR comparison requires an enabled or imported IMG/VR search")
+    if _virome_ext["lifestyle_evidence"] and "phabox" not in _summary_sources:
+        raise ValueError("Lifestyle evidence requires PhaBOX")
+    if any(_virome_ext[k] for k in ("host_evidence", "amg_host")) and not _has_host:
+        raise ValueError("Host evidence requires an observed host prediction source")
+    if (
+        not 0 < _virome_ext["imgvr_identity_percent"] <= 100
+        or not 0 < _virome_ext["imgvr_query_coverage_percent"] <= 100
+    ):
+        raise ValueError("IMG/VR comparison thresholds must be in (0,100]")
+    if _virome_ext["amg_neighbor_window"] < 1:
+        raise ValueError("AMG neighbor window must be positive")
+    _ext_amg = None
+    if any(_virome_ext[k] for k in ("amg_context", "amg_summary", "amg_host")):
+        if _virome_ext["amg_genes"]:
+            _ext_amg = CTX.data_path(_virome_ext["amg_genes"])
+        elif CTX.enabled("amg_evidence"):
+            _ext_amg = CTX.result("amg_evidence", "genes.tsv")
+        else:
+            raise ValueError(
+                "Selected AMG extension requires amg_evidence or an explicit AMG genes table"
+            )
+    _ext_dramv = None
+    if _virome_ext["amg_context"]:
+        _ext_dramv = CTX.dramv_annotations()
+    if _virome_ext["taxonomy_composition"]:
 
-    if _virome_ext['taxonomy_composition']:
         rule summary_taxonomy_composition:
-            input: annotation=_summary_annotation,abundance=_summary_abundance,status=_summary_state,sources=_summary_source_table
-            output: table=CTX.result('result_summary','extensions','taxonomy_composition_by_sample.tsv'),status=CTX.result('result_summary','extensions','taxonomy_status.json')
-            params: script=_ext_script,out=_ext_out
-            conda: CTX.env('core-python')
-            log: CTX.log('result_summary','shared','taxonomy_composition.log')
-            shell: 'python {params.script:q} --mode taxonomy --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1'
-    CTX.targets.extend(selected_outputs({'summary_taxonomy_composition': _virome_ext['taxonomy_composition']}))
-
-    if _virome_ext['imgvr_comparison']:
-        rule summary_imgvr_comparison:
-            input: annotation=_summary_annotation,abundance=_summary_abundance,status=_summary_state,sources=_summary_source_table
+            input:
+                annotation=_summary_annotation,
+                abundance=_summary_abundance,
+                status=_summary_state,
+                sources=_summary_source_table,
             output:
-                votu=CTX.result('result_summary','extensions','novelty_by_votu.tsv'),sample=CTX.result('result_summary','extensions','novelty_by_sample.tsv'),
-                manifest=CTX.result('result_summary','extensions','novelty_threshold_manifest.tsv'),status=CTX.result('result_summary','extensions','imgvr_status.json')
-            params: script=_ext_script,out=_ext_out,identity=_virome_ext['imgvr_identity_percent'],coverage=_virome_ext['imgvr_query_coverage_percent']
-            conda: CTX.env('core-python')
-            log: CTX.log('result_summary','shared','imgvr_comparison.log')
-            shell: 'python {params.script:q} --mode imgvr --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} --identity {params.identity} --coverage {params.coverage} > {log:q} 2>&1'
-    CTX.targets.extend(selected_outputs({'summary_imgvr_comparison': _virome_ext['imgvr_comparison']}))
+                table=CTX.result("result_summary", "extensions", "taxonomy_composition_by_sample.tsv"),
+                status=CTX.result("result_summary", "extensions", "taxonomy_status.json"),
+            log:
+                CTX.log("result_summary", "shared", "taxonomy_composition.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=_ext_script,
+                out=_ext_out,
+            shell:
+                "python {params.script:q} --mode taxonomy --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
 
-    if _virome_ext['lifestyle_evidence']:
+    CTX.targets.extend(
+        selected_outputs({"summary_taxonomy_composition": _virome_ext["taxonomy_composition"]})
+    )
+    if _virome_ext["imgvr_comparison"]:
+
+        rule summary_imgvr_comparison:
+            input:
+                annotation=_summary_annotation,
+                abundance=_summary_abundance,
+                status=_summary_state,
+                sources=_summary_source_table,
+            output:
+                votu=CTX.result("result_summary", "extensions", "novelty_by_votu.tsv"),
+                sample=CTX.result("result_summary", "extensions", "novelty_by_sample.tsv"),
+                manifest=CTX.result("result_summary", "extensions", "novelty_threshold_manifest.tsv"),
+                status=CTX.result("result_summary", "extensions", "imgvr_status.json"),
+            log:
+                CTX.log("result_summary", "shared", "imgvr_comparison.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=_ext_script,
+                out=_ext_out,
+                identity=_virome_ext["imgvr_identity_percent"],
+                coverage=_virome_ext["imgvr_query_coverage_percent"],
+            shell:
+                "python {params.script:q} --mode imgvr --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} --identity {params.identity} --coverage {params.coverage} > {log:q} 2>&1"
+
+    CTX.targets.extend(selected_outputs({"summary_imgvr_comparison": _virome_ext["imgvr_comparison"]}))
+    if _virome_ext["lifestyle_evidence"]:
+
         rule summary_lifestyle_evidence:
-            input: annotation=_summary_annotation,abundance=_summary_abundance,status=_summary_state,sources=_summary_source_table
-            output: evidence=CTX.result('result_summary','extensions','lifestyle_tool_evidence.tsv'),consensus=CTX.result('result_summary','extensions','lifestyle_consensus.tsv'),status=CTX.result('result_summary','extensions','lifestyle_status.json')
-            params: script=_ext_script,out=_ext_out
-            conda: CTX.env('core-python')
-            log: CTX.log('result_summary','shared','lifestyle_evidence.log')
-            shell: 'python {params.script:q} --mode lifestyle --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1'
-    CTX.targets.extend(selected_outputs({'summary_lifestyle_evidence': _virome_ext['lifestyle_evidence']}))
+            input:
+                annotation=_summary_annotation,
+                abundance=_summary_abundance,
+                status=_summary_state,
+                sources=_summary_source_table,
+            output:
+                evidence=CTX.result("result_summary", "extensions", "lifestyle_tool_evidence.tsv"),
+                consensus=CTX.result("result_summary", "extensions", "lifestyle_consensus.tsv"),
+                status=CTX.result("result_summary", "extensions", "lifestyle_status.json"),
+            log:
+                CTX.log("result_summary", "shared", "lifestyle_evidence.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=_ext_script,
+                out=_ext_out,
+            shell:
+                "python {params.script:q} --mode lifestyle --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
 
-    if _virome_ext['host_evidence']:
+    CTX.targets.extend(
+        selected_outputs({"summary_lifestyle_evidence": _virome_ext["lifestyle_evidence"]})
+    )
+    if _virome_ext["host_evidence"]:
+
         rule summary_host_evidence:
-            input: annotation=_summary_annotation,abundance=_summary_abundance,status=_summary_state,sources=_summary_source_table
-            output: evidence=CTX.result('result_summary','extensions','host_evidence.tsv'),consensus=CTX.result('result_summary','extensions','host_consensus.tsv'),sankey=CTX.result('result_summary','extensions','host_sankey.tsv'),status=CTX.result('result_summary','extensions','host_status.json')
-            params: script=_ext_script,out=_ext_out
-            conda: CTX.env('core-python')
-            log: CTX.log('result_summary','shared','host_evidence.log')
-            shell: 'python {params.script:q} --mode host --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1'
-    CTX.targets.extend(selected_outputs({'summary_host_evidence': _virome_ext['host_evidence']}))
+            input:
+                annotation=_summary_annotation,
+                abundance=_summary_abundance,
+                status=_summary_state,
+                sources=_summary_source_table,
+            output:
+                evidence=CTX.result("result_summary", "extensions", "host_evidence.tsv"),
+                consensus=CTX.result("result_summary", "extensions", "host_consensus.tsv"),
+                sankey=CTX.result("result_summary", "extensions", "host_sankey.tsv"),
+                status=CTX.result("result_summary", "extensions", "host_status.json"),
+            log:
+                CTX.log("result_summary", "shared", "host_evidence.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=_ext_script,
+                out=_ext_out,
+            shell:
+                "python {params.script:q} --mode host --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
 
-    if _virome_ext['amg_context']:
+    CTX.targets.extend(selected_outputs({"summary_host_evidence": _virome_ext["host_evidence"]}))
+    if _virome_ext["amg_context"]:
+
         rule summary_amg_context:
-            input: annotation=_summary_annotation,abundance=_summary_abundance,status=_summary_state,sources=_summary_source_table,amg=_ext_amg,dramv=_ext_dramv
-            output: context=CTX.result('result_summary','extensions','amg_context.tsv'),carrier=CTX.result('result_summary','extensions','amg_carrier_abundance.tsv'),status=CTX.result('result_summary','extensions','amg-context_status.json')
-            params: script=_ext_script,out=_ext_out,window=_virome_ext['amg_neighbor_window']
-            conda: CTX.env('core-python')
-            log: CTX.log('result_summary','shared','amg_context.log')
-            shell: 'python {params.script:q} --mode amg-context --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --dramv {input.dramv:q} --output {params.out:q} --window {params.window} > {log:q} 2>&1'
-    CTX.targets.extend(selected_outputs({'summary_amg_context': _virome_ext['amg_context']}))
+            input:
+                annotation=_summary_annotation,
+                abundance=_summary_abundance,
+                status=_summary_state,
+                sources=_summary_source_table,
+                amg=_ext_amg,
+                dramv=_ext_dramv,
+            output:
+                context=CTX.result("result_summary", "extensions", "amg_context.tsv"),
+                carrier=CTX.result("result_summary", "extensions", "amg_carrier_abundance.tsv"),
+                status=CTX.result("result_summary", "extensions", "amg-context_status.json"),
+            log:
+                CTX.log("result_summary", "shared", "amg_context.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=_ext_script,
+                out=_ext_out,
+                window=_virome_ext["amg_neighbor_window"],
+            shell:
+                "python {params.script:q} --mode amg-context --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --dramv {input.dramv:q} --output {params.out:q} --window {params.window} > {log:q} 2>&1"
 
-    if _virome_ext['amg_summary']:
+    CTX.targets.extend(selected_outputs({"summary_amg_context": _virome_ext["amg_context"]}))
+    if _virome_ext["amg_summary"]:
+
         rule summary_amg_tiers:
-            input: annotation=_summary_annotation,abundance=_summary_abundance,status=_summary_state,sources=_summary_source_table,amg=_ext_amg
-            output: tiers=CTX.result('result_summary','extensions','amg_tier_summary.tsv'),ko=CTX.result('result_summary','extensions','amg_ko_summary.tsv'),status=CTX.result('result_summary','extensions','amg-summary_status.json')
-            params: script=_ext_script,out=_ext_out
-            conda: CTX.env('core-python')
-            log: CTX.log('result_summary','shared','amg_summary.log')
-            shell: 'python {params.script:q} --mode amg-summary --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1'
-    CTX.targets.extend(selected_outputs({'summary_amg_tiers': _virome_ext['amg_summary']}))
+            input:
+                annotation=_summary_annotation,
+                abundance=_summary_abundance,
+                status=_summary_state,
+                sources=_summary_source_table,
+                amg=_ext_amg,
+            output:
+                tiers=CTX.result("result_summary", "extensions", "amg_tier_summary.tsv"),
+                ko=CTX.result("result_summary", "extensions", "amg_ko_summary.tsv"),
+                status=CTX.result("result_summary", "extensions", "amg-summary_status.json"),
+            log:
+                CTX.log("result_summary", "shared", "amg_summary.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=_ext_script,
+                out=_ext_out,
+            shell:
+                "python {params.script:q} --mode amg-summary --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1"
 
-    if _virome_ext['amg_host']:
+    CTX.targets.extend(selected_outputs({"summary_amg_tiers": _virome_ext["amg_summary"]}))
+    if _virome_ext["amg_host"]:
+
         rule summary_amg_host:
-            input: annotation=_summary_annotation,abundance=_summary_abundance,status=_summary_state,sources=_summary_source_table,amg=_ext_amg
-            output: table=CTX.result('result_summary','extensions','amg_host_summary.tsv'),status=CTX.result('result_summary','extensions','amg-host_status.json')
-            params: script=_ext_script,out=_ext_out
-            conda: CTX.env('core-python')
-            log: CTX.log('result_summary','shared','amg_host.log')
-            shell: 'python {params.script:q} --mode amg-host --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1'
-    CTX.targets.extend(selected_outputs({'summary_amg_host': _virome_ext['amg_host']}))
+            input:
+                annotation=_summary_annotation,
+                abundance=_summary_abundance,
+                status=_summary_state,
+                sources=_summary_source_table,
+                amg=_ext_amg,
+            output:
+                table=CTX.result("result_summary", "extensions", "amg_host_summary.tsv"),
+                status=CTX.result("result_summary", "extensions", "amg-host_status.json"),
+            log:
+                CTX.log("result_summary", "shared", "amg_host.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=_ext_script,
+                out=_ext_out,
+            shell:
+                "python {params.script:q} --mode amg-host --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1"
+
+    CTX.targets.extend(selected_outputs({"summary_amg_host": _virome_ext["amg_host"]}))

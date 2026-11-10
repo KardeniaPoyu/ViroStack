@@ -71,7 +71,7 @@ literals is listed under "Not statically resolved".
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
 - tests (grep: scripts, rules or template): `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
-- not statically resolved: `CTX.db('dvf_models' if tool=='deepvirfinder' else tool)`, `CTX.env(_call_envs[_tool])`, `CTX.env(_call_envs[wc.tool])`, `CTX.result('viral_detection', <non-literal first path part>, ...)`
+- not statically resolved: `CTX.db("dvf_models" if tool == "deepvirfinder" else tool)`, `CTX.env(_call_envs[_tool])`, `CTX.env(_call_envs[wc.tool])`, `CTX.result('viral_detection', <non-literal first path part>, ...)`
 
 ### `viral_quality`
 
@@ -506,7 +506,7 @@ literals is listed under "Not statically resolved".
 
 ### workflow/rules/genes.smk: predict_viral_genes
 
-- guard: `if _gene_required and not CTX.config.get('inputs',{}).get('proteins')`
+- guard: `if _gene_required and not CTX.config.get("inputs", {}).get("proteins")`
 - modules named by the guard: `defense`, `functional_annotation`, `marker_tree`, `reference_annotation`, `viral_annotation`
 - rules: `workflow/rules/genes.smk`: `predict_viral_genes`
 - scripts: `workflow/scripts/annotation/genes.py`

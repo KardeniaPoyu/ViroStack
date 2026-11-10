@@ -1,39 +1,63 @@
 """Optional reference searches and explicitly supplied taxonomy analyses."""
-if CTX.enabled('reference_annotation'):
-    REF = CTX.module('reference_annotation')
-    REF_SCRIPT = CTX.script('extensions/reference_tools.py')
+
+if CTX.enabled("reference_annotation"):
+    REF = CTX.module("reference_annotation")
+    REF_SCRIPT = CTX.script("extensions/reference_tools.py")
     REF_TARGETS = []
-    if not any(value['enabled'] for value in REF.values()):
-        raise ValueError('reference_annotation requires at least one enabled tool')
-    if CTX.config['assay'] != 'metagenome' and REF['faprotax']['enabled']:
-        raise ValueError('FAPROTAX requires assay: metagenome')
+    if not any(value["enabled"] for value in REF.values()):
+        raise ValueError("reference_annotation requires at least one enabled tool")
+    if CTX.config["assay"] != "metagenome" and REF["faprotax"]["enabled"]:
+        raise ValueError("FAPROTAX requires assay: metagenome")
 
-    if REF['phrog_metadata']['enabled']:
-        PHROG = REF['phrog_metadata']
-        if not PHROG['annotation_table']:
-            raise ValueError('PHROGs metadata requires an explicit annotation_table')
-        PHROG_ANNOTATION = CTX.data_path(PHROG['annotation_table'])
-        PHROG_HHM = CTX.data_path(PHROG['hhm_dir']) if PHROG['hhm_dir'] else ''
+    if REF["phrog_metadata"]["enabled"]:
+        PHROG = REF["phrog_metadata"]
+        if not PHROG["annotation_table"]:
+            raise ValueError("PHROGs metadata requires an explicit annotation_table")
+        PHROG_ANNOTATION = CTX.data_path(PHROG["annotation_table"])
+        PHROG_HHM = CTX.data_path(PHROG["hhm_dir"]) if PHROG["hhm_dir"] else ""
+
         rule reference_phrog_metadata:
-            input: source=PHROG_ANNOTATION, hhm=[PHROG_HHM] if PHROG_HHM else []
-            output: table=CTX.result('reference_annotation','phrog','phrog_annotation_normalized.tsv'), manifest=CTX.result('reference_annotation','phrog','phrog_annotation_manifest.tsv')
-            params: script=CTX.script('extensions/phrog_metadata.py'), hhm=PHROG_HHM
-            resources: mem_mb=8000, runtime=30, sample_slots=1
-            conda: CTX.env('core-python')
-            log: CTX.log('reference_annotation','phrog_metadata.log')
-            shell: 'python {params.script:q} --source {input.source:q} --table {output.table:q} --manifest {output.manifest:q} --hhm-dir {params.hhm:q} > {log:q} 2>&1'
-    REF_TARGETS.extend(selected_outputs({'reference_phrog_metadata': REF['phrog_metadata']['enabled']}))
+            input:
+                source=PHROG_ANNOTATION,
+                hhm=[PHROG_HHM] if PHROG_HHM else [],
+            output:
+                table=CTX.result("reference_annotation", "phrog", "phrog_annotation_normalized.tsv"),
+                manifest=CTX.result("reference_annotation", "phrog", "phrog_annotation_manifest.tsv"),
+            log:
+                CTX.log("reference_annotation", "phrog_metadata.log"),
+            conda:
+                CTX.env("core-python")
+            resources:
+                mem_mb=8000,
+                runtime=30,
+                sample_slots=1,
+            params:
+                script=CTX.script("extensions/phrog_metadata.py"),
+                hhm=PHROG_HHM,
+            shell:
+                "python {params.script:q} --source {input.source:q} --table {output.table:q} --manifest {output.manifest:q} --hhm-dir {params.hhm:q} > {log:q} 2>&1"
 
-    if REF['envhogdb_mmseqs']['enabled']:
-        ENVHOG_DB = CTX.db('envhogdb_mmseqs')
+    REF_TARGETS.extend(selected_outputs({"reference_phrog_metadata": REF["phrog_metadata"]["enabled"]}))
+    if REF["envhogdb_mmseqs"]["enabled"]:
+        ENVHOG_DB = CTX.db("envhogdb_mmseqs")
+
         rule reference_envhog:
-            input: proteins=lambda wc: CTX.proteins()
-            output: hits=CTX.result('reference_annotation', 'envhogdb', 'top_hits.tsv'), status=CTX.result('reference_annotation', 'envhogdb', 'status.tsv')
-            params: database=ENVHOG_DB
+            input:
+                proteins=lambda wc: CTX.proteins(),
+            output:
+                hits=CTX.result("reference_annotation", "envhogdb", "top_hits.tsv"),
+                status=CTX.result("reference_annotation", "envhogdb", "status.tsv"),
+            log:
+                CTX.log("reference_annotation", "envhogdb.log"),
+            conda:
+                CTX.env("mmseqs2")
             threads: 8
-            resources: mem_mb=240000, runtime=720, sample_slots=1
-            conda: CTX.env('mmseqs2')
-            log: CTX.log('reference_annotation', 'envhogdb.log')
+            resources:
+                mem_mb=240000,
+                runtime=720,
+                sample_slots=1,
+            params:
+                database=ENVHOG_DB,
             shell:
                 r"""
                 test -f {params.database:q}.dbtype
@@ -47,68 +71,137 @@ if CTX.enabled('reference_annotation'):
                 printf '%s\t%s\t%s\t%s\tPASS\n' {input.proteins:q} {params.database:q} 'mmseqs_profile_seq_vs_profile' "mmseqs-$(mmseqs version)" >> {output.status:q}
                 test -s {output.hits:q}; test -s {output.status:q}
                 """
-    REF_TARGETS.extend(selected_outputs({'reference_envhog': REF['envhogdb_mmseqs']['enabled']}))
 
-    if REF['refseq_viral']['enabled']:
-        REFSEQ_DB = CTX.db('refseq_viral')
+    REF_TARGETS.extend(selected_outputs({"reference_envhog": REF["envhogdb_mmseqs"]["enabled"]}))
+    if REF["refseq_viral"]["enabled"]:
+        REFSEQ_DB = CTX.db("refseq_viral")
+
         rule reference_refseq:
-            input: proteins=lambda wc: CTX.proteins()
-            output: hits=CTX.result('reference_annotation', 'refseq_viral', 'hits.tsv'), status=CTX.result('reference_annotation', 'refseq_viral', 'status.tsv')
-            params: script=CTX.script('extensions/run_diamond_panel.py'), database=REFSEQ_DB, evalue=REF['refseq_viral']['evalue'], identity=REF['refseq_viral']['min_identity'], query=REF['refseq_viral']['query_coverage'], subject=REF['refseq_viral']['subject_coverage']
+            input:
+                proteins=lambda wc: CTX.proteins(),
+            output:
+                hits=CTX.result("reference_annotation", "refseq_viral", "hits.tsv"),
+                status=CTX.result("reference_annotation", "refseq_viral", "status.tsv"),
+            log:
+                CTX.log("reference_annotation", "refseq_viral.log"),
+            conda:
+                CTX.env("diamond")
             threads: 8
-            resources: mem_mb=16000, runtime=720, sample_slots=1
-            conda: CTX.env('diamond')
-            log: CTX.log('reference_annotation', 'refseq_viral.log')
-            shell: 'python {params.script:q} --query {input.proteins:q} --database {params.database:q} --output {output.hits:q} --status {output.status:q} --database-id refseq_viral --threads {threads} --evalue {params.evalue} --min-id {params.identity} --query-cover {params.query} --subject-cover {params.subject} > {log:q} 2>&1'
+            resources:
+                mem_mb=16000,
+                runtime=720,
+                sample_slots=1,
+            params:
+                script=CTX.script("extensions/run_diamond_panel.py"),
+                database=REFSEQ_DB,
+                evalue=REF["refseq_viral"]["evalue"],
+                identity=REF["refseq_viral"]["min_identity"],
+                query=REF["refseq_viral"]["query_coverage"],
+                subject=REF["refseq_viral"]["subject_coverage"],
+            shell:
+                "python {params.script:q} --query {input.proteins:q} --database {params.database:q} --output {output.hits:q} --status {output.status:q} --database-id refseq_viral --threads {threads} --evalue {params.evalue} --min-id {params.identity} --query-cover {params.query} --subject-cover {params.subject} > {log:q} 2>&1"
+
         rule reference_refseq_summary:
-            input: hits=rules.reference_refseq.output.hits, status=rules.reference_refseq.output.status
-            output: CTX.result('reference_annotation', 'refseq_viral', 'summary.tsv')
-            params: script=CTX.script('functional_summary/summarize.py'), database=REFSEQ_DB
-            conda: CTX.env('core-python')
-            log: CTX.log('reference_annotation', 'refseq_viral_summary.log')
-            shell: 'python {params.script:q} refseq --hits {input.hits:q} --status {input.status:q} --database {params.database:q} --output {output:q} > {log:q} 2>&1'
-    REF_TARGETS.extend(selected_outputs({'reference_refseq': REF['refseq_viral']['enabled'], 'reference_refseq_summary': REF['refseq_viral']['enabled']}))
+            input:
+                hits=rules.reference_refseq.output.hits,
+                status=rules.reference_refseq.output.status,
+            output:
+                CTX.result("reference_annotation", "refseq_viral", "summary.tsv"),
+            log:
+                CTX.log("reference_annotation", "refseq_viral_summary.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=CTX.script("functional_summary/summarize.py"),
+                database=REFSEQ_DB,
+            shell:
+                "python {params.script:q} refseq --hits {input.hits:q} --status {input.status:q} --database {params.database:q} --output {output:q} > {log:q} 2>&1"
 
-    if REF['ictv_join']['enabled']:
-        ICTV = REF['ictv_join']
-        if not all(ICTV.get(x) for x in ('taxonomy_table', 'join_key_left', 'join_key_right')):
-            raise ValueError('ICTV join requires taxonomy_table and both explicit join keys')
-        ICTV_LEFT = CTX.data_path(ICTV['taxonomy_table'])
-        ICTV_RIGHT = CTX.db('ictv_tsv')
+    REF_TARGETS.extend(
+        selected_outputs(
+            {
+                "reference_refseq": REF["refseq_viral"]["enabled"],
+                "reference_refseq_summary": REF["refseq_viral"]["enabled"],
+            }
+        )
+    )
+    if REF["ictv_join"]["enabled"]:
+        ICTV = REF["ictv_join"]
+        if not all(ICTV.get(x) for x in ("taxonomy_table", "join_key_left", "join_key_right")):
+            raise ValueError("ICTV join requires taxonomy_table and both explicit join keys")
+        ICTV_LEFT = CTX.data_path(ICTV["taxonomy_table"])
+        ICTV_RIGHT = CTX.db("ictv_tsv")
+
         rule reference_ictv_join:
-            input: left=ICTV_LEFT, right=ICTV_RIGHT
-            output: CTX.result('reference_annotation', 'ictv', 'joined.tsv')
-            params: script=REF_SCRIPT, left=ICTV['join_key_left'], right=ICTV['join_key_right']
-            resources: mem_mb=8000, runtime=60, sample_slots=1
-            conda: CTX.env('python')
-            log: CTX.log('reference_annotation', 'ictv.log')
-            shell: 'python {params.script:q} join --left {input.left:q} --right {input.right:q} --key-left {params.left:q} --key-right {params.right:q} --output {output:q} > {log:q} 2>&1'
-    REF_TARGETS.extend(selected_outputs({'reference_ictv_join': REF['ictv_join']['enabled']}))
+            input:
+                left=ICTV_LEFT,
+                right=ICTV_RIGHT,
+            output:
+                CTX.result("reference_annotation", "ictv", "joined.tsv"),
+            log:
+                CTX.log("reference_annotation", "ictv.log"),
+            conda:
+                CTX.env("python")
+            resources:
+                mem_mb=8000,
+                runtime=60,
+                sample_slots=1,
+            params:
+                script=REF_SCRIPT,
+                left=ICTV["join_key_left"],
+                right=ICTV["join_key_right"],
+            shell:
+                "python {params.script:q} join --left {input.left:q} --right {input.right:q} --key-left {params.left:q} --key-right {params.right:q} --output {output:q} > {log:q} 2>&1"
 
-    if REF['faprotax']['enabled']:
-        FAP = REF['faprotax']
-        if FAP['taxonomy_source'] == 'kraken2':
-            if FAP['taxonomy_table']:
-                raise ValueError('FAPROTAX taxonomy_table cannot be combined with taxonomy_source: kraken2')
-            if not CTX.enabled('microbial_profiles') or not CTX.module('microbial_profiles')['tools']['kraken2']:
-                raise ValueError('FAPROTAX taxonomy_source: kraken2 requires an explicitly enabled Kraken2 profile')
-            FAP_TABLE = CTX.result('microbial_profiles', 'kraken2', 'kraken2_taxonomy_table.tsv')
-        elif FAP['taxonomy_source'] == 'external':
-            if not FAP['taxonomy_table']:
-                raise ValueError('FAPROTAX requires an explicit compatible taxonomy table')
-            FAP_TABLE = CTX.data_path(FAP['taxonomy_table'])
+    REF_TARGETS.extend(selected_outputs({"reference_ictv_join": REF["ictv_join"]["enabled"]}))
+    if REF["faprotax"]["enabled"]:
+        FAP = REF["faprotax"]
+        if FAP["taxonomy_source"] == "kraken2":
+            if FAP["taxonomy_table"]:
+                raise ValueError(
+                    "FAPROTAX taxonomy_table cannot be combined with taxonomy_source: kraken2"
+                )
+            if (
+                not CTX.enabled("microbial_profiles")
+                or not CTX.module("microbial_profiles")["tools"]["kraken2"]
+            ):
+                raise ValueError(
+                    "FAPROTAX taxonomy_source: kraken2 requires an explicitly enabled Kraken2 profile"
+                )
+            FAP_TABLE = CTX.result("microbial_profiles", "kraken2", "kraken2_taxonomy_table.tsv")
+        elif FAP["taxonomy_source"] == "external":
+            if not FAP["taxonomy_table"]:
+                raise ValueError("FAPROTAX requires an explicit compatible taxonomy table")
+            FAP_TABLE = CTX.data_path(FAP["taxonomy_table"])
         else:
-            raise ValueError('FAPROTAX taxonomy_source must be external or kraken2')
-        FAP_DB = CTX.db('faprotax')
-        FAP_SCRIPT = CTX.data_path(FAP['script']) if FAP.get('script') else CTX.script('vendor/faprotax/collapse_table.py')
-        rule reference_faprotax:
-            input: taxonomy=FAP_TABLE, script=FAP_SCRIPT
-            output: CTX.result('reference_annotation', 'faprotax', 'guilds.tsv')
-            params: script=REF_SCRIPT, database=FAP_DB, fmt=FAP['taxonomy_format']
-            resources: mem_mb=8000, runtime=60, sample_slots=1
-            conda: CTX.env('core-python')
-            log: CTX.log('reference_annotation', 'faprotax.log')
-            shell: 'python {params.script:q} faprotax --taxonomy {input.taxonomy:q} --database {params.database:q} --format {params.fmt:q} --output {output:q} --script {input.script:q} > {log:q} 2>&1'
-    REF_TARGETS.extend(selected_outputs({'reference_faprotax': REF['faprotax']['enabled']}))
+            raise ValueError("FAPROTAX taxonomy_source must be external or kraken2")
+        FAP_DB = CTX.db("faprotax")
+        FAP_SCRIPT = (
+            CTX.data_path(FAP["script"])
+            if FAP.get("script")
+            else CTX.script("vendor/faprotax/collapse_table.py")
+        )
 
+        rule reference_faprotax:
+            input:
+                taxonomy=FAP_TABLE,
+                script=FAP_SCRIPT,
+            output:
+                CTX.result("reference_annotation", "faprotax", "guilds.tsv"),
+            log:
+                CTX.log("reference_annotation", "faprotax.log"),
+            conda:
+                CTX.env("core-python")
+            resources:
+                mem_mb=8000,
+                runtime=60,
+                sample_slots=1,
+            params:
+                script=REF_SCRIPT,
+                database=FAP_DB,
+                fmt=FAP["taxonomy_format"],
+            shell:
+                "python {params.script:q} faprotax --taxonomy {input.taxonomy:q} --database {params.database:q} --format {params.fmt:q} --output {output:q} --script {input.script:q} > {log:q} 2>&1"
+
+    REF_TARGETS.extend(selected_outputs({"reference_faprotax": REF["faprotax"]["enabled"]}))
     CTX.targets.extend(REF_TARGETS)

@@ -1,46 +1,59 @@
 """Explicit reference preparation DAG. Never runs as part of analysis implicitly."""
+
 from pathlib import Path
 import sys
 
 REPO = Path(workflow.basedir).parent
-sys.path.insert(0, str(REPO / 'workflow/scripts/databases'))
+sys.path.insert(0, str(REPO / "workflow/scripts/databases"))
 from manage import load_registry, builder_environment, validate_prepare_root, validate_operation_root
 
-if not config.get('registry') or not config.get('resource_root') or not config.get('operation_root') or not config.get('resources'):
-    raise ValueError('Provide registry, resource_root, a fresh operation_root and explicit resources in a preparation config')
-if any(not Path(config[key]).is_absolute() for key in ('registry','resource_root','operation_root')):
-    raise ValueError('Preparation registry, resource_root and operation_root must be absolute paths')
-REGISTRY = str(Path(config['registry']).resolve())
-RAW_RESOURCE_ROOT = Path(config['resource_root'])
+if (
+    not config.get("registry")
+    or not config.get("resource_root")
+    or not config.get("operation_root")
+    or not config.get("resources")
+):
+    raise ValueError(
+        "Provide registry, resource_root, a fresh operation_root and explicit resources in a preparation config"
+    )
+if any(not Path(config[key]).is_absolute() for key in ("registry", "resource_root", "operation_root")):
+    raise ValueError("Preparation registry, resource_root and operation_root must be absolute paths")
+REGISTRY = str(Path(config["registry"]).resolve())
+RAW_RESOURCE_ROOT = Path(config["resource_root"])
 RESOURCE_ROOT = RAW_RESOURCE_ROOT.resolve()
-validate_operation_root(Path(config['operation_root']), RAW_RESOURCE_ROOT)
-OPERATION_ROOT = Path(config['operation_root']).resolve()
+validate_operation_root(Path(config["operation_root"]), RAW_RESOURCE_ROOT)
+OPERATION_ROOT = Path(config["operation_root"]).resolve()
 if OPERATION_ROOT.exists() and not OPERATION_ROOT.is_dir():
-    raise ValueError('operation_root is not a directory; preserve it and choose a new root')
+    raise ValueError("operation_root is not a directory; preserve it and choose a new root")
 RESOURCE_SPECS = load_registry(Path(REGISTRY))
-SELECTED_RESOURCES = config['resources']
+SELECTED_RESOURCES = config["resources"]
 if not isinstance(SELECTED_RESOURCES, list) or not SELECTED_RESOURCES:
-    raise ValueError('resources must be a nonempty list of resource IDs')
+    raise ValueError("resources must be a nonempty list of resource IDs")
 for name in SELECTED_RESOURCES:
     if name not in RESOURCE_SPECS:
-        raise ValueError(f'Unknown resource: {name}')
-    if RESOURCE_SPECS[name].get('access') != 'automatic':
-        raise ValueError(f'{name} requires manual acquisition/registration; inspect its registry entry')
-    validate_prepare_root(RAW_RESOURCE_ROOT, name, str(RESOURCE_SPECS[name]['version']))
-    operation_receipt = OPERATION_ROOT / name / str(RESOURCE_SPECS[name]['version']) / 'operation.json'
-    operation_log = OPERATION_ROOT / 'logs' / f"{name}-{RESOURCE_SPECS[name]['version']}.log"
+        raise ValueError(f"Unknown resource: {name}")
+    if RESOURCE_SPECS[name].get("access") != "automatic":
+        raise ValueError(f"{name} requires manual acquisition/registration; inspect its registry entry")
+    validate_prepare_root(RAW_RESOURCE_ROOT, name, str(RESOURCE_SPECS[name]["version"]))
+    operation_receipt = OPERATION_ROOT / name / str(RESOURCE_SPECS[name]["version"]) / "operation.json"
+    operation_log = OPERATION_ROOT / "logs" / f"{name}-{RESOURCE_SPECS[name]['version']}.log"
     validate_operation_root(operation_receipt.parent, RESOURCE_ROOT)
     validate_operation_root(operation_log.parent, RESOURCE_ROOT)
     if operation_receipt.is_symlink() or operation_log.is_symlink():
-        raise ValueError(f'Operation receipt/log is a symlink for {name}; preserve it')
+        raise ValueError(f"Operation receipt/log is a symlink for {name}; preserve it")
     if workflow.is_main_process and operation_receipt.exists():
-        raise ValueError(f'Operation receipt already exists for {name}; choose a new operation_root')
+        raise ValueError(f"Operation receipt already exists for {name}; choose a new operation_root")
     if workflow.is_main_process and operation_log.exists():
-        raise ValueError(f'Operation log already exists for {name}; choose a new operation_root')
+        raise ValueError(f"Operation log already exists for {name}; choose a new operation_root")
+
 
 rule all:
     default_target: True
     input:
-        [str(OPERATION_ROOT / name / str(RESOURCE_SPECS[name]['version']) / 'operation.json') for name in SELECTED_RESOURCES]
+        [
+            str(OPERATION_ROOT / name / str(RESOURCE_SPECS[name]["version"]) / "operation.json")
+            for name in SELECTED_RESOURCES
+        ],
 
-include: 'rules/databases.smk'
+
+include: "rules/databases.smk"

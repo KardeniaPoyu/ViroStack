@@ -1,30 +1,31 @@
 """Barrnap fungal-kingdom rRNA and optional SILVA 18S similarity with a per-sequence LCA."""
+
 import re
 
-if CTX.enabled('euk_rrna'):
-    EUK_SETTINGS = CTX.module('euk_rrna')
-    EUK_ROOT = CTX.result('euk_rrna')
+if CTX.enabled("euk_rrna"):
+    EUK_SETTINGS = CTX.module("euk_rrna")
+    EUK_ROOT = CTX.result("euk_rrna")
     EUK_CONTIGS = {sample: CTX.contigs(sample) for sample in CTX.samples}
 
     rule euk_rrna_extract:
         input:
-            contigs=lambda wc: EUK_CONTIGS[wc.sample]
+            contigs=lambda wc: EUK_CONTIGS[wc.sample],
         output:
-            fasta=CTX.result('euk_rrna', '{sample}.euk_rrna.fa'),
-            gff=CTX.result('euk_rrna', '{sample}.euk_rrna.gff')
+            fasta=CTX.result("euk_rrna", "{sample}.euk_rrna.fa"),
+            gff=CTX.result("euk_rrna", "{sample}.euk_rrna.gff"),
+        log:
+            CTX.log("euk_rrna", "{sample}", "barrnap.log"),
         wildcard_constraints:
-            sample='|'.join(re.escape(sample) for sample in CTX.samples)
-        params:
-            check=CTX.script('euk_rrna/barrnap_check.py')
+            sample="|".join(re.escape(sample) for sample in CTX.samples),
+        conda:
+            CTX.env("barrnap")
         threads: 1
         resources:
             mem_mb=8000,
             runtime=240,
-            sample_slots=1
-        conda:
-            CTX.env('barrnap')
-        log:
-            CTX.log('euk_rrna', '{sample}', 'barrnap.log')
+            sample_slots=1,
+        params:
+            check=CTX.script("euk_rrna/barrnap_check.py"),
         shell:
             r"""
             barrnap --kingdom fun --threads {threads} --quiet --outseq {output.fasta:q} {input.contigs:q} \
@@ -34,35 +35,38 @@ if CTX.enabled('euk_rrna'):
               || {{ cat {log:q} >&2; exit 1; }}
             """
 
-    CTX.targets.extend(expand(CTX.result('euk_rrna', '{sample}.euk_rrna.fa'), sample=CTX.samples))
-    CTX.targets.extend(expand(CTX.result('euk_rrna', '{sample}.euk_rrna.gff'), sample=CTX.samples))
-
-    if EUK_SETTINGS['classify']:
-        EUK_SILVA = CTX.db('silva_ssu')
-        EUK_CHUNKS = euk_chunk_ids(EUK_SETTINGS['silva_chunks'])
+    CTX.targets.extend(expand(CTX.result("euk_rrna", "{sample}.euk_rrna.fa"), sample=CTX.samples))
+    CTX.targets.extend(expand(CTX.result("euk_rrna", "{sample}.euk_rrna.gff"), sample=CTX.samples))
+    if EUK_SETTINGS["classify"]:
+        EUK_SILVA = CTX.db("silva_ssu")
+        EUK_CHUNKS = euk_chunk_ids(EUK_SETTINGS["silva_chunks"])
         EUK_LCA_FRACTION, EUK_LCA_COVERAGE = euk_lca_settings(EUK_SETTINGS)
-        EUK_SCRIPT = CTX.script('euk_rrna/silva.py')
-        EUK_QUERY_CHUNKS = expand(CTX.work('euk_rrna', 'silva_chunks', 'query_{chunk}.fa'), chunk=EUK_CHUNKS)
-        EUK_HIT_CHUNKS = expand(CTX.work('euk_rrna', 'silva_chunks', 'hits_{chunk}.tsv'), chunk=EUK_CHUNKS)
+        EUK_SCRIPT = CTX.script("euk_rrna/silva.py")
+        EUK_QUERY_CHUNKS = expand(
+            CTX.work("euk_rrna", "silva_chunks", "query_{chunk}.fa"), chunk=EUK_CHUNKS
+        )
+        EUK_HIT_CHUNKS = expand(
+            CTX.work("euk_rrna", "silva_chunks", "hits_{chunk}.tsv"), chunk=EUK_CHUNKS
+        )
 
         rule euk_rrna_silva_query:
             input:
-                fasta=expand(CTX.result('euk_rrna', '{sample}.euk_rrna.fa'), sample=CTX.samples),
-                gff=expand(CTX.result('euk_rrna', '{sample}.euk_rrna.gff'), sample=CTX.samples)
+                fasta=expand(CTX.result("euk_rrna", "{sample}.euk_rrna.fa"), sample=CTX.samples),
+                gff=expand(CTX.result("euk_rrna", "{sample}.euk_rrna.gff"), sample=CTX.samples),
             output:
-                query=CTX.result('euk_rrna', 'euk18S_all.fa')
-            params:
-                root=EUK_ROOT,
-                samples=CTX.samples
+                query=CTX.result("euk_rrna", "euk18S_all.fa"),
+            log:
+                CTX.log("euk_rrna", "shared", "silva_query.log"),
+            conda:
+                CTX.env("seqkit-blast")
             threads: 1
             resources:
                 mem_mb=4000,
                 runtime=60,
-                sample_slots=1
-            conda:
-                CTX.env('seqkit-blast')
-            log:
-                CTX.log('euk_rrna', 'shared', 'silva_query.log')
+                sample_slots=1,
+            params:
+                root=EUK_ROOT,
+                samples=CTX.samples,
             shell:
                 r"""
                 ROOT={params.root:q}
@@ -83,19 +87,19 @@ if CTX.enabled('euk_rrna'):
 
         rule euk_rrna_silva_database:
             input:
-                silva=EUK_SILVA
+                silva=EUK_SILVA,
             output:
-                database=directory(CTX.work('euk_rrna', 'silva_db')),
-                taxonomy=CTX.result('euk_rrna', 'silva_tax.tsv.gz')
+                database=directory(CTX.work("euk_rrna", "silva_db")),
+                taxonomy=CTX.result("euk_rrna", "silva_tax.tsv.gz"),
+            log:
+                CTX.log("euk_rrna", "shared", "silva_database.log"),
+            conda:
+                CTX.env("seqkit-blast")
             threads: 1
             resources:
                 mem_mb=16000,
                 runtime=120,
-                sample_slots=1
-            conda:
-                CTX.env('seqkit-blast')
-            log:
-                CTX.log('euk_rrna', 'shared', 'silva_database.log')
+                sample_slots=1,
             shell:
                 r"""
                 test -s {input.silva:q}
@@ -115,40 +119,40 @@ if CTX.enabled('euk_rrna'):
 
         rule euk_rrna_silva_split:
             input:
-                query=rules.euk_rrna_silva_query.output.query
+                query=rules.euk_rrna_silva_query.output.query,
             output:
-                chunks=EUK_QUERY_CHUNKS
-            params:
-                script=EUK_SCRIPT
+                chunks=EUK_QUERY_CHUNKS,
+            log:
+                CTX.log("euk_rrna", "shared", "silva_split.log"),
+            conda:
+                CTX.env("seqkit-blast")
             threads: 1
             resources:
                 mem_mb=2000,
                 runtime=30,
-                sample_slots=1
-            conda:
-                CTX.env('seqkit-blast')
-            log:
-                CTX.log('euk_rrna', 'shared', 'silva_split.log')
+                sample_slots=1,
+            params:
+                script=EUK_SCRIPT,
             shell:
-                'python {params.script:q} split --query {input.query:q} '
-                '--chunks {output.chunks:q} > {log:q} 2>&1'
+                "python {params.script:q} split --query {input.query:q} "
+                "--chunks {output.chunks:q} > {log:q} 2>&1"
 
         rule euk_rrna_silva_chunk:
             input:
-                query=CTX.work('euk_rrna', 'silva_chunks', 'query_{chunk}.fa'),
-                database=rules.euk_rrna_silva_database.output.database
+                query=CTX.work("euk_rrna", "silva_chunks", "query_{chunk}.fa"),
+                database=rules.euk_rrna_silva_database.output.database,
             output:
-                hits=CTX.work('euk_rrna', 'silva_chunks', 'hits_{chunk}.tsv')
+                hits=CTX.work("euk_rrna", "silva_chunks", "hits_{chunk}.tsv"),
+            log:
+                CTX.log("euk_rrna", "chunks", "{chunk}.log"),
             wildcard_constraints:
-                chunk='|'.join(EUK_CHUNKS)
+                chunk="|".join(EUK_CHUNKS),
+            conda:
+                CTX.env("seqkit-blast")
             threads: 1
             resources:
                 mem_mb=6000,
-                runtime=360
-            conda:
-                CTX.env('seqkit-blast')
-            log:
-                CTX.log('euk_rrna', 'chunks', '{chunk}.log')
+                runtime=360,
             shell:
                 r"""
                 if [ -s {input.query:q} ]; then
@@ -164,47 +168,47 @@ if CTX.enabled('euk_rrna'):
 
         rule euk_rrna_silva_merge:
             input:
-                hits=EUK_HIT_CHUNKS
+                hits=EUK_HIT_CHUNKS,
             output:
-                hits=CTX.result('euk_rrna', 'euk18S_vs_silva.tsv')
-            params:
-                script=EUK_SCRIPT
+                hits=CTX.result("euk_rrna", "euk18S_vs_silva.tsv"),
+            log:
+                CTX.log("euk_rrna", "shared", "silva_merge.log"),
+            conda:
+                CTX.env("seqkit-blast")
             threads: 1
             resources:
                 mem_mb=2000,
                 runtime=30,
-                sample_slots=1
-            conda:
-                CTX.env('seqkit-blast')
-            log:
-                CTX.log('euk_rrna', 'shared', 'silva_merge.log')
+                sample_slots=1,
+            params:
+                script=EUK_SCRIPT,
             shell:
-                'python {params.script:q} merge --hits {input.hits:q} --output {output.hits:q} > {log:q} 2>&1'
+                "python {params.script:q} merge --hits {input.hits:q} --output {output.hits:q} > {log:q} 2>&1"
 
         rule euk_rrna_silva_lca:
             input:
                 query=rules.euk_rrna_silva_query.output.query,
                 hits=rules.euk_rrna_silva_merge.output.hits,
-                taxonomy=rules.euk_rrna_silva_database.output.taxonomy
+                taxonomy=rules.euk_rrna_silva_database.output.taxonomy,
             output:
-                lca=CTX.result('euk_rrna', 'euk18S_lca.tsv')
-            params:
-                script=EUK_SCRIPT,
-                fraction=EUK_LCA_FRACTION,
-                coverage=EUK_LCA_COVERAGE
+                lca=CTX.result("euk_rrna", "euk18S_lca.tsv"),
+            log:
+                CTX.log("euk_rrna", "shared", "silva_lca.log"),
+            conda:
+                CTX.env("seqkit-blast")
             threads: 1
             resources:
                 mem_mb=4000,
                 runtime=30,
-                sample_slots=1
-            conda:
-                CTX.env('seqkit-blast')
-            log:
-                CTX.log('euk_rrna', 'shared', 'silva_lca.log')
+                sample_slots=1,
+            params:
+                script=EUK_SCRIPT,
+                fraction=EUK_LCA_FRACTION,
+                coverage=EUK_LCA_COVERAGE,
             shell:
-                'python {params.script:q} lca --query {input.query:q} --hits {input.hits:q} '
-                '--taxonomy {input.taxonomy:q} --bitscore-fraction {params.fraction} '
-                '--min-query-coverage {params.coverage} --output {output.lca:q} > {log:q} 2>&1'
+                "python {params.script:q} lca --query {input.query:q} --hits {input.hits:q} "
+                "--taxonomy {input.taxonomy:q} --bitscore-fraction {params.fraction} "
+                "--min-query-coverage {params.coverage} --output {output.lca:q} > {log:q} 2>&1"
 
         CTX.targets.extend(
             [
