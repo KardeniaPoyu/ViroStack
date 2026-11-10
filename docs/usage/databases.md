@@ -80,6 +80,21 @@ snakemake -s /path/to/workflow/workflow/DatabaseSnakefile \
 
 Remove `-n` only for authorized execution. Use a fresh operation root for every invocation, including a retry or an existing-version reuse. The directory may have been created by `--directory` or environment setup; an existing operation receipt or log for a selected resource is refused on the outer invocation and never overwritten. Snakemake owns only the operation receipt and per-operation log there; the manager alone publishes the canonical resource data and complete manifest under `resource_root` after validation. A failed Snakemake job may remove its operation receipt but must not own the canonical manifest. Existing canonical versions are fully checked by the manager in the compute job before reuse; any pre-existing empty, unknown, incomplete or damaged version path is preserved and rejected rather than treated as ready or cleaned automatically. The resource manager does not itself submit jobs. Builders are named implementations (`diamond_protein`, `blast_nucleotide`, `hmmpress`); arbitrary shell commands from configuration are not executed. Reference preparation does not implicitly run during an analysis.
 
+## What registration checks, and how runs re-check
+
+Registration (`register`, `build`) reads the whole resource once. It rejects an HTML or error page saved as a data file, a truncated or non-gzip `.gz` (streamed to the end), a `.hmm` without the `HMMER3` header, a half-present `hmmpress` (`.h3f/.h3i/.h3m/.h3p`) or BLAST (`.nsq/.nin/.nhr`, `.psq/.pin/.phr`) index set, and a registry `hmmpress` builder output with no index. Errors name the file. A `.dmnd` is only checked as non-empty and not HTML (no magic check).
+
+Record counts (FASTA records, TSV rows excluding the header, HMM models; plain files up to 1 GiB, any `.gz` that is streamed anyway) are computed and written to the receipt as `records_observed`; they are never typed by hand. A registry entry may add `min_records` (floor) or `expected_records` (exact), each `{file pattern: count}`, to catch a filtered or truncated library; registration fails when the computed total disagrees. `plan` prints these expectations.
+
+The receipt also stores a size/mtime snapshot. At run start the controller compares only file list, sizes and mtimes (no bytes are read), and re-hashes just a file whose mtime moved. The receipt's content identity still enters the run identity. A same-size, same-mtime edit is not seen at run start; check explicitly with
+
+```bash
+python workflow/scripts/databases/manage.py verify --resource ID --receipt RECEIPT.json          # fast: sizes and mtimes
+python workflow/scripts/databases/manage.py verify --resource ID --receipt RECEIPT.json --full   # re-hash every byte
+```
+
+`verify` also prints `records_observed`. Receipts written before this change have no snapshot and are fully re-hashed at run start until registered again.
+
 ## Existing resources
 
 ```bash

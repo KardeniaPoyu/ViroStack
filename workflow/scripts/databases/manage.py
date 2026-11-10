@@ -29,7 +29,7 @@ import yaml
 
 SOURCE_CHECKOUT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from databases import config_entry, tool_setup  # noqa: E402
+from databases import config_entry, content_checks, receipt_check, tool_setup  # noqa: E402
 
 DEFAULT_REGISTRY = SOURCE_CHECKOUT / 'resources' / 'databases' / 'registry.yaml'
 
@@ -222,6 +222,7 @@ def plan(spec: dict, name: str, root: Path) -> dict:
             'builder': spec.get('builder', 'none'),
             'space_bytes': spec.get('space_bytes'),
             'route': resource_route(name, spec),
+            'record_expectations': {key: spec[key] for key in ('min_records', 'expected_records') if spec.get(key)},
             'validation_scope': 'required files and declared format checks; not a scientific smoke test'}
 
 
@@ -256,6 +257,25 @@ def _dram_check(path: Path) -> None:
         raise ResourceError(f'Invalid DRAM description database: {exc}') from exc
 
 
+def _content_checks(path: Path, spec: dict, name: str, required: list[str], *, deep: bool) -> dict:
+    """Reject HTML/truncated/unpressed files; return computed record counts per file."""
+    observed: dict = {}
+    pressed = str(spec.get('build_output', '')) if spec.get('builder') == 'hmmpress' else ''
+    try:
+        for rel in required:
+            item = path if path.is_file() else path / rel
+            count = content_checks.check_file(item, rel, deep=deep)
+            content_checks.check_indexes(item, rel, require_hmm_index=bool(pressed) and rel.endswith(pressed))
+            if count is not None:
+                observed[rel] = count
+        if deep:
+            matcher = lambda rel, pattern: PurePosixPath(rel).match(pattern)
+            content_checks.check_record_expectations(observed, spec, name, matcher)
+    except content_checks.ContentError as exc:
+        raise ResourceError(f'{name}: {exc}') from exc
+    return observed
+
+
 def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = True) -> dict:
     """Read only; returns a receipt, never mutates the resource directory."""
     path = path.resolve()
@@ -287,8 +307,10 @@ def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = T
             with item.open('rb') as handle:
                 if handle.read(1) != b'>':
                     raise ResourceError(f'{name}: {rel} is not an uncompressed FASTA')
+    observed = _content_checks(path, spec, name, sorted(required_files), deep=hash_files)
     payload = json.dumps(payload_data, sort_keys=True, separators=(',', ':')).encode()
-    return {'schema_version': 2, 'resource': name, 'version': str(spec['version']),
+    extra = {'records_observed': observed, 'stat_snapshot': receipt_check.stat_snapshot(path)} if hash_files else {}
+    return {'schema_version': 2, **extra, 'resource': name, 'version': str(spec['version']),
             'path': str(path), **payload_data,
             'content_identity': hashlib.sha256(payload).hexdigest() if hash_files else None,
             'validation_level': 'content_verified' if hash_files else 'structure_checked',
@@ -631,10 +653,24 @@ def apply_config(args, name: str, values: dict, *, check_only: bool = False) -> 
                                            check_only=check_only)
 
 
+def verify_receipt(receipt_path: Path | None, *, full: bool = False) -> dict:
+    """Compare a registered resource with its receipt; fast by default, byte-level with full."""
+    if receipt_path is None:
+        raise ResourceError('verify requires --receipt')
+    receipt = json.loads(Path(receipt_path).read_text())
+    problems = receipt_check.verify_against_receipt(Path(receipt['path']), receipt, full=full)
+    if problems:
+        raise ResourceError('resource differs from its receipt: ' + '; '.join(problems[:10]))
+    return {'status': 'matches_receipt', 'mode': 'full_hash' if full else 'size_mtime',
+            'resource': receipt.get('resource'), 'files': len(receipt.get('files') or {}),
+            'records_observed': receipt.get('records_observed', {})}
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['list', 'plan', 'fetch', 'build', 'tool-setup', 'validate', 'register',
-                                           'check-output-root'])
+                                           'check-output-root',
+                                           'verify'])
     parser.add_argument('--registry', type=Path, default=DEFAULT_REGISTRY,
                         help='Resource registry (default: the one in this checkout)')
     parser.add_argument('--resource')
@@ -644,6 +680,8 @@ def main(argv=None) -> int:
     parser.add_argument('--operation-receipt', type=Path, help='Unique Snakemake-owned receipt outside the canonical resource root')
     parser.add_argument('--threads', type=int, default=1)
     parser.add_argument('--expected-version', help='Require this exact registry version (used by the preparation DAG)')
+    parser.add_argument('--full', action='store_true',
+                        help='verify: re-hash every byte instead of the fast size/mtime comparison')
     parser.add_argument('--structure-only', action='store_true')
     parser.add_argument('--version', help='Version label that pins a user-supplied registry entry '
                         '(register, validate, tool-setup; no registry copy needed)')
@@ -666,7 +704,9 @@ def main(argv=None) -> int:
                 raise ResourceError('--write-config is only valid for register, build and tool-setup')
             if args.expected_version and str(spec['version']) != args.expected_version:
                 raise ResourceError('Requested version differs from the pinned registry version')
-            if args.action in {'validate', 'register'}:
+            if args.action == 'verify':
+                result = verify_receipt(args.receipt, full=args.full)
+            elif args.action in {'validate', 'register'}:
                 if args.source is None:
                     raise ResourceError('--source is required')
                 if args.action == 'register' and args.receipt is None:

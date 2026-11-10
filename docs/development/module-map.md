@@ -442,12 +442,12 @@ literals is listed under "Not statically resolved".
 - config template: `config/modules/crispr_host_prediction.yaml`
 - rules: `workflow/rules/crispr_host.smk`: `crispr_host_evidence`, `crispr_host_run`
 - scripts: `workflow/scripts/host/crispropendb.py`
-- helpers (imported): `workflow/scripts/control/config.py`, `workflow/scripts/control/errors.py`, `workflow/scripts/control/identity.py`, `workflow/scripts/control/products.py`, `workflow/scripts/control/release.py`, `workflow/scripts/control/statcache.py`, `workflow/scripts/databases/__init__.py`, `workflow/scripts/databases/config_entry.py`, `workflow/scripts/databases/manage.py`, `workflow/scripts/databases/tool_setup.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
+- helpers (imported): `workflow/scripts/control/config.py`, `workflow/scripts/control/errors.py`, `workflow/scripts/control/identity.py`, `workflow/scripts/control/products.py`, `workflow/scripts/control/release.py`, `workflow/scripts/control/statcache.py`, `workflow/scripts/databases/__init__.py`, `workflow/scripts/databases/config_entry.py`, `workflow/scripts/databases/content_checks.py`, `workflow/scripts/databases/manage.py`, `workflow/scripts/databases/receipt_check.py`, `workflow/scripts/databases/tool_setup.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/crispropendb.yaml`
 - databases: `crispropendb`
 - results: `results/host_evidence.tsv`, `results/native`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_intake_preflight.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_skills.py`, `tests/test_status.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_intake_preflight.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_skills.py`, `tests/test_status.py`, `tests/test_viral_diversity.py`
 
 ### `report`
 

@@ -240,7 +240,7 @@ def test_faprotax_and_vibrant_registry_contracts(tmp_path):
     assert manager.validate_resource(fap,registry['faprotax'],'faprotax')['files']
     vib=tmp_path/'vib';vib.mkdir();spec=registry['vibrant']
     for gate in ('KEGG_profiles_prokaryotes.HMM','Pfam-A_v32.HMM','VOGDB94_phage.HMM'):
-        for suffix in ('','.h3f','.h3i','.h3m','.h3p'):(vib/(gate+suffix)).write_text('x')
+        for suffix in ('','.h3f','.h3i','.h3m','.h3p'):(vib/(gate+suffix)).write_text('x' if suffix else 'HMMER3/f fixture\n')
     assert len(manager.validate_resource(vib,spec,'vibrant')['files'])==15
     (vib/'VOGDB94_phage.HMM.h3i').unlink()
     with pytest.raises(manager.ResourceError):manager.validate_resource(vib,spec,'vibrant')

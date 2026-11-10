@@ -133,7 +133,9 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "RES004": _info(
         "Database content changed or cannot be verified",
-        "The files no longer match their receipt. Restore the original files, or register the changed",
+        "The files no longer match their receipt (run start compares file list, sizes and mtimes; "
+        "`manage.py verify --receipt R --full` re-hashes every byte). Restore the original files, "
+        "or register the changed",
         "database to a new receipt and start a new run (docs/usage/databases.md); never edit the receipt.",
     ),
     "RES005": _info(
