@@ -4,42 +4,42 @@
 <circle cx="49.0" cy="44.0" r="15" fill="#b83a6e"/>
 <text x="49.0" y="52.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
 <text x="75.0" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Annotation  ·  viral_annotation</text>
-<rect x="34.0" y="68.0" width="128.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="98.0" y="94.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">geNomad</text>
-<rect x="192.0" y="68.0" width="328.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="356.3" y="94.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">taxonomy</text>
-<path d="M162.0,87.0 L192.0,87.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="34.0" y="128.0" width="128.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="98.0" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">PhaBOX</text>
-<rect x="192.0" y="128.0" width="328.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="356.3" y="154.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">lifestyle · taxonomy · host</text>
-<path d="M162.0,147.0 L192.0,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="34.0" y="188.0" width="128.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="98.0" y="214.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">IMG/VR</text>
-<rect x="192.0" y="188.0" width="328.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="356.3" y="214.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">BLAST hits + host metadata</text>
-<path d="M162.0,207.0 L192.0,207.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="34.0" y="248.0" width="128.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="98.0" y="274.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">eggNOG</text>
-<rect x="192.0" y="248.0" width="328.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="356.3" y="274.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">orthologs · gene function</text>
-<path d="M162.0,267.0 L192.0,267.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="34.0" y="308.0" width="128.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="98.0" y="334.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">DRAM-v</text>
-<rect x="192.0" y="308.0" width="328.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="356.3" y="334.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">AMG flags (native)</text>
-<path d="M162.0,327.0 L192.0,327.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="44.0,68.0 156.0,68.0 166.0,87.0 156.0,106.0 44.0,106.0 34.0,87.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="100.0" y="94.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">geNomad</text>
+<rect x="196.0" y="68.0" width="324.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="358.3" y="94.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">taxonomy</text>
+<path d="M166.0,87.0 L196.0,87.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="44.0,128.0 156.0,128.0 166.0,147.0 156.0,166.0 44.0,166.0 34.0,147.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="100.0" y="154.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">PhaBOX</text>
+<rect x="196.0" y="128.0" width="324.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="358.3" y="154.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">lifestyle · taxonomy · host</text>
+<path d="M166.0,147.0 L196.0,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="44.0,188.0 156.0,188.0 166.0,207.0 156.0,226.0 44.0,226.0 34.0,207.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="100.0" y="214.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">IMG/VR</text>
+<rect x="196.0" y="188.0" width="324.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="358.3" y="214.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">BLAST hits + host metadata</text>
+<path d="M166.0,207.0 L196.0,207.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="44.0,248.0 156.0,248.0 166.0,267.0 156.0,286.0 44.0,286.0 34.0,267.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="100.0" y="274.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">eggNOG</text>
+<rect x="196.0" y="248.0" width="324.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="358.3" y="274.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">orthologs · gene function</text>
+<path d="M166.0,267.0 L196.0,267.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="44.0,308.0 156.0,308.0 166.0,327.0 156.0,346.0 44.0,346.0 34.0,327.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="100.0" y="334.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">DRAM-v</text>
+<rect x="196.0" y="308.0" width="324.7" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="358.3" y="334.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">AMG flags (native)</text>
+<path d="M166.0,327.0 L196.0,327.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <text x="277.3" y="374.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">a tool that did not run is not a negative</text>
 <rect x="562.7" y="18.0" width="514.7" height="376.0" rx="14" fill="#b83a6e" fill-opacity="0.06" stroke="#b83a6e" stroke-width="1.4"/>
 <rect x="562.7" y="18.0" width="514.7" height="376.0" rx="14" fill="none" fill-opacity="1.0" stroke="#b83a6e" stroke-width="1.6"/>
 <circle cx="591.7" cy="44.0" r="15" fill="#b83a6e"/>
 <text x="591.7" y="52.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
 <text x="617.7" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">AMG evidence  ·  amg_evidence</text>
-<rect x="612.0" y="68.0" width="164.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="694.0" y="94.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">DRAM-v table</text>
-<rect x="806.0" y="68.0" width="222.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="917.0" y="94.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">A/T flag correction</text>
-<path d="M776.0,87.0 L806.0,87.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="610.0" y="68.0" width="164.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="692.0" y="94.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">DRAM-v table</text>
+<polygon points="814.0,68.0 1020.0,68.0 1030.0,87.0 1020.0,106.0 814.0,106.0 804.0,87.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="917.0" y="94.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">A/T flag correction</text>
+<path d="M774.0,87.0 L804.0,87.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <rect x="641.5" y="128.0" width="176.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="729.5" y="154.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">annotations.tsv</text>
 <rect x="827.5" y="128.0" width="171.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
@@ -69,19 +69,19 @@
 <text x="1160.3" y="53.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Gene sharing  ·  gene_sharing</text>
 <rect x="1240.2" y="68.0" width="245.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
 <text x="1362.7" y="94.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">vOTU representatives</text>
-<rect x="1165.7" y="128.0" width="221.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="1276.2" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">vConTACT3 3.2.4</text>
-<rect x="1416.7" y="128.0" width="143.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
-<text x="1488.2" y="154.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">RefSeq 232</text>
-<path d="M1416.7,147.0 L1386.7,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="1173.7,128.0 1378.7,128.0 1388.7,147.0 1378.7,166.0 1173.7,166.0 1163.7,147.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="1276.2" y="154.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">vConTACT3 3.2.4</text>
+<rect x="1418.7" y="128.0" width="143.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
+<text x="1490.2" y="154.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">RefSeq 232</text>
+<path d="M1418.7,147.0 L1388.7,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <rect x="1238.7" y="188.0" width="248.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="1362.7" y="214.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Gene-sharing network</text>
 <rect x="1171.7" y="248.0" width="153.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="1248.2" y="274.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Viral clusters</text>
 <rect x="1334.7" y="248.0" width="219.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="1444.2" y="274.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Derived summaries</text>
-<path d="M1313.4,106.0 L1313.4,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M1312.7,166.0 L1312.7,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1314.4,106.0 L1314.4,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1313.7,166.0 L1313.7,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <path d="M1362.7,226.0 L1362.7,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M1248.2,236.0 L1444.2,236.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M1248.2,236.0 L1248.2,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
@@ -94,37 +94,37 @@
 <text x="75.0" y="473.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Host prediction: every source kept side by side</text>
 <rect x="34.0" y="488.0" width="330.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
 <text x="199.0" y="514.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">iPHoP DB: default or MAGs</text>
-<rect x="394.0" y="488.0" width="290.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="539.0" y="514.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">iPHoP</text>
+<polygon points="404.0,488.0 674.0,488.0 684.0,507.0 674.0,526.0 404.0,526.0 394.0,507.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="539.0" y="514.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">iPHoP</text>
 <rect x="714.0" y="488.0" width="320.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="874.0" y="514.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">host + confidence</text>
 <path d="M364.0,507.0 L394.0,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <path d="M684.0,507.0 L714.0,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="394.0" y="548.0" width="290.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="539.0" y="574.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">PhaBOX (CHERRY)</text>
+<polygon points="404.0,548.0 674.0,548.0 684.0,567.0 674.0,586.0 404.0,586.0 394.0,567.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="539.0" y="574.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">PhaBOX (CHERRY)</text>
 <rect x="714.0" y="548.0" width="320.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="874.0" y="574.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">host + CHERRY score</text>
 <path d="M684.0,567.0 L714.0,567.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <rect x="34.0" y="608.0" width="330.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
 <text x="199.0" y="634.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">IMG/VR metadata</text>
-<rect x="394.0" y="608.0" width="290.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="539.0" y="634.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">BLAST to IMG/VR</text>
+<polygon points="404.0,608.0 674.0,608.0 684.0,627.0 674.0,646.0 404.0,646.0 394.0,627.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="539.0" y="634.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">BLAST to IMG/VR</text>
 <rect x="714.0" y="608.0" width="320.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="874.0" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">host taxonomy</text>
 <path d="M364.0,627.0 L394.0,627.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <path d="M684.0,627.0 L714.0,627.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <rect x="34.0" y="668.0" width="330.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
 <text x="199.0" y="694.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">public spacer DB</text>
-<rect x="394.0" y="668.0" width="290.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="539.0" y="694.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">CrisprOpenDB</text>
+<polygon points="404.0,668.0 674.0,668.0 684.0,687.0 674.0,706.0 404.0,706.0 394.0,687.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="539.0" y="694.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">CrisprOpenDB</text>
 <rect x="714.0" y="668.0" width="320.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="874.0" y="694.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">host, ≤ 2 mismatches</text>
 <path d="M364.0,687.0 L394.0,687.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <path d="M684.0,687.0 L714.0,687.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <rect x="34.0" y="728.0" width="330.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
 <text x="199.0" y="754.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">assembly contigs</text>
-<rect x="394.0" y="728.0" width="290.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="539.0" y="754.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">MinCED → BLAST</text>
+<polygon points="404.0,728.0 674.0,728.0 684.0,747.0 674.0,766.0 404.0,766.0 394.0,747.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="539.0" y="754.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">MinCED → BLAST</text>
 <rect x="714.0" y="728.0" width="320.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="874.0" y="754.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">spacer–vOTU matches</text>
 <path d="M364.0,747.0 L394.0,747.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
@@ -146,7 +146,7 @@
 <path d="M534.7,44.0 L562.7,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
 <rect x="166.0" y="801.0" width="40.0" height="26.0" rx="6" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6"/>
 <text x="216.0" y="821.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Input</text>
-<rect x="300.9" y="801.0" width="40.0" height="26.0" rx="6" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<polygon points="310.9,801.0 330.9,801.0 340.9,814.0 330.9,827.0 310.9,827.0 300.9,814.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
 <text x="350.9" y="821.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Software</text>
 <rect x="475.1" y="801.0" width="40.0" height="26.0" rx="6" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="525.1" y="821.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Output / table</text>
@@ -154,5 +154,5 @@
 <text x="745.2" y="821.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Viral sequences</text>
 <rect x="942.0" y="801.0" width="40.0" height="26.0" rx="12" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
 <text x="992.0" y="821.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Threshold</text>
-<rect x="1129.0" y="801.0" width="40.0" height="26.0" rx="6" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6" stroke-dasharray="7 4"/>
+<rect x="1129.0" y="801.0" width="40.0" height="26.0" rx="6" fill="#ffffff" fill-opacity="1.0" stroke="#2f6db0" stroke-width="1.6" stroke-dasharray="7 4"/>
 <text x="1179.0" y="821.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Optional or external (dashed)</text></g></svg>

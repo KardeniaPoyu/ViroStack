@@ -32,14 +32,16 @@ PLATE = "#ffffff"
 
 KINDS = {
     "input": {"fill": "#fff1cc", "stroke": "#c48a00", "text": "#3d2c00"},
-    "tool": {"fill": "#0f2a33", "stroke": "#0f2a33", "text": "#ffffff"},
+    "tool": {"fill": "#e4effb", "stroke": "#2f6db0", "text": "#103a66"},
     "output": {"fill": "#ddf4ec", "stroke": "#25977c", "text": "#0f2a33"},
     "virus": {"fill": "#ece6fd", "stroke": "#7047d6", "text": "#2f1a6b"},
     "param": {"fill": "#ffffff", "stroke": "#8a9aa3", "text": "#33434c"},
     "command": {"fill": "#ffffff", "stroke": "#0f2a33", "text": "#0f2a33"},
     "guard": {"fill": "#fde9e2", "stroke": "#c2502a", "text": "#5a1d08"},
 }
-OPTIONAL_TOOL = {"fill": "#ffffff", "stroke": "#0f2a33", "text": "#0f2a33"}
+OPTIONAL_TOOL = {"fill": "#ffffff", "stroke": "#2f6db0", "text": "#103a66"}
+# Software nodes are hexagons: the pointed ends mark "a program runs here".
+TIP = 10
 LEGEND = [
     ("input", False, "Input"),
     ("tool", False, "Software"),
@@ -116,7 +118,9 @@ def node_width(node: Node) -> float:
     lines = node.label.split("\n")
     main = max(text_width(line, SIZE, bold=node.kind in ("tool", "command")) for line in lines)
     role = text_width(node.role + "  ", SIZE) if node.role else 0.0
-    natural = round(main + role + 2 * NODE_PAD)
+    # A hexagon's pointed ends already give the label room, so its side padding is smaller.
+    padding = 2 * (NODE_PAD - 3) + TIP if node.kind == "tool" else 2 * NODE_PAD
+    natural = round(main + role + padding)
     if node.width and node.width < natural:
         raise ValueError(f"label wider than its fixed node ({natural} > {node.width}): {node.label}")
     return node.width or natural
@@ -148,6 +152,23 @@ class Figure:
             f' stroke-width="{stroke_width}"{pattern}/>'
         )
 
+    def hexagon(self, box: Box, fill: str, stroke: str, dash: bool = False) -> None:
+        tip = min(TIP, box.h / 2)
+        points = [
+            (box.x + tip, box.y),
+            (box.right - tip, box.y),
+            (box.right, box.cy),
+            (box.right - tip, box.bottom),
+            (box.x + tip, box.bottom),
+            (box.x, box.cy),
+        ]
+        path = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+        pattern = ' stroke-dasharray="7 4"' if dash else ""
+        self.add(
+            f'<polygon points="{path}" fill="{fill}" stroke="{stroke}" stroke-width="1.6"'
+            f' stroke-linejoin="round"{pattern}/>'
+        )
+
     def node(self, node: Node, x: float, y: float) -> Box:
         height = NODE_H * node.rows + ROW_GAP * (node.rows - 1)
         box = Box(x, y, node_width(node), height)
@@ -155,7 +176,10 @@ class Figure:
         if node.kind == "tool" and node.optional:
             colours = OPTIONAL_TOOL
         radius = NODE_H / 2 if node.kind in ("param", "command") else 8
-        self.rect(box, colours["fill"], colours["stroke"], radius=radius, dash=node.optional)
+        if node.kind == "tool":
+            self.hexagon(box, colours["fill"], colours["stroke"], dash=node.optional)
+        else:
+            self.rect(box, colours["fill"], colours["stroke"], radius=radius, dash=node.optional)
         lines = node.label.split("\n")
         weight = "bold" if node.kind in ("tool", "command") else "normal"
         first = box.cy - (len(lines) - 1) * SIZE * 0.6 + SIZE * 0.35
@@ -313,13 +337,11 @@ class Figure:
         for kind, optional, name, size in items:
             colours = OPTIONAL_TOOL if optional else KINDS[kind]
             radius = 12 if kind in ("param", "command") else 6
-            self.rect(
-                Box(cursor, y - 13, swatch_w, 26),
-                colours["fill"],
-                colours["stroke"],
-                radius=radius,
-                dash=optional,
-            )
+            swatch = Box(cursor, y - 13, swatch_w, 26)
+            if kind == "tool" and not optional:
+                self.hexagon(swatch, colours["fill"], colours["stroke"])
+            else:
+                self.rect(swatch, colours["fill"], colours["stroke"], radius=radius, dash=optional)
             self.text(cursor + swatch_w + 10, y + SIZE * 0.35, name, fill=INK)
             cursor += swatch_w + 10 + size + 34
 

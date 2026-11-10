@@ -18,7 +18,19 @@ from pathlib import Path
 
 from figlib import ACCENTS, GAP, HEADER, INK, MUTED, NODE_H, ROW_GAP, SIZE, TITLE_SIZE
 from detail_figures import FIGURES as DETAIL_FIGURES
-from figlib import Box, Figure, Node, column_boxes, out, panel_height, rows_y, stacked, text_width, tool
+from figlib import (
+    Box,
+    Figure,
+    Node,
+    column_boxes,
+    node_width,
+    out,
+    panel_height,
+    rows_y,
+    stacked,
+    text_width,
+    tool,
+)
 
 
 def overview() -> Path:
@@ -148,35 +160,50 @@ def abundance_panel(fig: Figure, area: Box) -> None:
 
 
 def annotation_panel(fig: Figure, area: Box) -> None:
-    left = [
-        tool("genomad", "geNomad"),
-        tool("phabox", "PhaBOX"),
-        tool("imgvr", "IMG/VR"),
-        tool("eggnog", "eggNOG-mapper"),
+    ys = rows_y(area, 5)
+    pairs = [
+        (tool("genomad", "geNomad"), out("tax", "Taxonomy")),
+        (tool("phabox", "PhaBOX"), out("life", "Lifestyle")),
+        (tool("imgvr", "IMG/VR"), out("refs_hits", "Nearest references")),
+        (tool("eggnog", "eggNOG-mapper"), out("func", "Gene function")),
     ]
-    stacked(fig, area, left, out("taxfun", "Taxonomy\nlifestyle\nfunction"))
-    y = rows_y(area, 5)[4]
+    left_w = max(node_width(item) for item, _ in pairs)
+    right_w = max(node_width(result) for _, result in pairs)
+    for (item, result), y in zip(pairs, ys):
+        fig.row(
+            [Node(**{**item.__dict__, "width": left_w}), "->", Node(**{**result.__dict__, "width": right_w})],
+            area.x,
+            y,
+            area.w,
+        )
     fig.row(
         [tool("dramv", "DRAM-v"), "->", tool("flags", "A/T flags"), "->", out("amg", "AMG evidence")],
         area.x,
-        y,
+        ys[4],
         area.w,
     )
 
 
 def host_panel(fig: Figure, area: Box) -> None:
-    left = [tool("iphop", "iPHoP"), tool("cherry", "PhaBOX (CHERRY)"), tool("copendb", "CrisprOpenDB")]
-    stacked(fig, area, left, out("hostev", "Host evidence\nside by side,\nno majority vote"))
     ys = rows_y(area, 5)
+    fig.row(
+        [tool("iphop", "iPHoP"), tool("cherry", "CHERRY"), tool("copendb", "CrisprOpenDB")],
+        area.x,
+        ys[0],
+        area.w,
+    )
+    fig.row([out("hostev", "Host evidence, per method")], area.x, ys[1], area.w)
+    fig.merge(["iphop", "cherry", "copendb"], "hostev")
     fig.row(
         [tool("minced", "MinCED"), "->", tool("spblast", "BLAST"), "->", out("spacers", "Spacer matches")],
         area.x,
-        ys[3],
+        ys[2],
         area.w,
     )
     fig.row(
-        [tool("vcontact", "vConTACT3"), "->", out("network", "Gene-sharing network")], area.x, ys[4], area.w
+        [tool("vcontact", "vConTACT3"), "->", out("network", "Gene-sharing network")], area.x, ys[3], area.w
     )
+    fig.caption(area, "methods are reported side by side, not voted")
 
 
 def mag_panel(fig: Figure, area: Box) -> None:
@@ -203,27 +230,33 @@ def mag_panel(fig: Figure, area: Box) -> None:
 
 
 def extension_panel(fig: Figure, area: Box) -> None:
+    """Rows group profiles, functional panels, ecology, phylogeny and reference tables."""
     ys = rows_y(area, 5)
     rows = [
-        [tool("profiles", "Kraken2 · MetaPhlAn · HUMAnN", True, role="Profiles")],
-        [tool("panels", "DIAMOND · HMMER · AMRFinderPlus", True)],
+        [
+            tool("kraken", "Kraken2", True),
+            tool("metaphlan", "MetaPhlAn", True),
+            tool("humann", "HUMAnN", True),
+        ],
+        [tool("diamond", "DIAMOND", True), tool("hmmer", "HMMER", True), tool("amr", "AMRFinderPlus", True)],
         [tool("defense", "DefenseFinder", True), tool("instrain", "inStrain", True)],
-        [tool("rrna", "barrnap · SILVA", True), tool("tree", "MAFFT · IQ-TREE", True)],
-        [tool("refs", "PHROGs · envHOGDB · FAPROTAX", True, role="Refs")],
+        [tool("rrna", "barrnap", True), tool("mafft", "MAFFT", True), tool("iqtree", "IQ-TREE", True)],
+        [out("phrogs", "PHROGs", True), out("envhog", "envHOGDB", True), out("faprotax", "FAPROTAX", True)],
     ]
     for items, y in zip(rows, ys):
-        share = (area.w - GAP * (len(items) - 1)) / len(items)
-        fig.row([Node(**{**item.__dict__, "width": share}) for item in items], area.x, y, area.w)
+        fig.row(items, area.x, y, area.w)
 
 
 def summary_panel(fig: Figure, area: Box) -> None:
-    left = [
-        out("sample", "Sample summary"),
-        out("result", "Result summary"),
-        out("functional", "Functional summary", True),
-    ]
-    stacked(fig, area, left, out("report", "HTML\nreport"))
-    ys = rows_y(area, 4)
+    ys = rows_y(area, 5)
+    fig.row([out("sample", "Sample summary"), out("result", "Result summary")], area.x, ys[0], area.w)
+    fig.row(
+        [out("functional", "Functional summary", True), "->", out("report", "HTML report")],
+        area.x,
+        ys[1] + ROW_GAP,
+        area.w,
+    )
+    fig.merge(["sample", "result"], "report")
     fig.row([out("prov", "provenance/"), out("status", "status.json")], area.x, ys[3], area.w)
     fig.caption(area, "reads every enabled module")
 
