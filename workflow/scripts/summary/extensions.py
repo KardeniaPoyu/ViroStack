@@ -56,7 +56,7 @@ def main():
         raise ValueError('IMG/VR comparison requires an observed IMG/VR search')
     if a.mode=='lifestyle' and sources.get('phabox') not in {'provided','succeeded','no_hits','no_candidates'}:
         raise ValueError('Lifestyle evidence requires observed PhaBOX')
-    if a.mode in {'host','amg-host'} and not any(sources.get(t) in {'provided','succeeded','no_hits','no_candidates'} for t in ('iphop','phabox','imgvr')):
+    if a.mode in {'host','amg-host'} and not any(sources.get(t) in {'provided','succeeded','no_hits','no_candidates'} for t in ('iphop','phabox','imgvr','crispropendb')):
         raise ValueError('Host evidence requires an observed prediction source')
     if not (0<a.identity<=100 and 0<a.coverage<=100):raise ValueError('IMG/VR thresholds must be in (0,100]')
     if a.window<1:raise ValueError('AMG neighbor window must be positive')

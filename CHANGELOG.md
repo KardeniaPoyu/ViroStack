@@ -19,3 +19,4 @@
 - Production claims remain gated on clean Linux environments, real reference/tool smoke tests, scientific regression and Slurm acceptance.
 
 No historical study results or prior production acceptance are inherited by this version.
+- `result_summary` lists CrisprOpenDB (`crispr_host_prediction`, same run only) as parallel host evidence: new `crispropendb_*` annotation columns, `crispropendb` host edges, and a `crispropendb` source state; it is never counted in `host_consensus.tsv`.

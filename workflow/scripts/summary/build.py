@@ -8,7 +8,9 @@ from common import fasta,status,table
 import source_functions as source
 import source_branches as branches
 
-TOOLS=('genomad','phabox','imgvr','iphop','dramv','eggnog','checkv')
+TOOLS=('genomad','phabox','imgvr','iphop','dramv','eggnog','checkv','crispropendb')
+# Producer status words accepted next to the summary's own state vocabulary.
+STATE_ALIASES={'completed':'succeeded','empty_candidates':'no_candidates'}
 ANNOTATION_FIELDS=['votu','length','cluster_member_count','cluster_source_sample_count','cluster_source_samples',
     'genomad_lineage','genomad_agreement','genomad_taxid','phabox_lineage','phabox_genus_cluster',
     'phabox_lifestyle','phabox_lifestyle_score','phabox_host','phabox_host_score','phabox_host_method',
@@ -18,6 +20,7 @@ ANNOTATION_FIELDS=['votu','length','cluster_member_count','cluster_source_sample
     'checkv_quality','checkv_completeness','checkv_contamination','consensus_source','consensus_confidence']
 ANNOTATION_FIELDS += [f'{tool}_{rank}' for tool in ('genomad','phabox','consensus') for rank in source.RANKS]
 ANNOTATION_FIELDS += [f'{tool}_state' for tool in TOOLS]
+ANNOTATION_FIELDS += ['crispropendb_host','crispropendb_native_level','crispropendb_host_rank','crispropendb_status']
 LIFESTYLE_FIELDS=['sample_id','lifestyle','tpm_sum','votu_count','denominator_votu_count','unresolved_denominator','evidence']
 LIFESTYLE_SUMMARY_FIELDS=['lifestyle','votu_count','sum_tpm_across_samples','positive_sample_links','evidence']
 HOST_FIELDS=['source','host','votu','score','method','max_tpm']
@@ -80,6 +83,7 @@ def main():
     states={tool:('provided' if tool in inputs else 'not_run') for tool in TOOLS}
     for tool,path in statuses.items():
         record=json.loads(Path(path).read_text());state=record.get('state')
+        state=STATE_ALIASES.get(state,state)
         if state not in ('succeeded','no_hits','no_candidates','all_filtered'):raise ValueError(f'Unusable {tool} state: {state}')
         states[tool]=state
     loaded={}
@@ -87,6 +91,8 @@ def main():
         if tool in inputs and states[tool]!='no_candidates':loaded[tool]=reader(Path(inputs[tool]))
     if 'iphop_record' in inputs:
         loaded['iphop'],states['iphop']=iphop_from_record(inputs['iphop_record'])
+    if 'crispropendb' in inputs and states['crispropendb']!='no_candidates':
+        loaded['crispropendb']=source.read_crispropendb(Path(inputs['crispropendb']))
     if 'eggnog' in inputs and states['eggnog']!='no_candidates':
         loaded['eggnog']=source.read_eggnog(Path(inputs['eggnog']),{name:name for name in expected})
     if 'imgvr' in inputs and states['imgvr']!='no_candidates':loaded['imgvr']=source.best_imgvr_hits(Path(inputs['imgvr']))
@@ -111,7 +117,7 @@ def main():
     annotation=[]
     for votu in sorted(expected):
         rec={'votu':votu,'length':lengths[votu]};rec.update(clusters.get(votu,{}))
-        for tool in ('genomad','phabox','iphop','dramv','eggnog','imgvr'):rec.update(loaded.get(tool,{}).get(votu,{}))
+        for tool in ('genomad','phabox','iphop','dramv','eggnog','imgvr','crispropendb'):rec.update(loaded.get(tool,{}).get(votu,{}))
         if votu in loaded.get('imgvr',{}):
             meta=imgvr_meta.get(loaded['imgvr'][votu]['imgvr_uvig'],{})
             rec['imgvr_lineage']=meta.get('Taxonomic classification','');rec['imgvr_host']=meta.get('Host taxonomy prediction','')
@@ -149,7 +155,7 @@ def main():
     tables=[('lifestyle_by_sample.tsv',LIFESTYLE_FIELDS),('lifestyle_summary.tsv',LIFESTYLE_SUMMARY_FIELDS),
             ('host_coupling.tsv',HOST_FIELDS),('host_coupling_aggregates.tsv',HOST_SUMMARY_FIELDS)]
     lifestyle_ready=has_abundance and bool(annotation) and bool(abundance) and states['phabox']!='not_run'
-    host_ready=has_abundance and bool(annotation) and bool(abundance) and any(states[x]!='not_run' for x in ('iphop','phabox','imgvr'))
+    host_ready=has_abundance and bool(annotation) and bool(abundance) and any(states[x]!='not_run' for x in ('iphop','phabox','imgvr','crispropendb'))
     if lifestyle_ready:branches.summarize_lifestyle(annotation,abundance,out)
     if host_ready:branches.summarize_host(annotation,abundance,out)
     for name,columns in tables:

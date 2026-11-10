@@ -146,7 +146,7 @@ def summarize_host(annotation, abundance, outdir):
 
     Each source contributes its own edge rows: iPHoP (confidence score and
     method list), PhaBOX2 (CHERRY score), and IMG/VR (host taxonomy and
-    method).  A vOTU may appear in more than one source; that is kept, not
+    method), and CrisprOpenDB (native level and rank, listed in parallel).  A vOTU may appear in more than one source; that is kept, not
     collapsed.  Aggregates are computed per (source, host) and never merge
     hosts across sources.
     """
@@ -182,6 +182,14 @@ def summarize_host(annotation, abundance, outdir):
         if imgvr_host:
             candidates.append(("imgvr", imgvr_host, "",
                                (row.get("imgvr_host_method") or "").strip()))
+
+        crispr_host = (row.get("crispropendb_host") or "").strip()
+        if crispr_host:
+            # Parallel evidence: native level and rank travel in the method field.
+            level = (row.get("crispropendb_native_level") or "").strip()
+            rank = (row.get("crispropendb_host_rank") or "").strip()
+            candidates.append(("crispropendb", crispr_host, "",
+                               f"CrisprOpenDB;native_level={level};host_rank={rank}"))
 
         votu_max_tpm = max_tpm(votu)
         for source, host, score, method in candidates:
@@ -344,6 +352,7 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
         cons.append({"votu":v,"consensus_label":label,"consensus_rule":"single_source_phabox2" if raw else "no_supported_source","conflict_status":"not_assessed_without_independent_source","checkv_quality":(r.get("checkv_quality") or r.get("quality") or "")})
     write_tsv(outdir/"lifestyle_consensus.tsv",cons,["votu","consensus_label","consensus_rule","conflict_status","checkv_quality"])
     hosts=[]; consensus=[]
+    # CrisprOpenDB is listed below as parallel evidence and never enters the consensus.
     for r in annotation:
         v=(r.get("votu") or "").strip(); vals=[]
         source_fields = (("iphop", "iphop_host_lineage", "iphop_confidence_score"),
@@ -356,9 +365,17 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
             if x and (source, x) not in seen_sources:
                 seen_sources.add((source, x)); vals.append((source, x))
                 hosts.append({"votu": v, "source": source, "candidate_host": x,
-                              "score": (r.get(score_key) or "").strip()})
+                              "score": (r.get(score_key) or "").strip(),
+                              "counted_in_consensus": "true"})
+        crispr_host = (r.get("crispropendb_host") or "").strip()
+        if crispr_host:
+            hosts.append({"votu": v, "source": "crispropendb", "candidate_host": crispr_host,
+                          "score": "", "counted_in_consensus": "false",
+                          "native_level": (r.get("crispropendb_native_level") or "").strip(),
+                          "host_rank": (r.get("crispropendb_host_rank") or "").strip()})
         uniq={x for _,x in vals}; consensus.append({"votu":v,"candidate_host_consensus":next(iter(uniq)) if len(uniq)==1 else "","consensus_status":"supported" if len(uniq)==1 and vals else "conflicting" if len(uniq)>1 else "insufficient_evidence","source_count":len(vals)})
-    write_tsv(outdir/"host_evidence.tsv",hosts,["votu","source","candidate_host","score"])
+    write_tsv(outdir/"host_evidence.tsv",hosts,["votu","source","candidate_host","score",
+        "counted_in_consensus","native_level","host_rank"])
     write_tsv(outdir/"host_consensus.tsv",consensus,["votu","candidate_host_consensus","consensus_status","source_count"])
     # Sankey-ready long data keeps each evidence path explicit; it is not a
     # causal host or infection assertion.
