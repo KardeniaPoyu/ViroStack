@@ -109,8 +109,10 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
     MAG_PANELS = CTX.module('mag_annotation').get('databases', []) if CTX.enabled('mag_annotation') else []
     MAG_PARAMETERS['functional_databases'] = [{'id': k, 'path': CTX.db(k), 'enabled': True} for k in MAG_PANELS]
 
+    # Writes the MAG module's effective inputs from controller state; runs in the controller, no tool env.
     rule mag_effective_configuration:
         output: MAG_CONFIG
+        localrule: True
         run:
             Path(output[0]).parent.mkdir(parents=True, exist_ok=True)
             Path(output[0]).write_text(json.dumps({
@@ -363,6 +365,7 @@ if CTX.enabled('mag_annotation'):
     rule mag_gene_delivery:
         input: proteins=rules.mag_genes.output.proteins, mapping=rules.mag_genes.output.mapping, status=rules.mag_genes.output.status
         output: proteins=CTX.result('mag_annotation', 'proteins.faa'), mapping=CTX.result('mag_annotation', 'protein_to_mag.tsv'), status=CTX.result('mag_annotation', 'orf_status.tsv')
+        conda: CTX.env('core-python')
         log: CTX.log('mag_annotation', 'shared', 'gene-delivery.log')
         shell: 'cp {input.proteins:q} {output.proteins:q}; cp {input.mapping:q} {output.mapping:q}; cp {input.status:q} {output.status:q}; echo completed > {log:q}'
     CTX.targets.extend(list(rules.mag_gene_delivery.output))
