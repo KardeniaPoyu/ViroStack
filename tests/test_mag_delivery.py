@@ -98,11 +98,17 @@ def test_integration_cli_records_input_hashes(tmp_path):
 
 
 def test_integration_native_dag_executes_with_external_fixture(tmp_path):
-    import platform, shutil, subprocess
+    """Run the tiny external-table integration with a prebuilt core environment."""
+    import os, platform, shutil, subprocess
     if platform.system()!='Linux' or platform.machine() not in ('x86_64','AMD64'):
         pytest.skip('Scientific DAG execution is restricted to Linux x86_64')
     exe=shutil.which('snakemake')
     if not exe: pytest.skip('Snakemake unavailable')
+    env_root=os.environ.get('VIROME_TEST_CONDA_PREFIX')
+    if not env_root:
+        pytest.skip('Linux integration requires explicit VIROME_TEST_CONDA_PREFIX with a completed core-python environment')
+    env_root=Path(env_root).resolve()
+    assert env_root.is_dir(),f'Conda prefix is missing: {env_root}'
     fixtures=load('dag_fixtures_execute',ROOT/'tests/test_extensions_dag.py')
     a=tmp_path/'s1';a.mkdir();(a/'abundance.tsv').write_text('Genome\tRelative Abundance (%)\ng1\t10\n')
     (tmp_path/'metadata.tsv').write_text('sample_id\ns1\n')
@@ -112,9 +118,33 @@ def test_integration_native_dag_executes_with_external_fixture(tmp_path):
     (tmp_path/'function.tsv').write_text('mag_id\tdatabase\tannotation\ng1\teggNOG\tK1\n')
     params={'metadata':'metadata.tsv','taxonomy':'taxonomy.tsv','virus_abundance':'virus.tsv','host_evidence':'host.tsv','mag_function':'function.tsv','mag_abundance':['s1/abundance.tsv']}
     cfg=fixtures.make_config(tmp_path,'mag_virus_integration',params)
-    cmd=[exe,'-s',str(ROOT/'workflow/Snakefile'),'--configfile',str(cfg),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'.cache'),'--cores','1','--rerun-triggers','mtime']
+    release_result=subprocess.run([sys.executable,str(ROOT/'scripts/pipeline.py'),'release','--output',str(tmp_path/'releases')],capture_output=True,text=True,check=True)
+    release=Path(release_result.stdout.strip()).resolve()
+    assert (release/'release.json').is_file()
+    snapshot_result=subprocess.run([sys.executable,str(release/'scripts/pipeline.py'),'snapshot','--config',str(cfg)],capture_output=True,text=True,check=True)
+    snapshot=Path(snapshot_result.stdout.strip()).resolve()
+    assert snapshot.is_file()
+    inspection=tmp_path/'env-inspection';inspection.mkdir()
+    native=[exe,'-s',str(release/'workflow/Snakefile'),'--configfile',str(snapshot),
+            '--cores','1','--software-deployment-method','conda','--conda-prefix',str(env_root)]
+    listed=subprocess.run([*native,'--directory',str(inspection),'--runtime-source-cache-path',str(inspection/'.cache'),'--list-conda-envs'],capture_output=True,text=True,timeout=90)
+    assert listed.returncode==0,listed.stdout+listed.stderr
+    lines=[line.split('\t') for line in listed.stdout.splitlines() if line]
+    assert len(lines)==2 and lines[0]==['environment','container','location'],listed.stdout
+    source_yaml,container,location=lines[1]
+    def listed_path(value):
+        path=Path(value)
+        return (path if path.is_absolute() else inspection/path).resolve()
+    selected=listed_path(location)
+    assert not container and listed_path(source_yaml)==release/'workflow/envs/core-python.yaml'
+    assert selected.parent==env_root and selected.is_dir() and not selected.is_symlink()
+    sidecar=env_root/(selected.name+'.yaml');marker=env_root/(selected.name+'.env_setup_done')
+    assert sidecar.is_file() and not sidecar.is_symlink() and sidecar.read_bytes()==(release/'workflow/envs/core-python.yaml').read_bytes()
+    assert marker.is_file() and not marker.is_symlink() and marker.stat().st_size==0
+    run=tmp_path/'runs/one'
+    cmd=[*native,'--directory',str(run),'--runtime-source-cache-path',str(run/'.snakemake/source-cache'),'--rerun-triggers','mtime']
     result=subprocess.run(cmd,capture_output=True,text=True,timeout=90)
     assert result.returncode==0,result.stdout+result.stderr
-    matches=list(tmp_path.glob('runs/one/**/virus_mag_by_sample.tsv'))
+    matches=list(run.glob('**/virus_mag_by_sample.tsv'))
     assert len(matches)==1 and rows(matches[0])[0]['mag_id']=='g1'
     assert (matches[0].parent/'join.provenance.json').is_file()
