@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>From raw reads to an annotated, quantified virome: a complete, modular Snakemake workflow that is easy to run and easy to repair.</strong>
+  <strong>A modular, pluggable Snakemake workflow from raw reads to an annotated, quantified virome, built to explain its runs and recover from failures.</strong>
 </p>
 
 <p align="center">
@@ -38,13 +38,13 @@ ViroStack is a configurable Snakemake workflow for viral discovery, catalog cons
 
 ## Highlights
 
-- **Complete.** One workflow covers read QC, host removal, assembly, viral detection with three callers (VIBRANT, VirSorter2, DeepVirFinder), CheckV quality tiers, a dereplicated vOTU catalog, abundance and diversity, viral annotation, host prediction (iPHoP, CrisprOpenDB), gene-sharing networks (vConTACT3), MAGs, functional panels, CRISPR, defense systems, microdiversity, summaries and an HTML report.
-- **Easy to start.** `init --recipe` writes a ready project (samples sheet, configuration, database template and `NEXT-STEPS.md`); `check` and `plan` validate it before anything runs.
-- **Easy to steer.** `status` explains a run and prints the next step; every control-plane error has a code, a `NEXT:` action and a documentation link ([error codes](docs/usage/errors.md)).
-- **Modular and pluggable.** Each of the 34 modules switches on or off on its own and carries its own parameter file. Existing assemblies, viral catalogs, MAGs or tool outputs plug in as explicit inputs; nothing upstream is fabricated or silently enabled.
-- **AI-ready.** Bundled skills ([use](skills/virome-use/SKILL.md), [maintain](skills/virome-maintain/SKILL.md)) let a coding assistant configure, run, diagnose and patch the workflow under your explicit authorization.
-- **Reproducible.** Runs execute from frozen releases with recorded provenance; databases are registered read-only with content receipts; `extend --from-run` adds modules to finished work by reusing hash-verified products.
-- **Scales out.** Runs locally or on Slurm through a profile; Snakemake owns the DAG, scheduling and retries, with per-rule conda environments.
+- **Modular and pluggable.** Each of the 34 modules has its own switch and its own parameter file. Turn on only what you need; a disabled module never runs and needs no database. Existing assemblies, viral catalogs, MAGs or tool outputs plug in as explicit inputs, and `check` tells you which inputs or upstream modules a selection still needs.
+- **End to end, broadest coverage.** One workflow goes from raw reads to an annotated, quantified virome: QC and host removal, assembly, viral detection with three callers (VIBRANT, VirSorter2, DeepVirFinder), CheckV quality tiers, a dereplicated vOTU catalog, abundance and diversity, viral annotation with corrected DRAM-v AMG flags, host prediction (iPHoP, CrisprOpenDB), gene sharing (vConTACT3), a full MAG track, functional panels, CRISPR, defense systems, microdiversity, eukaryotic rRNA, summaries and an HTML report. Each module's verification level is listed in [evidence](docs/development/evidence.md).
+- **Built for AI operators.** Bundled, tested instructions ([use](skills/virome-use/SKILL.md), [maintain](skills/virome-maintain/SKILL.md)) give a coding assistant one way to configure, run, monitor and diagnose the workflow, and to prepare patches, under your explicit authorization. `status --json` is the single source of truth for progress and failures, and every control-plane error carries a code, a `NEXT:` action and a documentation link ([error codes](docs/usage/errors.md)).
+- **Easy to start.** `init --recipe` writes a complete project skeleton (samples sheet, configuration, database checklist and `NEXT-STEPS.md`); `check` prints the exact commands for each missing database, and `plan` shows the jobs before anything runs.
+- **Recovers from failures.** `status` explains a run and names the next step; `resume` continues it, `add` appends modules to finished work, and `extend --from-run` starts a new run on hash-verified results. Preflight checks catch corrupt FASTQ, unpaired reads, full disks and HTML pages saved as databases before a long job starts.
+- **Traceable.** Every run executes from a frozen release with its effective configuration, input and database identities recorded, so each result can be traced back to the exact code and settings that produced it.
+- **Local or Slurm.** The same project runs on a workstation or a Slurm cluster through a profile; Snakemake owns the DAG, scheduling and retries, with per-rule conda environments. `run --detach` keeps the controller alive when the SSH session drops.
 
 <p align="center"><img src="docs/assets/lifecycle.svg" alt="Run lifecycle: init --recipe, check and plan, prepare and run, status, then resume or extend --from-run, with the safety checks at each stage" width="900"></p>
 
