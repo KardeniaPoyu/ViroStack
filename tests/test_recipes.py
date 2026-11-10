@@ -1,0 +1,165 @@
+"""Recipes generate a plain project config; these tests exercise init, loading and planning."""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+PIPELINE = ROOT / "scripts/pipeline.py"
+RECIPE = "reads-to-votu-abundance"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.config import load_context  # noqa: E402
+
+SUBCOMMANDS = {"init", "check", "plan", "prepare", "run", "resume", "status", "snapshot",
+               "migrate", "release", "diagnose"}
+KNOWN_TOOLS = {"cp", "python", "cd", "git", "pip", "conda", "mamba", "snakemake", "ssh"}
+MANAGER_ACTIONS = {"list", "plan", "fetch", "build", "register"}
+
+
+def init_project(project: Path, *extra: str) -> subprocess.CompletedProcess:
+    command = [sys.executable, str(PIPELINE), "init", "--project", str(project), *extra]
+    return subprocess.run(command, capture_output=True, text=True)
+
+
+def fill_project(project: Path) -> Path:
+    """Replace the samples and database placeholders with tiny existing files."""
+    for name in ("r1.fq", "r2.fq"):
+        (project / name).write_text("@read\nACGT\n+\nIIII\n")
+    (project / "samples.tsv").write_text(
+        "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\n"
+    )
+    (project / "db").mkdir()
+    config_dir = project / "configs" / RECIPE
+    databases = yaml.safe_load((config_dir / "databases.yaml").read_text())
+    filled = {name: {"path": "db", "version": "fixture-not-a-real-db"} for name in databases}
+    (config_dir / "databases.yaml").write_text(yaml.safe_dump(filled))
+    return config_dir / "config.yaml"
+
+
+def dry_run(project: Path, config: Path) -> subprocess.CompletedProcess:
+    command = shutil.which("snakemake")
+    if not command:
+        pytest.skip("Snakemake is not installed")
+    arguments = [command, "-s", str(ROOT / "workflow/Snakefile"), "--configfile", str(config),
+                 "--directory", str(project / "runs/a"), "--runtime-source-cache-path",
+                 str(project / "cache"), "--cores", "1", "--rerun-triggers", "mtime", "--dry-run"]
+    return subprocess.run(arguments, capture_output=True, text=True)
+
+
+def test_init_writes_complete_skeleton(tmp_path):
+    project = tmp_path / "study"
+    result = init_project(project, "--recipe", RECIPE)
+    assert result.returncode == 0, result.stderr
+    header = (project / "samples.tsv").read_text().split("\n")[0]
+    assert header == "sample\tread1\tread2\tcontigs\tviral_candidates"
+    config = yaml.safe_load((project / "configs" / RECIPE / "config.yaml").read_text())
+    assert config["defaults_contract"] == 2
+    enabled = {name for name, entry in config["modules"].items() if entry["enabled"]}
+    assert enabled == {"qc", "assembly", "viral_detection", "viral_quality", "viral_catalog",
+                       "viral_abundance", "report"}
+    assert config["modules"]["host_filter"]["enabled"] is False
+    databases = yaml.safe_load((project / "configs" / RECIPE / "databases.yaml").read_text())
+    assert set(databases) == {"vibrant", "vibrant_models", "virsorter2", "dvf_models", "checkv"}
+    steps = (project / "NEXT-STEPS.md").read_text()
+    for word in ("check --config", "plan --config", "prepare --config", "--execute", "run --config",
+                 "--profile"):
+        assert word in steps
+
+
+def test_generated_config_loads_and_plans_with_three_tools(tmp_path):
+    project = tmp_path / "study"
+    assert init_project(project, "--recipe", RECIPE).returncode == 0
+    config = fill_project(project)
+    tools = load_context(config, ROOT).module("viral_detection")["tools"]
+    assert tools == {"vibrant": True, "virsorter2": True, "deepvirfinder": True}
+    result = dry_run(project, config)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for rule in ("rule qc_reads", "rule assemble_reads", "rule viral_caller",
+                 "rule assess_viral_quality", "rule build_viral_catalog",
+                 "rule summarize_viral_abundance", "rule report"):
+        assert rule in result.stdout
+    for tool in ("vibrant", "virsorter2", "deepvirfinder"):
+        assert f"tool={tool}" in result.stdout
+    assert "host_filter" not in result.stdout
+
+
+def test_flipping_deepvirfinder_off_still_plans(tmp_path):
+    project = tmp_path / "study"
+    assert init_project(project, "--recipe", RECIPE).returncode == 0
+    config = fill_project(project)
+    text = config.read_text()
+    assert "deepvirfinder: true" in text
+    config.write_text(text.replace("deepvirfinder: true", "deepvirfinder: false"))
+    result = dry_run(project, config)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "tool=vibrant" in result.stdout
+    assert "tool=deepvirfinder" not in result.stdout
+
+
+def test_unknown_recipe_lists_available(tmp_path):
+    result = init_project(tmp_path / "study", "--recipe", "nope")
+    assert result.returncode == 2
+    assert "Unknown recipe 'nope'" in result.stderr
+    assert RECIPE in result.stderr
+    assert not (tmp_path / "study").exists()
+
+
+def test_recipe_init_refuses_overwrite(tmp_path):
+    project = tmp_path / "study"
+    assert init_project(project, "--recipe", RECIPE).returncode == 0
+    again = init_project(project, "--recipe", RECIPE)
+    assert again.returncode == 2
+    assert "Refusing to overwrite" in again.stderr
+
+
+def test_init_without_recipe_is_unchanged(tmp_path):
+    project = tmp_path / "plain"
+    result = init_project(project)
+    assert result.returncode == 0, result.stderr
+    assert (project / "configs/default/config.yaml").is_file()
+    assert (project / "configs/default/modules/qc.yaml").is_file()
+    expected = "sample\tread1\tread2\tcontigs\tviral_candidates\n"
+    assert (project / "samples.tsv").read_text() == expected
+    assert not (project / "NEXT-STEPS.md").exists()
+    config = yaml.safe_load((project / "configs/default/config.yaml").read_text())
+    assert all(entry["enabled"] is False for entry in config["modules"].values())
+
+
+def quick_start_commands() -> list[str]:
+    readme = (ROOT / "README.md").read_text()
+    section = re.search(r"^## Quick start\n(.*?)(?=^## )", readme, re.S | re.M)
+    assert section, "README needs a '## Quick start' section"
+    blocks = re.findall(r"```bash\n(.*?)```", section.group(1), re.S)
+    assert blocks, "Quick start needs fenced bash blocks"
+    commands = []
+    for block in blocks:
+        joined = block.replace("\\\n", " ")
+        for line in joined.splitlines():
+            if line.strip() and not line.strip().startswith("#"):
+                commands.append(line.strip())
+    return commands
+
+
+def test_quick_start_commands_are_known():
+    for command in quick_start_commands():
+        words = command.split()
+        assert words[0] in KNOWN_TOOLS, command
+        if words[:2] == ["python", "scripts/pipeline.py"]:
+            assert words[2] in SUBCOMMANDS, command
+        if words[:2] == ["python", "workflow/scripts/databases/manage.py"]:
+            assert words[2] in MANAGER_ACTIONS, command
+
+
+def test_quick_start_init_command_runs(tmp_path):
+    init = [command for command in quick_start_commands() if " init " in command]
+    assert init, "Quick start must show the init command"
+    words = init[0].split()
+    project = tmp_path / "study"
+    words[words.index("--project") + 1] = str(project)
+    result = subprocess.run([sys.executable, *words[1:]], capture_output=True, text=True, cwd=ROOT)
+    assert result.returncode == 0, result.stderr
+    assert (project / "NEXT-STEPS.md").is_file()

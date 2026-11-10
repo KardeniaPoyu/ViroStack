@@ -72,6 +72,14 @@ def initialize(args):
     repo = REPO.resolve()
     if project == repo or repo in project.parents or project in repo.parents:
         raise ConfigError(f"Project must be separate from the source repository: {project}")
+    if getattr(args, "recipe", None):
+        from control.recipes import write_recipe_project
+        valid_name = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name)
+        recipe_id = args.id or (project.name if valid_name else "study")
+        config_path = write_recipe_project(REPO, project, args.recipe, recipe_id)
+        print(config_path)
+        print(f"Read {project / 'NEXT-STEPS.md'} for the exact commands; no analysis was launched.")
+        return
     contract_id, _ = load_defaults_contract(REPO)
     config_dir = project / "configs/default"
     if (config_dir / "config.yaml").exists(): raise ConfigError("Configuration already exists; refusing overwrite")
@@ -147,6 +155,7 @@ def main(argv=None):
     init.add_argument("--project", required=True, type=Path)
     init.add_argument("--id")
     init.add_argument("--assay", choices=["metagenome", "virome"], default="metagenome")
+    init.add_argument("--recipe", help="Start from a named recipe in config/recipes (for example reads-to-votu-abundance)")
     release = sub.add_parser("release", help="Freeze execution sources outside the source tree")
     release.add_argument("--output", type=Path, required=True)
     migration = sub.add_parser("migrate", help="Write a new current-contract configuration and reviewable diff")

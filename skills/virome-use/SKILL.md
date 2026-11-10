@@ -7,6 +7,19 @@ description: Configure, prepare, run, resume, diagnose and inspect this Virome W
 
 Identify the repository checkout/version, user project, configuration entrypoint and requested action. An installed copy of this skill must first locate the corresponding repository and read **that version's** skill. Resolve the links below from the repository, not an unrelated skill installation directory. Do not assume automatic skill discovery or that the agent has SSH/terminal access.
 
+## Goal to recipe
+
+| User goal | Start with |
+|---|---|
+| Paired reads to vOTU catalog and abundance | `python scripts/pipeline.py init --project DIR --recipe reads-to-votu-abundance`, then follow `DIR/NEXT-STEPS.md` |
+| Same, without DeepVirFinder | The recipe, then set `deepvirfinder: false` in the generated config (comment marks the line); delete `dvf_models` from `databases.yaml` |
+| Host reads present | The recipe, then enable `host_filter` with a host FASTA (see the comment in the config) |
+| Existing assemblies, viral FASTA or catalog | Plain `init --project DIR`, or the recipe with upstream modules turned off; supply `contigs`, `viral_candidates` or `inputs.viral_catalog` instead |
+| Failed or stuck run | `python scripts/pipeline.py status --run RUN --json` first, then [recovery](../../docs/usage/recovery.md) |
+| "Where is my X file?" | [outputs guide](../../docs/usage/outputs.md) |
+
+A recipe is only a generated, editable project config. Edit that file; never edit `config/modules/*.yaml` for one project. Recipes live in `config/recipes/`; `init --recipe` with an unknown name lists them.
+
 ## Read only the task's context
 
 | Task | Read |
@@ -16,13 +29,13 @@ Identify the repository checkout/version, user project, configuration entrypoint
 | Prepare environment/database | [environment specs](../../workflow/envs/README.md), [databases](../../docs/usage/databases.md), then the selected registry entry and its [acquisition guidance](../../docs/usage/resource-acquisition.md) |
 | Execute locally/on HPC | [running](../../docs/usage/running.md), chosen profile |
 | Resume or investigate failure | [recovery](../../docs/usage/recovery.md), run identity and relevant log excerpt |
-| Find/interpret products | [results](../../docs/usage/results.md), selected module description |
+| Find/interpret products | [outputs](../../docs/usage/outputs.md) (which file), [results](../../docs/usage/results.md) (how to read it), selected module description |
 
 Do not load every module, historical document, source script or unrelated run. Explain unusual settings near their actual configuration owner; do not invent an extra project manual for routine edits.
 
 ## Configure and check
 
-Use the version's command help, not remembered flags. Available helper actions are `init`, `check`, `plan`, `migrate`, `snapshot`, `prepare`, `run`, `resume`, `release`, `diagnose` under `python scripts/pipeline.py`.
+Use the version's command help, not remembered flags. Available helper actions are `init` (optionally `--recipe NAME`), `check`, `plan`, `migrate`, `snapshot`, `prepare`, `run`, `resume`, `release`, `diagnose` under `python scripts/pipeline.py`.
 
 For a new project, use `init --project DIR`, select the intended modules and fill its sample table when those modules need samples. For a global-input-only analysis, use `samples: null` or an empty table; never invent a placeholder sample. For an existing project, inspect and edit only its chosen configuration. A disabled module must remain disabled; if a downstream task lacks an input, provide an explicit existing product or explain which producer needs to be enabled.
 
