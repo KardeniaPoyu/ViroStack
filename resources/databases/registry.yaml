@@ -319,6 +319,19 @@ resources:
     builder: none
     space_bytes: null
     environment: hmmer
+  crispropendb:
+    version: user-supplied
+    access: manual
+    homepage: https://github.com/edzuf/CrisprOpenDB
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - CrisprOpenDB.sqlite
+    - SpacersDB*.nhr
+    - SpacersDB*.nin
+    - SpacersDB*.nsq
+    builder: none
+    space_bytes: null
+    environment: crispropendb
   refseq_viral:
     version: user-supplied
     access: manual

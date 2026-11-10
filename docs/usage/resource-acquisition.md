@@ -78,6 +78,10 @@ For MetaPhlAn use the `metaphlan` or `humann` environment with the intended expl
 
 For HUMAnN use the `humann` environment and select compatible ChocoPhlAn and UniRef builds. Upstream exposes `humann_databases --available` and `humann_databases --download DATABASE BUILD INSTALL_LOCATION --update-config no`; confirm the exact selected build and installed version's help first. The `--update-config no` form avoids updating shared tool configuration. Register nucleotide and protein directories separately and retain the matching MetaPhlAn index; the registry expects `.ffn.gz` and `.dmnd` respectively. [HUMAnN database instructions](https://github.com/biobakery/humann#databases)
 
+### `crispropendb`
+
+The `crispr_host_prediction` module needs two things. First, a complete [CrisprOpenDB](https://github.com/edzuf/CrisprOpenDB) source checkout supplied by you (`crispr_host_prediction.cli` names its `CL_Interface.py`; the checkout must also contain `CrisprOpenDB/CrisprOpenDB_HostID.py` and `CrisprOpenDB/SpacersDB/CrisprOpenDB.py`). It is not bundled because its license has not been verified. Second, one registered database directory containing the upstream `CrisprOpenDB.sqlite` and a nucleotide BLAST index with prefix `SpacersDB` (`SpacersDB.nhr`, `.nin`, `.nsq`, or the multi-volume `SpacersDB.00.nsq` form with its alias file). The workflow does not build this index: create it separately, for example with `makeblastdb -in spacers.fasta -dbtype nucl -out SpacersDB` in the `blast` environment from the spacer FASTA belonging to the same SQLite release, and keep both in one directory. The registry checks only that the listed files are present and non-empty; the run additionally checks that the SQLite file has the `ORGANISM`, `SPACER_TABLE` and `SPACER_ARRAY_LENGTH` tables. Record the download date and source in the `databases.yaml` version label, because upstream has no release numbers. The SQLite file is never modified; the run links it into a private work directory.
+
 ## Existing resources or source confirmation required
 
 | Resource ID | Acquisition and binding |

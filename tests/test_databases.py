@@ -642,3 +642,17 @@ def test_native_lock_loser_cleanup_does_not_remove_concurrent_winner(tmp_path, m
     canonical=root/'test/1.0/manifest.json'
     assert canonical.is_file() and winner_receipt.is_file()
     assert json.loads(canonical.read_text())['content_identity']==json.loads(winner_receipt.read_text())['content_identity']
+
+
+def test_crispropendb_registry_entry_and_structure_check(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    spec = manager.load_registry(root / "resources/databases/registry.yaml")["crispropendb"]
+    assert spec["access"] == "manual" and spec["environment"] == "crispropendb"
+    assert (root / "workflow/envs/crispropendb.yaml").is_file()
+    assert manager.plan(spec, "crispropendb", tmp_path)["builder"] == "none"
+    for name in ["CrisprOpenDB.sqlite", "SpacersDB.00.nhr", "SpacersDB.00.nin", "SpacersDB.00.nsq"]:
+        (tmp_path / name).write_bytes(b"x")
+    assert manager.validate_resource(tmp_path, spec, "crispropendb")["resource"] == "crispropendb"
+    (tmp_path / "CrisprOpenDB.sqlite").unlink()
+    with pytest.raises(manager.ResourceError, match="CrisprOpenDB.sqlite"):
+        manager.validate_resource(tmp_path, spec, "crispropendb")
