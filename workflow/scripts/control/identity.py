@@ -364,22 +364,12 @@ def identify_environment(address):
     for site in sites:
         if not site.is_dir():
             continue
-        for link in sorted(site.glob("*.egg-link")):
-            raise IdentityError("Editable Python installations are unsupported: " + str(link), code="IDN009")
         for pth in sorted(site.glob("*.pth")):
-            if pth.name.startswith("__editable__"):
-                raise IdentityError(
-                    "Editable Python installations are unsupported: " + str(pth), code="IDN009"
-                )
             for line in pth.read_text(encoding="utf-8").splitlines():
                 line = line.strip()
                 if not line or line.startswith("#"):
                     continue
                 if line.startswith(("import ", "import\t")):
-                    if "__editable__" in line:
-                        raise IdentityError(
-                            "Editable Python installations are unsupported: " + str(pth), code="IDN009"
-                        )
                     continue
                 referenced = (site / line).resolve()
                 if referenced != address and address not in referenced.parents:
@@ -404,13 +394,7 @@ def identify_environment(address):
                         direct_info.get("dir_info", {}), dict
                     ):
                         raise ValueError("invalid direct_url metadata")
-                    if direct_info.get("dir_info", {}).get("editable"):
-                        raise IdentityError(
-                            "Editable Python installations are unsupported: " + str(info), code="IDN009"
-                        )
                 except (OSError, ValueError) as exc:
-                    if isinstance(exc, IdentityError):
-                        raise
                     raise IdentityError(
                         "Invalid Python direct_url metadata: " + str(info), code="IDN009"
                     ) from exc

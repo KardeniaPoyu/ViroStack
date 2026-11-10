@@ -1,6 +1,7 @@
 """Read-only run status: identity, attempts, writer guard, failures and the next safe step.
 
-``release_guard`` is the only function here that writes, and only on explicit confirmation.
+``recover_stale_guard`` is the only function here that writes; ``resume`` calls it, and only a guard whose
+recorded host is this host and whose pid is dead is cleared (the interruption is recorded first).
 """
 
 from __future__ import annotations
@@ -241,13 +242,13 @@ DECISIONS = {
         "whether to let it finish or stop it yourself and `resume` after the fix",
     ),
     "stale_guard": (
-        "{tool} release-guard --run {run} --confirm-stale",
-        "guard holder is a dead process on this host; this clears it " "and marks the attempt interrupted",
+        "{tool} resume --config {config}",
+        "guard holder is a dead process on this host; resume records the interruption and continues",
     ),
     "guard_other_host": (
         "verify_on_other_host",
         "guard recorded on {host}; confirm process/Slurm job {slurm} is gone there, "
-        "then run release-guard on that host",
+        "then run resume on that host",
     ),
     "guard_unreadable": ("inspect_manually", "guard owner record unreadable; see docs/usage/recovery.md"),
     "release_not_verified": (
@@ -342,12 +343,15 @@ def controller_summary(run: Path) -> dict | None:
     return read_controller(run)
 
 
-def release_guard(run: Path, host: str | None = None) -> Path:
-    """Clear a stale guard: only when its recorded host is this host and the pid is dead."""
+def recover_stale_guard(run: Path, host: str | None = None) -> Path | None:
+    """Record and clear a stale guard (recorded host is this host, pid dead); None when no guard is held.
+
+    A live pid, another host or an unreadable owner is refused: we cannot show the old writer is gone.
+    """
     run = Path(run).resolve()
     guard = inspect_guard(run, host)
     if not guard["present"]:
-        raise IdentityError("No writer guard to release", code="IDN005")
+        return None
     if guard["liveness"] != DEAD:
         raise IdentityError(refusal(guard), code="IDN005")
     owner = guard["owner"]
@@ -375,7 +379,7 @@ def refusal(guard: dict) -> str:
         host = guard["owner"]["hostname"]
         return (
             f"Refusing: guard was recorded on {host}, not {guard['checked_on']}; verify the process or "
-            f"Slurm job there and run release-guard on that host"
+            f"Slurm job there and run resume on that host"
         )
     return "Refusing: guard owner record is unreadable; follow docs/usage/recovery.md manually"
 

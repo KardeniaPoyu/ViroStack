@@ -82,11 +82,11 @@ redone instead of trusted.
 | Made by | Snakemake, for every run | This workflow, at the start of each attempt |
 | Records | Only which files are in use | Attempt ID, pid, host, Slurm job ID, start time |
 | Check it | (no safe check) | `python scripts/pipeline.py status --run RUN` |
-| Clear it | Not part of the normal procedure | `python scripts/pipeline.py release-guard --run RUN --confirm-stale`, only when status says stale |
+| Clear it | Not part of the normal procedure | `resume` clears it itself, only when status says stale (same host, dead pid) |
 
 A killed controller can leave both behind. Order of work:
 
-1. Run `status`. If the guard is alive, wait. If it is stale, clear it with `release-guard`.
+1. Run `status`. If the guard is alive, wait. If it is stale, `resume` records the interruption and clears it.
    If it is on another host, check that host first.
 2. Then `resume` (if nothing changed). If Snakemake still reports that the directory cannot be
    locked, stop and ask the user. **Not documented in this repository:** a procedure for a

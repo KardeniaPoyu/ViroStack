@@ -16,8 +16,8 @@ Decision table behind `NEXT:` (first matching row):
 |---|---|
 | No attempt and no guard | `run --config CONFIG` |
 | Guard held, recorded pid alive on this host | `wait`; check `status` again later, never start another run |
-| Guard held, recorded host is this host, pid dead (stale) | `release-guard --run RUN --confirm-stale` |
-| Guard held, recorded on another host | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `release-guard` on that host |
+| Guard held, recorded host is this host, pid dead (stale) | `resume --config CONFIG` (records the interruption, then continues) |
+| Guard held, recorded on another host | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `resume` on that host |
 | Guard present, owner record unreadable | inspect by hand; no automated clearing |
 | Latest attempt failed or interrupted, but the recorded release is missing or fails verification | new run with a new `run.directory`; do not resume |
 | Latest attempt failed or succeeded and `--config` differs from the recorded run | new run with a new `run.directory` |
@@ -30,11 +30,7 @@ Without `--config`, drift cannot be checked and a failed run's NEXT is `resume`;
 
 Starting an attempt creates the directory `RUN/.writer` containing `owner.json` with the attempt id, pid, hostname, `SLURM_JOB_ID` (if any) and start time. A normal finish (success or failure) removes it. A killed controller leaves it behind. `status` judges it stale only when the recorded hostname equals the current host and `kill(pid, 0)` finds no process; for any other host liveness is `unknown_other_host`, because a process cannot be checked remotely. Pid reuse after a reboot is possible but rare; confirm with `ps`/Slurm if the pid looks plausible.
 
-```bash
-python scripts/pipeline.py release-guard --run RUN --confirm-stale
-```
-
-`release-guard` refuses unless the guard exists, its recorded host is this host and the pid is not alive (unreadable owners and other hosts are refused). On success it writes `RUN/provenance/guard-releases/<time>-<id>.json` (owner record, user, host, criterion), marks the abandoned attempt `failed` with `interrupted: true`, updates `latest-attempt.json`, and removes the guard. It does not delete results or work files. Do not remove `.writer` by hand when this command applies.
+`resume` clears a stale guard itself; there is no separate command. It refuses (`IDN005`) when the recorded pid is alive, the host is another host or the owner record is unreadable. For a stale guard it writes `RUN/provenance/guard-releases/<time>-<id>.json` (owner record, user, host, criterion), marks the abandoned attempt `failed` with `interrupted: true`, updates `latest-attempt.json`, and removes the guard. It does not delete results or work files. Do not remove `.writer` by hand when this command applies.
 
 First identify the machine, code release, effective run configuration, scheduler job and actual writer state. Use the recorded configuration for the failed run, not only the editable configuration that may have changed afterwards.
 
@@ -60,7 +56,7 @@ python scripts/pipeline.py extend --from-run /data/study-a/runs/catalog-001 \
 
 `extend` reads the source run's frozen effective configuration, product receipt (`provenance/products.json`) and status, and reuses a module only when all of these hold; otherwise it lists the module under "Not reused" with the reason (explicit `--reuse MODULE` refuses instead):
 
-- no writer guard on the source run (`REU002`; a stale guard needs `release-guard` first) and the module is `completed` in it (`REU003`);
+- no writer guard on the source run (`REU002`; a stale guard needs `resume` on that run first) and the module is `completed` in it (`REU003`);
 - every product to be bound matches its receipt hash (`REU004`), the same check the new run applies when it hashes its inputs;
 - the new configuration asks for the same thing: identical settings of the module and its upstream modules, the same sample set and input contents, the same database versions/contents the source run recorded, unchanged external source scripts, and unchanged code files of those modules compared with the source run's release (`REU007`);
 - a consumer in the new configuration (a samples column, `inputs.*` or a module import such as `result_summary.imports.tpm`) is empty or already names the product; it is never overwritten (`REU008`).

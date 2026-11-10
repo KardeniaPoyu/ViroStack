@@ -47,8 +47,8 @@ class Verified:
 def guard_message(guard: dict) -> str:
     if guard.get("liveness") == DEAD:
         return (
-            "the source run holds a stale writer guard (its process is gone); clear it with "
-            "`release-guard --run SOURCE_RUN --confirm-stale` before reusing anything from it"
+            "the source run holds a stale writer guard (its process is gone); `resume` that run "
+            "(it records the interruption) before reusing anything from it"
         )
     return refusal(guard)
 

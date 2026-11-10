@@ -43,8 +43,8 @@ Owner documents: [recovery](../../../docs/usage/recovery.md) (full decision tabl
    |---|---|
    | Guard held and the controller is alive | Wait. Never start a second run on the same directory |
    | Phase `failing`: controller alive but a job already failed | Read `failed_jobs` now; letting it finish (keep-going) or stopping it yourself is the user's call. Then fix and `resume` |
-   | Guard held, same host, controller dead | `python scripts/pipeline.py release-guard --run RUN --confirm-stale` |
-   | Guard held on another host | Check that host (`ps -p PID`, or `squeue -j JOBID`); run `release-guard` there |
+   | Guard held, same host, controller dead | `python scripts/pipeline.py resume --config CONFIG` (records the interruption, then continues) |
+   | Guard held on another host | Check that host (`ps -p PID`, or `squeue -j JOBID`); run `resume` there |
    | Guard owner unreadable | Inspect by hand and ask the user; nothing is automatic |
    | Release missing or does not verify | New run with a new `run.directory`; do not resume |
    | `CONFIG` changed since the run | New run with a new `run.directory` |

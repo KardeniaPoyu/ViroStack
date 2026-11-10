@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.config import load_context
 from control.identity import IdentityError, begin_attempt, finish_attempt
 from control.release import create_release
-from control.status import build_report, host_name, release_guard, render_text
+from control.status import build_report, host_name, recover_stale_guard, render_text
 
 FIXTURE = ROOT / "tests/fixtures/snakemake9_failed.log"
 IDENTITY = {"method": "a", "project_id": "study", "modules": {"qc": {}}}
@@ -95,14 +95,14 @@ def test_running_attempt_with_live_guard(tmp_path, release):
     assert report["modules"] == {"qc": "unknown"}
 
 
-def test_stale_guard_recommends_release_guard(tmp_path, release):
+def test_stale_guard_recommends_resume(tmp_path, release):
     run = tmp_path / "run"
     start(run, release)
     edit_owner(run, pid=dead_pid())
     report = build_report(run)
     assert report["phase"] == "stale_guard"
     assert report["guard"]["liveness"] == "dead"
-    assert f"release-guard --run {report['run']} --confirm-stale" in report["next"]["command"]
+    assert "resume --config" in report["next"]["command"]
 
 
 def test_guard_from_other_host_is_unknown(tmp_path, release):
@@ -121,7 +121,7 @@ def test_unreadable_guard_owner(tmp_path):
     report = build_report(run)
     assert report["phase"] == "guard_unreadable"
     with pytest.raises(IdentityError, match="unreadable"):
-        release_guard(run)
+        recover_stale_guard(run)
 
 
 def test_failed_attempt_names_rule_wildcards_and_bounded_log(tmp_path, release):
@@ -246,35 +246,34 @@ def test_status_never_writes(tmp_path, release):
     assert tree(run) == before
 
 
-def test_release_guard_refuses_live_process(tmp_path, release):
+def test_recover_refuses_live_process(tmp_path, release):
     run = tmp_path / "run"
     start(run, release)
     with pytest.raises(IdentityError, match="alive"):
-        release_guard(run)
+        recover_stale_guard(run)
     assert (run / ".writer/owner.json").is_file()
 
 
-def test_release_guard_refuses_other_host(tmp_path, release):
+def test_recover_refuses_other_host(tmp_path, release):
     run = tmp_path / "run"
     start(run, release)
     edit_owner(run, hostname="other-node", pid=dead_pid())
     with pytest.raises(IdentityError, match="other-node"):
-        release_guard(run)
+        recover_stale_guard(run)
     assert (run / ".writer").is_dir()
 
 
-def test_release_guard_requires_a_guard(tmp_path):
+def test_recover_without_a_guard_does_nothing(tmp_path):
     run = tmp_path / "run"
     run.mkdir()
-    with pytest.raises(IdentityError, match="No writer guard"):
-        release_guard(run)
+    assert recover_stale_guard(run) is None
 
 
-def test_release_guard_clears_stale_guard_and_records_provenance(tmp_path, release):
+def test_recover_clears_stale_guard_and_records_provenance(tmp_path, release):
     run = tmp_path / "run"
     attempt = start(run, release)
     edit_owner(run, pid=dead_pid())
-    event = release_guard(run)
+    event = recover_stale_guard(run)
     assert not (run / ".writer").exists()
     record = json.loads(event.read_text())
     assert record["owner"]["attempt"] == attempt
@@ -308,8 +307,7 @@ def test_cli_status_json_and_exit_codes(tmp_path, release, capsys):
     assert json.loads(capsys.readouterr().out)["phase"] == "running"
     assert cli.main(["status", "--run", str(tmp_path / "nope")]) == 2
     assert cli.main(["release-guard", "--run", str(run), "--confirm-stale"]) == 2
-    with pytest.raises(SystemExit):
-        cli.main(["release-guard", "--run", str(run)])
+    assert "removed" in capsys.readouterr().err
 
 
 def test_diagnose_case_names_failed_rule_and_log(tmp_path, release):
@@ -324,3 +322,51 @@ def test_diagnose_case_names_failed_rule_and_log(tmp_path, release):
     jobs = json.loads((case / "diagnostics.json").read_text())["failed_jobs"]
     assert {job["rule"] for job in jobs} == {"boom"}
     assert jobs[0]["logs"] == ["logs/boom/" + jobs[0]["wildcards"]["s"] + ".log"]
+
+
+def resume_with(tmp_path, monkeypatch, run, release):
+    from types import SimpleNamespace
+
+    cli = load_pipeline()
+    ctx = SimpleNamespace(
+        project=tmp_path,
+        run=run,
+        input_paths=set(),
+        sample_rows={},
+        work=lambda *parts: str(run / "work/tmp"),
+        config={"modules": {"report": {"enabled": True}}},
+        enabled=lambda name: True,
+    )
+    monkeypatch.setattr(cli, "inspect_configuration", lambda source, args: (ctx, {"missing_paths": []}))
+    monkeypatch.setattr(cli, "disk_errors", lambda ctx: [])
+    monkeypatch.setattr(cli, "intake_errors", lambda ctx: [])
+    monkeypatch.setattr(cli, "create_release", lambda repo, out: release)
+    monkeypatch.setattr(cli, "freeze_configuration", lambda ctx: tmp_path / "frozen.yaml")
+    monkeypatch.setattr(cli, "snakemake", lambda *args: ["snakemake"])
+    calls = []
+    monkeypatch.setattr(cli.subprocess, "call", lambda command: calls.append(command) or 0)
+    return cli, calls
+
+
+def test_resume_records_interruption_of_dead_same_host_writer_and_continues(tmp_path, release, monkeypatch):
+    run = tmp_path / "run"
+    attempt = start(run, release)
+    edit_owner(run, pid=dead_pid())
+    cli, calls = resume_with(tmp_path, monkeypatch, run, release)
+    assert cli.main(["resume", "--config", str(tmp_path / "c.yaml")]) == 0
+    assert calls and not (run / ".writer").exists()
+    record = json.loads((run / "provenance/attempts" / attempt / "record.json").read_text())
+    assert (record["state"], record["interrupted"]) == ("failed", True)
+    assert list((run / "provenance/guard-releases").glob("*.json"))
+
+
+@pytest.mark.parametrize("owner", [{}, {"hostname": "other-node", "pid": 1}])
+def test_resume_refuses_live_or_foreign_writer(tmp_path, release, monkeypatch, capsys, owner):
+    run = tmp_path / "run"
+    start(run, release)
+    if owner:
+        edit_owner(run, **owner)
+    cli, calls = resume_with(tmp_path, monkeypatch, run, release)
+    assert cli.main(["resume", "--config", str(tmp_path / "c.yaml")]) == 2
+    assert "IDN005" in capsys.readouterr().err
+    assert not calls and (run / ".writer").is_dir()

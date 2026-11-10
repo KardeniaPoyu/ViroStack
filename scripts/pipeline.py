@@ -40,7 +40,7 @@ from control.release import create_release, verify_release
 from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration
-from control.status import build_report, release_guard, render_text
+from control.status import build_report, recover_stale_guard, render_text
 
 
 def snakemake(repo, source, directory, args):
@@ -376,16 +376,17 @@ def main(argv=None):
     status.add_argument("--run", required=True, type=Path)
     status.add_argument("--config", type=Path, help="Editable configuration, to detect changes since the run")
     status.add_argument("--json", action="store_true", help="Machine-readable report")
-    guard = sub.add_parser("release-guard", help="Clear a stale writer guard (same host, dead pid only)")
-    guard.add_argument("--run", required=True, type=Path)
-    guard.add_argument("--confirm-stale", action="store_true", required=True)
+    if (argv if argv is not None else sys.argv[1:])[:1] == ["release-guard"]:
+        print(
+            "release-guard was removed: `resume` now records an interrupted attempt and clears a stale "
+            "guard itself (same host, dead pid). Run `status` for the exact command.",
+            file=sys.stderr,
+        )
+        return 2
     args = parser.parse_args(argv)
     try:
         if args.command == "status":
             return show_status(args)
-        if args.command == "release-guard":
-            print(release_guard(args.run))
-            return 0
         if args.command == "init":
             initialize(args)
             return 0
@@ -463,6 +464,12 @@ def main(argv=None):
             repo = REPO
         else:
             repo = create_release(REPO, ctx.project / ".workflow/releases")
+        if args.command == "resume":
+            event = recover_stale_guard(ctx.run)
+            if event is not None:
+                print(
+                    f"Recorded the interrupted attempt and cleared its stale guard: {event}", file=sys.stderr
+                )
         source = freeze_configuration(ctx)
         if args.profile:
             verify_profile(args.profile, repo)

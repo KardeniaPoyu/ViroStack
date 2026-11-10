@@ -133,15 +133,13 @@ job ID. Never start a second controller for the same run while the first may be 
 ## If you see
 
 - `PRF001`: the profile path is wrong. Pass the directory that contains `config.yaml`.
-- `PRF002`: the profile disables hooks (`no-hooks`). Remove it.
 - `PRF003`: a `slurm-generic` profile belongs to another release. Generate a new one (step 7).
-- `PRF004`: give exactly one `--profile` and no `--workflow-profile`.
 - `IDN006`: Slurm submission evidence is unclear. Check `squeue`/`sacct` for the job in the
   receipt, keep all files, and ask the user.
 - Jobs fail with Slurm state `OUT_OF_MEMORY` or `TIMEOUT`: see
   [failures-and-recovery](failures-and-recovery.md) (raise `mem_mb`/`runtime`, then `resume`).
 - The controller died: run `python scripts/pipeline.py status --run RUN --json` and follow it.
-  `release-guard` works only on the host recorded in the guard. With option B, that is a compute
+  `resume` clears a stale guard only on the host recorded in the guard. With option B, that is a compute
   node, so the guard may only be cleared from that node. **Not verified here:** how to do that on
   a given site, and whether jobs already submitted keep running after the controller exits.
   Ask the user or site administrator before acting.
