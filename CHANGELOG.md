@@ -7,6 +7,8 @@
 - Add explicit reference preparation and read-only registration, generic local/Slurm profiles, and version-bound AI use/maintenance instructions.
 - Require an explicit defaults contract for schema 1; unbound historical configurations are not interpreted automatically. Materialization writes a separate configuration, run and diff.
 - Support optional MAG candidate assembly sequence-membership checks; absent assembly evidence remains unverified and does not prove historical sample origin.
+- Require schema 2 full-directory resource receipts; register to a new receipt path, preserving existing databases and receipts.
+- Pin CheckV and its called scientific dependencies to the identified source versions.
 - Production claims remain gated on clean Linux environments, real reference/tool smoke tests, scientific regression and Slurm acceptance.
 
 No historical study results or prior production acceptance are inherited by this version.
