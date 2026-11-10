@@ -22,12 +22,6 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
             MAG_PARAMETERS[_name] = CTX.module(_owner)[_name]
     MAG_PARAMETERS['refinem_audit'] = CTX.enabled('mag_binning') and CTX.module('mag_binning')['refinem_audit']
 
-    def mag_external_genomes(module):
-        configured = CTX.module(module).get('genomes') or CTX.config.get('inputs', {}).get('mags')
-        if not configured:
-            raise ValueError(f'modules.{module}: provide genomes or enable the required upstream module')
-        return CTX.data_path(configured)
-
     MAG_QUALITY_SOURCE = CTX.module('mag_quality')['source'] if CTX.enabled('mag_quality') else 'auto'
     MAG_COLLECTION_MODE = CTX.module('mag_collection')['mode'] if CTX.enabled('mag_collection') else None
     if MAG_QUALITY_SOURCE not in ('auto', 'collection'):
@@ -110,19 +104,26 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
     MAG_PARAMETERS['functional_databases'] = [{'id': k, 'path': CTX.db(k), 'enabled': True} for k in MAG_PANELS]
 
     # Writes the MAG module's effective inputs from controller state; runs in the controller, no tool env.
+    MAG_CONFIG_PAYLOAD = json.dumps({
+        'parameters': MAG_PARAMETERS, 'samples': CTX.samples,
+        'reads': MAG_READS, 'assemblies': MAG_ASSEMBLIES,
+        'focus_sample': MAG_FOCUS, 'coverage_samples': MAG_COVERAGE,
+        'candidates_genomes': MAG_CANDIDATES, 'selected_genomes': MAG_SELECTED,
+        'representatives_genomes': MAG_REPRESENTATIVES,
+        'quality_table': MAG_QUALITY,
+        'genome_info': CTX.work('mag', 'genomeInfo.csv')}, indent=2)
+
     rule mag_effective_configuration:
-        output: MAG_CONFIG
+        output:
+            config=MAG_CONFIG
+        params:
+            payload=MAG_CONFIG_PAYLOAD
+        log:
+            CTX.log('mag', 'shared', 'effective_configuration.log')
         localrule: True
         run:
-            Path(output[0]).parent.mkdir(parents=True, exist_ok=True)
-            Path(output[0]).write_text(json.dumps({
-                'parameters': MAG_PARAMETERS, 'samples': CTX.samples,
-                'reads': MAG_READS, 'assemblies': MAG_ASSEMBLIES,
-                'focus_sample': MAG_FOCUS, 'coverage_samples': MAG_COVERAGE,
-                'candidates_genomes': MAG_CANDIDATES, 'selected_genomes': MAG_SELECTED,
-                'representatives_genomes': MAG_REPRESENTATIVES,
-                'quality_table': MAG_QUALITY,
-                'genome_info': CTX.work('mag', 'genomeInfo.csv')}, indent=2)+'\n')
+            Path(output.config).write_text(f'{params.payload}\n')
+            Path(str(log)).write_text(f'wrote {output.config}\n')
 
 if CTX.enabled('mag_binning'):
     rule mag_reference:

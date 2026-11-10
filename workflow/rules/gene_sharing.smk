@@ -26,7 +26,7 @@ if CTX.enabled('gene_sharing'):
 
     rule gene_sharing_run:
         input: catalog=VC_CATALOG, references=VC_IDS
-        output: native=directory(VC_NATIVE), accepted=VC_ACCEPTED + "/vcontact3_accepted.json", receipt=VC_RECEIPT
+        output: native=directory(VC_NATIVE), accepted=f"{VC_ACCEPTED}/vcontact3_accepted.json", receipt=VC_RECEIPT
         params: script=CTX.script('clusters/run_vcontact3.py'), database=VC_DATABASE, native_log=VC_LOG, accepted=VC_ACCEPTED
         threads: 32
         resources: mem_mb=128000, runtime=2880, sample_slots=1
@@ -35,7 +35,7 @@ if CTX.enabled('gene_sharing'):
         shell: 'python {params.script:q} --catalog {input.catalog:q} --references {input.references:q} --database {params.database:q} --native {output.native:q} --accepted {params.accepted:q} --input-receipt {output.receipt:q} --log {params.native_log:q} --threads {threads} > {log:q} 2>&1'
 
     rule gene_sharing_summary:
-        input: catalog=VC_CATALOG, native=VC_NATIVE, receipt=VC_ACCEPTED + '/vcontact3_accepted.json', references=VC_IDS
+        input: catalog=VC_CATALOG, native=VC_NATIVE, receipt=f"{VC_ACCEPTED}/vcontact3_accepted.json", references=VC_IDS
         output: files=expand(CTX.result('gene_sharing', 'summary', '{name}'), name=['query_assignments.tsv', 'reference_assignments.tsv', 'prediction_evidence.tsv', 'summary.json'])
         params: script=VC_PRODUCT_SCRIPT, out=CTX.result('gene_sharing', 'summary')
         conda: CTX.env('core-python')

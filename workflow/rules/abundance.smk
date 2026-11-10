@@ -62,7 +62,7 @@ if CTX.enabled('viral_abundance'):
     if _abundance_coverm:
         rule viral_coverm_profiles:
             input: catalog=_abundance_catalog,mapping=CTX.result('viral_abundance','mapping','{sample}')
-            output: [CTX.work('viral_abundance','profiles','{sample}.'+_p+'.coverm.tsv') for _p in _abundance_coverm]
+            output: [CTX.work('viral_abundance','profiles',f'{{sample}}.{_p}.coverm.tsv') for _p in _abundance_coverm]
             params:
                 script=CTX.script('abundance/map_reads.py'),out=CTX.work('viral_abundance','profiles'),
                 work=lambda wc:CTX.work('viral_abundance','coverm',wc.sample),settings=json.dumps(_abundance_settings),
@@ -79,14 +79,14 @@ if CTX.enabled('viral_abundance'):
         rule summarize_viral_coverm:
             input:
                 samples=CTX.config['samples'],catalog=_abundance_catalog,
-                profiles=lambda wc:[CTX.work('viral_abundance','profiles',s+'.'+wc.policy+'.coverm.tsv') for s in CTX.samples]
+                profiles=lambda wc:[CTX.work('viral_abundance','profiles',f'{s}.{wc.policy}.coverm.tsv') for s in CTX.samples]
             output:
                 matrices=[CTX.viral_coverm_pattern(_k) for _k in ('counts','tpm','rpkm','mean_depth','breadth','summary')],
                 status=CTX.viral_coverm_pattern('status')
             wildcard_constraints: policy='|'.join(_abundance_coverm)
             params:
                 script=CTX.script('abundance/summarize.py'),profiles=CTX.work('viral_abundance','profiles'),
-                out=CTX.result('viral_abundance')+'/coverm_{policy}',
+                out=CTX.result('viral_abundance','coverm_{policy}'),
                 breadth=lambda wc:_abundance_settings[wc.policy]['breadth_fraction']
             resources: mem_mb=8000, runtime=120
             conda: CTX.env('core-python')

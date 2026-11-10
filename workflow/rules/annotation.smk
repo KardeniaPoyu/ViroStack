@@ -104,9 +104,9 @@ if DRAMV_NATIVE is not None:
             native=DRAMV_NATIVE,
         output:
             annotations=DRAMV_ANNOTATIONS,
-            delta=DRAMV_AUDIT + "/flag_delta.tsv",
-            gained=DRAMV_AUDIT + "/gained_genes.tsv",
-            status=DRAMV_AUDIT + "/status.json",
+            delta=f"{DRAMV_AUDIT}/flag_delta.tsv",
+            gained=f"{DRAMV_AUDIT}/gained_genes.tsv",
+            status=f"{DRAMV_AUDIT}/status.json",
         params:
             script=CTX.script("annotation/dramv_flags.py"),
             audit=DRAMV_AUDIT,

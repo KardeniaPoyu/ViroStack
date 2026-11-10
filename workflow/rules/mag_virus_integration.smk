@@ -1,16 +1,11 @@
 """Descriptive virus/MAG join; no treatment statistics or inferred infections."""
 if CTX.enabled('mag_virus_integration'):
     _mvi=CTX.module('mag_virus_integration')
-    def _mvi_input(key, fallback=None):
-        value=_mvi.get(key)
-        if value: return CTX.data_path(value)
-        if fallback: return fallback
-        raise ValueError('mag_virus_integration requires '+key)
-    _mvi_meta=_mvi_input('metadata')
-    _mvi_tax=_mvi_input('taxonomy',CTX.result('mag_catalog','taxonomy','mag_taxonomy.tsv') if CTX.enabled('mag_catalog') and CTX.module('mag_catalog')['taxonomy'] else None)
-    _mvi_virus=_mvi_input('virus_abundance',CTX.result('result_summary','abundance.tsv') if CTX.enabled('result_summary') else None)
-    _mvi_host=_mvi_input('host_evidence',CTX.result('host_prediction','virus_host_evidence.tsv') if CTX.enabled('host_prediction') else None)
-    _mvi_func=_mvi_input('mag_function',CTX.result('mag_annotation','mag_function.tsv') if CTX.enabled('mag_annotation') else None)
+    _mvi_meta=mvi_input(_mvi,'metadata')
+    _mvi_tax=mvi_input(_mvi,'taxonomy',CTX.result('mag_catalog','taxonomy','mag_taxonomy.tsv') if CTX.enabled('mag_catalog') and CTX.module('mag_catalog')['taxonomy'] else None)
+    _mvi_virus=mvi_input(_mvi,'virus_abundance',CTX.result('result_summary','abundance.tsv') if CTX.enabled('result_summary') else None)
+    _mvi_host=mvi_input(_mvi,'host_evidence',CTX.result('host_prediction','virus_host_evidence.tsv') if CTX.enabled('host_prediction') else None)
+    _mvi_func=mvi_input(_mvi,'mag_function',CTX.result('mag_annotation','mag_function.tsv') if CTX.enabled('mag_annotation') else None)
     _mvi_ab=[CTX.data_path(p) for p in _mvi['mag_abundance']]
     if not _mvi_ab and CTX.enabled('mag_abundance'):
         _mvi_ab=expand(CTX.result('mag_abundance','{sample}','abundance.tsv'),sample=CTX.samples)

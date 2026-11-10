@@ -334,7 +334,7 @@ if CTX.enabled('microdiversity'):
         rule microdiversity_compare:
             input: profiles=expand(CTX.result('microdiversity', '{sample}', 'profile', 'output', 'profile_scaffold_info.tsv'), sample=CTX.samples), scaffolds=[MICRO_COMPARE_SCAFFOLDS] if MICRO_COMPARE_SCAFFOLDS else []
             output: CTX.result('microdiversity', 'comparison', 'output', 'comparison_comparisonsTable.tsv')
-            params: profiles=[CTX.result('microdiversity', s, 'profile') for s in CTX.samples], out=CTX.result('microdiversity', 'comparison'), extra=('--scaffolds '+__import__('shlex').quote(MICRO_COMPARE_SCAFFOLDS)) if MICRO_COMPARE_SCAFFOLDS else ''
+            params: profiles=[CTX.result('microdiversity', s, 'profile') for s in CTX.samples], out=CTX.result('microdiversity', 'comparison'), extra=f'--scaffolds {shlex.quote(MICRO_COMPARE_SCAFFOLDS)}' if MICRO_COMPARE_SCAFFOLDS else ''
             threads: 8
             resources: mem_mb=64000, runtime=2880, sample_slots=1
             conda: CTX.env('instrain')

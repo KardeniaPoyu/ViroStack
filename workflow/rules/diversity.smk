@@ -1,36 +1,5 @@
 """Design-free descriptive diversity of the viral catalog from one abundance matrix."""
 
-
-def diversity_settings(settings):
-    """Validated copy of the module settings; explicit values only, no defaults here."""
-    policy = settings['policy']
-    axes = settings['pcoa_axes']
-    permutations = settings['accumulation_permutations']
-    seed = settings['accumulation_seed']
-    thresholds = settings['core_prevalence_thresholds']
-    if policy not in ('breadth_filtered', 'primary', 'strict'):
-        raise ValueError('viral_diversity.policy must be breadth_filtered, primary or strict')
-    if type(axes) is not int or axes < 1:
-        raise ValueError('viral_diversity.pcoa_axes must be a positive integer')
-    if type(permutations) is not int or permutations < 1:
-        raise ValueError('viral_diversity.accumulation_permutations must be a positive integer')
-    if type(seed) is not int or seed < 0:
-        raise ValueError('viral_diversity.accumulation_seed must be a non-negative integer')
-    valid = isinstance(thresholds, list) and thresholds and len(set(thresholds)) == len(thresholds)
-    if not valid or any(type(t) not in (int, float) or not 0 < t <= 1 for t in thresholds):
-        raise ValueError('viral_diversity.core_prevalence_thresholds must be distinct numbers in (0, 1]')
-    return policy, axes, permutations, seed, ','.join(str(t) for t in thresholds)
-
-
-def diversity_abundance(settings, policy):
-    """Explicit matrix first, otherwise the enabled viral_abundance matrix of the chosen policy."""
-    if settings['abundance']:
-        return CTX.data_path(settings['abundance'])
-    if CTX.enabled('viral_abundance'):
-        return CTX.viral_abundance('tpm', policy)
-    raise ValueError('viral_diversity requires viral_abundance or an explicit abundance matrix')
-
-
 if CTX.enabled('viral_diversity'):
     DIVERSITY_SETTINGS = CTX.module('viral_diversity')
     DIVERSITY_POLICY, DIVERSITY_AXES, DIVERSITY_PERMUTATIONS, DIVERSITY_SEED, DIVERSITY_THRESHOLDS = (

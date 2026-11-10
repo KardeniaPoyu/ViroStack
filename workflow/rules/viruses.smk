@@ -36,13 +36,6 @@ if CTX.enabled('viral_detection'):
             '--output {output.candidates:q} --status {output.status:q} --work {params.work:q} '
             '--log {log:q} --threads {threads} --settings {params.settings:q}'
 
-    def _caller_merge_args(sample):
-        args=[]
-        for tool in _call_tools:
-            args.extend(['--dvf-predictions' if tool=='deepvirfinder' else '--'+tool,CTX.work('viral_detection',sample,tool,'candidates.tsv')])
-        if 'deepvirfinder' in _call_tools:args.extend(['--assembly',CTX.contigs(sample)])
-        return shlex.join(args)
-
     rule merge_viral_candidates:
         input:
             calls=lambda wc:[CTX.work('viral_detection',wc.sample,t,'candidates.tsv') for t in _call_tools],
@@ -52,7 +45,7 @@ if CTX.enabled('viral_detection'):
             fasta=CTX.result('viral_detection','{sample}','candidates.fna'),
             provenance=CTX.result('viral_detection','{sample}','sources.tsv'),status=CTX.result('viral_detection','{sample}','status.json')
         params:
-            script=CTX.script('catalogs/merge_candidates.py'),callers=lambda wc:_caller_merge_args(wc.sample),
+            script=CTX.script('catalogs/merge_candidates.py'),callers=lambda wc:caller_merge_args(wc.sample,_call_tools),
             minimum=_call_settings['deepvirfinder_min_length_bp'],score=_call_settings['deepvirfinder_score'],pvalue=_call_settings['deepvirfinder_pvalue']
         conda: CTX.env('core-python')
         log: CTX.log('viral_detection','{sample}','merge.log')

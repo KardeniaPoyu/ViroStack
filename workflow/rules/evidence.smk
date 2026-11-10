@@ -1,49 +1,5 @@
 """Evidence integration from explicitly bound or enabled upstream products."""
 
-
-def evidence_annotations(settings):
-    """Flag-corrected DRAM-v annotations; explicit imports are corrected the same way."""
-    return CTX.dramv_annotations()
-
-
-def evidence_abundance(settings):
-    if settings.get('abundance'):
-        return CTX.data_path(settings['abundance'])
-    if CTX.enabled('viral_abundance'):
-        return CTX.viral_abundance('tpm')
-    raise ValueError('Select viral abundance or provide abundance explicitly')
-
-
-def amg_context_settings(settings):
-    """Catalog for contig lengths (None when no catalog is configured), flags table, context windows."""
-    try:
-        catalog = CTX.catalog()
-    except ConfigError:
-        catalog = None
-    if settings['contamination_flags']:
-        flags = CTX.data_path(settings['contamination_flags'])
-    elif CTX.enabled('contamination_flags'):
-        flags = CTX.result('contamination_flags', 'votu_flags.tsv')
-    else:
-        flags = None
-    end_window, mobile_window = settings['contig_end_window_bp'], settings['mobile_gene_window']
-    pattern, demote = settings['mobile_gene_pattern'], settings['demote_likely_bacterial']
-    if type(demote) is not bool:
-        raise ValueError('amg_evidence.demote_likely_bacterial must be true or false')
-    if demote and flags is None:
-        raise ValueError(
-            'amg_evidence.demote_likely_bacterial needs contamination flags: enable contamination_flags '
-            'or set amg_evidence.contamination_flags'
-        )
-    if type(end_window) is not int or end_window < 0:
-        raise ValueError('amg_evidence.contig_end_window_bp must be a non-negative integer')
-    if type(mobile_window) is not int or mobile_window < 1:
-        raise ValueError('amg_evidence.mobile_gene_window must be a positive integer')
-    if not isinstance(pattern, str) or not pattern:
-        raise ValueError('amg_evidence.mobile_gene_pattern must be a nonempty expression')
-    return catalog, flags, (end_window, mobile_window, pattern, str(demote).lower())
-
-
 if CTX.enabled('amg_evidence'):
     AMG_SETTINGS = CTX.module('amg_evidence')
     AMG_ANNOTATIONS = evidence_annotations(AMG_SETTINGS)
@@ -125,7 +81,7 @@ if CTX.enabled('functional_summary'):
         else:
             raise ValueError('KEGG summary requires viral abundance or explicit abundance and metadata')
         KEGG_DB = CTX.db('kegg_mapping')
-        KEGG_FILES = [str(Path(KEGG_DB) / (prefix+layer+'.tsv')) for prefix in ('ko_to_',) for layer in ('pathway','module','brite')] + [str(Path(KEGG_DB)/(layer+'_list.tsv')) for layer in ('pathway','module','brite')]
+        KEGG_FILES = [str(Path(KEGG_DB) / f'ko_to_{layer}.tsv') for layer in ('pathway','module','brite')] + [str(Path(KEGG_DB) / f'{layer}_list.tsv') for layer in ('pathway','module','brite')]
         rule evidence_kegg:
             input: master=KEGG_MASTER, abundance=KEGG_ABUNDANCE, metadata=KEGG_METADATA, mapping=KEGG_FILES
             output:

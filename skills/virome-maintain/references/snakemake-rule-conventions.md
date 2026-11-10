@@ -12,6 +12,8 @@ Older files (for example `reads.smk`) use a dense style; do not copy that style 
 
 1. `workflow/Snakefile` builds `CTX` from the one configuration file, sets `shell.prefix`, then
    includes the rule files named in its `for rule_file in (...)` list. A new file must be added there.
+   `common.smk` comes first: it holds every helper function, so rule files contain only rules
+   (Snakemake's linter flags files that mix `def` and `rule`).
 2. `shell.prefix` runs before every `shell:` command: `set -euo pipefail`, thread caps
    (`OMP_NUM_THREADS=1` and others), `TMPDIR=RUN/work/tmp`, and release and snapshot verification.
    Do not repeat these in a rule. A `run:` block does not get the prefix.
@@ -20,22 +22,26 @@ Older files (for example `reads.smk`) use a dense style; do not copy that style 
 
 ## Annotated example (shortened from `workflow/rules/diversity.smk`; read the real file too)
 
+The helpers live in `workflow/rules/common.smk` under a `# viral_diversity` heading:
+
 ```python
-"""Design-free descriptive diversity of the viral catalog from one abundance matrix."""
-
-
 def diversity_settings(settings):
     """Validated copy of the module settings; explicit values only, no defaults here."""
     policy = settings['policy']                   # settings[key]: a missing key is an error
-    if policy not in ('primary', 'strict'):
-        raise ValueError('viral_diversity.policy must be primary or strict')
+    if policy not in ('breadth_filtered', 'primary', 'strict'):
+        raise ValueError('viral_diversity.policy must be breadth_filtered, primary or strict')
     return policy
+```
 
+The rule file holds only the guarded rules:
+
+```python
+"""Design-free descriptive diversity of the viral catalog from one abundance matrix."""
 
 if CTX.enabled('viral_diversity'):                # everything for the module lives under this guard
     DIVERSITY_SETTINGS = CTX.module('viral_diversity')   # merged template + project settings (a copy)
     DIVERSITY_POLICY = diversity_settings(DIVERSITY_SETTINGS)
-    DIVERSITY_MATRIX = diversity_abundance(DIVERSITY_SETTINGS, DIVERSITY_POLICY)  # helper in the file
+    DIVERSITY_MATRIX = diversity_abundance(DIVERSITY_SETTINGS, DIVERSITY_POLICY)  # helper in common.smk
 
     rule viral_diversity:                         # rule name: module-related, unique in the workflow
         input:
@@ -122,8 +128,15 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
    tool's own thread flag; the prefix caps library threads.
 9. `temp()` outputs, `--touch` hints, or `ancient()` to dodge reruns. Not used here; do not add them.
 10. Dense one-liners like `resources: mem_mb=4000, runtime=120` in new files. Use one item per line.
+11. Path built with `+`. Wrong: `CTX.result('m') + '/out.tsv'` or `sample + '.tsv'`. Right:
+    `CTX.result('m', 'out.tsv')` or `f'{sample}.tsv'`.
+12. `def` in a rule file. Wrong: a helper above or inside the guard. Right: put it in `common.smk`
+    under the module's heading and pass block-local values as arguments.
+13. Required-looking environment variable. Wrong: `os.environ['X']` in a `.smk` file. Right: a
+    value from the configuration; an optional variable is read with `os.environ.get('X')`.
 
 ## After editing
 
-Run `python scripts/module_map.py`, then the tests in [testing](testing.md). New rule files and
+Run `python scripts/module_map.py`, then the tests in [testing](testing.md). `tests/test_snakemake_lint.py`
+runs `snakemake --lint` and fails on any finding outside its short, explained allowlist. New rule files and
 scripts that are clean belong in the `CLEAN` list of `tests/test_style_ratchet.py`.

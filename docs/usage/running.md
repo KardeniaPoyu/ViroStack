@@ -108,6 +108,11 @@ queued job uses its fixed release, including helper scripts, so a patch goes int
 never replaces code that queued jobs reference. The controller needs only modest resources; each
 rule declares its own. A resource limit in one run's profile does not cap another concurrent run.
 
+The run directory, the release and the databases must sit on a filesystem that the controller and
+every compute node see at the same paths. Snakemake's remote storage plugins (S3, GCS, staging to
+node-local disk) are not supported: several rules hand a results directory to their script, which
+only works when that directory is the one the job writes to.
+
 ## Completion
 
 A run is complete when the scheduler, Snakemake and `pipeline.py status` agree and the required

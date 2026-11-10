@@ -46,7 +46,7 @@ if CTX.enabled('sample_summary'):
         _summary_inputs.append(CTX.result('viral_catalog', 'clusters.tsv'))
         _summary_inputs.append(CTX.result('viral_catalog', 'status.json'))
 
-    _summary_outputs = [CTX.result('sample_summary', t + '.tsv') for t in _summary_tables]
+    _summary_outputs = [CTX.result('sample_summary', f'{t}.tsv') for t in _summary_tables]
     _summary_status = CTX.result('sample_summary', 'status.json')
     CTX.targets.append(_summary_status)
 

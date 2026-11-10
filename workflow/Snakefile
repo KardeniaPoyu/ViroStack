@@ -23,15 +23,16 @@ CTX = Context(dict(config), workflow.configfiles[0], REPO)
 if not any(CTX.enabled(name) for name in CTX.config["modules"]):
     raise ConfigError("No modules enabled; choose capabilities in your project configuration")
 
-shell.executable("/bin/bash")
+# Snakemake already runs shell commands with bash; the prefix adds strict mode, one thread per
+# numerical library unless a tool sets its own, and a per-run temporary directory.
 shell.prefix(
     "set -euo pipefail; "
     "export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GOMAXPROCS=1; "
-    + "export TMPDIR=" + shlex.quote(CTX.work("tmp")) + "; mkdir -p \"$TMPDIR\"; "
+    f"export TMPDIR={shlex.quote(CTX.work('tmp'))}; mkdir -p \"$TMPDIR\"; "
 )
 
-for rule_file in ("reads", "viruses", "catalog", "genes", "annotation", "abundance", "mag_collection", "mag", "extensions", "reference_extensions", "euk_rrna", "host", "gene_sharing", "contamination", "summary", "evidence", "mag_virus_integration", "comparison", "trees", "sample_summary", "diversity", "crispr_host", "report"):
-    include: str(REPO / "workflow/rules" / (rule_file + ".smk"))
+for rule_file in ("common", "reads", "viruses", "catalog", "genes", "annotation", "abundance", "mag_collection", "mag", "extensions", "reference_extensions", "euk_rrna", "host", "gene_sharing", "contamination", "summary", "evidence", "mag_virus_integration", "comparison", "trees", "sample_summary", "diversity", "crispr_host", "report"):
+    include: str(REPO / "workflow/rules" / f"{rule_file}.smk")
 
 if not CTX.targets:
     raise ConfigError("Selected modules have no executable delivery targets")
@@ -40,10 +41,12 @@ rule all:
     default_target: True
     input: CTX.targets
 
-# Explicit CLI inspection writes only to its caller-owned temporary file.
-if os.environ.get("VIROME_INSPECT_FILE"):
+# Explicit CLI inspection writes only to its caller-owned temporary file. The variable is
+# optional (set by pipeline.py check/plan), so it is read with get() rather than envvars:.
+INSPECT_FILE = os.environ.get("VIROME_INSPECT_FILE")
+if INSPECT_FILE:
     from control.identity import atomic_json
-    atomic_json(os.environ["VIROME_INSPECT_FILE"], {
+    atomic_json(INSPECT_FILE, {
         "targets": CTX.targets, "requirements": CTX.requirements,
         "input_paths": sorted(str(p) for p in CTX.input_paths),
         "run": str(CTX.run), "modules": [name for name in CTX.config["modules"] if CTX.enabled(name)]})

@@ -52,7 +52,7 @@ if CTX.enabled('host_prediction'):
     rule host_prediction:
         input: query=HOST_QUERY, custom=[HOST_CUSTOM_RECORD, rules.host_custom_database.output.database] if HOST_MODE == 'custom' else []
         output: record=CTX.result('host_prediction', 'prediction', 'predictions.json'), native=directory(CTX.result('host_prediction', 'prediction', 'native'))
-        params: script=HOST_SCRIPT, database=HOST_DATABASE, out=CTX.result('host_prediction', 'prediction'), custom=('--custom-record '+__import__('shlex').quote(HOST_CUSTOM_RECORD)) if HOST_MODE == 'custom' else ''
+        params: script=HOST_SCRIPT, database=HOST_DATABASE, out=CTX.result('host_prediction', 'prediction'), custom=f'--custom-record {shlex.quote(HOST_CUSTOM_RECORD)}' if HOST_MODE == 'custom' else ''
         threads: 8
         resources: mem_mb=64000, runtime=1440, sample_slots=1
         conda: CTX.env('iphop')
