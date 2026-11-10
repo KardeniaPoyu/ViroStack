@@ -21,3 +21,11 @@ __pycache__/
 **/.cache/
 *.h5
 *.onnx
+
+# Local secrets never enter the checkout or a release.
+.env
+.env.*
+*.pem
+*.key
+.aws/
+.ssh/

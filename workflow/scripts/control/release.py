@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -36,9 +37,25 @@ def unsafe_source_path(path, repo):
     return base.endswith(READ_EXTENSIONS)
 
 
+def git_ignored(repo: Path) -> set[Path] | None:
+    """Files git ignores in a checkout (for example a local .env); None when repo is not a git checkout."""
+    if not (repo / ".git").exists():
+        return None
+    result = subprocess.run(
+        ["git", "-C", str(repo), "ls-files", "-z", "--others", "--ignored", "--exclude-standard"],
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return {(repo / name).resolve() for name in result.stdout.decode().split("\0") if name}
+
+
 def source_files(repo, execution_only=False):
     repo = Path(repo).resolve()
     files = []
+    # Local secrets and caches are kept out by .gitignore, not by a filename blacklist.
+    ignored = git_ignored(repo) or set()
     # Also reject obvious data at the repository root, even though root-level
     # user directories are never part of the release payload.
     for path in repo.iterdir():
@@ -70,7 +87,7 @@ def source_files(repo, execution_only=False):
                         f"User data or output cannot be packaged in a release: {path}",
                         code="REL001",
                     )
-                if path.is_file():
+                if path.is_file() and path.resolve() not in ignored:
                     files.append(path)
     if not execution_only:
         for name in PUBLIC_FILES:

@@ -455,3 +455,20 @@ def test_release_refuses_dangling_source_root_symlink(tmp_path, root):
     with pytest.raises(IdentityError, match="Source symlink") as error:
         create_release(repo, tmp_path / "releases")
     assert str(repo / root) in str(error.value)
+
+
+def test_release_skips_git_ignored_local_secrets(tmp_path):
+    import shutil
+    import subprocess
+
+    from control.release import source_files
+
+    repo = tmp_path / "repo"
+    shutil.copytree(ROOT / "workflow", repo / "workflow", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ROOT / "config", repo / "config")
+    (repo / ".gitignore").write_text(".env\n")
+    (repo / "config" / ".env").write_text("TOKEN=secret\n")
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    files = {path.relative_to(repo).as_posix() for path in source_files(repo, execution_only=True)}
+    assert "config/.env" not in files
+    assert any(name.startswith("workflow/") for name in files)
