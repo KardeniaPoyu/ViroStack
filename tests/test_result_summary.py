@@ -37,6 +37,11 @@ def run_summary(tmp_path, files, metadata=""):
     return result, out
 
 
+def module_settings(name):
+    """The module's template defaults, as the rule passes them to a script."""
+    return json.dumps(yaml.safe_load((ROOT / "config/modules" / f"{name}.yaml").read_text()))
+
+
 def read(path):
     with path.open() as handle:
         return list(csv.DictReader(handle, delimiter="\t"))
@@ -306,6 +311,8 @@ def test_genomad_producer_taxonomy_supplies_consensus(tmp_path, monkeypatch):
             str(tmp_path / "work"),
             "--log",
             str(tmp_path / "log"),
+            "--settings",
+            module_settings("viral_annotation"),
         ],
     )
     module.main()

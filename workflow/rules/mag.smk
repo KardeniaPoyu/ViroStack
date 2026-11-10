@@ -11,16 +11,16 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
     for module in MAG_MODULES:
         if CTX.enabled(module):
             MAG_PARAMETERS.update(CTX.module(module))
-    MAG_PARAMETERS.setdefault('id_prefix', 'MAG')
-    MAG_PARAMETERS.setdefault('min_contig_bp', 2500)
-    MAG_PARAMETERS.setdefault('completeness', 50)
-    MAG_PARAMETERS.setdefault('contamination', 10)
-    MAG_PARAMETERS.setdefault('hq_completeness', 90)
-    MAG_PARAMETERS.setdefault('hq_contamination', 5)
-    MAG_PARAMETERS.setdefault('primary_ani', 0.90)
-    MAG_PARAMETERS.setdefault('secondary_ani', 0.95)
-    MAG_PARAMETERS.setdefault('aligned_fraction', 0.30)
-    MAG_PARAMETERS.setdefault('gtdb_release', 'r232')
+    # Shared stage parameters are owned by one module template each; they are needed by
+    # every MAG stage even when the owning module is not enabled.
+    for _owner, _names in (
+        ('mag_binning', ('id_prefix', 'min_contig_bp')),
+        ('mag_quality', ('completeness', 'contamination', 'hq_completeness', 'hq_contamination')),
+        ('mag_catalog', ('primary_ani', 'secondary_ani', 'aligned_fraction', 'gtdb_release')),
+    ):
+        for _name in _names:
+            MAG_PARAMETERS[_name] = CTX.module(_owner)[_name]
+    MAG_PARAMETERS['refinem_audit'] = CTX.enabled('mag_binning') and CTX.module('mag_binning')['refinem_audit']
 
     def mag_external_genomes(module):
         configured = CTX.module(module).get('genomes') or CTX.config.get('inputs', {}).get('mags')
@@ -28,8 +28,8 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
             raise ValueError(f'modules.{module}: provide genomes or enable the required upstream module')
         return CTX.data_path(configured)
 
-    MAG_QUALITY_SOURCE = CTX.module('mag_quality').get('source', 'auto') if CTX.enabled('mag_quality') else 'auto'
-    MAG_COLLECTION_MODE = CTX.module('mag_collection').get('mode', 'selected') if CTX.enabled('mag_collection') else None
+    MAG_QUALITY_SOURCE = CTX.module('mag_quality')['source'] if CTX.enabled('mag_quality') else 'auto'
+    MAG_COLLECTION_MODE = CTX.module('mag_collection')['mode'] if CTX.enabled('mag_collection') else None
     if MAG_QUALITY_SOURCE not in ('auto', 'collection'):
         raise ValueError('mag_quality.source must be auto or collection')
     MAG_CANDIDATES = CTX.work('mag', 'dastool', 'bins') if CTX.enabled('mag_binning') else None
@@ -46,7 +46,7 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
         MAG_CANDIDATES = CTX.work('mag', 'imported_candidates', 'genomes')
     MAG_SELECTED = CTX.work('mag', 'select', 'bins') if CTX.enabled('mag_quality') else None
     MAG_QUALITY = CTX.result('mag_quality', 'quality.tsv') if CTX.enabled('mag_quality') else None
-    MAG_CATALOG_SOURCE = CTX.module('mag_catalog').get('source', 'auto') if CTX.enabled('mag_catalog') else 'auto'
+    MAG_CATALOG_SOURCE = CTX.module('mag_catalog')['source'] if CTX.enabled('mag_catalog') else 'auto'
     if MAG_CATALOG_SOURCE not in ('auto', 'collection'):
         raise ValueError('mag_catalog.source must be auto or collection')
     if CTX.enabled('mag_catalog') and CTX.enabled('mag_collection') and MAG_CATALOG_SOURCE != 'collection':
@@ -77,14 +77,14 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
         MAG_QUALITY = CTX.data_path(value)
 
     if CTX.enabled('mag_binning'):
-        MAG_METHOD = CTX.module('mag_binning').get('method', 'exact_union')
+        MAG_METHOD = CTX.module('mag_binning')['method']
         if MAG_METHOD not in ('exact_union', 'samplewise'):
             raise ValueError('mag_binning.method must be exact_union or samplewise')
         MAG_FOCUS = CTX.module('mag_binning').get('focus_sample') if MAG_METHOD == 'samplewise' else None
-        MAG_COVERAGE = CTX.module('mag_binning').get('coverage_samples', []) if MAG_FOCUS else list(CTX.samples)
+        MAG_COVERAGE = CTX.module('mag_binning')['coverage_samples'] if MAG_FOCUS else list(CTX.samples)
         if MAG_METHOD == 'samplewise' and (not MAG_FOCUS or MAG_FOCUS not in CTX.samples or not MAG_COVERAGE or len(set(MAG_COVERAGE)) != len(MAG_COVERAGE) or not set(MAG_COVERAGE) <= set(CTX.samples) or MAG_FOCUS not in MAG_COVERAGE):
             raise ValueError('samplewise requires a known focus_sample and unique coverage_samples including focus')
-        if CTX.module('mag_binning').get('binners', ['metabat2', 'concoct', 'maxbin2']) != ['metabat2', 'concoct', 'maxbin2']:
+        if CTX.module('mag_binning')['binners'] != ['metabat2', 'concoct', 'maxbin2']:
             raise ValueError('The retained DAS Tool protocol requires metabat2, concoct and maxbin2 in that order')
         if not CTX.samples:
             raise ValueError('mag_binning requires samples with assemblies and paired reads')
@@ -98,15 +98,15 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
     if CTX.enabled('mag_quality'):
         MAG_PARAMETERS['checkm2_database'] = CTX.db('checkm2')
         MAG_PARAMETERS['gunc_database'] = CTX.db('gunc')
-    if CTX.enabled('mag_catalog') and CTX.module('mag_catalog').get('taxonomy', True):
+    if CTX.enabled('mag_catalog') and CTX.module('mag_catalog')['taxonomy']:
         MAG_PARAMETERS['gtdb_database'] = CTX.db('gtdb')
-    MAG_ANNOTATION_TOOLS = CTX.module('mag_annotation').get('tools', {'eggnog': True, 'kofam': False}) if CTX.enabled('mag_annotation') else {}
-    if MAG_ANNOTATION_TOOLS.get('eggnog'):
+    MAG_ANNOTATION_TOOLS = CTX.module('mag_annotation')['tools'] if CTX.enabled('mag_annotation') else {'eggnog': False, 'kofam': False}
+    if MAG_ANNOTATION_TOOLS['eggnog']:
         MAG_PARAMETERS['eggnog_database'] = CTX.db('eggnog')
-    if MAG_ANNOTATION_TOOLS.get('kofam'):
+    if MAG_ANNOTATION_TOOLS['kofam']:
         MAG_PARAMETERS['kofam_profiles'] = CTX.db('kofam_profiles')
         MAG_PARAMETERS['kofam_ko_list'] = CTX.db('kofam_ko_list')
-    MAG_PANELS = CTX.module('mag_annotation').get('databases', []) if CTX.enabled('mag_annotation') else []
+    MAG_PANELS = CTX.module('mag_annotation')['databases'] if CTX.enabled('mag_annotation') else []
     MAG_PARAMETERS['functional_databases'] = [{'id': k, 'path': CTX.db(k), 'enabled': True} for k in MAG_PANELS]
 
     # Writes the MAG module's effective inputs from controller state; runs in the controller, no tool env.
@@ -195,7 +195,7 @@ if CTX.enabled('mag_binning'):
         log: CTX.log('mag_binning', 'shared', 'dastool.log')
         shell: 'python {params.script:q} dastool --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1'
 
-    if CTX.module('mag_binning').get('refinem_audit', False):
+    if CTX.module('mag_binning')['refinem_audit']:
         rule mag_refinem:
             input:
                 config=MAG_CONFIG, reference=rules.mag_reference.output,
@@ -253,7 +253,7 @@ if CTX.enabled('mag_quality'):
         shell: 'python {params.script:q} gunc --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1'
 
     rule mag_select:
-        input: config=MAG_CONFIG, checkm=rules.mag_checkm2.output, gunc=rules.mag_gunc.output, genomes=MAG_CANDIDATES, audit=list(rules.mag_refinem.output) if CTX.enabled('mag_binning') and CTX.module('mag_binning').get('refinem_audit', False) else []
+        input: config=MAG_CONFIG, checkm=rules.mag_checkm2.output, gunc=rules.mag_gunc.output, genomes=MAG_CANDIDATES, audit=list(rules.mag_refinem.output) if CTX.enabled('mag_binning') and CTX.module('mag_binning')['refinem_audit'] else []
         output: genomes=directory(CTX.work('mag', 'select', 'bins')), quality=CTX.work('mag', 'select', 'mag_quality.tsv'), info=CTX.work('mag', 'select', 'genomeInfo.csv'), status=CTX.work('mag', 'select', 'status.json')
         params: script=MAG_SCRIPT, root=MAG_ROOT, out=CTX.work('mag', 'select')
         conda: CTX.env('core-python')
@@ -325,7 +325,7 @@ if CTX.enabled('mag_catalog'):
             shell: 'python {params.script:q} --sources {input.sources:q} --contigs {input.contigs:q} --quality {input.quality:q} --membership {input.membership:q} --mapping-out {output.mapping:q} --contigs-out {output.contigs:q} --candidate-quality-out {output.candidate_quality:q} --representative-quality-out {output.representative_quality:q} --representative-contigs-out {output.representative_contigs:q} --provenance-out {output.provenance:q} > {log:q} 2>&1'
         CTX.targets.extend(list(rules.mag_candidate_promotion.output))
 
-    if CTX.module('mag_catalog').get('taxonomy', True):
+    if CTX.module('mag_catalog')['taxonomy']:
         rule mag_taxonomy:
             input: config=MAG_CONFIG, genomes=MAG_REPRESENTATIVES
             output: CTX.result('mag_catalog', 'taxonomy', 'mag_taxonomy.tsv')
@@ -340,7 +340,7 @@ if CTX.enabled('mag_catalog'):
 if CTX.enabled('mag_abundance'):
     if not CTX.samples:
         raise ValueError('mag_abundance requires samples with paired reads')
-    MAG_ABUNDANCE_METHODS = CTX.module('mag_abundance').get('methods', ['relative_abundance', 'mean', 'covered_fraction'])
+    MAG_ABUNDANCE_METHODS = CTX.module('mag_abundance')['methods']
     if not MAG_ABUNDANCE_METHODS or not set(MAG_ABUNDANCE_METHODS) <= {'relative_abundance', 'mean', 'covered_fraction'}:
         raise ValueError('mag_abundance.methods must select supported native metrics')
     rule mag_abundance_sample:
@@ -370,7 +370,7 @@ if CTX.enabled('mag_annotation'):
         shell: 'cp {input.proteins:q} {output.proteins:q}; cp {input.mapping:q} {output.mapping:q}; cp {input.status:q} {output.status:q}; echo completed > {log:q}'
     CTX.targets.extend(list(rules.mag_gene_delivery.output))
 
-    if MAG_ANNOTATION_TOOLS.get('eggnog'):
+    if MAG_ANNOTATION_TOOLS['eggnog']:
         rule mag_eggnog:
             input: config=MAG_CONFIG, proteins=rules.mag_genes.output.proteins
             output: CTX.result('mag_annotation', 'eggnog', 'mag.emapper.annotations')
@@ -382,7 +382,7 @@ if CTX.enabled('mag_annotation'):
             shell: 'python {params.script:q} eggnog --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1'
         CTX.targets.extend(list(rules.mag_eggnog.output))
 
-    if MAG_ANNOTATION_TOOLS.get('kofam'):
+    if MAG_ANNOTATION_TOOLS['kofam']:
         rule mag_kofam:
             input: config=MAG_CONFIG, proteins=rules.mag_genes.output.proteins
             output: CTX.result('mag_annotation', 'kofam', 'kofam.tsv')
@@ -420,8 +420,8 @@ if CTX.enabled('mag_abundance'):
 
 if CTX.enabled('mag_annotation'):
     _mag_function_sources={'panels':{x:CTX.result('mag_annotation','panels',x,'hits.tsv') for x in MAG_PANELS}}
-    if MAG_ANNOTATION_TOOLS.get('eggnog'): _mag_function_sources['eggnog']=CTX.result('mag_annotation','eggnog','mag.emapper.annotations')
-    if MAG_ANNOTATION_TOOLS.get('kofam'): _mag_function_sources['kofam']=CTX.result('mag_annotation','kofam','kofam.tsv')
+    if MAG_ANNOTATION_TOOLS['eggnog']: _mag_function_sources['eggnog']=CTX.result('mag_annotation','eggnog','mag.emapper.annotations')
+    if MAG_ANNOTATION_TOOLS['kofam']: _mag_function_sources['kofam']=CTX.result('mag_annotation','kofam','kofam.tsv')
     _mag_function_inputs=list(_mag_function_sources['panels'].values())+[_mag_function_sources[k] for k in ('eggnog','kofam') if k in _mag_function_sources]
     rule mag_function_long:
         input: mapping=rules.mag_genes.output.mapping, status=rules.mag_genes.output.status, annotations=_mag_function_inputs

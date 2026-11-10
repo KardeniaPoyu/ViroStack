@@ -3,7 +3,7 @@ if CTX.enabled('reference_annotation'):
     REF = CTX.module('reference_annotation')
     REF_SCRIPT = CTX.script('extensions/reference_tools.py')
     REF_TARGETS = []
-    if not any(value.get('enabled', False) for value in REF.values()):
+    if not any(value['enabled'] for value in REF.values()):
         raise ValueError('reference_annotation requires at least one enabled tool')
     if CTX.config['assay'] != 'metagenome' and REF['faprotax']['enabled']:
         raise ValueError('FAPROTAX requires assay: metagenome')

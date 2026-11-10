@@ -3,6 +3,8 @@
 import json, os, re, subprocess, sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "workflow/scripts/reads/process.py"
 
@@ -42,7 +44,7 @@ def assemble(tmp_path, *extra):
             "--threads",
             "2",
             "--settings",
-            "{}",
+            json.dumps(yaml.safe_load((ROOT / "config/modules/assembly.yaml").read_text())),
             *extra,
         ],
         capture_output=True,

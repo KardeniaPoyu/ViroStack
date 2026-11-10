@@ -4,7 +4,7 @@ import shlex
 
 if CTX.enabled('viral_detection'):
     _call_settings=CTX.module('viral_detection')
-    _call_tools=[name for name,enabled in _call_settings.get('tools',{}).items() if enabled]
+    _call_tools=[name for name,enabled in _call_settings['tools'].items() if enabled]
     if not _call_tools or set(_call_tools)-{'vibrant','virsorter2','deepvirfinder'}:
         raise ValueError('viral_detection.tools must select known callers')
     _call_envs={'vibrant':'vibrant','virsorter2':'virsorter2','deepvirfinder':'dvf'}
@@ -53,7 +53,7 @@ if CTX.enabled('viral_detection'):
             provenance=CTX.result('viral_detection','{sample}','sources.tsv'),status=CTX.result('viral_detection','{sample}','status.json')
         params:
             script=CTX.script('catalogs/merge_candidates.py'),callers=lambda wc:_caller_merge_args(wc.sample),
-            minimum=_call_settings.get('deepvirfinder_min_length_bp',2000),score=_call_settings.get('deepvirfinder_score',0.7),pvalue=_call_settings.get('deepvirfinder_pvalue',0.05)
+            minimum=_call_settings['deepvirfinder_min_length_bp'],score=_call_settings['deepvirfinder_score'],pvalue=_call_settings['deepvirfinder_pvalue']
         conda: CTX.env('core-python')
         log: CTX.log('viral_detection','{sample}','merge.log')
         shell:

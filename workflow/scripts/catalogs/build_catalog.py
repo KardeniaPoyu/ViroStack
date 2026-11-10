@@ -111,7 +111,7 @@ def main():
     p.add_argument("--work")
     p.add_argument("--log", required=True)
     p.add_argument("--threads", type=int, default=4)
-    p.add_argument("--settings", default="{}")
+    p.add_argument("--settings", required=True)
     p.add_argument("--query")
     p.add_argument("--database")
     p.add_argument("--shards", nargs="*", default=[])
@@ -165,9 +165,9 @@ def main():
             "--out",
             clusters,
             "--min_ani",
-            settings.get("ani_percent", 95),
+            settings["ani_percent"],
             "--min_tcov",
-            settings.get("shorter_sequence_coverage_percent", 85),
+            settings["shorter_sequence_coverage_percent"],
             "--min_qcov",
             0,
         ],

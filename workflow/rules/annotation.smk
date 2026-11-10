@@ -3,7 +3,7 @@ import json
 import shlex
 if CTX.enabled('viral_annotation'):
     _annotation_settings=CTX.module('viral_annotation')
-    _annotation_tools=[name for name,value in _annotation_settings.get('tools',{}).items() if value]
+    _annotation_tools=[name for name,value in _annotation_settings['tools'].items() if value]
     if not _annotation_tools or set(_annotation_tools)-{'genomad','phabox','imgvr','eggnog','dramv'}:
         raise ValueError('viral_annotation.tools must select known annotation tools')
     _annotation_envs={'genomad':'genomad','phabox':'phabox','imgvr':'catalog','eggnog':'eggnog','dramv':'dramv'}
@@ -11,7 +11,7 @@ if CTX.enabled('viral_annotation'):
     for _tool in _annotation_tools: CTX.env(_annotation_envs[_tool])
     _annotation_catalog=CTX.catalog()
     _annotation_proteins=CTX.proteins() if 'eggnog' in _annotation_tools else ''
-    _dram_context='dramv' in _annotation_tools and _annotation_settings.get('dramv_context',False)
+    _dram_context='dramv' in _annotation_tools and _annotation_settings['dramv_context']
     if _dram_context:
         _context_db=CTX.db('virsorter2')
         rule annotation_viral_context:
@@ -20,7 +20,7 @@ if CTX.enabled('viral_annotation'):
                 fasta=CTX.work('dramv_context','context.fna'),affi=CTX.work('dramv_context','affi.tab'),status=CTX.work('dramv_context','status.json')
             params:
                 script=CTX.script('annotation/context.py'),database=_context_db,out=CTX.work('dramv_context'),
-                work=CTX.work('dramv_context','native'),minimum=_annotation_settings.get('context_min_length_bp',1500)
+                work=CTX.work('dramv_context','native'),minimum=_annotation_settings['context_min_length_bp']
             threads: 16
             resources: mem_mb=128000, runtime=1440
             conda: CTX.env('virsorter2')

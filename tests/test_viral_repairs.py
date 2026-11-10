@@ -1,14 +1,21 @@
 """Regression coverage for index resolution and schedulable catalog shards."""
 
 import importlib.util
+import json
 from pathlib import Path
 import sys
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts/catalogs"))
 sys.path.insert(0, str(ROOT / "workflow/scripts/annotation"))
+
+
+def module_settings(name):
+    """The module's template defaults, as the rule passes them to a script."""
+    return json.dumps(yaml.safe_load((ROOT / "config/modules" / f"{name}.yaml").read_text()))
 
 
 def load(name, path):
@@ -221,6 +228,8 @@ def test_quality_wrapper_applies_source_evidence_gate(tmp_path, monkeypatch):
             str(tmp_path / "work"),
             "--log",
             str(tmp_path / "log"),
+            "--settings",
+            module_settings("viral_quality"),
         ],
     )
     wrapper.main()
@@ -266,6 +275,8 @@ def test_provirus_decision_audits_parent_evidence(tmp_path, monkeypatch):
             str(tmp_path / "work"),
             "--log",
             str(tmp_path / "log"),
+            "--settings",
+            module_settings("viral_quality"),
         ],
     )
     wrapper.main()

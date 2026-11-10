@@ -28,6 +28,17 @@ DECISION_FIELDS = [
 ]
 
 
+QUALITY_SETTINGS = (
+    "community_min_length",
+    "genome_min_length",
+    "community_max_contamination",
+    "genome_max_contamination",
+    "allow_complete_below_length",
+    "min_viral_genes",
+    "genome_min_quality",
+)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input", required=True)
@@ -37,15 +48,11 @@ def main():
     p.add_argument("--work", required=True)
     p.add_argument("--log", required=True)
     p.add_argument("--threads", type=int, default=4)
-    p.add_argument("--settings", default="{}")
+    p.add_argument("--settings", required=True)
     a = p.parse_args()
     settings = json.loads(a.settings)
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
-    if settings.get("policy", "evidence_tiers") != "evidence_tiers":
-        raise ValueError(
-            "viral_quality.policy must use the source evidence_tiers policy; remove obsolete cleaned_length"
-        )
     records = fasta(a.input)
     if not records:
         for name in ("community.fna", "genome_quality.fna", "uncertain.fna", "viruses.fna", "proviruses.fna"):
@@ -70,17 +77,7 @@ def main():
         sources = {r["candidate_id"]: r["source_tools"] for r in source_rows}
         if set(sources) != set(quality):
             raise ValueError("Caller provenance does not match CheckV input")
-    defaults = dict(
-        community_min_length=2000,
-        genome_min_length=5000,
-        community_max_contamination=100,
-        genome_max_contamination=10,
-        allow_complete_below_length=True,
-        min_viral_genes=1,
-        genome_min_quality="medium-quality",
-    )
-    defaults.update({k: v for k, v in settings.items() if k in defaults})
-    params = SimpleNamespace(**defaults)
+    params = SimpleNamespace(**{name: settings[name] for name in QUALITY_SETTINGS})
     tiers = {"community": [], "genome_quality": [], "uncertain": []}
     audit = []
     for record in checkv_records(native, quality, sources):

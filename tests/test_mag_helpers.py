@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import sys
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts/mag"))
@@ -22,9 +23,18 @@ def write_table(path, fields, records, delimiter="\t"):
         writer.writerows(records)
 
 
+def template_parameters():
+    """Template defaults of the MAG modules, as mag.smk merges them into effective.json."""
+    merged = {}
+    for name in ("mag_binning", "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation"):
+        merged.update(yaml.safe_load((ROOT / "config/modules" / f"{name}.yaml").read_text()))
+    return merged
+
+
 def config(tmp_path, **parameters):
     return {
         "parameters": {
+            **template_parameters(),
             "id_prefix": "example",
             "min_contig_bp": 4,
             "completeness": 50,

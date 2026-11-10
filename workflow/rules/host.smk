@@ -1,7 +1,7 @@
 """Host prediction is an independent module, never an implicit MAG deliverable."""
 if CTX.enabled('host_prediction'):
     HOST_SETTINGS = CTX.module('host_prediction')
-    HOST_MODE = HOST_SETTINGS.get('mode', 'default')
+    HOST_MODE = HOST_SETTINGS['mode']
     if HOST_MODE not in ('default', 'custom', 'both'):
         raise ValueError('host_prediction.mode must be default, custom or both')
     HOST_SCRIPT = CTX.script('host/iphop.py')
@@ -71,7 +71,7 @@ if CTX.enabled('host_prediction'):
             shell: 'python {params.script:q} predict --query {input.query:q} --database {params.database:q} --out {params.out:q} --threads {threads} --custom-record {input.record:q} > {log:q} 2>&1'
         CTX.targets.extend(list(rules.host_prediction_custom.output))
 
-    if HOST_SETTINGS.get('tool_evidence', False):
+    if HOST_SETTINGS['tool_evidence']:
         HOST_EVIDENCE_MODES = ['prediction', 'custom_prediction'] if HOST_MODE == 'both' else ['prediction']
         rule host_tool_evidence:
             input: native=CTX.result('host_prediction', '{prediction}', 'native'), record=CTX.result('host_prediction', '{prediction}', 'predictions.json')

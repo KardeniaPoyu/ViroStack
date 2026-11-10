@@ -86,7 +86,7 @@ the failure. Matching an error message alone is not enough; assert the wrong val
 ## Ratchet and generated files
 
 - `tests/test_style_ratchet.py`: files in `CLEAN` must keep lines at most 110 characters, no `;`
-  between Python statements, no `settings.get(`/`.setdefault(` defaults. Add new clean files; never remove one.
+  between Python statements, no `settings.get(`/`.setdefault(` defaults. Add new clean files; never remove one. A repo-wide test also rejects module-setting reads with in-code defaults in every rule and script (`control/` and `vendor/` excluded).
 - `tests/test_module_map.py`: regenerate with `python scripts/module_map.py`.
 - `tests/test_error_contract.py`: every control-plane error has a registered code; regenerate
   `docs/usage/errors.md` with `python scripts/generate_error_docs.py`.

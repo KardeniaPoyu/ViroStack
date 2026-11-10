@@ -72,7 +72,7 @@ class Pipeline:
                     "Declare unique coverage samples including focus; never infer coverage groups"
                 )
             self.samples = list(coverage)
-        self.id_prefix = self.mag.get("id_prefix", "MAG")
+        self.id_prefix = self.mag["id_prefix"]
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", self.id_prefix):
             raise ValueError("Invalid MAG identifier prefix")
         if self.focus_sample is not None:
@@ -258,7 +258,7 @@ class Pipeline:
         else:
             options = []
             for key, flag in [("clusters", "--clusters"), ("iterations", "--iterations")]:
-                value = self.mag.get("concoct", {}).get(key)
+                value = self.mag["concoct"].get(key)
                 if value is not None:
                     if type(value) is not int or value < 1:
                         raise ValueError("Invalid CONCOCT " + key)
@@ -441,7 +441,7 @@ class Pipeline:
     def select(self, out):
         gunc = {r["genome"]: r for r in rows(self.root / "gunc/gunc.tsv")}
         refinem_policy = "not_assessed"
-        if self.mag.get("refinem_audit", False):
+        if self.mag["refinem_audit"]:
             require(self.root / "refinem/stats/scaffold_stats.tsv")
             if not (self.root / "refinem/outliers/outliers.tsv").exists():
                 raise ValueError("Missing RefineM outlier output")
@@ -603,7 +603,7 @@ class Pipeline:
                 "--threads",
                 self.threads,
                 "--methods",
-                *self.mag.get("methods", ["relative_abundance", "mean", "covered_fraction"]),
+                *self.mag["methods"],
                 "--output-file",
                 out / "abundance.tsv",
             ],

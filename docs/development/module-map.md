@@ -139,7 +139,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/contig_to_bin.tsv`, `results/genomes`
 - tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_rule_structure.py`
-- tests quoting only the module name: `tests/test_extensions_dag.py`
+- tests quoting only the module name: `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
 ### `mag_quality`
@@ -151,7 +151,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/genomes`, `results/status.json`
 - tests (grep: scripts, rules or template): `tests/test_mag_collection.py`
-- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`
+- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
 ### `mag_collection`
@@ -174,7 +174,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/candidate_contig_to_bin.tsv`, `results/candidate_promotion.provenance.json`, `results/candidate_quality.tsv`, `results/candidate_to_representative.tsv`, `results/candidate_to_representative_all.tsv`, `results/contig_to_bin.tsv`, `results/mag_quality.tsv`, `results/taxonomy`
 - tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_rule_structure.py`
-- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`
+- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
 ### `mag_abundance`
@@ -187,7 +187,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/mag_abundance.provenance.json`, `results/mag_abundance.tsv`, `results/{sample}`
 - tests (grep: scripts, rules or template): `tests/test_mag_delivery.py`
-- tests quoting only the module name: `tests/test_extensions_dag.py`
+- tests quoting only the module name: `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 - not statically resolved: `CTX.result('mag_abundance', <non-literal first path part>, ...)`
 
@@ -201,7 +201,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/eggnog`, `results/kofam`, `results/mag_function.provenance.json`, `results/mag_function.tsv`, `results/orf_status.tsv`, `results/panels`, `results/protein_to_mag.tsv`, `results/proteins.faa`
 - tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_mag_delivery.py`, `tests/test_rule_structure.py`
-- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`
+- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
 ### `host_prediction`

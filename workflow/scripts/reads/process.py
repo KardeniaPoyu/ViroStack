@@ -19,7 +19,7 @@ def main():
     p.add_argument("--reference")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--memory-mb", type=int)
-    p.add_argument("--settings", default="{}")
+    p.add_argument("--settings", required=True)
     a = p.parse_args()
     settings = json.loads(a.settings)
     out = Path(a.output)
@@ -40,11 +40,11 @@ def main():
                 "--thread",
                 a.threads,
                 "--length_required",
-                settings.get("min_length_bp", 50),
+                settings["min_length_bp"],
                 "--qualified_quality_phred",
-                settings.get("qualified_quality_phred", 20),
+                settings["qualified_quality_phred"],
                 "--n_base_limit",
-                settings.get("n_base_limit", 0),
+                settings["n_base_limit"],
                 "--json",
                 out / "fastp.json",
                 "--html",
@@ -70,11 +70,11 @@ def main():
                 "-m",
                 a.memory_mb * 1000000 * 4 // 5,
                 "--min-count",
-                settings.get("min_count", 2),
+                settings["min_count"],
                 "--k-list",
-                settings.get("k_list", "27,37,47,57,67,77,87,97,107,117,127,137"),
+                settings["k_list"],
                 "--min-contig-len",
-                settings.get("min_contig_length_bp", 1000),
+                settings["min_contig_length_bp"],
             ],
             a.log,
         )

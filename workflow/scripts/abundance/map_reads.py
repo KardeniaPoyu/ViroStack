@@ -24,7 +24,7 @@ def main():
     p.add_argument("--sample")
     p.add_argument("--policies", default="")
     p.add_argument("--threads", type=int, default=8)
-    p.add_argument("--settings", default="{}")
+    p.add_argument("--settings", required=True)
     a = p.parse_args()
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)

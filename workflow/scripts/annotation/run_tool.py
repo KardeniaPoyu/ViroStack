@@ -106,7 +106,7 @@ def main():
     p.add_argument("--work", required=True)
     p.add_argument("--log", required=True)
     p.add_argument("--threads", type=int, default=8)
-    p.add_argument("--settings", default="{}")
+    p.add_argument("--settings", required=True)
     p.add_argument("--context-fasta")
     p.add_argument("--affi")
     a = p.parse_args()
@@ -153,7 +153,7 @@ def main():
                 "--skip",
                 "Y",
                 "--len",
-                settings.get("phabox_min_length_bp", 1500),
+                settings["phabox_min_length_bp"],
                 "--threads",
                 a.threads,
                 "--dbdir",
@@ -168,7 +168,7 @@ def main():
         result = native / "final_prediction/final_prediction_summary.tsv"
     elif a.tool == "imgvr":
         result = work / "hits.tsv"
-        index = imgvr_prefix(a.database, settings.get("imgvr_index_prefix", "IMGVR_all_nucleotides"))
+        index = imgvr_prefix(a.database, settings["imgvr_index_prefix"])
         run(
             [
                 "blastn",
@@ -181,9 +181,9 @@ def main():
                 "-outfmt",
                 "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qlen slen",
                 "-max_target_seqs",
-                settings.get("imgvr_max_targets", 10),
+                settings["imgvr_max_targets"],
                 "-evalue",
-                settings.get("imgvr_evalue", 1e-5),
+                settings["imgvr_evalue"],
                 "-num_threads",
                 a.threads,
             ],
@@ -232,13 +232,13 @@ def main():
                 "--config_loc",
                 config,
                 "--min_contig_size",
-                settings.get("dramv_min_length_bp", 1000),
+                settings["dramv_min_length_bp"],
             ],
             a.log,
             env=env,
         )
         result = native / "annotations.tsv"
-        if settings.get("dramv_context", False):
+        if settings["dramv_context"]:
             if not a.context_fasta or not a.affi:
                 raise ValueError("DRAM-v context requires verified native FASTA and affi inputs")
             from dramv_context import prepare, normalize, merge
@@ -268,7 +268,7 @@ def main():
                         "--config_loc",
                         config,
                         "--min_contig_size",
-                        settings.get("dramv_min_length_bp", 1000),
+                        settings["dramv_min_length_bp"],
                     ],
                     a.log,
                     env=env,
@@ -305,7 +305,7 @@ def main():
         tool=a.tool,
         records=len(rows),
         input_records=len(allowed),
-        context_supported=bool(a.tool == "dramv" and settings.get("dramv_context", False)),
+        context_supported=bool(a.tool == "dramv" and settings["dramv_context"]),
         native_work=str(work),
     )
 

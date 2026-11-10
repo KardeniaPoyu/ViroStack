@@ -1,6 +1,8 @@
 """Style ratchet: files listed here stay clean. Add a file once it is cleaned; never remove one."""
 
+import ast
 import io
+import re
 import tokenize
 from pathlib import Path
 
@@ -82,3 +84,64 @@ def test_clean_file_keeps_style(relative):
         if "sys.path.insert" in line and "parents[1]" not in line:
             problems.append(f"{number}: imports must come from workflow/scripts, not sibling feature folders")
     assert problems == []
+
+
+# Module defaults live only in config/modules/*.yaml (real pitfall P12: a code fallback silently took effect).
+SETTINGS_RECEIVER = re.compile(
+    r"(CTX\.module\(|settings|SETTINGS|PARAMETERS|_options\b|PROFILE_TOOLS|ANNOTATION_TOOLS|^self\.mag\b)"
+)
+SMK_DEFAULT_READ = re.compile(
+    r"(CTX\.module\([^)]*\)|\w*(?:settings|SETTINGS|PARAMETERS|_options|PROFILE_TOOLS|ANNOTATION_TOOLS))"
+    r"(?:\[[^\]]*\])*\.(?:get|setdefault)\(\s*['\"]\w+['\"]\s*,"
+)
+SKIPPED_DIRS = {"vendor", "control"}  # control/ parses raw user input, not template-backed settings
+
+
+def default_scan_files():
+    scripts = (
+        path
+        for path in (ROOT / "workflow/scripts").rglob("*.py")
+        if not SKIPPED_DIRS & set(path.relative_to(ROOT / "workflow/scripts").parts)
+    )
+    return sorted([*scripts, *(ROOT / "workflow/rules").glob("*.smk")])
+
+
+def python_default_reads(source: str) -> list[int]:
+    lines = []
+    for node in ast.walk(ast.parse(source)):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in ("get", "setdefault")
+            and len(node.args) >= 2
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+            and SETTINGS_RECEIVER.search(ast.unparse(node.func.value))
+        ):
+            lines.append(node.lineno)
+    return lines
+
+
+def test_module_settings_are_read_without_code_defaults():
+    problems = []
+    for path in default_scan_files():
+        source = path.read_text()
+        if path.suffix == ".py":
+            found = python_default_reads(source)
+        else:
+            found = [
+                number
+                for number, line in enumerate(source.splitlines(), start=1)
+                if SMK_DEFAULT_READ.search(line)
+            ]
+        problems += [f"{path.relative_to(ROOT)}:{number}" for number in found]
+    assert problems == [], "module settings read with an in-code default (use settings[key]): " + ", ".join(
+        problems
+    )
+
+
+def test_default_scan_detects_known_patterns():
+    assert python_default_reads('settings.get("k", 1)\nsettings["a"].get("k", 2)\nrow.get("k", "")') == [1, 2]
+    assert SMK_DEFAULT_READ.search("x = CTX.module('qc').get('k', 3)")
+    assert SMK_DEFAULT_READ.search("PARAMETERS.setdefault('k', 3)")
+    assert not SMK_DEFAULT_READ.search("x = CTX.module('qc').get('genomes')")

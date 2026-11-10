@@ -2,9 +2,9 @@
 _gene_required = (
     CTX.enabled('functional_annotation')
     or (CTX.enabled('marker_tree') and not CTX.module('marker_tree').get('proteins'))
-    or (CTX.enabled('viral_annotation') and CTX.module('viral_annotation').get('tools',{}).get('eggnog',False))
-    or (CTX.enabled('reference_annotation') and any(CTX.module('reference_annotation')[key].get('enabled',False) for key in ('refseq_viral','envhogdb_mmseqs')))
-    or (CTX.enabled('defense') and CTX.module('defense').get('target','viruses') in ('viruses','both'))
+    or (CTX.enabled('viral_annotation') and CTX.module('viral_annotation')['tools']['eggnog'])
+    or (CTX.enabled('reference_annotation') and any(CTX.module('reference_annotation')[key]['enabled'] for key in ('refseq_viral','envhogdb_mmseqs')))
+    or (CTX.enabled('defense') and CTX.module('defense')['target'] in ('viruses','both'))
 )
 if _gene_required and not CTX.config.get('inputs',{}).get('proteins'):
     rule predict_viral_genes:

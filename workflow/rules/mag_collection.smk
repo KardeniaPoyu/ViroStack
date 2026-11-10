@@ -4,7 +4,7 @@ if CTX.enabled('mag_collection'):
     sys.path.insert(0,str(REPO/'workflow/scripts/mag'))
     from collection import collection_inputs
     _collection_manifest=CTX.module('mag_collection').get('manifest')
-    _collection_mode=CTX.module('mag_collection').get('mode','selected')
+    _collection_mode=CTX.module('mag_collection')['mode']
     if _collection_mode not in ('selected','candidates'): raise ValueError('mag_collection.mode must be selected or candidates')
     if not _collection_manifest: raise ValueError('mag_collection.manifest is required')
     _collection_manifest=CTX.data_path(_collection_manifest)

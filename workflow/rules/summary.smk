@@ -2,11 +2,11 @@
 import json
 if CTX.enabled('result_summary'):
     _summary_options=CTX.module('result_summary')
-    _summary_imports=_summary_options.get('imports',{})
+    _summary_imports=_summary_options['imports']
     _summary_sources={name:CTX.data_path(path) for name,path in _summary_imports.items() if path}
     _summary_statuses={}
     if CTX.enabled('viral_annotation'):
-        for _tool,_selected in CTX.module('viral_annotation').get('tools',{}).items():
+        for _tool,_selected in CTX.module('viral_annotation')['tools'].items():
             if _selected and _tool not in _summary_sources:
                 _summary_sources[_tool]=CTX.result('viral_annotation',_tool,'taxonomy.tsv' if _tool=='genomad' else 'native.tsv')
                 _summary_statuses[_tool]=CTX.result('viral_annotation',_tool,'status.json')

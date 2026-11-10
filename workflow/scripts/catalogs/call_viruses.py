@@ -19,7 +19,7 @@ def main():
     p.add_argument("--work", required=True)
     p.add_argument("--log", required=True)
     p.add_argument("--threads", type=int, required=True)
-    p.add_argument("--settings", default="{}")
+    p.add_argument("--settings", required=True)
     a = p.parse_args()
     settings = json.loads(a.settings)
     records = fasta(a.input)
@@ -46,7 +46,7 @@ def main():
             copy(candidates[0], staged)
         else:
             write_fasta(staged, [])
-        count = validate(work, str(settings.get("vibrant_version", "1.2.1")), staged)
+        count = validate(work, str(settings["vibrant_version"]), staged)
         copy(staged, a.output)
     elif a.tool == "virsorter2":
         native = work / "native"
@@ -59,7 +59,7 @@ def main():
                 "--input",
                 query,
                 "--min-length",
-                settings.get("virsorter2_min_length_bp", 1500),
+                settings["virsorter2_min_length_bp"],
                 "--jobs",
                 a.threads,
                 "--db-dir",
@@ -84,7 +84,7 @@ def main():
         copy(candidate, a.output)
         copy(scores, Path(a.output).with_suffix(".scores.tsv"))
     else:
-        minimum = int(settings.get("deepvirfinder_min_length_bp", 2000))
+        minimum = int(settings["deepvirfinder_min_length_bp"])
         if minimum < 2000:
             raise ValueError("PyTorch DeepVirFinder protocol requires at least 2000 bp")
         if not a.script or not a.models:
@@ -110,7 +110,7 @@ def main():
                 "-c",
                 a.threads,
                 "--batch-size",
-                settings.get("deepvirfinder_batch_size", 200),
+                settings["deepvirfinder_batch_size"],
             ],
             a.log,
         )
