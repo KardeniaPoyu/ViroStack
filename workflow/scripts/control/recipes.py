@@ -30,10 +30,10 @@ def load_recipe(repo: Path, name: str) -> dict[str, Any]:
     names = available_recipes(repo)
     if not NAME_PATTERN.fullmatch(name) or name not in names:
         listing = ", ".join(names) or "none"
-        raise ConfigError(f"Unknown recipe {name!r}. Available recipes: {listing}")
+        raise ConfigError(f"Unknown recipe {name!r}. Available recipes: {listing}", code="PRJ003")
     data = yaml.safe_load((recipe_dir(repo) / f"{name}.yaml").read_text())
     if not isinstance(data, dict) or data.get("name") != name:
-        raise ConfigError(f"Recipe file {name}.yaml is malformed")
+        raise ConfigError(f"Recipe file {name}.yaml is malformed", code="PRJ004")
     return data
 
 
@@ -139,7 +139,7 @@ def write_recipe_project(repo: Path, project: Path, name: str, project_id: str) 
     }
     existing = [str(path) for path in targets if path.exists()]
     if existing:
-        raise ConfigError("Refusing to overwrite: " + ", ".join(existing))
+        raise ConfigError("Refusing to overwrite: " + ", ".join(existing), code="PRJ001")
     config_dir.mkdir(parents=True, exist_ok=True)
     for path, text in targets.items():
         path.write_text(text)

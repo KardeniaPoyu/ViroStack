@@ -87,6 +87,7 @@ def test_configure_quotes_adapter_path_and_refuses_overwrite(tmp_path):
     source = tmp_path / 'source'
     for relative in ('profiles/slurm-generic/submit.py', 'profiles/slurm-generic/status-sacct.sh', 'profiles/slurm-generic/jobscript.sh',
                      'workflow/scripts/control/__init__.py', 'workflow/scripts/control/identity.py',
+                     'workflow/scripts/control/errors.py',
                      'workflow/scripts/control/release.py', 'workflow/Snakefile', 'scripts/pipeline.py'):
         target = source / relative
         target.parent.mkdir(parents=True, exist_ok=True)

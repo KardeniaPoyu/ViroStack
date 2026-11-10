@@ -32,24 +32,24 @@ def verify_import(path):
     for root in path.parents:
         if not (root / "provenance/run.json").is_file(): continue
         if (root / ".writer").exists():
-            raise IdentityError(f"Imported run has an active/unknown writer: {root}")
+            raise IdentityError(f"Imported run has an active/unknown writer: {root}", code="IDN010")
         record = root / "provenance/products.json"
-        if not record.is_file(): raise IdentityError(f"No completed-product record for imported result: {path}")
+        if not record.is_file(): raise IdentityError(f"No completed-product record for imported result: {path}", code="IDN010")
         contents = json.loads(record.read_text())
         files = contents.get("files", {})
         if not path.exists():
-            raise IdentityError(f"Imported result is incomplete or missing: {path}")
+            raise IdentityError(f"Imported result is incomplete or missing: {path}", code="IDN010")
         entries = list(path.rglob("*")) if path.is_dir() else [path]
         if path.is_dir():
             declared = contents.get("directories", {}).get(str(path.relative_to(root)))
             actual = sorted(str(item.relative_to(root)) for item in entries if item.is_file() and item.name != ".snakemake_timestamp")
             if declared is None or actual != declared:
-                raise IdentityError(f"Imported directory membership changed or was not declared: {path}")
+                raise IdentityError(f"Imported directory membership changed or was not declared: {path}", code="IDN010")
         for item in entries:
             if not item.is_file() or item.name == ".snakemake_timestamp": continue
             expected = files.get(str(item.relative_to(root)))
             if not expected or file_hash(item) != expected.get("sha256"):
-                raise IdentityError(f"Imported result is incomplete or changed: {item}")
+                raise IdentityError(f"Imported result is incomplete or changed: {item}", code="IDN010")
         return {"run": str(root), "path": str(path), "run_identity": json.loads((root / "provenance/run.json").read_text())["identity"]}
     return None
 

@@ -1,0 +1,369 @@
+"""Stable codes and next steps for control-plane errors.
+
+Every ``ConfigError``/``IdentityError`` raised by the control plane names a registry code.
+``scripts/pipeline.py`` prints ``ERROR [CODE]``, a concrete ``NEXT:`` line and the docs anchor.
+``docs/usage/errors.md`` is generated from this registry (``scripts/generate_error_docs.py``).
+Placeholders ``CONFIG`` and ``RUN`` in a next step are replaced by the actual paths when known.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+DOCS_PATH = "docs/usage/errors.md"
+STATUS = "python scripts/pipeline.py status --run RUN"
+CHECK = "python scripts/pipeline.py check --config CONFIG"
+NEW_RUN = "set a new run.directory in CONFIG"
+FALLBACK_NEXT = (
+    "ask the user: this error has no registered recovery; show them the message above and the "
+    "output of `python scripts/pipeline.py status --run RUN` before changing anything"
+)
+
+
+@dataclass(frozen=True)
+class ErrorInfo:
+    title: str
+    next_step: str
+
+
+def _info(title: str, *next_step: str) -> ErrorInfo:
+    return ErrorInfo(title, " ".join(next_step))
+
+
+REGISTRY: dict[str, ErrorInfo] = {
+    # Configuration files and the checkout's defaults
+    "CFG001": _info(
+        "Configuration file is unreadable",
+        "Open the file named in the message, fix the YAML syntax or path, then rerun",
+        f"`{CHECK}`.",
+    ),
+    "CFG002": _info(
+        "Defaults contract or module templates are inconsistent",
+        "This checkout was modified or is mixed from two releases. Do not edit",
+        "config/defaults_contract.json. Ask the user: restore the checkout with `git status` and",
+        "`git checkout -- config/`, or reinstall the release the configuration was written for.",
+    ),
+    "CFG003": _info(
+        "Snakemake is missing or has the wrong version",
+        "Activate the pinned controller environment (Snakemake 9.23.1, see workflow/envs/README.md)",
+        "and rerun the same command. Ask the user for the environment path if none is known.",
+    ),
+    "CFG004": _info(
+        "Snakemake config overrides are not supported",
+        "Remove --config/--configfile style overrides from the command; edit CONFIG instead and",
+        "rerun `python scripts/pipeline.py run --config CONFIG`.",
+    ),
+    "CFG005": _info(
+        "Unknown or malformed configuration field",
+        "Edit CONFIG: remove or rename the field named in the message. Valid module fields are in",
+        f"config/modules/NAME.yaml. Then rerun `{CHECK}`.",
+    ),
+    "CFG006": _info(
+        "Configuration value has the wrong type or form",
+        "Edit CONFIG so the field named in the message has the documented type (see config/README.md),",
+        f"then rerun `{CHECK}`.",
+    ),
+    "CFG007": _info(
+        "Unsupported schema_version",
+        "Create a new configuration with `python scripts/pipeline.py migrate --config OLD",
+        "--output NEW --run NEW_RUN` (see docs/usage/recovery.md); do not edit the old file in place.",
+    ),
+    "CFG008": _info(
+        "defaults_contract is not declared",
+        "Ask the user which release wrote this configuration. Add `defaults_contract: 2` to CONFIG",
+        "only if they confirm it was written for the current defaults; otherwise use that old release.",
+    ),
+    "CFG009": _info(
+        "defaults_contract is not available in this code release",
+        "Ask the user which release the configuration was made with, check out that release, run",
+        "`python scripts/pipeline.py migrate --config OLD --output NEW --run NEW_RUN` there, and use",
+        "the new file with this release.",
+    ),
+    "CFG010": _info(
+        "run.directory or an input is in a forbidden place",
+        f"{NEW_RUN} outside the project root, the source repository and the editable config,",
+        "and keep external inputs outside every run directory. Then rerun",
+        f"`{CHECK}`.",
+    ),
+    "CFG011": _info(
+        "Samples table is invalid or unreadable",
+        "Fix the samples table named by `samples:` in CONFIG: a unique `sample` column, safe sample",
+        f"IDs (letters, digits, `_`, `.`, `-`), no duplicate columns or extra fields. Rerun `{CHECK}`.",
+    ),
+    "CFG012": _info(
+        "Enabled modules need at least one sample",
+        "Add rows to the samples table, or disable the listed modules in CONFIG. For a global-input-only",
+        "analysis use `samples: null`; never invent a placeholder sample.",
+    ),
+    "CFG013": _info(
+        "Selected modules do not fit the assay",
+        "Set `assay: metagenome` in CONFIG if the data are whole-community metagenomes, otherwise",
+        "disable mag_binning and microbial_profiles. Ask the user if the assay is unclear.",
+    ),
+    "CFG014": _info(
+        "Unknown module name",
+        "Use only module names listed in config/modules/ (file name without .yaml) in CONFIG.",
+    ),
+    "CFG015": _info(
+        "A required input is not provided",
+        "Fill the column or `inputs:` entry named in the message with an existing file, or enable the",
+        "module that produces it in CONFIG. Never create placeholder files.",
+    ),
+    "CFG016": _info(
+        "DRAM-v annotation input is ambiguous or missing",
+        "Either enable DRAM-v in viral_annotation or import exactly one DRAM-v annotation table via",
+        f"the inputs named in CONFIG, then rerun `{CHECK}`.",
+    ),
+    # Resources, databases and external inputs
+    "RES001": _info(
+        "Database path or version is not configured",
+        "Add `path` and `version` for the named database to the file referenced by `databases:` in",
+        "CONFIG; see docs/usage/databases.md and docs/usage/resource-acquisition.md.",
+    ),
+    "RES002": _info(
+        "Configured database does not exist on disk",
+        "Check the path in databases.yaml. If the database is absent, ask the user whether to fetch it:",
+        "see docs/usage/resource-acquisition.md; do not download without their approval.",
+    ),
+    "RES003": _info(
+        "Database receipt is missing, stale or not a complete-directory receipt",
+        "Register the database again to a NEW receipt path: `python workflow/scripts/databases/manage.py",
+        "register --registry REGISTRY --resource NAME --source PATH --receipt NEW_RECEIPT.json`, then",
+        "point databases.yaml at it (docs/usage/databases.md).",
+    ),
+    "RES004": _info(
+        "Database content changed or cannot be verified",
+        "The files no longer match their receipt. Restore the original files, or register the changed",
+        "database to a new receipt and start a new run (docs/usage/databases.md); never edit the receipt.",
+    ),
+    "RES005": _info(
+        "Configured input or resource paths do not exist",
+        "Provide or register the listed paths (docs/usage/resource-acquisition.md), then rerun",
+        f"`{CHECK}`.",
+    ),
+    "RES006": _info(
+        "Input is missing, empty or not a stable file/directory",
+        "Point the config entry at an existing regular file, or a non-empty directory without symlinks;",
+        f"copy or resolve linked files first. Then rerun `{CHECK}`.",
+    ),
+    # Run identity, attempts and the writer guard
+    "IDN001": _info(
+        "Not a run directory",
+        "Check the --run path; a run directory contains provenance/run.json. Use the run.directory",
+        "value from CONFIG (relative paths resolve against project.root).",
+    ),
+    "IDN002": _info(
+        "Scientific identity changed since this run began",
+        f"Do not resume. {NEW_RUN} and start a fresh run with",
+        "`python scripts/pipeline.py run --config CONFIG`; import reusable results explicitly.",
+    ),
+    "IDN003": _info(
+        "Run directory contains files this workflow did not create",
+        f"{NEW_RUN} pointing at an empty or non-existing directory; do not delete the existing one.",
+    ),
+    "IDN004": _info(
+        "A writer guard is held on this run",
+        f"Run `{STATUS}` and follow its NEXT line. Clear the guard only with `release-guard --run RUN",
+        "--confirm-stale` when status says it is stale; never delete .writer by hand.",
+    ),
+    "IDN005": _info(
+        "Writer guard cannot be released",
+        f"Run `{STATUS}`. If the guard is live or from another host, wait or check that process or",
+        "Slurm job; ask the user before any further action.",
+    ),
+    "IDN006": _info(
+        "Slurm submission evidence is unresolved",
+        "Check `squeue`/`sacct` for the job named in the receipt and keep the evidence files. Ask the",
+        "user: this needs the maintenance recovery procedure in docs/usage/recovery.md.",
+    ),
+    "IDN007": _info(
+        "Attempt record or ownership conflict",
+        f"Do not retry or delete anything. Run `{STATUS}` and ask the user before touching",
+        "provenance/ or .writer.",
+    ),
+    "IDN008": _info(
+        "Installed Conda environment differs from the one used by the run",
+        f"Do not resume. Restore the original environment, or {NEW_RUN} and run",
+        "again with `--conda-prefix NEW_DIR`.",
+    ),
+    "IDN009": _info(
+        "Conda environment contains content that cannot be identified",
+        "Recreate it without editable or external installs: `python scripts/pipeline.py prepare",
+        "--config CONFIG --execute --conda-prefix NEW_DIR`, using a fresh prefix.",
+    ),
+    "IDN010": _info(
+        "Imported result is incomplete, changed or still being written",
+        "Check the source run with `python scripts/pipeline.py status --run SOURCE_RUN`. Re-import",
+        "only a completed run, or remove the import from CONFIG and enable the producing module.",
+    ),
+    "IDN011": _info(
+        "Diagnostic case arguments are invalid",
+        "Use `python scripts/pipeline.py diagnose --project DIR --run RUN --case CASE` with a safe CASE",
+        "name and a RUN located inside DIR.",
+    ),
+    # Frozen releases
+    "REL001": _info(
+        "User data, symlinks or foreign files in the source tree",
+        "Remove or move the file named in the message out of the checkout (keep data outside it), then",
+        "rerun the command. Ask the user before deleting anything.",
+    ),
+    "REL002": _info(
+        "Release destination is inside the source repository",
+        "Choose an `--output` directory outside the checkout, for example",
+        "`python scripts/pipeline.py release --output /path/outside/repo/releases`.",
+    ),
+    "REL003": _info(
+        "Release source is missing or changed while freezing",
+        "Do not edit the checkout during freezing. Restore the file named in the message with",
+        "`git checkout -- FILE` (ask the user if it is a deliberate change) and rerun the command.",
+    ),
+    "REL004": _info(
+        "Frozen release does not verify",
+        "Never edit a release. Create a new one with `python scripts/pipeline.py release --output",
+        "DIR` and start a new run from it; ask the user before replacing a release in use.",
+    ),
+    # Frozen configuration and external sources
+    "SNP001": _info(
+        "External source script or directory is missing",
+        "Fix the script/directory path in CONFIG (tool settings) so it points to an existing file,",
+        f"then rerun `{CHECK}`.",
+    ),
+    "SNP002": _info(
+        "External source directory layout is unsafe",
+        "Put the script in its own dedicated directory containing only needed regular files (no",
+        "symlinks, not the project, run or repo root) and update CONFIG.",
+    ),
+    "SNP003": _info(
+        "Frozen configuration is missing, invalid or changed",
+        "Do not edit frozen files. Create a fresh one with `python scripts/pipeline.py snapshot",
+        "--config CONFIG` or start via `python scripts/pipeline.py run --config CONFIG`.",
+    ),
+    "SNP004": _info(
+        "External source files changed since the configuration was frozen",
+        f"Do not resume. {NEW_RUN} and start a new run so the changed sources are frozen again.",
+    ),
+    # Execution profiles
+    "PRF001": _info(
+        "Execution profile cannot be read",
+        "Pass an existing profile directory or config.yaml with `--profile PATH`; see profiles/README.md.",
+    ),
+    "PRF002": _info(
+        "Profile disables workflow hooks",
+        "Remove `no-hooks` (and any cluster-generic executor in alternative files) from the profile,",
+        "or generate a new profile as in profiles/README.md.",
+    ),
+    "PRF003": _info(
+        "Cluster-generic profile is not bound to this release",
+        "Generate a profile for this exact release with profiles/slurm-generic/configure.py (see",
+        "profiles/README.md) and pass it as `--profile`; do not hand-edit profile-binding.json.",
+    ),
+    "PRF004": _info(
+        "Profile selection is invalid",
+        "Pass exactly one `--profile PATH` and no `--workflow-profile`; see docs/usage/running.md.",
+    ),
+    # Project creation and recipes
+    "PRJ001": _info(
+        "Refusing to overwrite existing files",
+        "Choose a new --project directory, or review and edit the existing files by hand; nothing was",
+        "written.",
+    ),
+    "PRJ002": _info(
+        "Project directory overlaps the source repository",
+        "Choose a `--project DIR` outside the checkout, for example a sibling directory.",
+    ),
+    "PRJ003": _info(
+        "Unknown recipe",
+        "Use one of the recipe names listed in the message with `init --project DIR --recipe NAME`.",
+    ),
+    "PRJ004": _info(
+        "Recipe file is malformed",
+        "Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if",
+        "the recipe was edited on purpose.",
+    ),
+    # Migration
+    "MIG001": _info(
+        "Migration output is in a forbidden place",
+        "Pass `--output` as a new file outside the repository and outside both the old and new run",
+        "directories.",
+    ),
+    "MIG002": _info(
+        "Migration output or diff already exists",
+        "Choose a different `--output` name; the existing files were left untouched.",
+    ),
+    "MIG003": _info(
+        "Old and new run directories overlap",
+        "Pass `--run` as a different directory that does not contain or sit inside the old run.",
+    ),
+    "MIG004": _info(
+        "Migration would change effective settings",
+        "Nothing was written. Review the old configuration by hand; ask the user which settings are",
+        "intended before creating a new configuration.",
+    ),
+    # Execution entrypoint
+    "RUN001": _info(
+        "Snakemake could not load the workflow",
+        "Read the Snakemake message above; it names the field or file at fault. Fix CONFIG and rerun",
+        f"`{CHECK}`.",
+    ),
+    "RUN002": _info(
+        "--cores must be a positive integer",
+        "Rerun with `--cores N` (N >= 1), or omit it to use the profile's setting.",
+    ),
+    "RUN003": _info(
+        "There is no owned run to resume",
+        "Use `python scripts/pipeline.py run --config CONFIG` for a new run directory, or check the",
+        "run.directory in CONFIG with `python scripts/pipeline.py status --run RUN`.",
+    ),
+    "RUN004": _info(
+        "Scientific execution needs Linux x86_64",
+        "Use `check` and `plan` on this machine, and run or prepare environments on a Linux x86_64 host.",
+    ),
+}
+
+
+class ControlError(ValueError):
+    """Base of ConfigError and IdentityError; ``code`` indexes REGISTRY."""
+
+    def __init__(self, message: str = "", *, code: str | None = None, next_step: str | None = None):
+        super().__init__(message)
+        self.code = code
+        self.next_step = next_step
+
+
+def substitute(text: str, config: object = None, run: object = None) -> str:
+    """Fill the CONFIG and RUN placeholders when the actual paths are known."""
+    if config is not None:
+        text = re.sub(r"\bCONFIG\b", lambda _: str(config), text)
+    if run is not None:
+        text = re.sub(r"\bRUN\b", lambda _: str(run), text)
+    return text
+
+
+def render_error(exc: BaseException, config: object = None, run: object = None) -> list[str]:
+    """The lines pipeline.py prints for an error: ERROR, NEXT and DOCS."""
+    code = getattr(exc, "code", None)
+    if code not in REGISTRY:
+        return [f"ERROR: {exc}", "NEXT: " + substitute(FALLBACK_NEXT, config, run), f"DOCS: {DOCS_PATH}"]
+    next_step = getattr(exc, "next_step", None) or REGISTRY[code].next_step
+    return [
+        f"ERROR [{code}]: {exc}",
+        "NEXT: " + substitute(next_step, config, run),
+        f"DOCS: {DOCS_PATH}#{code.lower()}",
+    ]
+
+
+def render_markdown() -> str:
+    """The checked-in docs/usage/errors.md, generated from REGISTRY."""
+    lines = [
+        "# Error codes",
+        "",
+        "Generated by `python scripts/generate_error_docs.py` from `workflow/scripts/control/errors.py`;",
+        "do not edit by hand. Every control-plane error prints `ERROR [CODE]`, a `NEXT:` line and a link",
+        "here. `CONFIG` and `RUN` stand for the configuration file and run directory in question; the",
+        "command-line output substitutes them when they are known.",
+        "",
+    ]
+    for code, info in REGISTRY.items():
+        heading = f"## {code}: {info.title}"
+        lines += [f'<a id="{code.lower()}"></a>', heading, "", f"NEXT: {info.next_step}", ""]
+    return "\n".join(lines)

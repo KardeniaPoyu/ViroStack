@@ -240,7 +240,7 @@ def build_report(run: Path, config: Path | None = None, repo: Path | None = None
                  host: str | None = None) -> dict:
     run = Path(run).resolve()
     if not run.is_dir():
-        raise IdentityError(f"Not a run directory: {run}")
+        raise IdentityError(f"Not a run directory: {run}", code="IDN001")
     guard = inspect_guard(run, host)
     attempts = list_attempts(run, guard)
     latest = attempts[-1] if attempts else None
@@ -265,9 +265,9 @@ def release_guard(run: Path, host: str | None = None) -> Path:
     run = Path(run).resolve()
     guard = inspect_guard(run, host)
     if not guard["present"]:
-        raise IdentityError("No writer guard to release")
+        raise IdentityError("No writer guard to release", code="IDN005")
     if guard["liveness"] != DEAD:
-        raise IdentityError(refusal(guard))
+        raise IdentityError(refusal(guard), code="IDN005")
     owner = guard["owner"]
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     event = run / "provenance/guard-releases" / f"{stamp}-{uuid.uuid4().hex[:8]}.json"

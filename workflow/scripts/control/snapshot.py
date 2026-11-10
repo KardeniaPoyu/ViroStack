@@ -31,27 +31,27 @@ def source_assets(ctx):
             candidates.append(settings["script"])
     directories = {}
     for value in candidates:
-        if not value: raise IdentityError("Selected tool requires an external source script")
+        if not value: raise IdentityError("Selected tool requires an external source script", code="SNP001")
         script = Path(value).expanduser()
         script = (script if script.is_absolute() else ctx.project / script).resolve()
-        if not script.is_file(): raise IdentityError(f"External source script missing: {script}")
+        if not script.is_file(): raise IdentityError(f"External source script missing: {script}", code="SNP001")
         root = script.parent
         if root in {Path('/'), ctx.project, ctx.run, ctx.repo}:
-            raise IdentityError(f"Place external source scripts in a dedicated source directory: {root}")
+            raise IdentityError(f"Place external source scripts in a dedicated source directory: {root}", code="SNP002")
         directories[str(root)] = asset_members(root)
     return directories
 
 
 def asset_members(root):
     root = Path(root)
-    if not root.is_dir(): raise IdentityError(f"External source directory missing: {root}")
+    if not root.is_dir(): raise IdentityError(f"External source directory missing: {root}", code="SNP001")
     files = {}
     for path in sorted(root.rglob("*")):
         # Interpreter caches and version-control metadata are not source code.
         if {"__pycache__", ".git"} & set(path.relative_to(root).parts) or path.suffix == ".pyc": continue
-        if path.is_symlink(): raise IdentityError(f"External source contains a symlink: {path}")
+        if path.is_symlink(): raise IdentityError(f"External source contains a symlink: {path}", code="SNP002")
         if path.is_file(): files[str(path.relative_to(root))] = file_hash(path)
-    if not files: raise IdentityError(f"External source directory is empty: {root}")
+    if not files: raise IdentityError(f"External source directory is empty: {root}", code="SNP002")
     return files
 
 
@@ -98,27 +98,27 @@ def verify_configuration(source):
     source = Path(source).resolve()
     try: record = json.loads((source.parent / "configuration.json").read_text())
     except (OSError, ValueError) as exc:
-        raise IdentityError("Execution requires a frozen configuration; use pipeline.py run") from exc
+        raise IdentityError("Execution requires a frozen configuration; use pipeline.py run", code="SNP003") from exc
     if source.name != "config.yaml" or record.get("schema_version") != 1 or record.get("identity") != source.parent.name:
-        raise IdentityError("Invalid configuration identity")
+        raise IdentityError("Invalid configuration identity", code="SNP003")
     if set(record.get("files", {})) != {"config.yaml", "samples.tsv", "databases.yaml"}:
-        raise IdentityError("Invalid configuration manifest")
+        raise IdentityError("Invalid configuration manifest", code="SNP003")
     for name, expected in record["files"].items():
         path = source.parent / name
         if path.is_symlink() or file_hash(path) != expected:
-            raise IdentityError(f"Frozen configuration changed: {name}")
+            raise IdentityError(f"Frozen configuration changed: {name}", code="SNP003")
     config = yaml.safe_load(source.read_text())
     if config.get("samples") != str(source.parent / "samples.tsv") or config.get("databases") != "databases.yaml":
-        raise IdentityError("Frozen configuration references changed")
+        raise IdentityError("Frozen configuration references changed", code="SNP003")
     config["samples"] = None
     config["databases"] = yaml.safe_load((source.parent / "databases.yaml").read_text())
     computed = digest({"config": config, "samples": (source.parent / "samples.tsv").read_text(),
                        "assets": record.get("source_assets", {})})
     if computed != record["identity"]:
-        raise IdentityError("Frozen configuration identity mismatch")
+        raise IdentityError("Frozen configuration identity mismatch", code="SNP003")
     for root, expected in record.get("source_assets", {}).items():
         if asset_members(root) != expected:
-            raise IdentityError(f"External source assets changed: {root}")
+            raise IdentityError(f"External source assets changed: {root}", code="SNP004")
     return record
 
 

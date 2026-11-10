@@ -49,27 +49,27 @@ def source_files(repo, execution_only=False):
     for path in repo.iterdir():
         if path.name == ".DS_Store": continue
         if (path.is_dir() and path.name.lower() in ROOT_ARTIFACT_DIRS) or (path.is_file() and unsafe_source_path(path, repo)):
-            raise IdentityError(f"User data, output, model or credential cannot be packaged in a release: {path}")
+            raise IdentityError(f"User data, output, model or credential cannot be packaged in a release: {path}", code="REL001")
     for root in EXECUTION_ROOTS if execution_only else PUBLIC_ROOTS:
         directory = repo / root
         if directory.is_symlink():
-            raise IdentityError(f"Source symlink is outside the release contract: {directory}")
+            raise IdentityError(f"Source symlink is outside the release contract: {directory}", code="REL001")
         if directory.exists():
             for path in directory.rglob("*"):
                 if any(part in {"__pycache__", ".snakemake", ".pytest_cache"} for part in path.parts): continue
-                if path.is_symlink(): raise IdentityError(f"Source symlink is outside the release contract: {path}")
+                if path.is_symlink(): raise IdentityError(f"Source symlink is outside the release contract: {path}", code="REL001")
                 if path.name == ".DS_Store": continue
                 if unsafe_source_path(path, repo):
-                    raise IdentityError(f"User data, output, model or credential cannot be packaged in a release: {path}")
+                    raise IdentityError(f"User data, output, model or credential cannot be packaged in a release: {path}", code="REL001")
                 if path.is_file(): files.append(path)
     if not execution_only:
         for name in PUBLIC_FILES:
             path = repo / name
             if path.is_symlink():
-                raise IdentityError(f"Source symlink is outside the release contract: {path}")
+                raise IdentityError(f"Source symlink is outside the release contract: {path}", code="REL001")
             if path.is_file():
                 if repo not in path.resolve().parents:
-                    raise IdentityError(f"Source is outside the release repository: {path}")
+                    raise IdentityError(f"Source is outside the release repository: {path}", code="REL001")
                 files.append(path)
     return sorted(files)
 
@@ -77,15 +77,15 @@ def source_files(repo, execution_only=False):
 def create_release(repo, destination):
     repo = Path(repo).resolve(); destination = Path(destination).resolve()
     if destination == repo or repo in destination.parents:
-        raise IdentityError("Release destination must be outside the source repository")
+        raise IdentityError("Release destination must be outside the source repository", code="REL002")
     for root in PUBLIC_ROOTS:
         if (repo / root).is_symlink():
-            raise IdentityError(f"Source symlink is outside the release contract: {repo / root}")
+            raise IdentityError(f"Source symlink is outside the release contract: {repo / root}", code="REL001")
     for required in ("workflow/Snakefile", "scripts/pipeline.py"):
         if not (repo / required).is_file():
-            raise IdentityError(f"Required release source missing: {required}")
+            raise IdentityError(f"Required release source missing: {required}", code="REL003")
     files = {str(p.relative_to(repo)): file_hash(p) for p in source_files(repo)}
-    if not files: raise IdentityError("No execution sources to freeze")
+    if not files: raise IdentityError("No execution sources to freeze", code="REL003")
     release_id = digest(files)
     output = destination / release_id
     if output.exists(): verify_release(output); return output
@@ -96,7 +96,7 @@ def create_release(repo, destination):
         for relative, expected in files.items():
             target = staging / relative; target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(repo / relative, target)
-            if file_hash(target) != expected: raise IdentityError(f"Source changed during freeze: {relative}")
+            if file_hash(target) != expected: raise IdentityError(f"Source changed during freeze: {relative}", code="REL003")
         atomic_json(staging / "release.json", {"schema_version": 1, "release_id": release_id, "files": files})
         verify_release(staging)
         try: staging.rename(output)
@@ -115,16 +115,16 @@ def verify_release(repo):
     repo = Path(repo).resolve()
     try: record = json.loads((repo / "release.json").read_text())
     except (OSError, ValueError) as exc:
-        raise IdentityError("Execution requires a frozen release; use pipeline.py release/run") from exc
+        raise IdentityError("Execution requires a frozen release; use pipeline.py release/run", code="REL004") from exc
     if record.get("schema_version") != 1 or digest(record.get("files", {})) != record.get("release_id"):
-        raise IdentityError("Invalid release manifest")
+        raise IdentityError("Invalid release manifest", code="REL004")
     for relative, expected in record["files"].items():
         path = repo / relative
         if path.is_symlink() or not path.is_file() or repo not in path.resolve().parents:
-            raise IdentityError(f"Unsafe or missing release source: {relative}")
-        if file_hash(path) != expected: raise IdentityError(f"Release source modified: {relative}")
+            raise IdentityError(f"Unsafe or missing release source: {relative}", code="REL004")
+        if file_hash(path) != expected: raise IdentityError(f"Release source modified: {relative}", code="REL004")
     extra = {str(p.relative_to(repo)) for p in source_files(repo)} - set(record["files"])
-    if extra: raise IdentityError(f"Unexpected execution files in release: {sorted(extra)}")
+    if extra: raise IdentityError(f"Unexpected execution files in release: {sorted(extra)}", code="REL004")
     return record
 
 

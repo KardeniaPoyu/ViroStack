@@ -2,6 +2,8 @@
 
 ## Start with `status`
 
+Errors printed by `pipeline.py` carry a code and a `NEXT:` line; the full list is in [error codes](errors.md).
+
 ```bash
 python scripts/pipeline.py status --run /data/study-a/runs/catalog-001 [--config EDITABLE.yaml] [--json]
 ```

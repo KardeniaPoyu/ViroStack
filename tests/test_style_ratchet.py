@@ -21,6 +21,9 @@ CLEAN = [
     "workflow/scripts/control/status.py",
     "workflow/scripts/control/failures.py",
     "workflow/scripts/control/recipes.py",
+    "workflow/scripts/control/errors.py",
+    "scripts/generate_error_docs.py",
+    "tests/test_error_contract.py",
     "tests/test_recipes.py",
 ]
 MAX_LINE = 110

@@ -10,9 +10,11 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from control.errors import ControlError
 
-class IdentityError(ValueError):
-    pass
+
+class IdentityError(ControlError):
+    """A run, release, snapshot or profile identity violation."""
 
 
 def digest(value):
@@ -36,11 +38,11 @@ def identify_path(path):
         files = {}
         for item in sorted(path.rglob("*")):
             if item.is_symlink():
-                raise IdentityError(f"Directory input contains symlink; supply explicit stable files: {item}")
+                raise IdentityError(f"Directory input contains symlink; supply explicit stable files: {item}", code="RES006")
             if item.is_file(): files[str(item.relative_to(path))] = file_hash(item)
-        if not files: raise IdentityError(f"Input directory is empty: {path}")
+        if not files: raise IdentityError(f"Input directory is empty: {path}", code="RES006")
         return {"path": str(path.resolve()), "content_identity": digest(files), "files": files}
-    raise IdentityError(f"Input is missing or not a regular file/directory: {path}")
+    raise IdentityError(f"Input is missing or not a regular file/directory: {path}", code="RES006")
 
 
 def atomic_json(path, data):
@@ -58,20 +60,20 @@ def check_submission_receipts(run):
     """An interrupted or uncertain submission must be investigated before retry."""
     directory = Path(run) / "provenance/submissions"
     if not directory.exists(): return
-    if not directory.is_dir(): raise IdentityError("Submission evidence is not a directory; preserve it and inspect before retry")
+    if not directory.is_dir(): raise IdentityError("Submission evidence is not a directory; preserve it and inspect before retry", code="IDN006")
     for submission in sorted(directory.iterdir()):
         if not submission.is_dir():
-            raise IdentityError(f"Unexpected submission evidence: {submission}; preserve and inspect before retry")
+            raise IdentityError(f"Unexpected submission evidence: {submission}; preserve and inspect before retry", code="IDN006")
         receipt = submission / "receipt.json"
         try:
             data = json.loads(receipt.read_text())
         except (OSError, ValueError) as exc:
-            raise IdentityError(f"Submission receipt cannot be verified: {receipt}; check Slurm and preserve evidence before following the maintenance recovery procedure") from exc
+            raise IdentityError(f"Submission receipt cannot be verified: {receipt}; check Slurm and preserve evidence before following the maintenance recovery procedure", code="IDN006") from exc
         if (not isinstance(data, dict) or data.get("schema_version") != 1
                 or data.get("state") not in {"submitted", "error"}):
-            raise IdentityError(f"Unresolved submission receipt: {receipt}; check Slurm and preserve evidence before following the maintenance recovery procedure")
+            raise IdentityError(f"Unresolved submission receipt: {receipt}; check Slurm and preserve evidence before following the maintenance recovery procedure", code="IDN006")
         if data["state"] == "submitted" and not str(data.get("job_id", "")).isdigit():
-            raise IdentityError(f"Submission receipt has no valid job ID: {receipt}; check Slurm and preserve evidence before following the maintenance recovery procedure")
+            raise IdentityError(f"Submission receipt has no valid job ID: {receipt}; check Slurm and preserve evidence before following the maintenance recovery procedure", code="IDN006")
 
 
 def begin_attempt(run, scientific_identity, effective_config, release):
@@ -82,15 +84,15 @@ def begin_attempt(run, scientific_identity, effective_config, release):
     if record_path.exists():
         old = json.loads(record_path.read_text())
         if old.get("identity") != expected:
-            raise IdentityError("Scientific identity changed; create a new run and explicitly import reusable results")
+            raise IdentityError("Scientific identity changed; create a new run and explicitly import reusable results", code="IDN002")
     elif run.exists():
         unowned = [p for p in run.iterdir() if p.name not in {".snakemake"}]
-        if unowned: raise IdentityError(f"Run directory contains unowned files; choose a new run: {run}")
+        if unowned: raise IdentityError(f"Run directory contains unowned files; choose a new run: {run}", code="IDN003")
     run.mkdir(parents=True, exist_ok=True)
     guard = run / ".writer"
     try: guard.mkdir()
     except FileExistsError as exc:
-        raise IdentityError(f"Run writer guard exists: {guard}; verify the prior process/job, do not auto-unlock") from exc
+        raise IdentityError(f"Run writer guard exists: {guard}; verify the prior process/job, do not auto-unlock", code="IDN004") from exc
     attempt = uuid.uuid4().hex
     owner = {"attempt": attempt, "pid": os.getpid(), "hostname": socket.gethostname(),
              "slurm_job_id": os.environ.get("SLURM_JOB_ID"), "started": now()}
@@ -100,7 +102,7 @@ def begin_attempt(run, scientific_identity, effective_config, release):
         if previous.is_file() and (run / "logs").exists():
             prior_id = json.loads(previous.read_text())["attempt"]
             prior_logs = run / "provenance/attempts" / prior_id / "logs"
-            if prior_logs.exists(): raise IdentityError("Previous attempt log archive already exists; inspect before retry")
+            if prior_logs.exists(): raise IdentityError("Previous attempt log archive already exists; inspect before retry", code="IDN007")
             shutil.move(str(run / "logs"), str(prior_logs))
         if not record_path.exists():
             atomic_json(record_path, {"schema_version": 1, "output_schema_version": 1,
@@ -117,12 +119,12 @@ def begin_attempt(run, scientific_identity, effective_config, release):
 
 
 def finish_attempt(run, attempt, state):
-    if state not in {"succeeded", "failed"}: raise IdentityError("Invalid terminal state")
+    if state not in {"succeeded", "failed"}: raise IdentityError("Invalid terminal state", code="IDN007")
     run = Path(run); directory = run / "provenance/attempts" / attempt
     record = json.loads((directory / "record.json").read_text())
     guard = run / ".writer"
     owner = json.loads((guard / "owner.json").read_text())
-    if owner.get("attempt") != attempt: raise IdentityError("Writer ownership changed; keep guard")
+    if owner.get("attempt") != attempt: raise IdentityError("Writer ownership changed; keep guard", code="IDN007")
     atomic_json(directory / "record.json", {**record, "state": state, "ended": now()})
     atomic_json(run / "provenance/latest-attempt.json", {"attempt": attempt, "state": state})
     (guard / "owner.json").unlink()
@@ -148,44 +150,44 @@ def scientific_identity(ctx):
         if req["kind"] != "database": continue
         entry = ctx.databases[req["name"]]
         path = Path(entry["path"])
-        if not path.exists(): raise ConfigError(f"Database missing: {req['name']} at {path}")
+        if not path.exists(): raise ConfigError(f"Database missing: {req['name']} at {path}", code="RES002")
         if not entry.get("version"):
-            raise ConfigError(f"databases.{req['name']}.version is required for execution")
+            raise ConfigError(f"databases.{req['name']}.version is required for execution", code="RES001")
         if path.is_file():
             identity = identify_path(path)
         else:
             manifest = entry.get("manifest")
             if not manifest:
-                raise ConfigError(f"databases.{req['name']}.manifest is required: validate/register the database first")
+                raise ConfigError(f"databases.{req['name']}.manifest is required: validate/register the database first", code="RES003")
             identity = json.loads(Path(manifest).read_text())
             if identity.get("path") != str(path.resolve()) or not identity.get("content_identity"):
-                raise ConfigError(f"Database receipt does not identify {req['name']} at {path}")
+                raise ConfigError(f"Database receipt does not identify {req['name']} at {path}", code="RES003")
             if str(identity.get("version")) != str(entry["version"]):
-                raise ConfigError(f"Database version differs from receipt: {req['name']}")
+                raise ConfigError(f"Database version differs from receipt: {req['name']}", code="RES003")
             files = identity.get("files", {})
-            if not files: raise ConfigError(f"Database receipt has no verified files: {req['name']}")
+            if not files: raise ConfigError(f"Database receipt has no verified files: {req['name']}", code="RES003")
             if (identity.get("schema_version") != 2 or identity.get("resource") != req["name"]
                     or identity.get("identity_scope") != "complete_directory"
                     or identity.get("validation_level") != "content_verified"):
-                raise ConfigError(f"Database receipt is not a complete-directory schema 2 receipt: {req['name']}; register again to a new receipt path")
+                raise ConfigError(f"Database receipt is not a complete-directory schema 2 receipt: {req['name']}; register again to a new receipt path", code="RES003")
             if req['name'] == 'dvf_models':
                 from databases.manage import validate_dvf_models, ResourceError
                 try:
                     required = validate_dvf_models(path)
                 except ResourceError as exc:
-                    raise ConfigError(str(exc)) from exc
+                    raise ConfigError(str(exc), code="RES003") from exc
                 if not required <= set(files):
-                    raise ConfigError('DVF receipt is missing the selected models or calibration files; register again')
+                    raise ConfigError('DVF receipt is missing the selected models or calibration files; register again', code="RES003")
             payload = {"files": files, "directories": identity.get("directories")}
             if not isinstance(payload['directories'], list) or digest(payload) != identity["content_identity"]:
-                raise ConfigError(f"Database receipt aggregate identity mismatch: {req['name']}")
+                raise ConfigError(f"Database receipt aggregate identity mismatch: {req['name']}", code="RES003")
             from databases.manage import resource_payload, ResourceError
             try:
                 current = resource_payload(path)
             except (ResourceError, OSError) as exc:
-                raise ConfigError(f"Database content cannot be verified: {exc}") from exc
+                raise ConfigError(f"Database content cannot be verified: {exc}", code="RES004") from exc
             if current != payload:
-                raise ConfigError(f"Database content changed (file or directory membership/content): {req['name']}")
+                raise ConfigError(f"Database content changed (file or directory membership/content): {req['name']}", code="RES004")
         resources[req["name"]] = {"version": entry["version"], "content_identity": identity["content_identity"]}
     def normalize(value):
         if isinstance(value, dict): return {k: normalize(v) for k, v in value.items()}
@@ -223,7 +225,7 @@ def reconcile_environments(current, prior):
     if prior is None: return current
     for name, packages in current.items():
         if prior.get(name) != packages:
-            raise IdentityError("Installed Conda environment changed or was not in the original run: " + name)
+            raise IdentityError("Installed Conda environment changed or was not in the original run: " + name, code="IDN008")
     return prior
 
 
@@ -236,34 +238,34 @@ def identify_environment(address):
         item = json.loads(meta.read_text())
         packages.append({key: item.get(key) for key in ('name', 'version', 'build', 'sha256', 'md5')})
     if not packages:
-        raise IdentityError('Cannot verify installed Conda packages: ' + str(address))
+        raise IdentityError('Cannot verify installed Conda packages: ' + str(address), code="IDN009")
     distributions = []
     sites = sorted({*address.glob('lib/python*/site-packages'), *address.glob('lib64/python*/site-packages')})
     for site in sites:
         if not site.is_dir(): continue
         for link in sorted(site.glob('*.egg-link')):
-            raise IdentityError('Editable Python installations are unsupported: ' + str(link))
+            raise IdentityError('Editable Python installations are unsupported: ' + str(link), code="IDN009")
         for pth in sorted(site.glob('*.pth')):
             if pth.name.startswith('__editable__'):
-                raise IdentityError('Editable Python installations are unsupported: ' + str(pth))
+                raise IdentityError('Editable Python installations are unsupported: ' + str(pth), code="IDN009")
             for line in pth.read_text(encoding='utf-8').splitlines():
                 line = line.strip()
                 if not line or line.startswith('#'): continue
                 if line.startswith(('import ', 'import\t')):
                     if '__editable__' in line:
-                        raise IdentityError('Editable Python installations are unsupported: ' + str(pth))
+                        raise IdentityError('Editable Python installations are unsupported: ' + str(pth), code="IDN009")
                     continue
                 referenced = (site / line).resolve()
                 if referenced != address and address not in referenced.parents:
-                    raise IdentityError('External Python path in site-packages is unsupported: ' + str(pth))
+                    raise IdentityError('External Python path in site-packages is unsupported: ' + str(pth), code="IDN009")
         for info in sorted(site.glob('*.dist-info')):
             metadata = info / 'METADATA'
             if not metadata.is_file():
-                raise IdentityError('Python distribution is missing METADATA: ' + str(info))
+                raise IdentityError('Python distribution is missing METADATA: ' + str(info), code="IDN009")
             parsed = BytesParser().parsebytes(metadata.read_bytes(), headersonly=True)
             name, version = parsed.get('Name'), parsed.get('Version')
             if not name or not version:
-                raise IdentityError('Python distribution has invalid name/version: ' + str(info))
+                raise IdentityError('Python distribution has invalid name/version: ' + str(info), code="IDN009")
             direct = info / 'direct_url.json'
             if direct.exists():
                 try:
@@ -271,10 +273,10 @@ def identify_environment(address):
                     if not isinstance(direct_info, dict) or not isinstance(direct_info.get('dir_info', {}), dict):
                         raise ValueError('invalid direct_url metadata')
                     if direct_info.get('dir_info', {}).get('editable'):
-                        raise IdentityError('Editable Python installations are unsupported: ' + str(info))
+                        raise IdentityError('Editable Python installations are unsupported: ' + str(info), code="IDN009")
                 except (OSError, ValueError) as exc:
                     if isinstance(exc, IdentityError): raise
-                    raise IdentityError('Invalid Python direct_url metadata: ' + str(info)) from exc
+                    raise IdentityError('Invalid Python direct_url metadata: ' + str(info), code="IDN009") from exc
             distributions.append({
                 'location': str(info.relative_to(address)), 'name': name, 'version': version,
                 'metadata_sha256': file_hash(metadata),

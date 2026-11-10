@@ -19,6 +19,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 from control.config import ConfigError, Context, MODULES, load_context, load_defaults_contract, read_yaml, resolve
+from control.errors import render_error
 from control.identity import IdentityError
 from control.release import create_release, verify_release
 from control.profile import verify_profile
@@ -28,7 +29,7 @@ from control.status import build_report, release_guard, render_text
 
 def snakemake(repo, source, directory, args):
     executable = shutil.which("snakemake")
-    if not executable: raise ConfigError("Install the pinned controller environment; snakemake is not on PATH")
+    if not executable: raise ConfigError("Install the pinned controller environment; snakemake is not on PATH", code="CFG003")
     return [executable, "--snakefile", str(repo / "workflow/Snakefile"), "--configfile", str(source),
             "--directory", str(directory), "--runtime-source-cache-path", str(Path(directory) / ".snakemake/source-cache"),
             *cores_option(args)]
@@ -49,8 +50,8 @@ def inspect_configuration(source, args):
         command = snakemake(REPO, source, tmp, args) + ["--list-rules"]
         result = subprocess.run(command, text=True, capture_output=True, env=env)
         if result.returncode:
-            raise ConfigError((result.stderr + result.stdout).strip())
-        if not metadata.exists(): raise ConfigError("Workflow did not produce inspection metadata")
+            raise ConfigError((result.stderr + result.stdout).strip(), code="RUN001")
+        if not metadata.exists(): raise ConfigError("Workflow did not produce inspection metadata", code="RUN001")
         data = json.loads(metadata.read_text())
     # Resolve sample-dependent inputs that Snakemake normally evaluates lazily.
     for sample in ctx.samples:
@@ -72,7 +73,7 @@ def initialize(args):
     project = args.project.resolve()
     repo = REPO.resolve()
     if project == repo or repo in project.parents or project in repo.parents:
-        raise ConfigError(f"Project must be separate from the source repository: {project}")
+        raise ConfigError(f"Project must be separate from the source repository: {project}", code="PRJ002")
     if getattr(args, "recipe", None):
         from control.recipes import write_recipe_project
         valid_name = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name)
@@ -83,12 +84,12 @@ def initialize(args):
         return
     contract_id, _ = load_defaults_contract(REPO)
     config_dir = project / "configs/default"
-    if (config_dir / "config.yaml").exists(): raise ConfigError("Configuration already exists; refusing overwrite")
+    if (config_dir / "config.yaml").exists(): raise ConfigError("Configuration already exists; refusing overwrite", code="PRJ001")
     config_dir.mkdir(parents=True, exist_ok=True)
     for path in (REPO / "config/modules").glob("*.yaml"):
         target = config_dir / "modules" / path.name
         target.parent.mkdir(exist_ok=True)
-        if target.exists(): raise ConfigError(f"Refusing overwrite: {target}")
+        if target.exists(): raise ConfigError(f"Refusing overwrite: {target}", code="PRJ001")
         shutil.copyfile(path, target)
     project_id = args.id or (project.name if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name) else "study")
     config = {"schema_version": 1, "defaults_contract": contract_id,
@@ -110,16 +111,16 @@ def migrate(args):
     output = args.output.resolve()
     diff_path = output.with_name(output.name + ".diff")
     if output == source or output == REPO or REPO in output.parents:
-        raise ConfigError("Migration output must be a new file outside the source repository")
+        raise ConfigError("Migration output must be a new file outside the source repository", code="MIG001")
     if output.exists() or diff_path.exists():
-        raise ConfigError("Migration output or diff already exists; refusing overwrite")
+        raise ConfigError("Migration output or diff already exists; refusing overwrite", code="MIG002")
     ctx = load_context(source, REPO)
     old = read_yaml(source)
     new_run = resolve(str(args.run), ctx.project)
     if new_run == ctx.run or ctx.run in new_run.parents or new_run in ctx.run.parents:
-        raise ConfigError("Migration needs a separate, nonoverlapping run.directory; the old run remains untouched")
+        raise ConfigError("Migration needs a separate, nonoverlapping run.directory; the old run remains untouched", code="MIG003")
     if output == ctx.run or ctx.run in output.parents or output == new_run or new_run in output.parents:
-        raise ConfigError("Migration output must be outside both old and new run directories")
+        raise ConfigError("Migration output must be outside both old and new run directories", code="MIG001")
     db_ref = str(resolve(old["databases"], source.parent)) if old.get("databases") else None
     proposed = {"schema_version": 1, "defaults_contract": ctx.config["defaults_contract"],
                 "project": copy.deepcopy(ctx.config["project"]), "assay": ctx.config["assay"],
@@ -131,7 +132,7 @@ def migrate(args):
     expected = copy.deepcopy(ctx.config)
     expected["run"] = {"directory": str(new_run)}
     if candidate.config != expected:
-        raise ConfigError("Proposed migration changed effective settings; no file was written")
+        raise ConfigError("Proposed migration changed effective settings; no file was written", code="MIG004")
     new_text = yaml.safe_dump(proposed, sort_keys=False)
     old_text = source.read_text()
     diff = "".join(difflib.unified_diff(old_text.splitlines(keepends=True), new_text.splitlines(keepends=True),
@@ -198,7 +199,7 @@ def main(argv=None):
             from control.diagnostics import create_case
             print(create_case(args.project, args.run, args.case)); return 0
         source = args.config.resolve()
-        if args.cores is not None and args.cores < 1: raise ConfigError("--cores must be positive")
+        if args.cores is not None and args.cores < 1: raise ConfigError("--cores must be positive", code="RUN002")
         ctx, inspection = inspect_configuration(source, args)
         if args.command == "snapshot":
             print(freeze_configuration(ctx)); return 0
@@ -210,14 +211,16 @@ def main(argv=None):
             print("Use --execute to create environments. Prepare databases separately using the documented database workflow.")
             return 0
         if args.command == "resume" and not (ctx.run / "provenance/run.json").is_file():
-            raise ConfigError("No owned run to resume; use run for a new run directory")
+            raise ConfigError("No owned run to resume; use run for a new run directory", code="RUN003")
         if inspection["missing_paths"] and args.command in ("plan", "run", "resume"):
             listing = "\n  ".join(inspection["missing_paths"])
-            message = (f"{len(inspection['missing_paths'])} configured input or resource paths do not exist:\n  {listing}\n"
-                       f"NEXT: provide or register them, then rerun: python scripts/pipeline.py check --config {source}")
+            message = (f"{len(inspection['missing_paths'])} configured input or resource paths "
+                       f"do not exist:\n  {listing}")
+            error = ConfigError(message, code="RES005")
             if args.command != "plan":
-                raise ConfigError(message)
-            print("WARNING: the plan below cannot run yet. " + message, file=sys.stderr)
+                raise error
+            print("WARNING: the plan below cannot run yet.", file=sys.stderr)
+            print("\n".join(render_error(error, config=source)), file=sys.stderr)
         if args.command == "plan":
             with tempfile.TemporaryDirectory(prefix="virome-plan-") as tmp:
                 command = snakemake(REPO, source, tmp, args) + ["--dry-run", "--printshellcmds"]
@@ -225,7 +228,7 @@ def main(argv=None):
                 return subprocess.call(command)
         biological = any(ctx.enabled(name) for name in ctx.config["modules"] if name != "report")
         if biological and (platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}):
-            raise ConfigError("Scientific execution and environment creation require Linux x86_64")
+            raise ConfigError("Scientific execution and environment creation require Linux x86_64", code="RUN004")
         if (REPO / "release.json").is_file():
             verify_release(REPO)
             repo = REPO
@@ -244,7 +247,9 @@ def main(argv=None):
         if args.profile: command += ["--profile", str(args.profile.resolve())]
         return subprocess.call(command)
     except (ConfigError, IdentityError, OSError, ValueError) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        config = getattr(args, "config", None)
+        run = getattr(args, "run", None)
+        print("\n".join(render_error(exc, config=config and config.resolve(), run=run)), file=sys.stderr)
         return 2
 
 

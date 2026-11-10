@@ -53,6 +53,8 @@ Use `run --config FILE [--profile PATH]` for authorized new execution; the Slurm
 
 ## Diagnose or recover
 
+Every control-plane error prints `ERROR [CODE]`, a `NEXT:` line and a `DOCS:` anchor; follow `NEXT:` and consult [error codes](../../docs/usage/errors.md) rather than guessing. Where `NEXT:` says "ask the user", stop and ask.
+
 When anything fails or a run's state is unclear, first run `python scripts/pipeline.py status --run RUN --json` (add `--config FILE` to detect edits). It is read-only and ends with a `next` command chosen by the decision table in [recovery](../../docs/usage/recovery.md); follow it rather than guessing. A stale guard is cleared only by `release-guard --run RUN --confirm-stale`, never by deleting `.writer`.
 
 Read the failed run's recorded configuration, code identity and attempts. Check active writers/job state before considering recovery. `diagnose --project DIR --run DIR --case CASE` creates a private support case with paths/status, not a public upload.
