@@ -4,7 +4,8 @@ channels:
 - bioconda
 - nodefaults
 dependencies:
-- python=3.10
+# Bioconda ships HUMAnN 3.9 only as a Python 3.12 build; under 3.10 its module is not importable.
+- python=3.12
 - humann=3.9
 - metaphlan=4.2.4
 - diamond=2.2.3

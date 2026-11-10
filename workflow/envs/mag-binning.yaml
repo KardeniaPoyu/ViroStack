@@ -8,6 +8,8 @@ dependencies:
 - bwa=0.7.19
 - samtools=1.24
 - concoct=1.1.0
+# CONCOCT 1.1.0 imports pkg_resources, which setuptools 81+ no longer ships.
+- setuptools<81
 - metabat2=2.18_23_gc869c52
 - maxbin2=2.2.7
 - das_tool=1.1.7

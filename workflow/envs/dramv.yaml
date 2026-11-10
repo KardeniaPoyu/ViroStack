@@ -6,5 +6,7 @@ channels:
 dependencies:
 - python=3.10
 - dram=1.4.6
+# DRAM 1.4.6 imports pkg_resources, which setuptools 81+ no longer ships.
+- setuptools<81
 - hmmer=3.4
 - mmseqs2=13.45111

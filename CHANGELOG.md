@@ -17,6 +17,7 @@
 - Restore three general computations from the source workflows as modules: `sample_summary` (QC, assembly, candidate-support, CheckV and catalog tables), `viral_diversity` (alpha, relative-abundance Bray-Curtis, PCoA) and `crispr_host_prediction` (CrisprOpenDB). Relative to the source scripts: undefined values are `NA` instead of 0, candidate support and CheckV counts are long tables, the catalog median is the true median, missing upstream files are errors, and Bray-Curtis uses relative abundance.
 - Add the public result state `not_applicable`. External source checkouts exclude `.git` from their identity.
 - Bound MEGAHIT's SdBG memory to 80% of the rule's `mem_mb`; add a separate read-only report preview for failed or partial runs.
+- Fix three environment specifications found on a real Linux install: `setuptools<81` for DRAM-v and CONCOCT (`pkg_resources`), Python 3.12 for HUMAnN 3.9 (only build available). Tool versions are unchanged; reinstall pending.
 - Production claims remain gated on clean Linux environments, real reference/tool smoke tests, scientific regression and Slurm acceptance.
 
 No historical study results or prior production acceptance are inherited by this version.
