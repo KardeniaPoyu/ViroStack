@@ -103,7 +103,7 @@ NEXT: Register the database again to a NEW receipt path: `python workflow/script
 <a id="res004"></a>
 ## RES004: Database content changed or cannot be verified
 
-NEXT: The files no longer match their receipt. Restore the original files, or register the changed database to a new receipt and start a new run (docs/usage/databases.md); never edit the receipt.
+NEXT: The files no longer match their receipt (run start compares file list, sizes and mtimes; `manage.py verify --receipt R --full` re-hashes every byte). Restore the original files, or register the changed database to a new receipt and start a new run (docs/usage/databases.md); never edit the receipt.
 
 <a id="res005"></a>
 ## RES005: Configured input or resource paths do not exist

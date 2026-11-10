@@ -39,6 +39,9 @@ CLEAN = [
     "workflow/scripts/control/reuse_write.py",
     "tests/test_extend.py",
     "tests/test_skills.py",
+    "workflow/scripts/databases/content_checks.py",
+    "workflow/scripts/databases/receipt_check.py",
+    "tests/test_database_content.py",
 ]
 MAX_LINE = 110
 

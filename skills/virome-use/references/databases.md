@@ -77,7 +77,8 @@ and [resource acquisition](../../../docs/usage/resource-acquisition.md). The reg
   never overwritten.
 - `RES004` (content changed): the files no longer match their receipt. Ask the user: restore
   the original files, or register the changed database to a new receipt and start a NEW run.
-  Never edit a receipt.
+  Never edit a receipt. Run start only compares file list, sizes and mtimes; to rule out a silent
+  same-size edit run `manage.py verify --resource ID --receipt R --full`.
 - A tool you disabled still appears: you do not need its database. Remove its entry from
   `databases.yaml` only if `check` no longer lists it.
 

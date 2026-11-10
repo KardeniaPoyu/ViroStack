@@ -181,13 +181,15 @@ def scientific_identity(ctx):
             payload = {"files": files, "directories": identity.get("directories")}
             if not isinstance(payload['directories'], list) or digest(payload) != identity["content_identity"]:
                 raise ConfigError(f"Database receipt aggregate identity mismatch: {req['name']}", code="RES003")
-            from databases.manage import resource_payload, ResourceError
+            from databases import receipt_check
             try:
-                current = resource_payload(path)
-            except (ResourceError, OSError) as exc:
+                problems = receipt_check.verify_against_receipt(path, identity)
+            except OSError as exc:
                 raise ConfigError(f"Database content cannot be verified: {exc}", code="RES004") from exc
-            if current != payload:
-                raise ConfigError(f"Database content changed (file or directory membership/content): {req['name']}", code="RES004")
+            if problems:
+                raise ConfigError(f"Database content changed ({req['name']}): " + "; ".join(problems[:5])
+                                  + ". Check it with `manage.py verify --receipt RECEIPT --full`; "
+                                  "register again if the change is intended.", code="RES004")
         resources[req["name"]] = {"version": entry["version"], "content_identity": identity["content_identity"]}
     def normalize(value):
         if isinstance(value, dict): return {k: normalize(v) for k, v in value.items()}
