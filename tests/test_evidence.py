@@ -190,7 +190,6 @@ def test_native_dag_with_explicit_inputs(tmp_path, kind):
         }
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -317,7 +316,6 @@ def test_native_dag_connects_enabled_producers(tmp_path):
     }
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -371,7 +369,6 @@ def test_disabled_evidence_modules_do_not_declare_rules(tmp_path):
         yaml.safe_dump(
             {
                 "schema_version": 1,
-                "defaults_contract": 4,
                 "project": {"id": "fixture", "root": str(tmp_path)},
                 "assay": "metagenome",
                 "samples": "samples.tsv",

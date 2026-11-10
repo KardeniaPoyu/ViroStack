@@ -4,8 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import copy
-import difflib
 import json
 import os
 import platform
@@ -19,12 +17,11 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
+from control.append import check_state, refuse_changed_resume, request_append
 from control.config import (
     ConfigError,
-    Context,
     MODULES,
     load_context,
-    load_defaults_contract,
     read_yaml,
     resolve,
 )
@@ -41,6 +38,14 @@ from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration
 from control.status import build_report, recover_stale_guard, render_text
+
+REMOVED_COMMANDS = {
+    "release-guard": "release-guard was removed: `resume` now records an interrupted attempt and clears a "
+    "stale guard itself (same host, dead pid). Run `status` for the exact command.",
+    "migrate": "migrate was removed: configurations no longer declare defaults_contract, and each run "
+    "records its effective configuration. Use your configuration as it is; set a new run.directory "
+    "for a new run.",
+}
 
 
 def snakemake(repo, source, directory, args):
@@ -70,8 +75,14 @@ def cores_option(args):
     return [] if args.profile else ["--cores", "1"]
 
 
+def print_notices(ctx):
+    for notice in getattr(ctx, "notices", []):
+        print(notice, file=sys.stderr)
+
+
 def inspect_configuration(source, args):
     ctx = load_context(source, REPO)
+    print_notices(ctx)
     with tempfile.TemporaryDirectory(prefix="virome-inspect-") as tmp:
         metadata = Path(tmp) / "inspection.json"
         env = dict(os.environ, VIROME_INSPECT_FILE=str(metadata))
@@ -158,7 +169,6 @@ def initialize(args):
         print(config_path)
         print(f"Read {project / 'NEXT-STEPS.md'} for the exact commands; no analysis was launched.")
         return
-    contract_id, _ = load_defaults_contract(REPO)
     config_dir = project / "configs/default"
     if (config_dir / "config.yaml").exists():
         raise ConfigError("Configuration already exists; refusing overwrite", code="PRJ001")
@@ -174,7 +184,6 @@ def initialize(args):
     )
     config = {
         "schema_version": 1,
-        "defaults_contract": contract_id,
         "project": {"id": project_id, "root": "../.."},
         "assay": args.assay,
         "samples": "samples.tsv",
@@ -194,66 +203,6 @@ def initialize(args):
         sample_file.write_text("sample\tread1\tread2\tcontigs\tviral_candidates\n")
     print(config_dir / "config.yaml")
     print("Fill samples.tsv and explicitly enable desired modules; no analysis was launched.")
-
-
-def migrate(args):
-    """Materialize current-contract defaults into a new, reviewable config."""
-    source = args.config.resolve()
-    output = args.output.resolve()
-    diff_path = output.with_name(output.name + ".diff")
-    if output == source or output == REPO or REPO in output.parents:
-        raise ConfigError("Migration output must be a new file outside the source repository", code="MIG001")
-    if output.exists() or diff_path.exists():
-        raise ConfigError("Migration output or diff already exists; refusing overwrite", code="MIG002")
-    ctx = load_context(source, REPO)
-    old = read_yaml(source)
-    new_run = resolve(str(args.run), ctx.project)
-    if new_run == ctx.run or ctx.run in new_run.parents or new_run in ctx.run.parents:
-        raise ConfigError(
-            "Migration needs a separate, nonoverlapping run.directory; the old run remains untouched",
-            code="MIG003",
-        )
-    if output == ctx.run or ctx.run in output.parents or output == new_run or new_run in output.parents:
-        raise ConfigError("Migration output must be outside both old and new run directories", code="MIG001")
-    db_ref = str(resolve(old["databases"], source.parent)) if old.get("databases") else None
-    proposed = {
-        "schema_version": 1,
-        "defaults_contract": ctx.config["defaults_contract"],
-        "project": copy.deepcopy(ctx.config["project"]),
-        "assay": ctx.config["assay"],
-        "samples": ctx.config["samples"],
-        "run": {"directory": str(new_run)},
-        "inputs": copy.deepcopy(ctx.config["inputs"]),
-        "modules": {name: copy.deepcopy(ctx.config["modules"][name]) for name in MODULES},
-    }
-    if db_ref:
-        proposed["databases"] = db_ref
-    candidate = Context(proposed, output, REPO)
-    expected = copy.deepcopy(ctx.config)
-    expected["run"] = {"directory": str(new_run)}
-    if candidate.config != expected:
-        raise ConfigError("Proposed migration changed effective settings; no file was written", code="MIG004")
-    new_text = yaml.safe_dump(proposed, sort_keys=False)
-    old_text = source.read_text()
-    diff = "".join(
-        difflib.unified_diff(
-            old_text.splitlines(keepends=True),
-            new_text.splitlines(keepends=True),
-            fromfile=str(source),
-            tofile=str(output),
-        )
-    )
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("x") as handle:
-        handle.write(new_text)
-    try:
-        with diff_path.open("x") as handle:
-            handle.write(diff)
-    except BaseException:
-        output.unlink()
-        raise
-    print(output)
-    print(diff_path)
 
 
 def extend(args):
@@ -308,14 +257,6 @@ def main(argv=None):
     )
     release = sub.add_parser("release", help="Freeze execution sources outside the source tree")
     release.add_argument("--output", type=Path, required=True)
-    migration = sub.add_parser(
-        "migrate", help="Write a new current-contract configuration and reviewable diff"
-    )
-    migration.add_argument("--config", type=Path, required=True)
-    migration.add_argument("--output", type=Path, required=True)
-    migration.add_argument(
-        "--run", type=Path, required=True, help="New run directory, relative to project.root or absolute"
-    )
     extension = sub.add_parser("extend", help="New run that reuses verified products of a finished run")
     extension.add_argument("--from-run", required=True, type=Path, help="Finished source run directory")
     extension.add_argument("--config", type=Path, required=True, help="New editable configuration (input)")
@@ -329,8 +270,9 @@ def main(argv=None):
     extension.add_argument(
         "--dry-run", action="store_true", help="Report what would be reused; write nothing"
     )
-    for name in ("check", "plan", "snapshot", "prepare", "run", "resume"):
-        cmd = sub.add_parser(name)
+    helps = {"add": "Append newly enabled modules to a finished run (same run directory, new attempt)"}
+    for name in ("check", "plan", "snapshot", "prepare", "run", "resume", "add"):
+        cmd = sub.add_parser(name, help=helps.get(name))
         cmd.add_argument("--config", type=Path, required=True)
         cmd.add_argument(
             "--cores", type=int, help="Overrides the profile's cores; default 1 without a profile"
@@ -343,7 +285,7 @@ def main(argv=None):
                 action="store_true",
                 help="Create selected Conda environments, then smoke-test each once",
             )
-        if name in ("run", "resume"):
+        if name in ("run", "resume", "add"):
             cmd.add_argument(
                 "--detach",
                 action="store_true",
@@ -376,14 +318,13 @@ def main(argv=None):
     status.add_argument("--run", required=True, type=Path)
     status.add_argument("--config", type=Path, help="Editable configuration, to detect changes since the run")
     status.add_argument("--json", action="store_true", help="Machine-readable report")
-    if (argv if argv is not None else sys.argv[1:])[:1] == ["release-guard"]:
-        print(
-            "release-guard was removed: `resume` now records an interrupted attempt and clears a stale "
-            "guard itself (same host, dead pid). Run `status` for the exact command.",
-            file=sys.stderr,
-        )
+    words = argv if argv is not None else sys.argv[1:]
+    removed = REMOVED_COMMANDS.get(words[0]) if words else None
+    if removed:
+        print(removed, file=sys.stderr)
         return 2
     args = parser.parse_args(argv)
+    known = {}
     try:
         if args.command == "status":
             return show_status(args)
@@ -392,9 +333,6 @@ def main(argv=None):
             return 0
         if args.command == "release":
             print(create_release(REPO, args.output))
-            return 0
-        if args.command == "migrate":
-            migrate(args)
             return 0
         if args.command == "extend":
             extend(args)
@@ -410,6 +348,7 @@ def main(argv=None):
         if getattr(args, "rehearse", False):
             return rehearse(args, source)
         ctx, inspection = inspect_configuration(source, args)
+        known["run"] = getattr(ctx, "run", None)
         if args.command == "snapshot":
             print(freeze_configuration(ctx))
             return 0
@@ -429,7 +368,7 @@ def main(argv=None):
             return 0
         if args.command == "resume" and not (ctx.run / "provenance/run.json").is_file():
             raise ConfigError("No owned run to resume; use run for a new run directory", code="RUN003")
-        if inspection["missing_paths"] and args.command in ("plan", "run", "resume"):
+        if inspection["missing_paths"] and args.command in ("plan", "run", "resume", "add"):
             listing = "\n  ".join(inspection["missing_paths"])
             message = (
                 f"{len(inspection['missing_paths'])} configured input or resource paths "
@@ -447,7 +386,11 @@ def main(argv=None):
                 if args.profile:
                     command += ["--profile", str(args.profile.resolve())]
                 return subprocess.call(command)
-        if args.command in ("run", "resume"):
+        if args.command in ("run", "resume") and (ctx.run / "provenance/run.json").is_file():
+            refuse_changed_resume(ctx.run, ctx)
+        if args.command == "add":
+            check_state(ctx.run)
+        if args.command in ("run", "resume", "add"):
             problems = disk_errors(ctx) or intake_errors(ctx)
             if problems:
                 report_problems(problems[1:], source)
@@ -464,6 +407,9 @@ def main(argv=None):
             repo = REPO
         else:
             repo = create_release(REPO, ctx.project / ".workflow/releases")
+        if args.command == "add":
+            added = request_append(ctx, repo)
+            print("Appending to " + str(ctx.run) + ": " + ", ".join(added), file=sys.stderr)
         if args.command == "resume":
             event = recover_stale_guard(ctx.run)
             if event is not None:
@@ -515,7 +461,7 @@ def main(argv=None):
         return subprocess.call(command)
     except (ConfigError, IdentityError, OSError, ValueError) as exc:
         config = getattr(args, "config", None)
-        run = getattr(args, "run", None)
+        run = getattr(args, "run", None) or known.get("run")
         print("\n".join(render_error(exc, config=config and config.resolve(), run=run)), file=sys.stderr)
         if config is not None and REQUIRED_MARKER in str(exc):
             print_database_guidance(database_guidance(config.resolve(), error_text=str(exc)))

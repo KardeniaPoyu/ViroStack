@@ -145,7 +145,6 @@ def test_catalog_explicit_collection_and_conflicts_native_dag(tmp_path):
     manifest = setup_manifest(tmp_path)
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": None,
@@ -433,7 +432,6 @@ def test_candidate_collection_quality_catalog_native_dag(tmp_path):
     )
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": None,
@@ -671,7 +669,6 @@ def test_candidate_assembly_is_declared_input_and_changes_run_identity(tmp_path)
     )
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": None,

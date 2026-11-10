@@ -34,8 +34,8 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 - Outputs, markers and receipts come from real runs, and checks are fixed rather than relaxed:
   downstream users trust them.
 - Running jobs keep their frozen release; a code change means a new release and a new run.
-- `config/defaults_contract.json` and historical hashes change only through the contract
-  procedure in [adding-a-module](references/adding-a-module.md).
+- A changed module default applies to new runs only and gets a `CHANGELOG.md` line
+  ([adding-a-module](references/adding-a-module.md)).
 - Tool versions, thresholds and parameters have one owner file each (table in
   [architecture](../../docs/development/architecture.md)); skills and docs link to it.
 - Pushing, publishing, opening a PR, cancelling jobs and remote actions need explicit permission.

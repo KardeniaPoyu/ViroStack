@@ -4,26 +4,47 @@ Read this when: a run has finished and the user wants one more module on top of 
 annotation of an existing catalog or diversity from existing abundance, without recomputing
 what is already done.
 
+## Nothing else changes: `add` (same run)
+
+1. Confirm the run is finished: `python scripts/pipeline.py status --run RUN --json` shows
+   `phase: succeeded` and no guard.
+2. In the run's own configuration `CONFIG`, enable the new module. Change nothing else.
+3. Check, plan and append:
+
+   ```bash
+   python scripts/pipeline.py check --config CONFIG
+   python scripts/pipeline.py plan --config CONFIG
+   python scripts/pipeline.py add --config CONFIG
+   ```
+
+   The plan must show jobs only for the new module (and anything it needs that the run never
+   produced). `add` runs them in `RUN` as a new attempt. Add `--profile` / `--cores` /
+   `--detach` as for `run`.
+4. `status --run RUN` lists the attempt with `appended: MODULE`.
+
+If you see:
+- `APP001`: the run is not finished or a guard is held. Follow `status`.
+- `APP002` / `APP003`: something besides the new module changed (settings, samples, inputs,
+  databases, or the code release). Use `extend` below; do not edit the old run.
+- `APP004`: an existing product would change or did change. Stop and ask the user.
+- `APP005`: `CONFIG` enables no new module.
+
+## Other changes too: `extend` (new run)
+
 You need:
 - The finished source run `OLD_RUN` (for example `/data/study-a/runs/catalog-001`).
 - A NEW editable configuration `NEW_IN` that asks for what the user wants: copy the source run's
-  configuration, enable the extra module, and leave everything else the same.
+  configuration, enable the extra module, and make the other changes.
 - A new output configuration path `NEW_OUT` that does not exist yet, and a new run directory
   `NEW_RUN` (for example `runs/annotation-001`, relative to `project.root`).
 
-Reuse conditions and limits: [recovery, section extend](../../../docs/usage/recovery.md#adding-a-module-to-finished-work-extend).
+Reuse conditions and limits: [recovery, section extend](../../../docs/usage/recovery.md#adding-a-module-with-other-changes-extend).
 Which product feeds which input: [configuration](../../../config/README.md#product--input-bindings-for-extend).
 
-## Steps
+### Steps
 
-1. Confirm the source run is finished and idle:
-
-   ```bash
-   python scripts/pipeline.py status --run OLD_RUN --json
-   ```
-
-   `phase` must be `succeeded` and there must be no guard. If not, finish or recover it first
-   ([failures-and-recovery](failures-and-recovery.md)).
+1. Confirm the source run is finished and idle, as above for `OLD_RUN`. If not, finish or
+   recover it first ([failures-and-recovery](failures-and-recovery.md)).
 
 2. Preview what would be reused. This writes nothing:
 
@@ -59,7 +80,7 @@ Which product feeds which input: [configuration](../../../config/README.md#produ
 5. Afterwards `python scripts/pipeline.py status --run NEW_RUN` lists the reused inputs and
    their source run.
 
-## If you see
+### If you see
 
 - `REU002`: the source run has a writer guard. Check it with `status` first; never reuse a run
   that may still be writing.
@@ -76,7 +97,7 @@ Which product feeds which input: [configuration](../../../config/README.md#produ
 
 - `extend` records where each reused product came from; copying old files into `inputs` by hand
   loses that record.
-- A new module is always a new run, never `resume`.
+- A new module is never `resume`: it is `add` (nothing else changed) or `extend`.
 - Different parameters for an already finished module are not an extension: that module is
   recomputed in the new run.
 - Changes to the Snakefile, `control/` code or shared helpers outside the module map are not

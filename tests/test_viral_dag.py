@@ -47,7 +47,6 @@ def run_dag(tmp_path, modules, *, reads=False, candidates=False):
     )
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

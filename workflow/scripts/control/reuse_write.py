@@ -108,7 +108,6 @@ def skipped_list(all_decisions: dict[str, Decision]) -> list[dict]:
 def proposed_config(ctx: Context, new_run: Path, databases: Path | None) -> dict:
     proposed = {
         "schema_version": 1,
-        "defaults_contract": ctx.config["defaults_contract"],
         "project": copy.deepcopy(ctx.config["project"]),
         "assay": ctx.config["assay"],
         "samples": ctx.config["samples"],

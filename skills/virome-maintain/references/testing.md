@@ -50,7 +50,7 @@ Copy the `dry_run` helper from `tests/test_viral_diversity.py` and adapt it:
 
 1. Write tiny input files into `tmp_path` (FASTA, FASTQ, tables) and a `databases.yaml`
    (`{}` when no database is needed; for a database, a real directory path in `tmp_path`).
-2. Write a configuration dict with `schema_version: 1`, the current `defaults_contract`,
+2. Write a configuration dict with `schema_version: 1`,
    `project.root = str(tmp_path)`, `run.directory: runs/a`, and only the modules under test enabled.
 3. Call Snakemake directly (in tests this is correct):
 

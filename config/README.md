@@ -2,7 +2,7 @@
 
 For the common reads-to-abundance analysis use a recipe: `python scripts/pipeline.py init --project /data/study-a --recipe reads-to-votu-abundance` (recipes are data in `config/recipes/`; the result is an ordinary editable config). Create a project with `python scripts/pipeline.py init --project /data/study-a`. It creates `configs/default/config.yaml`, copies available module parameter files and creates an empty sample-table header without launching an analysis. Enable the intended modules and populate the table when those modules require samples before checking/running.
 
-The main configuration declares `schema_version`, `defaults_contract`, `project`, `assay`, `samples`, `run`, `databases`, `inputs` and `modules`. Unknown fields are errors. `assay` is `metagenome` or `virome`; enriched viromes must not silently become microbial-community evidence. `schema_version` remains 1. `defaults_contract` is required; `init` writes the current ID (the `id` in `defaults_contract.json`). [The contract](defaults_contract.json) contains a semantic hash of the module templates, which remain the only source of default values. The loader also retains the historical ID-to-hash binding, so changing template values requires a new contract ID. A changed template or unavailable contract fails before defaults are applied. An older internal configuration without the field is rejected because its omitted values cannot be reconstructed safely from today's templates.
+The main configuration declares `schema_version`, `project`, `assay`, `samples`, `run`, `databases`, `inputs` and `modules`. Unknown fields are errors. `assay` is `metagenome` or `virome`; enriched viromes must not silently become microbial-community evidence. `schema_version` remains 1. The module templates in `config/modules/` are the only source of default values. Every run records its effective configuration (all defaults merged) in `RUN/provenance/attempts/ID/effective-config.json`, and that effective configuration is part of the run's identity. Upgrading ViroStack can therefore change the defaults a **new** run gets ([CHANGELOG](../CHANGELOG.md)); an existing run is never continued with changed defaults (`resume` refuses, `IDN002`). A `defaults_contract` line left in an older configuration is ignored with a notice.
 
 ## Paths and composition
 
@@ -14,7 +14,6 @@ The main configuration declares `schema_version`, `defaults_contract`, `project`
 
 ```yaml
 schema_version: 1
-defaults_contract: 4
 project:
   id: study-a
   root: ../..
@@ -59,18 +58,11 @@ Scheduler account, partition, memory, runtime and concurrency belong in a [profi
 
 ## Changing or upgrading a configuration
 
-Use a new analysis configuration/run when changing scientific inputs, selected tools, thresholds, resource versions or executed code. Same-identity retries retain their previous attempts; see [recovery](../docs/usage/recovery.md). To materialize all effective module parameters under the **current matching defaults contract** into a new file, run:
-
-```bash
-python scripts/pipeline.py migrate --config /data/study-a/configs/default/config.yaml \
-  --output /data/study-a/configs/migrated/config.yaml --run runs/migrated-001
-```
-
-`--run` is relative to `project.root` unless absolute. The command preserves the old file, writes a new configuration and adjacent `.diff`, and refuses existing outputs or the old run path. It writes absolute project, sample and database-configuration paths so moving the new config does not change those references. It does not launch an analysis. If the old defaults contract is unavailable, this code release refuses to infer historical omitted values; use the matching old release and its verified frozen effective configuration before a separately reviewed cross-contract migration.
+Use a new analysis configuration/run when changing scientific inputs, selected tools, thresholds, resource versions or executed code. Same-identity retries retain their previous attempts; see [recovery](../docs/usage/recovery.md). To add modules to a finished run without changing anything else, enable them and run `python scripts/pipeline.py add --config CONFIG` ([recovery](../docs/usage/recovery.md#adding-modules-to-a-finished-run-add)). To pin today's defaults in your own file, copy the values you rely on from `config/modules/NAME.yaml` into the module's `parameters`; the effective values of every run are recorded either way.
 
 ## Product → input bindings for `extend`
 
-`python scripts/pipeline.py extend --from-run OLD_RUN ...` ([recovery](../docs/usage/recovery.md#adding-a-module-to-finished-work-extend)) binds a finished run's products to the inputs below, disables the producing module in the new configuration and records the source (top-level `reuse:` field, a path to the record JSON or the same mapping inline; written by `extend`, not by hand). The table is data in [reuse.yaml](reuse.yaml); a binding exists only where the consumer exists in this release, and a consumer that already names another file is a conflict, never overwritten.
+`python scripts/pipeline.py extend --from-run OLD_RUN ...` ([recovery](../docs/usage/recovery.md#adding-a-module-with-other-changes-extend)) binds a finished run's products to the inputs below, disables the producing module in the new configuration and records the source (top-level `reuse:` field, a path to the record JSON or the same mapping inline; written by `extend`, not by hand). The table is data in [reuse.yaml](reuse.yaml); a binding exists only where the consumer exists in this release, and a consumer that already names another file is a conflict, never overwritten.
 
 | Reused module | Product (in the source run) | Bound to |
 |---|---|---|

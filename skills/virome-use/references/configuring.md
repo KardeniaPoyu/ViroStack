@@ -58,20 +58,12 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
 
 ## Old or foreign configurations
 
-- The file must contain `schema_version: 1` and `defaults_contract:` with the ID this checkout
-  supports (look at a freshly generated config to see the current ID).
-- If you see `CFG008` (no `defaults_contract`): ask the user which release wrote it. Add the
-  current ID only if they confirm it was written for current defaults.
-- If you see `CFG009` (contract not available): ask the user for the release it was made with.
-  Do not edit the contract number to make the error go away.
-- To write all effective settings into a new file and a new run (old file is not changed):
-
-  ```bash
-  python scripts/pipeline.py migrate --config OLD.yaml --output NEW.yaml --run runs/NEW-RUN
-  ```
-
-  It also writes `NEW.yaml.diff`. `--run` is relative to `project.root` unless absolute.
-  - If you see `MIG002`: the output exists. Choose a new output path; do not overwrite.
+- The file must contain `schema_version: 1`. A leftover `defaults_contract:` line is ignored with
+  a notice; you may delete it.
+- Module defaults come from this checkout's `config/modules/*.yaml`; an upgrade can change them
+  for new runs (see `CHANGELOG.md`). Each run records its effective values in
+  `RUN/provenance/attempts/ID/effective-config.json`. To keep a value fixed across upgrades,
+  write it into the module's `parameters`.
 
 ## If you see
 

@@ -12,6 +12,7 @@ from control.identity import begin_attempt, finish_attempt, scientific_identity,
 from control.release import verify_release
 from control.snapshot import verify_configuration
 from control.products import record_products, invalidate_products
+from control.append import accept_append, append_requested, is_append, protect_products, verify_protected
 from control.profile import verify_effective_adapters
 
 check_controller_version()
@@ -76,11 +77,14 @@ onstart:
     previous = CTX.run / "provenance/run.json"
     if previous.is_file():
         recorded = json.loads(previous.read_text())["scientific_identity"].get("environments", {})
-        environments = reconcile_environments(environments, recorded)
+        environments = reconcile_environments(environments, recorded, append=append_requested(CTX.run))
     identity["environments"] = environments
-    ATTEMPT["id"] = begin_attempt(CTX.run, identity, CTX.config, REPO)
+    ATTEMPT["id"] = begin_attempt(CTX.run, identity, CTX.config, REPO, accept_change=accept_append)
     try:
-        invalidate_products(CTX, [output for job in workflow.dag.needrun_jobs() for output in job.output])
+        pending = [output for job in workflow.dag.needrun_jobs() for output in job.output]
+        if is_append(CTX.run, ATTEMPT["id"]):
+            protect_products(CTX.run, ATTEMPT["id"], pending)
+        invalidate_products(CTX, pending)
     except BaseException:
         finish_attempt(CTX.run, ATTEMPT["id"], "failed")
         raise
@@ -88,6 +92,7 @@ onstart:
 onsuccess:
     if ATTEMPT.get("id"):
         try:
+            verify_protected(CTX.run, ATTEMPT["id"])
             record_products(CTX, [output for job in workflow.dag.finished_jobs for output in job.output])
         except BaseException:
             finish_attempt(CTX.run, ATTEMPT["id"], "failed")
@@ -97,6 +102,7 @@ onsuccess:
 onerror:
     if ATTEMPT.get("id"):
         try:
+            verify_protected(CTX.run, ATTEMPT["id"])
             record_products(CTX, [output for job in workflow.dag.finished_jobs for output in job.output])
         finally:
             finish_attempt(CTX.run, ATTEMPT["id"], "failed")

@@ -76,6 +76,7 @@ def list_attempts(run: Path, guard: dict) -> list[dict]:
         state = record.get("state", "unknown")
         if state == "running" and held != record.get("attempt"):
             state = "interrupted"
+        appended = read_json(path.parent / "append.json")
         attempts.append(
             {
                 "attempt": record.get("attempt"),
@@ -83,6 +84,7 @@ def list_attempts(run: Path, guard: dict) -> list[dict]:
                 "started": record.get("started"),
                 "ended": record.get("ended"),
                 "release": record.get("release"),
+                "appended_modules": appended.get("modules", []) if appended else [],
             }
         )
     return sorted(attempts, key=lambda item: str(item["started"]))
@@ -187,7 +189,15 @@ def config_drift(run: Path, attempt: dict | None, config: Path | None, repo: Pat
     changed = [key for key in COMPARED if current.get(key) != effective.get(key)]
     if recorded_samples(effective) != ctx.sample_rows:
         changed.append("samples")
-    return {"checked": True, "changed": bool(changed), "differences": changed}
+    from control.append import compare_effective
+
+    added, reasons = compare_effective(effective, ctx)
+    return {
+        "checked": True,
+        "changed": bool(changed),
+        "differences": changed,
+        "added_modules": [] if reasons else added,
+    }
 
 
 def reuse_summary(run: Path, attempt: dict | None) -> dict | None:
@@ -255,6 +265,10 @@ DECISIONS = {
         "{tool} run --config {config}" + NEW_RUN,
         "the recorded release no longer verifies; do not resume this run",
     ),
+    "modules_added": (
+        "{tool} add --config {config}",
+        "only newly enabled modules differ ({added}); add runs them in this finished run as a new attempt",
+    ),
     "config_changed": (
         "{tool} run --config {config}" + NEW_RUN,
         "configuration differs from the run: {changes}",
@@ -278,7 +292,10 @@ def effective_phase(report: dict) -> str:
         return phase
     if report["identity"]["release"]["state"] in {"missing", "not_verified"}:
         return "release_not_verified"
-    return "config_changed" if report["config_drift"].get("changed") else phase
+    drift = report["config_drift"]
+    if phase == "succeeded" and drift.get("changed") and drift.get("added_modules"):
+        return "modules_added"
+    return "config_changed" if drift.get("changed") else phase
 
 
 def decide_next(report: dict, config: str) -> dict:
@@ -294,6 +311,7 @@ def decide_next(report: dict, config: str) -> dict:
         "host": owner.get("hostname"),
         "slurm": owner.get("slurm_job_id"),
         "changes": ", ".join(report["config_drift"].get("differences", [])),
+        "added": ", ".join(report["config_drift"].get("added_modules", [])),
         "failed": len(report["failed_jobs"]),
     }
     command, why = DECISIONS[phase]
@@ -410,6 +428,7 @@ def render_text(report: dict) -> str:
     ]
     lines += [
         f"  {item['attempt']}  {item['state']}  {item['started']} -> {item['ended']}"
+        + (f"  appended: {', '.join(item['appended_modules'])}" if item.get("appended_modules") else "")
         for item in attempts["all"]
     ]
     lines += render_guard(report["guard"])

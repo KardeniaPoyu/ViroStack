@@ -27,7 +27,7 @@ in different projects are fine; duplicates within one table are not.
 
 Keep raw data outside run directories. Share immutable reference versions and prepared
 environments, never writable run directories. A run can import completed products from another
-run explicitly ([`extend`](recovery.md#adding-a-module-to-finished-work-extend)), with their
+run explicitly ([`extend`](recovery.md#adding-a-module-with-other-changes-extend)), with their
 identity recorded.
 
 Adding samples is a scientific choice: quantify them against the existing fixed catalog, or build a
@@ -35,8 +35,8 @@ new catalog. A new catalog changes the reference identity and can change members
 representatives and abundance denominators.
 
 A project configuration is an independent copy, not a live view of the repository template.
-Upgrading writes a new configuration and a diff (`migrate`); earlier runs keep their effective
-configuration and code identity.
+Upgrading can change module defaults for new runs (see the changelog); each run records the
+effective values it used, and an earlier run keeps its effective configuration and code identity.
 
 ## The commands
 
@@ -46,6 +46,7 @@ configuration and code identity.
 | `plan` | Dry-run of the full computation in a temporary directory |
 | `prepare [--execute]` | Lists, or with `--execute` creates, the selected rule Conda environments and smoke-tests each once |
 | `run` | Freezes a code release and the configuration, then executes (with a Slurm profile: submits) |
+| `add` | Runs newly enabled modules inside a finished run as a new attempt; nothing else may change |
 | `status`, `resume`, `extend`, `diagnose` | See [recovery](recovery.md) |
 
 The smoke commands are in `workflow/envs/smoke.yaml`; results are recorded once per environment

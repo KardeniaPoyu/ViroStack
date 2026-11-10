@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import copy
 import csv
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -87,14 +86,9 @@ ABUNDANCE_FILES = {
     "primary": _COVERM_FILES,
     "strict": _COVERM_FILES,
 }
-DEFAULTS_CONTRACT_ID = 4
-# Append new IDs when defaults change; the hash for an existing ID is historical.
-HISTORICAL_DEFAULTS_HASHES = {
-    1: "364f7c1292b72d49e3938329a3f444fe8871fb578dbec55f350560dee2481e9d",
-    2: "7a14b84239b6993bb8870285fe62c70c2c2eaabbbf0fbf240b7027f75473b451",
-    3: "12f5f98a0288b35b8bfb1a38e9b50584461a18f5dc30aec05148943b96920105",
-    4: "bcbbc7e6e8c3dfd90f0974412158e6485b2e41a9f0a706ec100a466239e6003f",
-}
+# A configuration written before defaults_contract was retired may still name it; it is ignored
+# because each run records its materialised effective configuration (module defaults merged).
+RETIRED_FIELDS = {"defaults_contract"}
 
 
 class ConfigError(ControlError):
@@ -112,41 +106,16 @@ def read_yaml(path):
     return value
 
 
-def load_defaults_contract(repo):
-    """Validate the versioned semantic fingerprint before applying defaults."""
+def load_module_defaults(repo):
+    """The module templates of this checkout: the only source of default values."""
     repo = Path(repo)
-    path = repo / "config/defaults_contract.json"
-    try:
-        contract = json.loads(path.read_text())
-    except (OSError, ValueError) as exc:
-        raise ConfigError(f"Cannot read defaults contract {path}: {exc}", code="CFG002") from exc
-    if (
-        not isinstance(contract, dict)
-        or set(contract) != {"schema_version", "id", "semantic_sha256"}
-        or contract.get("schema_version") != 1
-        or type(contract.get("id")) is not int
-        or contract["id"] != DEFAULTS_CONTRACT_ID
-    ):
-        raise ConfigError(
-            "Invalid or unsupported defaults contract; use the matching code release", code="CFG002"
-        )
-    if contract["semantic_sha256"] != HISTORICAL_DEFAULTS_HASHES[contract["id"]]:
-        raise ConfigError(
-            "Defaults contract ID was reused with a different historical hash; assign a new ID", code="CFG002"
-        )
     defaults = {}
     for name in MODULES:
         template = repo / "config/modules" / f"{name}.yaml"
         if not template.is_file():
             raise ConfigError(f"Missing module defaults template: {template}", code="CFG002")
         defaults[name] = read_yaml(template)
-    digest = hashlib.sha256(json.dumps(defaults, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    if digest != contract["semantic_sha256"]:
-        raise ConfigError(
-            "Module template defaults differ from defaults_contract.json; version and review the contract before execution",
-            code="CFG002",
-        )
-    return contract["id"], defaults
+    return defaults
 
 
 def check_controller_version(installed=None):
@@ -265,7 +234,6 @@ class Context:
             raw,
             {
                 "schema_version",
-                "defaults_contract",
                 "project",
                 "assay",
                 "samples",
@@ -274,25 +242,20 @@ class Context:
                 "inputs",
                 "databases",
                 "reuse",
-            },
+            }
+            | RETIRED_FIELDS,
             "config",
         )
         if type(raw.get("schema_version")) is not int or raw["schema_version"] != 1:
             raise ConfigError(
-                "schema_version must be 1; migrate into a new configuration file", code="CFG007"
+                "schema_version must be 1; this release reads only version-1 configurations", code="CFG007"
             )
-        if "defaults_contract" not in raw:
-            raise ConfigError(
-                "defaults_contract is required; this historical configuration has no recorded defaults identity. Use its matching old release and verified effective snapshot for manual review",
-                code="CFG008",
-            )
-        contract_id, module_defaults = load_defaults_contract(self.repo)
-        requested_contract = raw["defaults_contract"]
-        if type(requested_contract) is not int or requested_contract != contract_id:
-            raise ConfigError(
-                f"defaults_contract {requested_contract!r} is unavailable in this code release; use the matching old release or a verified frozen configuration before migration",
-                code="CFG009",
-            )
+        self.notices = [
+            f"NOTICE: {name} in {self.source} is no longer used and was ignored; "
+            "the run records its effective configuration instead. You may delete the line."
+            for name in sorted(RETIRED_FIELDS & set(raw))
+        ]
+        module_defaults = load_module_defaults(self.repo)
         keys(raw.get("project"), {"id", "root"}, "project")
         self.project = resolve(raw["project"].get("root"), self.source.parent)
         project_id = raw["project"].get("id")
@@ -391,7 +354,6 @@ class Context:
             self.reuse = load_reuse_record(raw["reuse"], self.source.parent, self.config_sources)
         self.config = {
             "schema_version": 1,
-            "defaults_contract": contract_id,
             "project": {"id": project_id, "root": str(self.project)},
             "assay": raw["assay"],
             "samples": str(samples_path) if samples_path is not None else None,

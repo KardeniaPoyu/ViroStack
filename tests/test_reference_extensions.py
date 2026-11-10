@@ -120,7 +120,6 @@ def test_isolated_native_dryrun(tmp_path, tool, extra):
     (tmp_path / "databases.yaml").write_text(yaml.safe_dump(db))
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -169,7 +168,6 @@ def test_disabled_module_exposes_no_runnable_rules(tmp_path):
         (tmp_path / name).write_text("@r\nACGT\n+\nIIII\n")
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

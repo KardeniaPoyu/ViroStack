@@ -131,7 +131,7 @@ Open your assistant in this checkout and paste one of these (change the paths). 
 
 > Read `skills/virome-use/SKILL.md`. Run `/data/study-a/runs/catalog-001` is finished and I now want annotation on top of its catalog. Use `python scripts/pipeline.py extend --from-run ... --dry-run` first and tell me what would be reused and what not; write the new configuration only after I agree.
 
-If the assistant has no terminal access it should give you reviewable commands rather than claim it ran them. Adding a module to finished work is a new run that reuses verified products: `python scripts/pipeline.py extend --from-run OLD_RUN` ([recovery](docs/usage/recovery.md#adding-a-module-to-finished-work-extend)).
+If the assistant has no terminal access it should give you reviewable commands rather than claim it ran them. Adding a module to a finished run with nothing else changed: enable it and run `python scripts/pipeline.py add --config CONFIG` ([recovery](docs/usage/recovery.md#adding-modules-to-a-finished-run-add)). With other changes it is a new run that reuses verified products: `python scripts/pipeline.py extend --from-run OLD_RUN` ([recovery](docs/usage/recovery.md#adding-a-module-with-other-changes-extend)).
 
 ## Choose a starting point
 

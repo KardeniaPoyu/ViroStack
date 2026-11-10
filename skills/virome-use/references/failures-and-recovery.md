@@ -84,7 +84,10 @@ Background: [recovery](../../../docs/usage/recovery.md) (decision table, guard, 
 
 ## If you see
 
-- `IDN002`: science changed since the run began. Do not resume. Set a new `run.directory`.
+- `IDN002`: the effective configuration or identity changed since the run began (an upgrade
+  that changed a module default counts). Do not resume. Set a new `run.directory`, or reuse the
+  finished products with `extend --from-run`. If only new modules were enabled on a finished run,
+  use `add` ([adding-analyses](adding-analyses.md)).
 - `IDN003`: the run directory holds files the workflow did not create. Choose a new empty
   `run.directory`; do not delete the old one.
 - `IDN004`: a writer guard is held. Go to step 1. Never delete `.writer` by hand.

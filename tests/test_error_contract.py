@@ -36,6 +36,7 @@ NAMES = (
     "smoke",
     "detach",
     "rehearse",
+    "append",
 )
 SCOPE = [CONTROL / f"{name}.py" for name in NAMES]
 SCOPE.append(ROOT / "scripts/pipeline.py")
@@ -93,15 +94,20 @@ def load_pipeline():
     return module
 
 
-def test_pipeline_prints_error_next_and_docs_for_missing_defaults_contract(tmp_path, capsys):
+def test_pipeline_prints_error_next_and_docs_for_unsupported_schema(tmp_path, capsys):
     pipeline = load_pipeline()
     config = tmp_path / "config.yaml"
-    config.write_text("schema_version: 1\n")
+    config.write_text("schema_version: 2\n")
     assert pipeline.main(["check", "--config", str(config)]) == 2
     lines = capsys.readouterr().err.splitlines()
-    assert lines[0].startswith("ERROR [CFG008]: defaults_contract is required")
-    assert lines[1].startswith("NEXT: ") and "defaults_contract: 4" in lines[1]
-    assert lines[2] == "DOCS: docs/usage/errors.md#cfg008"
+    assert lines[0].startswith("ERROR [CFG007]: schema_version must be 1")
+    assert lines[1].startswith("NEXT: ") and "schema_version: 1" in lines[1]
+    assert lines[2] == "DOCS: docs/usage/errors.md#cfg007"
+
+
+def test_removed_migrate_command_explains_itself(capsys):
+    assert load_pipeline().main(["migrate", "--config", "x"]) == 2
+    assert "migrate was removed" in capsys.readouterr().err
 
 
 def test_pipeline_prints_three_lines_for_missing_resources(tmp_path, monkeypatch, capsys):

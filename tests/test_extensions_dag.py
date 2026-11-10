@@ -68,7 +68,6 @@ def make_config(tmp_path, module, parameters):
     (tmp_path / "databases.yaml").write_text(yaml.safe_dump(db))
     cfg = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

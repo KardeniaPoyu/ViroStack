@@ -231,7 +231,6 @@ def test_enabled_branches_form_acyclic_dag(tmp_path):
     options["extensions"].update(amg_genes="amg.tsv", dramv_annotations="dramv.tsv")
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "run": {"directory": "run"},
@@ -296,7 +295,6 @@ def test_reference_proteins_only_trigger_needed_gene_producer(tmp_path, tool, ex
         inputs["proteins"] = "proteins.faa"
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "run": {"directory": "run"},

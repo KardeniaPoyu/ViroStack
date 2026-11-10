@@ -82,7 +82,7 @@ def test_init_writes_complete_skeleton(tmp_path):
     header = (project / "samples.tsv").read_text().split("\n")[0]
     assert header == "sample\tread1\tread2\tcontigs\tviral_candidates"
     config = yaml.safe_load((project / "configs" / RECIPE / "config.yaml").read_text())
-    assert config["defaults_contract"] == 4
+    assert "defaults_contract" not in config
     enabled = {name for name, entry in config["modules"].items() if entry["enabled"]}
     assert enabled == {
         "qc",

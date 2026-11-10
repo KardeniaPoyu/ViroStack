@@ -61,6 +61,8 @@ CLEAN = [
     "docs/assets/src/figlib.py",
     "docs/assets/src/make_figures.py",
     "docs/assets/src/detail_figures.py",
+    "workflow/scripts/control/append.py",
+    "tests/test_append.py",
 ]
 MAX_LINE = 110
 

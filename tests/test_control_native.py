@@ -25,7 +25,6 @@ def report_project(tmp_path):
     (project / "samples.tsv").write_text("sample\nS1\n")
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "study", "root": str(project)},
         "assay": "metagenome",
         "samples": "samples.tsv",

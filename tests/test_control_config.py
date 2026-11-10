@@ -16,7 +16,6 @@ def project(tmp_path, name="study", module=None):
     (base / "assembly.fa").write_text(">original_identifier\nACGTACGT\n")
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": name, "root": ".."},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -191,7 +190,6 @@ def test_init_rejects_repo_overlap_before_creating_any_directory(tmp_path, monke
     repo = tmp_path / "parent/source"
     (repo / "config/modules").mkdir(parents=True)
     monkeypatch.setattr(pipeline, "REPO", repo)
-    monkeypatch.setattr(pipeline, "load_defaults_contract", lambda _repo: (1, {}))
     for project_path in (repo, repo / "private-project", repo.parent):
         config_dir = project_path / "configs/default"
         with pytest.raises(ConfigError, match="separate from the source repository"):
@@ -202,114 +200,49 @@ def test_init_rejects_repo_overlap_before_creating_any_directory(tmp_path, monke
     assert (outside / "configs/default/config.yaml").is_file()
 
 
-def test_defaults_contract_is_semantic_and_missing_fails(tmp_path):
-    import hashlib
-    import json
-    import shutil
-    from control.config import HISTORICAL_DEFAULTS_HASHES, MODULES, load_defaults_contract
-
+def test_retired_defaults_contract_is_accepted_and_ignored(tmp_path):
     file = project(tmp_path)
-    assert load_context(file, ROOT).config["defaults_contract"] == 4
+    plain = load_context(file, ROOT)
+    assert plain.notices == [] and "defaults_contract" not in plain.config
     cfg = yaml.safe_load(file.read_text())
-    cfg.pop("defaults_contract")
-    file.write_text(yaml.safe_dump(cfg))
-    with pytest.raises(ConfigError, match="defaults_contract is required"):
-        load_context(file, ROOT)
-    cfg["defaults_contract"] = 4
-    file.write_text(yaml.safe_dump(cfg))
-    assert load_context(file, ROOT).config["defaults_contract"] == 4
-    cfg["defaults_contract"] = 1
-    file.write_text(yaml.safe_dump(cfg))
-    with pytest.raises(ConfigError, match="defaults_contract"):
-        load_context(file, ROOT)
-    repo = tmp_path / "other-repo"
+    for value in (4, 1):
+        cfg["defaults_contract"] = value
+        file.write_text(yaml.safe_dump(cfg))
+        old = load_context(file, ROOT)
+        assert old.config == plain.config
+        assert len(old.notices) == 1 and "defaults_contract" in old.notices[0]
+
+
+def test_effective_configuration_materialises_template_defaults(tmp_path):
+    import shutil
+
+    file = project(tmp_path, module={"qc": {"enabled": True, "parameters": {"min_length_bp": 60}}})
+    ctx = load_context(file, ROOT)
+    template = yaml.safe_load((ROOT / "config/modules/qc.yaml").read_text())
+    assert ctx.config["modules"]["qc"]["parameters"] == {**template, "min_length_bp": 60}
+    repo = tmp_path / "upgraded"
     shutil.copytree(ROOT / "config", repo / "config")
-    contract = json.loads((repo / "config/defaults_contract.json").read_text())
-    assert HISTORICAL_DEFAULTS_HASHES[1] == "364f7c1292b72d49e3938329a3f444fe8871fb578dbec55f350560dee2481e9d"
-    assert contract["id"] == 4 == load_defaults_contract(repo)[0]
-    template = repo / "config/modules/qc.yaml"
-    template.write_text(template.read_text() + "\n# comment-only change\n")
-    assert load_defaults_contract(repo)[0] == 4
-    template.write_text(template.read_text().replace("min_length_bp: 50", "min_length_bp: 51"))
-    with pytest.raises(ConfigError, match="defaults differ"):
-        load_defaults_contract(repo)
-    values = {
-        name: yaml.safe_load((repo / "config/modules" / f"{name}.yaml").read_text()) for name in MODULES
-    }
-    contract["semantic_sha256"] = hashlib.sha256(
-        json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
-    (repo / "config/defaults_contract.json").write_text(json.dumps(contract))
-    with pytest.raises(ConfigError, match="historical hash"):
-        load_defaults_contract(repo)
+    changed = repo / "config/modules/qc.yaml"
+    key = next(name for name, value in template.items() if type(value) is int and name != "min_length_bp")
+    changed.write_text(yaml.safe_dump({**template, key: template[key] + 1}))
+    upgraded = load_context(file, repo)
+    assert upgraded.config["modules"]["qc"]["parameters"][key] == template[key] + 1
+    assert upgraded.config["modules"]["qc"] != ctx.config["modules"]["qc"]
 
 
-def test_migrate_writes_new_explicit_config_and_diff_without_overwrite(tmp_path):
+def test_init_writes_no_defaults_contract(tmp_path):
     import importlib.util
     import jsonschema
     from types import SimpleNamespace
 
-    spec = importlib.util.spec_from_file_location("pipeline_migration_test", ROOT / "scripts/pipeline.py")
-    pipeline = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(pipeline)
-    file = project(tmp_path)
-    database = file.parent / "databases.yaml"
-    database.write_text("{}\n")
-    cfg = yaml.safe_load(file.read_text())
-    cfg["databases"] = "databases.yaml"
-    cfg["modules"] = {"qc": {"enabled": False, "parameters": {"min_length_bp": 60}}}
-    file.write_text(yaml.safe_dump(cfg, sort_keys=False))
-    original = file.read_bytes()
-    old = load_context(file, ROOT)
-    output = tmp_path / "migrated/config.yaml"
-    args = SimpleNamespace(config=file, output=output, run=Path("runs/migrated"))
-    pipeline.migrate(args)
-    assert file.read_bytes() == original
-    assert output.is_file() and output.with_name("config.yaml.diff").is_file()
-    proposed = yaml.safe_load(output.read_text())
-    jsonschema.validate(proposed, yaml.safe_load((ROOT / "workflow/schemas/config.schema.yaml").read_text()))
-    assert (proposed["schema_version"], proposed["defaults_contract"]) == (1, 4)
-    assert proposed["project"]["root"] == str(old.project)
-    assert proposed["samples"] == old.config["samples"]
-    assert proposed["databases"] == str(database.resolve())
-    assert all("parameters" in entry for entry in proposed["modules"].values())
-    migrated = load_context(output, ROOT)
-    expected = dict(old.config, run={"directory": str(old.project / "runs/migrated")})
-    assert migrated.config == expected
-    with pytest.raises(ConfigError, match="refusing overwrite"):
-        pipeline.migrate(args)
-    old.run.mkdir(parents=True)
-    marker = old.run / "keep.txt"
-    marker.write_text("existing run evidence\n")
-    inside_old_run = old.run / "configs/forbidden.yaml"
-    with pytest.raises(ConfigError, match="outside both old and new run"):
-        pipeline.migrate(SimpleNamespace(config=file, output=inside_old_run, run=Path("runs/another")))
-    assert marker.read_text() == "existing run evidence\n" and not inside_old_run.exists()
-    for overlap in ("runs/one", "runs/one/child", "runs"):
-        with pytest.raises(ConfigError, match="nonoverlapping run.directory"):
-            pipeline.migrate(
-                SimpleNamespace(
-                    config=file, output=tmp_path / f'{overlap.replace("/", "-")}.yaml', run=Path(overlap)
-                )
-            )
-    cfg["defaults_contract"] = 1
-    file.write_text(yaml.safe_dump(cfg))
-    with pytest.raises(ConfigError, match="defaults_contract"):
-        pipeline.migrate(
-            SimpleNamespace(config=file, output=tmp_path / "other/config.yaml", run=Path("runs/other"))
-        )
-    assert not (tmp_path / "other/config.yaml").exists()
-
-
-def test_init_writes_explicit_defaults_contract(tmp_path):
-    import importlib.util
-    from types import SimpleNamespace
-
-    spec = importlib.util.spec_from_file_location("pipeline_contract_init_test", ROOT / "scripts/pipeline.py")
+    spec = importlib.util.spec_from_file_location("pipeline_init_test", ROOT / "scripts/pipeline.py")
     pipeline = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pipeline)
     destination = tmp_path / "new-project"
     pipeline.initialize(SimpleNamespace(project=destination, id=None, assay="metagenome"))
     config = yaml.safe_load((destination / "configs/default/config.yaml").read_text())
-    assert (config["schema_version"], config["defaults_contract"]) == (1, 4)
-    assert load_context(destination / "configs/default/config.yaml", ROOT).config["defaults_contract"] == 4
+    assert config["schema_version"] == 1 and "defaults_contract" not in config
+    schema = yaml.safe_load((ROOT / "workflow/schemas/config.schema.yaml").read_text())
+    jsonschema.validate(config, schema)
+    jsonschema.validate({**config, "defaults_contract": 4}, schema)
+    assert load_context(destination / "configs/default/config.yaml", ROOT).notices == []

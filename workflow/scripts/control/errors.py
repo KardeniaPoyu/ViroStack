@@ -39,10 +39,9 @@ REGISTRY: dict[str, ErrorInfo] = {
         f"`{CHECK}`.",
     ),
     "CFG002": _info(
-        "Defaults contract or module templates are inconsistent",
-        "This checkout was modified or is mixed from two releases. Do not edit",
-        "config/defaults_contract.json. Ask the user: restore the checkout with `git status` and",
-        "`git checkout -- config/`, or reinstall the release the configuration was written for.",
+        "Module defaults templates are missing or unreadable",
+        "This checkout is incomplete or was edited. Ask the user: restore it with `git status` and",
+        "`git checkout -- config/modules`, or reinstall the release.",
     ),
     "CFG003": _info(
         "Snakemake is missing or has the wrong version",
@@ -66,19 +65,9 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "CFG007": _info(
         "Unsupported schema_version",
-        "Create a new configuration with `python scripts/pipeline.py migrate --config OLD",
-        "--output NEW --run NEW_RUN` (see docs/usage/recovery.md); do not edit the old file in place.",
-    ),
-    "CFG008": _info(
-        "defaults_contract is not declared",
-        "Ask the user which release wrote this configuration. Add `defaults_contract: 4` to CONFIG",
-        "only if they confirm it was written for the current defaults; otherwise use that old release.",
-    ),
-    "CFG009": _info(
-        "defaults_contract is not available in this code release",
-        "Ask the user which release the configuration was made with, check out that release, run",
-        "`python scripts/pipeline.py migrate --config OLD --output NEW --run NEW_RUN` there, and use",
-        "the new file with this release.",
+        "This release reads only `schema_version: 1`. Ask the user which release wrote CONFIG; create",
+        "a new configuration with `python scripts/pipeline.py init --project DIR` and copy the",
+        "intended settings across, rather than editing the old file in place.",
     ),
     "CFG010": _info(
         "run.directory or an input is in a forbidden place",
@@ -157,8 +146,11 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "IDN002": _info(
         "Scientific identity changed since this run began",
-        f"Do not resume. {NEW_RUN} and start a fresh run with",
-        "`python scripts/pipeline.py run --config CONFIG`; import reusable results explicitly.",
+        "Do not resume this run with CONFIG (an upgrade that changed a module default also counts).",
+        f"Either {NEW_RUN} and run it, or reuse the finished products with",
+        "`python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run",
+        "NEW_RUN`. If the only change is newly enabled modules on a finished run, use",
+        "`python scripts/pipeline.py add --config CONFIG`.",
     ),
     "IDN003": _info(
         "Run directory contains files this workflow did not create",
@@ -274,24 +266,35 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if",
         "the recipe was edited on purpose.",
     ),
-    # Migration
-    "MIG001": _info(
-        "Migration output is in a forbidden place",
-        "Pass `--output` as a new file outside the repository and outside both the old and new run",
-        "directories.",
+    # Appending modules to a finished run
+    "APP001": _info(
+        "The run cannot take appended modules now",
+        "Only a finished run (latest attempt succeeded, no writer guard) takes appended modules. Run",
+        f"`{STATUS}` and follow its NEXT line; resume a failed run with its original modules first.",
     ),
-    "MIG002": _info(
-        "Migration output or diff already exists",
-        "Choose a different `--output` name; the existing files were left untouched.",
+    "APP002": _info(
+        "Not a pure addition of modules",
+        "Something besides newly enabled modules differs (settings, samples, inputs or databases; see",
+        "the message). Keep this run as it is and start a new one that reuses its products:",
+        "`python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run",
+        "NEW_RUN`.",
     ),
-    "MIG003": _info(
-        "Old and new run directories overlap",
-        "Pass `--run` as a different directory that does not contain or sit inside the old run.",
+    "APP003": _info(
+        "The release differs from the run's",
+        "Code changed since the run, so appended results would come from different code. Start a",
+        "new run that reuses the finished products: `python scripts/pipeline.py extend --from-run RUN",
+        "--config CONFIG --output NEW.yaml --run NEW_RUN`.",
     ),
-    "MIG004": _info(
-        "Migration would change effective settings",
-        "Nothing was written. Review the old configuration by hand; ask the user which settings are",
-        "intended before creating a new configuration.",
+    "APP004": _info(
+        "An existing product would be or was changed by the append",
+        "Do not reuse this run's products as they are. Ask the user; start a new run with",
+        "`python scripts/pipeline.py extend --from-run RUN ...` or a new run.directory, and report",
+        "the rule or file named in the message.",
+    ),
+    "APP005": _info(
+        "Nothing to append",
+        "CONFIG enables no module the run lacks. Enable the module to add in CONFIG, or use",
+        f"`{STATUS}` to see what the run already has.",
     ),
     # Extending a finished run (explicit reuse of completed products)
     "REU001": _info(

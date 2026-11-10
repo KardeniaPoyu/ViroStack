@@ -40,8 +40,6 @@ def module_entries(repo: str) -> dict:
 def global_reasons(source: Source, ctx: Context) -> list[str]:
     reasons = []
     old = source.effective
-    if old.get("defaults_contract") != ctx.config["defaults_contract"]:
-        reasons.append("defaults_contract differs from the source run")
     if old.get("assay") != ctx.config["assay"]:
         reasons.append(f"assay differs (source {old.get('assay')}, new {ctx.config['assay']})")
     if old.get("project", {}).get("id") != ctx.config["project"]["id"]:

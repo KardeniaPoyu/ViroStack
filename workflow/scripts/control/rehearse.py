@@ -91,7 +91,6 @@ def rehearsal_config(ctx: Context, area: Path, samples: Path) -> dict:
     """The effective configuration with samples and run directory replaced; nothing else changes."""
     config = {
         "schema_version": 1,
-        "defaults_contract": ctx.config["defaults_contract"],
         "project": copy.deepcopy(ctx.config["project"]),
         "assay": ctx.config["assay"],
         "samples": str(samples),

@@ -20,6 +20,7 @@ Decision table behind `NEXT:` (first matching row):
 | Guard held, recorded on another host | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `resume` on that host |
 | Guard present, owner record unreadable | inspect by hand; no automated clearing |
 | Latest attempt failed or interrupted, but the recorded release is missing or fails verification | new run with a new `run.directory`; do not resume |
+| Latest attempt succeeded and `--config` only enables modules the run lacks | `add --config CONFIG` |
 | Latest attempt failed or succeeded and `--config` differs from the recorded run | new run with a new `run.directory` |
 | Latest attempt failed or interrupted, identity unchanged | `resume --config CONFIG` |
 | Latest attempt succeeded | results under `RUN/results`, report at `RUN/report/index.html` |
@@ -41,12 +42,33 @@ Judge a failed run by its recorded configuration, not only the editable file tha
 | Same code, inputs and science settings; transient failure | Retry the same run with a new attempt record |
 | Permitted scheduler memory/runtime adjustment | Retry the same run and retain the resource difference |
 | Code, tool parameter, model, input or database identity changes | New release/run, explicit reuse of proven unaffected products |
-| Additional analysis module | New run, explicitly attach completed upstream products |
+| Additional analysis module on a finished run, nothing else changed | `add`: same run, new attempt |
+| Additional analysis module together with any other change | New run, explicitly attach completed upstream products (`extend`) |
 | Files moved with identical content | Verify identity before rebinding paths |
 
 Thread changes can change a tool's numerical results, so only documented execution-only settings keep the science identity.
 
-## Adding a module to finished work: `extend`
+## Adding modules to a finished run: `add`
+
+Enable the new modules in the run's configuration, leave everything else as it is, and run:
+
+```bash
+python scripts/pipeline.py add --config /data/study-a/configs/default/config.yaml [--profile ...] [--detach]
+```
+
+The new modules run in the same run directory as a new attempt. `add` refuses unless all of these hold:
+
+- the latest attempt succeeded and no writer guard is held (`APP001`);
+- the release is the one the run used (`APP003`);
+- samples, inputs, databases and the effective settings of every module the run already has are unchanged, and no module was disabled (`APP002`); at least one module is newly enabled (`APP005`).
+
+`add` writes `RUN/provenance/append-request.json`. When the attempt starts, the full scientific identity (code, input and database contents, environments) is compared again; only the requested modules may be new. Before any job runs, no scheduled job may write a recorded product and every product listed in `provenance/products.json` must match its sha256; after the attempt every one of them is checked again (re-hashed if its size or mtime moved). Any violation fails the attempt (`APP004`). `provenance/run.json` gets the new identity and keeps the previous one under `identity_history`; the attempt's `append.json` and `status` name the appended modules.
+
+A run that imported products from this run before the append recorded its earlier identity; finish such runs before appending.
+
+`run` or `resume` with a configuration whose effective values differ from the run's (a changed setting, or a module default changed by an upgrade) refuses with `IDN002`; with only newly enabled modules it points to `add`.
+
+## Adding a module with other changes: `extend`
 
 An additional analysis module is a new run that explicitly reuses the finished run's upstream products. Copy the finished run's configuration, add the new module and give the copy a new `run.directory` (or pass `--run`):
 

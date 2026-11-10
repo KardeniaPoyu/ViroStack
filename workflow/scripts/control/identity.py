@@ -105,18 +105,27 @@ def check_submission_receipts(run):
             )
 
 
-def begin_attempt(run, scientific_identity, effective_config, release):
+APPEND_REQUEST = "provenance/append-request.json"
+APPEND_RECORD = "append.json"
+
+
+def begin_attempt(run, scientific_identity, effective_config, release, accept_change=None):
+    """Start an attempt; ``accept_change`` may authorise a changed identity as an append."""
     run = Path(run)
     check_submission_receipts(run)
     expected = digest(scientific_identity)
     record_path = run / "provenance/run.json"
+    appended = None
     if record_path.exists():
         old = json.loads(record_path.read_text())
         if old.get("identity") != expected:
-            raise IdentityError(
-                "Scientific identity changed; create a new run and explicitly import reusable results",
-                code="IDN002",
-            )
+            if accept_change is not None:
+                appended = accept_change(run, old, scientific_identity)
+            if appended is None:
+                raise IdentityError(
+                    "Scientific identity changed; create a new run and explicitly import reusable results",
+                    code="IDN002",
+                )
     elif run.exists():
         unowned = [p for p in run.iterdir() if p.name not in {".snakemake"}]
         if unowned:
@@ -163,6 +172,8 @@ def begin_attempt(run, scientific_identity, effective_config, release):
                 },
             )
         directory = run / "provenance/attempts" / attempt
+        if appended is not None:
+            record_append(run, old, expected, scientific_identity, attempt, appended)
         atomic_json(directory / "record.json", {**owner, "state": "running", "release": str(release)})
         atomic_json(directory / "effective-config.json", effective_config)
         for name in ("results", "work", "logs", "report"):
@@ -171,6 +182,30 @@ def begin_attempt(run, scientific_identity, effective_config, release):
         # Leave owner evidence on unexpected initialization failure; no blind recovery.
         raise
     return attempt
+
+
+def record_append(run, old, expected, scientific_identity, attempt, appended):
+    """Move the run to its appended identity; the previous identity stays in identity_history."""
+    history = old.get("identity_history", []) + [
+        {
+            "identity": old["identity"],
+            "scientific_identity": old["scientific_identity"],
+            "replaced": now(),
+            "by_attempt": attempt,
+            "appended_modules": appended["modules"],
+        }
+    ]
+    atomic_json(run / "provenance/attempts" / attempt / APPEND_RECORD, appended)
+    atomic_json(
+        run / "provenance/run.json",
+        {
+            **old,
+            "identity": expected,
+            "scientific_identity": scientific_identity,
+            "identity_history": history,
+        },
+    )
+    (run / APPEND_REQUEST).unlink()
 
 
 def finish_attempt(run, attempt, state):
@@ -336,16 +371,22 @@ def scientific_identity(ctx):
     }
 
 
-def reconcile_environments(current, prior):
-    """A retry can schedule fewer jobs, but every scheduled environment must match."""
+def reconcile_environments(current, prior, append=False):
+    """A retry can schedule fewer jobs, but every scheduled environment must match.
+
+    An append attempt may add environments for rules the run did not have before.
+    """
     if prior is None:
         return current
+    added = {}
     for name, packages in current.items():
-        if prior.get(name) != packages:
+        if append and name not in prior:
+            added[name] = packages
+        elif prior.get(name) != packages:
             raise IdentityError(
                 "Installed Conda environment changed or was not in the original run: " + name, code="IDN008"
             )
-    return prior
+    return {**prior, **added}
 
 
 def identify_environment(address):

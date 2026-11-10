@@ -17,6 +17,7 @@ from control.status import build_report, host_name, recover_stale_guard, render_
 
 FIXTURE = ROOT / "tests/fixtures/snakemake9_failed.log"
 IDENTITY = {"method": "a", "project_id": "study", "modules": {"qc": {}}}
+REPORT_ONLY = {"modules": {"report": {"enabled": True}}}
 
 
 @pytest.fixture
@@ -202,7 +203,6 @@ def make_project(tmp_path):
     (base / "assembly.fa").write_text(">x\nACGT\n")
     config = {
         "schema_version": 1,
-        "defaults_contract": 4,
         "project": {"id": "study", "root": ".."},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -223,7 +223,7 @@ def test_changed_config_recommends_new_run(tmp_path, release):
     attempt = start(ctx.run, release, recorded)
     finish_attempt(ctx.run, attempt, "failed")
     same = build_report(ctx.run, file, ROOT)
-    assert same["config_drift"] == {"checked": True, "changed": False, "differences": []}
+    assert same["config_drift"] == {"checked": True, "changed": False, "differences": [], "added_modules": []}
     assert same["next"]["rule"] == "failed"
     raw = yaml.safe_load(file.read_text())
     raw["assay"] = "virome"
@@ -334,7 +334,7 @@ def resume_with(tmp_path, monkeypatch, run, release):
         input_paths=set(),
         sample_rows={},
         work=lambda *parts: str(run / "work/tmp"),
-        config={"modules": {"report": {"enabled": True}}},
+        config=REPORT_ONLY,
         enabled=lambda name: True,
     )
     monkeypatch.setattr(cli, "inspect_configuration", lambda source, args: (ctx, {"missing_paths": []}))
@@ -350,7 +350,7 @@ def resume_with(tmp_path, monkeypatch, run, release):
 
 def test_resume_records_interruption_of_dead_same_host_writer_and_continues(tmp_path, release, monkeypatch):
     run = tmp_path / "run"
-    attempt = start(run, release)
+    attempt = start(run, release, REPORT_ONLY)
     edit_owner(run, pid=dead_pid())
     cli, calls = resume_with(tmp_path, monkeypatch, run, release)
     assert cli.main(["resume", "--config", str(tmp_path / "c.yaml")]) == 0
@@ -363,7 +363,7 @@ def test_resume_records_interruption_of_dead_same_host_writer_and_continues(tmp_
 @pytest.mark.parametrize("owner", [{}, {"hostname": "other-node", "pid": 1}])
 def test_resume_refuses_live_or_foreign_writer(tmp_path, release, monkeypatch, capsys, owner):
     run = tmp_path / "run"
-    start(run, release)
+    start(run, release, REPORT_ONLY)
     if owner:
         edit_owner(run, **owner)
     cli, calls = resume_with(tmp_path, monkeypatch, run, release)

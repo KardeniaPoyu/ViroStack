@@ -1,15 +1,15 @@
 # Adding a module (or a module parameter)
 
 Read this when: you add a new module, or add, remove or change a key or default value in any
-`config/modules/*.yaml` template. Both change the defaults contract.
+`config/modules/*.yaml` template. Both change the defaults new runs get.
 
 You need: a clear statement of the method (tool, inputs, outputs, states) from the user or an
 owner document; the conventions in [snakemake-rule-conventions](snakemake-rule-conventions.md);
 the test patterns in [testing](testing.md). Use `NAME` for the new module name (lowercase, `_`).
 
 Recent example to imitate: the commits that added `viral_diversity`
-(`git log --oneline -- workflow/rules/diversity.smk`). Template registration and the contract
-bump were one commit; the rule, script and tests were a second commit.
+(`git log --oneline -- workflow/rules/diversity.smk`). Template registration was one commit; the
+rule, script and tests were a second commit.
 
 ## Steps
 
@@ -25,26 +25,9 @@ bump were one commit; the rule, script and tests were a second commit.
      disabled (`.test/check_documentation.py` checks this).
    - `workflow/schemas/config.schema.yaml`: under `modules.properties` add `NAME: *id002`.
 
-4. Defaults contract (required whenever any template changes). Compute the new hash:
-
-   ```bash
-   python -c "
-   import sys, json, hashlib; sys.path.insert(0, 'workflow/scripts')
-   from control.config import MODULES, read_yaml
-   d = {m: read_yaml(f'config/modules/{m}.yaml') for m in MODULES}
-   print(hashlib.sha256(json.dumps(d, sort_keys=True, separators=(',', ':')).encode()).hexdigest())"
-   ```
-
-   Then, with `N` = the current ID and `N+1` the new one:
-   - `workflow/scripts/control/config.py`: set `DEFAULTS_CONTRACT_ID = N+1` and APPEND
-     `N+1: "<new hash>"` to `HISTORICAL_DEFAULTS_HASHES`. Never change an existing ID's hash.
-   - `config/defaults_contract.json`: set `"id"` and `"semantic_sha256"` to the new values.
-   - `workflow/schemas/config.schema.yaml`: `defaults_contract: const: N+1`.
-   - Replace `defaults_contract: N` everywhere it is written:
-     `grep -rlE "defaults_contract['\"]?: N" . --exclude-dir=.git` (tests, `config/config.yaml`,
-     `config/README.md`, `examples/`, `workflow/scripts/control/errors.py`).
-   - Add a `CHANGELOG.md` line: "Defaults contract N+1: ...". Old configurations need the
-     matching earlier release or `migrate`.
+4. Changed defaults. A new or changed template value applies to new runs only; each run records
+   its effective configuration, and `resume` of an older run refuses changed effective values.
+   Add a `CHANGELOG.md` line naming every changed default and its old value.
 
 5. Rule file. Create `workflow/rules/NAME.smk` (or extend the related file), with everything under
    `if CTX.enabled('NAME'):` and its final outputs appended to `CTX.targets`. If it is a new
@@ -88,17 +71,17 @@ bump were one commit; the rule, script and tests were a second commit.
     - `docs/development/evidence.md`: a row, normally `<=L2` with the next gate (a test requires it).
     - `CHANGELOG.md`: what was added and any method difference from a source script.
 
-14. Run the full suite and `python .test/check_documentation.py`. Report the contract bump as an
-    interface change.
+14. Run the full suite and `python .test/check_documentation.py`. Report any changed default as a
+    method change.
 
 ## Adding one parameter to an existing module
 
-Do steps 1 (edit the template), 4 (contract bump), the code change, tests, and the
+Do steps 1 (edit the template), 4 (changelog line), the code change, tests, and the
 `docs/modules/README.md` note. Read the value with `settings['key']`, never `.get`.
 
 ## If you see
 
-- `CFG002` after editing a template: the contract was not bumped, or a hash does not match. Redo step 4.
+- `CFG002`: a template named in `MODULES` is missing under `config/modules/`.
 - `CFG014` unknown module: the name is missing from `MODULES`, or misspelled in the rule guard.
 - `test_checked_in_map_is_current` fails: run `python scripts/module_map.py` and commit the result.
 - `test_evidence_table_lists_every_module` fails: add the row in `docs/development/evidence.md`.
