@@ -13,6 +13,7 @@ import re
 import shutil
 import socket
 import sqlite3
+import stat
 import subprocess
 import tarfile
 import time
@@ -70,6 +71,33 @@ def digest(path: Path) -> str:
         for block in iter(lambda: handle.read(1024 * 1024), b''):
             result.update(block)
     return result.hexdigest()
+
+
+def resource_payload(path: Path, *, hash_files: bool = True) -> dict:
+    """Record every directory member; reject links and special files explicitly."""
+    path = Path(path)
+    files, directories = {}, []
+    if path.is_file():
+        files[path.name] = {'size': path.stat().st_size}
+        if hash_files: files[path.name]['sha256'] = digest(path)
+    elif path.is_dir():
+        def fail_walk(error):
+            raise ResourceError(f'Cannot enumerate resource directory: {error}') from error
+        for root, names, filenames in os.walk(path, followlinks=False, onerror=fail_walk):
+            for name in sorted(names + filenames):
+                item = Path(root) / name
+                mode = item.lstat().st_mode
+                relative = item.relative_to(path).as_posix()
+                if stat.S_ISDIR(mode):
+                    directories.append(relative)
+                elif stat.S_ISREG(mode):
+                    files[relative] = {'size': item.stat().st_size}
+                    if hash_files: files[relative]['sha256'] = digest(item)
+                else:
+                    raise ResourceError(f'Resource contains a symlink or special file: {item}')
+    else:
+        raise ResourceError(f'Resource is not a regular file or directory: {path}')
+    return {'files': files, 'directories': sorted(directories)}
 
 
 def load_registry(path: Path) -> dict:
@@ -199,7 +227,7 @@ def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = T
     path = path.resolve()
     if not path.exists():
         raise ResourceError(f'{name}: resource path is missing: {path}')
-    files = {}
+    required_files = set()
     for pattern in spec['expected']:
         _relative(pattern)
         if path.is_file():
@@ -211,27 +239,26 @@ def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = T
             raise ResourceError(f'{name}: missing or empty required file pattern {pattern}')
         for item in valid:
             rel = item.name if path.is_file() else str(item.relative_to(path))
-            files[rel] = {'size': item.stat().st_size}
-            if hash_files:
-                files[rel]['sha256'] = digest(item)
+            required_files.add(rel)
+    payload_data = resource_payload(path, hash_files=hash_files)
     if name == 'dvf_models':
         required = validate_dvf_models(path)
-        if not required <= set(files):
+        if not required <= required_files:
             raise ResourceError('DVF registry must include every model and calibration file in its receipt')
     if spec.get('validator') == 'dram':
         _dram_check(path)
     if spec.get('validator') == 'fasta':
-        for rel in files:
+        for rel in required_files:
             item = path if path.is_file() else path / rel
             with item.open('rb') as handle:
                 if handle.read(1) != b'>':
                     raise ResourceError(f'{name}: {rel} is not an uncompressed FASTA')
-    payload = json.dumps(files, sort_keys=True, separators=(',', ':')).encode()
-    return {'schema_version': 1, 'resource': name, 'version': str(spec['version']),
-            'path': str(path), 'files': files,
+    payload = json.dumps(payload_data, sort_keys=True, separators=(',', ':')).encode()
+    return {'schema_version': 2, 'resource': name, 'version': str(spec['version']),
+            'path': str(path), **payload_data,
             'content_identity': hashlib.sha256(payload).hexdigest() if hash_files else None,
             'validation_level': 'content_verified' if hash_files else 'structure_checked',
-            'identity_scope': 'declared required files; not undeclared database contents',
+            'identity_scope': 'single_file' if path.is_file() else 'complete_directory',
             'scientific_smoke': 'not_run', 'upstream_checksum_verified': False,
             'checked_at_unix': time.time()}
 
@@ -245,7 +272,12 @@ def write_receipt(receipt: dict, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     temp = output.with_name(output.name + '.' + uuid.uuid4().hex + '.tmp')
     temp.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
-    os.replace(temp, output)
+    try:
+        os.link(temp, output)
+    except FileExistsError as exc:
+        raise ResourceError('Receipt already exists; choose a new receipt path and preserve the old receipt') from exc
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 @contextlib.contextmanager

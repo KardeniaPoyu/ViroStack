@@ -92,15 +92,17 @@ def test_receipt_checks_schema_resource_and_aggregate(tmp_path):
     database = tmp_path / 'db'; database.mkdir()
     (database / 'data').write_text('a')
     manifest = tmp_path / 'receipt.json'
-    files = {'data': file_hash(database / 'data')}
-    receipt = {'schema_version': 1, 'resource': 'db', 'path': str(database), 'version': '1',
-               'files': files, 'content_identity': digest(files)}
+    files = {'data': {'size': 1, 'sha256': file_hash(database / 'data')}}
+    payload = {'files': files, 'directories': []}
+    receipt = {'schema_version': 2, 'resource': 'db', 'path': str(database), 'version': '1',
+               'identity_scope': 'complete_directory', 'validation_level': 'content_verified',
+               **payload, 'content_identity': digest(payload)}
     ctx = SimpleNamespace(repo=ROOT, input_paths=set(), config={'samples':'unused', 'modules':{}, 'assay':'virome',
                           'project':{'id':'x'}, 'inputs':{}}, project=tmp_path, sample_rows={},
                           requirements=[{'kind':'database','name':'db'}],
                           databases={'db':{'path':str(database),'version':'1','manifest':str(manifest)}})
     manifest.write_text(json.dumps(receipt)); scientific_identity(ctx)
-    for changed in ({'schema_version': 2}, {'resource': 'other'}, {'content_identity': '0' * 64}):
+    for changed in ({'schema_version': 1}, {'resource': 'other'}, {'content_identity': '0' * 64}):
         manifest.write_text(json.dumps({**receipt, **changed}))
         with pytest.raises(ConfigError): scientific_identity(ctx)
     (database / 'data').write_text('b')

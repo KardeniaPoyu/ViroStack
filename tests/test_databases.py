@@ -3,9 +3,12 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import sys
 import tarfile
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'workflow/scripts'))
 
 
 spec = importlib.util.spec_from_file_location('database_manager', Path(__file__).parents[1] / 'workflow/scripts/databases/manage.py')
@@ -355,3 +358,63 @@ def test_database_snakefile_rejects_log_symlink_to_checkout(tmp_path):
     preflight=subprocess.run([__import__('sys').executable,str(checkout/'workflow/scripts/databases/manage.py'),'check-output-root','--registry',str(registry),'--resource','fixture','--root',str(root)],capture_output=True,text=True)
     assert preflight.returncode!=0 and 'outside the source checkout' in preflight.stderr
     assert not (checkout/'fixture-v1.log').exists()
+
+
+def _database_context(tmp_path, db, receipt):
+    import sys
+    from types import SimpleNamespace
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / 'workflow/scripts'))
+    return SimpleNamespace(repo=root, input_paths=set(),
+        config={'samples':'unused','modules':{},'assay':'virome','project':{'id':'x'},'inputs':{}},
+        project=tmp_path, sample_rows={}, requirements=[{'kind':'database','name':'test'}],
+        databases={'test':{'path':str(db),'version':'1.0','manifest':str(receipt)}})
+
+
+@pytest.mark.parametrize('change', ['add', 'remove', 'modify', 'empty_directory'])
+def test_complete_directory_identity_rejects_unlisted_payload_change(tmp_path, change):
+    from control.identity import scientific_identity
+    from control.config import ConfigError
+    db=tmp_path/'db';db.mkdir();(db/'genes.faa').write_text('>a\nMKW\n')
+    other=db/'nested';other.mkdir();(other/'unlisted.dat').write_text('old')
+    receipt=manager.validate_resource(db,resource(),'test');receipt_path=tmp_path/'old.json'
+    manager.write_receipt(receipt,receipt_path);receipt_bytes=receipt_path.read_bytes()
+    assert receipt['schema_version']==2 and receipt['identity_scope']=='complete_directory'
+    assert set(receipt['files'])=={'genes.faa','nested/unlisted.dat'} and receipt['directories']==['nested']
+    ctx=_database_context(tmp_path,db,receipt_path);scientific_identity(ctx)
+    if change=='add': (other/'new.dat').write_text('new')
+    elif change=='remove': (other/'unlisted.dat').unlink()
+    elif change=='modify': (other/'unlisted.dat').write_text('new')
+    else: (db/'new-empty').mkdir()
+    with pytest.raises(ConfigError,match='content changed'):scientific_identity(ctx)
+    with pytest.raises(manager.ResourceError,match='already exists'):manager.write_receipt(manager.validate_resource(db,resource(),'test'),receipt_path)
+    assert receipt_path.read_bytes()==receipt_bytes and (db/'genes.faa').read_text()=='>a\nMKW\n'
+
+
+def test_old_receipt_requires_reregistration_and_new_receipt_preserves_old(tmp_path):
+    from control.identity import scientific_identity
+    from control.config import ConfigError
+    db=tmp_path/'db';db.mkdir();(db/'genes.faa').write_text('>a\nMKW\n')
+    old=tmp_path/'old.json';old.write_text(json.dumps({'schema_version':1,'resource':'test','version':'1.0','path':str(db),'files':{'genes.faa':{'size':7,'sha256':'0'*64}},'content_identity':'0'*64}))
+    old_bytes=old.read_bytes();ctx=_database_context(tmp_path,db,old)
+    with pytest.raises(ConfigError,match='schema 2'):scientific_identity(ctx)
+    new=tmp_path/'new.json';manager.write_receipt(manager.validate_resource(db,resource(),'test'),new)
+    ctx.databases['test']['manifest']=str(new);scientific_identity(ctx)
+    assert old.read_bytes()==old_bytes and (db/'genes.faa').read_text()=='>a\nMKW\n'
+
+
+@pytest.mark.parametrize('kind',['symlink','fifo'])
+def test_resource_payload_rejects_undeclared_unsafe_members(tmp_path,kind):
+    import os
+    db=tmp_path/'db';db.mkdir();(db/'genes.faa').write_text('>a\nMKW\n')
+    unsafe=db/'undeclared'
+    if kind=='symlink':unsafe.symlink_to(db/'genes.faa')
+    else:os.mkfifo(unsafe)
+    with pytest.raises(manager.ResourceError,match='symlink or special'):manager.validate_resource(db,resource(),'test')
+
+
+def test_file_resource_receipt_is_single_file(tmp_path):
+    item=tmp_path/'reference.fa';item.write_text('>a\nACG\n')
+    receipt=manager.validate_resource(item,{'version':'1','expected':['*'],'validator':'fasta'},'test')
+    assert receipt['schema_version']==2 and receipt['identity_scope']=='single_file'
+    assert list(receipt['files'])==['reference.fa'] and receipt['directories']==[]

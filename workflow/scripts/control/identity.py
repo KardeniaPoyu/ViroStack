@@ -164,8 +164,10 @@ def scientific_identity(ctx):
                 raise ConfigError(f"Database version differs from receipt: {req['name']}")
             files = identity.get("files", {})
             if not files: raise ConfigError(f"Database receipt has no verified files: {req['name']}")
-            if identity.get("schema_version") != 1 or identity.get("resource") != req["name"]:
-                raise ConfigError(f"Database receipt schema/resource mismatch: {req['name']}")
+            if (identity.get("schema_version") != 2 or identity.get("resource") != req["name"]
+                    or identity.get("identity_scope") != "complete_directory"
+                    or identity.get("validation_level") != "content_verified"):
+                raise ConfigError(f"Database receipt is not a complete-directory schema 2 receipt: {req['name']}; register again to a new receipt path")
             if req['name'] == 'dvf_models':
                 from databases.manage import validate_dvf_models, ResourceError
                 try:
@@ -174,16 +176,16 @@ def scientific_identity(ctx):
                     raise ConfigError(str(exc)) from exc
                 if not required <= set(files):
                     raise ConfigError('DVF receipt is missing the selected models or calibration files; register again')
-            if digest(files) != identity["content_identity"]:
+            payload = {"files": files, "directories": identity.get("directories")}
+            if not isinstance(payload['directories'], list) or digest(payload) != identity["content_identity"]:
                 raise ConfigError(f"Database receipt aggregate identity mismatch: {req['name']}")
-            # Verify registered file content; never accept a self-written ready flag.
-            for relative, expected in files.items():
-                child = (path / relative).resolve()
-                if path.resolve() not in child.parents: raise ConfigError("Unsafe database receipt path")
-                expected_hash = expected.get("sha256") if isinstance(expected, dict) else expected
-                if isinstance(expected, dict) and child.stat().st_size != expected.get("size"):
-                    raise ConfigError(f"Database file size changed: {child}")
-                if file_hash(child) != expected_hash: raise ConfigError(f"Database content changed: {child}")
+            from databases.manage import resource_payload, ResourceError
+            try:
+                current = resource_payload(path)
+            except (ResourceError, OSError) as exc:
+                raise ConfigError(f"Database content cannot be verified: {exc}") from exc
+            if current != payload:
+                raise ConfigError(f"Database content changed (file or directory membership/content): {req['name']}")
         resources[req["name"]] = {"version": entry["version"], "content_identity": identity["content_identity"]}
     def normalize(value):
         if isinstance(value, dict): return {k: normalize(v) for k, v in value.items()}
