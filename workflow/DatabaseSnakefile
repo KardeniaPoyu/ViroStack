@@ -4,14 +4,19 @@ import sys
 
 REPO = Path(workflow.basedir).parent
 sys.path.insert(0, str(REPO / 'workflow/scripts/databases'))
-from manage import load_registry, builder_environment, validate_prepare_root
+from manage import load_registry, builder_environment, validate_prepare_root, validate_operation_root
 
-if not config.get('registry') or not config.get('resource_root') or not config.get('resources'):
-    raise ValueError('Provide registry, resource_root and an explicit resources list in a preparation config')
-if not Path(config['registry']).is_absolute() or not Path(config['resource_root']).is_absolute():
-    raise ValueError('Preparation registry and resource_root must be absolute paths')
+if not config.get('registry') or not config.get('resource_root') or not config.get('operation_root') or not config.get('resources'):
+    raise ValueError('Provide registry, resource_root, a fresh operation_root and explicit resources in a preparation config')
+if any(not Path(config[key]).is_absolute() for key in ('registry','resource_root','operation_root')):
+    raise ValueError('Preparation registry, resource_root and operation_root must be absolute paths')
 REGISTRY = str(Path(config['registry']).resolve())
-RESOURCE_ROOT = Path(config['resource_root']).resolve()
+RAW_RESOURCE_ROOT = Path(config['resource_root'])
+RESOURCE_ROOT = RAW_RESOURCE_ROOT.resolve()
+validate_operation_root(Path(config['operation_root']), RAW_RESOURCE_ROOT)
+OPERATION_ROOT = Path(config['operation_root']).resolve()
+if OPERATION_ROOT.exists() and not OPERATION_ROOT.is_dir():
+    raise ValueError('operation_root is not a directory; preserve it and choose a new root')
 RESOURCE_SPECS = load_registry(Path(REGISTRY))
 SELECTED_RESOURCES = config['resources']
 if not isinstance(SELECTED_RESOURCES, list) or not SELECTED_RESOURCES:
@@ -21,11 +26,21 @@ for name in SELECTED_RESOURCES:
         raise ValueError(f'Unknown resource: {name}')
     if RESOURCE_SPECS[name].get('access') != 'automatic':
         raise ValueError(f'{name} requires manual acquisition/registration; inspect its registry entry')
-    validate_prepare_root(RESOURCE_ROOT, name, str(RESOURCE_SPECS[name]['version']))
+    validate_prepare_root(RAW_RESOURCE_ROOT, name, str(RESOURCE_SPECS[name]['version']))
+    operation_receipt = OPERATION_ROOT / name / str(RESOURCE_SPECS[name]['version']) / 'operation.json'
+    operation_log = OPERATION_ROOT / 'logs' / f"{name}-{RESOURCE_SPECS[name]['version']}.log"
+    validate_operation_root(operation_receipt.parent, RESOURCE_ROOT)
+    validate_operation_root(operation_log.parent, RESOURCE_ROOT)
+    if operation_receipt.is_symlink() or operation_log.is_symlink():
+        raise ValueError(f'Operation receipt/log is a symlink for {name}; preserve it')
+    if workflow.is_main_process and operation_receipt.exists():
+        raise ValueError(f'Operation receipt already exists for {name}; choose a new operation_root')
+    if workflow.is_main_process and operation_log.exists():
+        raise ValueError(f'Operation log already exists for {name}; choose a new operation_root')
 
 rule all:
     default_target: True
     input:
-        [str(RESOURCE_ROOT / name / str(RESOURCE_SPECS[name]['version']) / 'manifest.json') for name in SELECTED_RESOURCES]
+        [str(OPERATION_ROOT / name / str(RESOURCE_SPECS[name]['version']) / 'operation.json') for name in SELECTED_RESOURCES]
 
 include: 'rules/databases.smk'

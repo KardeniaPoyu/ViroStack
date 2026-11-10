@@ -2,9 +2,11 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
+import threading
 
 import pytest
 
@@ -268,7 +270,7 @@ def test_preparation_rejects_source_tree_and_symlink_before_writing(tmp_path, mo
     definition=dict(resource(),access='automatic',source_url='https://example.invalid/file')
     alias=tmp_path/'source-link';alias.symlink_to(checkout,target_is_directory=True)
     for root in (checkout,nested,alias/'other'):
-        with pytest.raises(manager.ResourceError,match='outside the source checkout'):
+        with pytest.raises(manager.ResourceError,match='outside the source checkout|symlink'):
             manager.prepare_resource(root,definition,'test')
     assert not nested.exists() and not (checkout/'.locks').exists() and not fetched
     # A parent directory is allowed, but not a selected resource whose path enters the checkout.
@@ -302,7 +304,7 @@ def test_database_snakefile_rejects_source_output_before_logs(tmp_path):
     registry=tmp_path/'registry.yaml'
     registry.write_text(yaml.safe_dump({'schema_version':1,'resources':{'fixture':{'version':'v1','access':'automatic','expected':['a'],'builder':'none'}}}))
     forbidden=root/'work'/('database-boundary-fixture-'+tmp_path.name)
-    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({'registry':str(registry),'resource_root':str(forbidden),'resources':['fixture']}))
+    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({'registry':str(registry),'resource_root':str(forbidden),'operation_root':str(tmp_path/'operations'),'resources':['fixture']}))
     r=subprocess.run([snakemake,'-s',str(root/'workflow/DatabaseSnakefile'),'--configfile',str(config),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','1','--dry-run'],capture_output=True,text=True,timeout=60)
     assert r.returncode!=0 and 'outside the source checkout' in r.stdout+r.stderr
     assert not forbidden.exists()
@@ -351,7 +353,7 @@ def test_database_snakefile_rejects_log_symlink_to_checkout(tmp_path):
     checkout=Path(__file__).resolve().parents[1];root=tmp_path/'resources';root.mkdir()
     (root/'.logs').symlink_to(checkout,target_is_directory=True)
     registry=tmp_path/'registry.yaml';registry.write_text(yaml.safe_dump({'schema_version':1,'resources':{'fixture':{'version':'v1','access':'automatic','expected':['a'],'builder':'none'}}}))
-    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({'registry':str(registry),'resource_root':str(root),'resources':['fixture']}))
+    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({'registry':str(registry),'resource_root':str(root),'operation_root':str(tmp_path/'operations'),'resources':['fixture']}))
     r=subprocess.run([snakemake,'-s',str(checkout/'workflow/DatabaseSnakefile'),'--configfile',str(config),'--directory',str(tmp_path),'--runtime-source-cache-path',str(tmp_path/'cache'),'--cores','1','--dry-run'],capture_output=True,text=True,timeout=60)
     assert r.returncode!=0 and 'outside the source checkout' in r.stdout+r.stderr
     assert not (checkout/'fixture-v1.log').exists()
@@ -418,3 +420,225 @@ def test_file_resource_receipt_is_single_file(tmp_path):
     receipt=manager.validate_resource(item,{'version':'1','expected':['*'],'validator':'fasta'},'test')
     assert receipt['schema_version']==2 and receipt['identity_scope']=='single_file'
     assert list(receipt['files'])==['reference.fa'] and receipt['directories']==[]
+
+
+def automatic_small_resource():
+    return dict(resource(), access='automatic', source_url='https://example.invalid/toy.faa',
+                archive='none', archive_name='genes.faa', builder='none')
+
+
+@pytest.mark.parametrize('kind', ['empty', 'unknown', 'file', 'symlink'])
+def test_preexisting_canonical_destination_is_preserved_not_mistaken_for_ready(tmp_path, monkeypatch, kind):
+    root=tmp_path/'resources';final=root/'test/1.0';final.parent.mkdir(parents=True)
+    protected=tmp_path/'protected';protected.mkdir();(protected/'marker').write_text('untouched')
+    if kind=='empty':final.mkdir()
+    elif kind=='unknown':final.mkdir();(final/'unknown').write_text('preserve')
+    elif kind=='file':final.write_text('preserve')
+    else:final.symlink_to(protected,target_is_directory=True)
+    original={p.name:p.read_bytes() for p in final.iterdir()} if final.is_dir() and not final.is_symlink() else None
+    called=[];monkeypatch.setattr(manager,'_fetch',lambda *args:called.append(args))
+    operation=tmp_path/'operations/test/1.0/operation.json'
+    with pytest.raises(manager.ResourceError):
+        manager.prepare_resource(root,automatic_small_resource(),'test',operation_receipt=operation)
+    assert not called and not operation.exists()
+    assert final.exists() or final.is_symlink()
+    if original is not None:assert {p.name:p.read_bytes() for p in final.iterdir()}==original
+    assert (protected/'marker').read_text()=='untouched'
+
+
+def test_canonical_publish_and_complete_reuse_write_separate_operation_receipts(tmp_path, monkeypatch):
+    root=tmp_path/'resources';spec=automatic_small_resource();calls=[]
+    def fetch(url,path,sha):calls.append(url);path.write_text('>a\nMKW\n')
+    monkeypatch.setattr(manager,'_fetch',fetch)
+    first_operation=tmp_path/'first/test/1.0/operation.json'
+    first=manager.prepare_resource(root,spec,'test',operation_receipt=first_operation)
+    final=root/'test/1.0';manifest=final/'manifest.json'
+    assert first['schema_version']==2 and first['path']==str(final/'data')
+    assert json.loads(first_operation.read_text())['content_identity']==first['content_identity']
+    manifest_bytes=manifest.read_bytes();data_bytes=(final/'data/genes.faa').read_bytes()
+    second_operation=tmp_path/'second/test/1.0/operation.json'
+    second=manager.prepare_resource(root,spec,'test',operation_receipt=second_operation)
+    assert calls==[spec['source_url']]
+    assert first['content_identity']==second['content_identity']
+    assert json.loads(second_operation.read_text())['canonical_manifest_sha256']==manager.digest(manifest)
+    assert manifest.read_bytes()==manifest_bytes and (final/'data/genes.faa').read_bytes()==data_bytes
+    with pytest.raises(manager.ResourceError,match='already exists'):
+        manager.prepare_resource(root,spec,'test',operation_receipt=second_operation)
+    assert second_operation.is_file() and manifest.read_bytes()==manifest_bytes
+
+
+def test_failed_builder_keeps_staging_and_publishes_no_canonical_or_operation(tmp_path, monkeypatch):
+    root=tmp_path/'resources';spec=automatic_small_resource()
+    monkeypatch.setattr(manager,'_fetch',lambda url,path,sha:path.write_text('>a\nMKW\n'))
+    monkeypatch.setattr(manager,'build_index',lambda *args:(_ for _ in ()).throw(RuntimeError('synthetic build failure')))
+    operation=tmp_path/'operations/test/1.0/operation.json'
+    with pytest.raises(RuntimeError,match='synthetic build failure'):
+        manager.prepare_resource(root,spec,'test',operation_receipt=operation)
+    assert not (root/'test/1.0').exists() and not operation.exists()
+    assert (root/'.staging/test-1.0/data/genes.faa').is_file()
+
+
+def test_operation_root_is_separate_from_canonical_and_source(tmp_path):
+    root=tmp_path/'resources'
+    for path in (root,root/'operations',tmp_path):
+        with pytest.raises(manager.ResourceError,match='separate'):
+            manager.validate_operation_root(path,root)
+    manager.validate_operation_root(tmp_path/'operations',root)
+    outside=tmp_path/'outside';outside.mkdir()
+    alias=tmp_path/'alias';alias.symlink_to(outside,target_is_directory=True)
+    with pytest.raises(manager.ResourceError,match='symlink'):
+        manager.validate_operation_root(alias/'nested',root)
+
+
+def test_native_preparation_output_is_private_and_failed_job_preserves_canonical(tmp_path):
+    import shutil, subprocess, yaml
+    snakemake=shutil.which('snakemake')
+    if not snakemake:pytest.skip('Snakemake unavailable')
+    checkout=Path(__file__).resolve().parents[1]
+    root=tmp_path/'resources';spec=automatic_small_resource()
+    stage=root/'.staging/test-1.0';stage.mkdir(parents=True)
+    archive=stage/'genes.faa';archive.write_text('>a\nMKW\n')
+    (stage/'genes.faa.download.json').write_text(json.dumps({'url':spec['source_url'],'sha256':manager.digest(archive)}))
+    canonical=root/'test/1.0/manifest.json'
+    assert not canonical.exists()
+    registry=tmp_path/'registry.yaml'
+    registry.write_text(yaml.safe_dump({'schema_version':1,'resources':{'test':spec}}))
+    def native(operation_root):
+        config=tmp_path/(operation_root.name+'.yaml')
+        config.write_text(yaml.safe_dump({'registry':str(registry),'resource_root':str(root),
+                                          'operation_root':str(operation_root),'resources':['test']}))
+        return subprocess.run([snakemake,'-s',str(checkout/'workflow/DatabaseSnakefile'),
+                               '--configfile',str(config),'--directory',str(tmp_path),
+                               '--runtime-source-cache-path',str(tmp_path/'source-cache'),
+                               '--cores','1'],capture_output=True,text=True,timeout=90,
+                              env={**os.environ,'PATH':str(Path(sys.executable).parent)+os.pathsep+os.environ.get('PATH','')})
+    first=tmp_path/'operation-one';result=native(first)
+    assert result.returncode==0,result.stdout+result.stderr
+    assert canonical.is_file()
+    original=canonical.read_bytes()
+    receipt=first/'test/1.0/operation.json'
+    assert json.loads(receipt.read_text())['content_identity']==json.loads(original)['content_identity']
+    assert canonical.read_bytes()==original
+    first_log=(first/'logs/test-1.0.log').read_bytes()
+    reused=tmp_path/'operation-reuse';reuse_result=native(reused)
+    assert reuse_result.returncode==0,reuse_result.stdout+reuse_result.stderr
+    assert (reused/'test/1.0/operation.json').is_file() and canonical.read_bytes()==original
+    assert (reused/'logs/test-1.0.log').is_file() and (first/'logs/test-1.0.log').read_bytes()==first_log
+    # A second native invocation blocked by the manager's lock may clean only its own output.
+    second=tmp_path/'operation-locked'
+    with manager.resource_lock(root,'test','1.0'):
+        loser=native(second)
+    assert loser.returncode!=0 and 'locked' in loser.stdout+loser.stderr+(
+        second/'logs/test-1.0.log').read_text()
+    assert canonical.read_bytes()==original and receipt.is_file()
+    assert (first/'logs/test-1.0.log').read_bytes()==first_log
+    assert not (second/'test/1.0/operation.json').exists()
+    with pytest.raises(manager.ResourceError,match='separate'):
+        manager.validate_operation_root(root/'nested',root)
+    rerun=native(first)
+    assert rerun.returncode!=0 and 'Operation receipt already exists' in rerun.stdout+rerun.stderr
+
+
+def test_native_precreated_empty_canonical_directory_fails_closed(tmp_path):
+    import shutil, subprocess, yaml
+    snakemake=shutil.which('snakemake')
+    if not snakemake:pytest.skip('Snakemake unavailable')
+    checkout=Path(__file__).resolve().parents[1];root=tmp_path/'resources'
+    final=root/'test/1.0';final.mkdir(parents=True)
+    registry=tmp_path/'registry.yaml';registry.write_text(yaml.safe_dump({
+        'schema_version':1,'resources':{'test':automatic_small_resource()}}))
+    operation=tmp_path/'new-operation'
+    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({
+        'registry':str(registry),'resource_root':str(root),'operation_root':str(operation),'resources':['test']}))
+    result=subprocess.run([snakemake,'-s',str(checkout/'workflow/DatabaseSnakefile'),
+                           '--configfile',str(config),'--directory',str(tmp_path),
+                           '--runtime-source-cache-path',str(tmp_path/'source-cache'),
+                           '--cores','1'],capture_output=True,text=True,timeout=90,
+                          env={**os.environ,'PATH':str(Path(sys.executable).parent)+os.pathsep+os.environ.get('PATH','')})
+    assert result.returncode!=0 and final.is_dir() and not list(final.iterdir())
+    assert not (operation/'test/1.0/operation.json').exists()
+    assert 'incomplete or unknown' in (operation/'logs/test-1.0.log').read_text()
+
+
+@pytest.mark.parametrize('component',['test','logs'])
+def test_native_operation_symlink_component_rejected_before_output_parent_write(tmp_path,component):
+    import shutil, subprocess, yaml
+    snakemake=shutil.which('snakemake')
+    if not snakemake:pytest.skip('Snakemake unavailable')
+    checkout=Path(__file__).resolve().parents[1];root=tmp_path/'resources'
+    protected=tmp_path/'protected';protected.mkdir();(protected/'marker').write_text('unchanged')
+    operation=tmp_path/'operation';operation.mkdir()
+    (operation/component).symlink_to(protected,target_is_directory=True)
+    registry=tmp_path/'registry.yaml';registry.write_text(yaml.safe_dump({
+        'schema_version':1,'resources':{'test':automatic_small_resource()}}))
+    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({
+        'registry':str(registry),'resource_root':str(root),'operation_root':str(operation),'resources':['test']}))
+    result=subprocess.run([snakemake,'-s',str(checkout/'workflow/DatabaseSnakefile'),
+                           '--configfile',str(config),'--directory',str(tmp_path),
+                           '--runtime-source-cache-path',str(tmp_path/'source-cache'),
+                           '--cores','1','--dry-run'],capture_output=True,text=True,timeout=90)
+    assert result.returncode!=0 and 'Operation path contains a symlink' in result.stdout+result.stderr
+    assert sorted(p.name for p in protected.iterdir())==['marker']
+    assert (protected/'marker').read_text()=='unchanged'
+    assert not root.exists()
+
+
+@pytest.mark.parametrize('nested',[False,True])
+def test_native_canonical_root_symlink_rejected_before_target_write(tmp_path,nested):
+    import shutil, subprocess, yaml
+    snakemake=shutil.which('snakemake')
+    if not snakemake:pytest.skip('Snakemake unavailable')
+    checkout=Path(__file__).resolve().parents[1]
+    protected=tmp_path/'protected';protected.mkdir();(protected/'marker').write_text('unchanged')
+    alias=tmp_path/'root-alias';alias.symlink_to(protected,target_is_directory=True)
+    root=alias/'child' if nested else alias
+    registry=tmp_path/'registry.yaml';registry.write_text(yaml.safe_dump({
+        'schema_version':1,'resources':{'test':automatic_small_resource()}}))
+    operation=tmp_path/'operation'
+    config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({
+        'registry':str(registry),'resource_root':str(root),'operation_root':str(operation),'resources':['test']}))
+    result=subprocess.run([snakemake,'-s',str(checkout/'workflow/DatabaseSnakefile'),
+                           '--configfile',str(config),'--directory',str(tmp_path),
+                           '--runtime-source-cache-path',str(tmp_path/'source-cache'),
+                           '--cores','1','--dry-run'],capture_output=True,text=True,timeout=90)
+    assert result.returncode!=0 and 'Resource root path contains a symlink' in result.stdout+result.stderr
+    assert sorted(p.name for p in protected.iterdir())==['marker']
+    assert (protected/'marker').read_text()=='unchanged'
+
+
+def test_native_lock_loser_cleanup_does_not_remove_concurrent_winner(tmp_path, monkeypatch):
+    import shutil, subprocess, yaml
+    snakemake=shutil.which('snakemake')
+    if not snakemake:pytest.skip('Snakemake unavailable')
+    checkout=Path(__file__).resolve().parents[1];root=tmp_path/'resources';spec=automatic_small_resource()
+    entered=threading.Event();release=threading.Event();errors=[]
+    def gated_fetch(url,path,sha):
+        entered.set()
+        if not release.wait(20):raise RuntimeError('test fetch gate timed out')
+        path.write_text('>a\nMKW\n')
+    monkeypatch.setattr(manager,'_fetch',gated_fetch)
+    winner_receipt=tmp_path/'winner-operation/test/1.0/operation.json'
+    def winner():
+        try:manager.prepare_resource(root,spec,'test',operation_receipt=winner_receipt)
+        except BaseException as exc:errors.append(exc)
+    worker=threading.Thread(target=winner);worker.start()
+    try:
+        assert entered.wait(10),'winner never entered the locked download window'
+        registry=tmp_path/'registry.yaml';registry.write_text(yaml.safe_dump({
+            'schema_version':1,'resources':{'test':spec}}))
+        loser_root=tmp_path/'loser-operation'
+        config=tmp_path/'config.yaml';config.write_text(yaml.safe_dump({
+            'registry':str(registry),'resource_root':str(root),'operation_root':str(loser_root),'resources':['test']}))
+        loser=subprocess.run([snakemake,'-s',str(checkout/'workflow/DatabaseSnakefile'),
+                              '--configfile',str(config),'--directory',str(tmp_path),
+                              '--runtime-source-cache-path',str(tmp_path/'source-cache'),
+                              '--cores','1'],capture_output=True,text=True,timeout=90,
+                             env={**os.environ,'PATH':str(Path(sys.executable).parent)+os.pathsep+os.environ.get('PATH','')})
+        assert loser.returncode!=0 and 'Resource is locked' in (loser_root/'logs/test-1.0.log').read_text()
+        assert not (loser_root/'test/1.0/operation.json').exists()
+    finally:
+        release.set();worker.join(timeout=20)
+    assert not worker.is_alive() and not errors
+    canonical=root/'test/1.0/manifest.json'
+    assert canonical.is_file() and winner_receipt.is_file()
+    assert json.loads(canonical.read_text())['content_identity']==json.loads(winner_receipt.read_text())['content_identity']

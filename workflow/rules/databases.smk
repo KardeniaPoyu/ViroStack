@@ -3,12 +3,12 @@ rule prepare_database:
         registry=REGISTRY,
         script=str(REPO / 'workflow/scripts/databases/manage.py'),
     output:
-        str(RESOURCE_ROOT / '{resource}' / '{version}' / 'manifest.json'),
+        str(OPERATION_ROOT / '{resource}' / '{version}' / 'operation.json'),
     wildcard_constraints:
         resource='|'.join(SELECTED_RESOURCES),
         version='[A-Za-z0-9][A-Za-z0-9_.-]*',
     params:
-        root=lambda wildcards, output: str(Path(output[0]).parents[2]),
+        root=str(RAW_RESOURCE_ROOT),
     threads: 1
     resources:
         mem_mb=8000,
@@ -18,8 +18,8 @@ rule prepare_database:
     conda:
         lambda wildcards: str(REPO / 'workflow/envs' / (builder_environment(RESOURCE_SPECS[wildcards.resource]) + '.yaml'))
     log:
-        str(RESOURCE_ROOT / '.logs' / '{resource}-{version}.log'),
+        str(OPERATION_ROOT / 'logs' / '{resource}-{version}.log'),
     shell:
         r'''python {input.script:q} check-output-root --registry {input.registry:q} --resource {wildcards.resource:q} --expected-version {wildcards.version:q} --root {params.root:q} > /dev/null
         mkdir -p "$(dirname {log:q})"
-        python {input.script:q} build --registry {input.registry:q} --resource {wildcards.resource:q} --expected-version {wildcards.version:q} --root {params.root:q} --threads {threads} > {log:q} 2>&1'''
+        python {input.script:q} build --registry {input.registry:q} --resource {wildcards.resource:q} --expected-version {wildcards.version:q} --root {params.root:q} --threads {threads} --operation-receipt {output:q} > {log:q} 2>&1'''

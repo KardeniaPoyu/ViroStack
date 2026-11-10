@@ -32,7 +32,16 @@ python workflow/scripts/databases/manage.py build --registry resources/databases
 
 Downloads use HTTPS, temporary files and recorded source identity. Interrupted transfer can resume only with a compatible source identity or an expected checksum. Archives with traversal paths, links or special files are rejected. Failed preparation stays under `.staging`; it is not published as a ready version. An existing prepared version must still match its recorded content identity.
 
-For scheduled preparation, create a separate YAML file with absolute `registry`, `resource_root`, and an explicit `resources` list. Use:
+For scheduled preparation, create a separate YAML file with absolute `registry`, canonical `resource_root`, a **new, separate** `operation_root` for this invocation, and an explicit `resources` list. For example:
+
+```yaml
+registry: /data/preparation/registry.yaml
+resource_root: /shared/references
+operation_root: /data/preparation/attempt-001/operations
+resources: [checkv]
+```
+
+Use:
 
 ```bash
 snakemake -s /path/to/workflow/workflow/DatabaseSnakefile \
@@ -40,7 +49,7 @@ snakemake -s /path/to/workflow/workflow/DatabaseSnakefile \
   --profile /data/profiles/slurm -n
 ```
 
-Remove `-n` only for authorized execution. The resource manager does not itself submit jobs. Builders are named implementations (`diamond_protein`, `blast_nucleotide`, `hmmpress`); arbitrary shell commands from configuration are not executed. Reference preparation does not implicitly run during an analysis.
+Remove `-n` only for authorized execution. Use a fresh operation root for every invocation, including a retry or an existing-version reuse. The directory may have been created by `--directory` or environment setup; an existing operation receipt or log for a selected resource is refused on the outer invocation and never overwritten. Snakemake owns only the operation receipt and per-operation log there; the manager alone publishes the canonical resource data and complete manifest under `resource_root` after validation. A failed Snakemake job may remove its operation receipt but must not own the canonical manifest. Existing canonical versions are fully checked by the manager in the compute job before reuse; any pre-existing empty, unknown, incomplete or damaged version path is preserved and rejected rather than treated as ready or cleaned automatically. The resource manager does not itself submit jobs. Builders are named implementations (`diamond_protein`, `blast_nucleotide`, `hmmpress`); arbitrary shell commands from configuration are not executed. Reference preparation does not implicitly run during an analysis.
 
 ## Existing resources
 

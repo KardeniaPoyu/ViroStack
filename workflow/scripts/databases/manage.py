@@ -42,12 +42,18 @@ def ensure_external_destination(path: Path) -> None:
 
 
 def validate_prepare_root(root: Path, name: str, version: str) -> None:
-    root = Path(root).resolve()
+    root = Path(root)
+    for component in (root, *root.parents):
+        if component.is_symlink():
+            raise ResourceError(f'Resource root path contains a symlink: {component}')
+    root = root.resolve()
     stage_parent = root / '.staging'
     stage = stage_parent / f'{name}-{version}'
     logdir = root / '.logs'
     for destination in (root, root / name / version, stage, root / '.locks' / f'{name}-{version}.lock', logdir, logdir / f'{name}-{version}.log'):
         ensure_external_destination(destination)
+    if any(path.is_symlink() for path in (root / name, root / name / version, root / '.locks', logdir)):
+        raise ResourceError('Resource destination must not be a symlink; preserve it for diagnosis')
     if stage_parent.is_symlink() or stage.is_symlink():
         raise ResourceError('Staging directory must not be a symlink; preserve it for diagnosis')
     if stage.exists():
@@ -55,6 +61,19 @@ def validate_prepare_root(root: Path, name: str, version: str) -> None:
         for item in stage.rglob('*'):
             if item.is_symlink():
                 raise ResourceError(f'Staging contains a symlink; preserve it for diagnosis: {item}')
+
+
+def validate_operation_root(operation_root: Path, resource_root: Path) -> None:
+    operation_root = Path(operation_root)
+    for component in (operation_root, *operation_root.parents):
+        if component.is_symlink():
+            raise ResourceError(f'Operation path contains a symlink: {component}')
+    operation_root = operation_root.resolve()
+    resource_root = Path(resource_root).resolve()
+    ensure_external_destination(operation_root)
+    if (operation_root == resource_root or operation_root in resource_root.parents
+            or resource_root in operation_root.parents):
+        raise ResourceError('Operation root must be separate from the canonical resource root')
 
 
 def validate_staging_destination(stage: Path, target: Path) -> None:
@@ -410,20 +429,65 @@ def build_index(path: Path, spec: dict, threads: int, log: Path) -> None:
         subprocess.run(commands[builder], check=True, stdout=handle, stderr=subprocess.STDOUT, env=env)
 
 
-def prepare_resource(root: Path, spec: dict, name: str, *, threads: int = 1, fetch_only: bool = False) -> dict:
+def verified_prepared_resource(final: Path, spec: dict, name: str) -> dict:
+    """Check the canonical manifest and complete payload before reusing a version."""
+    if final.is_symlink() or not final.is_dir():
+        raise ResourceError('Existing resource version is not a regular directory; preserve it for diagnosis')
+    manifest, data = final / 'manifest.json', final / 'data'
+    if manifest.is_symlink() or data.is_symlink() or not manifest.is_file() or not data.is_dir():
+        raise ResourceError('Existing resource version is incomplete or unknown; preserve it for diagnosis')
+    try:
+        saved = json.loads(manifest.read_text())
+    except (OSError, ValueError) as exc:
+        raise ResourceError('Existing resource manifest is invalid; preserve it for diagnosis') from exc
+    current = validate_resource(data, spec, name)
+    for key, expected in (('schema_version', 2), ('resource', name), ('version', str(spec['version'])),
+                          ('path', str(data.resolve())), ('identity_scope', 'complete_directory'),
+                          ('validation_level', 'content_verified'), ('source_url', spec.get('source_url'))):
+        if saved.get(key) != expected:
+            raise ResourceError(f'Existing resource manifest {key} differs; preserve and investigate')
+    if (saved.get('content_identity') != current['content_identity']
+            or saved.get('files') != current['files'] or saved.get('directories') != current['directories']):
+        raise ResourceError('Existing version has changed since preparation; preserve and investigate')
+    archive = final / spec.get('archive_name', 'source.tar.gz')
+    if archive.is_symlink() or not archive.is_file() or digest(archive) != saved.get('archive_sha256'):
+        raise ResourceError('Existing source archive changed or is missing; preserve and investigate')
+    if spec.get('sha256') and (digest(archive) != spec['sha256'] or not saved.get('upstream_checksum_verified')):
+        raise ResourceError('Existing source archive no longer matches the declared checksum')
+    return saved
+
+
+def write_operation_receipt(output: Path, root: Path, name: str, version: str, prepared: dict) -> None:
+    output = Path(output)
+    validate_operation_root(output.parent, root)
+    if output.is_symlink() or output.exists():
+        raise ResourceError('Operation receipt already exists; use a fresh operation root')
+    canonical = root / name / version / 'manifest.json'
+    pointer = {'schema_version': 1, 'resource': name, 'version': version,
+               'canonical_manifest': str(canonical), 'canonical_manifest_sha256': digest(canonical),
+               'content_identity': prepared['content_identity']}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp = output.with_name(output.name + '.' + uuid.uuid4().hex + '.tmp')
+    temp.write_text(json.dumps(pointer, indent=2, sort_keys=True) + '\n')
+    try:
+        os.link(temp, output)
+    except FileExistsError as exc:
+        raise ResourceError('Operation receipt already exists; use a fresh operation root') from exc
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def prepare_resource(root: Path, spec: dict, name: str, *, threads: int = 1, fetch_only: bool = False,
+                     operation_receipt: Path | None = None) -> dict:
+    validate_prepare_root(root, name, str(spec['version']))
     root = root.resolve()
     version = str(spec['version'])
-    validate_prepare_root(root, name, version)
     final = root / name / version
     with resource_lock(root, name, version):
-        if final.exists():
-            current = validate_resource(final / 'data', spec, name)
-            manifest = final / 'manifest.json'
-            if not manifest.is_file():
-                raise ResourceError('Existing version has no preparation manifest; use explicit registration')
-            saved = json.loads(manifest.read_text())
-            if saved.get('content_identity') != current['content_identity']:
-                raise ResourceError('Existing version has changed since preparation; preserve and investigate')
+        if final.exists() or final.is_symlink():
+            saved = verified_prepared_resource(final, spec, name)
+            if operation_receipt is not None:
+                write_operation_receipt(operation_receipt, root, name, version, saved)
             return saved
         if spec.get('access') != 'automatic' or not spec.get('source_url'):
             raise ResourceError(f'{name}: manual/existing resource; follow {spec.get("homepage", "the resource instructions")}')
@@ -450,8 +514,14 @@ def prepare_resource(root: Path, spec: dict, name: str, *, threads: int = 1, fet
         receipt.update(source_url=spec['source_url'], archive_sha256=digest(archive), upstream_checksum_verified=bool(spec.get('sha256')))
         receipt['path'] = str(final / 'data')
         (stage / 'manifest.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+        if final.parent.is_symlink():
+            raise ResourceError('Resource parent became a symlink before publication; preserve it')
         final.parent.mkdir(parents=True, exist_ok=True)
+        if final.exists() or final.is_symlink() or final.parent.is_symlink():
+            raise ResourceError('Resource destination appeared before atomic publication; preserve it')
         os.rename(stage, final)
+        if operation_receipt is not None:
+            write_operation_receipt(operation_receipt, root, name, version, receipt)
         return receipt
 
 
@@ -463,6 +533,7 @@ def main(argv=None) -> int:
     parser.add_argument('--root', type=Path)
     parser.add_argument('--source', type=Path)
     parser.add_argument('--receipt', type=Path)
+    parser.add_argument('--operation-receipt', type=Path, help='Unique Snakemake-owned receipt outside the canonical resource root')
     parser.add_argument('--threads', type=int, default=1)
     parser.add_argument('--expected-version', help='Require this exact registry version (used by the preparation DAG)')
     parser.add_argument('--structure-only', action='store_true')
@@ -494,7 +565,11 @@ def main(argv=None) -> int:
                     validate_prepare_root(args.root, args.resource, str(spec['version']))
                     result = {'status': 'output_paths_checked'}
                 else:
-                    result = plan(spec, args.resource, args.root) if args.action == 'plan' else prepare_resource(args.root, spec, args.resource, threads=args.threads, fetch_only=args.action == 'fetch')
+                    if args.operation_receipt and args.action != 'build':
+                        raise ResourceError('--operation-receipt is only valid for build')
+                    result = plan(spec, args.resource, args.root) if args.action == 'plan' else prepare_resource(
+                        args.root, spec, args.resource, threads=args.threads, fetch_only=args.action == 'fetch',
+                        operation_receipt=args.operation_receipt)
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except (ResourceError, OSError, ValueError, subprocess.CalledProcessError, urllib.error.URLError) as exc:
