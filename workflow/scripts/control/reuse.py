@@ -1,0 +1,222 @@
+"""Decide which completed products of a source run a new run may reuse, and bind them read-only.
+
+Reuse is explicit and conservative: a module is reused only when its products verify against the
+source run's receipt, nothing else is writing to that run, and the new configuration asks for the
+same module settings, inputs, databases and code. Anything else is reported with its reason and
+left to the new run to compute.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from control.config import ConfigError, Context, MODULES
+from control.identity import IdentityError
+from control.reuse_equiv import (
+    code_files, code_reasons, database_reasons, global_reasons, input_reasons, sample_reasons,
+    settings_reasons,
+)
+from control.reuse_source import Source, Verified, completion_problem, verify_product
+from control.reuse_table import Bind, ModuleEntry, Product
+
+Reason = tuple[str, str]
+MISSING = object()
+
+
+@dataclass(frozen=True)
+class Assignment:
+    bind: Bind
+    value: str
+    sample: str | None
+
+
+@dataclass(frozen=True)
+class Reused:
+    module: str
+    product: str
+    verified: Verified
+    targets: tuple[str, ...]
+
+
+@dataclass
+class Decision:
+    module: str
+    reused: list[Reused] = field(default_factory=list)
+    assignments: list[Assignment] = field(default_factory=list)
+    reasons: list[Reason] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def accepted(self) -> bool:
+        return not self.reasons and bool(self.assignments)
+
+
+@dataclass(frozen=True)
+class Shared:
+    """Checks that do not depend on the module: computed once."""
+
+    reasons: tuple[str, ...]
+
+
+def walk(value: object, path: tuple[str, ...]) -> object:
+    for part in path:
+        if not isinstance(value, dict) or part not in value:
+            return MISSING
+        value = value[part]
+    return value
+
+
+def current_value(ctx: Context, bind: Bind, sample: str | None) -> object:
+    """What the new configuration holds at the bind's target, or MISSING when it does not apply."""
+    if bind.kind == "sample_column":
+        return ctx.sample_rows[sample].get(bind.column, "")
+    if bind.kind == "input":
+        return ctx.config["inputs"].get(bind.key, "")
+    consumer = ctx.config["modules"][bind.module]
+    if not consumer["enabled"]:
+        return MISSING
+    if bind.when_path and walk(consumer["parameters"], bind.when_path) != bind.when_equals:
+        return MISSING
+    value = walk(consumer["parameters"], bind.path)
+    return None if value is MISSING else value
+
+
+def bind_one(ctx: Context, bind: Bind, path: Path, sample: str | None, decision: Decision) -> bool:
+    """Plan one assignment; a consumer naming another file is a conflict, never overwritten."""
+    current = current_value(ctx, bind, sample)
+    if current is MISSING:
+        return False
+    if current and Path(str(current)).resolve() != path.resolve():
+        text = f"{bind.target()} already names {current}, not the reusable product {path}"
+        decision.reasons.append(("REU008", text))
+        return False
+    decision.assignments.append(Assignment(bind, str(path), sample))
+    return True
+
+
+def product_paths(product: Product, source: Source) -> list[tuple[str | None, str]]:
+    if product.per_sample:
+        return [(name, product.path.format(sample=name)) for name in source.samples]
+    return [(None, product.path)]
+
+
+def plan_product(ctx: Context, source: Source, product: Product, decision: Decision) -> None:
+    targets: list[str] = []
+    verified: list[Verified] = []
+    for sample, relative in product_paths(product, source):
+        bound = [bind for bind in product.binds
+                 if bind_one(ctx, bind, source.run / relative, sample, decision)]
+        if not bound:
+            continue
+        found, error = verify_product(source, relative)
+        if found is None:
+            decision.reasons.append(("REU004", error))
+            return
+        targets.extend(bind.target() for bind in bound)
+        verified.append(found)
+    for found in verified:
+        decision.reused.append(Reused(decision.module, product.id, found, tuple(sorted(set(targets)))))
+    if not verified:
+        decision.notes.append(f"{product.id}: no enabled consumer in the new configuration")
+
+
+def selected_tool(source: Source, product: Product) -> bool:
+    if not product.when_tool:
+        return True
+    tools = walk(source.effective["modules"].get("viral_annotation", {}), ("parameters", "tools"))
+    return isinstance(tools, dict) and bool(tools.get(product.when_tool))
+
+
+def drop_incomplete_groups(entry: ModuleEntry, decision: Decision) -> None:
+    """Products of one group are bound to one consumer together or not at all."""
+    units: dict[tuple[str, str], set[str]] = {}
+    for assignment in decision.assignments:
+        for product in entry.products:
+            if product.group and assignment.bind in product.binds:
+                key = (product.group, assignment.bind.module or assignment.bind.kind)
+                units[key] = units.get(key, set()) | {product.id}
+    for (group, consumer), present in units.items():
+        wanted = {p.id for p in entry.products if p.group == group
+                  and any((b.module or b.kind) == consumer for b in p.binds)}
+        if present != wanted:
+            missing = ", ".join(sorted(wanted - present))
+            decision.reasons.append(("REU008", f"{group} needs {missing} for {consumer} too; "
+                                               f"it cannot be bound partially"))
+
+
+def equivalence_reasons(ctx: Context, source: Source, repo: Path, entry: ModuleEntry,
+                        shared: Shared) -> list[Reason]:
+    chain = [entry.name, *entry.upstream]
+    enabled = [name for name in chain if name in source.enabled_modules()]
+    files, databases, helpers = code_files(repo, enabled)
+    texts = list(shared.reasons)
+    texts += settings_reasons(source, ctx, chain)
+    texts += input_reasons(source, ctx, helpers)
+    texts += database_reasons(source, ctx, databases)
+    texts += code_reasons(source, repo, files)
+    return [("REU007", text) for text in texts]
+
+
+def decide(ctx: Context, source: Source, repo: Path, entry: ModuleEntry, shared: Shared) -> Decision:
+    decision = Decision(entry.name)
+    problem = completion_problem(source, entry.name)
+    if problem:
+        decision.reasons.append(("REU003", problem))
+        return decision
+    decision.reasons += equivalence_reasons(ctx, source, repo, entry, shared)
+    if decision.reasons:
+        return decision
+    for product in entry.products:
+        if selected_tool(source, product):
+            plan_product(ctx, source, product, decision)
+        else:
+            decision.notes.append(f"{product.id}: tool not selected in the source run")
+    drop_incomplete_groups(entry, decision)
+    if not decision.reasons and not decision.assignments:
+        decision.reasons.append(("REU008", "no enabled consumer in the new configuration reads its products"))
+    return decision
+
+
+def shared_checks(ctx: Context, source: Source) -> Shared:
+    return Shared(tuple(global_reasons(source, ctx) + sample_reasons(source, ctx)))
+
+
+def requested_entries(table: dict[str, ModuleEntry], requested: list[str] | None) -> list[ModuleEntry]:
+    names = requested or list(table)
+    unknown = [name for name in names if name not in table]
+    if unknown:
+        known = ", ".join(sorted(table))
+        kind = "not a module" if any(name not in MODULES for name in unknown) else "not reusable"
+        raise ConfigError(f"{', '.join(unknown)}: {kind}; reusable modules: {known}", code="REU001")
+    return [table[name] for name in names]
+
+
+def decide_all(ctx: Context, source: Source, repo: Path, table: dict[str, ModuleEntry],
+               requested: list[str] | None) -> dict[str, Decision]:
+    entries = requested_entries(table, requested)
+    shared = shared_checks(ctx, source)
+    decisions = {entry.name: decide(ctx, source, repo, entry, shared) for entry in entries}
+    if requested:
+        failed = {name: item for name, item in decisions.items() if not item.accepted}
+        if failed:
+            raise explicit_failure(failed)
+    return decisions
+
+
+def refusal_error(code: str, message: str) -> IdentityError:
+    """One literal construction per code, so the error registry can be audited statically."""
+    if code == "REU003":
+        return IdentityError(message, code="REU003")
+    if code == "REU004":
+        return IdentityError(message, code="REU004")
+    if code == "REU007":
+        return IdentityError(message, code="REU007")
+    return IdentityError(message, code="REU008")
+
+
+def explicit_failure(failed: dict[str, Decision]) -> IdentityError:
+    lines = []
+    for name, decision in failed.items():
+        lines += [f"{name}: {text}" for _, text in decision.reasons] or [f"{name}: nothing to bind"]
+    code = next((decision.reasons[0][0] for decision in failed.values() if decision.reasons), "REU008")
+    return refusal_error(code, "Requested reuse refused:\n  " + "\n  ".join(lines))

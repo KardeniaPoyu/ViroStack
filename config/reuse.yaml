@@ -1,0 +1,120 @@
+# Product -> input binding table used by `pipeline.py extend --from-run`.
+# Only products whose consumer exists in this release are listed. A product is bound to a
+# consumer only when that consumer is enabled in the new configuration and still empty (or
+# already names the same file). Anything not listed here is never reused automatically.
+#
+# upstream:   modules whose settings, inputs, databases and code must also be unchanged.
+# products:   path is relative to the source run; {sample} expands over the source samples.
+# group:      all products of a group are bound together or not at all.
+# when_tool:  product exists only if that viral_annotation tool was selected in the source run.
+# binds:      sample_column (samples table column), input (inputs.KEY) or module_param
+#             (a parameter path in a consumer module; optional `when` on another parameter).
+# omitted_consumers: modules that read the reused module only while it is enabled; in the new
+#             run they see it as not run (listed in the extend summary when they are enabled).
+schema_version: 1
+modules:
+  assembly:
+    upstream: [qc, host_filter]
+    omitted_consumers: [sample_summary]
+    products:
+      - id: contigs
+        path: results/assembly/{sample}/contigs.fna
+        per_sample: true
+        binds:
+          - {kind: sample_column, column: contigs}
+  viral_detection:
+    upstream: [qc, host_filter, assembly]
+    omitted_consumers: [sample_summary]
+    products:
+      - id: candidates
+        path: results/viral_detection/{sample}/candidates.fna
+        per_sample: true
+        binds:
+          - {kind: sample_column, column: viral_candidates}
+  viral_catalog:
+    upstream: [qc, host_filter, assembly, viral_detection, viral_quality]
+    omitted_consumers: [sample_summary]
+    products:
+      - id: representatives
+        path: results/viral_catalog/representatives.fna
+        binds:
+          - {kind: input, key: viral_catalog}
+      - id: members
+        path: results/viral_catalog/members.tsv
+        group: membership
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, members]}
+      - id: clusters
+        path: results/viral_catalog/clusters.tsv
+        group: membership
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, clusters]}
+  viral_abundance:
+    upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog]
+    omitted_consumers: [functional_summary.kegg]
+    products:
+      - id: counts
+        path: results/viral_abundance/votu_counts_breadth_filtered.tsv
+        group: matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, counts]}
+      - id: tpm
+        path: results/viral_abundance/votu_tpm.tsv
+        group: matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, tpm]}
+          - {kind: module_param, module: amg_evidence, path: [abundance]}
+          - {kind: module_param, module: functional_summary, path: [mge, abundance],
+             when: {path: [mge, enabled], equals: true}}
+          - {kind: module_param, module: viral_diversity, path: [abundance],
+             when: {path: [policy], equals: primary}}
+      - id: rpkm
+        path: results/viral_abundance/votu_rpkm.tsv
+        group: matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, rpkm]}
+      - id: mean_depth
+        path: results/viral_abundance/votu_mean_depth.tsv
+        group: matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, mean_depth]}
+      - id: strict_tpm
+        path: results/viral_abundance/strict_votu_tpm.tsv
+        binds:
+          - {kind: module_param, module: viral_diversity, path: [abundance],
+             when: {path: [policy], equals: strict}}
+  viral_annotation:
+    upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog]
+    omitted_consumers: []
+    products:
+      - id: dramv
+        path: results/viral_annotation/dramv/native.tsv
+        when_tool: dramv
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, dramv]}
+          - {kind: module_param, module: amg_evidence, path: [annotations]}
+          - {kind: module_param, module: functional_summary, path: [mge, annotations],
+             when: {path: [mge, enabled], equals: true}}
+      - id: genomad
+        path: results/viral_annotation/genomad/taxonomy.tsv
+        when_tool: genomad
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, genomad]}
+      - id: phabox
+        path: results/viral_annotation/phabox/native.tsv
+        when_tool: phabox
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, phabox]}
+      - id: eggnog
+        path: results/viral_annotation/eggnog/native.tsv
+        when_tool: eggnog
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, eggnog]}
+  mag_catalog:
+    upstream: [qc, host_filter, assembly, mag_binning, mag_quality, mag_collection]
+    omitted_consumers: [mag_virus_integration.taxonomy]
+    products:
+      - id: genomes
+        path: results/mag_catalog/genomes
+        binds:
+          - {kind: input, key: mags}

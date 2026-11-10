@@ -270,6 +270,56 @@ NEXT: Pass `--run` as a different directory that does not contain or sit inside 
 
 NEXT: Nothing was written. Review the old configuration by hand; ask the user which settings are intended before creating a new configuration.
 
+<a id="reu001"></a>
+## REU001: Unknown module, or a module whose products cannot be reused
+
+NEXT: Pass `--reuse` module names from the list in the message (table: config/reuse.yaml), or omit `--reuse` to let extend choose and report what it cannot reuse.
+
+<a id="reu002"></a>
+## REU002: The source run has a writer guard
+
+NEXT: Do not reuse a run that may still be writing. Check it with `python scripts/pipeline.py status --run SOURCE_RUN`, wait for it or clear a stale guard with `release-guard` as that report says, then rerun extend.
+
+<a id="reu003"></a>
+## REU003: The source run is not a usable, completed source
+
+NEXT: Run `python scripts/pipeline.py status --run SOURCE_RUN`. Reuse needs an owned run with a recorded attempt, a product receipt and the module in state `completed`; finish or resume the source run first, or enable the module in the new run instead of reusing it.
+
+<a id="reu004"></a>
+## REU004: A product no longer matches its receipt
+
+NEXT: The file is missing, changed or not recorded in the source run's `provenance/products.json`. Do not repair it by hand. Restore the source run, or enable the producing module in the new run.
+
+<a id="reu005"></a>
+## REU005: Output or new run is in a forbidden place
+
+NEXT: Pass `--output` as a new file outside the repository and outside both runs, and `--run` as a directory that neither contains nor sits inside the source run.
+
+<a id="reu006"></a>
+## REU006: An output file already exists
+
+NEXT: Nothing was written. Choose another `--output` name; extend never overwrites a file.
+
+<a id="reu007"></a>
+## REU007: Reuse cannot be shown to be equivalent for the new run
+
+NEXT: A setting, input, database, source script or code file of the module or its upstream modules differs from the source run (see the reasons above). Change the new configuration back, or drop `--reuse` for that module and let the new run recompute it.
+
+<a id="reu008"></a>
+## REU008: A product cannot be bound to a consumer
+
+NEXT: The consumer already names a different file, or no module in the new configuration reads the product. Edit the new configuration so the consumer is empty or enabled, then rerun extend.
+
+<a id="reu009"></a>
+## REU009: Nothing could be reused
+
+NEXT: Read the reasons printed above for each module. Fix the cause, or run the new analysis as an ordinary new run with `python scripts/pipeline.py run --config CONFIG`.
+
+<a id="reu010"></a>
+## REU010: Reuse table or reuse record is malformed
+
+NEXT: For config/reuse.yaml restore it from the checkout (`git checkout -- config/reuse.yaml`). For a reuse record, regenerate the configuration with `python scripts/pipeline.py extend`.
+
 <a id="run001"></a>
 ## RUN001: Snakemake could not load the workflow
 

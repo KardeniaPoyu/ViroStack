@@ -1,0 +1,162 @@
+"""Conservative checks that a source-run product equals what the new run would compute.
+
+Every function returns human-readable reasons; an empty list means "no difference found", which
+is weaker than a proof: code outside the module map, Snakefile changes and module parameters that
+name files are compared by path or not at all (see docs/usage/recovery.md).
+"""
+from __future__ import annotations
+
+import functools
+import importlib.util
+import sys
+from pathlib import Path
+
+from control.config import Context
+from control.identity import IdentityError, digest, file_hash, identify_path
+from control.reuse_source import Source
+from control.snapshot import source_assets
+from control.status import read_json
+
+INPUT_HELPERS = {"catalog": "viral_catalog", "candidates": "viral_candidates", "mags": "mags",
+                 "proteins": "proteins"}
+
+
+@functools.lru_cache(maxsize=4)
+def module_entries(repo: str) -> dict:
+    """Per-module rules, scripts, helpers, environments and databases, from scripts/module_map.py."""
+    path = Path(repo) / "scripts/module_map.py"
+    spec = importlib.util.spec_from_file_location("module_map", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["module_map"] = module
+    spec.loader.exec_module(module)
+    return module.analyse()[0]
+
+
+def global_reasons(source: Source, ctx: Context) -> list[str]:
+    reasons = []
+    old = source.effective
+    if old.get("defaults_contract") != ctx.config["defaults_contract"]:
+        reasons.append("defaults_contract differs from the source run")
+    if old.get("assay") != ctx.config["assay"]:
+        reasons.append(f"assay differs (source {old.get('assay')}, new {ctx.config['assay']})")
+    if old.get("project", {}).get("id") != ctx.config["project"]["id"]:
+        reasons.append("project.id differs from the source run")
+    recorded = set(source.scientific.get("source_assets", []))
+    try:
+        current = {digest(files) for files in source_assets(ctx).values()}
+    except IdentityError as exc:
+        return reasons + [f"external source assets cannot be verified: {exc}"]
+    if not recorded <= current:
+        reasons.append("an external source-script directory used by the source run changed or is not "
+                       "configured in the new run")
+    return reasons
+
+
+def settings_reasons(source: Source, ctx: Context, modules: list[str]) -> list[str]:
+    reasons = []
+    for name in modules:
+        old = source.effective.get("modules", {}).get(name, {"enabled": False})
+        new = ctx.config["modules"][name]
+        if bool(old.get("enabled")) != bool(new["enabled"]):
+            reasons.append(f"{name}: enabled differs (source {bool(old.get('enabled'))})")
+        elif old.get("enabled") and old.get("parameters") != new["parameters"]:
+            reasons.append(f"{name}: parameters differ from the source run")
+    return reasons
+
+
+def sample_reasons(source: Source, ctx: Context) -> list[str]:
+    old = source.scientific.get("samples", {})
+    if set(old) != set(ctx.sample_rows):
+        return [f"sample set differs (source {sorted(old)}, new {sorted(ctx.sample_rows)})"]
+    reasons = []
+    for name, row in old.items():
+        for key, value in row.items():
+            current = ctx.sample_rows[name].get(key, "")
+            if isinstance(value, dict) and "content_identity" in value:
+                if not current or not Path(current).exists():
+                    reasons.append(f"sample {name}: {key} is missing in the new table")
+                elif identify_path(current)["content_identity"] != value["content_identity"]:
+                    reasons.append(f"sample {name}: content of {key} differs from the source run")
+            elif value != current:
+                reasons.append(f"sample {name}: {key} differs from the source run")
+    return reasons
+
+
+def input_problem(key: str, old: dict, new: dict, recorded: dict) -> str | None:
+    if key not in new:
+        return f"inputs.{key} is missing in the new configuration"
+    if key not in recorded:
+        return None if old.get(key) == new[key] else f"inputs.{key} differs from the source run"
+    if not Path(new[key]).exists():
+        return f"inputs.{key} does not exist: {new[key]}"
+    if identify_path(new[key])["content_identity"] != recorded[key]["content_identity"]:
+        return f"content of inputs.{key} differs from the source run"
+    return None
+
+
+def input_reasons(source: Source, ctx: Context, helpers: set[str]) -> list[str]:
+    """Inputs the source run used, plus inputs the modules read through a CTX helper."""
+    recorded = source.scientific.get("input_roles", {})
+    old = source.effective.get("inputs", {})
+    relevant = {INPUT_HELPERS[name] for name in helpers if name in INPUT_HELPERS}
+    reasons = []
+    for key in sorted((set(old) | set(ctx.config["inputs"])) & (set(recorded) | relevant)):
+        problem = input_problem(key, old, ctx.config["inputs"], recorded)
+        if problem:
+            reasons.append(problem)
+    return reasons
+
+
+def current_database(entry: dict) -> str | None:
+    path = Path(entry["path"])
+    if path.is_file():
+        return identify_path(path)["content_identity"]
+    manifest = read_json(entry["manifest"]) if entry.get("manifest") else None
+    return manifest.get("content_identity") if manifest else None
+
+
+def database_reasons(source: Source, ctx: Context, names: set[str]) -> list[str]:
+    reasons = []
+    recorded = source.scientific.get("databases", {})
+    for name in sorted(names):
+        if name not in recorded:
+            continue
+        entry = ctx.databases.get(name)
+        if entry is None:
+            reasons.append(f"database {name} is not configured in the new run")
+        elif str(entry.get("version")) != str(recorded[name]["version"]):
+            reasons.append(f"database {name}: version differs from the source run")
+        elif current_database(entry) != recorded[name]["content_identity"]:
+            reasons.append(f"database {name}: content differs from the source run")
+    return reasons
+
+
+def code_files(repo: Path, modules: list[str]) -> tuple[set[str], set[str], set[str]]:
+    """Repository-relative code files, database names and CTX input helpers of the modules."""
+    entries = module_entries(str(repo))
+    files: set[str] = set()
+    databases: set[str] = set()
+    helpers: set[str] = set()
+    for name in modules:
+        entry = entries[name]
+        files.update(entry.rules)
+        files.update(f"workflow/scripts/{item}" for item in entry.scripts | entry.helpers)
+        files.update(f"workflow/envs/{item}.yaml" for item in entry.envs)
+        databases.update(entry.dbs)
+        helpers.update(entry.ctx_helpers)
+    return files, databases, helpers
+
+
+def code_reasons(source: Source, repo: Path, files: set[str]) -> list[str]:
+    if source.release_dir is None:
+        return ["the source run's code release is not available here; its code cannot be compared"]
+    recorded = (read_json(source.release_dir / "release.json") or {}).get("files", {})
+    changed = []
+    for relative in sorted(files):
+        path = Path(repo) / relative
+        if relative not in recorded or not path.is_file() or file_hash(path) != recorded[relative]:
+            changed.append(relative)
+    if not changed:
+        return []
+    shown = ", ".join(changed[:5]) + (f" and {len(changed) - 5} more" if len(changed) > 5 else "")
+    return [f"code differs from the source run's release {source.release_id}: {shown}"]

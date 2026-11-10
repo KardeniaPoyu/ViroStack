@@ -31,6 +31,13 @@ CLEAN = [
     "workflow/scripts/databases/config_entry.py",
     "workflow/scripts/databases/tool_setup.py",
     "tests/test_database_lastmile.py",
+    "workflow/scripts/control/reuse.py",
+    "workflow/scripts/control/reuse_equiv.py",
+    "workflow/scripts/control/reuse_extend.py",
+    "workflow/scripts/control/reuse_source.py",
+    "workflow/scripts/control/reuse_table.py",
+    "workflow/scripts/control/reuse_write.py",
+    "tests/test_extend.py",
 ]
 MAX_LINE = 110
 

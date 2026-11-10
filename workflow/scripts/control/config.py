@@ -142,12 +142,37 @@ def merge_settings(defaults, override, label):
     return result
 
 
+REUSE_KEYS = {"schema_version", "source_run", "source_run_identity", "source_attempt", "source_release",
+              "entries", "not_reused", "modules_disabled"}
+REUSE_ENTRY_KEYS = {"module", "product", "relative_path", "path", "sha256", "bytes", "binds"}
+
+
+def load_reuse_record(value, base, sources):
+    """The reuse record of an extended run: a path to its JSON file or the same mapping inline."""
+    if isinstance(value, str):
+        file = resolve(value, base)
+        sources.append(file)
+        try:
+            value = json.loads(file.read_text())
+        except (OSError, ValueError) as exc:
+            raise ConfigError(f"Cannot read reuse record {file}: {exc}", code="REU010") from exc
+    value = {key: item for key, item in value.items() if key != "created"} if isinstance(value, dict) else value
+    keys(value, REUSE_KEYS, "reuse")
+    if value.get("schema_version") != 1 or not isinstance(value.get("entries"), list):
+        raise ConfigError("reuse record needs schema_version 1 and an entries list", code="REU010")
+    for entry in value["entries"]:
+        keys(entry, REUSE_ENTRY_KEYS, "reuse entry")
+        if not entry.get("sha256") or not entry.get("path"):
+            raise ConfigError("every reuse entry needs a path and sha256", code="REU010")
+    return value
+
+
 class Context:
     def __init__(self, raw, source, repo):
         self.repo = Path(repo).resolve()
         self.source = Path(source).resolve()
         self.config_sources = [self.source]
-        keys(raw, {"schema_version", "defaults_contract", "project", "assay", "samples", "run", "modules", "inputs", "databases"}, "config")
+        keys(raw, {"schema_version", "defaults_contract", "project", "assay", "samples", "run", "modules", "inputs", "databases", "reuse"}, "config")
         if type(raw.get("schema_version")) is not int or raw["schema_version"] != 1:
             raise ConfigError("schema_version must be 1; migrate into a new configuration file", code="CFG007")
         if "defaults_contract" not in raw:
@@ -235,11 +260,16 @@ class Context:
                 self.databases[name] = {**entry, "path": self._external(entry["path"])}
                 if entry.get("manifest"):
                     self.databases[name]["manifest"] = self._external(entry["manifest"])
+        self.reuse = None
+        if raw.get("reuse"):
+            self.reuse = load_reuse_record(raw["reuse"], self.source.parent, self.config_sources)
         self.config = {"schema_version": 1, "defaults_contract": contract_id,
                        "project": {"id": project_id, "root": str(self.project)},
                        "assay": raw["assay"], "samples": str(samples_path) if samples_path is not None else None,
                        "run": {"directory": str(self.run)}, "inputs": self._inputs,
                        "databases": self.databases, "modules": self._modules}
+        if self.reuse is not None:
+            self.config["reuse"] = self.reuse
 
     def _external(self, value):
         path = resolve(value, self.project)

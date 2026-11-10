@@ -9,6 +9,7 @@
 - Support optional MAG candidate assembly sequence-membership checks; absent assembly evidence remains unverified and does not prove historical sample origin.
 - Require schema 2 full-directory resource receipts; register to a new receipt path, preserving existing databases and receipts.
 - Pin CheckV and its called scientific dependencies to the identified source versions.
+- Add `pipeline.py extend --from-run`: a new run that adds modules and explicitly reuses completed, hash-verified products of a finished run (`config/reuse.yaml` binds products to inputs; the reuse record is part of the new run's provenance and shown by `status`).
 - Add a focused abundance rule-to-summary interface regression and clarify applicability checks for public defect reports.
 - Separate each database preparation invocation into a fresh operation root; canonical resource paths remain stable.
 - Correct DRAM-v 1.4.6 auxiliary flags before any downstream use: `A` (cell-entry CAZy; the `.hmm` suffix prevented matching) and `T` (transposon PFAM without descriptions) are re-derived from DRAM's own constants. Every consumer reads `annotations.tsv` via one resolver; DRAM's value stays in `amg_flags_native`. **Output change:** high-confidence AMG sets can shrink.

@@ -48,6 +48,27 @@ First identify the machine, code release, effective run configuration, scheduler
 
 Thread changes are not automatically method-neutral. A tool's numerical behavior or internal algorithm may depend on parallel execution. Only documented execution-only settings may bypass a new science identity.
 
+## Adding a module to finished work: `extend`
+
+An additional analysis module is a new run that explicitly reuses the finished run's upstream products. Copy the finished run's configuration, add the new module and give the copy a new `run.directory` (or pass `--run`):
+
+```bash
+python scripts/pipeline.py extend --from-run /data/study-a/runs/catalog-001 \
+  --config /data/study-a/configs/annotation/config.yaml \
+  --output /data/study-a/configs/annotation/extended.yaml --run runs/annotation-001 [--reuse viral_catalog] [--dry-run]
+```
+
+`extend` reads the source run's frozen effective configuration, product receipt (`provenance/products.json`) and status, and reuses a module only when all of these hold; otherwise it lists the module under "Not reused" with the reason (explicit `--reuse MODULE` refuses instead):
+
+- no writer guard on the source run (`REU002`; a stale guard needs `release-guard` first) and the module is `completed` in it (`REU003`);
+- every product to be bound matches its receipt hash (`REU004`), the same check the new run applies when it hashes its inputs;
+- the new configuration asks for the same thing: identical settings of the module and its upstream modules, the same sample set and input contents, the same database versions/contents the source run recorded, unchanged external source scripts, and unchanged code files of those modules compared with the source run's release (`REU007`);
+- a consumer in the new configuration (a samples column, `inputs.*` or a module import such as `result_summary.imports.tpm`) is empty or already names the product; it is never overwritten (`REU008`).
+
+It writes `--output` (the new configuration: reused modules disabled, products bound as read-only external inputs, `reuse:` pointing at the record), `OUTPUT.reuse.json` (source run, attempt, release, product path and sha256) and, if a samples column is bound, `OUTPUT.samples.tsv`. Your original files are never edited, existing outputs are never overwritten (`REU006`), and outputs or the new run inside the source run are refused (`REU005`). `.done`, PASS markers and Snakemake state are never copied. Because the products live in the source run and are ordinary hashed inputs, the new run's identity depends on their content and on the source run's identity (`imports` in `provenance/run.json`); `status --run NEW_RUN` prints the reused inputs and their source run. Continue with `check`, `plan`, `run` on the output configuration. The binding table (which product feeds which input) is in [configuration](../../config/README.md#product--input-bindings-for-extend).
+
+Limits, stated plainly: reuse is judged from recorded settings, input hashes, database receipts and the module-map code files (rules, scripts, imported helpers, environments). Changes to the Snakefile, `control/` code or shared helpers outside the module map are not compared; module parameters naming files are compared by path, not content; and a module another enabled module reads internally (for example `sample_summary` reading assemblies) sees a reused module as not run.
+
 ## Private support cases
 
 Store diagnosis in `project/support/case-id/`, including a short `case.md`, structured diagnostics, selected log excerpts, a minimal reproducer and validation results as needed. Link to the original run; do not duplicate its entire tree.

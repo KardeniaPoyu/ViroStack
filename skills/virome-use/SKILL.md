@@ -15,6 +15,7 @@ Identify the repository checkout/version, user project, configuration entrypoint
 | Same, without DeepVirFinder | The recipe, then set `deepvirfinder: false` in the generated config (comment marks the line); delete `dvf_models` from `databases.yaml` |
 | Host reads present | The recipe, then enable `host_filter` with a host FASTA (see the comment in the config) |
 | Existing assemblies, viral FASTA or catalog | Plain `init --project DIR`, or the recipe with upstream modules turned off; supply `contigs`, `viral_candidates` or `inputs.viral_catalog` instead |
+| Add a module to finished work (annotation on an existing catalog, diversity on existing abundance) | `python scripts/pipeline.py extend --from-run OLD_RUN --config NEW_IN --output NEW_OUT --run NEW_RUN --dry-run` first; then without `--dry-run`, and follow its `NEXT` (check, plan, run). See [recovery](../../docs/usage/recovery.md#adding-a-module-to-finished-work-extend) |
 | Failed or stuck run | `python scripts/pipeline.py status --run RUN --json` first, then [recovery](../../docs/usage/recovery.md) |
 | "Where is my X file?" | [outputs guide](../../docs/usage/outputs.md) |
 
@@ -35,7 +36,7 @@ Do not load every module, historical document, source script or unrelated run. E
 
 ## Configure and check
 
-Use the version's command help, not remembered flags. Available helper actions are `init` (optionally `--recipe NAME`), `check`, `plan`, `migrate`, `snapshot`, `prepare`, `run`, `resume`, `release`, `status`, `release-guard`, `diagnose` under `python scripts/pipeline.py`.
+Use the version's command help, not remembered flags. Available helper actions are `init` (optionally `--recipe NAME`), `check`, `plan`, `migrate`, `extend`, `snapshot`, `prepare`, `run`, `resume`, `release`, `status`, `release-guard`, `diagnose` under `python scripts/pipeline.py`.
 
 For a new project, use `init --project DIR`, select the intended modules and fill its sample table when those modules need samples. For a global-input-only analysis, use `samples: null` or an empty table; never invent a placeholder sample. For an existing project, inspect and edit only its chosen configuration. A disabled module must remain disabled; if a downstream task lacks an input, provide an explicit existing product or explain which producer needs to be enabled.
 
@@ -60,6 +61,8 @@ Every control-plane error prints `ERROR [CODE]`, a `NEXT:` line and a `DOCS:` an
 When anything fails or a run's state is unclear, first run `python scripts/pipeline.py status --run RUN --json` (add `--config FILE` to detect edits). It is read-only and ends with a `next` command chosen by the decision table in [recovery](../../docs/usage/recovery.md); follow it rather than guessing. A stale guard is cleared only by `release-guard --run RUN --confirm-stale`, never by deleting `.writer`.
 
 Read the failed run's recorded configuration, code identity and attempts. Check active writers/job state before considering recovery. `diagnose --project DIR --run DIR --case CASE` creates a private support case with paths/status, not a public upload.
+
+Adding a module to finished work is not a resume: use `extend --from-run`, which reuses only completed products that verify against the source run's receipt, refuses a source with a writer guard, and reports every product it did not reuse and why. Never bind an old run's files by hand into `inputs` to skip identity checks.
 
 Same-identity transient failures can use `resume --config FILE`. Scientific parameters, input content, databases, models or code changes require a new run. Mere path relocation requires identity verification. Do not use `--forceall`, `--touch`, `--unlock`, lock deletion or environment upgrades as generic repair shortcuts.
 

@@ -178,6 +178,20 @@ def config_drift(run: Path, attempt: dict | None, config: Path | None, repo: Pat
     return {"checked": True, "changed": bool(changed), "differences": changed}
 
 
+def reuse_summary(run: Path, attempt: dict | None) -> dict | None:
+    """The recorded cross-run reuse of an extended run, as the run's own configuration states it."""
+    effective = effective_config(run, attempt) or {}
+    record = effective.get("reuse")
+    if not isinstance(record, dict):
+        return None
+    entries = [{"module": item.get("module"), "path": item.get("path"), "sha256": item.get("sha256"),
+                "binds": item.get("binds")} for item in record.get("entries", [])]
+    return {"source_run": record.get("source_run"),
+            "source_run_identity": record.get("source_run_identity"),
+            "source_attempt": record.get("source_attempt"),
+            "source_release": record.get("source_release"), "entries": entries}
+
+
 def phase_of(guard: dict, attempts: list[dict]) -> str:
     """One word for where the run stands, from guard and attempt records only."""
     if guard["present"]:
@@ -255,6 +269,7 @@ def build_report(run: Path, config: Path | None = None, repo: Path | None = None
         "attempts": {"count": len(attempts), "latest": latest, "all": attempts},
         "guard": guard, "failed_jobs": failed_jobs(run, latest), "modules": module_states(run, modules),
         "config_drift": config_drift(run, latest, config, repo or Path(__file__).resolve().parents[3]),
+        "reuse": reuse_summary(run, latest),
     }
     report["next"] = decide_next(report, str(config) if config else "CONFIG")
     return report
@@ -314,9 +329,21 @@ def render_text(report: dict) -> str:
     lines += render_guard(report["guard"])
     lines += render_failures(report["failed_jobs"])
     lines += ["Modules:"] + [f"  {name}: {state}" for name, state in report["modules"].items()]
+    lines += render_reuse(report.get("reuse"))
     lines += [f"Config check: {report['config_drift']}"]
     lines += [f"Why: {report['next']['why']}", f"NEXT: {report['next']['command']}"]
     return "\n".join(lines)
+
+
+def render_reuse(reuse: dict | None) -> list[str]:
+    if not reuse:
+        return []
+    identity = str(reuse["source_run_identity"])[:12]
+    lines = [f"Reused inputs from run {reuse['source_run']} (identity {identity}, "
+             f"attempt {reuse['source_attempt']}, release {reuse['source_release']}):"]
+    for item in reuse["entries"]:
+        lines.append(f"  {item['module']}: {item['path']}  sha256 {str(item['sha256'])[:12]}")
+    return lines
 
 
 def render_guard(guard: dict) -> list[str]:

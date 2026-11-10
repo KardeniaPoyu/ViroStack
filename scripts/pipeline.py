@@ -179,6 +179,13 @@ def migrate(args):
     print(diff_path)
 
 
+def extend(args):
+    """New run that adds modules and explicitly reuses verified products of a finished run."""
+    from control.reuse_extend import extend_run
+    lines = extend_run(REPO, args.from_run, args.config, args.output, args.run, args.reuse, args.dry_run)
+    print("\n".join(lines))
+
+
 def show_status(args):
     report = build_report(args.run, args.config, REPO)
     print(json.dumps(report, indent=2) if args.json else render_text(report))
@@ -199,6 +206,13 @@ def main(argv=None):
     migration.add_argument("--config", type=Path, required=True)
     migration.add_argument("--output", type=Path, required=True)
     migration.add_argument("--run", type=Path, required=True, help="New run directory, relative to project.root or absolute")
+    extension = sub.add_parser("extend", help="New run that reuses verified products of a finished run")
+    extension.add_argument("--from-run", required=True, type=Path, help="Finished source run directory")
+    extension.add_argument("--config", type=Path, required=True, help="New editable configuration (input)")
+    extension.add_argument("--output", type=Path, required=True, help="Extended configuration to write")
+    extension.add_argument("--run", type=Path, required=True, help="New run directory (relative to project.root)")
+    extension.add_argument("--reuse", nargs="+", metavar="MODULE", help="Reuse only these modules; refuse if any cannot be")
+    extension.add_argument("--dry-run", action="store_true", help="Report what would be reused; write nothing")
     for name in ("check", "plan", "snapshot", "prepare", "run", "resume"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--config", type=Path, required=True)
@@ -224,6 +238,7 @@ def main(argv=None):
         if args.command == "init": initialize(args); return 0
         if args.command == "release": print(create_release(REPO, args.output)); return 0
         if args.command == "migrate": migrate(args); return 0
+        if args.command == "extend": extend(args); return 0
         if args.command == "diagnose":
             from control.diagnostics import create_case
             print(create_case(args.project, args.run, args.case)); return 0

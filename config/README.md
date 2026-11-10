@@ -68,4 +68,23 @@ python scripts/pipeline.py migrate --config /data/study-a/configs/default/config
 
 `--run` is relative to `project.root` unless absolute. The command preserves the old file, writes a new configuration and adjacent `.diff`, and refuses existing outputs or the old run path. It writes absolute project, sample and database-configuration paths so moving the new config does not change those references. It does not launch an analysis. If the old defaults contract is unavailable, this code release refuses to infer historical omitted values; use the matching old release and its verified frozen effective configuration before a separately reviewed cross-contract migration.
 
+## Product → input bindings for `extend`
+
+`python scripts/pipeline.py extend --from-run OLD_RUN ...` ([recovery](../docs/usage/recovery.md#adding-a-module-to-finished-work-extend)) binds a finished run's products to the inputs below, disables the producing module in the new configuration and records the source (top-level `reuse:` field, a path to the record JSON or the same mapping inline; written by `extend`, not by hand). The table is data in [reuse.yaml](reuse.yaml); a binding exists only where the consumer exists in this release, and a consumer that already names another file is a conflict, never overwritten.
+
+| Reused module | Product (in the source run) | Bound to |
+|---|---|---|
+| `assembly` | `results/assembly/{sample}/contigs.fna` | samples table `contigs` |
+| `viral_detection` | `results/viral_detection/{sample}/candidates.fna` | samples table `viral_candidates` |
+| `viral_catalog` | `results/viral_catalog/representatives.fna` | `inputs.viral_catalog` |
+| `viral_catalog` | `members.tsv`, `clusters.tsv` (together) | `result_summary` `imports.members`, `imports.clusters` |
+| `viral_abundance` | `votu_counts_breadth_filtered.tsv`, `votu_tpm.tsv`, `votu_rpkm.tsv`, `votu_mean_depth.tsv` (together) | `result_summary` `imports.counts/tpm/rpkm/mean_depth` |
+| `viral_abundance` | `votu_tpm.tsv` | `amg_evidence.abundance`, `functional_summary.mge.abundance` (if `mge.enabled`), `viral_diversity.abundance` (policy `primary`) |
+| `viral_abundance` | `strict_votu_tpm.tsv` | `viral_diversity.abundance` (policy `strict`) |
+| `viral_annotation` | `dramv/native.tsv` (if DRAM-v was selected) | the single DRAM-v import: `result_summary.imports.dramv`, `amg_evidence.annotations`, `functional_summary.mge.annotations` (flag-corrected again in the new run) |
+| `viral_annotation` | `genomad/taxonomy.tsv`, `phabox/native.tsv`, `eggnog/native.tsv` (selected tools) | `result_summary` `imports.genomad/phabox/eggnog` |
+| `mag_catalog` | `results/mag_catalog/genomes` (directory) | `inputs.mags` |
+
+Not bound (never reused automatically): `viral_quality`, IMG/VR annotation (its import needs a metadata companion), KEGG abundance inputs, MAG quality/taxonomy tables, mapping BAMs and every other product. A consumer in the new configuration that is not enabled receives nothing.
+
 For AI-assisted use, start with [the use skill](../skills/virome-use/SKILL.md). This file and the relevant module configuration are the normal source of operating context; private research history is not required.

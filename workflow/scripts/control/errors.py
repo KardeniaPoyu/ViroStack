@@ -299,6 +299,59 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Nothing was written. Review the old configuration by hand; ask the user which settings are",
         "intended before creating a new configuration.",
     ),
+    # Extending a finished run (explicit reuse of completed products)
+    "REU001": _info(
+        "Unknown module, or a module whose products cannot be reused",
+        "Pass `--reuse` module names from the list in the message (table: config/reuse.yaml), or omit",
+        "`--reuse` to let extend choose and report what it cannot reuse.",
+    ),
+    "REU002": _info(
+        "The source run has a writer guard",
+        "Do not reuse a run that may still be writing. Check it with",
+        "`python scripts/pipeline.py status --run SOURCE_RUN`, wait for it or clear a stale guard with",
+        "`release-guard` as that report says, then rerun extend.",
+    ),
+    "REU003": _info(
+        "The source run is not a usable, completed source",
+        "Run `python scripts/pipeline.py status --run SOURCE_RUN`. Reuse needs an owned run with a",
+        "recorded attempt, a product receipt and the module in state `completed`; finish or resume the",
+        "source run first, or enable the module in the new run instead of reusing it.",
+    ),
+    "REU004": _info(
+        "A product no longer matches its receipt",
+        "The file is missing, changed or not recorded in the source run's `provenance/products.json`.",
+        "Do not repair it by hand. Restore the source run, or enable the producing module in the new run.",
+    ),
+    "REU005": _info(
+        "Output or new run is in a forbidden place",
+        "Pass `--output` as a new file outside the repository and outside both runs, and `--run` as a",
+        "directory that neither contains nor sits inside the source run.",
+    ),
+    "REU006": _info(
+        "An output file already exists",
+        "Nothing was written. Choose another `--output` name; extend never overwrites a file.",
+    ),
+    "REU007": _info(
+        "Reuse cannot be shown to be equivalent for the new run",
+        "A setting, input, database, source script or code file of the module or its upstream modules",
+        "differs from the source run (see the reasons above). Change the new configuration back, or",
+        "drop `--reuse` for that module and let the new run recompute it.",
+    ),
+    "REU008": _info(
+        "A product cannot be bound to a consumer",
+        "The consumer already names a different file, or no module in the new configuration reads the",
+        "product. Edit the new configuration so the consumer is empty or enabled, then rerun extend.",
+    ),
+    "REU009": _info(
+        "Nothing could be reused",
+        "Read the reasons printed above for each module. Fix the cause, or run the new analysis as an",
+        "ordinary new run with `python scripts/pipeline.py run --config CONFIG`.",
+    ),
+    "REU010": _info(
+        "Reuse table or reuse record is malformed",
+        "For config/reuse.yaml restore it from the checkout (`git checkout -- config/reuse.yaml`). For a",
+        "reuse record, regenerate the configuration with `python scripts/pipeline.py extend`.",
+    ),
     # Execution entrypoint
     "RUN001": _info(
         "Snakemake could not load the workflow",
