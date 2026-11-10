@@ -243,7 +243,7 @@ def dry_run(tmp_path, parameters, extra_modules=None, reads=False):
     modules.update(extra_modules or {})
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

@@ -225,7 +225,7 @@ def context(tmp_path: Path, parameters: dict | None):
         entry["parameters"] = parameters
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": "x", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",

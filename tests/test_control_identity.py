@@ -147,7 +147,7 @@ def test_script_and_local_dependency_verified_after_snapshot(tmp_path):
         (scripts / name).write_text("x = 1\n")
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": "test", "root": str(project)},
         "assay": "virome",
         "samples": "samples.tsv",

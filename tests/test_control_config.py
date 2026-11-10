@@ -16,7 +16,7 @@ def project(tmp_path, name="study", module=None):
     (base / "assembly.fa").write_text(">original_identifier\nACGTACGT\n")
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": name, "root": ".."},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -209,15 +209,15 @@ def test_defaults_contract_is_semantic_and_missing_fails(tmp_path):
     from control.config import HISTORICAL_DEFAULTS_HASHES, MODULES, load_defaults_contract
 
     file = project(tmp_path)
-    assert load_context(file, ROOT).config["defaults_contract"] == 3
+    assert load_context(file, ROOT).config["defaults_contract"] == 4
     cfg = yaml.safe_load(file.read_text())
     cfg.pop("defaults_contract")
     file.write_text(yaml.safe_dump(cfg))
     with pytest.raises(ConfigError, match="defaults_contract is required"):
         load_context(file, ROOT)
-    cfg["defaults_contract"] = 3
+    cfg["defaults_contract"] = 4
     file.write_text(yaml.safe_dump(cfg))
-    assert load_context(file, ROOT).config["defaults_contract"] == 3
+    assert load_context(file, ROOT).config["defaults_contract"] == 4
     cfg["defaults_contract"] = 1
     file.write_text(yaml.safe_dump(cfg))
     with pytest.raises(ConfigError, match="defaults_contract"):
@@ -226,10 +226,10 @@ def test_defaults_contract_is_semantic_and_missing_fails(tmp_path):
     shutil.copytree(ROOT / "config", repo / "config")
     contract = json.loads((repo / "config/defaults_contract.json").read_text())
     assert HISTORICAL_DEFAULTS_HASHES[1] == "364f7c1292b72d49e3938329a3f444fe8871fb578dbec55f350560dee2481e9d"
-    assert contract["id"] == 3 == load_defaults_contract(repo)[0]
+    assert contract["id"] == 4 == load_defaults_contract(repo)[0]
     template = repo / "config/modules/qc.yaml"
     template.write_text(template.read_text() + "\n# comment-only change\n")
-    assert load_defaults_contract(repo)[0] == 3
+    assert load_defaults_contract(repo)[0] == 4
     template.write_text(template.read_text().replace("min_length_bp: 50", "min_length_bp: 51"))
     with pytest.raises(ConfigError, match="defaults differ"):
         load_defaults_contract(repo)
@@ -268,7 +268,7 @@ def test_migrate_writes_new_explicit_config_and_diff_without_overwrite(tmp_path)
     assert output.is_file() and output.with_name("config.yaml.diff").is_file()
     proposed = yaml.safe_load(output.read_text())
     jsonschema.validate(proposed, yaml.safe_load((ROOT / "workflow/schemas/config.schema.yaml").read_text()))
-    assert (proposed["schema_version"], proposed["defaults_contract"]) == (1, 3)
+    assert (proposed["schema_version"], proposed["defaults_contract"]) == (1, 4)
     assert proposed["project"]["root"] == str(old.project)
     assert proposed["samples"] == old.config["samples"]
     assert proposed["databases"] == str(database.resolve())
@@ -311,5 +311,5 @@ def test_init_writes_explicit_defaults_contract(tmp_path):
     destination = tmp_path / "new-project"
     pipeline.initialize(SimpleNamespace(project=destination, id=None, assay="metagenome"))
     config = yaml.safe_load((destination / "configs/default/config.yaml").read_text())
-    assert (config["schema_version"], config["defaults_contract"]) == (1, 3)
-    assert load_context(destination / "configs/default/config.yaml", ROOT).config["defaults_contract"] == 3
+    assert (config["schema_version"], config["defaults_contract"]) == (1, 4)
+    assert load_context(destination / "configs/default/config.yaml", ROOT).config["defaults_contract"] == 4

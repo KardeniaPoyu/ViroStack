@@ -208,7 +208,7 @@ def run_dag(tmp_path, modules, *, samples="sample\tread1\tread2\tcontigs\ns1\tr1
         (root / fixture).write_text(">v1\nACGT\n")
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": name, "root": str(root)},
         "assay": "metagenome",
         "samples": "samples.tsv",

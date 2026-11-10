@@ -87,12 +87,13 @@ ABUNDANCE_FILES = {
     "primary": _COVERM_FILES,
     "strict": _COVERM_FILES,
 }
-DEFAULTS_CONTRACT_ID = 3
+DEFAULTS_CONTRACT_ID = 4
 # Append new IDs when defaults change; the hash for an existing ID is historical.
 HISTORICAL_DEFAULTS_HASHES = {
     1: "364f7c1292b72d49e3938329a3f444fe8871fb578dbec55f350560dee2481e9d",
     2: "7a14b84239b6993bb8870285fe62c70c2c2eaabbbf0fbf240b7027f75473b451",
     3: "12f5f98a0288b35b8bfb1a38e9b50584461a18f5dc30aec05148943b96920105",
+    4: "bcbbc7e6e8c3dfd90f0974412158e6485b2e41a9f0a706ec100a466239e6003f",
 }
 
 

@@ -15,8 +15,8 @@
 <text x="251.3" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">VirSorter2</text>
 <rect x="327.3" y="128.0" width="181.0" height="38.0" rx="8" fill="#0f2a33" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
 <text x="417.8" y="154.7" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">DeepVirFinder</text>
-<rect x="68.8" y="188.0" width="84.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
-<text x="110.8" y="214.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">v1.2.1</text>
+<rect x="66.8" y="188.0" width="88.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="110.8" y="214.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 1 kb</text>
 <rect x="197.8" y="188.0" width="107.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
 <text x="251.3" y="214.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 1.5 kb</text>
 <rect x="373.8" y="188.0" width="88.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
@@ -59,7 +59,7 @@
 <rect x="893.0" y="188.0" width="120.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
 <text x="953.0" y="214.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">Uncertain</text>
 <rect x="652.0" y="248.0" width="88.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
-<text x="696.0" y="274.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 2 kb</text>
+<text x="696.0" y="274.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 1 kb</text>
 <rect x="785.0" y="248.0" width="88.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
 <text x="829.0" y="274.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">≥ 5 kb</text>
 <rect x="629.5" y="308.0" width="381.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>

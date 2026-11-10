@@ -86,7 +86,7 @@ def detection(fig: Figure, area: Box) -> None:
         ys[1],
         area.w,
     )
-    under(fig, "vibrant", param("p_vibrant", "v1.2.1"), ys[2])
+    under(fig, "vibrant", param("p_vibrant", "≥ 1 kb"), ys[2])
     under(fig, "vs2", param("p_vs2", "≥ 1.5 kb"), ys[2])
     under(fig, "dvf", param("p_dvf", "≥ 2 kb"), ys[2])
     fig.row([seq("candidates", "candidates.fna  (union)")], area.x, ys[3], area.w)
@@ -109,7 +109,7 @@ def quality(fig: Figure, area: Box) -> None:
         ys[2],
         area.w,
     )
-    under(fig, "community", param("p_comm", "≥ 2 kb"), ys[3])
+    under(fig, "community", param("p_comm", "≥ 1 kb"), ys[3])
     under(fig, "genome", param("p_genome", "≥ 5 kb"), ys[3])
     fig.row([out("decisions", "decisions.tsv: reason per sequence")], area.x, ys[4], area.w)
     fig.down("checkv", "qsum")

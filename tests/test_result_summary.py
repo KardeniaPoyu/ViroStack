@@ -158,7 +158,7 @@ def test_summary_and_catalog_quality_are_independent_in_dag(tmp_path):
     (tmp_path / "databases.yaml").write_text(yaml.safe_dump({"checkv": {"path": "db", "version": "fixture"}}))
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "run": {"directory": "run"},
@@ -232,7 +232,7 @@ def test_summary_dag_uses_only_selected_annotation_source(tmp_path):
     (tmp_path / "databases.yaml").write_text(yaml.safe_dump({"phabox": {"path": "db", "version": "fixture"}}))
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "run": {"directory": "run"},
@@ -371,7 +371,7 @@ def test_dag_declares_genomad_taxonomy_and_breadth_filtered_counts(tmp_path):
     )
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "samples": "samples.tsv",
@@ -581,7 +581,7 @@ def test_summary_dag_takes_crispr_evidence_as_input(tmp_path):
     }
     config = {
         "schema_version": 1,
-        "defaults_contract": 3,
+        "defaults_contract": 4,
         "project": {"id": "fixture", "root": str(tmp_path)},
         "assay": "metagenome",
         "run": {"directory": "run"},

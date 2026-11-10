@@ -65,7 +65,7 @@ class World:
     def write_config(self, name, run, modules, inputs=None):
         config = {
             "schema_version": 1,
-            "defaults_contract": 3,
+            "defaults_contract": 4,
             "project": {"id": "fixture", "root": ".."},
             "assay": "metagenome",
             "samples": "samples.tsv",

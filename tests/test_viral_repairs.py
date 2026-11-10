@@ -229,7 +229,7 @@ def test_quality_wrapper_applies_source_evidence_gate(tmp_path, monkeypatch):
             "--log",
             str(tmp_path / "log"),
             "--settings",
-            module_settings("viral_quality"),
+            json.dumps({**json.loads(module_settings("viral_quality")), "min_viral_genes": 1}),
         ],
     )
     wrapper.main()

@@ -71,7 +71,7 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "CFG008": _info(
         "defaults_contract is not declared",
-        "Ask the user which release wrote this configuration. Add `defaults_contract: 3` to CONFIG",
+        "Ask the user which release wrote this configuration. Add `defaults_contract: 4` to CONFIG",
         "only if they confirm it was written for the current defaults; otherwise use that old release.",
     ),
     "CFG009": _info(

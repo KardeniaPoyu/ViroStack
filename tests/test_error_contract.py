@@ -100,7 +100,7 @@ def test_pipeline_prints_error_next_and_docs_for_missing_defaults_contract(tmp_p
     assert pipeline.main(["check", "--config", str(config)]) == 2
     lines = capsys.readouterr().err.splitlines()
     assert lines[0].startswith("ERROR [CFG008]: defaults_contract is required")
-    assert lines[1].startswith("NEXT: ") and "defaults_contract: 3" in lines[1]
+    assert lines[1].startswith("NEXT: ") and "defaults_contract: 4" in lines[1]
     assert lines[2] == "DOCS: docs/usage/errors.md#cfg008"
 
 
