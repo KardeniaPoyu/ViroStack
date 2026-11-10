@@ -22,7 +22,6 @@ if CTX.enabled('mag_collection'):
             conda: CTX.env('core-python')
             log: CTX.log('mag_collection','shared','collect.log')
             shell: 'python {params.script:q} --mode selected --manifest {input.manifest:q} --project-root {params.project:q} --genomes-out {output.genomes:q} --quality-out {output.quality:q} --mapping-out {output.mapping:q} --provenance-out {output.provenance:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.mag_collect_existing.output))
     else:
         rule mag_collect_candidates:
             input: manifest=_collection_manifest, sources=_collection_inputs
@@ -35,4 +34,11 @@ if CTX.enabled('mag_collection'):
             conda: CTX.env('core-python')
             log: CTX.log('mag_collection','shared','collect-candidates.log')
             shell: 'python {params.script:q} --mode candidates --manifest {input.manifest:q} --project-root {params.project:q} --genomes-out {output.genomes:q} --contig-out {output.contigs:q} --mapping-out {output.mapping:q} --provenance-out {output.provenance:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.mag_collect_candidates.output))
+    CTX.targets.extend(
+        selected_outputs(
+            {
+                'mag_collect_existing': _collection_mode == 'selected',
+                'mag_collect_candidates': _collection_mode == 'candidates',
+            }
+        )
+    )

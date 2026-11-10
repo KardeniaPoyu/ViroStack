@@ -98,7 +98,7 @@ if CTX.enabled('result_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('result_summary','shared','taxonomy_composition.log')
             shell: 'python {params.script:q} --mode taxonomy --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.summary_taxonomy_composition.output))
+    CTX.targets.extend(selected_outputs({'summary_taxonomy_composition': _virome_ext['taxonomy_composition']}))
 
     if _virome_ext['imgvr_comparison']:
         rule summary_imgvr_comparison:
@@ -110,7 +110,7 @@ if CTX.enabled('result_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('result_summary','shared','imgvr_comparison.log')
             shell: 'python {params.script:q} --mode imgvr --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} --identity {params.identity} --coverage {params.coverage} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.summary_imgvr_comparison.output))
+    CTX.targets.extend(selected_outputs({'summary_imgvr_comparison': _virome_ext['imgvr_comparison']}))
 
     if _virome_ext['lifestyle_evidence']:
         rule summary_lifestyle_evidence:
@@ -120,7 +120,7 @@ if CTX.enabled('result_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('result_summary','shared','lifestyle_evidence.log')
             shell: 'python {params.script:q} --mode lifestyle --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.summary_lifestyle_evidence.output))
+    CTX.targets.extend(selected_outputs({'summary_lifestyle_evidence': _virome_ext['lifestyle_evidence']}))
 
     if _virome_ext['host_evidence']:
         rule summary_host_evidence:
@@ -130,7 +130,7 @@ if CTX.enabled('result_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('result_summary','shared','host_evidence.log')
             shell: 'python {params.script:q} --mode host --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.summary_host_evidence.output))
+    CTX.targets.extend(selected_outputs({'summary_host_evidence': _virome_ext['host_evidence']}))
 
     if _virome_ext['amg_context']:
         rule summary_amg_context:
@@ -140,7 +140,7 @@ if CTX.enabled('result_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('result_summary','shared','amg_context.log')
             shell: 'python {params.script:q} --mode amg-context --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --dramv {input.dramv:q} --output {params.out:q} --window {params.window} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.summary_amg_context.output))
+    CTX.targets.extend(selected_outputs({'summary_amg_context': _virome_ext['amg_context']}))
 
     if _virome_ext['amg_summary']:
         rule summary_amg_tiers:
@@ -150,7 +150,7 @@ if CTX.enabled('result_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('result_summary','shared','amg_summary.log')
             shell: 'python {params.script:q} --mode amg-summary --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.summary_amg_tiers.output))
+    CTX.targets.extend(selected_outputs({'summary_amg_tiers': _virome_ext['amg_summary']}))
 
     if _virome_ext['amg_host']:
         rule summary_amg_host:
@@ -160,4 +160,4 @@ if CTX.enabled('result_summary'):
             conda: CTX.env('core-python')
             log: CTX.log('result_summary','shared','amg_host.log')
             shell: 'python {params.script:q} --mode amg-host --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.summary_amg_host.output))
+    CTX.targets.extend(selected_outputs({'summary_amg_host': _virome_ext['amg_host']}))

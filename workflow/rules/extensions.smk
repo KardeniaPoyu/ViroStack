@@ -22,7 +22,16 @@ if CTX.enabled('functional_annotation'):
     if len(set(FUNCTION_DIAMOND + FUNCTION_HMM)) != len(FUNCTION_DIAMOND + FUNCTION_HMM):
         raise ValueError('Functional database IDs must be unique across search types')
     FUNCTION_DATABASES = {name: CTX.db(name) for name in FUNCTION_DIAMOND + FUNCTION_HMM}
-    FUNCTION_RESULTS = []
+    # Files handed to functional_delivery; the order is the record order of files.json.
+    FUNCTION_DIAMOND_FILES = [
+        *expand(CTX.result('functional_annotation', 'diamond', '{database}.tsv'), database=FUNCTION_DIAMOND),
+        *expand(CTX.result('functional_annotation', 'diamond', '{database}.status.tsv'), database=FUNCTION_DIAMOND),
+    ]
+    FUNCTION_HMM_FILES = [
+        *expand(CTX.result('functional_annotation', 'hmm', '{database}.tbl'), database=FUNCTION_HMM),
+        *expand(CTX.result('functional_annotation', 'hmm', '{database}.status.tsv'), database=FUNCTION_HMM),
+        *expand(CTX.result('functional_annotation', 'hmm', 'summary', '{database}.tsv'), database=FUNCTION_HMM),
+    ]
     if FUNCTION_DIAMOND:
         rule functional_diamond:
             input: proteins=lambda wc: CTX.proteins()
@@ -37,8 +46,6 @@ if CTX.enabled('functional_annotation'):
             conda: CTX.env('diamond')
             log: CTX.log('functional_annotation', 'shared', '{database}.log')
             shell: 'python {params.script:q} --query {input.proteins:q} --database {params.database:q} --output {output.hits:q} --status {output.status:q} --database-id {wildcards.database:q} --threads {threads} --evalue {params.evalue} --min-id {params.identity} --query-cover {params.query_cover} --subject-cover {params.subject_cover} > {log:q} 2>&1'
-        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'diamond', '{database}.tsv'), database=FUNCTION_DIAMOND)
-        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'diamond', '{database}.status.tsv'), database=FUNCTION_DIAMOND)
         rule functional_diamond_summary:
             input:
                 hits=expand(CTX.result('functional_annotation', 'diamond', '{database}.tsv'), database=FUNCTION_DIAMOND),
@@ -53,7 +60,6 @@ if CTX.enabled('functional_annotation'):
             conda: CTX.env('core-python')
             log: CTX.log('functional_annotation', 'shared', 'diamond_summary.log')
             shell: 'python {params.script:q} diamond --databases {params.databases:q} --hits {input.hits:q} --statuses {input.statuses:q} --detail {output.detail:q} --summary {output.summary:q} --manifest {output.manifest:q} --index {output.index:q} --evidence {params.evidence:q} > {log:q} 2>&1'
-        FUNCTION_RESULTS += list(rules.functional_diamond_summary.output)
     if FUNCTION_HMM:
         rule functional_hmm:
             input: proteins=lambda wc: CTX.proteins()
@@ -65,8 +71,6 @@ if CTX.enabled('functional_annotation'):
             conda: CTX.env('hmmer')
             log: CTX.log('functional_annotation', 'shared', '{database}.log')
             shell: 'python {params.script:q} --query {input.proteins:q} --profile {params.database:q} --tblout {output.hits:q} --status {output.status:q} --label {wildcards.database:q} --threads {threads} > {log:q} 2>&1'
-        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'hmm', '{database}.tbl'), database=FUNCTION_HMM)
-        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'hmm', '{database}.status.tsv'), database=FUNCTION_HMM)
         rule functional_hmm_summary:
             input: hits=rules.functional_hmm.output.hits, status=rules.functional_hmm.output.status
             output: CTX.result('functional_annotation', 'hmm', 'summary', '{database}.tsv')
@@ -84,8 +88,6 @@ if CTX.enabled('functional_annotation'):
             conda: CTX.env('core-python')
             log: CTX.log('functional_annotation', 'shared', 'profile_manifest.log')
             shell: 'python {params.script:q} hmm-manifest --labels {params.labels:q} --summaries {input.summaries:q} --statuses {input.statuses:q} --output {output:q} --evidence {params.evidence:q} > {log:q} 2>&1'
-        FUNCTION_RESULTS += expand(CTX.result('functional_annotation', 'hmm', 'summary', '{database}.tsv'), database=FUNCTION_HMM)
-        FUNCTION_RESULTS += list(rules.functional_hmm_manifest.output)
     if FUNCTION_SETTINGS['amrfinder']:
         AMR_DATABASE = CTX.db('amrfinderplus')
         rule functional_amrfinder:
@@ -97,7 +99,6 @@ if CTX.enabled('functional_annotation'):
             conda: CTX.env('amrfinderplus')
             log: CTX.log('functional_annotation', 'shared', 'amrfinderplus.log')
             shell: 'amrfinder -p {input.proteins:q} -d {params.database:q} --threads {threads} --plus -o {output:q} > {log:q} 2>&1'
-        FUNCTION_RESULTS += list(rules.functional_amrfinder.output)
         rule functional_amrfinder_summary:
             input: rules.functional_amrfinder.output
             output: CTX.result('functional_annotation', 'amrfinderplus', 'summary.tsv')
@@ -105,7 +106,6 @@ if CTX.enabled('functional_annotation'):
             conda: CTX.env('core-python')
             log: CTX.log('functional_annotation', 'shared', 'amrfinder_summary.log')
             shell: 'python {params.script:q} amr --hits {input:q} --output {output:q} > {log:q} 2>&1'
-        FUNCTION_RESULTS += list(rules.functional_amrfinder_summary.output)
     if FUNCTION_SETTINGS['resfinder']:
         RESFINDER_DIRECTORY = Path(CTX.db('resfinder')).resolve()
         RESFINDER_PREFIX = Path(FUNCTION_SETTINGS['resfinder_index_prefix'])
@@ -123,7 +123,19 @@ if CTX.enabled('functional_annotation'):
             conda: CTX.env('blast')
             log: CTX.log('functional_annotation', 'shared', 'resfinder.log')
             shell: 'test -s {params.database:q}.nhr; test -s {params.database:q}.nin; test -s {params.database:q}.nsq; blastn -query {input.catalog:q} -db {params.database:q} -out {output:q} -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qcovs" -evalue 1e-5 -num_threads {threads} > {log:q} 2>&1'
-        FUNCTION_RESULTS += list(rules.functional_resfinder.output)
+    FUNCTION_RESULTS = [
+        *FUNCTION_DIAMOND_FILES,
+        *selected_outputs({'functional_diamond_summary': bool(FUNCTION_DIAMOND)}),
+        *FUNCTION_HMM_FILES,
+        *selected_outputs(
+            {
+                'functional_hmm_manifest': bool(FUNCTION_HMM),
+                'functional_amrfinder': FUNCTION_SETTINGS['amrfinder'],
+                'functional_amrfinder_summary': FUNCTION_SETTINGS['amrfinder'],
+                'functional_resfinder': FUNCTION_SETTINGS['resfinder'],
+            }
+        ),
+    ]
     if not FUNCTION_RESULTS:
         raise ValueError('functional_annotation enabled without any selected database or tool')
     rule functional_delivery:
@@ -145,6 +157,10 @@ if CTX.enabled('microbial_profiles'):
     PROFILE_READS = {s: CTX.reads(s) for s in CTX.samples}
     if PROFILE_TOOLS['kraken2']:
         KRAKEN_DATABASE = CTX.db('kraken2')
+        KRAKEN_RANK = PROFILE_SETTINGS['kraken_taxonomy_rank'].strip().upper()
+        if KRAKEN_RANK not in ('D', 'P', 'C', 'O', 'F', 'G', 'S'):
+            raise ValueError('microbial_profiles.kraken_taxonomy_rank must be D/P/C/O/F/G/S')
+        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'kraken2', '{sample}.report.tsv'), sample=CTX.samples))
         rule microbial_kraken2:
             input: r1=lambda wc: PROFILE_READS[wc.sample][0], r2=lambda wc: PROFILE_READS[wc.sample][1]
             output: report=CTX.result('microbial_profiles', 'kraken2', '{sample}.report.tsv'), classified=CTX.result('microbial_profiles', 'kraken2', '{sample}.classified.tsv')
@@ -154,10 +170,6 @@ if CTX.enabled('microbial_profiles'):
             conda: CTX.env('kraken2')
             log: CTX.log('microbial_profiles', '{sample}', 'kraken2.log')
             shell: 'kraken2 --db {params.database:q} --threads {threads} --confidence {params.confidence} --paired --report {output.report:q} --output {output.classified:q} {input.r1:q} {input.r2:q} > {log:q} 2>&1'
-        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'kraken2', '{sample}.report.tsv'), sample=CTX.samples))
-        KRAKEN_RANK = PROFILE_SETTINGS['kraken_taxonomy_rank'].strip().upper()
-        if KRAKEN_RANK not in ('D', 'P', 'C', 'O', 'F', 'G', 'S'):
-            raise ValueError('microbial_profiles.kraken_taxonomy_rank must be D/P/C/O/F/G/S')
         rule microbial_kraken2_summary:
             input: reports=expand(CTX.result('microbial_profiles', 'kraken2', '{sample}.report.tsv'), sample=CTX.samples)
             output:
@@ -168,13 +180,13 @@ if CTX.enabled('microbial_profiles'):
             conda: CTX.env('core-python')
             log: CTX.log('microbial_profiles', 'shared', 'kraken2_summary.log')
             shell: 'python {params.script:q} --samples {params.samples:q} --reports {input.reports:q} --rank {params.rank:q} --merged {output.merged:q} --taxonomy {output.taxonomy:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.microbial_kraken2_summary.output))
     if PROFILE_TOOLS['metaphlan'] or PROFILE_TOOLS['humann']:
         METAPHLAN_DATABASE = CTX.db('metaphlan')
         METAPHLAN_INDEX = PROFILE_SETTINGS.get('metaphlan_index')
         if not METAPHLAN_INDEX:
             raise ValueError('microbial_profiles.metaphlan_index must match the chosen database, including HUMAnN prescreen')
     if PROFILE_TOOLS['metaphlan']:
+        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'metaphlan', '{sample}.tsv'), sample=CTX.samples))
         rule microbial_metaphlan:
             input: r1=lambda wc: PROFILE_READS[wc.sample][0], r2=lambda wc: PROFILE_READS[wc.sample][1]
             output: profile=CTX.result('microbial_profiles', 'metaphlan', '{sample}.tsv'), status=CTX.result('microbial_profiles', 'metaphlan', '{sample}.status.json')
@@ -184,7 +196,6 @@ if CTX.enabled('microbial_profiles'):
             conda: CTX.env('metaphlan')
             log: CTX.log('microbial_profiles', '{sample}', 'metaphlan.log')
             shell: 'python {params.script:q} metaphlan --reads {input.r1:q} {input.r2:q} --database {params.database:q} --index {params.index:q} --sample {wildcards.sample:q} --threads {threads} --out {output.profile:q} --status {output.status:q} > {log:q} 2>&1'
-        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'metaphlan', '{sample}.tsv'), sample=CTX.samples))
         rule microbial_metaphlan_merge:
             input:
                 profiles=expand(CTX.result('microbial_profiles', 'metaphlan', '{sample}.tsv'), sample=CTX.samples),
@@ -195,10 +206,10 @@ if CTX.enabled('microbial_profiles'):
             conda: CTX.env('metaphlan')
             log: CTX.log('microbial_profiles', 'shared', 'metaphlan_merge.log')
             shell: 'python {params.script:q} metaphlan --samples {params.samples:q} --profiles {input.profiles:q} --statuses {input.statuses:q} --output {output:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.microbial_metaphlan_merge.output))
     if PROFILE_TOOLS['humann']:
         HUMANN_NUCLEOTIDE = CTX.db('humann_nucleotide')
         HUMANN_PROTEIN = CTX.db('humann_protein')
+        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'humann', '{sample}', '{sample}_pathabundance.tsv'), sample=CTX.samples))
         rule microbial_humann:
             input: r1=lambda wc: PROFILE_READS[wc.sample][0], r2=lambda wc: PROFILE_READS[wc.sample][1]
             output:
@@ -212,7 +223,6 @@ if CTX.enabled('microbial_profiles'):
             conda: CTX.env('humann')
             log: CTX.log('microbial_profiles', '{sample}', 'humann.log')
             shell: 'python {params.script:q} humann --reads {input.r1:q} {input.r2:q} --database {params.database:q} --index {params.index:q} --nucleotide {params.nucleotide:q} --protein {params.protein:q} --sample {wildcards.sample:q} --threads {threads} --out {params.out:q} --status {output.status:q} > {log:q} 2>&1'
-        CTX.targets.extend(expand(CTX.result('microbial_profiles', 'humann', '{sample}', '{sample}_pathabundance.tsv'), sample=CTX.samples))
         rule microbial_humann_merge:
             input:
                 statuses=expand(CTX.result('microbial_profiles', 'humann', '{sample}', 'status.json'), sample=CTX.samples),
@@ -228,7 +238,15 @@ if CTX.enabled('microbial_profiles'):
             conda: CTX.env('humann')
             log: CTX.log('microbial_profiles', 'shared', 'humann_merge.log')
             shell: 'python {params.script:q} humann --samples {params.samples:q} --statuses {input.statuses:q} --genes {input.genes:q} --abundance {input.abundance:q} --coverage {input.coverage:q} --outdir {params.out:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.microbial_humann_merge.output))
+    CTX.targets.extend(
+        selected_outputs(
+            {
+                'microbial_kraken2_summary': PROFILE_TOOLS['kraken2'],
+                'microbial_metaphlan_merge': PROFILE_TOOLS['metaphlan'],
+                'microbial_humann_merge': PROFILE_TOOLS['humann'],
+            }
+        )
+    )
 
 if CTX.enabled('crispr'):
     CRISPR_SETTINGS = CTX.module('crispr')
@@ -255,7 +273,7 @@ if CTX.enabled('crispr'):
             conda: CTX.env('blast')
             log: CTX.log('crispr', 'shared', 'blast.log')
             shell: 'python {params.script:q} spacer-match --inputs {input.spacers:q} --catalog {input.catalog:q} --out {params.out:q} --min-identity {params.identity} --max-mismatch {params.mismatches} --threads {threads} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.crispr_viral_matches.output))
+    CTX.targets.extend(selected_outputs({'crispr_viral_matches': CRISPR_SETTINGS['match_viruses']}))
 
 if CTX.enabled('defense'):
     DEFENSE_SETTINGS = CTX.module('defense')

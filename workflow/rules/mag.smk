@@ -212,7 +212,7 @@ if CTX.enabled('mag_binning'):
             conda: CTX.env('refinem')
             log: CTX.log('mag_binning', 'shared', 'refinem.log')
             shell: 'python {params.script:q} refinem --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.mag_refinem.output))
+    CTX.targets.extend(selected_outputs({'mag_refinem': CTX.module('mag_binning')['refinem_audit']}))
 
     rule mag_binning_delivery:
         input: genomes=rules.mag_ensemble.output.genomes, mapping=rules.mag_ensemble.output.mapping
@@ -324,7 +324,7 @@ if CTX.enabled('mag_catalog'):
             conda: CTX.env('core-python')
             log: CTX.log('mag_catalog','shared','candidate-promotion.log')
             shell: 'python {params.script:q} --sources {input.sources:q} --contigs {input.contigs:q} --quality {input.quality:q} --membership {input.membership:q} --mapping-out {output.mapping:q} --contigs-out {output.contigs:q} --candidate-quality-out {output.candidate_quality:q} --representative-quality-out {output.representative_quality:q} --representative-contigs-out {output.representative_contigs:q} --provenance-out {output.provenance:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.mag_candidate_promotion.output))
+    CTX.targets.extend(selected_outputs({'mag_candidate_promotion': MAG_COLLECTION_MODE == 'candidates' and MAG_QUALITY_SOURCE == 'collection'}))
 
     if CTX.module('mag_catalog')['taxonomy']:
         rule mag_taxonomy:
@@ -336,7 +336,7 @@ if CTX.enabled('mag_catalog'):
             conda: CTX.env('gtdbtk')
             log: CTX.log('mag_catalog', 'shared', 'taxonomy.log')
             shell: 'python {params.script:q} taxonomy --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.mag_taxonomy.output))
+    CTX.targets.extend(selected_outputs({'mag_taxonomy': CTX.module('mag_catalog')['taxonomy']}))
 
 if CTX.enabled('mag_abundance'):
     if not CTX.samples:
@@ -381,7 +381,7 @@ if CTX.enabled('mag_annotation'):
             conda: CTX.env('eggnog')
             log: CTX.log('mag_annotation', 'shared', 'eggnog.log')
             shell: 'python {params.script:q} eggnog --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.mag_eggnog.output))
+    CTX.targets.extend(selected_outputs({'mag_eggnog': MAG_ANNOTATION_TOOLS['eggnog']}))
 
     if MAG_ANNOTATION_TOOLS['kofam']:
         rule mag_kofam:
@@ -393,7 +393,7 @@ if CTX.enabled('mag_annotation'):
             conda: CTX.env('kofam')
             log: CTX.log('mag_annotation', 'shared', 'kofam.log')
             shell: 'python {params.script:q} kofam --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1'
-        CTX.targets.extend(list(rules.mag_kofam.output))
+    CTX.targets.extend(selected_outputs({'mag_kofam': MAG_ANNOTATION_TOOLS['kofam']}))
 
     if MAG_PANELS:
         rule mag_functional_panel:
