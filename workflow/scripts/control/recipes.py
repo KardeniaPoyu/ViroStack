@@ -92,6 +92,7 @@ def render_databases(recipe: dict[str, Any]) -> str:
 
 def render_next_steps(recipe: dict[str, Any], project: Path) -> str:
     config = project / "configs" / recipe["name"] / "config.yaml"
+    dbfile = config.parent / "databases.yaml"
     ids = " ".join(item["id"] for item in recipe["resources"])
     return f"""# Next steps for {project.name} ({recipe['name']})
 
@@ -101,11 +102,19 @@ Run the commands from the workflow checkout. Nothing has been launched.
 Real execution needs Linux x86_64; steps 1-4 also work elsewhere.
 
 1. Fill `{project}/samples.tsv`. {recipe['sample_hint']}
-2. Register the databases (resources: {ids}). For each, see
-   docs/usage/resource-acquisition.md, prepare it outside this checkout, then
-   `python workflow/scripts/databases/manage.py register ...` and put its path, version and
-   receipt into `{config.parent / 'databases.yaml'}`.
-3. Check the configuration and databases:
+2. Set up the databases (resources: {ids}). Do not hand-edit `{dbfile}`:
+   step 3 prints, for each missing database, what it is, how to get it and the exact commands.
+   In short (REF_ROOT = a directory outside this checkout; downloads need the user's approval):
+   - checkv: `python workflow/scripts/databases/manage.py build --resource checkv
+     --root REF_ROOT --write-config {dbfile}`
+   - virsorter2 (Linux x86_64 + conda): `python workflow/scripts/databases/manage.py tool-setup
+     --resource virsorter2 --root REF_ROOT --write-config {dbfile}`; add `--dry-run` first
+   - any other, from existing data: `python workflow/scripts/databases/manage.py register
+     --resource ID --source EXISTING_DIR --receipt RECEIPT.json --write-config {dbfile}`
+     (add `--version LABEL` when the registry says user-supplied)
+   Every command above writes the entry's path, version and receipt into databases.yaml itself.
+   Details: docs/usage/databases.md and docs/usage/resource-acquisition.md.
+3. Check the configuration and databases; rerun after each database step:
    `python scripts/pipeline.py check --config {config}`
 4. Preview the computation:
    `python scripts/pipeline.py plan --config {config}`

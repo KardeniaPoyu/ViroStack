@@ -2,7 +2,7 @@
 
 Use this guide with the [preparation and registration instructions](databases.md) and the machine-readable [resource registry](../../resources/databases/registry.yaml). The registry is authoritative for this checkout's resource IDs, file patterns and candidate version labels. This page describes routes, not a claim that a resource has been installed, licensed for redistribution, or tested with a selected tool. Commands below are examples to review; execute downloads or setup only after the user has authorized the particular resource, destination and resource cost.
 
-Prepare resources outside the source checkout, in separate versioned directories. Download only on a host and in a session permitted by local policy; schedule extraction, database building and large computational tasks under the site's allocation rules. Capture the upstream release, source URL, checksum when provided, tool version and layout. Pin a `user-supplied` registry version in a **copy** of the registry before registration. Avoid `latest` for an existing analysis. Review actual upstream terms; an unknown license is not itself proof that access requires a special license.
+Prepare resources outside the source checkout, in separate versioned directories. Download only on a host and in a session permitted by local policy; schedule extraction, database building and large computational tasks under the site's allocation rules. Capture the upstream release, source URL, checksum when provided, tool version and layout. Pin a `user-supplied` registry version with `--version LABEL` at registration (or in a copy of the registry); see [version labels](#version-labels-for-user-supplied-resources). Avoid `latest` for an existing analysis. Review actual upstream terms; an unknown license is not itself proof that access requires a special license.
 
 ## How to attach a resource
 
@@ -34,6 +34,16 @@ checkm2:
 
 The `--source` shape matters: CheckM2 and GUNC analysis use the actual `.dmnd` **file**; eggNOG, iPHoP and GTDB-Tk use their data **directories**. External indexes and executable-specific prefixes must match their module settings. A file input is hashed directly; a directory requires a matching registered receipt for execution. Registration checks the listed patterns and hashes, not full scientific validity or upstream authenticity. For a version not in the bundled registry, retain a project-specific registry and give it truthful version, pattern and provenance entries; do not claim an unrelated release is compatible.
 
+## Version labels for user-supplied resources
+
+A `user-supplied` registry entry has no fixed release, so you choose the label that goes into the receipt and `databases.yaml`. It must be a short string of letters, digits, `.`, `_` and `-` that identifies what you actually have, so a later run can tell databases apart. Use the first of these that exists:
+
+1. The release the provider publishes: `CheckM2_database` file date or Zenodo version, `kraken2` build name and date, GTDB release, FAPROTAX `1.2.x`, `refseq_viral` release number, `crispropendb` release.
+2. The tool version plus the date you prepared or downloaded it, when the provider has no release number: `2.2.4-setup20261110` (this is what `tool-setup` uses for `virsorter2`), or `vibrant-1.2.1-models-20261110` for `vibrant_models`.
+3. A date plus a short note for local builds: `kraken2-standard-20261110`.
+
+Never use `latest`, `current` or a bare tool version that would also describe a different download. A different label means a different resource: register the new data to a new receipt and start a new run.
+
 ## Bundled automatic recipes
 
 | Resource ID | Route and layout |
@@ -49,11 +59,11 @@ These are **manual routes from the workflow's point of view**: prepare the asset
 
 ### `virsorter2`
 
-Use the candidate `virsorter2` environment and select the database release compatible with that tool. The [VirSorter2 setup instructions](https://github.com/jiarong/VirSorter2#download-database-and-dependencies) document `virsorter setup -d /data/references/virsorter2 -j 4` and a manual archive route. Setup also records a tool configuration path; use an isolated writable environment/configuration and inspect its effects. Prepare in a new directory, retain its complete HMM/model structure and bind that directory as `virsorter2`. Do not remove a previous failed directory merely because the upstream example does so.
+`python workflow/scripts/databases/manage.py tool-setup --resource virsorter2 --root REF_ROOT --write-config DB_YAML` does everything below in one scripted step (pinned environment in `REF_ROOT/.tool-envs`, setup into a new versioned directory, verification, receipt and `databases.yaml` entry; Linux x86_64 and conda required, `--dry-run` shows the plan). The manual route follows. Use the candidate `virsorter2` environment and select the database release compatible with that tool. The [VirSorter2 setup instructions](https://github.com/jiarong/VirSorter2#download-database-and-dependencies) document `virsorter setup -d /data/references/virsorter2 -j 4` and a manual archive route. Setup also records a tool configuration path; use an isolated writable environment/configuration and inspect its effects. Prepare in a new directory, retain its complete HMM/model structure and bind that directory as `virsorter2`. Do not remove a previous failed directory merely because the upstream example does so.
 
 ### `vibrant` and `vibrant_models`
 
-The [VIBRANT setup guide](https://github.com/AnantharamanLab/VIBRANT#installation) describes `download-db.sh` for its packaged installation and `VIBRANT_setup.py` for a source installation. Run the applicable setup only from an isolated, compatible installation, then bind its HMM database and model directory as separate resources. The current reference contract identifies the named uppercase HMMs and their `hmmpress` indexes. The candidate VIBRANT 1.2.1 code and the reference label in the registry do **not** prove that a newly downloaded reference/model combination matches a historical installation; confirm the pairing and identity before use.
+The [VIBRANT setup guide](https://github.com/AnantharamanLab/VIBRANT#installation) describes `download-db.sh` for its packaged installation and `VIBRANT_setup.py` for a source installation. Run the applicable setup only from an isolated, compatible installation, then bind its HMM database and model directory as separate resources with `manage.py register ... --write-config DB_YAML`; `tool-setup` does not support VIBRANT yet because its setup writes inside the installation. The current reference contract identifies the named uppercase HMMs and their `hmmpress` indexes. The candidate VIBRANT 1.2.1 code and the reference label in the registry do **not** prove that a newly downloaded reference/model combination matches a historical installation; confirm the pairing and identity before use.
 
 ### `eggnog`
 

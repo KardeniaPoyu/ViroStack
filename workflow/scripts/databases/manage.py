@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import os
+import platform
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -15,6 +16,7 @@ import socket
 import sqlite3
 import stat
 import subprocess
+import sys
 import tarfile
 import time
 import urllib.error
@@ -25,8 +27,11 @@ import zipfile
 
 import yaml
 
-
 SOURCE_CHECKOUT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from databases import config_entry, tool_setup  # noqa: E402
+
+DEFAULT_REGISTRY = SOURCE_CHECKOUT / 'resources' / 'databases' / 'registry.yaml'
 
 
 class ResourceError(ValueError):
@@ -200,6 +205,15 @@ def get_spec(registry: Path, name: str) -> dict:
         raise ResourceError(f'Unknown resource {name}; inspect the registry first') from exc
 
 
+def resource_route(name: str, spec: dict) -> str:
+    """automatic recipe, tool-setup (the tool prepares its own data) or manual."""
+    if spec.get('access') == 'automatic' and spec.get('source_url'):
+        return 'automatic'
+    if name in tool_setup.TOOL_SETUPS:
+        return 'tool-setup'
+    return 'manual'
+
+
 def plan(spec: dict, name: str, root: Path) -> dict:
     return {'resource': name, 'version': spec['version'],
             'access': spec.get('access', 'manual'), 'source_url': spec.get('source_url'),
@@ -207,6 +221,7 @@ def plan(spec: dict, name: str, root: Path) -> dict:
             'destination': str(root.resolve() / name / str(spec['version'])),
             'builder': spec.get('builder', 'none'),
             'space_bytes': spec.get('space_bytes'),
+            'route': resource_route(name, spec),
             'validation_scope': 'required files and declared format checks; not a scientific smoke test'}
 
 
@@ -525,10 +540,103 @@ def prepare_resource(root: Path, spec: dict, name: str, *, threads: int = 1, fet
         return receipt
 
 
+def platform_supports_tools() -> bool:
+    return platform.system() == 'Linux' and platform.machine().lower() in {'x86_64', 'amd64'}
+
+
+def effective_spec(spec: dict, label: str | None) -> dict:
+    """Pin a user-supplied registry version with --version without copying the registry."""
+    if not label:
+        return spec
+    tool_setup.validate_label(label)
+    if str(spec['version']) not in ('user-supplied', label):
+        raise ResourceError(f"--version only pins a user-supplied entry; this one is fixed at {spec['version']}")
+    return dict(spec, version=label)
+
+
+def run_logged(command: list[str], log: Path, env: dict) -> None:
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open('a') as handle:
+        handle.write('$ ' + ' '.join(command) + '\n')
+        handle.flush()
+        subprocess.run(command, check=True, stdout=handle, stderr=subprocess.STDOUT, env=env)
+
+
+def run_tool_setup(root: Path, spec: dict, name: str, label: str | None, *, threads: int = 1,
+                   conda_exe: str | None = None, dry_run: bool = False, before=None) -> dict:
+    """Prepare a resource with the tool's own setup in a pinned environment under the reference root."""
+    setup = tool_setup.tool_setup_for(name)
+    if not setup.supported:
+        raise ResourceError(setup.manual)
+    spec_file = tool_setup.env_file(SOURCE_CHECKOUT, setup)
+    label = label or tool_setup.default_label(spec_file, setup, time.strftime('%Y%m%d'))
+    spec = effective_spec(spec, label)
+    validate_prepare_root(root, name, label)
+    root = Path(root).resolve()
+    conda = tool_setup.find_conda(conda_exe)
+    plan_data = tool_setup.build_plan(SOURCE_CHECKOUT, setup, root, label, threads, conda)
+    ensure_external_destination(Path(plan_data['environment_prefix']))
+    final = root / name / label
+    if final.exists() or final.is_symlink():
+        raise ResourceError(f'{final} already exists; register {final / "data"} or choose a new --version. '
+                            'A ready resource is never upgraded or rebuilt in place')
+    if dry_run:
+        warnings = [] if conda else ['No conda, mamba or micromamba found; commands show a bare conda']
+        return dict(plan_data, execution='dry_run', warnings=warnings)
+    if before is not None:
+        before(final)
+    if conda is None:
+        raise ResourceError('No conda, mamba or micromamba found; install one (Conda >= 24.7.1) or pass --conda-exe')
+    if not platform_supports_tools():
+        raise ResourceError('Tool setup creates a Linux x86_64 environment; use --dry-run here and run it on Linux x86_64')
+    with resource_lock(root, name, label):
+        stage = root / '.staging' / f'{name}-{label}'
+        if stage.exists() or stage.is_symlink():
+            raise ResourceError(f'Staging directory exists from an earlier attempt: {stage}; '
+                                'preserve it for diagnosis and choose a new --version')
+        stage.mkdir(parents=True)
+        log = Path(plan_data['log'])
+        scratch = stage / 'tmp-setup'
+        scratch.mkdir()
+        env = dict(os.environ, TMPDIR=str(scratch))
+        try:
+            if plan_data['create_environment']:
+                run_logged(plan_data['create_environment'], log, env)
+            run_logged(plan_data['setup_command'], log, env)
+        except (subprocess.CalledProcessError, OSError) as exc:
+            raise ResourceError(f'Tool setup failed ({exc}); staging {stage} and log {log} were kept') from exc
+        shutil.rmtree(scratch)
+        receipt = validate_resource(stage / 'data', spec, name)
+        receipt.update(source_url=None, archive_sha256=None, upstream_checksum_verified=False,
+                       preparation='tool_setup', setup_command=plan_data['setup_command'],
+                       environment_spec=plan_data['environment_spec'],
+                       environment_spec_sha256=digest(spec_file))
+        receipt['path'] = str(final / 'data')
+        (stage / 'manifest.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+        final.parent.mkdir(parents=True, exist_ok=True)
+        if final.exists() or final.is_symlink():
+            raise ResourceError('Resource destination appeared before atomic publication; preserve it')
+        os.rename(stage, final)
+    return dict(receipt, execution='completed')
+
+
+def config_values(path: Path, version: str, manifest: Path) -> dict:
+    return {'path': str(Path(path).resolve()), 'version': str(version), 'manifest': str(Path(manifest).resolve())}
+
+
+def apply_config(args, name: str, values: dict, *, check_only: bool = False) -> dict | None:
+    if not args.write_config:
+        return None
+    return config_entry.write_config_entry(args.write_config, name, values, replace=args.replace,
+                                           check_only=check_only)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['list', 'plan', 'fetch', 'build', 'validate', 'register', 'check-output-root'])
-    parser.add_argument('--registry', type=Path, required=True)
+    parser.add_argument('action', choices=['list', 'plan', 'fetch', 'build', 'tool-setup', 'validate', 'register',
+                                           'check-output-root'])
+    parser.add_argument('--registry', type=Path, default=DEFAULT_REGISTRY,
+                        help='Resource registry (default: the one in this checkout)')
     parser.add_argument('--resource')
     parser.add_argument('--root', type=Path)
     parser.add_argument('--source', type=Path)
@@ -537,6 +645,14 @@ def main(argv=None) -> int:
     parser.add_argument('--threads', type=int, default=1)
     parser.add_argument('--expected-version', help='Require this exact registry version (used by the preparation DAG)')
     parser.add_argument('--structure-only', action='store_true')
+    parser.add_argument('--version', help='Version label that pins a user-supplied registry entry '
+                        '(register, validate, tool-setup; no registry copy needed)')
+    parser.add_argument('--write-config', type=Path, metavar='DATABASES_YAML',
+                        help='After success, add/update this resource (path, version, manifest) in a project databases.yaml')
+    parser.add_argument('--replace', action='store_true',
+                        help='Allow --write-config to repoint an entry that names another path (old file kept as .bak)')
+    parser.add_argument('--dry-run', action='store_true', help='tool-setup: print the plan and commands, change nothing')
+    parser.add_argument('--conda-exe', help='tool-setup: conda, mamba or micromamba executable (default: found on PATH)')
     args = parser.parse_args(argv)
     try:
         registry = load_registry(args.registry)
@@ -545,7 +661,9 @@ def main(argv=None) -> int:
         else:
             if not args.resource or args.resource not in registry:
                 raise ResourceError('--resource must name an entry in the registry')
-            spec = registry[args.resource]
+            spec = effective_spec(registry[args.resource], args.version)
+            if args.write_config and args.action not in {'register', 'build', 'tool-setup'}:
+                raise ResourceError('--write-config is only valid for register, build and tool-setup')
             if args.expected_version and str(spec['version']) != args.expected_version:
                 raise ResourceError('Requested version differs from the pinned registry version')
             if args.action in {'validate', 'register'}:
@@ -555,21 +673,50 @@ def main(argv=None) -> int:
                     raise ResourceError('register requires --receipt outside the resource')
                 if args.action == 'register' and spec['version'] == 'user-supplied':
                     raise ResourceError('Copy the registry and pin the actual resource version before registration')
+                if args.write_config and (args.structure_only or args.action != 'register'):
+                    raise ResourceError('--write-config needs a full register (not validate, not --structure-only)')
+                if args.write_config:
+                    apply_config(args, args.resource, config_values(args.source, spec['version'], args.receipt),
+                                 check_only=True)
                 result = validate_resource(args.source, spec, args.resource, hash_files=not args.structure_only)
                 if args.receipt:
                     write_receipt(result, args.receipt)
+                if args.write_config:
+                    result['config_update'] = apply_config(
+                        args, args.resource, config_values(result['path'], spec['version'], args.receipt))
             else:
                 if args.root is None or args.threads < 1:
                     raise ResourceError('--root and positive --threads are required')
-                if args.action == 'check-output-root':
+                if args.action == 'tool-setup':
+                    def precheck(final):
+                        apply_config(args, args.resource,
+                                     config_values(final / 'data', final.name, final / 'manifest.json'), check_only=True)
+
+                    result = run_tool_setup(args.root, spec, args.resource, args.version, threads=args.threads,
+                                            conda_exe=args.conda_exe, dry_run=args.dry_run, before=precheck)
+                    if args.write_config and not args.dry_run:
+                        final = args.root.resolve() / args.resource / result['version']
+                        result['config_update'] = apply_config(
+                            args, args.resource, config_values(final / 'data', result['version'], final / 'manifest.json'))
+                elif args.action == 'check-output-root':
                     validate_prepare_root(args.root, args.resource, str(spec['version']))
                     result = {'status': 'output_paths_checked'}
                 else:
                     if args.operation_receipt and args.action != 'build':
                         raise ResourceError('--operation-receipt is only valid for build')
+                    if args.write_config and args.action != 'build':
+                        raise ResourceError('--write-config is only valid for register, build and tool-setup')
+                    if args.write_config:
+                        final = args.root.resolve() / args.resource / str(spec['version'])
+                        apply_config(args, args.resource, config_values(final / 'data', spec['version'],
+                                                                         final / 'manifest.json'), check_only=True)
                     result = plan(spec, args.resource, args.root) if args.action == 'plan' else prepare_resource(
                         args.root, spec, args.resource, threads=args.threads, fetch_only=args.action == 'fetch',
                         operation_receipt=args.operation_receipt)
+                    if args.write_config:
+                        final = args.root.resolve() / args.resource / str(spec['version'])
+                        result['config_update'] = apply_config(
+                            args, args.resource, config_values(final / 'data', spec['version'], final / 'manifest.json'))
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except (ResourceError, OSError, ValueError, subprocess.CalledProcessError, urllib.error.URLError) as exc:

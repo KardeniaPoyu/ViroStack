@@ -25,6 +25,10 @@ CLEAN = [
     "scripts/generate_error_docs.py",
     "tests/test_error_contract.py",
     "tests/test_recipes.py",
+    "workflow/scripts/control/dbguide.py",
+    "workflow/scripts/databases/config_entry.py",
+    "workflow/scripts/databases/tool_setup.py",
+    "tests/test_database_lastmile.py",
 ]
 MAX_LINE = 110
 
