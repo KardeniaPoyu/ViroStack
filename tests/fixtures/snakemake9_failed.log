@@ -1,0 +1,72 @@
+Assuming unrestricted shared filesystem usage.
+
+SNAKEMAKE
+=========
+  Date: 2026-11-10 14:02:33
+  Snakemake version: 9.23.1
+  Command: snakemake --cores 1 --keep-going
+  Config file(s): /project/.workflow/configurations/abc123/config.yaml
+  Config MD5: 99914b932bd37a50b983c5e7c90ae93b
+
+Building DAG of jobs...
+Job stats:
+job      count
+-----  -------
+boom         2
+all          1
+total        3
+
+Select jobs to execute...
+Execute 1 jobs...
+[Tue Nov 10 14:02:34 2026]
+localrule boom:
+    output: out/s2.txt
+    log: logs/boom/s2.log
+    jobid: 2
+    reason: Missing output files: out/s2.txt
+    wildcards: s=s2
+    resources: tmpdir=/tmp
+RuleException:
+CalledProcessError in file "Snakefile", line 7:
+Command 'set -euo pipefail;  exit 3' returned non-zero exit status 3.
+[Tue Nov 10 14:02:34 2026]
+Error in rule boom:
+    message: None
+    jobid: 2
+    output: out/s2.txt
+    log: logs/boom/s2.log (check log file(s) for error details)
+    shell:
+        echo starting s2 > logs/boom/s2.log; exit 3
+        (command exited with non-zero exit code)
+Select jobs to execute...
+Execute 1 jobs...
+[Tue Nov 10 14:02:34 2026]
+localrule boom:
+    output: out/s1.txt
+    log: logs/boom/s1.log
+    jobid: 1
+    reason: Missing output files: out/s1.txt
+    wildcards: s=s1
+    resources: tmpdir=/tmp
+[Tue Nov 10 14:02:34 2026]
+Error in rule boom:
+    message: None
+    jobid: 1
+    output: out/s1.txt
+    log: logs/boom/s1.log (check log file(s) for error details)
+    shell:
+        echo starting s1 > logs/boom/s1.log; exit 3
+        (command exited with non-zero exit code)
+Exiting because a job execution failed. Look below for error messages
+[Tue Nov 10 14:02:34 2026]
+Error in rule boom:
+    message: None
+    jobid: 2
+    output: out/s2.txt
+    log: logs/boom/s2.log (check log file(s) for error details)
+    shell:
+        echo starting s2 > logs/boom/s2.log; exit 3
+        (command exited with non-zero exit code)
+Complete log(s): /project/runs/one/.snakemake/log/2026-11-10T140233.520739.snakemake.log
+WorkflowError:
+At least one job did not complete successfully.

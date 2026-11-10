@@ -23,6 +23,7 @@ from control.identity import IdentityError
 from control.release import create_release, verify_release
 from control.profile import verify_profile
 from control.snapshot import freeze_configuration
+from control.status import build_report, release_guard, render_text
 
 
 def snakemake(repo, source, directory, args):
@@ -140,6 +141,12 @@ def migrate(args):
     print(diff_path)
 
 
+def show_status(args):
+    report = build_report(args.run, args.config, REPO)
+    print(json.dumps(report, indent=2) if args.json else render_text(report))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -164,8 +171,17 @@ def main(argv=None):
     diagnose.add_argument("--run", required=True, type=Path)
     diagnose.add_argument("--project", required=True, type=Path)
     diagnose.add_argument("--case", required=True)
+    status = sub.add_parser("status", help="Read-only report of a run's state and the next safe command")
+    status.add_argument("--run", required=True, type=Path)
+    status.add_argument("--config", type=Path, help="Editable configuration, to detect changes since the run")
+    status.add_argument("--json", action="store_true", help="Machine-readable report")
+    guard = sub.add_parser("release-guard", help="Clear a stale writer guard (same host, dead pid only)")
+    guard.add_argument("--run", required=True, type=Path)
+    guard.add_argument("--confirm-stale", action="store_true", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "status": return show_status(args)
+        if args.command == "release-guard": print(release_guard(args.run)); return 0
         if args.command == "init": initialize(args); return 0
         if args.command == "release": print(create_release(REPO, args.output)); return 0
         if args.command == "migrate": migrate(args); return 0

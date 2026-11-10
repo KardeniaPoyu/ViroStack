@@ -1,5 +1,39 @@
 # Recovery, diagnosis and patch releases
 
+## Start with `status`
+
+```bash
+python scripts/pipeline.py status --run /data/study-a/runs/catalog-001 [--config EDITABLE.yaml] [--json]
+```
+
+`status` is read-only: it never modifies the run, clears a guard or starts Snakemake. It reports run identity (project, release and whether it still verifies, the frozen configuration named in the latest Snakemake log), every attempt (failed ones are never hidden), the writer guard, the failed rules of the latest attempt with their wildcards, declared log files and the last 20 lines of each, the recorded state of every selected module (`unknown` when no `status.json` exists), and one final `NEXT:` line. Use `--json` for agents. Pass `--config` with the editable configuration to detect changes (assay, module settings, inputs, sample table) since the run began. The exit code is 0 whenever a report was produced and 2 only when `--run` is not a run directory.
+
+Decision table behind `NEXT:` (first matching row):
+
+| Condition | NEXT |
+|---|---|
+| No attempt and no guard | `run --config CONFIG` |
+| Guard held, recorded pid alive on this host | `wait`; check `status` again later, never start another run |
+| Guard held, recorded host is this host, pid dead (stale) | `release-guard --run RUN --confirm-stale` |
+| Guard held, recorded on another host | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `release-guard` on that host |
+| Guard present, owner record unreadable | inspect by hand; no automated clearing |
+| Latest attempt failed or interrupted, but the recorded release is missing or fails verification | new run with a new `run.directory`; do not resume |
+| Latest attempt failed or succeeded and `--config` differs from the recorded run | new run with a new `run.directory` |
+| Latest attempt failed or interrupted, identity unchanged | `resume --config CONFIG` |
+| Latest attempt succeeded | results under `RUN/results`, report at `RUN/report/index.html` |
+
+Without `--config`, drift cannot be checked and a failed run's NEXT is `resume`; if you edited anything since, check with `--config` or choose a new run. `interrupted` means an attempt record still says `running` but its guard is gone.
+
+### Writer guard
+
+Starting an attempt creates the directory `RUN/.writer` containing `owner.json` with the attempt id, pid, hostname, `SLURM_JOB_ID` (if any) and start time. A normal finish (success or failure) removes it. A killed controller leaves it behind. `status` judges it stale only when the recorded hostname equals the current host and `kill(pid, 0)` finds no process; for any other host liveness is `unknown_other_host`, because a process cannot be checked remotely. Pid reuse after a reboot is possible but rare; confirm with `ps`/Slurm if the pid looks plausible.
+
+```bash
+python scripts/pipeline.py release-guard --run RUN --confirm-stale
+```
+
+`release-guard` refuses unless the guard exists, its recorded host is this host and the pid is not alive (unreadable owners and other hosts are refused). On success it writes `RUN/provenance/guard-releases/<time>-<id>.json` (owner record, user, host, criterion), marks the abandoned attempt `failed` with `interrupted: true`, updates `latest-attempt.json`, and removes the guard. It does not delete results or work files. Do not remove `.writer` by hand when this command applies.
+
 First identify the machine, code release, effective run configuration, scheduler job and actual writer state. Use the recorded configuration for the failed run, not only the editable configuration that may have changed afterwards.
 
 | Change | Action |
@@ -20,7 +54,7 @@ Store diagnosis in `project/support/case-id/`, including a short `case.md`, stru
 python scripts/pipeline.py diagnose --project /data/study-a --run /data/study-a/runs/catalog-001 --case case-001
 ```
 
-Inspect the generated diagnostics before any external disclosure. Full environment dumps, credentials and unpublished data are not diagnostic defaults. Public reports use a separately reviewed minimal reproducer.
+The case's `diagnostics.json` includes `failed_jobs` (rule, wildcards, declared logs, bounded log tails) from the same extraction `status` uses. Inspect the generated diagnostics before any external disclosure. Full environment dumps, credentials and unpublished data are not diagnostic defaults. Public reports use a separately reviewed minimal reproducer.
 
 ## Repair sequence
 

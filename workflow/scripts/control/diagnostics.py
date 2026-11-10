@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from control.identity import IdentityError, atomic_json, now
+from control.status import latest_failed_jobs
 
 
 def create_case(project, run, case):
@@ -17,7 +18,7 @@ def create_case(project, run, case):
     metadata = {"schema_version": 1, "created": now(), "private": True, "run": str(run),
                 "writer_guard_present": (run / ".writer").exists(),
                 "logs": [str(path.relative_to(run)) for path in sorted((run / "logs").rglob("*")) if path.is_file()],
-                "attempts": []}
+                "attempts": [], "failed_jobs": latest_failed_jobs(run)}
     for path in sorted((run / "provenance/attempts").glob("*/record.json")):
         item = json.loads(path.read_text())
         metadata["attempts"].append({key: item.get(key) for key in ("attempt", "state", "started", "ended")})
@@ -28,6 +29,7 @@ Private project record. Do not upload this directory automatically.
 
 - Run: `{run}`
 - Problem and expected behavior:
+- Failed rule(s) and log(s): see `failed_jobs` in diagnostics.json
 - Current writer/job state:
 - Minimal reproduction:
 - Cause and affected interfaces:

@@ -22,7 +22,7 @@ Do not load every module, historical document, source script or unrelated run. E
 
 ## Configure and check
 
-Use the version's command help, not remembered flags. Available helper actions are `init`, `check`, `plan`, `migrate`, `snapshot`, `prepare`, `run`, `resume`, `release`, `diagnose` under `python scripts/pipeline.py`.
+Use the version's command help, not remembered flags. Available helper actions are `init`, `check`, `plan`, `migrate`, `snapshot`, `prepare`, `run`, `resume`, `release`, `status`, `release-guard`, `diagnose` under `python scripts/pipeline.py`.
 
 For a new project, use `init --project DIR`, select the intended modules and fill its sample table when those modules need samples. For a global-input-only analysis, use `samples: null` or an empty table; never invent a placeholder sample. For an existing project, inspect and edit only its chosen configuration. A disabled module must remain disabled; if a downstream task lacks an input, provide an explicit existing product or explain which producer needs to be enabled.
 
@@ -39,6 +39,8 @@ Run `check --config FILE`, then `plan --config FILE`. Report the selected module
 Use `run --config FILE [--profile PATH]` for authorized new execution; the Slurm profile submits jobs. Use `plan` when only a preview is intended. Check terminal job state, required artifacts and declared content checks before reporting completion. Poll an authorized task in the current operation rather than inventing a separate monitoring service.
 
 ## Diagnose or recover
+
+When anything fails or a run's state is unclear, first run `python scripts/pipeline.py status --run RUN --json` (add `--config FILE` to detect edits). It is read-only and ends with a `next` command chosen by the decision table in [recovery](../../docs/usage/recovery.md); follow it rather than guessing. A stale guard is cleared only by `release-guard --run RUN --confirm-stale`, never by deleting `.writer`.
 
 Read the failed run's recorded configuration, code identity and attempts. Check active writers/job state before considering recovery. `diagnose --project DIR --run DIR --case CASE` creates a private support case with paths/status, not a public upload.
 

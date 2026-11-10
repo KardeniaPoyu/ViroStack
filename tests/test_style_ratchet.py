@@ -18,6 +18,8 @@ CLEAN = [
     "workflow/rules/sample_summary.smk",
     "workflow/rules/diversity.smk",
     "workflow/rules/crispr_host.smk",
+    "workflow/scripts/control/status.py",
+    "workflow/scripts/control/failures.py",
 ]
 MAX_LINE = 110
 

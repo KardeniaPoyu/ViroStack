@@ -57,7 +57,7 @@ These prompts provide a goal and an execution boundary, not permission for unrel
 | Edit settings | [Configuration](config/README.md) and its module files |
 | Install or attach references | [Database preparation](docs/usage/databases.md) |
 | Run locally/on HPC | [Running](docs/usage/running.md) and [profiles](profiles/README.md) |
-| Resume or repair a failed run | [Recovery](docs/usage/recovery.md) |
+| Resume or repair a failed run | [Recovery](docs/usage/recovery.md); start with `python scripts/pipeline.py status --run RUN` |
 | Understand files, states and evidence | [Results](docs/usage/results.md) |
 | Use multiple projects/configurations | [Project organization](docs/usage/projects.md) |
 | Find scientific references | [References](docs/references/README.md) |
