@@ -187,7 +187,9 @@ def test_result_summary_reads_the_default_matrices_and_follows_default_policy(tm
         assert f"results/viral_abundance/{name}.tsv" in block
     params = {"default_policy": "strict", "coverm_policies": ["strict"]}
     modules["viral_abundance"] = {"enabled": True, "parameters": params}
-    result = run_dag(tmp_path / "second", modules, reads=True) if (tmp_path / "second").mkdir() is None else None
+    result = (
+        run_dag(tmp_path / "second", modules, reads=True) if (tmp_path / "second").mkdir() is None else None
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "results/viral_abundance/coverm_strict/votu_tpm.tsv" in abundance_block(
         result.stdout, "build_result_summary"
