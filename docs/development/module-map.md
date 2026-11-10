@@ -447,7 +447,7 @@ literals is listed under "Not statically resolved".
 - databases: `crispropendb`
 - results: `results/host_evidence.tsv`, `results/native`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_status.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_skills.py`, `tests/test_status.py`, `tests/test_viral_diversity.py`
 
 ### `report`
 

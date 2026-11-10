@@ -5,46 +5,67 @@ description: Maintain or repair this Virome Workflow repository, including confi
 
 # Maintain Virome Workflow
 
-Bind this skill to the checkout/version being changed. First find the module in [module map](../../docs/development/module-map.md) (generated; `python scripts/module_map.py` refreshes it) and read only the files listed for it: configuration template, rules, scripts, environments, databases, result directories and tests. Then read [architecture](../../docs/development/architecture.md) and [contribution rules](../../CONTRIBUTING.md) as needed. Verified level per module: [evidence](../../docs/development/evidence.md). Do not require private historical workspaces.
+This skill is for changing the workflow itself: rules, scripts, module templates, control code,
+tests, and patch releases. Running a user's project belongs to [virome-use](../virome-use/SKILL.md).
 
-## Distinguish the change
+## How to work
 
-- Routine configuration belongs to [virome-use](../virome-use/SKILL.md).
-- A refactor preserves computational behavior and identifiers.
-- A defect fix requires a reproducer and an explicit expected behavior.
-- Tool/database/model versions, thresholds, candidate merging, sequence IDs, field meaning or evidence interpretation are method/interface changes; document and validate them separately.
+1. Bind to the checkout you change. Run `git rev-parse --show-toplevel` and confirm it is this
+   repository (a release without `.git` can resolve to a parent repository). Run `git status`
+   and keep other people's uncommitted work.
+2. Find the module in the [module map](../../docs/development/module-map.md). Read only the files
+   listed for it: template, rules, scripts, environments, databases, tests.
+3. Classify the change before editing:
+   - Refactor: same computation, same identifiers, same outputs.
+   - Defect fix: needs a reproducer and a stated expected behaviour.
+   - Method or interface change: tool/database/model version, threshold, candidate merging,
+     sequence IDs, field meaning, evidence state, config key or default. Report it separately.
+4. Open the one reference from the table below. Follow its steps in order.
+5. Run the tests ([testing](references/testing.md)) and report exactly what was verified.
 
-Check repository state and preserve unrelated edits. A tarball or fixed release may lack `.git`, so verify `git rev-parse --show-toplevel` is the intended source repository before branch, commit or other Git actions; do not accidentally use a parent repository. Use an isolated branch/worktree where needed. Do not edit an immutable release referenced by active or queued tasks.
+## Hard rules
 
-## Repair a user failure
+- Snakemake owns the DAG, scheduling and retries. Never add a second scheduler, a job loop,
+  a polling service or dependency logic outside rule `input:`/`output:`.
+- A disabled module must not execute through any entrypoint. Never define its rules or add its
+  targets outside `if CTX.enabled('module'):`.
+- No defaults in code. Defaults live only in `config/modules/NAME.yaml`; code reads
+  `settings['key']`, never `settings.get('key', default)`.
+- Never write fake outputs, success markers, receipts or placeholder files, and never relax a
+  check so a broken result passes.
+- Never edit a release used by an active or queued job. A code change means a new release and a new run.
+- Never change `config/defaults_contract.json` or a historical hash without the contract
+  procedure in [adding-a-module](references/adding-a-module.md).
+- Never put tool versions, thresholds or other parameters into skills or new docs. Link to the
+  owner file instead (see the table in [architecture](../../docs/development/architecture.md)).
+- Never push, publish, open a PR, cancel jobs or touch remote systems without explicit permission.
+- Never copy private research data, credentials, full environment dumps or private paths into
+  the repository, an issue or a commit.
 
-1. Locate the machine, fixed code release, effective run configuration, failed task and actual writer state. Use relevant logs rather than full run dumps.
-2. Create or update the user's private `support/case-id`. Record the base version, observed/expected behavior, evidence and potential impact. For a source or preflight defect with no actual run, record source hashes and mark run, writer and commit fields not applicable rather than inventing them. See [recovery](../../docs/usage/recovery.md).
-3. Construct a minimal reproducer. Reproduce the defect before fixing it when feasible. Distinguish valid sparse zeros from missing identifiers, and valid empty searches from missing tool outputs.
-4. Patch the responsible code and add a focused regression test. Review direct consumers; a shared parser or ID change can affect much more than one output file.
-5. Run the focused tests and relevant DAG/interface checks. Real-tool/environment tests are additional requirements when those interfaces change; a synthetic test is not scientific acceptance.
-6. Record exactly which products can be reused and why. Source artifacts must be completed, identity-checked and free of active writes. If unaffectedness cannot be established, do not automatically reuse them.
+## Read next
 
-Never repair by fabricating success receipts, copying workflow state, producing placeholder outputs or relaxing validation to fit a broken result.
+| Situation | Read |
+|---|---|
+| Write or edit a rule in `workflow/rules/*.smk`; any Snakemake syntax question | [snakemake-rule-conventions](references/snakemake-rule-conventions.md) |
+| Add a new module, or add a parameter to a module template | [adding-a-module](references/adding-a-module.md) |
+| Write tests, run the suite, DAG dry-run tests, style ratchet | [testing](references/testing.md) |
+| Repair a user's failed run, build a patch release, contribute upstream | [repair-and-release](references/repair-and-release.md) |
+| Where does information belong | [architecture](../../docs/development/architecture.md) |
+| How far is each module verified | [evidence](../../docs/development/evidence.md), [validation levels](../../docs/development/validation.md) |
+| Contribution and public report rules | [contributing](../../CONTRIBUTING.md) |
 
-## Deploy a validated patch
+## Facts that are easy to get wrong
 
-Freeze a new release with a fixed commit or checksum manifest. Upload it to a new remote release path when that operation is authorized, then compare the deployed manifest and bytes before use. Code, tool or scientific identity changes use a new run. The old release and run remain traceable; uploading new code does not stop old jobs. Only explicitly authorized operations may cancel jobs or mutate remote systems.
+- Module rule files are included by the list in `workflow/Snakefile`. The Snakefile, not your rule, sets
+  `shell.prefix` (strict bash, thread caps, `TMPDIR`, release and snapshot checks).
+- `CTX` (from `workflow/scripts/control/config.py`) is the only way to build paths and read settings.
+- Control-plane errors (`workflow/scripts/control/*.py`, `scripts/pipeline.py`) need a registered
+  code in `workflow/scripts/control/errors.py`; then regenerate `docs/usage/errors.md`.
+- `docs/development/module-map.md` and `docs/usage/errors.md` are generated. Never edit them by hand.
+- A passing synthetic test is not a real-tool run, and a real-tool run is not scientific acceptance.
 
-Use explicit existing-input bindings for reusable upstream products. Do not overwrite old successful products or change the release path of pending tasks. Scheduling-only retries must stay within the supported resource field policy and retain an attempt record.
+## Report precisely
 
-## Contribute and retire local patches
-
-Prepare an issue/PR containing the problem, minimal public reproducer, fix, tests and compatibility impact. Do not copy the private support case, credentials, research paths or complete logs into the source repository. Publication/push requires the corresponding task authorization.
-
-Follow the [public report applicability checks](../../CONTRIBUTING.md#public-reports) before describing any defect as affecting upstream or production.
-
-When another contributor has changed the integration branch, recheck affected contracts and run the relevant tests on the combined result. A conflict-free Git merge does not prove semantic compatibility. Public schema/output changes need a version decision and migration notes.
-
-Record the patch commit, applicable base version, deployed release and upstream issue/PR in the private case. Compare with upstream before proposing or applying the patch again. Retire a local patch for future runs only after confirming an upstream release contains the equivalent fix and passes the original reproducer. Keep previous releases available for old runs; do not apply an already merged patch twice.
-
-## Keep knowledge maintainable
-
-Parameters remain in configuration, dependency logic in Snakemake, reference identity in resource definitions/receipts, and results in runs. Update the existing owner document rather than adding a dated parallel README. Add long-lived troubleshooting guidance only when it helps future users recognize and resolve the same failure.
-
-Use [validation levels](../../docs/development/validation.md) in reports. Name what was tested and the remaining gaps. Environment solving, executable availability, real-tool smoke, real Slurm execution and scientific equivalence are separate claims.
+Name the files changed, the tests run and their counts, method/interface changes (listed
+separately from refactoring), and what remains unverified (environment build, real tool, Slurm,
+science). Use the [validation levels](../../docs/development/validation.md).
