@@ -129,6 +129,8 @@ days. If it dies, no new jobs are submitted and the run stops in an unclear stat
 
 The run's writer guard (`RUN/.writer/owner.json`) records the controller's host, pid and Slurm
 job ID. Never start a second controller for the same run while the first may be alive.
+Follow a Slurm run only through `status` ([monitoring](monitoring.md)): it already reads the
+Slurm job ids from Snakemake's log and asks `sacct`, including for a controller run as a job.
 
 ## If you see
 

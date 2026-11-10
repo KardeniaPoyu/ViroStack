@@ -13,7 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control import intake, preflight, statcache
-from control.failures import DISK_FULL_HINT, disk_full
+from control.failures import DISK_FULL_HINT, classify
 from control.statcache import cached_content_identity
 
 OLD = 1_600_000_000
@@ -186,6 +186,10 @@ def test_requirement_scales_with_read_size(tmp_path, monkeypatch):
     monkeypatch.setenv(preflight.FACTOR_ENV, "abc")
     with pytest.raises(Exception, match="VIROME_DISK_FACTOR"):
         preflight.required_bytes(ctx)
+
+
+def disk_full(tails: dict) -> bool:
+    return classify({"message": None, "scheduler_state": None, "log_tails": tails})[0] == "disk"
 
 
 def test_enospc_in_a_log_tail_is_recognised():

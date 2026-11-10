@@ -72,6 +72,12 @@ CLEAN = [
     "workflow/scripts/contamination/flags.py",
     "workflow/scripts/evidence/amg_context.py",
     "tests/test_contamination_flags.py",
+    "workflow/scripts/control/progress.py",
+    "workflow/scripts/control/monitor.py",
+    "workflow/scripts/control/status_schema.py",
+    "workflow/scripts/control/diagnostics.py",
+    "scripts/generate_status_schema.py",
+    "tests/test_status_monitoring.py",
 ]
 MAX_LINE = 110
 

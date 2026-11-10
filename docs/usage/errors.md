@@ -156,9 +156,9 @@ NEXT: Recreate it without external installs: `python scripts/pipeline.py prepare
 NEXT: Check the source run with `python scripts/pipeline.py status --run SOURCE_RUN`. Re-import only a completed run, or remove the import from CONFIG and enable the producing module.
 
 <a id="idn011"></a>
-## IDN011: Diagnostic case arguments are invalid
+## IDN011: The support case cannot be created as requested
 
-NEXT: Use `python scripts/pipeline.py diagnose --project DIR --run RUN --case CASE` with a safe CASE name and a RUN located inside DIR.
+NEXT: Run `python scripts/pipeline.py diagnose --run RUN`. Add `--project DIR` when the run records no project root (RUN must lie inside DIR), and `--case NAME` only with a new name made of letters, digits, `_`, `.` and `-`; an existing case is never overwritten.
 
 <a id="rel001"></a>
 ## REL001: User data, symlinks or foreign files in the source tree

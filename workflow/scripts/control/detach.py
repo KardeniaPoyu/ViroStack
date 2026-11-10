@@ -117,9 +117,9 @@ def follow_instructions(data: dict) -> list[str]:
     run = data["run"]
     return [
         f"Controller started detached: pid {data['pid']} on {data['host']}.",
-        f"Log: {data['log']}",
-        f"Follow:  python scripts/pipeline.py status --run {run}",
-        f"         tail -f {data['log']}",
+        f"Controller log (Snakemake's own output): {data['log']}",
+        f"Follow:  python scripts/pipeline.py status --run {run} --watch",
+        f"Update:  python scripts/pipeline.py status --run {run} --brief",
         "Closing this terminal or losing the SSH connection does not stop the controller.",
         "If it is killed anyway, `status` reports the interruption and `resume` continues.",
     ]

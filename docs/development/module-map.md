@@ -27,7 +27,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `reads`
-- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_viral_dag.py`
+- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_status_monitoring.py`, `tests/test_viral_dag.py`
 - tests quoting only the module name: `tests/test_detach_and_keep_going.py`, `tests/test_euk_phrog.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_reference_extensions.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_status.py`
 - not statically resolved: `CTX.result('qc', <non-literal first path part>, ...)`
 
@@ -467,7 +467,7 @@ literals is listed under "Not statically resolved".
 - databases: `crispropendb`
 - results: `results/host_evidence.tsv`, `results/native`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_detach_and_keep_going.py`, `tests/test_env_smoke.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_intake_preflight.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_skills.py`, `tests/test_status.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_detach_and_keep_going.py`, `tests/test_env_smoke.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_intake_preflight.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_skills.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_viral_diversity.py`
 
 ### `report`
 
@@ -477,7 +477,7 @@ literals is listed under "Not statically resolved".
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: none
-- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_detach_and_keep_going.py`, `tests/test_extend.py`, `tests/test_kraken_summary.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_rule_structure.py`, `tests/test_status.py`
+- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_detach_and_keep_going.py`, `tests/test_extend.py`, `tests/test_kraken_summary.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_rule_structure.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`
 
 ## Shared rules (not owned by a single module guard)
 

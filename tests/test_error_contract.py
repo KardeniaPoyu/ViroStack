@@ -35,6 +35,10 @@ NAMES = (
     "statcache",
     "smoke",
     "detach",
+    "failures",
+    "progress",
+    "monitor",
+    "status_schema",
     "rehearse",
     "append",
 )

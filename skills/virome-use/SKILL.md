@@ -43,6 +43,7 @@ terminal or SSH access, give the user the exact commands and say you did not run
 | Choose modules, fill samples, use existing assemblies or a catalog, old configuration | [configuring](references/configuring.md) |
 | `check` lists missing databases, or the user asks how to get a database | [databases](references/databases.md) |
 | Run on Slurm/HPC, edit a profile, memory/runtime/threads, keep the controller alive | [slurm-and-profiles](references/slurm-and-profiles.md) |
+| "How is my run going?", progress updates, is it finished, a problem report for help | [monitoring](references/monitoring.md) |
 | A run failed, stopped, hangs, or its state is unclear | [failures-and-recovery](references/failures-and-recovery.md) |
 | Add a module to a finished run (annotation, diversity, ...) | [adding-analyses](references/adding-analyses.md) |
 | Explain a plan, a Snakemake error block, locks, or "why not just use snakemake flag X" | [snakemake-for-users](references/snakemake-for-users.md) |

@@ -5,27 +5,34 @@
 Errors printed by `pipeline.py` carry a code and a `NEXT:` line; the full list is in [error codes](errors.md).
 
 ```bash
-python scripts/pipeline.py status --run /data/study-a/runs/catalog-001 [--config EDITABLE.yaml] [--json]
+python scripts/pipeline.py status --run /data/study-a/runs/catalog-001 [--config EDITABLE.yaml] [--json | --brief | --watch [--interval S]]
 ```
 
-`status` is read-only: it never modifies the run, clears a guard or starts Snakemake. It reports run identity (project, release and whether it still verifies, the frozen configuration named in the latest Snakemake log), every attempt (failed ones are never hidden), the writer guard, the failed rules of the latest attempt with their wildcards, declared log files and the last 20 lines of each, the recorded state of every selected module (`unknown` when no `status.json` exists), and one final `NEXT:` line. Use `--json` for agents. Pass `--config` with the editable configuration to detect changes (assay, module settings, inputs, sample table) since the run began. The exit code is 0 whenever a report was produced and 2 only when `--run` is not a run directory.
+`status` is read-only: it never modifies the run, clears a guard or starts Snakemake. It reports the phase, progress of the latest attempt (steps done and total, per rule, from Snakemake's own log), running jobs with their Slurm job ids, an elapsed time and a labelled linear ETA, run identity (project, release and whether it still verifies, the frozen configuration named in the latest Snakemake log), every attempt (failed ones are never hidden), the writer guard, the failed jobs of the latest attempt (rule, wildcards, log files with their last 20 lines, Slurm job id and state, and an exit class such as `oom` or `timeout` with the evidence), the recorded state of every selected module (`unknown` when no `status.json` exists), and one final `NEXT:` line. Pass `--config` with the editable configuration to detect changes (assay, module settings, inputs, sample table) since the run began. The exit code is 0 whenever a report was produced and 2 only when `--run` is not a run directory.
 
-Decision table behind `NEXT:` (first matching row):
+- `--json` prints the versioned report `virostack.status/1`, documented field by field in [status schema](status-schema.md). Agents read only this.
+- `--brief` prints one fixed-format line for progress updates, ending in `NEXT:`; it is also the report's `brief` field.
+- `--watch` refreshes that line every `--interval` seconds (default 60) until the run stops running; it exits 0 when the run succeeded and 1 otherwise.
 
-| Condition | NEXT |
-|---|---|
-| No attempt and no guard | `run --config CONFIG` |
-| Guard held, recorded pid alive on this host | `wait`; check `status` again later, never start another run |
-| Guard held, recorded host is this host, pid dead (stale) | `resume --config CONFIG` (records the interruption, then continues) |
-| Guard held, recorded on another host | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `resume` on that host |
-| Guard present, owner record unreadable | inspect by hand; no automated clearing |
-| Latest attempt failed or interrupted, but the recorded release is missing or fails verification | new run with a new `run.directory`; do not resume |
-| Latest attempt succeeded and `--config` only enables modules the run lacks | `add --config CONFIG` |
-| Latest attempt failed or succeeded and `--config` differs from the recorded run | new run with a new `run.directory` |
-| Latest attempt failed or interrupted, identity unchanged | `resume --config CONFIG` |
-| Latest attempt succeeded | results under `RUN/results`, report at `RUN/report/index.html` |
+On Slurm, `status` asks `sacct` (read-only, when installed) for the state of failed jobs and of a controller that runs as a job on another node. How an assistant should monitor a run and report it is in [monitoring](../../skills/virome-use/references/monitoring.md).
 
-Without `--config`, drift cannot be checked and a failed run's NEXT is `resume`; if you edited anything since, check with `--config` or choose a new run. `interrupted` means an attempt record still says `running` but its guard is gone.
+Decision table behind `NEXT:` (first matching row; the report names it in `next.rule`):
+
+| Condition | `phase` | `next.rule` | NEXT |
+|---|---|---|---|
+| No attempt and no guard | `not_started` | `not_started` | `run --config CONFIG` |
+| Guard held, recorded pid alive on this host, or the controller's Slurm job is active | `running` / `failing` | `running` / `failing` | `wait`; with a failed job (`failing`) read the failed jobs and decide whether to let it finish |
+| Guard held, recorded host is this host, pid dead (stale) | `interrupted` | `stale_guard` | `resume --config CONFIG` (records the interruption, then continues) |
+| Guard held on another host, controller's Slurm job ended or unknown | `interrupted` / `unknown` | `guard_other_host` | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `resume` on that host |
+| Guard present, owner record unreadable | `unknown` | `guard_unreadable` | inspect by hand; no automated clearing |
+| Latest attempt failed or interrupted, but the recorded release is missing or fails verification | `failed` / `interrupted` | `release_not_verified` | new run with a new `run.directory`; do not resume |
+| Latest attempt succeeded and `--config` only enables modules the run lacks | `succeeded` | `modules_added` | `add --config CONFIG` |
+| Latest attempt finished and `--config` differs from the recorded run | any | `config_changed` | new run with a new `run.directory` |
+| Latest attempt interrupted, identity unchanged | `interrupted` | `interrupted` | `resume --config CONFIG` |
+| Latest attempt failed, identity unchanged | `failed` | `failed` | `resume --config CONFIG` |
+| Latest attempt succeeded | `succeeded` | `succeeded` | results under `RUN/results`, report at `RUN/report/index.html` |
+
+Without `--config`, drift cannot be checked and a failed run's NEXT is `resume`; if you edited anything since, check with `--config` or choose a new run. An attempt is `interrupted` when its record still says `running` but its guard is gone, or when `resume` recorded it as interrupted.
 
 ### Writer guard
 
@@ -91,13 +98,23 @@ Reuse is judged from recorded settings, input hashes, database receipts and the 
 
 ## Private support cases
 
-Diagnosis lives in `project/support/case-id/`: a short `case.md`, structured diagnostics, selected log excerpts, a minimal reproducer and validation results, linking to the original run rather than copying it.
+Asking for help always starts from one standard bundle in `project/support/CASE/`, linking to the original run rather than copying it:
 
 ```bash
-python scripts/pipeline.py diagnose --project /data/study-a --run /data/study-a/runs/catalog-001 --case case-001
+python scripts/pipeline.py diagnose --run /data/study-a/runs/catalog-001 [--project /data/study-a] [--case case-001]
 ```
 
-The case's `diagnostics.json` includes `failed_jobs` (rule, wildcards, declared logs, bounded log tails) from the same extraction `status` uses. It contains no environment dumps or credentials; review it before sharing, and use a minimal reproducer for public reports.
+`--project` defaults to the project root the run recorded and `--case` to `case-<UTC time>`; an existing case is never overwritten (`IDN011`). The bundle always holds the same five files:
+
+| File | Content |
+|---|---|
+| `summary.md` | Fixed headings: Run, Brief, Next step, Failed jobs (exit class, evidence, Slurm id and state, log tails), Progress, Release and environment, Configuration differences from defaults, Files, Not included, Repair notes |
+| `status.json` | The `status --json` report ([status schema](status-schema.md)) |
+| `snakemake-log-tail.txt` | The last 100 lines of the latest attempt's Snakemake log |
+| `environment.json` | Release path, id and verification, run identity, Snakemake version, a digest per rule environment, and the Python/OS of the machine that ran `diagnose` |
+| `config-diff.json` | Assay, enabled modules, every module setting that differs from the release's template, and database versions |
+
+It never reads reads or other research data, the samples table, environment variables or credential files; input and database paths are left out, log tails are bounded (20 lines per log, 300 characters per line) and lines that look like passwords, tokens or keys are replaced by `<redacted>`. Review it before sharing, and use a minimal reproducer for public reports. Repair work is recorded in the "Repair notes" section of `summary.md`.
 
 ## Repairing a defect
 
