@@ -15,7 +15,7 @@ from control.identity import IdentityError
 CONTROL = ROOT / "workflow/scripts/control"
 NAMES = ("config", "identity", "profile", "release", "snapshot", "products", "diagnostics", "recipes",
          "status", "reuse", "reuse_source", "reuse_equiv", "reuse_table", "reuse_write", "reuse_extend",
-         "intake", "preflight", "statcache")
+         "intake", "preflight", "statcache", "smoke", "detach", "rehearse")
 SCOPE = [CONTROL / f"{name}.py" for name in NAMES]
 SCOPE.append(ROOT / "scripts/pipeline.py")
 ERROR_CLASSES = {"ConfigError", "IdentityError"}

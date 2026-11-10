@@ -7,7 +7,7 @@ Start with [project organization](projects.md), [configuration](../../config/REA
 1. Confirm the code version, configuration entrypoint, project root and new run directory.
 2. Check the sample table and imported input type. Viral candidates and an existing catalog are different inputs.
 3. Validate the configuration and inspect the actual dry-run. Confirm disabled modules do not appear among pending jobs.
-4. Prepare the selected rule environments and references. A prepared directory is not a successful tool smoke test.
+4. Prepare the selected rule environments and references. `prepare --execute` also runs the per-environment smoke commands in `workflow/envs/smoke.yaml` once per environment content and records them in `.workflow/environments/smoke.json`; this shows that each tool starts, not that results are right.
 5. Select a local or private site profile with an appropriate resource budget.
 
 ```bash

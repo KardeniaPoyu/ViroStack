@@ -89,6 +89,7 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
 
 - One item per line inside `input:`, `output:`, `params:`, `resources:`. Lines at most 110 characters.
 - Name inputs and outputs (`abundance=...`) and use the names in `shell:`.
+- Every rule needs `output`, an action, a `log` and a `conda` env. Only `localrule: True` rules may omit `log`, and with a `run:` block `conda` too. `tests/test_rule_structure.py` enforces this and lists rules that no fixture configuration reaches yet; a new rule must be reached by a fixture or be added there with the reason.
 - Quote every path in `shell:` with `:q` (`{input.x:q}`, `{log:q}`). Plain numbers (`{threads}`) need no quote.
 - Always set `threads:`, `resources:` (`mem_mb`, `runtime`), `conda:` and `log:`. Redirect the
   command's output to `{log:q}` or pass `--log {log:q}` to the script.

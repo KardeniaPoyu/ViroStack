@@ -71,6 +71,9 @@ In the commands, replace `/data/study-a` with the user's project directory and `
    ```
 
    Environments go to `/data/study-a/.workflow/environments` unless you pass `--conda-prefix DIR`.
+   After creation each environment is smoke-tested once (commands in `workflow/envs/smoke.yaml`,
+   result in `/data/study-a/.workflow/environments/smoke.json`, keyed by the environment YAML
+   content). A broken tool stops with `ENV001`, naming the environment and command.
    - If you see `RUN004`: this machine is not Linux x86_64. Move to a Linux x86_64 host.
 
 7. Decide the machine limits before running. Without a profile, `--cores N` limits CPU only;
@@ -86,8 +89,15 @@ In the commands, replace `/data/study-a` with the user's project directory and `
    this limit cannot be scheduled; lower it with `set-resources` only if the user agrees.
    Details: [slurm-and-profiles](slurm-and-profiles.md).
 
-8. Run (only with the user's permission). Start it inside `tmux` or `screen`, because the run stops
-   if your terminal closes:
+8. Optional rehearsal, before a long run: `run --rehearse` runs the whole selected DAG on the
+   first `--rehearse-pairs` read pairs of each sample (default 20000) in a separate area
+   `/data/study-a/.workflow/rehearsal/`; the real run directory is not touched. It surfaces
+   summary, gate and wiring errors in minutes instead of at the end. Limits: only the read columns
+   are subsampled, databases and contigs are used as given, and a pass proves wiring, not
+   science. Not verified on a real Linux install yet.
+
+9. Run (only with the user's permission). Add `--detach` (or use `tmux` or `screen`), because the
+   run stops if your terminal closes:
 
    ```bash
    python scripts/pipeline.py run --config CONFIG --profile /data/study-a/profiles/local
@@ -100,7 +110,7 @@ In the commands, replace `/data/study-a` with the user's project directory and `
    - If you see `IDN003` or `IDN002`: set a new `run.directory` in `CONFIG`; do not delete the old one.
    - If a job fails: read [failures-and-recovery](failures-and-recovery.md).
 
-9. Confirm the result:
+10. Confirm the result:
 
    ```bash
    python scripts/pipeline.py status --run /data/study-a/runs/run-001
