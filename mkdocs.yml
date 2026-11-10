@@ -1,0 +1,56 @@
+# Draft documentation site (not installed or built yet).
+# Build later with: pip install mkdocs-material && mkdocs build --strict
+# Pages outside docs/ (README, config, profiles, skills) are linked from the
+# README; copy or include them (e.g. mkdocs-include-markdown-plugin) before publishing.
+site_name: PIPELINE_NAME
+site_description: Modular virome analysis, from reads to report.
+docs_dir: docs
+theme:
+  name: material
+  logo: assets/logo-placeholder.svg
+  palette:
+    - scheme: default
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+  - Modules: modules/README.md
+  - Usage:
+      - Running: usage/running.md
+      - Databases: usage/databases.md
+      - Resource acquisition: usage/resource-acquisition.md
+      - Outputs: usage/outputs.md
+      - Results and states: usage/results.md
+      - Recovery: usage/recovery.md
+      - Error codes: usage/errors.md
+  - Development:
+      - Architecture: development/architecture.md
+      - Module map: development/module-map.md
+      - Evidence: development/evidence.md
+      - Migration coverage: development/migration-coverage.md
+      - Resource review: development/resource-review.md
+  - References: references/README.md
+  - Assets: assets/README.md

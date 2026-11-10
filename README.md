@@ -1,6 +1,122 @@
-# Virome Workflow
+<!--
+  Branding placeholder: PIPELINE_NAME is a single search-and-replace token for the final project name.
+  Replace it in this README, docs/assets/logo-placeholder.svg and docs/assets/README.md once the name is chosen.
+-->
 
-A configurable Snakemake workflow for viral discovery, catalog construction, annotation, abundance and optional microbial genome analysis. Start with paired reads, assemblies, viral sequences or supported existing genome products. Select the analyses you need in a project configuration; disabled modules never run and need no databases.
+<h1 align="center">
+  <img src="docs/assets/logo-placeholder.svg" alt="PIPELINE_NAME" width="440">
+</h1>
+
+<p align="center">
+  <strong>From raw reads to an annotated, quantified virome: a complete, modular Snakemake workflow that is easy to run and easy to repair.</strong>
+</p>
+
+<p align="center">
+  <a href="https://snakemake.readthedocs.io/en/stable/"><img alt="Snakemake 9.23.1" src="https://img.shields.io/badge/snakemake-9.23.1-039475?logo=snakemake&logoColor=white"></a>
+  <a href="workflow/envs/README.md"><img alt="Deployment: conda" src="https://img.shields.io/badge/deploy-conda-3EB049?logo=anaconda&logoColor=white"></a>
+  <a href="docs/usage/running.md"><img alt="Platform: Linux x86_64" src="https://img.shields.io/badge/platform-Linux%20x86__64-555555?logo=linux&logoColor=white"></a>
+  <a href="profiles/README.md"><img alt="Executor: local or Slurm" src="https://img.shields.io/badge/executor-local%20%7C%20Slurm-1f6feb"></a>
+  <a href="docs/modules/README.md"><img alt="34 modules" src="https://img.shields.io/badge/modules-34-7c3aed"></a>
+  <a href="skills/virome-use/SKILL.md"><img alt="AI-assisted use and repair" src="https://img.shields.io/badge/AI--assisted-use%20%26%20repair-f4b740"></a>
+  <!--
+    Add these once they exist (replace ORG/REPO, the workflow file, licence and DOI):
+    <a href="https://github.com/ORG/REPO/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/ORG/REPO/actions/workflows/tests.yml/badge.svg"></a>
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-LICENSE_ID-blue"></a>
+    <a href="https://github.com/ORG/REPO/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ORG/REPO"></a>
+    <a href="https://doi.org/ZENODO_DOI"><img alt="DOI" src="https://zenodo.org/badge/DOI/ZENODO_DOI.svg"></a>
+    <a href="https://doi.org/PAPER_DOI"><img alt="Cite the paper" src="https://img.shields.io/badge/cite-JOURNAL-orange"></a>
+  -->
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#modules">Modules</a> ·
+  <a href="#ask-your-ai">Ask your AI</a> ·
+  <a href="#outputs">Outputs</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="#citation">Citation</a>
+</p>
+
+PIPELINE_NAME is a configurable Snakemake workflow for viral discovery, catalog construction, annotation, abundance and optional microbial genome analysis. Start with paired reads, assemblies, viral sequences or supported existing genome products. Select the analyses you need in a project configuration; disabled modules never run and need no databases.
+
+**Status:** development candidate (0.1.0-dev); per-module verification levels are recorded in [evidence](docs/development/evidence.md).
+
+## Highlights
+
+- **Complete.** One workflow covers read QC, host removal, assembly, viral detection with three callers (VIBRANT, VirSorter2, DeepVirFinder), CheckV quality tiers, a dereplicated vOTU catalog, abundance and diversity, viral annotation, host prediction (iPHoP, CrisprOpenDB), gene-sharing networks (vConTACT3), MAGs, functional panels, CRISPR, defense systems, microdiversity, summaries and an HTML report.
+- **Easy to start.** `init --recipe` writes a ready project (samples sheet, configuration, database template and `NEXT-STEPS.md`); `check` and `plan` validate it before anything runs.
+- **Easy to steer.** `status` explains a run and prints the next step; every control-plane error has a code, a `NEXT:` action and a documentation link ([error codes](docs/usage/errors.md)).
+- **Modular and pluggable.** Each of the 34 modules switches on or off on its own and carries its own parameter file. Existing assemblies, viral catalogs, MAGs or tool outputs plug in as explicit inputs; nothing upstream is fabricated or silently enabled.
+- **AI-ready.** Bundled skills ([use](skills/virome-use/SKILL.md), [maintain](skills/virome-maintain/SKILL.md)) let a coding assistant configure, run, diagnose and patch the workflow under your explicit authorization.
+- **Reproducible.** Runs execute from frozen releases with recorded provenance; databases are registered read-only with content receipts; `extend --from-run` adds modules to finished work by reusing hash-verified products.
+- **Scales out.** Runs locally or on Slurm through a profile; Snakemake owns the DAG, scheduling and retries, with per-rule conda environments.
+
+## Overview
+
+<!--
+  Designed figure slot: replace the Mermaid diagram with docs/assets/overview.svg when it exists
+  (see docs/assets/README.md), e.g.
+  <p align="center"><img src="docs/assets/overview.svg" alt="PIPELINE_NAME overview" width="900"></p>
+-->
+
+```mermaid
+flowchart LR
+    reads[/Paired reads/] --> qc["qc<br/>fastp"]
+    qc --> host["host_filter<br/>BWA"]
+    host --> asm["assembly<br/>MEGAHIT"]
+    contigs[/Assemblies/] -.-> detect
+    asm --> detect["viral_detection<br/>VIBRANT · VirSorter2 · DeepVirFinder"]
+    detect --> quality["viral_quality<br/>CheckV tiers"]
+    quality --> catalog["viral_catalog<br/>BLAST + ANI vOTUs"]
+    vfasta[/Viral FASTA or catalog/] -.-> catalog
+
+    catalog --> abund["viral_abundance<br/>BWA-MEM + samtools"]
+    abund --> div["viral_diversity<br/>alpha · Bray-Curtis · PCoA"]
+    catalog --> annot["viral_annotation<br/>geNomad · PhaBOX · DRAM-v · eggNOG · IMG/VR"]
+    catalog --> hostpred["host prediction<br/>iPHoP · CrisprOpenDB"]
+    catalog --> share["gene_sharing<br/>vConTACT3"]
+    catalog --> extra["CRISPR · defense · microdiversity<br/>functional and reference panels"]
+
+    asm --> mags["MAGs<br/>binning · CheckM2/GUNC · dRep · GTDB-Tk"]
+    mags_in[/Existing MAGs/] -.-> mags
+    mags -.-> hostpred
+    reads --> prof["microbial_profiles<br/>Kraken2 · MetaPhlAn · HUMAnN"]
+
+    abund --> summ["summaries<br/>sample · result · AMG · functional"]
+    annot --> summ
+    hostpred --> summ
+    summ --> report[["report<br/>HTML"]]
+
+    classDef input fill:#f4b740,stroke:#8a6100,color:#1b1b1b
+    classDef core fill:#0f2a33,stroke:#3fd0b0,color:#ffffff
+    classDef opt fill:#e8f7f3,stroke:#3fd0b0,color:#0f2a33
+    class reads,contigs,vfasta,mags_in input
+    class qc,host,asm,detect,quality,catalog,abund,report core
+    class div,annot,hostpred,share,extra,mags,prof,summ opt
+```
+
+Dark boxes are the `reads-to-votu-abundance` recipe (with `host_filter` optional); light boxes are modules you add; dashed arrows are explicit external inputs.
+
+## Modules
+
+Every module is off unless your configuration enables it. Parameters live in [`config/modules/`](config/modules/); inputs, outputs and interpretation limits in the [module guide](docs/modules/README.md).
+
+| Stage | Modules | What it does | Key tools |
+|---|---|---|---|
+| Reads | `qc`, `host_filter`, `assembly` | Trimming and filtering, host-read removal, per-sample assembly | fastp, BWA, MEGAHIT |
+| Viral discovery | `viral_detection` | Viral candidates with per-tool evidence (union of selected callers) | VIBRANT, VirSorter2, DeepVirFinder (PyTorch) |
+| Quality | `viral_quality`, `catalog_quality` | CheckV evidence tiers per sample; separate assessment of representatives | CheckV |
+| Catalog | `viral_catalog` | Dereplicated vOTU representatives with full membership and provenance | BLAST, ANI clustering |
+| Abundance and diversity | `viral_abundance`, `viral_diversity` | Breadth-filtered counts, TPM, RPKM, depth; alpha, Bray-Curtis, PCoA | BWA-MEM, samtools, optional CoverM |
+| Viral annotation | `viral_annotation`, `amg_evidence` | Taxonomy, lifestyle, function and AMG evidence (with corrected DRAM-v flags) | geNomad, PhaBOX, IMG/VR, eggNOG-mapper, DRAM-v |
+| Host prediction | `host_prediction`, `crispr_host_prediction` | Virus-host links from the default or a custom MAG-based database; public-spacer evidence | iPHoP (WiSH, RaFAH), GTDB-Tk, CrisprOpenDB |
+| Gene sharing | `gene_sharing` | Gene-sharing networks and clusters against RefSeq prokaryotic viruses | vConTACT3 |
+| MAGs | `mag_binning`, `mag_quality`, `mag_collection`, `mag_catalog`, `mag_abundance`, `mag_annotation` | Binning, quality, multi-run collection, dereplication, taxonomy, abundance, function | MetaBAT2, CONCOCT, MaxBin2, DAS Tool, CheckM2, GUNC, dRep, GTDB-Tk, CoverM, eggNOG, KOfam |
+| Functional panels | `functional_annotation`, `reference_annotation`, `functional_summary` | Protein panels, HMM profiles, resistance genes, reference viral databases, KEGG/MGE summaries | DIAMOND, HMMER, AMRFinderPlus, ResFinder, MMseqs2, PHROGs, envHOGDB, FAPROTAX |
+| CRISPR, defense, microdiversity | `crispr`, `defense`, `microdiversity` | Spacer arrays and matches, defense and anti-defense systems, strain-level variation | MinCED, BLAST, DefenseFinder, Bowtie 2, inStrain |
+| Community context | `microbial_profiles`, `euk_rrna` | Taxonomic and functional read profiles; eukaryotic rRNA extraction and 18S similarity | Kraken2, MetaPhlAn, HUMAnN, barrnap, SILVA |
+| Comparison and trees | `reference_comparison`, `marker_tree`, `mag_virus_integration` | Catalog comparison with reference catalogs, marker phylogenies, virus-MAG integration tables | BLAST, MAFFT, IQ-TREE |
+| Summaries and report | `sample_summary`, `result_summary`, `report` | Per-sample QC/assembly/detection tables, cross-tool evidence summaries, HTML report | Python |
 
 ## Quick start
 
@@ -47,10 +163,6 @@ Open your assistant in this checkout and paste one of these (change the paths). 
 
 If the assistant has no terminal access it should give you reviewable commands rather than claim it ran them. Adding a module to finished work is a new run that reuses verified products: `python scripts/pipeline.py extend --from-run OLD_RUN` ([recovery](docs/usage/recovery.md#adding-a-module-to-finished-work-extend)).
 
-## Status
-
-Development candidate: migrated from an internal study workflow, keeping its scientific code and method defaults with targeted repairs. Per-module verification is in [evidence](docs/development/evidence.md). The name is a working title; [license clearance](LICENSE) and citation ownership come before public distribution.
-
 ## Choose a starting point
 
 | Starting material | Typical task | Additional requirement |
@@ -63,21 +175,66 @@ Development candidate: migrated from an internal study workflow, keeping its sci
 
 Without a recipe, `python scripts/pipeline.py init --project /data/study-a` writes a configuration with every module disabled; enable what you need and fill `samples.tsv` ([configuration](config/README.md)). Read-based abundance needs reads, not only sequences. Host predictions and gene annotations are computational evidence, not proof of infection or expression; the [module guide](docs/modules/README.md) describes each module's inputs and outputs. Database-free synthetic examples: [examples](examples/README.md) and the [catalog smoke example](examples/catalog-smoke/README.md).
 
-## Find the right information
+## Outputs
+
+Each run directory holds `results/<module>/` (with a `status.json` per module), `provenance/` and `report/index.html`. The files most studies start from:
+
+| Result | File (relative to the run directory) |
+|---|---|
+| vOTU representatives and membership | `results/viral_catalog/representatives.fna`, `membership.tsv`, `members.tsv` |
+| Per-sample candidates and quality tiers | `results/viral_detection/<sample>/candidates.fna`, `results/viral_quality/<sample>/quality_summary.tsv` |
+| vOTU abundance matrices | `results/viral_abundance/votu_tpm.tsv`, `votu_counts_breadth_filtered.tsv`, `votu_rpkm.tsv` |
+| Diversity | `results/viral_diversity/alpha.tsv`, `bray_curtis.tsv`, `pcoa_scores.tsv` |
+| HTML overview of the run | `report/index.html` |
+
+Every product, module by module: [outputs guide](docs/usage/outputs.md). File states and evidence semantics: [results](docs/usage/results.md).
+
+## Documentation
 
 | Need | Source |
 |---|---|
 | Step-by-step help (for you or your AI) | [`skills/virome-use`](skills/virome-use/SKILL.md) |
 | Edit settings | [Configuration](config/README.md) and its module files |
+| What each module does | [Module guide](docs/modules/README.md) |
 | Install or attach references | [Databases](docs/usage/databases.md) and [resource acquisition](docs/usage/resource-acquisition.md) |
 | Run locally/on HPC | [Running](docs/usage/running.md) and [profiles](profiles/README.md) |
 | Resume or repair a failed run | [Recovery](docs/usage/recovery.md); start with `python scripts/pipeline.py status --run RUN` |
 | An error code | [Error codes](docs/usage/errors.md) |
 | Find a specific output file | [Outputs guide](docs/usage/outputs.md) |
 | Understand files, states and evidence | [Results](docs/usage/results.md) |
+| How far each module is verified | [Evidence](docs/development/evidence.md) |
+| Architecture and module responsibilities | [Architecture](docs/development/architecture.md) and [module map](docs/development/module-map.md) |
 | Find scientific references | [References](docs/references/README.md) |
 | Change code or contribute a fix | [Contributing](CONTRIBUTING.md) and [`skills/virome-maintain`](skills/virome-maintain/SKILL.md) |
+| Release history | [Changelog](CHANGELOG.md) |
 
 To have an AI investigate and patch a failure: "Read `skills/virome-maintain/SKILL.md`. Investigate the failure in `<run-directory>`, create a private support case, reproduce the defect and make a focused patch."
 
 The repository holds no research data, databases, environments or run snapshots. Keep projects, runs, support cases, models and databases outside the checkout: `release` copies its declared source directories as they are and does not consult `.gitignore`.
+
+## Citation
+
+If you use PIPELINE_NAME, please cite:
+
+> **PAPER_TITLE.**
+> AUTHORS. _JOURNAL_ YEAR. doi: [PAPER_DOI](https://doi.org/PAPER_DOI)
+
+Software archive: [ZENODO_DOI](https://doi.org/ZENODO_DOI). Machine-readable metadata: [CITATION.cff](CITATION.cff).
+
+PIPELINE_NAME orchestrates published tools and databases. Please also cite the tools and resources your run actually used: the exact versions are recorded in the run's provenance, and the [references](docs/references/README.md) page lists primary sources with [BibTeX records](docs/references/references.bib).
+
+## Developed by
+
+PIPELINE_NAME is developed and maintained by **LAB_NAME** at **INSTITUTION** ([LAB_URL](https://LAB_URL)).
+
+<!-- Optional: lab logo at docs/assets/lab-logo.svg, contributor list, funding acknowledgements (FUNDER, GRANT_ID). -->
+
+Contributions are welcome: see [Contributing](CONTRIBUTING.md).
+
+## License
+
+LICENSE_NAME. See [LICENSE](LICENSE). Third-party programs, databases and model weights keep their own licenses and access conditions.
+
+## Contact
+
+Questions and bug reports: GitHub issues at ISSUES_URL. Scientific correspondence: CONTACT_NAME (CONTACT_EMAIL).

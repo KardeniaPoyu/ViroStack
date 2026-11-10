@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" role="img" aria-labelledby="title desc">
+  <title id="title">PIPELINE_NAME logo (placeholder)</title>
+  <desc id="desc">Placeholder logo: a hexagonal capsid mark built from connected module tiles, next to the word PIPELINE_NAME. Self-contained colours keep it readable on light and dark backgrounds.</desc>
+  <!-- Own background plate so the mark reads on both GitHub light and dark themes. -->
+  <rect x="0" y="0" width="480" height="128" rx="20" fill="#0f2a33"/>
+  <!-- Capsid mark: outer hexagon (complete pipeline), inner tiles (modules). -->
+  <g transform="translate(64 64)">
+    <polygon points="0,-46 39.8,-23 39.8,23 0,46 -39.8,23 -39.8,-23" fill="none" stroke="#3fd0b0" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14" fill="#3fd0b0" opacity="0.18"/>
+    <g fill="#3fd0b0">
+      <circle cx="0" cy="-28" r="6"/>
+      <circle cx="24.2" cy="-14" r="6"/>
+      <circle cx="24.2" cy="14" r="6"/>
+      <circle cx="0" cy="28" r="6"/>
+      <circle cx="-24.2" cy="14" r="6"/>
+      <circle cx="-24.2" cy="-14" r="6" fill="#f4b740"/>
+    </g>
+    <circle cx="0" cy="0" r="9" fill="#ffffff"/>
+  </g>
+  <text x="128" y="72" fill="#ffffff" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="1">PIPELINE_NAME</text>
+  <text x="130" y="98" fill="#9fdccd" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="15" letter-spacing="0.5">modular virome analysis, from reads to report</text>
+</svg>
