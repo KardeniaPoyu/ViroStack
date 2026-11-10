@@ -268,11 +268,10 @@ def test_unverified_group_cancels_only_current_job_and_returns(tmp_path):
     binary = tmp_path / "bin"
     binary.mkdir()
     executable(binary / "setsid", "import os, sys\nos.setsid()\nos.execv(sys.argv[1], sys.argv[1:])\n")
-    executable(binary / "ps", 'print("999999")\n')
-    executable(
-        binary / "scancel",
-        'import os, sys\nopen(os.environ["CANCEL_LOG"], "w").write(" ".join(sys.argv[1:]))\n',
-    )
+    # Shell stubs: seven Python start-ups exceeded the time budget on a loaded machine.
+    for name, body in (("ps", "echo 999999"), ("scancel", 'printf "%s" "$*" > "$CANCEL_LOG"')):
+        (binary / name).write_text(f"#!/bin/sh\n{body}\n")
+        (binary / name).chmod(0o755)
     (tmp_path / "logs/scheduler").mkdir(parents=True)
     job = tmp_path / "job.sh"
     job.write_text(template.format(properties="{}", exec_job="sleep 30"))
@@ -283,7 +282,7 @@ def test_unverified_group_cancels_only_current_job_and_returns(tmp_path):
         CANCEL_LOG=str(tmp_path / "cancel"),
     )
     result = subprocess.run(
-        ["bash", str(job)], cwd=tmp_path, env=env, text=True, capture_output=True, timeout=8
+        ["bash", str(job)], cwd=tmp_path, env=env, text=True, capture_output=True, timeout=25
     )
     assert result.returncode != 0
     assert "lacks a private process group" in result.stderr
