@@ -238,3 +238,49 @@ def test_independent_modules_build_declared_dag(tmp_path):
         "rule infer_marker_tree:" not in result.stdout
         and "rule public_reference_comparison:" in result.stdout
     )
+
+
+def test_marker_tree_tells_iqtree_the_alignment_is_protein(tmp_path):
+    """An all-A/C/G/T protein alignment would be auto-detected as DNA without an explicit type."""
+    protein, ref = tmp_path / "proteins.fa", tmp_path / "refs.fa"
+    mapping, quality = tmp_path / "mapping.tsv", tmp_path / "quality.tsv"
+    protein.write_text(">p1\n" + "ACGT" * 10 + "\n")
+    ref.write_text("".join(f">r{i}\n" + "ACGT" * 10 + "\n" for i in (1, 2, 3)))
+    mapping.write_text("protein_id\tvotu\tfamily\thomology_status\np1\tv1\tfam\tcurated_homolog\n")
+    quality.write_text("contig_id\tcheckv_quality\nv1\tComplete\n")
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    mafft = binary / "mafft"
+    mafft.write_text(
+        f"#!{sys.executable}\nimport sys,pathlib\n"
+        'if "--version" in sys.argv: print("fixture",file=sys.stderr)\n'
+        'else: print(pathlib.Path(sys.argv[-1]).read_text(),end="")\n'
+    )
+    mafft.chmod(0o755)
+    argv_file = tmp_path / "iqtree.argv"
+    iqtree = binary / "iqtree2"
+    iqtree.write_text(
+        f"#!{sys.executable}\nimport sys,pathlib\n"
+        'if "--version" in sys.argv: print("fixture")\n'
+        "else:\n"
+        f'    pathlib.Path({str(argv_file)!r}).write_text("\\n".join(sys.argv[1:]))\n'
+        '    pathlib.Path(sys.argv[sys.argv.index("-pre")+1]+".treefile").write_text("(Q0,R0,R1,R2);\\n")\n'
+    )
+    iqtree.chmod(0o755)
+    args = [
+        sys.executable,
+        str(SCRIPTS / "marker_tree.py"),
+        "--proteins", str(protein),
+        "--references", str(ref),
+        "--mapping", str(mapping),
+        "--quality", str(quality),
+        "--family", "fam",
+        "--reference-version", "fixture-v1",
+        "--outdir", str(tmp_path / "out"),
+    ]  # fmt: skip
+    env = dict(os.environ, PATH=str(binary) + os.pathsep + os.environ["PATH"])
+    run = subprocess.run(args, capture_output=True, text=True, env=env)
+    assert run.returncode == 0, run.stderr
+    command = argv_file.read_text().split("\n")
+    assert command[command.index("-st") + 1] == "AA"
+    assert read(tmp_path / "out/tree_manifest.tsv")[0]["status"] == "tree_inferred"
