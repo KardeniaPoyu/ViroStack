@@ -1,4 +1,4 @@
-# Candidate from source direct runtime dependencies; not an explicit lock.
+# From source direct runtime dependencies; the Conda packages are locked in vcontact3.linux-64.pin.txt.
 # Snakemake also runs vcontact3.post-deploy.sh to install the fixed source revision.
 channels:
 - conda-forge
