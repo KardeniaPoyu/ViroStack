@@ -170,11 +170,12 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
         log:
             CTX.log("mag", "shared", "effective_configuration.log"),
         localrule: True
+        conda:
+            CTX.env("core-python")
         params:
             payload=MAG_CONFIG_PAYLOAD,
-        run:
-            Path(output.config).write_text(f"{params.payload}\n")
-            Path(str(log)).write_text(f"wrote {output.config}\n")
+        shell:
+            "printf '%s\\n' {params.payload:q} > {output.config:q} 2> {log:q}"
 
 
 if CTX.enabled("mag_binning"):
