@@ -98,7 +98,7 @@ literals is listed under "Not statically resolved".
 - results: `results/clusters.tsv`, `results/members.tsv`, `results/membership.tsv`, `results/representatives.fna`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `candidates`
 - tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_extend.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_abundance_breadth.py`, `tests/test_check_sources.py`, `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_crispr_host.py`, `tests/test_evidence.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_public_comparison_trees.py`, `tests/test_report_preview.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_viral_diversity.py`
+- tests quoting only the module name: `tests/test_abundance_breadth.py`, `tests/test_check_lazy_inputs.py`, `tests/test_check_sources.py`, `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_crispr_host.py`, `tests/test_evidence.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_public_comparison_trees.py`, `tests/test_report_preview.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_viral_diversity.py`
 - not statically resolved: `CTX.result('viral_catalog', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`, `CTX.script(f"vendor/checkv/{_key.removesuffix('_script')`
 
 ### `viral_abundance`
@@ -111,8 +111,8 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/coverm_{policy}`, `results/mapping`, `results/mapping_policy_sensitivity.tsv`, `results/unfiltered`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `reads`, `viral_abundance`, `viral_abundance_policies`, `viral_coverm_pattern`
-- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_abundance_rule_contract.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_diversity.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_abundance_rule_contract.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_diversity.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests quoting only the module name: `tests/test_check_lazy_inputs.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
 - not statically resolved: `CTX.result('viral_abundance', <non-literal first path part>, ...)`
 
 ### `viral_annotation`
@@ -125,7 +125,7 @@ literals is listed under "Not statically resolved".
 - databases: `virsorter2`
 - results: `results/evidence.tsv`, `results/genomad`, `results/manifest.tsv`, `results/status.json`, `results/{tool}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `dramv_annotations`, `proteins`
-- tests (grep: scripts, rules or template): `tests/test_control_native.py`, `tests/test_evidence.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_control_native.py`, `tests/test_evidence.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_extend.py`, `tests/test_snakemake_lint.py`
 - also gates shared rules: `workflow/rules/genes.smk: predict_viral_genes`
 - not statically resolved: `CTX.db(tool)`, `CTX.env(_annotation_envs[_tool])`, `CTX.env(_annotation_envs[wc.tool])`, `CTX.result('viral_annotation', <non-literal first path part>, ...)`
@@ -292,7 +292,7 @@ literals is listed under "Not statically resolved".
 - results: `results/comparison`, `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `reads`
 - tests (grep: scripts, rules or template): `tests/test_extensions_helpers.py`, `tests/test_rule_structure.py`
-- tests quoting only the module name: `tests/test_extensions_dag.py`
+- tests quoting only the module name: `tests/test_check_lazy_inputs.py`, `tests/test_extensions_dag.py`
 - not statically resolved: `CTX.result('microdiversity', <non-literal first path part>, ...)`
 
 ### `reference_annotation`
@@ -345,7 +345,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/status.json`, `results/votu_flags.tsv`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `dramv_annotations`, `dramv_native`
-- tests (grep: scripts, rules or template): `tests/test_contamination_flags.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_contamination_flags.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_diversity.py`
 - not statically resolved: `CTX.result('contamination_flags', <non-literal first path part>, ...)`
 
 ### `result_summary`
@@ -467,7 +467,7 @@ literals is listed under "Not statically resolved".
 - databases: `crispropendb`
 - results: `results/host_evidence.tsv`, `results/native`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_detach_and_keep_going.py`, `tests/test_env_smoke.py`, `tests/test_envlock.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_intake_preflight.py`, `tests/test_intake_scan.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_methods.py`, `tests/test_native_flags.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_skills.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_append.py`, `tests/test_check_lazy_inputs.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_detach_and_keep_going.py`, `tests/test_env_smoke.py`, `tests/test_envlock.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_intake_preflight.py`, `tests/test_intake_scan.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_methods.py`, `tests/test_native_flags.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_structure.py`, `tests/test_skills.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_viral_diversity.py`
 
 ### `report`
 
@@ -477,7 +477,7 @@ literals is listed under "Not statically resolved".
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: none
-- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_detach_and_keep_going.py`, `tests/test_extend.py`, `tests/test_intake_scan.py`, `tests/test_kraken_summary.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`
+- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_check_lazy_inputs.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_detach_and_keep_going.py`, `tests/test_extend.py`, `tests/test_intake_scan.py`, `tests/test_kraken_summary.py`, `tests/test_module_levels.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`
 
 ## Shared rules (not owned by a single module guard)
 

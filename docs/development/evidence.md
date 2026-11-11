@@ -22,8 +22,9 @@ input, resource identity, environment, result and remaining limits.
 
 ## By module
 
-`<=L2` means the module is covered by the local synthetic suite only; its tool environment, if any,
-has at most a Conda solve.
+`<=L2` means the module is covered by the local synthetic suite only: none of its tools has run on
+data. Its environments, like every rule environment, have an installation and executable-check
+record (Workflow-wide records below); that record alone does not raise a module's level.
 
 | Module | Level | Record | Next gate |
 |---|---|---|---|
@@ -47,7 +48,7 @@ has at most a Conda solve.
 | `microbial_profiles` | <=L2 | Bracken is not implemented | Kraken2/MetaPhlAn/HUMAnN runs |
 | `crispr` | <=L2 | | Tool runs, output contract |
 | `defense` | <=L2 | | Tool runs |
-| `microdiversity` | <=L2 | inStrain environment (source-recorded 1.12.0, Python 3.14) has a solve only | inStrain run |
+| `microdiversity` | <=L2 | inStrain environment (source-recorded 1.12.0, Python 3.14) installed and passed its executable check in the release 9d9313d pilot, which produced its pin file; inStrain has not run on data | inStrain run |
 | `reference_annotation` | <=L2 | PHROGs is metadata normalization, not similarity search | Resource and tool runs |
 | `euk_rrna` | <=L2 | | barrnap/SILVA runs |
 | `catalog_quality` | <=L2 | The CheckV pilot ran through `viral_quality` | This module's CheckV run |
@@ -67,20 +68,32 @@ has at most a Conda solve.
 
 - **Controller:** a clean Linux controller with pinned Snakemake/executor versions passed its
   dependency check on the target HPC (an earlier failed bootstrap is recorded privately).
-- **Environments:** 34 rule-referenced environment specifications have exact-SHA Linux Conda
-  dry-run (solve) evidence. Controller and fastp were created for the QC pilot; core-python was
-  installed for the abundance fixture; Bracken is unreferenced and excluded.
-- **Slurm:** the two QC pilots above, on one site and one earlier frozen release, using the
-  [slurm-generic](../../profiles/README.md) status adapter.
+- **Environments:** all 43 rule environments are declared by YAML plus a Snakemake pin file
+  (`workflow/envs/NAME.linux-64.pin.txt`, exact package URLs and MD5s) and build from it on
+  Linux x86_64. 31 pin files come from the HPC installation pilot of release 9d9313d, where each
+  environment installed and passed its executable checks; 11 (abundance, bracken, catalog, checkv,
+  core-python, crispropendb, diamond, dramv, fastp, humann, mag-binning) from a fresh HPC build in
+  job 86560 (installed, smoke commands passed); vcontact3 from job 86568 (installed, post-deploy
+  and smoke commands passed). The end-to-end HPC run 86599 built the environments it used from
+  these pin files. Installation and smoke commands show that a tool starts, not that it gives
+  correct results; module levels above count only runs on data. Details: `CHANGELOG.md`.
+- **Slurm:** the only recorded Slurm submissions are the two QC pilots above, on one site and one
+  earlier frozen release, through the [slurm-generic](../../profiles/README.md) status adapter.
+  The end-to-end HPC run 86599 was one Slurm job running the local executor (release f01a6ed):
+  `run --stage reads`, `resume --stage viruses` and `resume` each succeeded under one run
+  identity. The `slurm` profile (official Slurm executor plugin) has no recorded run.
 - **Release isolation:** in a maintenance exercise an agent with only the repository, the
   maintenance skill and a case found and fixed an injected interface error (absent from production
   source); the fixed release and a new run passed the abundance fixture. Resuming the old run with
   changed code was refused before a new attempt or writer; its logs and provenance stayed unchanged
   (Snakemake diagnostic/cache entries were added).
-- **Local suite:** on revision `f3e9860` with source-parity checks, 353 passed, 3 skipped (two for
-  a missing `snakemake.utils`, one Linux-only MAG DAG on macOS), 0 failed; a SHA256 snapshot of 207
-  code/config/schema/test files was unchanged. The profile tests and the MAG integration test
-  passed separately on Linux.
+- **Local suite:** on 2026-11-11, revision `37be94d` plus the uncommitted working-tree changes of
+  that day (the `check` input-inspection fix and these documentation changes), macOS arm64,
+  Python 3.14.4, Snakemake 9.23.1: `python scripts/check.py` passed, with 914 passed, 5 skipped,
+  0 failed in pytest. Skipped: numpy not installed (`viral_diversity`), two optional comparisons
+  with the migration source and one source-aggregator comparison (sources not configured), and
+  the Linux-only MAG DAG execution. Earlier, on revision `f3e9860`, the profile tests and the MAG
+  integration test passed separately on Linux.
 - **Source helpers:** CheckV, DeepVirFinder and FAPROTAX helper scripts are copied unchanged from
   the source; DeepVirFinder models and the FAPROTAX database are external. Resource wiring fixes:
   [resource review](resource-review.md).

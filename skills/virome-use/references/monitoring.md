@@ -87,7 +87,9 @@ Do not reformat the brief line, add your own tables, or paste other log excerpts
 `exit_class` tells the usual remedy (`hint` has the exact wording): `oom` and `timeout` need
 more `mem_mb` or `runtime` for that rule in the profile, then `resume`; `disk` needs free space;
 `node_failure` is transient; `cancelled` and `unknown` go to the user; `tool_error` means
-reading the tool's log ([failures-and-recovery](failures-and-recovery.md) step 4).
+reading that failed job's tool log, starting with its `log_tails`
+([failures-and-recovery](failures-and-recovery.md) step 4). This is diagnosis of one failed job,
+not a way to check the run's state.
 
 ## When the user wants help with a problem
 
@@ -109,8 +111,11 @@ anywhere. Never upload it yourself. Add `--project DIR` only if `diagnose` asks 
 
 - Never judge a run from `squeue` or `sacct` alone. An empty queue does not mean finished: the
   controller may be between submissions, or jobs may have failed. `status` already asks Slurm.
-- Never tail, grep or open logs to decide the state (`RUN/.snakemake/log/`, `RUN/logs/`, Slurm
-  logs, the controller log). The log lines that matter are in `failed_jobs[].log_tails`.
+- Never tail, grep or open logs to decide the state of a run (running, stuck, finished, how far
+  along): `RUN/.snakemake/log/`, `RUN/logs/`, Slurm logs and the controller log do not tell you
+  that; `status` does. Diagnosing why one job already failed is different: read that job's
+  `failed_jobs[].log_tails` first and, if they are not enough, the log files they point to
+  ([failures-and-recovery](failures-and-recovery.md) step 4).
 - Never count result files or compare timestamps to estimate progress.
 - Never delete or touch `RUN/.writer`, `RUN/.snakemake/locks/` or `RUN/.snakemake/incomplete/`,
   and never run `snakemake --unlock`.

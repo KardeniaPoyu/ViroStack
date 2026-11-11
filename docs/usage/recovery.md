@@ -74,7 +74,7 @@ The new modules run in the same run directory as a new attempt. `add` refuses un
 
 A run that imported products from this run before the append recorded its earlier identity; finish such runs before appending.
 
-`run` or `resume` with a configuration whose effective values differ from the run's (a changed setting, or a module default changed by an upgrade) refuses with `IDN002`; with only newly enabled modules it points to `add`.
+`run` or `resume` with a configuration whose effective values differ from the run's (a changed setting, or a module default changed by an upgrade) refuses with `IDN002`; with only newly enabled modules it points to `add`. `resume` with an updated checkout refuses with `IDN002` too, because the code is part of the identity; to continue with the code the run started with, start the run's frozen release (`python RELEASE/scripts/pipeline.py resume --config CONFIG`, RELEASE from `identity.release.path` in `status --run RUN --json`), as the [IDN002 entry](errors.md#idn002) explains.
 
 ## Adding a module with other changes: `extend`
 

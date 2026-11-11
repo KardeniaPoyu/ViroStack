@@ -125,8 +125,15 @@ def begin_attempt(run, scientific_identity, effective_config, release, accept_ch
             if accept_change is not None:
                 appended = accept_change(run, old, scientific_identity)
             if appended is None:
+                # Raised inside Snakemake's onstart, where pipeline.py cannot print the NEXT line.
                 raise IdentityError(
-                    "Scientific identity changed; create a new run and explicitly import reusable results",
+                    "[IDN002] Scientific identity changed since this run began (code, module defaults, "
+                    "configuration, inputs or databases). Do not start a new attempt with this code. "
+                    "To continue with the code the run started with, start "
+                    "`python RELEASE/scripts/pipeline.py resume --config CONFIG` from the run's frozen "
+                    "release (`identity.release.path` in `pipeline.py status --run RUN --json`); "
+                    "otherwise use a new run or `extend --from-run`. "
+                    "Full NEXT step: docs/usage/errors.md#idn002",
                     code="IDN002",
                 )
     elif run.exists():

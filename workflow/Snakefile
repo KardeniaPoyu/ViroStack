@@ -98,8 +98,16 @@ for STAGE_NAME, _ in STAGES:
 # optional (set by pipeline.py check/plan), so it is read with get() rather than envvars:.
 INSPECT_FILE = os.environ.get("VIROME_INSPECT_FILE")
 if INSPECT_FILE:
+    from control.config import resolve_input_functions
     from control.identity import atomic_json
 
+    # --list-rules builds no jobs, so evaluate the lazy (per-sample) inputs here. A ConfigError
+    # they raise is handed back with its own code instead of as a generic Snakemake failure.
+    try:
+        resolve_input_functions(CTX, workflow.rules)
+    except ConfigError as exc:
+        atomic_json(INSPECT_FILE, {"error": {"code": exc.code, "message": str(exc)}})
+        raise
     atomic_json(
         INSPECT_FILE,
         {

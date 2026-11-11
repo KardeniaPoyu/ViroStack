@@ -113,7 +113,7 @@ NEXT: Check the --run path; a run directory contains provenance/run.json. Use th
 <a id="idn002"></a>
 ## IDN002: Scientific identity changed since this run began
 
-NEXT: Do not resume this run with CONFIG (an upgrade that changed a module default also counts). Either set a new run.directory in CONFIG and run it, or reuse the finished products with `python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run NEW_RUN`. If the only change is newly enabled modules on a finished run, use `python scripts/pipeline.py add --config CONFIG`.
+NEXT: The run identity covers the workflow code and module defaults as well as CONFIG, inputs and databases, so updating this checkout is enough to change it. (1) Nothing was meant to change, only the checkout was updated: continue with the code this run started with by starting the run's own frozen release, `python RELEASE/scripts/pipeline.py resume --config CONFIG`, where RELEASE is `identity.release.path` in `python scripts/pipeline.py status --run RUN --json`. That release keeps its own code, defaults and known defects; if it also refuses with IDN002, CONFIG, an input or a database changed, so go to (2). (2) The new code, CONFIG, inputs or databases are wanted: do not resume this run. Either set a new run.directory in CONFIG and run it, or reuse the finished products with `python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run NEW_RUN`. If the only change is newly enabled modules on a finished run, use `python scripts/pipeline.py add --config CONFIG`.
 
 <a id="idn003"></a>
 ## IDN003: Run directory contains files this workflow did not create

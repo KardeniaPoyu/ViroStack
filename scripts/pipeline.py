@@ -27,7 +27,7 @@ from control.config import (
 )
 from control.dbguide import REQUIRED_MARKER, build_guidance, render_guidance
 from control.detach import follow_instructions, start_detached
-from control.errors import render_error
+from control.errors import REGISTRY, render_error
 from control.identity import IdentityError
 from control.intake import intake_errors
 from control.preflight import disk_errors
@@ -102,24 +102,21 @@ def inspect_configuration(source, args):
         env = dict(os.environ, VIROME_INSPECT_FILE=str(metadata))
         command = snakemake(REPO, source, tmp, args, native=False) + ["--list-rules"]
         result = subprocess.run(command, text=True, capture_output=True, env=env)
+        error = json.loads(metadata.read_text()).get("error") if metadata.exists() else None
+        if error:
+            # Relay the error an input function raised, with the registered code it was raised with.
+            problem = ConfigError(error["message"], code="RUN001")
+            problem.code = error["code"] if error["code"] in REGISTRY else "RUN001"
+            raise problem
         if result.returncode:
             raise ConfigError((result.stderr + result.stdout).strip(), code="RUN001")
         if not metadata.exists():
             raise ConfigError("Workflow did not produce inspection metadata", code="RUN001")
         data = json.loads(metadata.read_text())
-    # Resolve sample-dependent inputs that Snakemake normally evaluates lazily.
-    for sample in ctx.samples:
-        if ctx.enabled("qc"):
-            ctx.reads(sample, before="qc")
-        if ctx.enabled("host_filter"):
-            ctx.reads(sample, before="host_filter")
-        if ctx.enabled("assembly"):
-            ctx.reads(sample)
-        if ctx.enabled("viral_detection"):
-            ctx.contigs(sample)
-        if ctx.enabled("viral_quality"):
-            ctx.candidates(sample)
-    data["input_paths"] = sorted(set(data["input_paths"]) | {str(path) for path in ctx.input_paths})
+    # The workflow evaluated every enabled rule's input functions; adopt the paths it saw, so
+    # intake and disk checks look at the same reads the jobs would read.
+    ctx.input_paths |= {Path(path) for path in data["input_paths"]}
+    data["input_paths"] = sorted({str(path) for path in ctx.input_paths})
     missing = [path for path in data["input_paths"] if not Path(path).exists()]
     missing += [entry["path"] for entry in data["requirements"] if not Path(entry["path"]).exists()]
     data["missing_paths"] = sorted(set(missing))

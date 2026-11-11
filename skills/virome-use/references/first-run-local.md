@@ -106,7 +106,8 @@ In the commands, replace `/data/study-a` with the user's project directory and `
    `run` freezes a code release under `/data/study-a/.workflow/releases`, freezes the
    configuration, and then runs Snakemake inside `run.directory` (default
    `/data/study-a/runs/run-001`).
-   - If you see `IDN003` or `IDN002`: set a new `run.directory` in `CONFIG`; do not delete the old one.
+   - If you see `IDN003`: set a new `run.directory` in `CONFIG`; do not delete the old one.
+   - If you see `IDN002`: follow its entry in [failures-and-recovery](failures-and-recovery.md#if-you-see).
    - If a job fails: read [failures-and-recovery](failures-and-recovery.md).
 
 10. Confirm the result:

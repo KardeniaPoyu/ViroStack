@@ -546,3 +546,53 @@ class Context:
 
 def load_context(source, repo):
     return Context(read_yaml(source), source, repo)
+
+
+class OtherWildcard(Exception):
+    """An input function needs a wildcard other than `sample`; inspection cannot resolve it."""
+
+
+class SampleWildcards:
+    """Wildcards for inspection: `sample` (when the rule has one) and nothing else."""
+
+    def __init__(self, sample=None):
+        self._sample = sample
+
+    def __getattr__(self, name):
+        if name == "sample" and self._sample is not None:
+            return self._sample
+        raise OtherWildcard(name)
+
+    def __getitem__(self, name):
+        return self.__getattr__(name)
+
+
+def input_functions(rule):
+    """The callables among a rule's inputs, including ones wrapped by ancient(), directory() etc."""
+    found = []
+    for item in rule.input:
+        function = item if callable(item) else getattr(getattr(item, "_file", None), "callable", None)
+        if function is not None:
+            found.append(function)
+    return found
+
+
+def resolve_input_functions(ctx, rules):
+    """Call every rule's input functions once per sample, as a job would.
+
+    Snakemake evaluates input functions only when it builds jobs, so `--list-rules` alone never
+    registers the reads, contigs or candidates they ask for. Calling them here records those paths
+    in ctx.input_paths (and raises the same ConfigError a job would), for every rule of every
+    enabled module, without a hand-kept list of modules. A function that needs another wildcard
+    (tool, policy, ...) is skipped: sample inputs are only reached through `wc.sample`. Any other
+    exception propagates, as it would when Snakemake builds that job.
+    """
+    for rule in rules:
+        functions = input_functions(rule)
+        samples = ctx.samples if "sample" in rule.wildcard_names else [None]
+        for sample in samples if functions else []:
+            for function in functions:
+                try:
+                    function(SampleWildcards(sample))
+                except OtherWildcard:
+                    continue
