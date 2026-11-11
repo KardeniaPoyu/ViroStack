@@ -57,6 +57,7 @@ terminal or SSH access, give the user the exact commands and say you did not run
 | Add a module to a finished run (annotation, diversity, ...) | [adding-analyses](references/adding-analyses.md) |
 | Explain a plan, a Snakemake error block, or the two kinds of lock | [snakemake-for-users](references/snakemake-for-users.md) |
 | "Where is my X file?" / what a result means | [outputs](../../docs/usage/outputs.md), then [results](../../docs/usage/results.md) |
+| Columns, units, denominators, joins; a methods section, software versions, citations | [data dictionary](../../docs/usage/data-dictionary.md); `pipeline.py methods --run RUN` |
 
 ## Facts that are easy to get wrong
 

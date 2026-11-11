@@ -44,6 +44,7 @@ nav:
       - Resource acquisition: usage/resource-acquisition.md
       - Outputs: usage/outputs.md
       - Results and states: usage/results.md
+      - Data dictionary: usage/data-dictionary.md
       - Recovery: usage/recovery.md
       - Error codes: usage/errors.md
       - Status report schema: usage/status-schema.md

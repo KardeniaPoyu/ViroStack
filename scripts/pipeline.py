@@ -37,7 +37,7 @@ from control.release import create_release, verify_release
 from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration
-from control import doctor, envlock, intake_scan, skills_install
+from control import doctor, envlock, intake_scan, methods, skills_install
 from control.project_files import write_project_files
 from control.stages import load_stages, until_arguments
 from control.native import check_native, split_native
@@ -415,6 +415,13 @@ def main(argv=None):
     build_cmd.add_argument("--units", type=Path, required=True)
     build_cmd.add_argument("--samples", type=Path, help="Sample table to write (default PROJECT/samples.tsv)")
     build_cmd.add_argument("--replace", action="store_true", help="Rewrite an existing sample table")
+    methods_cmd = sub.add_parser(
+        "methods", help="Methods draft, software list and citations from a run's records"
+    )
+    methods_cmd.add_argument("--run", type=Path, required=True)
+    methods_cmd.add_argument(
+        "--output", type=Path, help="Directory to write (default PROJECT/methods/RUN_NAME next to runs/)"
+    )
     check_machine = sub.add_parser(
         "doctor", help="Read-only readiness check of this machine (and a project's site card)"
     )
@@ -464,6 +471,15 @@ def main(argv=None):
             return show_status(args)
         if args.command == "skills":
             return manage_skills(args)
+        if args.command == "methods":
+            run = args.run.resolve()
+            out = args.output or (
+                run.parent.parent / "methods" / run.name if run.parent.name == "runs" else None
+            )
+            if out is None:
+                parser.error("methods needs --output when the run is not under PROJECT/runs/")
+            print("\n".join(map(str, methods.write_methods(run, out.resolve(), REPO))))
+            return 0
         if args.command == "intake":
             project = args.project.resolve()
             if args.action == "scan":

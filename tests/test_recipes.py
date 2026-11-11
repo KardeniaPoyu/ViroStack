@@ -31,6 +31,7 @@ SUBCOMMANDS = {
     "doctor",
     "envs",
     "intake",
+    "methods",
 }
 KNOWN_TOOLS = {"cp", "python", "cd", "git", "pip", "conda", "mamba", "snakemake", "ssh"}
 MANAGER_ACTIONS = {"list", "plan", "fetch", "build", "register", "tool-setup"}

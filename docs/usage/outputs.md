@@ -4,6 +4,8 @@ All paths are relative to the run directory (`run.directory` in the config, for 
 
 `<sample>` is a sample ID from `samples.tsv`; `<tool>` is one of the selected annotation tools.
 
+Columns, keys, units and denominators of the main tables, and how they join: [data dictionary](data-dictionary.md). A methods draft, the software versions and the citations of a run: `python scripts/pipeline.py methods --run RUN`.
+
 ## Viral sequences and catalog
 
 | I want | File | Produced by module | More |
