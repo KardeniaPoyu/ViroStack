@@ -111,12 +111,14 @@ def main():
     p.add_argument("--work")
     p.add_argument("--log", required=True)
     p.add_argument("--threads", type=int, default=4)
-    p.add_argument("--settings", required=True)
+    p.add_argument("--settings", help="Module settings as JSON; required by the finish step only")
     p.add_argument("--query")
     p.add_argument("--database")
     p.add_argument("--shards", nargs="*", default=[])
     a = p.parse_args()
-    settings = json.loads(a.settings)
+    if a.step == "finish" and a.settings is None:
+        p.error("--settings is required for --step finish")
+    settings = json.loads(a.settings) if a.settings is not None else {}
     if a.step == "collect":
         collect_stage(json.loads(a.samples), a.allseq, a.members)
         return

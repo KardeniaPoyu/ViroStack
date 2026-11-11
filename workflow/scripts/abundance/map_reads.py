@@ -24,11 +24,13 @@ def main():
     p.add_argument("--sample")
     p.add_argument("--policies", default="")
     p.add_argument("--threads", type=int, default=8)
-    p.add_argument("--settings", required=True)
+    p.add_argument("--settings", help="Module settings as JSON; required by map and coverm, unused by index")
     a = p.parse_args()
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
-    settings = json.loads(a.settings)
+    if a.task != "index" and a.settings is None:
+        p.error(f"--settings is required for --task {a.task}")
+    settings = json.loads(a.settings) if a.settings is not None else {}
     records = fasta(a.reference)
     if a.task == "index":
         reference = out / "reference.fna"
