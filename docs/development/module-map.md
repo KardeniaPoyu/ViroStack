@@ -524,7 +524,7 @@ literals is listed under "Not statically resolved".
 - rules: `workflow/rules/mag.smk`: `mag_effective_configuration`
 - scripts: `workflow/scripts/mag/operations.py`
 - helpers (imported): `workflow/scripts/mag/attempts.py`, `workflow/scripts/mag/fasta_qc.py`
-- environments: none
+- environments: `workflow/envs/core-python.yaml`
 - databases: `checkm2`, `eggnog`, `gtdb`, `gunc`, `kofam_ko_list`, `kofam_profiles`
 - results: none
 - reads results of other modules: `mag_collection/genomes`, `mag_collection/quality.tsv`, `mag_quality/quality.tsv`
