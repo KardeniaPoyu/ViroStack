@@ -106,3 +106,18 @@ def test_a_stage_with_nothing_enabled_after_it_is_the_whole_run():
     assert until_arguments(STAGES, "viruses", enabled) == []
     assert next_stage(STAGES, ["stage_reads"], ["qc", "mag_binning"]) == "mags"
     assert next_stage(STAGES, ["stage_reads"], ["qc"]) is None
+
+
+def test_brief_line_of_a_stage_stop_counts_the_stage_as_done():
+    from control.monitor import brief_line
+
+    report = {
+        "run": "/p/runs/r1",
+        "phase": "stage_complete",
+        "progress": {"done": 4, "total": 31, "percent": 12.9},
+        "failed_jobs": [],
+        "running_jobs": {"count": 0},
+        "timing": {"elapsed_seconds": 1, "eta_seconds": None},
+        "next": {"command": "python scripts/pipeline.py resume --config CONFIG --stage viruses"},
+    }
+    assert "| 4/4 steps (100.0%) |" in brief_line(report)

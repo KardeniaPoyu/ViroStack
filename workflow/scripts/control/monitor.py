@@ -44,6 +44,9 @@ def brief_line(report: dict) -> str:
     progress = report["progress"]
     if progress["total"] is None:
         steps = "steps unknown"
+    elif report["phase"] == "stage_complete":
+        # Snakemake's total still counts jobs --until never schedules; the stage itself is done.
+        steps = f"{progress['done']}/{progress['done']} steps (100.0%)"
     else:
         steps = f"{progress['done']}/{progress['total']} steps ({progress['percent']}%)"
     active = report["phase"] in ACTIVE_PHASES

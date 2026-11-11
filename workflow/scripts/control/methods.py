@@ -26,7 +26,7 @@ TOOLS = {
     "megahit": ("MEGAHIT", ["megahit"], "megahit"),
     "vibrant": ("VIBRANT", ["vibrant"], "vibrant"),
     "virsorter2": ("VirSorter2", ["virsorter"], "virsorter2"),
-    "deepvirfinder": ("DeepVirFinder (PyTorch protocol)", ["pytorch", "torch"], "deepvirfinder"),
+    "deepvirfinder": ("DeepVirFinder protocol", ["pytorch", "torch"], "deepvirfinder"),
     "checkv": ("CheckV", ["checkv"], "checkv"),
     "blast": ("BLAST+", ["blast"], "blast"),
     "coverm": ("CoverM", ["coverm"], "coverm"),
@@ -160,11 +160,14 @@ def installed_versions(environments: dict) -> dict[str, set[str]]:
     return versions
 
 
+VERSION_PREFIX = {"deepvirfinder": "PyTorch "}  # the protocol has no version of its own
+
+
 def version_of(tool: str, versions: dict[str, set[str]]) -> str:
     for name in TOOLS[tool][1]:
         found = versions.get(name.lower())
         if found:
-            return ", ".join(sorted(found))
+            return VERSION_PREFIX.get(tool, "") + ", ".join(sorted(found))
     return "version not recorded"
 
 

@@ -68,3 +68,9 @@ def test_every_citation_key_exists_in_the_verified_bibliography():
     assert used - known == set()
     for entry in re.split(r"\n(?=@)", BIB)[1:]:
         assert re.search(r"doi\s*=\s*\{10\.", entry, re.IGNORECASE), entry[:60]
+
+
+def test_deepvirfinder_shows_the_pytorch_version_as_such():
+    from control.methods import version_of
+
+    assert version_of("deepvirfinder", {"pytorch": {"2.5.1"}}) == "PyTorch 2.5.1"
