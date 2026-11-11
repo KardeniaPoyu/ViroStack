@@ -5,4 +5,4 @@ channels:
 - nodefaults
 dependencies:
 - python=3.10
-- fastp==1.3.4
+- fastp=1.3.4

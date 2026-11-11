@@ -5,8 +5,8 @@ channels:
 - nodefaults
 dependencies:
 - python=3.9
-- checkv==1.1.1
-- diamond==2.0.4
-- hmmer==3.4
-- pyrodigal==3.7.0
-- pyrodigal-gv==0.3.2
+- checkv=1.1.1
+- diamond=2.0.4
+- hmmer=3.4
+- pyrodigal=3.7.0
+- pyrodigal-gv=0.3.2

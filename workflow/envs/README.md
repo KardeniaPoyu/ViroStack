@@ -48,7 +48,7 @@ guarantee identical Conda builds.
   CheckV uses pyrodigal-gv rather than a Prodigal executable.
 - **Abundance** uses exact matches for CoverM 0.8.0, BWA 0.7.19 and samtools 1.23.1 so Conda prefix
   matching cannot pick later patch versions.
-- **DIAMOND builder** pins `diamond==2.0.4`; the preparation DAG gives it one thread
+- **DIAMOND builder** pins `diamond=2.0.4`; the preparation DAG gives it one thread
   (`diamond makedb --threads 1`).
 - **vConTACT3 3.2.4** (Python 3.10): the post-deployment script installs the fixed source commit
   with pip `--no-deps`, then checks dependencies and the CLI version. Snakemake hashes this script
