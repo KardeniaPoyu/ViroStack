@@ -42,7 +42,7 @@ Do these in order; each step names the reference that holds the details.
 6. **Databases.** `check --config CONFIG` lists what the selected modules need; prepare or register
    each under the database root ([databases](databases.md)). `doctor` lists what is already there.
 7. **Data.** Bring the delivery to `PROJECT/raw/BATCH/` and verify it ([transferring-data](transferring-data.md)),
-   then fill the sample table ([configuring](configuring.md)).
+   then build the sample table ([intake](intake.md)).
 8. **Plan.** Write the goal and the first decisions in `PROJECT/PLAN.md` with the user, then
    `check`, `plan`, and run with their go-ahead.
 

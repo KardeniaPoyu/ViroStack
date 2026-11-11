@@ -325,6 +325,11 @@ NEXT: One file lost reads. Re-copy both files from the original source (compare 
 
 NEXT: Check the read1/read2 columns of the samples table for swapped or mismatched files of different samples, then rerun `python scripts/pipeline.py check --config CONFIG`.
 
+<a id="int005"></a>
+## INT005: The intake proposal or units table cannot be used as given
+
+NEXT: Read the message: an existing proposal or sample table is never overwritten (choose a new `--batch`, or pass `--replace` for the sample table), every read file must exist, sample IDs use letters, digits, `_`, `.` and `-`, and merged units must all be gzip files.
+
 <a id="int004"></a>
 ## INT004: A read file does not match the md5 in the samples table
 

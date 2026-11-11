@@ -47,7 +47,13 @@ def capture_parser(relative):
 
 
 def options(parser):
-    return {flag for action in parser._actions for flag in action.option_strings}
+    """Option strings of a parser and of its nested subcommands (for example `intake scan`)."""
+    flags = {flag for action in parser._actions for flag in action.option_strings}
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for sub in action.choices.values():
+                flags |= options(sub)
+    return flags
 
 
 def pipeline_flags():

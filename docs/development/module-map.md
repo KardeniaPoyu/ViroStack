@@ -64,12 +64,12 @@ literals is listed under "Not statically resolved".
 - config template: `config/modules/viral_detection.yaml`
 - rules: `workflow/rules/viruses.smk`: `merge_viral_candidates`, `viral_caller`
 - scripts: `workflow/scripts/catalogs/call_viruses.py`, `workflow/scripts/catalogs/merge_candidates.py`, `workflow/scripts/vendor/deepvirfinder/dvf.py`
-- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/validate_vibrant.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/validate_dvf.py`, `workflow/scripts/catalogs/validate_vibrant.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: `vibrant_models`
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
-- tests (grep: scripts, rules or template): `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_dvf_acceptance.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
 - not statically resolved: `CTX.db("dvf_models" if tool == "deepvirfinder" else tool)`, `CTX.env(_call_envs[_tool])`, `CTX.env(_call_envs[wc.tool])`, `CTX.result('viral_detection', <non-literal first path part>, ...)`
 
@@ -467,7 +467,7 @@ literals is listed under "Not statically resolved".
 - databases: `crispropendb`
 - results: `results/host_evidence.tsv`, `results/native`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_detach_and_keep_going.py`, `tests/test_env_smoke.py`, `tests/test_envlock.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_intake_preflight.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_native_flags.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_skills.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_detach_and_keep_going.py`, `tests/test_env_smoke.py`, `tests/test_envlock.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_intake_preflight.py`, `tests/test_intake_scan.py`, `tests/test_lib.py`, `tests/test_mag_collection.py`, `tests/test_native_flags.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_skills.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_viral_diversity.py`
 
 ### `report`
 
@@ -477,7 +477,7 @@ literals is listed under "Not statically resolved".
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: none
-- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_detach_and_keep_going.py`, `tests/test_extend.py`, `tests/test_kraken_summary.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`
+- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_detach_and_keep_going.py`, `tests/test_extend.py`, `tests/test_intake_scan.py`, `tests/test_kraken_summary.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`
 
 ## Shared rules (not owned by a single module guard)
 

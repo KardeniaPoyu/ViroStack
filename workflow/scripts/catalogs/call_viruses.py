@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse, csv, json, sys
 from pathlib import Path
 from common import attempt, copy, fasta, run, status, table, write_fasta
+from validate_dvf import validate as validate_dvf
 from validate_vibrant import validate
 
 
@@ -89,6 +90,12 @@ def main():
             raise ValueError("PyTorch DeepVirFinder protocol requires at least 2000 bp")
         if not a.script or not a.models:
             raise ValueError("DeepVirFinder requires explicit PyTorch script and models")
+        if int(settings["deepvirfinder_batch_size"]) < a.threads:
+            # The script hands out one batch at a time, so workers beyond the batch size stay idle.
+            raise ValueError(
+                f"deepvirfinder_batch_size ({settings['deepvirfinder_batch_size']}) must be at least the "
+                f"rule's threads ({a.threads}); raise the batch size or lower the threads"
+            )
         if not any(len(r[2]) >= minimum for r in records):
             table(a.output, ["name", "len", "score", "pvalue"], [])
             status(a.status, "no_candidates", reason="no_sequences_above_min_length", tool=a.tool)
@@ -117,12 +124,8 @@ def main():
         predictions = list(native.glob("*dvfpred.txt"))
         if len(predictions) != 1:
             raise ValueError("Expected exactly one native DeepVirFinder prediction table")
+        count = validate_dvf(predictions[0], query, minimum)
         copy(predictions[0], a.output)
-        with Path(a.output).open() as h:
-            reader = csv.DictReader(h, delimiter="\t")
-            if not {"name", "len", "score", "pvalue"}.issubset(reader.fieldnames or []):
-                raise ValueError("Malformed DeepVirFinder predictions")
-            count = sum(1 for _ in reader)
     status(
         a.status, "succeeded" if count else "no_candidates", tool=a.tool, records=count, native_work=str(work)
     )

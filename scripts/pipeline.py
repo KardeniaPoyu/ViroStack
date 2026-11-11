@@ -37,7 +37,7 @@ from control.release import create_release, verify_release
 from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration
-from control import doctor, envlock, skills_install
+from control import doctor, envlock, intake_scan, skills_install
 from control.project_files import write_project_files
 from control.stages import load_stages, until_arguments
 from control.native import check_native, split_native
@@ -400,6 +400,21 @@ def main(argv=None):
         default=60,
         help="Seconds between --watch refreshes (default 60, at least 5)",
     )
+    intake = sub.add_parser("intake", help="Propose a sample table from a sequencing delivery, then build it")
+    intake_actions = intake.add_subparsers(dest="action", required=True)
+    scan_cmd = intake_actions.add_parser(
+        "scan", help="Read-only: propose units.tsv and report.md for delivery folders"
+    )
+    scan_cmd.add_argument("directories", nargs="+", type=Path)
+    scan_cmd.add_argument("--project", type=Path, required=True)
+    scan_cmd.add_argument("--batch", help="Name of this delivery (default: the first folder's name)")
+    build_cmd = intake_actions.add_parser(
+        "build", help="Write samples.tsv from a confirmed units.tsv, merging multi-unit samples"
+    )
+    build_cmd.add_argument("--project", type=Path, required=True)
+    build_cmd.add_argument("--units", type=Path, required=True)
+    build_cmd.add_argument("--samples", type=Path, help="Sample table to write (default PROJECT/samples.tsv)")
+    build_cmd.add_argument("--replace", action="store_true", help="Rewrite an existing sample table")
     check_machine = sub.add_parser(
         "doctor", help="Read-only readiness check of this machine (and a project's site card)"
     )
@@ -449,6 +464,20 @@ def main(argv=None):
             return show_status(args)
         if args.command == "skills":
             return manage_skills(args)
+        if args.command == "intake":
+            project = args.project.resolve()
+            if args.action == "scan":
+                directories = [path.resolve() for path in args.directories]
+                batch = args.batch or directories[0].name
+                written = intake_scan.write_proposal(
+                    intake_scan.scan(directories), directories, project / "intake" / batch
+                )
+                print("\n".join(map(str, written)))
+                print("Resolve report.md with the user, edit units.tsv, then `intake build`.")
+                return 0
+            samples = (args.samples or project / "samples.tsv").resolve()
+            print("\n".join(intake_scan.build(args.units.resolve(), project, samples, args.replace)))
+            return 0
         if args.command == "doctor":
             findings = doctor.run_checks(REPO, args.project.resolve() if args.project else None)
             print("\n".join(doctor.render(findings)))

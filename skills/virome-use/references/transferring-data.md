@@ -57,5 +57,5 @@ folder those paths are relative to. A failed file is transferred again, not edit
 
 ## Next
 
-Turn the delivery into the sample table: [configuring](configuring.md). Do not rename files to make
-them fit; the sample table points at them where they are.
+Turn the delivery into the sample table: [intake](intake.md). Do not rename files to make them fit;
+the sample table points at them where they are.

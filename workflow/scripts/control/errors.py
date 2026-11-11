@@ -373,6 +373,12 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Check the read1/read2 columns of the samples table for swapped or mismatched files of",
         f"different samples, then rerun `{CHECK}`.",
     ),
+    "INT005": _info(
+        "The intake proposal or units table cannot be used as given",
+        "Read the message: an existing proposal or sample table is never overwritten (choose a new",
+        "`--batch`, or pass `--replace` for the sample table), every read file must exist, sample IDs",
+        "use letters, digits, `_`, `.` and `-`, and merged units must all be gzip files.",
+    ),
     "INT004": _info(
         "A read file does not match the md5 in the samples table",
         "The file is damaged or is not the one the md5 was made for. Re-copy it from the source, or",

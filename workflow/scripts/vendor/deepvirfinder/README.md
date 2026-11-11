@@ -1,3 +1,3 @@
 # DeepVirFinder protocol script
 
-This PyTorch protocol script is preserved unchanged from the migration source as an internal candidate. Its exact upstream provenance and license remain to be established before any publication or redistribution. The model directory is provided separately; no model weights or calibration files are bundled.
+This PyTorch protocol script comes from the migration source as an internal candidate, with two changes marked `ViroStack change` in the code: the parent process limits PyTorch threads before it forks the CPU workers (a parent thread pool forked into many workers failed with fork EAGAIN), and a failed prediction stops the run instead of being written as a row with score 0 and p-value 1. Predictions are otherwise unchanged. Its exact upstream provenance and license remain to be established before any publication or redistribution. The model directory is provided separately; no model weights or calibration files are bundled.
