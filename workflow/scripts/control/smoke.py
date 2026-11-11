@@ -52,12 +52,20 @@ def environment_digest(environment_yaml: Path, commands: list[str]) -> str:
 
 
 def find_prefix(conda_prefix: Path, environment_yaml: Path) -> Path | None:
-    """Snakemake keeps ``HASH.yaml`` beside ``HASH/``; match the copy by content."""
-    wanted = Path(environment_yaml).read_bytes()
-    for copy in sorted(Path(conda_prefix).glob("*.yaml")):
-        directory = copy.with_suffix("")
-        if directory.is_dir() and copy.read_bytes() == wanted:
-            return directory
+    """The folder Snakemake built for an environment, matched by the copy it keeps beside it.
+
+    Built from the YAML, Snakemake keeps ``HASH.yaml``; built from a pin file
+    (``NAME.PLATFORM.pin.txt`` next to the YAML), it keeps ``HASH.pin.txt`` instead.
+    """
+    environment_yaml = Path(environment_yaml)
+    wanted = [(".yaml", environment_yaml.read_bytes())]
+    for pin in sorted(environment_yaml.parent.glob(f"{environment_yaml.stem}.*.pin.txt")):
+        wanted.append((".pin.txt", pin.read_bytes()))
+    for suffix, content in wanted:
+        for copy in sorted(Path(conda_prefix).glob(f"*{suffix}")):
+            directory = copy.with_name(copy.name[: -len(suffix)])
+            if directory.is_dir() and copy.read_bytes() == content:
+                return directory
     return None
 
 

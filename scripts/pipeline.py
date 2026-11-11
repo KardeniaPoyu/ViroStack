@@ -36,7 +36,7 @@ from control.rehearse import DEFAULT_PAIRS, build_rehearsal, describe as describ
 from control.release import create_release, verify_release
 from control.profile import verify_profile
 from control.smoke import smoke_environments
-from control.snapshot import freeze_configuration
+from control.snapshot import freeze_configuration, source_assets
 from control import doctor, envlock, intake_scan, methods, skills_install
 from control.project_files import write_project_files
 from control.stages import load_stages, until_arguments
@@ -538,6 +538,11 @@ def main(argv=None):
         if args.command == "check":
             inspection["database_guidance"] = database_guidance(source, inspection)
             problems = intake_errors(ctx)
+            try:
+                # The same external-source rules run and prepare apply, reported now rather than later.
+                source_assets(ctx)
+            except IdentityError as exc:
+                problems.append(exc)
             inspection["intake_problems"] = [{"code": item.code, "message": str(item)} for item in problems]
             print(json.dumps(inspection, indent=2))
             print_database_guidance(inspection["database_guidance"])

@@ -103,3 +103,22 @@ def test_status_marks_a_pin_stale_after_a_yaml_edit(tmp_path):
     lock(repo, prefix)
     (repo / "workflow/envs/fastp.yaml").write_text(YAML.replace("fastp=1.3.4", "fastp=1.4.0"))
     assert [item.state for item in status(repo)] == ["stale"]
+
+
+def test_environment_built_from_a_pin_file_is_found(tmp_path):
+    """Snakemake keeps HASH_.pin.txt (not HASH_.yaml) beside an environment built from a pin file."""
+    from control.smoke import find_prefix
+
+    envs = tmp_path / "workflow/envs"
+    envs.mkdir(parents=True)
+    (envs / "fastp.yaml").write_text(YAML)
+    pin_text = (
+        "@EXPLICIT\nhttps://conda.anaconda.org/conda-forge/linux-64/fastp-1.3.4-0.conda#" + "0" * 32 + "\n"
+    )
+    (envs / "fastp.linux-64.pin.txt").write_text(pin_text)
+    prefix = tmp_path / "prefix"
+    (prefix / "abc_").mkdir(parents=True)
+    (prefix / "abc_.pin.txt").write_text(pin_text)
+    (prefix / "zzz_").mkdir()
+    (prefix / "zzz_.pin.txt").write_text("@EXPLICIT\nother\n")
+    assert find_prefix(prefix, envs / "fastp.yaml") == prefix / "abc_"
