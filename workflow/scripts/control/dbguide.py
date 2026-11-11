@@ -27,6 +27,16 @@ ACCESS_TEXT = {
     "tool-setup": "tool setup (the tool downloads its own data)",
     "manual": "manual (obtain it yourself, then register it)",
 }
+# Extra guidance for resources whose licence the user must accept before acquisition.
+LICENCE_NOTES = {
+    "dvf_models": (
+        "Source: models/ of https://github.com/secdio/DeepVirFinder_protocol at commit "
+        "6bc7895b9f0cb99c352ffa234caefd04b299dc61; no other address or model format. "
+        "Licence USC-RL v1.0 (academic or non-commercial only): the user confirms before any download "
+        "and it is recorded in PLAN.md. Check workflow/scripts/vendor/deepvirfinder/models.sha256. "
+        "Not needed with deepvirfinder: false."
+    ),
+}
 
 
 def _slug(heading: str) -> str:
@@ -88,7 +98,7 @@ def _commands(
 
 
 def _notes(name: str, route: str, spec: dict[str, Any]) -> list[str]:
-    notes = []
+    notes = [LICENCE_NOTES[name]] if name in LICENCE_NOTES else []
     if route == "tool-setup":
         setup = tool_setup.TOOL_SETUPS[name]
         notes.append(setup.summary)

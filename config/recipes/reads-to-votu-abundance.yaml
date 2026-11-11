@@ -20,8 +20,9 @@ modules:
     enabled: true
     comment: |
       Union of three detectors, matching the source study.
-      To use VIBRANT + VirSorter2 only, change `deepvirfinder: true` to
-      `deepvirfinder: false` below; the dvf_models database is then not needed.
+      DeepVirFinder needs the dvf_models database (upstream models, USC-RL v1.0:
+      academic or non-commercial use only; see databases.yaml). Without it, change
+      `deepvirfinder: true` to `deepvirfinder: false` below; dvf_models is then not needed.
     parameters:
       tools:
         vibrant: true
@@ -47,7 +48,7 @@ resources:
     how: "`manage.py tool-setup --resource virsorter2 --root REF_ROOT --write-config THIS_FILE` (Linux + conda); it runs the tool's own setup and fills this entry."
   - id: dvf_models
     tool: deepvirfinder
-    how: "A verified DeepVirFinder PyTorch model and calibration bundle; its source is still to be confirmed. Delete this entry if deepvirfinder is turned off."
+    how: "models/ of https://github.com/secdio/DeepVirFinder_protocol at commit 6bc7895b9f0cb99c352ffa234caefd04b299dc61 (USC-RL v1.0, academic or non-commercial use only; the user confirms and records it in PLAN.md). Check with workflow/scripts/vendor/deepvirfinder/models.sha256, then `manage.py register --resource dvf_models` (docs/usage/resource-acquisition.md#dvf_models). Delete this entry if deepvirfinder is turned off."
   - id: checkv
     tool: checkv
     how: "Automatic recipe: `manage.py build --resource checkv --root REF_ROOT --write-config THIS_FILE` downloads, checks and fills this entry (docs/usage/databases.md)."

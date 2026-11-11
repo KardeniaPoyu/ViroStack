@@ -92,8 +92,9 @@ resources:
     version: pytorch-protocol
     access: manual
     summary: DeepVirFinder PyTorch checkpoints and calibration files for viral contig detection
-    homepage: https://github.com/jessieren/DeepVirFinder
-    license: Check upstream terms before acquisition or redistribution.
+      (models/ of the DeepVirFinder PyTorch protocol, upstream commit 6bc7895b9f0cb99c352ffa234caefd04b299dc61)
+    homepage: https://github.com/secdio/DeepVirFinder_protocol/tree/6bc7895b9f0cb99c352ffa234caefd04b299dc61
+    license: USC-RL v1.0, academic or non-commercial use only; the user confirms eligibility before acquisition.
     expected:
     - 'model_siamese_varlen_0.15k*.pth'
     - 'model_siamese_varlen_0.15k*Y_pred*'

@@ -161,6 +161,10 @@ def installed_versions(environments: dict) -> dict[str, set[str]]:
 
 
 VERSION_PREFIX = {"deepvirfinder": "PyTorch "}  # the protocol has no version of its own
+# Further citations for a tool: DeepVirFinder is cited for the method and for the protocol it runs.
+EXTRA_CITATIONS = {"deepvirfinder": ["deepvirfinder_protocol"]}
+# Upstream of the bundled script (workflow/scripts/vendor/deepvirfinder/README.md).
+DVF_PROTOCOL = "version 1.2, github.com/secdio/DeepVirFinder_protocol commit 6bc7895"
 
 
 def version_of(tool: str, versions: dict[str, set[str]]) -> str:
@@ -203,8 +207,13 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]]) -> str:
         if "virsorter2" in tools:
             parts.append(f"{n('virsorter2')} (contigs of at least {p['virsorter2_min_length_bp']} bp)")
         if "deepvirfinder" in tools:
+            source = (
+                "a user-supplied DeepVirFinder script"
+                if p.get("deepvirfinder_script")
+                else f"the DeepVirFinder PyTorch protocol ({DVF_PROTOCOL}) and its models"
+            )
             parts.append(
-                f"DeepVirFinder with a PyTorch model protocol (contigs of at least {p['deepvirfinder_min_length_bp']} bp, "
+                f"DeepVirFinder, run with {source} (contigs of at least {p['deepvirfinder_min_length_bp']} bp, "
                 f"score at least {p['deepvirfinder_score']} and p-value at most {p['deepvirfinder_pvalue']})"
             )
         return (
@@ -300,6 +309,8 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     rows = []
     for tool in used:
         display, packages, key = TOOLS[tool]
+        if key and tool in EXTRA_CITATIONS:
+            key = "; ".join([key, *EXTRA_CITATIONS[tool]])
         rows.append(
             {
                 "tool": display,
@@ -329,8 +340,8 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         )
         writer.writeheader()
         writer.writerows(rows)
-    keys = {TOOLS[tool][2] for tool in used if TOOLS[tool][2]} | {
-        DATABASE_CITATIONS[name] for name in resources if name in DATABASE_CITATIONS
-    }
+    keys = {TOOLS[tool][2] for tool in used if TOOLS[tool][2]}
+    keys |= {key for tool in used for key in EXTRA_CITATIONS.get(tool, [])}
+    keys |= {DATABASE_CITATIONS[name] for name in resources if name in DATABASE_CITATIONS}
     bib.write_text(bib_entries(keys, repo / "docs/references/references.bib"))
     return [methods, software, bib]

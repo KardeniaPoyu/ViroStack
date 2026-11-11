@@ -69,7 +69,7 @@ literals is listed under "Not statically resolved".
 - databases: `vibrant_models`
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
-- tests (grep: scripts, rules or template): `tests/test_dvf_acceptance.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_dvf_acceptance.py`, `tests/test_methods.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
 - not statically resolved: `CTX.db("dvf_models" if tool == "deepvirfinder" else tool)`, `CTX.env(_call_envs[_tool])`, `CTX.env(_call_envs[wc.tool])`, `CTX.result('viral_detection', <non-literal first path part>, ...)`
 

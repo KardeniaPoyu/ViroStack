@@ -580,6 +580,7 @@ def test_guidance_for_a_fresh_recipe_project(tmp_path):
     assert virsorter[1].endswith(f"--write-config {dbfile}") and "tool-setup" in virsorter[1]
     assert "--version LABEL" in by_name["vibrant_models"]["commands"][0]
     assert str(config_dir / "receipts" / "dvf_models.json") in by_name["dvf_models"]["commands"][0]
+    assert any("USC-RL v1.0" in note and "PLAN.md" in note for note in by_name["dvf_models"]["notes"])
     assert by_name["virsorter2"]["docs"] == "docs/usage/resource-acquisition.md#virsorter2"
     assert by_name["vibrant"]["docs"] == "docs/usage/resource-acquisition.md#vibrant-and-vibrant_models"
     assert all(item["summary"] for item in items)

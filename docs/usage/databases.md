@@ -19,7 +19,7 @@ checkout's registry unless `--registry` is given.
 | `checkv` | automatic recipe | `manage.py build --resource checkv --root REF_ROOT --write-config DB_YAML` downloads, unpacks, checks and writes the receipt; `plan` and `fetch` review or only download |
 | `virsorter2` | tool setup | `manage.py tool-setup --resource virsorter2 --root REF_ROOT --write-config DB_YAML` (Linux x86_64 and conda; `--dry-run` first) |
 | `vibrant`, `vibrant_models` | tool setup, run by hand | VIBRANT's setup writes into its own installation, so `tool-setup` does not run it. Follow the [acquisition guide](resource-acquisition.md#vibrant-and-vibrant_models), then `register` each with `--version LABEL` |
-| `dvf_models` | manual | `register` the model directory; the bundle's upstream source is still to be confirmed. Not needed with `deepvirfinder: false` |
+| `dvf_models` | manual | `models/` of the DeepVirFinder PyTorch protocol at a pinned upstream commit (USC-RL v1.0, non-commercial); check its checksums, then `register` it ([steps](resource-acquisition.md#dvf_models)). Not needed with `deepvirfinder: false` |
 
 Other resources are listed in [resource acquisition](resource-acquisition.md). For a registry
 entry whose version is `user-supplied`, `--version LABEL` pins the release you actually have

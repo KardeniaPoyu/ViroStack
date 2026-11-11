@@ -26,7 +26,7 @@ lists only the databases the selected modules need.
 | `genomad` | viral_annotation, contamination_flags | automatic: `manage.py build` | NERSC portal | truncated archive (checked) |
 | `virsorter2` | viral_detection | `manage.py tool-setup` | the tool's own download | run the dry-run first |
 | `vibrant`, `vibrant_models` | viral_detection | tool's own setup, then `register` | GitHub, VIBRANT site | a finished-looking setup with no HMM files |
-| `dvf_models` | viral_detection | user supplies the model bundle | (user) | four model files and calibration files |
+| `dvf_models` | viral_detection (DeepVirFinder) | `models/` of the pinned upstream commit, then `register`; see [DeepVirFinder models](#deepvirfinder-models) | GitHub (`secdio/DeepVirFinder_protocol`) | non-commercial licence; checksums |
 | `phabox` | viral_annotation | PhaBOX bundle, then `register` | PhaBOX project | bundle must match the PhaBOX version |
 | `dramv` | viral_annotation, amg_evidence | DRAM setup in its environment, then `register` | several (KEGG not included) | null entries in `CONFIG`, empty description tables |
 | `eggnog` | viral_annotation, functional panels | `download_eggnog_data.py`, then `register` | eggNOG servers (Europe) | both `eggnog.db` and the DIAMOND file |
@@ -36,6 +36,29 @@ lists only the databases the selected modules need.
 | `imgvr` | reference_comparison, annotation | IMG/VR access procedure, then a BLAST index | JGI (sign-in) | keep every index volume |
 
 Per-database details and exact upstream commands: [resource acquisition](../../../docs/usage/resource-acquisition.md).
+
+## DeepVirFinder models
+
+The recipe runs VIBRANT, VirSorter2 and DeepVirFinder (the source study's union). DeepVirFinder
+needs `dvf_models`: the `models/` directory of `https://github.com/secdio/DeepVirFinder_protocol`
+at commit `6bc7895b9f0cb99c352ffa234caefd04b299dc61`, licensed USC-RL v1.0 (academic or
+non-commercial use only).
+
+- Before anything else, tell the user the licence and ask them to confirm their use is academic
+  or non-commercial. If they cannot, set `deepvirfinder: false` in the config; `dvf_models` is
+  then not needed. Do not hold up the other databases for this one.
+- Ask whether they already have the `models/` directory (for example on their group's cluster).
+  Otherwise clone the pinned commit, only after the user agrees to the download. Use exactly the
+  commands in [resource acquisition](../../../docs/usage/resource-acquisition.md#dvf_models).
+- Never use another address or commit, and never substitute models in another format (such as
+  the original DeepVirFinder repository's).
+- Check the files: inside the models directory run
+  `sha256sum -c WORKFLOW_CHECKOUT/workflow/scripts/vendor/deepvirfinder/models.sha256` (macOS:
+  `shasum -a 256 -c`), where WORKFLOW_CHECKOUT is this checkout's absolute path; every line must say `OK`.
+- Register with `manage.py register --resource dvf_models --source MODELS_DIR --receipt
+  RECEIPT.json --write-config DATABASES_YAML`. If it refuses, tell the user what it said; do not
+  create, rename or edit files to get past it.
+- Write the source, the licence and the user's confirmation into the project's `PLAN.md`.
 
 ## Lessons from real installs
 
