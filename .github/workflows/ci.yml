@@ -6,21 +6,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The tested controller version, and the newest Snakemake 9 release.
-        snakemake: ["==9.23.1", ">=9.23.1,<10"]
+        include:
+          # The controller as specified in workflow/envs/controller.yaml.
+          - python: "3.11"
+            snakemake: "==9.23.1"
+          # Newer Python and the newest Snakemake 9 release.
+          - python: "3.12"
+            snakemake: ">=9.23.1,<10"
+          - python: "3.13"
+            snakemake: ">=9.23.1,<10"
+          - python: "3.14"
+            snakemake: ">=9.23.1,<10"
+    name: python ${{ matrix.python }}, snakemake${{ matrix.snakemake }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: python -m pip install -r requirements-dev.txt "snakemake${{ matrix.snakemake }}"
-      - run: python -m pip install ruff==0.5.5 snakefmt==2.1.0
-      - run: ruff format --check --exclude workflow/scripts/vendor .
-      - run: snakefmt --check workflow/
-      - run: python -m pytest
-      - run: python .test/check_documentation.py
-      - run: |
-          python examples/create_demo.py --project "$RUNNER_TEMP/virome-demo"
-          python .test/check_demo.py "$RUNNER_TEMP/virome-demo"
-          python scripts/pipeline.py check --config "$RUNNER_TEMP/virome-demo/configs/default/config.yaml"
-          python scripts/pipeline.py plan --config "$RUNNER_TEMP/virome-demo/configs/default/config.yaml"
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-dev.txt "snakemake${{ matrix.snakemake }}" ruff==0.5.5 snakefmt==2.1.0
+      # The same command developers run locally.
+      - run: python scripts/check.py

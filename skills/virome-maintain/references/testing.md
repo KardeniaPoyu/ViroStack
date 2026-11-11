@@ -3,31 +3,32 @@
 Read this when: you write a test, run the suite, or must say what a change has been verified to do.
 
 You need:
-- A Python with the packages in `requirements-dev.txt` (pytest, PyYAML, jsonschema, numpy).
-- The controller's `snakemake` on `PATH`, at the pinned version
-  ([environment specs](../../../workflow/envs/README.md)). DAG tests find it with
-  `shutil.which("snakemake")` and SKIP when it is missing, so check the skip reasons.
+- A Python with the packages in `requirements-dev.txt` (pytest, PyYAML, jsonschema, numpy), plus
+  ruff and snakefmt at the versions `.github/workflows/ci.yml` installs.
+- A supported Snakemake on `PATH` ([environment specs](../../../workflow/envs/README.md) say which).
+  DAG tests find it with `shutil.which("snakemake")` and SKIP when it is missing, so check the
+  skip reasons.
 
 Verification levels and the per-module record: [evidence](../../../docs/development/evidence.md).
 
-## Run the suite
+## Run the checks
 
-1. From the checkout root, with the controller's `bin` first on `PATH`:
-
-   ```bash
-   PATH=/path/to/controller/bin:$PATH python -m pytest -q -p no:cacheprovider
-   ```
-
-   `-p no:cacheprovider` keeps pytest from writing `.pytest_cache` into the checkout.
-2. Run one file while working: `python -m pytest -q tests/test_viral_diversity.py`.
-3. Also run the documentation check that CI runs:
+1. Before every commit, from the checkout root, with the controller's `bin` first on `PATH`:
 
    ```bash
-   python .test/check_documentation.py
+   PATH=/path/to/controller/bin:$PATH python scripts/check.py
    ```
 
-   Expected: `Module template coverage and local documentation links: OK`.
-4. Read the summary line (`N passed, M skipped`). Compare with the count before your change.
+   It runs exactly what CI runs, in the same order: formatting (ruff, snakefmt), generated files
+   (module map, error codes, status schema), documentation links, the test suite and the demo
+   project. CI calls the same script on several Python and Snakemake versions, so a local pass is
+   the CI result for your versions. Expected last line: `All checks passed.`
+2. While working: `python scripts/check.py --quick` (seconds), or one test file:
+   `python -m pytest -q -p no:cacheprovider tests/test_viral_diversity.py`.
+3. A generated file is stale: run the script the failure names (for example
+   `python scripts/module_map.py`) and commit the result.
+4. Read the pytest summary line (`N passed, M skipped`). Compare with the count before your change.
+5. After pushing, look at the CI run (`gh run list --limit 1`); a red CI is unfinished work.
    Read every `SKIPPED` reason (`-ra` is on by default). A new skip in your area means your test did
    not run; say so in the report.
 

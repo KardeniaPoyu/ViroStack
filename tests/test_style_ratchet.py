@@ -165,3 +165,10 @@ def test_default_scan_detects_known_patterns():
     assert SMK_DEFAULT_READ.search("x = CTX.module('qc').get('k', 3)")
     assert SMK_DEFAULT_READ.search("PARAMETERS.setdefault('k', 3)")
     assert not SMK_DEFAULT_READ.search("x = CTX.module('qc').get('genomes')")
+
+
+def test_ci_runs_the_local_check_script():
+    """CI and developers run one command, so a local pass cannot differ from CI in what is checked."""
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "python scripts/check.py" in workflow
+    assert "pytest" not in workflow.replace("requirements-dev.txt", "")
