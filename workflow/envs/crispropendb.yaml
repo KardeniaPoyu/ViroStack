@@ -1,4 +1,4 @@
-# Candidate Linux environment; see README.md. This is not an explicit lock.
+# Linux environment; the exact packages are locked in crispropendb.linux-64.pin.txt (see README.md).
 # The source repository declares no environment file for CrisprOpenDB (the environment was user-declared),
 # so these pins are unverified: BLAST+ matches the blast resource-builder environment, and the Python
 # packages are the usual upstream CLI dependencies. Confirm against the chosen CrisprOpenDB checkout.

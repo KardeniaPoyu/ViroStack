@@ -113,7 +113,7 @@ seqkit-blast:
   - seqkit version
   - blastn -version
 vcontact3:
-  - vcontact3 --version
+  - vcontact3 version
 vibrant:
   - VIBRANT_run.py -h
 virsorter2:
