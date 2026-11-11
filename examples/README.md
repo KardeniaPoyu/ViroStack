@@ -1,6 +1,6 @@
 # Small synthetic examples
 
-Run these commands from the repository in the controller environment with Python 3, PyYAML and Snakemake 9.23.1. Choose a new directory **outside** the checkout:
+Run these commands from the repository in the controller environment with Python 3, PyYAML and Snakemake 9 (9.23.1 or newer). Choose a new directory **outside** the checkout:
 
 ```bash
 python3 examples/create_demo.py --project /tmp/virome-demo

@@ -171,12 +171,13 @@ def test_global_capabilities_do_not_require_placeholder_samples(tmp_path, module
     assert load_context(file, ROOT).samples == []
 
 
-def test_controller_version_must_match_pinned_version():
+def test_controller_version_accepts_snakemake_9_from_9_23_1():
     from control.config import check_controller_version
 
-    check_controller_version("9.23.1")
-    for version in ("9.0.0", "9.23.0", "9.24.0"):
-        with pytest.raises(ConfigError, match="9.23.1 is required"):
+    for accepted in ("9.23.1", "9.24.0", "9.27.1", "9.100.0"):
+        check_controller_version(accepted)
+    for version in ("9.0.0", "9.23.0", "8.30.0", "10.0.0", "9.24.0rc1", "9.24"):
+        with pytest.raises(ConfigError, match="from 9.23.1 on is required"):
             check_controller_version(version)
 
 

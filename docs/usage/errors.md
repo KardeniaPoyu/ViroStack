@@ -18,7 +18,7 @@ NEXT: This checkout is incomplete or was edited. Ask the user: restore it with `
 <a id="cfg003"></a>
 ## CFG003: Snakemake is missing or has the wrong version
 
-NEXT: Activate the pinned controller environment (Snakemake 9.23.1, see workflow/envs/README.md) and rerun the same command. Ask the user for the environment path if none is known.
+NEXT: Activate the controller environment (Snakemake 9, at least 9.23.1; see workflow/envs/README.md) and rerun the same command. Ask the user for the environment path if none is known.
 
 <a id="cfg004"></a>
 ## CFG004: Snakemake config overrides are not supported

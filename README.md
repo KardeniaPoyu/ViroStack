@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://snakemake.readthedocs.io/en/stable/"><img alt="Snakemake 9.23.1" src="https://img.shields.io/badge/snakemake-9.23.1-039475?logo=snakemake&logoColor=white"></a>
+  <a href="https://snakemake.readthedocs.io/en/stable/"><img alt="Snakemake 9 (from 9.23.1)" src="https://img.shields.io/badge/snakemake-%E2%89%A59.23.1-039475?logo=snakemake&logoColor=white"></a>
   <a href="workflow/envs/README.md"><img alt="Deployment: conda" src="https://img.shields.io/badge/deploy-conda-3EB049?logo=anaconda&logoColor=white"></a>
   <a href="docs/usage/running.md"><img alt="Platform: Linux x86_64" src="https://img.shields.io/badge/platform-Linux%20x86__64-555555?logo=linux&logoColor=white"></a>
   <a href="profiles/README.md"><img alt="Executor: local or Slurm" src="https://img.shields.io/badge/executor-local%20%7C%20Slurm-1f6feb"></a>
@@ -88,7 +88,7 @@ Thresholds shown are the defaults in [`config/modules/`](config/modules/); the f
 
 ## Quick start
 
-Supported execution target: Linux x86_64, locally or on Slurm. Editing configs and `init`/`check`/`plan` also work elsewhere. You need the controller environment (Snakemake 9.23.1, see [environment specs](workflow/envs/README.md)) and this checkout; keep your project outside the checkout.
+Supported execution target: Linux x86_64, locally or on Slurm. Editing configs and `init`/`check`/`plan` also work elsewhere. You need the controller environment (Snakemake 9 from 9.23.1 on; 9.23.1 is the tested version, see [environment specs](workflow/envs/README.md)) and this checkout; keep your project outside the checkout.
 
 ### For humans: paired reads to vOTU abundance
 

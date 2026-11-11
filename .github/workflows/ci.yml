@@ -3,12 +3,17 @@ on: [push, pull_request]
 jobs:
   python:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The tested controller version, and the newest Snakemake 9 release.
+        snakemake: ["==9.23.1", ">=9.23.1,<10"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install -r requirements-dev.txt snakemake==9.23.1
+      - run: python -m pip install -r requirements-dev.txt "snakemake${{ matrix.snakemake }}"
       - run: python -m pip install ruff==0.5.5 snakefmt==2.1.0
       - run: ruff format --check --exclude workflow/scripts/vendor .
       - run: snakefmt --check workflow/

@@ -119,12 +119,22 @@ def load_module_defaults(repo):
     return defaults
 
 
+# Tested with 9.23.1 (workflow/envs/controller.yaml); CI also runs the newest 9.x release.
+MIN_SNAKEMAKE = (9, 23, 1)
+
+
 def check_controller_version(installed=None):
+    """Accept a final Snakemake 9 release from 9.23.1 on; Snakemake 10 may change the APIs used here."""
     from importlib.metadata import version
 
     installed = installed if installed is not None else version("snakemake")
-    if installed != "9.23.1":
-        raise ConfigError(f"Snakemake 9.23.1 is required; detected {installed}", code="CFG003")
+    parts = installed.split(".")
+    numeric = len(parts) == 3 and all(part.isdigit() for part in parts)
+    release = tuple(int(part) for part in parts) if numeric else None
+    if release is None or release[0] != 9 or release < MIN_SNAKEMAKE:
+        raise ConfigError(
+            f"Snakemake 9 from 9.23.1 on is required (a final release); detected {installed}", code="CFG003"
+        )
 
 
 def require_explicit_config(effective, source):

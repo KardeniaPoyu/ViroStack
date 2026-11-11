@@ -45,7 +45,7 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "CFG003": _info(
         "Snakemake is missing or has the wrong version",
-        "Activate the pinned controller environment (Snakemake 9.23.1, see workflow/envs/README.md)",
+        "Activate the controller environment (Snakemake 9, at least 9.23.1; see workflow/envs/README.md)",
         "and rerun the same command. Ask the user for the environment path if none is known.",
     ),
     "CFG004": _info(

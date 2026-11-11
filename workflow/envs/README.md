@@ -8,7 +8,9 @@ created; `prepare --execute` creates them and runs the smoke commands in `smoke.
 
 ## Controller
 
-The controller (Snakemake 9.23.1 with executor plugins) is a separate environment; the older
+The controller (Snakemake with executor plugins) is a separate environment. The workflow accepts
+any final Snakemake 9 release from 9.23.1 on; the files here install 9.23.1, the version every
+verification used, and CI also tests the newest 9.x. Snakemake 10 is refused until tested. The older
 Snakemake inside the VirSorter environment is a tool dependency. Create the Conda base from
 `controller.yaml` in a fresh prefix, then, from the repository root, install the plugins with the
 checked-in constraints:

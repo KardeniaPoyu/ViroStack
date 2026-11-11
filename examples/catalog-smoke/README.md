@@ -2,7 +2,7 @@
 
 This example starts from three deterministic, synthetic nucleotide sequences: two identical sequences from different samples and one unrelated sequence. They are explicitly supplied as candidate inputs; they are **not asserted to be viruses**. The example enables only `viral_catalog`, needs no reference database or models, and uses the bundled CheckV-derived ANI helpers as code; it does not run CheckV or fabricate quality results. The checker verifies two expected clusters, complete member/representative identity and the latest workflow attempt's recorded success without an active writer. A scheduler's terminal state, when applicable, must be checked separately.
 
-Use a compatible Linux x86_64 controller with Snakemake 9.23.1 and Conda as described in [environment setup](../../workflow/envs/README.md). From the checkout or a frozen release, choose a **new, nonexistent directory outside the source tree** whose parent already exists. The generator refuses to overwrite a directory and checks the generated input hashes against the recorded fixture:
+Use a compatible Linux x86_64 controller with Snakemake 9 (9.23.1 or newer) and Conda as described in [environment setup](../../workflow/envs/README.md). From the checkout or a frozen release, choose a **new, nonexistent directory outside the source tree** whose parent already exists. The generator refuses to overwrite a directory and checks the generated input hashes against the recorded fixture:
 
 ```bash
 catalog_project=/path/to/new/catalog-smoke
