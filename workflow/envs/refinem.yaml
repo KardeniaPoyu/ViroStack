@@ -1,4 +1,4 @@
-# Candidate Linux environment; solving and real-tool validation are release gates.
+# Linux environment; the exact packages are locked in refinem.linux-64.pin.txt (see README.md).
 channels:
 - conda-forge
 - bioconda

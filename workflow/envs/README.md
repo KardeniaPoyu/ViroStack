@@ -1,7 +1,12 @@
 # Environment specifications
 
 These YAML files are Linux x86_64 Conda specifications for rule-level deployment
-(`--software-deployment-method conda`). They pin versions but are not package locks. Which
+(`--software-deployment-method conda`). A YAML pins the tool versions; where a
+`NAME.linux-64.pin.txt` sits next to it, Snakemake installs exactly the packages listed there
+(URL and MD5 of each) instead of solving the YAML. The 31 pin files come from the HPC installation
+pilot (installed and executable checks passed) and satisfy today's YAMLs (`tests/test_envlock.py`);
+`pipeline.py envs status` lists which environments are locked, and `envs lock` writes new pin files
+from environments that work. The unpinned ones still solve from the YAML. Which
 environments have been solved, installed or run is recorded in
 [evidence](../../docs/development/evidence.md). Only environments needed by the selected DAG are
 created; `prepare --execute` creates them and runs the smoke commands in `smoke.yaml`.

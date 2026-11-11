@@ -1,4 +1,4 @@
-# Candidate Linux environment; see README.md. This is not an explicit lock.
+# Linux environment; the exact packages are locked in hmmer.linux-64.pin.txt (see README.md).
 channels:
 - conda-forge
 - bioconda

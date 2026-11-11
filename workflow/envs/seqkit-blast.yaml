@@ -1,3 +1,3 @@
-# Candidate reconstructed from source environment exports; not an explicit lock.
+# Reconstructed from source environment exports; the exact packages are locked in seqkit-blast.linux-64.pin.txt.
 channels: [conda-forge, bioconda, nodefaults]
 dependencies: [python=3.10, seqkit=2.13.0, blast=2.17.0]

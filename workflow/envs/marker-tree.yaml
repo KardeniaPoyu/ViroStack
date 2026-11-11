@@ -1,4 +1,4 @@
-# Candidate Linux environment; resolve and validate before production use.
+# Linux environment; the exact packages are locked in marker-tree.linux-64.pin.txt (see README.md).
 channels:
 - conda-forge
 - bioconda

@@ -1,2 +1,3 @@
+# Exact packages are locked in python.linux-64.pin.txt (see README.md).
 channels: [conda-forge, nodefaults]
 dependencies: [python=3.11]
