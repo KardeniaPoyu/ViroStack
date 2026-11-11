@@ -5,13 +5,15 @@ in a run (resume, add, unlock, a new run after a problem), or you finished such 
 
 You need: the project directory `PROJECT` and the workflow checkout.
 
-Every fact below is already recorded by the workflow. Read it from these records instead of
+Every fact below lives in a file, written by the workflow or kept by people. Read it from there instead of
 from memory or chat history, and add to them only where this page says.
 
 ## Where the record lives
 
 | Record | Path | Written by |
 |---|---|---|
+| Goal, decisions and why, deferred work, what you may do unasked | `PROJECT/PLAN.md` | the user and you (dated entries) |
+| Machine facts: SSH alias, scheduler, limits, paths | `PROJECT/site.yaml` | the user and you; `doctor` checks it |
 | Configurations | `PROJECT/configs/NAME/config.yaml` | the user and you (`init`, edits) |
 | Runs and their attempts | `PROJECT/runs/RUN/provenance/` (`run.json`, `attempts/*/record.json`) | `run`, `resume`, `add` |
 | Current state of a run | `python scripts/pipeline.py status --run RUN` | computed on demand, never stored |
@@ -21,10 +23,11 @@ from memory or chat history, and add to them only where this page says.
 ## At the start of a session
 
 1. `python scripts/pipeline.py skills status`; if it fails, offer `skills install` to the user.
-2. List the runs: `ls PROJECT/runs`.
-3. For each run the user cares about: `python scripts/pipeline.py status --run RUN --brief`.
-4. If `PROJECT/support/` has a case whose "Repair notes" are not finished, read its `summary.md`.
-5. Tell the user in two or three lines: which runs exist, their phase, open cases, the NEXT step.
+2. Read `PROJECT/PLAN.md` and `PROJECT/site.yaml`; they say what the project is for and where things are.
+3. List the runs: `ls PROJECT/runs`.
+4. For each run the user cares about: `python scripts/pipeline.py status --run RUN --brief`.
+5. If `PROJECT/support/` has a case whose "Repair notes" are not finished, read its `summary.md`.
+6. Tell the user in two or three lines: which runs exist, their phase, open cases, the NEXT step.
 
 ## Before you change anything
 
@@ -46,7 +49,9 @@ Anything beyond `check`, `plan` and `status` counts as a change.
 1. `status --run RUN --brief` again.
 2. In the case's `summary.md`, fill "Repair notes": what you found, the exact commands you ran,
    what you only proposed, and the `status --brief` line after the change.
-3. A fix to code, rules or methods is not done in the project: it goes to the maintainers
+3. A decision about the analysis (a module added or dropped, a threshold changed, a sample excluded)
+   gets a dated row in `PLAN.md` with the reason and who decided.
+4. A fix to code, rules or methods is not done in the project: it goes to the maintainers
    ([virome-maintain](../../virome-maintain/SKILL.md)) with the case directory.
 
 ## Reporting

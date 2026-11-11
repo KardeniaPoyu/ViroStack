@@ -94,12 +94,13 @@ Supported execution target: Linux x86_64, locally or on Slurm. Editing configs a
 
 ```bash
 python scripts/pipeline.py init --project /data/study-a --recipe reads-to-votu-abundance
+python scripts/pipeline.py doctor --project /data/study-a
 ```
 
-This writes `samples.tsv`, `configs/reads-to-votu-abundance/config.yaml`, a `databases.yaml` template and `NEXT-STEPS.md` in the project. Then, in order:
+`init` writes `samples.tsv`, `configs/reads-to-votu-abundance/config.yaml`, a `databases.yaml` template, `NEXT-STEPS.md`, a site card (`site.yaml`) and an analysis plan (`PLAN.md`) in the project. `doctor` checks the machine and the site card and lists everything missing at once. Then, in order:
 
 1. Fill `/data/study-a/samples.tsv` (columns `sample`, `read1`, `read2`; leave the others empty).
-2. Prepare and register the five databases listed in `databases.yaml`, see [resource acquisition](docs/usage/resource-acquisition.md).
+2. Prepare and register the five databases listed in `databases.yaml`, see the [database install guide](skills/virome-use/references/database-install-guide.md).
 3. Check, preview, build environments, run:
 
 ```bash

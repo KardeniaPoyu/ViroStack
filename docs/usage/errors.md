@@ -380,6 +380,11 @@ NEXT: Read the message: a rehearsal subsamples the read columns of the samples t
 
 NEXT: The message names the environment and the command. Fix the environment YAML (pin the failing dependency; see workflow/envs/README.md) or the command in workflow/envs/smoke.yaml, recreate with a fresh `--conda-prefix NEW_DIR` and rerun `prepare --execute`.
 
+<a id="env003"></a>
+## ENV003: An environment cannot be pinned exactly
+
+NEXT: Lock environments built on the target platform (Linux x86_64) by Conda from conda-forge or bioconda; packages installed by pip or built elsewhere have no exact record. Rebuild with `python scripts/pipeline.py prepare --config CONFIG --execute --conda-prefix NEW_DIR`.
+
 <a id="env002"></a>
 ## ENV002: A created environment cannot be located for the smoke test
 

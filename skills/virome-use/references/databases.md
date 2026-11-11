@@ -10,6 +10,7 @@ You need:
 - The user's permission for every download, large build or tool setup, and for any licence or
   sign-in step. Sign-in and licence acceptance are done by the user, not by you.
 
+What to expect per database and the costly mistakes from real installs: [database-install-guide](database-install-guide.md).
 Background: [databases](../../../docs/usage/databases.md) (what registration checks, receipts,
 scheduled preparation) and [resource acquisition](../../../docs/usage/resource-acquisition.md)
 (per-resource routes). The registry `resources/databases/registry.yaml` owns versions and files.

@@ -37,7 +37,8 @@ from control.release import create_release, verify_release
 from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration
-from control import skills_install
+from control import doctor, envlock, skills_install
+from control.project_files import write_project_files
 from control.stages import load_stages, until_arguments
 from control.native import check_native, split_native
 from control.status import build_report, orphaned_jobs, recover_stale_guard, render_text
@@ -179,6 +180,7 @@ def initialize(args):
         valid_name = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name)
         recipe_id = args.id or (project.name if valid_name else "study")
         config_path = write_recipe_project(REPO, project, args.recipe, recipe_id)
+        write_project_files(project)
         print(config_path)
         print(f"Read {project / 'NEXT-STEPS.md'} for the exact commands; no analysis was launched.")
         return
@@ -214,6 +216,7 @@ def initialize(args):
     sample_file = project / "samples.tsv"
     if not sample_file.exists():
         sample_file.write_text("sample\tread1\tread2\tcontigs\tviral_candidates\n")
+    write_project_files(project)
     print(config_dir / "config.yaml")
     print("Fill samples.tsv and explicitly enable desired modules; no analysis was launched.")
 
@@ -397,6 +400,17 @@ def main(argv=None):
         default=60,
         help="Seconds between --watch refreshes (default 60, at least 5)",
     )
+    check_machine = sub.add_parser(
+        "doctor", help="Read-only readiness check of this machine (and a project's site card)"
+    )
+    check_machine.add_argument("--project", type=Path, help="Project directory whose site.yaml to check")
+    envs = sub.add_parser("envs", help="Lock rule environments into pin files, or show which are locked")
+    envs.add_argument("action", choices=["lock", "status"])
+    envs.add_argument("--conda-prefix", type=Path, help="Where Snakemake built the environments (lock)")
+    envs.add_argument(
+        "--platform", default="linux-64", help="Conda platform of the pin files (default linux-64)"
+    )
+    envs.add_argument("--only", action="append", help="Lock only this environment (repeatable)")
     skills = sub.add_parser(
         "skills", help="Install the assistant skills of this checkout, or show whether they are installed"
     )
@@ -435,6 +449,20 @@ def main(argv=None):
             return show_status(args)
         if args.command == "skills":
             return manage_skills(args)
+        if args.command == "doctor":
+            findings = doctor.run_checks(REPO, args.project.resolve() if args.project else None)
+            print("\n".join(doctor.render(findings)))
+            return 1 if any(item.state == doctor.MISSING for item in findings) else 0
+        if args.command == "envs":
+            if args.action == "lock" and not args.conda_prefix:
+                parser.error("envs lock needs --conda-prefix")
+            items = (
+                envlock.lock(REPO, args.conda_prefix.resolve(), args.platform, args.only)
+                if args.action == "lock"
+                else envlock.status(REPO, args.platform)
+            )
+            print("\n".join(envlock.report(items)))
+            return 0
         if args.command == "init":
             initialize(args)
             return 0
