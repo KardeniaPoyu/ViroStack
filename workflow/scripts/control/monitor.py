@@ -97,5 +97,5 @@ def watch(
                 out.write("\n")
             out.write(f"Stopped watching: phase {report['phase']}. Why: {report['next']['why']}\n")
             out.flush()
-            return 0 if report["phase"] == "succeeded" else 1
+            return 0 if report["phase"] in ("succeeded", "stage_complete") else 1
         sleep(interval)

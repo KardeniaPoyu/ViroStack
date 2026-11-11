@@ -109,8 +109,11 @@ APPEND_REQUEST = "provenance/append-request.json"
 APPEND_RECORD = "append.json"
 
 
-def begin_attempt(run, scientific_identity, effective_config, release, accept_change=None):
-    """Start an attempt; ``accept_change`` may authorise a changed identity as an append."""
+def begin_attempt(run, scientific_identity, effective_config, release, accept_change=None, until=()):
+    """Start an attempt; ``accept_change`` may authorise a changed identity as an append.
+
+    ``until`` lists Snakemake ``--until`` targets: such an attempt delivers only part of the run.
+    """
     run = Path(run)
     check_submission_receipts(run)
     expected = digest(scientific_identity)
@@ -174,7 +177,10 @@ def begin_attempt(run, scientific_identity, effective_config, release, accept_ch
         directory = run / "provenance/attempts" / attempt
         if appended is not None:
             record_append(run, old, expected, scientific_identity, attempt, appended)
-        atomic_json(directory / "record.json", {**owner, "state": "running", "release": str(release)})
+        atomic_json(
+            directory / "record.json",
+            {**owner, "state": "running", "release": str(release), "until": list(until)},
+        )
         atomic_json(directory / "effective-config.json", effective_config)
         for name in ("results", "work", "logs", "report"):
             (run / name).mkdir(exist_ok=True)

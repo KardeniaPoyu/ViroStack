@@ -1,0 +1,55 @@
+# Tracking a project across sessions
+
+Read this when: you start a new session on an existing project, you are about to change anything
+in a run (resume, add, unlock, a new run after a problem), or you finished such a change.
+
+You need: the project directory `PROJECT` and the workflow checkout.
+
+Every fact below is already recorded by the workflow. Read it from these records instead of
+from memory or chat history, and add to them only where this page says.
+
+## Where the record lives
+
+| Record | Path | Written by |
+|---|---|---|
+| Configurations | `PROJECT/configs/NAME/config.yaml` | the user and you (`init`, edits) |
+| Runs and their attempts | `PROJECT/runs/RUN/provenance/` (`run.json`, `attempts/*/record.json`) | `run`, `resume`, `add` |
+| Current state of a run | `python scripts/pipeline.py status --run RUN` | computed on demand, never stored |
+| Problem cases | `PROJECT/support/CASE/summary.md` (+ status, log tail, environment, config diff) | `diagnose`, then you in "Repair notes" |
+| Frozen code used by runs | `PROJECT/.workflow/releases/` | `run` |
+
+## At the start of a session
+
+1. `python scripts/pipeline.py skills status`; if it fails, offer `skills install` to the user.
+2. List the runs: `ls PROJECT/runs`.
+3. For each run the user cares about: `python scripts/pipeline.py status --run RUN --brief`.
+4. If `PROJECT/support/` has a case whose "Repair notes" are not finished, read its `summary.md`.
+5. Tell the user in two or three lines: which runs exist, their phase, open cases, the NEXT step.
+
+## Before you change anything
+
+Anything beyond `check`, `plan` and `status` counts as a change.
+
+1. `status --run RUN --json`, and act only on its `next` field.
+2. If the run failed, was interrupted or behaves unexpectedly, make a case first, so the state
+   before your change is kept:
+
+   ```bash
+   python scripts/pipeline.py diagnose --run RUN
+   ```
+
+   It prints the case directory. Mention it to the user.
+3. Get the user's go-ahead for anything that submits, cancels, deletes or downloads.
+
+## After the change
+
+1. `status --run RUN --brief` again.
+2. In the case's `summary.md`, fill "Repair notes": what you found, the exact commands you ran,
+   what you only proposed, and the `status --brief` line after the change.
+3. A fix to code, rules or methods is not done in the project: it goes to the maintainers
+   ([virome-maintain](../../virome-maintain/SKILL.md)) with the case directory.
+
+## Reporting
+
+Name the configuration and run, the commands you ran and the ones you only proposed, the phase
+before and after, and the case directory if you made one.

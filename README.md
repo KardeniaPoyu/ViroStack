@@ -41,8 +41,8 @@ ViroStack is a configurable Snakemake workflow for viral discovery, catalog cons
 - **Modular and pluggable.** 35 independent modules: switch on what you need, plug in what you already have; disabled modules never run and need no database.
 - **End to end.** From raw reads to an annotated, quantified virome: assembly, three viral callers, CheckV, vOTU catalog, abundance, diversity, annotation, AMGs, hosts, gene sharing and a full MAG track.
 - **Easy to start.** `init --recipe` writes a project skeleton; `check` lists exactly what is missing and how to get it.
-- **Built for AI operators.** Bundled skills give any coding assistant one tested way to configure, run, monitor and repair; every error comes with a `NEXT:` step.
-- **Recovers from failures.** `status` explains a run, `resume` continues it, `add` and `extend` build on finished work.
+- **Ready for coding assistants.** One command installs the bundled skills; an assistant opens only the page a task needs, and every error comes with a `NEXT:` step.
+- **Recovers from failures.** `status` explains a run, `resume` continues it, `--stage` splits it to fit wall-time limits, `add` and `extend` build on finished work.
 - **Traceable.** Every result points back to the frozen code, configuration, inputs and databases that produced it.
 - **Local or Slurm.** One project, a workstation or a cluster; Snakemake schedules, conda isolates each tool.
 
@@ -117,7 +117,13 @@ The recipe runs all three viral detectors (VIBRANT, VirSorter2, DeepVirFinder; u
 
 ### Ask your AI
 
-Open your assistant in this checkout and paste one of these (change the paths). They grant analysis planning and configuration only; add what else you authorize (downloads, job submission).
+Install the skills once, so Claude Code, Codex and other assistants that read `~/.agents/skills` find them in any directory:
+
+```bash
+python scripts/pipeline.py skills install
+```
+
+Then open your assistant and paste one of these (change the paths). They grant analysis planning and configuration only; add what else you authorize (downloads, job submission).
 
 > Read `skills/virome-use/SKILL.md`. I have paired reads listed in `/data/reads/manifest.csv`. Create a project in `/data/study-a` with the `reads-to-votu-abundance` recipe, fill `samples.tsv` from my manifest, tell me which databases are missing and how to get each one, then run `check` and `plan`. Do not download or submit anything yet.
 

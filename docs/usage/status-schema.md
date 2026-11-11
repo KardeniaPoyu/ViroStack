@@ -29,6 +29,7 @@ not part of the contract.
 | `failing` | Running, but at least one job already failed; with keep-going unrelated jobs continue. |
 | `failed` | The latest attempt ended with a failure. |
 | `interrupted` | The controller stopped without finishing: its guard is stale (same host, dead pid), its Slurm job has ended, or an attempt record says running while no guard exists. |
+| `stage_complete` | The latest attempt stopped on purpose at a stage (`--stage`, recorded as Snakemake --until) and everything up to there succeeded; the rest of the run has not run yet. |
 | `succeeded` | The latest attempt finished successfully. Module states are recorded, not scientific acceptance. |
 | `unknown` | Status cannot decide: the guard owner record is unreadable, or the controller is on another host and the scheduler cannot be asked about it. |
 
@@ -151,7 +152,7 @@ element of array `x`; `x.*` is any value of the map `x`.
 | `attempts.count` | integer | Number of attempts. |
 | `attempts.latest` | object|null | The newest attempt (same keys as an entry of `all`). |
 | `attempts.all` | array | Oldest first. |
-| `attempts.all[]` | object | attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, ended, release, appended_modules. |
+| `attempts.all[]` | object | attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt). |
 | `modules` | object | Module name -> recorded state of its `status.json` (`unknown` if none). |
 | `modules.*` | string |  |
 | `identity` | object | Project, creation time, release and frozen configuration checks. |

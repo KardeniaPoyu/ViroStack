@@ -155,6 +155,11 @@ NEXT: Recreate it without external installs: `python scripts/pipeline.py prepare
 
 NEXT: Check the source run with `python scripts/pipeline.py status --run SOURCE_RUN`. Re-import only a completed run, or remove the import from CONFIG and enable the producing module.
 
+<a id="idn012"></a>
+## IDN012: Jobs submitted by the previous attempt are still running
+
+NEXT: Wait until they end (`python scripts/pipeline.py status --run RUN` lists them), then rerun the same command. To stop them instead, ask the user before running `scancel` on the ids in the message.
+
 <a id="idn011"></a>
 ## IDN011: The support case cannot be created as requested
 
@@ -329,6 +334,11 @@ NEXT: The file is damaged or is not the one the md5 was made for. Re-copy it fro
 ## DSK001: Not enough free disk space for the run
 
 NEXT: Free space on the filesystem named in the message, or choose a run.directory on a larger one (jobs write to RUN/work/tmp). To adjust the estimate set VIROME_MIN_FREE_GB or VIROME_DISK_FACTOR for this command; the default only refuses an obviously too-small disk.
+
+<a id="run008"></a>
+## RUN008: This Snakemake flag is not passed through
+
+NEXT: Remove the flag named in the message and use the alternative it gives. Other native flags work after `--`; see skills/virome-use/references/snakemake-native.md.
 
 <a id="run001"></a>
 ## RUN001: Snakemake could not load the workflow

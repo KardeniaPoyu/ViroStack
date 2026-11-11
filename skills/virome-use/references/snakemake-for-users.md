@@ -1,7 +1,7 @@
 # Snakemake for users of this workflow
 
-Read this when: you must explain a `plan`, read a Snakemake error block, deal with a lock, or
-someone suggests a Snakemake flag such as `--touch`, `--unlock` or `--forceall`.
+Read this when: you must explain a `plan`, read a Snakemake error block, or deal with a lock.
+For Snakemake flags and features, read [snakemake-native](snakemake-native.md) instead.
 
 You need: nothing installed beyond the controller environment. This page explains; it does not
 replace [failures-and-recovery](failures-and-recovery.md) for deciding what to do.
@@ -20,9 +20,9 @@ replace [failures-and-recovery](failures-and-recovery.md) for deciding what to d
 `pipeline.py` is a thin helper; Snakemake still schedules every job. Around it, `pipeline.py`:
 checks the configuration and paths, freezes a code release and the configuration, verifies the
 profile, always passes `--software-deployment-method conda`, `--rerun-incomplete` and
-`--printshellcmds` to `run`/`resume`, and records each attempt and a writer guard. Because of
-these checks, calling `snakemake` yourself skips protection. Native Snakemake is documented only
-in [running](../../../docs/usage/running.md) for frozen releases; use it only if the user asks.
+`--printshellcmds` to `run`/`resume`, and records each attempt and a writer guard. Extra Snakemake
+flags go after `--` ([snakemake-native](snakemake-native.md)); calling `snakemake` directly on a
+frozen release is described in [running](../../../docs/usage/running.md#native-snakemake).
 
 ## Reading a plan
 
@@ -59,20 +59,10 @@ Complete log(s): RUN/.snakemake/log/DATE.snakemake.log
 5. Errors before `Building DAG of jobs...` finishes are configuration problems, not job failures.
    They come with `ERROR [CODE]` from `pipeline.py`; follow its `NEXT:` line.
 
-## Flags you must not use here, and why
+## Native flags
 
-| Flag or action | What it does | Why not here |
-|---|---|---|
-| `--touch` | Marks outputs up to date without running anything | Fakes results; later steps read files that were never produced correctly |
-| `--forceall`, `--forcerun` | Recomputes everything, or the named rules, in the same run | Changes products of a recorded run; a recompute belongs in a new run |
-| `--unlock` | Removes Snakemake's lock | A live controller may still be writing; see locks below |
-| `--nolock` | Runs without a lock | Two controllers could write the same run |
-| `--delete-all-output` | Deletes all outputs | Destroys results and evidence |
-| deleting `.snakemake/` | Loses Snakemake's records of incomplete jobs and code/params changes | Snakemake can no longer tell which outputs are broken |
-| `--config` / `--configfile` overrides | Changes settings on the command line | Refused (`CFG004`); settings live only in `CONFIG` |
-
-`--rerun-incomplete` is fine: `run` and `resume` already pass it, so jobs that were cut off are
-redone instead of trusted.
+Snakemake flags work after `--` on `plan`, `run`, `resume` and `add`. What each one is for, and the
+few that are refused with an alternative: [snakemake-native](snakemake-native.md).
 
 ## Locks: two different things
 
@@ -89,9 +79,9 @@ A killed controller can leave both behind. Order of work:
 1. Run `status`. If the guard is alive, wait. If it is stale, `resume` records the interruption and clears it.
    If it is on another host, check that host first.
 2. Then `resume` (if nothing changed). If Snakemake still reports that the directory cannot be
-   locked, stop and ask the user. **Not documented in this repository:** a procedure for a
-   leftover Snakemake lock. Running `snakemake --unlock` needs the user's explicit decision after
-   you have confirmed that no controller for this run is alive on any host.
+   locked, tell the user and, with their go-ahead, run `resume --config CONFIG --unlock`. It
+   removes Snakemake's lock only after the writer guard is gone and no Slurm job of the old
+   attempt is active.
 
 ## Useful read-only facts
 

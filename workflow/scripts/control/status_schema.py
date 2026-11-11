@@ -20,6 +20,8 @@ PHASES = {
     "failed": "The latest attempt ended with a failure.",
     "interrupted": "The controller stopped without finishing: its guard is stale (same host, dead pid), "
     "its Slurm job has ended, or an attempt record says running while no guard exists.",
+    "stage_complete": "The latest attempt stopped on purpose at a stage (`--stage`, recorded as "
+    "Snakemake --until) and everything up to there succeeded; the rest of the run has not run yet.",
     "succeeded": "The latest attempt finished successfully. Module states are recorded, not "
     "scientific acceptance.",
     "unknown": "Status cannot decide: the guard owner record is unreadable, or the controller is on "
@@ -162,7 +164,7 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         "object",
         R,
         "attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, "
-        "ended, release, appended_modules.",
+        "ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt).",
     ),
     ("modules", "object", R, "Module name -> recorded state of its `status.json` (`unknown` if none)."),
     ("modules.*", "string", R, ""),

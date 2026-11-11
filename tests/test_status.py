@@ -348,7 +348,7 @@ def resume_with(tmp_path, monkeypatch, run, release):
     monkeypatch.setattr(cli, "intake_errors", lambda ctx: [])
     monkeypatch.setattr(cli, "create_release", lambda repo, out: release)
     monkeypatch.setattr(cli, "freeze_configuration", lambda ctx: tmp_path / "frozen.yaml")
-    monkeypatch.setattr(cli, "snakemake", lambda *args: ["snakemake"])
+    monkeypatch.setattr(cli, "snakemake", lambda *args, **kwargs: ["snakemake"])
     calls = []
     monkeypatch.setattr(cli.subprocess, "call", lambda command: calls.append(command) or 0)
     return cli, calls

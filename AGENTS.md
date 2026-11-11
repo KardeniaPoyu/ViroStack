@@ -3,6 +3,12 @@
 A Snakemake workflow for viral and microbial metagenomics. Users keep their projects,
 databases and runs outside this checkout; `scripts/pipeline.py` is the entry point.
 
+## Skills
+This checkout ships two skills (`skills/virome-use`, `skills/virome-maintain`). At the start of a
+session, run `python scripts/pipeline.py skills status`. If it exits non-zero, offer the user the
+one-line install: `python scripts/pipeline.py skills install` (it writes small pointer skills to
+`~/.claude/skills` and `~/.agents/skills`; nothing else). Until then, read the SKILL.md files below.
+
 ## Where to start
 - Helping someone run an analysis: `skills/virome-use/SKILL.md`
 - Changing code, methods or resources: `skills/virome-maintain/SKILL.md`

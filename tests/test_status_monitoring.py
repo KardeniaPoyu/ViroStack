@@ -9,6 +9,7 @@ not captured from a real cluster.
 import importlib.util
 import io
 import json
+import shutil
 import re
 import sys
 from pathlib import Path
@@ -23,7 +24,8 @@ from control.identity import begin_attempt, finish_attempt
 from control.monitor import format_duration, watch
 from control.progress import read_log
 from control.release import create_release
-from control.status import build_report
+from control.identity import IdentityError
+from control.status import build_report, orphaned_jobs, recover_stale_guard
 from control.status_schema import DOCS_PATH, EXIT_CLASSES, FIELDS, PHASES, SCHEMA, render_markdown, validate
 
 FIXTURES = ROOT / "tests/fixtures"
@@ -229,7 +231,7 @@ def test_slurm_ids_states_and_logs_reach_the_report(tmp_path, release):
     ("state", "phase", "rule"),
     [
         ("RUNNING", "running", "running"),
-        ("COMPLETED", "interrupted", "guard_other_host"),
+        ("COMPLETED", "interrupted", "stale_guard"),
         (None, "unknown", "guard_other_host"),
     ],
 )
@@ -423,3 +425,43 @@ def test_research_data_is_never_tailed(tmp_path):
     write_tool_log(run, "logs/trim/s1.log", "fine\n")
     assert locate_log(run, "logs/trim/s1.fastq.gz", None) is None
     assert locate_log(run, "logs/trim/s1.log", None) == (run / "logs/trim/s1.log").resolve()
+
+
+def other_node_owner(run, job="777"):
+    owner_path = run / ".writer/owner.json"
+    owner = json.loads(owner_path.read_text())
+    owner_path.write_text(json.dumps({**owner, "hostname": "compute-17", "slurm_job_id": job}))
+
+
+@pytest.mark.parametrize("state", ["COMPLETED", "TIMEOUT", "CANCELLED"])
+def test_resume_recovers_a_controller_whose_slurm_job_ended_on_another_node(tmp_path, release, state):
+    run = tmp_path / "proj/runs/one"
+    start(run, release)
+    other_node_owner(run)
+    event = recover_stale_guard(run, scheduler=lambda ids: {"777": state})
+    assert event is not None and not (run / ".writer").exists()
+    assert f"777 on another host is {state}" in json.loads(event.read_text())["criterion"]
+
+
+@pytest.mark.parametrize("answer", [{"777": "RUNNING"}, {}])
+def test_active_or_unknown_controller_on_another_node_is_kept(tmp_path, release, answer):
+    run = tmp_path / "proj/runs/one"
+    start(run, release)
+    other_node_owner(run)
+    with pytest.raises(IdentityError) as error:
+        recover_stale_guard(run, scheduler=lambda ids: answer)
+    assert error.value.code == "IDN005" and (run / ".writer").exists()
+
+
+def test_jobs_left_running_by_a_killed_controller_are_reported(tmp_path, release):
+    run = tmp_path / "proj/runs/one"
+    start(run, release)
+    write_log(run, RUNNING, extra=SLURM_SUBMITTED + "\n")
+    assert orphaned_jobs(run, scheduler=lambda ids: {"4242": "RUNNING"}) == (
+        [],
+        [],
+    )  # still held: not interrupted
+    shutil.rmtree(run / ".writer")
+    assert orphaned_jobs(run, scheduler=lambda ids: {"4242": "RUNNING"}) == (["4242"], [])
+    assert orphaned_jobs(run, scheduler=lambda ids: {"4242": "COMPLETED"}) == ([], [])
+    assert orphaned_jobs(run, scheduler=NO_SCHEDULER) == ([], ["4242"])

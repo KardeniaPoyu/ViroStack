@@ -37,7 +37,10 @@ from control.release import create_release, verify_release
 from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration
-from control.status import build_report, recover_stale_guard, render_text
+from control import skills_install
+from control.stages import load_stages, until_arguments
+from control.native import check_native, split_native
+from control.status import build_report, orphaned_jobs, recover_stale_guard, render_text
 
 REMOVED_COMMANDS = {
     "release-guard": "release-guard was removed: `resume` now records an interrupted attempt and clears a "
@@ -48,7 +51,11 @@ REMOVED_COMMANDS = {
 }
 
 
-def snakemake(repo, source, directory, args):
+STAGES = load_stages(REPO, MODULES)
+
+
+def snakemake(repo, source, directory, args, native=True):
+    """The Snakemake command; ``native=False`` leaves out --stage and the flags given after --."""
     executable = shutil.which("snakemake")
     if not executable:
         raise ConfigError(
@@ -65,6 +72,12 @@ def snakemake(repo, source, directory, args):
         "--runtime-source-cache-path",
         str(Path(directory) / ".snakemake/source-cache"),
         *cores_option(args),
+        *(
+            until_arguments(STAGES, getattr(args, "stage", None), getattr(args, "enabled", None))
+            if native
+            else []
+        ),
+        *(getattr(args, "native", []) if native else []),
     ]
 
 
@@ -86,7 +99,7 @@ def inspect_configuration(source, args):
     with tempfile.TemporaryDirectory(prefix="virome-inspect-") as tmp:
         metadata = Path(tmp) / "inspection.json"
         env = dict(os.environ, VIROME_INSPECT_FILE=str(metadata))
-        command = snakemake(REPO, source, tmp, args) + ["--list-rules"]
+        command = snakemake(REPO, source, tmp, args, native=False) + ["--list-rules"]
         result = subprocess.run(command, text=True, capture_output=True, env=env)
         if result.returncode:
             raise ConfigError((result.stderr + result.stdout).strip(), code="RUN001")
@@ -231,12 +244,12 @@ def rehearse(args, source):
     info = build_rehearsal(ctx, REPO, args.rehearse_pairs)
     print("\n".join(describe_rehearsal(info, ctx.run)))
     forwarded = ["run", "--config", str(info["config"])]
-    for flag in ("cores", "profile", "conda_prefix"):
+    for flag in ("cores", "profile", "conda_prefix", "stage"):
         value = getattr(args, flag)
         if value is not None:
             forwarded += ["--" + flag.replace("_", "-"), str(value)]
     forwarded += [flag for flag, on in (("--detach", args.detach), ("--keep-going", args.keep_going)) if on]
-    return main(forwarded)
+    return main(forwarded + (["--", *args.native] if args.native else []))
 
 
 def show_status(args):
@@ -264,6 +277,20 @@ def interval_seconds(value):
     if seconds < MIN_INTERVAL:
         raise argparse.ArgumentTypeError(f"--interval must be at least {MIN_INTERVAL} seconds")
     return seconds
+
+
+def manage_skills(args):
+    chosen = args.assistants or list(skills_install.DEFAULT_TARGETS)
+    targets = tuple(skills_install.TARGETS) if "all" in chosen else tuple(dict.fromkeys(chosen))
+    if args.dir:
+        targets = targets[:1]
+    act = skills_install.install if args.action == "install" else skills_install.inspect
+    items = act(REPO, targets, args.dir.expanduser().resolve() if args.dir else None)
+    print("\n".join(skills_install.report(items)))
+    if args.action == "status" and any(item.state != "current" for item in items):
+        print("Install or refresh: python scripts/pipeline.py skills install")
+        return 1
+    return 0
 
 
 def main(argv=None):
@@ -306,6 +333,13 @@ def main(argv=None):
                 action="store_true",
                 help="Create selected Conda environments, then smoke-test each once",
             )
+        if name in ("plan", "run", "resume"):
+            cmd.add_argument(
+                "--stage",
+                choices=[stage for stage, _ in STAGES],
+                help="Stop once this stage and every earlier one are done (config/stages.yaml); "
+                "continue later with resume --stage NEXT, or resume without --stage for the rest",
+            )
         if name in ("run", "resume", "add"):
             cmd.add_argument(
                 "--detach",
@@ -316,6 +350,18 @@ def main(argv=None):
                 "--keep-going",
                 action="store_true",
                 help="Let unrelated jobs continue after a failure (status then reports 'failing')",
+            )
+        if name in ("run", "resume"):
+            cmd.add_argument(
+                "--skip-orphan-check",
+                action="store_true",
+                help="Only after confirming with squeue that no job of the interrupted attempt runs, when sacct cannot be asked",
+            )
+        if name == "resume":
+            cmd.add_argument(
+                "--unlock",
+                action="store_true",
+                help="Remove a leftover Snakemake lock first; refused while a controller or its Slurm jobs are alive",
             )
         if name == "run":
             cmd.add_argument(
@@ -351,16 +397,44 @@ def main(argv=None):
         default=60,
         help="Seconds between --watch refreshes (default 60, at least 5)",
     )
+    skills = sub.add_parser(
+        "skills", help="Install the assistant skills of this checkout, or show whether they are installed"
+    )
+    skills.add_argument("action", choices=["install", "status"])
+    skills.add_argument(
+        "--for",
+        dest="assistants",
+        choices=[*skills_install.TARGETS, "all"],
+        action="append",
+        help="Assistant skill directory: claude (~/.claude/skills), agents (~/.agents/skills, current Codex "
+        "and others), codex-legacy (~/.codex/skills), all; default claude and agents",
+    )
+    skills.add_argument(
+        "--dir",
+        type=Path,
+        help="Write into this skills directory instead (for example a project's .claude/skills)",
+    )
     words = argv if argv is not None else sys.argv[1:]
     removed = REMOVED_COMMANDS.get(words[0]) if words else None
     if removed:
         print(removed, file=sys.stderr)
         return 2
-    args = parser.parse_args(argv)
+    words, native = split_native(list(words))
+    args = parser.parse_args(words)
+    args.native = []
+    if native and args.command not in ("plan", "run", "resume", "add"):
+        parser.error("native Snakemake flags after -- work only with plan, run, resume and add")
     known = {}
     try:
+        args.native = check_native(native, args.command)
+        if getattr(args, "stage", None) and any(
+            word.split("=")[0] in ("--until", "-U") for word in args.native
+        ):
+            raise ConfigError("Use either --stage or a native --until, not both", code="RUN008")
         if args.command == "status":
             return show_status(args)
+        if args.command == "skills":
+            return manage_skills(args)
         if args.command == "init":
             initialize(args)
             return 0
@@ -383,6 +457,7 @@ def main(argv=None):
         if getattr(args, "rehearse", False):
             return rehearse(args, source)
         ctx, inspection = inspect_configuration(source, args)
+        args.enabled = inspection.get("modules")
         known["run"] = getattr(ctx, "run", None)
         if args.command == "snapshot":
             print(freeze_configuration(ctx))
@@ -451,6 +526,20 @@ def main(argv=None):
                 print(
                     f"Recorded the interrupted attempt and cleared its stale guard: {event}", file=sys.stderr
                 )
+        if args.command in ("run", "resume") and (ctx.run / "provenance/run.json").is_file():
+            active, unverified = orphaned_jobs(ctx.run)
+            if active:
+                raise IdentityError(
+                    "Slurm jobs submitted by the interrupted attempt are still active: " + ", ".join(active),
+                    code="IDN012",
+                )
+            if unverified and not args.skip_orphan_check:
+                raise IdentityError(
+                    "Slurm could not be asked (sacct missing or failed) about jobs of the interrupted "
+                    f"attempt: {', '.join(unverified)}; confirm with `squeue -j {','.join(unverified)}` "
+                    "that none is running, then rerun with --skip-orphan-check",
+                    code="IDN012",
+                )
         source = freeze_configuration(ctx)
         if args.profile:
             verify_profile(args.profile, repo)
@@ -474,6 +563,13 @@ def main(argv=None):
             ]
             print_smoke(smoke_environments(repo, ctx.project, conda_prefix, environments))
             return 0
+        if getattr(args, "unlock", False):
+            # Reached only after the guard was recovered or found absent and no submitted job is alive.
+            if (ctx.run / ".writer").exists():
+                raise IdentityError("A writer guard is present; run status first", code="IDN005")
+            unlocked = subprocess.call(snakemake(repo, source, ctx.run, args, native=False) + ["--unlock"])
+            if unlocked:
+                return unlocked
         command = snakemake(repo, source, ctx.run, args) + [
             "--software-deployment-method",
             "conda",

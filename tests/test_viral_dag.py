@@ -11,7 +11,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run_dag(tmp_path, modules, *, reads=False, candidates=False, mode="--dry-run"):
+def run_dag(tmp_path, modules, *, reads=False, candidates=False, mode="--dry-run", extra=()):
     (tmp_path / "samples.tsv").write_text(
         "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\t"
         + ("r1.fq\tr2.fq" if reads else "\t")
@@ -76,6 +76,7 @@ def run_dag(tmp_path, modules, *, reads=False, candidates=False, mode="--dry-run
             "--rerun-triggers",
             "mtime",
             mode,
+            *extra,
         ],
         capture_output=True,
         text=True,

@@ -9,7 +9,8 @@ from pathlib import Path
 
 REPO = Path(workflow.basedir).resolve().parent
 sys.path.insert(0, str(REPO / "workflow/scripts"))
-from control.config import Context, ConfigError, require_explicit_config, check_controller_version
+from control.stages import load_stages, stage_targets
+from control.config import MODULES, Context, ConfigError, require_explicit_config, check_controller_version
 from control.identity import (
     begin_attempt,
     finish_attempt,
@@ -79,6 +80,20 @@ rule all:
         CTX.targets,
 
 
+# Optional stops (config/stages.yaml): `--until stage_NAME` ends the run once NAME and every
+# earlier stage are delivered. Snakemake still schedules whatever those targets depend on.
+STAGES = load_stages(REPO, MODULES)
+STAGE_TARGETS = stage_targets(STAGES, CTX.targets, CTX.run)
+for STAGE_NAME, _ in STAGES:
+
+    rule:
+        name:
+            f"stage_{STAGE_NAME}"
+        input:
+            STAGE_TARGETS[STAGE_NAME],
+        localrule: True
+
+
 # Explicit CLI inspection writes only to its caller-owned temporary file. The variable is
 # optional (set by pipeline.py check/plan), so it is read with get() rather than envvars:.
 INSPECT_FILE = os.environ.get("VIROME_INSPECT_FILE")
@@ -116,18 +131,25 @@ onstart:
     verify_configuration(CTX.source)
     if Path.cwd().resolve() != CTX.run:
         raise ConfigError("Use --directory equal to run.directory, or the pipeline.py run command")
+    if workflow.dag_settings.targets:
+        # Command-line targets deliver part of the run without recording which part, and they
+        # shrink the environment set the identity is built from. --until is recorded instead.
+        raise ConfigError(
+            "Snakemake targets on the command line are not supported for execution; use "
+            "--stage NAME or -- --until RULE_OR_FILE",
+            code="RUN008",
+        )
     identity = scientific_identity(CTX)
     environments = {}
     from snakemake.settings.types import DeploymentMethod
 
     use_conda = DeploymentMethod.CONDA in workflow.deployment_settings.deployment_method
-    identified_environments = {}
-    for job in workflow.dag.jobs:
-        if use_conda and job.conda_env is not None:
-            address = Path(job.conda_env.address)
-            if address not in identified_environments:
-                identified_environments[address] = identify_environment(address)
-            environments[job.rule.name] = identified_environments[address]
+    # Every environment of the full DAG, keyed by its file: Snakemake collects them before
+    # --until prunes the jobs, so a staged attempt records the same identity as a full one.
+    for env in workflow.dag.conda_envs.values() if use_conda else ():
+        environments[Path(env.file.get_path_or_uri(secret_free=True)).stem] = identify_environment(
+            Path(env.address)
+        )
     if biological and not environments:
         raise ConfigError("Scientific execution requires --software-deployment-method conda")
     previous = CTX.run / "provenance/run.json"
@@ -135,7 +157,14 @@ onstart:
         recorded = json.loads(previous.read_text())["scientific_identity"].get("environments", {})
         environments = reconcile_environments(environments, recorded, append=append_requested(CTX.run))
     identity["environments"] = environments
-    ATTEMPT["id"] = begin_attempt(CTX.run, identity, CTX.config, REPO, accept_change=accept_append)
+    ATTEMPT["id"] = begin_attempt(
+        CTX.run,
+        identity,
+        CTX.config,
+        REPO,
+        accept_change=accept_append,
+        until=sorted(workflow.dag_settings.until),
+    )
     try:
         pending = [output for job in workflow.dag.needrun_jobs() for output in job.output]
         if is_append(CTX.run, ATTEMPT["id"]):

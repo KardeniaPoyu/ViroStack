@@ -14,7 +14,15 @@ from control.identity import IdentityError, atomic_json, digest, file_hash
 
 EXECUTION_ROOTS = ("workflow", "scripts", "config", "resources", "profiles")
 PUBLIC_ROOTS = EXECUTION_ROOTS + ("docs", "skills", "examples")
-PUBLIC_FILES = ("README.md", "AGENTS.md", "CONTRIBUTING.md", "LICENSE", "CITATION.cff", "CHANGELOG.md")
+PUBLIC_FILES = (
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "CITATION.cff",
+    "CHANGELOG.md",
+)
 
 # User run state and raw data are never source. Model implementations in
 # directories called "models" are legitimate code.

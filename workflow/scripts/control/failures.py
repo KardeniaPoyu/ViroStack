@@ -122,6 +122,17 @@ def describe_job(rule: str, jobid: str, fields: dict, wildcards: dict) -> dict:
     }
 
 
+def snakemake_logs_since(run: Path, started: str | None) -> list[Path]:
+    """Every Snakemake log written since the attempt started, oldest first."""
+    if not started:
+        return []
+    since = datetime.fromisoformat(started).timestamp() - 5
+    logs = (Path(run) / ".snakemake/log").glob("*.snakemake.log")
+    return sorted(
+        (path for path in logs if path.stat().st_mtime >= since), key=lambda path: path.stat().st_mtime
+    )
+
+
 def find_snakemake_log(run: Path, started: str | None) -> Path | None:
     """Newest Snakemake log written since the attempt started."""
     if not started:

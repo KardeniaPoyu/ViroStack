@@ -191,6 +191,12 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Check the source run with `python scripts/pipeline.py status --run SOURCE_RUN`. Re-import",
         "only a completed run, or remove the import from CONFIG and enable the producing module.",
     ),
+    "IDN012": _info(
+        "Jobs submitted by the previous attempt are still running",
+        "Wait until they end (`python scripts/pipeline.py status --run RUN` lists them), then rerun",
+        "the same command. To stop them instead, ask the user before running `scancel` on the ids",
+        "in the message.",
+    ),
     "IDN011": _info(
         "The support case cannot be created as requested",
         "Run `python scripts/pipeline.py diagnose --run RUN`. Add `--project DIR` when the run records",
@@ -379,6 +385,11 @@ REGISTRY: dict[str, ErrorInfo] = {
         "VIROME_DISK_FACTOR for this command; the default only refuses an obviously too-small disk.",
     ),
     # Execution entrypoint
+    "RUN008": _info(
+        "This Snakemake flag is not passed through",
+        "Remove the flag named in the message and use the alternative it gives. Other native flags",
+        "work after `--`; see skills/virome-use/references/snakemake-native.md.",
+    ),
     "RUN001": _info(
         "Snakemake could not load the workflow",
         "Read the Snakemake message above; it names the field or file at fault. Fix CONFIG and rerun",

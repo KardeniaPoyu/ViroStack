@@ -125,7 +125,9 @@ def test_pipeline_commands_use_real_subcommands_and_flags():
             if sub not in known:
                 problems.append(f"{path.name}: unknown subcommand {sub}")
                 continue
-            for flag in FLAG.findall(rest):
+            # Words after a standalone `--` are native Snakemake flags (control/native.py).
+            own = rest.split(" -- ", 1)[0]
+            for flag in FLAG.findall(own):
                 if flag not in known[sub]:
                     problems.append(f"{path.name}: {sub} has no {flag}")
     assert problems == []

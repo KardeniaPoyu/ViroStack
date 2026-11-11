@@ -16,7 +16,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-from control.failures import config_snapshot, failed_jobs, find_snakemake_log, query_sacct
+from control.failures import (
+    config_snapshot,
+    failed_jobs,
+    find_snakemake_log,
+    query_sacct,
+    snakemake_logs_since,
+)
 from control.identity import IdentityError, atomic_json, finish_attempt, now
 from control.monitor import brief_line, format_duration
 from control.progress import read_log, timing
@@ -102,6 +108,7 @@ def list_attempts(run: Path, guard: dict) -> list[dict]:
                 "release": record.get("release"),
                 "interrupted": bool(record.get("interrupted")) or state == "interrupted",
                 "appended_modules": appended.get("modules", []) if appended else [],
+                "until": list(record.get("until") or []),
             }
         )
     return sorted(attempts, key=lambda item: str(item["started"]))
@@ -246,6 +253,8 @@ def situation_of(guard: dict, attempts: list[dict]) -> str:
     if guard["present"]:
         if guard["liveness"] == OTHER_HOST and guard.get("scheduler_state") in SCHEDULER_ACTIVE:
             return "running"
+        if guard["liveness"] == OTHER_HOST and guard.get("scheduler_state"):
+            return "stale_guard"
         return {ALIVE: "running", DEAD: "stale_guard", OTHER_HOST: "guard_other_host"}.get(
             guard["liveness"], "guard_unreadable"
         )
@@ -254,6 +263,8 @@ def situation_of(guard: dict, attempts: list[dict]) -> str:
     latest = attempts[-1]
     if latest["interrupted"]:
         return "interrupted"
+    if latest["state"] == "succeeded" and latest.get("until"):
+        return "stage_complete"
     return {"succeeded": "succeeded", "failed": "failed"}.get(latest["state"], "unknown")
 
 
@@ -295,7 +306,8 @@ DECISIONS = {
     ),
     "stale_guard": (
         "{tool} resume --config {config}",
-        "guard holder is a dead process on this host; resume records the interruption and continues",
+        "the guard holder is gone (dead pid on this host, or its Slurm job has ended); resume records "
+        "the interruption and continues",
     ),
     "guard_other_host": (
         "verify_on_other_host",
@@ -320,6 +332,11 @@ DECISIONS = {
         "same identity assumed; if configuration, code or inputs changed since, pass --config to "
         "status to check, or use a new run directory",
     ),
+    "stage_complete": (
+        "{tool} resume --config {config}{stage_flag}",
+        "the latest attempt stopped on purpose at {until} and everything up to there succeeded; "
+        "check those results, then continue the same run",
+    ),
     "succeeded": (
         "results are under {run}/results; report at {run}/report/index.html",
         "latest attempt succeeded; module states are recorded, not scientific acceptance",
@@ -329,7 +346,7 @@ DECISIONS = {
 
 
 def effective_rule(report: dict, situation: str) -> str:
-    if situation not in {"failed", "interrupted", "succeeded"}:
+    if situation not in {"failed", "interrupted", "succeeded", "stage_complete"}:
         return situation
     if report["identity"]["release"]["state"] in {"missing", "not_verified"}:
         return "release_not_verified"
@@ -337,6 +354,20 @@ def effective_rule(report: dict, situation: str) -> str:
     if situation == "succeeded" and drift.get("changed") and drift.get("added_modules"):
         return "modules_added"
     return "config_changed" if drift.get("changed") else situation
+
+
+def stage_context(report: dict) -> dict:
+    """Where a stage stop ended and the --stage flag that continues it (none for the last stage)."""
+    from control.config import MODULES
+    from control.stages import load_stages, next_stage, until_arguments
+
+    latest = report["attempts"]["latest"] or {}
+    until = latest.get("until") or []
+    stages = load_stages(Path(__file__).resolve().parents[3], MODULES)
+    enabled = list(report["modules"]) or None
+    following = next_stage(stages, until, enabled)
+    flag = f" --stage {following}" if following and until_arguments(stages, following, enabled) else ""
+    return {"until": ", ".join(until) or "-", "stage_flag": flag}
 
 
 def decide_next(report: dict, situation: str, config: str) -> dict:
@@ -354,6 +385,7 @@ def decide_next(report: dict, situation: str, config: str) -> dict:
         "changes": ", ".join(report["config_drift"].get("differences", [])),
         "added": ", ".join(report["config_drift"].get("added_modules", [])),
         "failed": len(report["failed_jobs"]),
+        **stage_context(report),
     }
     command, why = DECISIONS[phase]
     return {"rule": phase, "command": command.format(**context), "why": why.format(**context)}
@@ -423,16 +455,26 @@ def controller_summary(run: Path) -> dict | None:
     return read_controller(run)
 
 
-def recover_stale_guard(run: Path, host: str | None = None) -> Path | None:
-    """Record and clear a stale guard (recorded host is this host, pid dead); None when no guard is held.
+def recover_stale_guard(
+    run: Path, host: str | None = None, scheduler: Callable[[list[str]], dict[str, str]] | None = None
+) -> Path | None:
+    """Record and clear a stale guard; None when no guard is held.
 
-    A live pid, another host or an unreadable owner is refused: we cannot show the old writer is gone.
+    Stale means: recorded on this host with a dead pid, or recorded on another host (a controller
+    submitted with sbatch) whose Slurm job the scheduler reports as ended. A live pid, an active
+    or unknown Slurm job, or an unreadable owner is refused: the old writer may still be there.
     """
     run = Path(run).resolve()
     guard = inspect_guard(run, host)
     if not guard["present"]:
         return None
-    if guard["liveness"] != DEAD:
+    criterion = "recorded host equals this host and recorded pid is not alive"
+    if guard["liveness"] == OTHER_HOST:
+        state = controller_job_state(guard, scheduler or query_sacct)
+        if not state or state in SCHEDULER_ACTIVE:
+            raise IdentityError(refusal(guard), code="IDN005")
+        criterion = f"controller Slurm job {guard['owner']['slurm_job_id']} on another host is {state}"
+    elif guard["liveness"] != DEAD:
         raise IdentityError(refusal(guard), code="IDN005")
     owner = guard["owner"]
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -445,11 +487,40 @@ def recover_stale_guard(run: Path, host: str | None = None) -> Path | None:
             "released_by": getpass.getuser(),
             "released_on": guard["checked_on"],
             "owner": owner,
-            "criterion": "recorded host equals this host and recorded pid is not alive",
+            "criterion": criterion,
         },
     )
     close_attempt(run, owner, event)
     return event
+
+
+def orphaned_jobs(
+    run: Path, scheduler: Callable[[list[str]], dict[str, str]] | None = None
+) -> tuple[list[str], list[str]]:
+    """(active, unverified) Slurm ids submitted by an interrupted latest attempt.
+
+    A controller killed at its wall-time limit leaves its submitted jobs running; resubmitting them
+    would let two jobs write the same outputs. Only an interrupted attempt is checked, with the
+    ids of every Snakemake log it wrote. Ids the scheduler gives no state for are unverified.
+    """
+    run = Path(run).resolve()
+    attempts = list_attempts(run, inspect_guard(run))
+    if not attempts or not attempts[-1]["interrupted"]:
+        return [], []
+    ids = sorted(
+        {
+            str(job["scheduler_job_id"])
+            for log in snakemake_logs_since(run, attempts[-1]["started"])
+            for job in read_log(log)[2].values()
+            if job.get("scheduler_job_id")
+        }
+    )
+    if not ids:
+        return [], []
+    states = (scheduler or query_sacct)(ids)
+    active = sorted(job for job in ids if states.get(job) in SCHEDULER_ACTIVE)
+    unverified = sorted(job for job in ids if job not in states)
+    return active, unverified
 
 
 def refusal(guard: dict) -> str:

@@ -15,7 +15,8 @@ terminal or SSH access, give the user the exact commands and say you did not run
 ## How to work
 
 1. Find four things first: the workflow checkout, the project directory, the configuration file
-   (`PROJECT/configs/NAME/config.yaml`) and what the user wants done.
+   (`PROJECT/configs/NAME/config.yaml`) and what the user wants done. On an existing project,
+   start with [tracking-a-project](references/tracking-a-project.md).
 2. Open the one reference from the table below that matches the situation. Read it fully.
    Read another reference only when the first one tells you to.
 3. Run commands from the workflow checkout as `python scripts/pipeline.py SUBCOMMAND ...`.
@@ -29,8 +30,8 @@ terminal or SSH access, give the user the exact commands and say you did not run
   file hides a failure from everyone who reads the results later; find the cause instead.
 - Run state (`.snakemake/`, `.writer`, `provenance/`, `results/`) is the record of what happened.
   Keep it; `status` and `resume` rely on it. Release files used by a running job stay unchanged.
-- Use `pipeline.py` rather than raw `snakemake` repair flags (`--touch`, `--forcerun`, `--unlock`,
-  ...); [snakemake-for-users](references/snakemake-for-users.md) explains why each one misleads.
+- Native Snakemake flags go after `--` on `plan`/`run`/`resume`/`add`; the few that would rewrite
+  recorded results are refused with an alternative ([snakemake-native](references/snakemake-native.md)).
 - Samples, database versions and paths come from the user. If one is unknown, ask.
 - Per-project changes go in the project's configuration, not in `config/` of the checkout.
 - Downloads, job submission, cancelling, deleting and publishing need the user's go-ahead.
@@ -44,9 +45,12 @@ terminal or SSH access, give the user the exact commands and say you did not run
 | `check` lists missing databases, or the user asks how to get a database | [databases](references/databases.md) |
 | Run on Slurm/HPC, edit a profile, memory/runtime/threads, keep the controller alive | [slurm-and-profiles](references/slurm-and-profiles.md) |
 | "How is my run going?", progress updates, is it finished, a problem report for help | [monitoring](references/monitoring.md) |
+| Starting a session on an existing project; before or after changing a run | [tracking-a-project](references/tracking-a-project.md) |
+| Wall-time limit, check results between phases, submit in pieces | [staged-runs](references/staged-runs.md) |
+| A Snakemake feature: partial runs, retries, "why would it rerun", locks, any flag | [snakemake-native](references/snakemake-native.md) |
 | A run failed, stopped, hangs, or its state is unclear | [failures-and-recovery](references/failures-and-recovery.md) |
 | Add a module to a finished run (annotation, diversity, ...) | [adding-analyses](references/adding-analyses.md) |
-| Explain a plan, a Snakemake error block, locks, or "why not just use snakemake flag X" | [snakemake-for-users](references/snakemake-for-users.md) |
+| Explain a plan, a Snakemake error block, or the two kinds of lock | [snakemake-for-users](references/snakemake-for-users.md) |
 | "Where is my X file?" / what a result means | [outputs](../../docs/usage/outputs.md), then [results](../../docs/usage/results.md) |
 
 ## Facts that are easy to get wrong

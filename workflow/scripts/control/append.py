@@ -98,6 +98,13 @@ def check_state(run: Path) -> dict:
             "appended modules",
             code="APP001",
         )
+    if attempts[-1].get("until"):
+        raise IdentityError(
+            f"The latest attempt of {run} stopped at a stage ({', '.join(attempts[-1]['until'])}); "
+            "the run is not finished",
+            code="APP001",
+            next_step="Finish the run first: `python scripts/pipeline.py resume --config CONFIG`, then add.",
+        )
     return {"record": record, "latest": attempts[-1]}
 
 

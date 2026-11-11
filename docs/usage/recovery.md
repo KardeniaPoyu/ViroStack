@@ -22,14 +22,15 @@ Decision table behind `NEXT:` (first matching row; the report names it in `next.
 |---|---|---|---|
 | No attempt and no guard | `not_started` | `not_started` | `run --config CONFIG` |
 | Guard held, recorded pid alive on this host, or the controller's Slurm job is active | `running` / `failing` | `running` / `failing` | `wait`; with a failed job (`failing`) read the failed jobs and decide whether to let it finish |
-| Guard held, recorded host is this host, pid dead (stale) | `interrupted` | `stale_guard` | `resume --config CONFIG` (records the interruption, then continues) |
-| Guard held on another host, controller's Slurm job ended or unknown | `interrupted` / `unknown` | `guard_other_host` | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `resume` on that host |
+| Guard held, recorded host is this host and pid dead, or recorded on another host (controller submitted with sbatch) whose Slurm job has ended | `interrupted` | `stale_guard` | `resume --config CONFIG` (records the interruption, then continues; refused with `IDN012` while jobs the old controller submitted are still active) |
+| Guard held on another host, controller's Slurm job unknown (no `sacct`) | `unknown` | `guard_other_host` | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `resume` on that host |
 | Guard present, owner record unreadable | `unknown` | `guard_unreadable` | inspect by hand; no automated clearing |
 | Latest attempt failed or interrupted, but the recorded release is missing or fails verification | `failed` / `interrupted` | `release_not_verified` | new run with a new `run.directory`; do not resume |
 | Latest attempt succeeded and `--config` only enables modules the run lacks | `succeeded` | `modules_added` | `add --config CONFIG` |
 | Latest attempt finished and `--config` differs from the recorded run | any | `config_changed` | new run with a new `run.directory` |
 | Latest attempt interrupted, identity unchanged | `interrupted` | `interrupted` | `resume --config CONFIG` |
 | Latest attempt failed, identity unchanged | `failed` | `failed` | `resume --config CONFIG` |
+| Latest attempt stopped on purpose at a stage (`--stage`, or native `--until`) and succeeded | `stage_complete` | `stage_complete` | check those results, then `resume --config CONFIG --stage NEXT` (no `--stage` when the rest is the last stage) |
 | Latest attempt succeeded | `succeeded` | `succeeded` | results under `RUN/results`, report at `RUN/report/index.html` |
 
 Without `--config`, drift cannot be checked and a failed run's NEXT is `resume`; if you edited anything since, check with `--config` or choose a new run. An attempt is `interrupted` when its record still says `running` but its guard is gone, or when `resume` recorded it as interrupted.
