@@ -1,0 +1,330 @@
+# Work plan
+
+Status: plan of 2026-11-16, written after an independent review of the [roadmap](README.md), the
+[Snakemake features](snakemake-features.md) page and the [design notes](design-notes.md). It replaces the
+earlier "layers 0-3" table. Nothing here is a commitment, and nothing here raises a module's level; what is
+verified stays in [evidence](../evidence.md).
+
+The plan is cut into **work packages** (WP) that can each be handed to one working session. Each package has
+an owner set of files, its dependencies, the decisions it waits for, and an acceptance check that a session
+can run itself. Packages in the same wave do not touch the same files, so they can run at the same time.
+
+## How to read this page
+
+- **Tracks.** *Paper* work (Mock15) has priority; *tool* work stops whenever the paper needs the time.
+  Every package ends in a working repository, so stopping after any package is safe.
+- **Size.** S: one session, a few hundred lines. M: one or two sessions. L: several sessions or HPC time.
+  These are judgements, not measurements. The scarce resource is the owner's review time, listed per package.
+- **User steps.** Downloads, HPC submissions, sending data to a model provider, licence and scientific
+  choices are the owner's. A package that needs one stops there and asks.
+- **Verification words.** "Synthetic" means the local suite or a fixture; "real" means a real tool on real
+  data. A package never reports more than it ran.
+
+## Done
+
+| ID | Package | Evidence |
+|---|---|---|
+| A0 | Plan fingerprint baseline (41 scenarios, two samples, per-job environments, DVF and recipe scenarios), run by `scripts/check.py`; `extend` reuse now compares tool environments, pin files and databases the module map could not read before | `CHANGELOG.md`, [design notes](design-notes.md#1-plan-fingerprint); `check.py` passed on 2026-11-16 (975 passed, 6 skipped; fingerprints 41/41 under 9.23.1 and 9.27.1). Not yet run on Linux |
+| X0 | Five Snakemake experiments; 9.23.1 versus 9.27.1 local suite | [Snakemake features](snakemake-features.md#experiment-results-2026-11-15) |
+
+## Decisions
+
+Decided by the owner on 2026-11-16 unless marked otherwise.
+
+| ID | Decision | Outcome | Gates |
+|---|---|---|---|
+| D1 | Where the project lock lives and when it is written | `PROJECT/virostack.lock` (JSON, committed with the project); written by `init`, and by the first `run` of a project that has none (one line says so) | A1 |
+| D2 | Projects that already have runs but no lock | Today's behaviour with a notice; `lock --from-run RUN` pins the release that run used | A1 |
+| D3 | Scope of "no third-party redistribution" | Fetch at a pinned commit only what may not be redistributed (DeepVirFinder, USC-RL); keep permissive helpers (CheckV ANI scripts, FAPROTAX `collapse_table.py`) with their notices once F1 confirms their licences | F1, F2 |
+| D4 | Detectors for Mock15 | DeepVirFinder first, stated as such; VIBRANT and VirSorter2 join after the owner describes the VIBRANT database issue, as a separate run | B1, B2 |
+| D5 | Agent task suite | Deferred: built and run at final acceptance together with the test samples, not now | Z1 |
+| D6 | Plugins | None for now; `skills install` pointer skills stay. Revisit at release | later |
+| D7 | New in-repository modules | `include` of discovered `modules/*/rules.smk`, so they read `CTX` like the existing 35; Snakemake `module` only for isolated third-party code (chosen by the reviewer at the owner's request) | E1 |
+| D8 | Repository licence and copyright of migrated code | Leaning MIT for own code; decided before release, after the journal's software policy and the ownership of migrated code are confirmed | F4 |
+| D9 | Evidence check when a verified module's content changed | Fail, with a message saying how to mark the row ("verified at X; execution content changed since") | A3 |
+
+## Waves
+
+```text
+Wave 1 (start together)   A1 lock   A3 evidence digest   B1 Mock15 preparation   C1 status SUGGEST
+                          F1 licence inventory   F3 prior-art survey
+Wave 2 (after A1)         B2 Mock15 run*   B3 Snakemake 9.27 pin*   C5 SUGGEST in check/plan   D1 audit
+Wave 3 (after B2 and D1)  D2 submission export   F2 DVF fetched at a pinned commit
+Final acceptance          Z1 agent task suite and rule ablation, with the test samples
+Wave 4 (release)          F4 public release with the paper
+Later, on demand          C4 plugins, E1 module discovery (when the first new module exists), E2 RNA-virus
+                          module, D3 RO-Crate, D4 sensitivity, D5 claim-bound reporting, E3 legacy migration
+* needs an owner step (download, HPC submission)
+```
+
+Paper track: B1 → B2 (with A1 so the paper run is locked) → D2. The rest can pause. Wave 1 has six
+packages with disjoint files; they can start as six sessions at once.
+
+### Files shared across packages
+
+These files are edited by several packages. Sessions append and the merge keeps both sides:
+
+- `CHANGELOG.md`: one entry per package, method changes separate from refactoring.
+- `workflow/scripts/control/errors.py` (new codes) and the generated `docs/usage/errors.md`: regenerate after
+  a merge with `python scripts/generate_error_docs.py`.
+- `docs/development/module-map.md`: regenerate with `python scripts/module_map.py`.
+- `tests/fingerprints/`: a package that changes a plan updates the baseline and says why; two such packages
+  are merged one after the other, rerunning `plan_fingerprint.py check` in between.
+- `scripts/pipeline.py`: only A1 edits it in wave 1. C5, D1 and D2 edit it after A1 is merged.
+
+## Rules for every working session
+
+Paste these with each brief.
+
+1. Read `AGENTS.md` and `skills/virome-maintain/SKILL.md` first; follow them.
+2. Work in your own worktree and branch. Commit to that branch without any AI attribution line; never push.
+3. Ask the owner before downloading, submitting or cancelling jobs, sending data anywhere or deleting results.
+4. A fix comes with a test that fails without it. Run `python scripts/check.py` before the last commit.
+5. Do not edit a module with a real-tool record (see [evidence](../evidence.md)) unless the package says so.
+   If `plan_fingerprint.py check` reports a difference you did not intend, stop and explain it.
+6. Report what you ran and what you only checked on paper. Do not write "verified" for anything you did not run.
+
+## Wave 1
+
+### A1 Project lock and dispatch (M, review 2-3 h)
+
+**Why.** `scripts/pipeline.py:590-594` freezes whatever is checked out when the checkout has no
+`release.json`, so a new run of an old configuration, `plan`, `check` and `extend` use the code pulled
+last. `resume` is already protected by the run identity (`IDN002`).
+
+**Do.**
+
+- New `workflow/scripts/control/lock.py`: read and write the lock (D1 location) with `schema_version`,
+  `release_id`, `git_commit`, `snakemake_version`, `created` and a list of accepted upgrades. Refuse to
+  write a lock from a checkout with uncommitted changes under the release roots.
+- At the very top of `scripts/pipeline.py`, before any `control` import (line 55 runs code at import), find
+  the lock by walking up from `--config`. If the running checkout is not the locked release, `os.execv` the
+  locked release's `scripts/pipeline.py` with the same arguments; an environment variable prevents a loop.
+  Frozen releases already work as entry points (`docs/usage/running.md:65`).
+- If the locked release directory is missing (another machine, cleaned `.workflow/`), rebuild it from
+  `git archive <git_commit>` with `create_release` and check that the id matches; otherwise stop with a code
+  and a NEXT line.
+- Warn when the running Snakemake differs from the lock's.
+- Commands: `lock --config C` (write), `lock --from-run RUN` (D2), `upgrade --config C` (show the effective
+  configuration difference between the locked and the current release, and the changed files grouped by
+  module; `--accept` rewrites the lock and records it).
+- `init` writes the lock (D1). Error codes in `errors.py`; usage docs; `skills/virome-use` references
+  `tracking-a-project` and `configuring`.
+
+**Do not.** Store the expanded configuration in the lock (each attempt already records
+`effective-config.json`); change how the run identity is computed; dispatch `status`, `methods` or
+`diagnose` (a later small package can send them to the run's recorded release).
+
+**Files.** `scripts/pipeline.py` (top and new subcommands), `workflow/scripts/control/lock.py`,
+`workflow/scripts/control/errors.py`, `docs/usage/`, `skills/virome-use/references/`, `tests/test_lock.py`.
+
+**Accept.** A test with a temporary clone: project locked at commit X; a new commit in the clone changes a
+module default; `plan` and a new `run` (dry) from the clone use release X and record its id; deleting the
+release directory and rerunning rebuilds the same id; a dirty checkout refuses `lock`; `upgrade` lists the
+changed default. `check.py` passes.
+
+### A3 Evidence bound to execution content, light version (S-M, review 1 h)
+
+**Why.** Evidence rows stay true only while nobody edits the module. On 2026-11-16 the files of the seven
+modules with real-tool rows were unchanged since `f01a6ed` (run 86599), but nothing checks it.
+
+**Do.**
+
+- Add an `Execution content` column to the evidence "By module" table for rows at L3 or above: the scenario
+  that reproduces the verified configuration and a short digest of that module's jobs in it (commands,
+  environments, code and environment hashes of the module's rules only).
+- A scenario per verified configuration: `verified/viral_detection_dvf` exists; add `verified/e2e_86599`
+  from that run's effective configuration (ask the owner for the module selection and parameters from
+  `provenance/attempts/*/effective-config.json`; no paths or data are needed).
+- Compute the digests at `f01a6ed` too: a `git worktree` of that commit with today's
+  `plan_fingerprint.py` and `module_map.py` copied into its `scripts/`; the digest must equal today's, or
+  the row must say what changed.
+- `scripts/module_levels.py` keeps reading the Level column; a new check (in `check.py`) recomputes the
+  digests and fails or warns per D9.
+
+**Files.** `docs/development/evidence.md`, `scripts/module_levels.py` or a new `scripts/evidence_digest.py`,
+`scripts/plan_fingerprint.py` (new scenario, digest helper), `tests/`, `tests/fingerprints/`.
+
+**Accept.** Changing a verified module's script in a copy makes the check report that row; changing an
+unverified module does not. `check.py` passes.
+
+### B1 Mock15 preparation (M, review 2 h; owner step at the end)
+
+**Why.** The paper validates on the public Mock15 mock community (Cook et al. 2024,
+doi 10.1099/mgen.0.001198; ENA ERR10359658) instead of rerunning the study.
+
+**Do.**
+
+- `examples/mock15/`: a project template for the DeepVirFinder path (D4 decides whether VIBRANT and
+  VirSorter2 join), `samples.tsv` naming the ENA run, and a README with the exact owner steps (download,
+  database registration, submission).
+- Read the paper's truth tables and record **before any run** the expected results and tolerated ranges in
+  `examples/mock15/expected.yaml` (which genomes should be recovered, completeness classes, abundance
+  rank order), each with its source table.
+- An independent checker, `examples/mock15/compare.py`, that scores a finished run against
+  `expected.yaml` without importing workflow code; unit tests on hand-made tables.
+- Add a `paper/mock15` fingerprint scenario from the template.
+
+**Owner steps.** Approve the read download (state its size first) and the HPC submission. Then B2.
+
+**Files.** `examples/mock15/`, `tests/test_mock15_compare.py`, `scripts/plan_fingerprint.py` (scenario
+only), `tests/fingerprints/`.
+
+**Accept.** `compare.py` passes its tests; `pipeline.py check` on the template reports only the missing reads
+and databases; the expected ranges cite their tables.
+
+### C1 SUGGEST in `status` (S, review 1 h)
+
+**Why.** Suggestions printed by the tool reach every harness and model; a skill sentence does not.
+
+**Do.**
+
+- Add `suggestions` to the status report and its schema (`status_schema.py`, regenerate
+  `docs/usage/status-schema.md`): a list of at most two items with `rule`, `command`, `why` and
+  `read_only`. Text output prints them as `SUGGEST:` lines after `NEXT:`.
+- Rules only for commands that exist today: after a succeeded run, `methods --run RUN`; when the user is
+  about to rerun a finished run with more modules, `extend --from-run`; when the checkout changed since the
+  run, resume from the run's frozen release. No suggestion when `next` says stop or ask.
+- `skills/virome-use/references/monitoring.md`: relay each SUGGEST line as a question; run read-only
+  `pipeline.py` subcommands directly; ask before anything else.
+
+**Do not.** Edit `scripts/pipeline.py` (C5 does `check` and `plan` after A1); suggest Snakemake commands
+against a run directory (lock behaviour unverified); suggest commands that do not exist yet.
+
+**Files.** `workflow/scripts/control/status.py`, `workflow/scripts/control/status_schema.py`,
+`docs/usage/status-schema.md`, `skills/virome-use/references/monitoring.md`, `tests/test_status*.py`.
+
+**Accept.** One test per rule, including "no suggestion when next is stop"; JSON validates against the
+schema; `check.py` passes.
+
+### F1 Licence inventory (S, review 1 h, then D3 and D8)
+
+**Do.** `docs/development/licensing.md`: every third-party file, model and database the repository
+contains or tells users to fetch (`workflow/scripts/vendor/{deepvirfinder,checkv,faprotax}`, DVF models,
+registry resources such as KEGG through DRAM-v and eggNOG), with its upstream, licence text location,
+whether redistribution is allowed and the proposed action. Read the actual licence files; mark what could
+not be confirmed. Note that `LICENSE` currently says clearance is pending.
+
+**Files.** `docs/development/licensing.md` only.
+
+**Accept.** Every vendored file and registry resource appears once; every "allowed" cites a licence text.
+
+### F3 Prior-art survey (S-M, review 1-2 h)
+
+**Do.** `docs/development/roadmap/prior-art.md`: tools and papers by claim area: project and version pinning
+(for example `snakedeploy deploy-workflow --tag`), module conformance (nf-core template and lint), run
+provenance export (Workflow Run RO-Crate implementations), virome pipelines (for example VirMake, ViWrap,
+What the Phage, Hecatomb), result audit and reporting standards (MIUViG), agent-operable workflows. For each:
+what it does, citation, and what that means for our wording. End with the claims we can make and the words
+to avoid ("first", "unique") until the survey supports them.
+
+**Files.** `docs/development/roadmap/prior-art.md` only.
+
+**Accept.** Every entry has a source link read during the survey; the claims section names its evidence.
+
+## Wave 2 (after A1 is merged)
+
+### B2 Mock15 run and comparison (L, owner HPC time)
+
+Run the B1 template under the project lock on the HPC, then `compare.py`. Record the release id, lock,
+database receipts and the comparison in `evidence.md` (scientific comparison, L6 candidate for the modules
+it exercises) only after the owner reviews the result. Differences from `expected.yaml` are reported, not
+tuned away.
+
+### B3 Snakemake 9.27 pin (S, owner HPC time)
+
+Rerun the HPC end-to-end test on 9.27.1, then move the pin in `workflow/envs/controller.yaml`, regenerate the
+fingerprint baseline under the new version, and record it in `CHANGELOG.md` as a controller change.
+
+### C5 SUGGEST in `check` and `plan` (S)
+
+Same rules as C1. `check` writes JSON to stdout, so suggestions go into that JSON and, as text, to stderr;
+`plan` prints Snakemake's output on stdout, so its suggestions go to stderr. Add a lock-related rule ("no
+project lock; `lock --config C`").
+
+### D1 Result audit, first checks (M)
+
+`pipeline.py audit --run RUN`: read-only checks over product tables, each printing a finding, its evidence and
+suggested wording: non-viral sequences in the vOTU set (from `contamination_flags`), prophage reads counted
+with their hosts in total-DNA data, unclassified fraction, replicate count. `claims.yaml` for the viral
+catalog and abundance product types. Accept: hand-made tables per check (positive, negative, empty), then the
+Mock15 run.
+
+## Wave 3
+
+- **D2 Submission export (M).** Software and database table from the run's records (extend `methods`),
+  data-availability stub, supplementary tables; deposit tables only after the current MIUViG/MIxS field
+  requirements are confirmed and cited.
+- **F2 DeepVirFinder fetched at a pinned commit (M, needs D3, F1).** Register the script like `dvf_models`:
+  upstream `secdio/DeepVirFinder_protocol` at `6bc7895…`, our two changes as a patch file, content checked
+  against today's bundled `dvf.py` (identical bytes after the patch). This touches a verified module: the
+  fingerprint will differ only in the script path, and the evidence row must be updated with that
+  explanation. Remove the vendored copy only after the check passes.
+
+## Final acceptance (with the test samples)
+
+### Z1 Agent task suite and rule ablation (M-L, owner runs the models)
+
+**Why.** The acceptance standard is a DeepSeek-V4.x-flash-class model completing tasks in any harness.
+
+**Do.**
+
+- `.test/agent-tasks/`: six tasks with synthetic fixtures only: diagnose a failed run (existing
+  `tests/fixtures/snakemake9_failed.log` style), resume an interrupted run, explain a `status` report, add a
+  module to a finished run, write the methods files, answer a `SUGGEST:` line. Each task has the prompt,
+  a setup script, a grader that inspects files and the commands used, and a list of forbidden actions.
+- A runner description per harness and a results template. Models and harnesses are chosen then (D5);
+  only the owner sends fixtures to a model provider.
+- Ablation: run the suite with groups of defensive skill rules removed; keep a rule only if removing it
+  changes outcomes. Rules that protect data or prevent sending it out stay regardless.
+
+**Files.** `.test/agent-tasks/`, `docs/development/agent-tasks.md`.
+
+**Accept.** Each grader passes on a hand-written correct transcript and fails on a wrong one; the target
+model passes the suite in the chosen harnesses.
+
+## Wave 4: public release (with the paper)
+
+- **F4 (M).** Licence file per D8, `THIRD_PARTY_NOTICES`, README wording from F3, release gates in
+  [evidence](../evidence.md#release-gates), a tag, a Zenodo deposit with `CITATION.cff`, plugin marketplace
+  entries pinned to the tag.
+
+## Later, on demand
+
+### C4 Plugins (M, deferred by D6; notes for when it starts)
+
+Thin adapters whose only skill is a pointer to the project's locked release (D6):
+
+- Claude Code: `.claude-plugin/plugin.json` (only `name` is required) and a root `.claude-plugin/marketplace.json`
+  (`name`, `owner`, `plugins`; entries pinned by `sha`). Optional SessionStart hook running `skills status`;
+  nothing may depend on it. Accept: `claude plugin validate --strict` passes.
+- Codex: root `plugin.json` with the Agent Plugins schema and a repository marketplace
+  `.agents/plugins/marketplace.json` (entries need `policy` and `category`); no hooks (hooks work only in
+  manually installed desktop plugins, after the user trusts them, and bar the public directory).
+- DeepSeek Harness: no plugin; it reads `AGENTS.md`. Record that in the acceptance results.
+- Fix `skills install` targets if `~/.codex/skills` is not a documented Codex location.
+
+Then run the Z1 suite through each install path.
+
+- **E1 Module discovery (L, needs D7).** Discover `modules/<name>/` (rules, config template, environments,
+  database recipes, tests, skill fragment, evidence row) and feed every place that lists modules today:
+  `control.config.MODULES` (19 files use it), `config/stages.yaml`, `config/reuse.yaml`, `methods`, the
+  evidence table and `module-map.md`. Conformance check. Start only with the first real new module.
+- **E2 RNA-virus module.** The first module built in the new layout; scientific scope is the owner's.
+- **D3 RO-Crate export.** Workflow Run Crate from existing records, validated with the official profile.
+- **D4 Sensitivity, D5 claim-bound reporting, E3 legacy-module migration, Snakemake caching, `--archive`.**
+
+## Acceptance suite (revised)
+
+1. `plan_fingerprint.py check` passes in `check.py`, or each difference is explained in the change (A0).
+2. After an upstream commit, a locked project's new run records the locked release id, and the release is
+   rebuilt from its commit on another machine (A1).
+3. Every evidence row at L3 or above has an execution-content digest that matches, or says what changed (A3).
+4. Mock15 results fall within the ranges recorded in `expected.yaml` before the run, or the difference is
+   reported (B2).
+5. The agent task suite passes with the target model in the harnesses chosen at final acceptance (Z1).
+6. When plugins are built: `claude plugin validate --strict` passes and the Codex marketplace installs the
+   plugin (C4, deferred).
+7. A module is added by creating a directory only, and the conformance check fails a module that lacks a log,
+   benchmark, pinned environment, skill fragment or evidence row (E1).
+8. The run crate passes the official validator for its profile (D3).

@@ -31,7 +31,7 @@ Class: **A** adopt first, **B** adopt for new modules or after an experiment, **
 | `--generate-unit-tests` | One representative job per rule becomes a pytest in `.tests/unit` (per-test compare command 9.17, diffs 9.27) | Regression tests built from real runs; see [risk record](#risk-record) | A |
 | `benchmark:` | Runtime and memory per job | Feeds the open "memory sizing" gates in the evidence table; default in new modules | B |
 | `localrules`, `group`, `retries` | Run tiny jobs on the controller; bundle small jobs; retry failures | Fewer queue submissions on Slurm; `retries` already works through the command line | B |
-| Dynamic `module` (9.0), `pathvars` (9.12), remote Snakefile shorthand (9.23) | Load modules in a Python loop; configure path parts per workflow, module or rule; pull a module by tag or commit | The official plugin mechanism; see the two cautions below | B, new modules only |
+| Dynamic `module` (9.0), `pathvars` (9.12), remote Snakefile shorthand (9.23) | Load modules in a Python loop; configure path parts per workflow, module or rule; pull a module by tag or commit | `module` for isolated third-party code; new in-repository modules use `include` (they need `CTX`); see the two cautions below | B, third-party code only |
 | `snakedeploy update-conda-envs --pin-envs` | Updates environment files and regenerates pin files | Maintenance helper; every bump is a method change and goes in the changelog | B |
 | `checkpoint` | Re-evaluates the job graph when the number of outputs is unknown until run time | Possibly needed where binning produces an unknown number of bins; not checked in the code | to check |
 | Official wrappers | Versioned wrappers, mostly for generic tools (bwa, diamond, samtools, fastp) | No wrappers found for the viral tools; none found for megahit or checkv (not exhaustive). Do not convert verified rules | C |
@@ -43,9 +43,9 @@ Class: **A** adopt first, **B** adopt for new modules or after an experiment, **
 
 1. **A module has its own namespace.** Python variables and functions of the outer workflow are not
    visible inside it; data goes in through `config`. Existing rules rely on the global `CTX` object, so
-   existing modules cannot simply be moved into `module` blocks. New modules can use `include`
-   (shares `CTX`) or `module` (isolation, useful for third-party code; how `CTX` is passed must be
-   tested).
+   existing modules cannot simply be moved into `module` blocks. Experiment 1 showed that a Python
+   object passed through `config` breaks `script:` rules, so new in-repository modules use `include`
+   (shares `CTX`) and `module` is kept for isolated third-party code that takes plain data.
 2. **Remote modules conflict with frozen code.** A module can be pulled from GitHub by tag or commit,
    but a release must contain exactly the code that runs. At freeze time the source must be resolved to
    a commit and copied into the release; nothing is fetched at run time.
@@ -92,8 +92,9 @@ host, job ids, `reason:` lines (they list files in set order) and `resources: tm
 After removing the header, `jobid:`, `reason:` and `tmpdir` lines, the text was identical across four hash
 seeds and across two directory paths (a 24-sample toy, 50 jobs). The order in which rules are listed differs
 between 9.23.1 and 9.27.1, so a fingerprint must sort jobs and be compared within one Snakemake version.
-Dry-run text contains no script content hash or environment pin hash; those must be added. Not yet tried:
-the real ViroStack plan, or extraction through the Python API.
+Dry-run text contains no script content hash or environment pin hash; those must be added. The real
+ViroStack plan is fingerprinted since 2026-11-16 ([design notes](design-notes.md#1-plan-fingerprint));
+extraction through the Python API was not tried (text is enough while every rule is a `shell:` rule).
 
 **Experiment 1: dynamic modules.**
 

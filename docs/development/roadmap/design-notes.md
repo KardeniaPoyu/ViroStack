@@ -1,9 +1,9 @@
 # Design notes
 
-Proposals for discussion; none of this is implemented. Names of commands are placeholders. Read
-[roadmap](README.md) first for status and decisions. Statements about current code are from reading
-`workflow/scripts/control/release.py`, the module map and the documentation; other control files were
-not read in depth.
+Proposals for discussion; only section 1 is implemented. Names of commands are placeholders. Read
+[roadmap](README.md) first for status and decisions, and the [work plan](work-plan.md) for the packages that
+implement these notes. Statements about current code were checked on 2026-11-16 against `scripts/pipeline.py`
+and `workflow/scripts/control/{release,identity,append,config,reuse,reuse_equiv}.py`.
 
 ## 1. Plan fingerprint
 
@@ -13,12 +13,54 @@ not read in depth.
 variants), dump the job graph in a canonical form: rule, wildcards, inputs, outputs, parameters, the
 command text, a content hash of every script used, the environment pin hash, resources. Store the
 result as a baseline. After each refactoring step compare byte for byte: identical means the commands,
-scripts, environments and inputs are identical, so the results are; any difference needs an explanation.
+scripts, environments and inputs of the covered scenarios are identical (see Limits below); any difference
+needs an explanation.
 
 **Mechanics (from experiments).** Raw dry-run text is not stable (header, job ids, `reason:` lines,
 `tmpdir`); after stripping those it was identical across hash seeds and directories, but rule order differs
 between Snakemake versions, so sort jobs and compare within one version. Add the script content hashes and
 environment pin hashes that the dry run does not show.
+
+**Status (2026-11-16): implemented as a baseline, run by `scripts/check.py`.** `scripts/plan_fingerprint.py`
+builds a two-sample fixture project and dry-runs 41 scenarios: every module alone; four combinations (the core
+viral chain, two abundance variants, and all modules except `mag_collection`, which is an alternative source
+of `mag_catalog`); `verified/viral_detection_dvf`, the DeepVirFinder-only configuration of the real-tool
+record in [evidence](../evidence.md); and one scenario per recipe in `config/recipes`. The baseline is in
+`tests/fingerprints/`.
+
+```bash
+python scripts/plan_fingerprint.py check      # also a step of scripts/check.py; exit 1 on a difference
+python scripts/plan_fingerprint.py update     # only for an intended change; say why in the changelog
+```
+
+Per job the record holds rule, wildcards, inputs, outputs, logs, resources, the command and the job's
+environments, read from the rule's `conda:` directive (a directive that picks the environment from a literal
+dict by a wildcard, as `viral_caller` does, is resolved with the job's wildcard). Per scenario it adds the
+hashes of the repository files the commands name and the helpers those scripts import, the environments the
+workflow requested while parsing, and the hashes of every environment file and pin file used.
+
+What was checked: two consecutive checks agree; a copy of the checkout at another path agrees; a changed script, resource value or
+environment file is reported, while a comment in a rule file is not. In a copy of the checkout, an edit to
+`virsorter2.yaml` or to `dvf.linux-64.pin.txt` and a rule moved to another environment were each reported;
+before per-job environments, the `virsorter2.yaml` edit was not reported in `alone/viral_detection`.
+Normalisation drops job ids, `reason:` lines, `tmpdir`, the checkout and project paths, the quotes Snakemake
+adds only for non-ASCII or special paths, and an absolute interpreter path. The `report` rule builds its
+command from `sys.executable`, so its command contains the interpreter path; a portable command would be an
+improvement, left unchanged here. The baseline was made on macOS arm64 with the pinned 9.23.1; all 41
+records were also identical under 9.27.1. It has not been compared on Linux (CI will run it there).
+
+**Limits.** Identical records mean the same jobs, commands, named scripts with their imported helpers, and
+environment files; they do not cover:
+
+- branches no scenario selects (each module runs with its defaults plus the few parameters it needs; add a
+  scenario when a configuration gains a real-tool record or a recipe);
+- values a rule passes outside its command text. Today every rule is a `shell:` rule, so parameters appear
+  in the command; a `script:` or `run:` rule would need its parameters recorded too;
+- files a command reads at run time without naming them (environment variables, files sourced by shell or
+  R scripts, imports the static helper search misses);
+- database content (the fixture databases are placeholders; the run identity checks real receipts);
+- the Snakemake version and the platform: compare within one version, and expect the HPC Linux controller to
+  need its own check before relying on it there.
 
 **Covers.** All modules, including those that have never run (DAG construction is testable).
 **Does not cover.** Nondeterministic tool output, and behaviour on real data for modules without a
@@ -27,44 +69,71 @@ checksums where the tools are deterministic.
 
 ## 2. Project lock and dispatch
 
-**Problem.** A run is frozen into a release, and `resume` refuses a changed checkout (`IDN002`), so runs
-in progress are safe. A new run of an old configuration, however, appears to freeze the code of
-whatever is checked out (`scripts/pipeline.py` creates a release when the checkout has no
-`release.json`), and defaults may have changed.
+**Problem (confirmed in the code).** When the checkout has no `release.json`, `scripts/pipeline.py:590-594`
+freezes whatever is checked out. A new run of an old configuration, `plan` (`:570`, which dry-runs the
+checkout directly), `check` and `extend` therefore use the code pulled last. `resume` is already protected:
+the run identity includes a digest of every execution file (`identity.py:240-244`), so a changed checkout is
+refused with `IDN002` inside Snakemake's `onstart`, after a new release directory has already been written.
+
+Defaults are only partly exposed. A plain `init` copies every module template into the project
+(`pipeline.py:188-193`), so values of existing keys stay; a key added upstream takes the new default, a key
+removed or renamed upstream fails with `CFG005` (`config.py:181`), and recipe projects, which set only a
+few `parameters`, take every changed default.
+
+The run identity's code digest covers all of `scripts/`, maintenance tools included, so committing a new
+script there makes every in-progress run resume only through its frozen release.
 
 **Goal.** Pulling upstream changes must not change how an existing project runs.
 
-**Proposal.**
+**Design.**
 
-- `init` writes a project lock: the release id and the configuration with all defaults expanded.
-- `pipeline.py` reads the lock and dispatches to that release instead of the checkout.
-- `upgrade` shows which defaults changed and which changes are method changes; the lock changes only
-  when the user accepts.
+- A lock file in the project names the release (`release_id`), the git commit it was frozen from, and the
+  Snakemake version. A release id is a content digest and `.workflow/` is git-ignored, so the commit is what
+  lets another machine rebuild the release (`git archive`, `create_release`, compare the id). A lock is
+  never written from a checkout with uncommitted changes.
+- No expanded configuration in the lock: each attempt records `effective-config.json`, and running the
+  locked release reproduces its defaults.
+- `pipeline.py` dispatches before importing anything else: it finds the lock from `--config` and executes
+  the locked release's own `pipeline.py` (frozen releases already work as entry points). The identity,
+  reuse and Snakefile code are unchanged.
+- `upgrade` shows the effective-configuration difference between the locked and the current release and the
+  changed files grouped by module; the lock changes only when the user accepts.
+- Breakage to handle: flags a locked release does not know (the error names the lock and `upgrade`), a
+  Snakemake version different from the lock's (warn), skills read from the checkout instead of the locked
+  release (the pointer skill reads the release; section 10), projects without a lock (notice, and
+  `lock --from-run`).
 - Third-party modules are locked by commit and vendored into the release.
-- The entry point must stay backward compatible (or defer to the release's own copy).
 
-Prior art for the pattern: toolchain pinning and lock files (pyenv, rustup, Nix flake locks).
+Prior art: `snakedeploy deploy-workflow --tag` pins a workflow version into a project; toolchain pins and lock
+files (pyenv, rustup, Nix flake locks). Package A1 in the [work plan](work-plan.md#a1-project-lock-and-dispatch-m-review-2-3-h).
 
 ## 3. Evidence bound to what executes
 
 Today the evidence table is written by hand and a row stays true only as long as nobody changes the
-code. Proposal:
+code. On 2026-11-16 the files of the seven modules with real-tool rows (module-map closure plus pin files)
+were unchanged since `f01a6ed`, the commit of HPC run 86599, but nothing checks it.
 
-- A verification run writes a structured record: module, the job fingerprint of the module at that time
-  (commands, script content hashes, environment pins, parameters), database receipts, input identities,
-  checker result.
-- A module's displayed level is derived: the highest level with a passing record whose fingerprint still
-  matches. Otherwise the table shows "verified at release X; execution content changed since".
-- `evidence.md` becomes a generated page, as `module-map.md` and the module table already are.
-- Because the fingerprint is about content, not location, moving files does not invalidate a record.
-- Record entities, activities and agents so the same data maps to a provenance crate
-  ([section 7](#7-ro-crate-export)).
+**First step (package A3).** Keep the hand-written table and add, for rows at L3 or above, the scenario that
+reproduces the verified configuration and a digest of that module's jobs in it (commands, environments,
+code and environment hashes). `scripts/check.py` recomputes the digests. A row whose digest no longer matches
+either gets re-verified or says "verified at X; execution content changed since". Because the digest is over
+content, moving files without changing what runs keeps it. The digests at `f01a6ed` can be computed from a
+worktree of that commit.
+
+The fixture scenario must match the verified configuration, not the module's defaults: `viral_detection`
+was verified with DeepVirFinder only, which is why `verified/viral_detection_dvf` exists.
+
+**Later, if the table grows.** Structured verification records written by the verification run (module,
+digest, database receipts, input identities, checker result), a derived level, a generated `evidence.md`,
+and entities, activities and agents mapped to a provenance crate ([section 7](#7-ro-crate-export)).
 
 ## 4. Release adoption flow
 
 - `release diff A B`: files changed, grouped by module.
 - Decide whether completed products would be considered outdated by combining Snakemake's dry-run
-  reasons with our own content hashes of each module's scripts **and the helpers they import**:
+  reasons with our own content hashes of each module's scripts **and the helpers they import**, its
+  environment and pin files, and its databases (the `extend` reuse comparison has done this since
+  2026-11-16, including names the module map resolves from literal dicts and tool loops):
   experiment 2 showed that Snakemake's `code` trigger misses edits to imported helpers, and that
   `--list-changes params` over-reports.
 - `resume --adopt-release B` is allowed only when the changed files affect nothing already completed;
@@ -94,14 +163,20 @@ modules/<name>/
 - Modules refer to **product types** (for example viral contigs), not to other modules by name, so an
   external input can stand in for a module.
 - Environments and databases are shared registries referenced as `id@version`.
-- Strangler migration: existing modules stay as they are; only new modules use the layout; the single
-  core change is the module list in `workflow/scripts/control/config.py` becoming "existing list plus
-  discovered modules". Abstract the interface only after three real modules exist.
+- Strangler migration: existing modules stay as they are; only new modules use the layout. Discovered
+  modules must reach every place that lists modules today, not only the module list in
+  `workflow/scripts/control/config.py`: `MODULES` is used in 19 files, and `config/stages.yaml`,
+  `config/reuse.yaml`, `methods`, the evidence table and the module map list modules too. Abstract the
+  interface only after three real modules exist.
+- New in-repository modules are loaded with `include` of `modules/*/rules.smk`, so they use `CTX` like the
+  existing 35. Snakemake's `module` (own namespace, plain-data `config`) is kept for third-party code that
+  should be isolated: every existing rule reads `CTX`, so none can move into a `module` block without a
+  rewrite.
 - Contributed modules start as experimental; promotion needs a verification record.
-- Experiments 1 and 3 support this layout: a loop over `modules/*/Snakefile` loads new directories with no
-  core change, and `pathvars` and `prefix` place results without hard-coded paths. A module must receive
-  **plain data** through `config` (paths, parameters, flags): a Python object such as `CTX` broke `script:`
-  rules. `rule all` needs `default_target: True` because module rules load first.
+- Experiments 1 and 3 support discovery: a loop over `modules/*/Snakefile` loads new directories with no
+  core change, and `pathvars` and `prefix` place results without hard-coded paths. A Snakemake `module`
+  must receive **plain data** through `config` (paths, parameters, flags): a Python object such as `CTX`
+  broke `script:` rules. `rule all` needs `default_target: True` because module rules load first.
 
 ## 6. Proactive suggestions and agent portability
 
@@ -117,8 +192,18 @@ deterministically from the situation, so every harness and model sees them. Init
 | Long run about to start | Review `plan` and benchmark history for resource sizing |
 | A fix was just made | Offer a regression test through unit-test generation |
 
-Skill rule: relay every `SUGGEST:` line to the user as a question; read-only commands may be run
-directly, state-changing ones are asked first.
+Only rules whose command exists are shipped; the rows above that name `release diff`, the run crate or
+unit-test generation wait for those features.
+
+Output channels: `status` already has a schema'd `next` object (the single safe step); suggestions are a
+separate `suggestions` list in that schema (rule, command, why, read-only flag), printed as `SUGGEST:`
+lines after `NEXT:`. `check` writes JSON to stdout and `plan` writes Snakemake's output to stdout, so their
+suggestions go into the JSON and to stderr. At most two per report; none when `next` says stop or ask the
+user; one test per rule.
+
+Skill rule: relay every `SUGGEST:` line to the user as a question; read-only `pipeline.py` subcommands may be
+run directly, everything else is asked first. Snakemake commands against a run directory (for example
+`--list-changes`) are not auto-run until their lock behaviour on an active run is tested.
 
 **Portability.** `AGENTS.md` plus `skills/*/SKILL.md` as the only source; other harnesses get one-line
 pointers. Skills state decision rules ("to do X use Y, never Z") with a tested example, not feature
@@ -182,19 +267,38 @@ run crate.
 Goal: install and update the agent-facing layer with one command per harness without making it depend
 on any one harness.
 
-What was found (secondary sources only; formats changed during 2026, so read each official
-documentation before building):
+Official documentation read on 2026-11-16 (pages are undated; re-read before building):
 
-- Claude Code: `.claude-plugin/plugin.json`; `skills/`, `commands/`, `agents/`, `hooks/hooks.json` and
-  `.mcp.json` at the plugin root; a marketplace file `.claude-plugin/marketplace.json`.
-- Codex: a root `plugin.json` (the older `.codex-plugin/plugin.json` is still supported) bundling skills,
-  MCP servers and hooks; a marketplace file `.agents/plugins/marketplace.json`. One source mentions a
-  multi-vendor "Agent Plugins" standard, with conflicting dates. Plugins reportedly do not merge
-  `AGENTS.md`.
-- DeepSeek Harness (`dsh`): open source (MIT), built on the Cordis plugin framework, released
-  2026-08-13 as a developer preview; plugins come from npm or GitHub; skills are pluggable.
-- The `SKILL.md` format (`name` and `description` in the frontmatter) is read by many tools; install
-  paths differ (`.claude/skills`, `.agents/skills`).
+- **Claude Code** ([plugins reference](https://code.claude.com/docs/en/plugins-reference),
+  [marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference)). Manifest
+  `.claude-plugin/plugin.json` is optional and only `name` is required; components at the plugin root:
+  `skills/`, `commands/` (skills preferred), `agents/`, `hooks/hooks.json`, `.mcp.json`, `.lsp.json`,
+  `output-styles/`, `themes/`, `monitors/`, `bin/` (added to `PATH`). A `CLAUDE.md` in the plugin is not
+  loaded. Components are namespaced `plugin:name`. Hooks include `SessionStart`; `${CLAUDE_PLUGIN_ROOT}`
+  points at the installed version. Marketplace `.claude-plugin/marketplace.json` needs `name`, `owner`,
+  `plugins`; plugin sources can be relative paths, GitHub, git URLs, git subdirectories, npm or archives,
+  pinned by `ref` or `sha`. `claude plugin validate [--strict]` checks both.
+- **Codex** ([build plugins](https://developers.openai.com/codex/plugins/build/), now served from
+  learn.chatgpt.com). A root `plugin.json` declaring the Agent Plugins schema
+  (`agent-plugins.org/schemas/1.0.0`) is the primary manifest; `.codex-plugin/plugin.json` is a
+  compatibility fallback. Plugins bundle `skills/`, an MCP configuration and assets; lifecycle hooks only in
+  manually installed desktop plugins, run after the user trusts them, and such plugins are not eligible for
+  the public directory. Marketplaces: `$REPO_ROOT/.agents/plugins/marketplace.json`,
+  `~/.agents/plugins/marketplace.json` (the desktop app also reads `.claude-plugin/marketplace.json`);
+  entries need `policy` and `category`; `codex plugin marketplace add owner/repo --ref REF`. Skills are read
+  from `.agents/skills` (working directory and repository), `~/.agents/skills` and `/etc/codex/skills`;
+  `~/.codex/skills` is not documented. The documentation does not say whether a plugin contributes
+  `AGENTS.md` text.
+- **DeepSeek Harness** ([repository](https://github.com/deepseek-ai/deepseek-harness)). MIT, built on Cordis,
+  in developer preview with breaking changes announced; releases seen were 0.2.1-rc.1 (17 October) to
+  0.2.2-rc.3 (13 November 2026), all pre-releases; the earlier note of a 2026-08-13 release was not
+  confirmed. Plugins are npm-style TypeScript packages exporting `apply(ctx)` with a `dsh` field, installed
+  from a registry, git or local paths (`dsh plugin --profile P <pnpm arguments>`); Node.js 24.9 or later.
+  It reads global and project `AGENTS.md`. Skill loading is mentioned in release notes, but no format or
+  directory was documented in the pages read; there is no hook manifest (the nearest event is
+  `session/created`).
+- The `SKILL.md` format (`name` and `description` in the frontmatter) follows the open Agent Skills standard
+  (agentskills.io), which Claude Code and Codex both read.
 
 Design:
 
@@ -210,6 +314,9 @@ Design:
 - An MCP server exposing `status --json`, `plan` and `check` as typed tools is built only if acceptance
   shows the model failing at command-line use; otherwise it is one more server to maintain.
 - Slash commands are convenience for Claude Code; skills are the portable unit.
+- Deferred on 2026-11-16 (decision D6): no plugins for now; `skills install` keeps writing pointer skills.
+  When plugins are built, DeepSeek Harness can rely on `AGENTS.md`, which it reads; its plugin format is a
+  TypeScript package in a pre-release product.
 - A marketplace entry per harness in the same repository gives discoverability.
 
 Verification: experiment 6, a minimal plugin in each harness that loads the pointer skill and runs the
@@ -222,4 +329,11 @@ session-start check, then the agent task suite through that install path.
 - Experimental Snakemake features (caching) and unverified behaviours (see the features page) must not
   become load-bearing before their experiments pass.
 - Opinionated layout can alienate users; keep the escape hatches and say so in the documentation.
-- A claim of novelty without a survey is a liability.
+- A claim of novelty without a survey is a liability. Known neighbours to check first: `snakedeploy`
+  (version pinning into projects), nf-core (templates, modules, lint), Workflow Run RO-Crate exporters, and
+  virome pipelines such as VirMake, ViWrap, What the Phage and Hecatomb (package F3).
+- Licences are wider than DeepVirFinder: `workflow/scripts/vendor/` also holds CheckV ANI helpers (their
+  README says redistribution permission needs review) and FAPROTAX `collapse_table.py` (BSD-style, notice
+  required); `LICENSE` says clearance is pending; some registry resources (for example KEGG through DRAM-v)
+  carry their own terms (package F1).
+- One maintainer: every package adds to `check.py` time (about six minutes) and to review time.

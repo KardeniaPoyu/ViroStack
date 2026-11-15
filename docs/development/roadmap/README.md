@@ -1,7 +1,8 @@
 # Roadmap and decision record
 
-Status: discussion record of 2026-11-15, not a commitment. It exists so that a new session (human or
-AI) can continue without the chat. Companion pages: [Snakemake features](snakemake-features.md) and
+Status: discussion record of 2026-11-15, reviewed on 2026-11-16; not a commitment. It exists so that a new
+session (human or AI) can continue without the chat. Companion pages: [work plan](work-plan.md) (work
+packages, waves, decisions to make, acceptance suite), [Snakemake features](snakemake-features.md) and
 [design notes](design-notes.md). Verification claims about the code stay in
 [evidence](../evidence.md); nothing here raises a module's level.
 
@@ -67,6 +68,13 @@ literature or tool survey has been done; one is required before any public claim
 
 ### Open
 
+The decisions that gated work (D1-D9) were taken on 2026-11-16 and are recorded in the
+[work plan](work-plan.md#decisions): project lock in `PROJECT/virostack.lock`, written by `init` and the
+first `run` (D1, D2); only non-redistributable third-party code is fetched (D3); Mock15 starts with
+DeepVirFinder (D4); agent task suite at final acceptance (D5); no plugins for now (D6); new modules by
+`include` (D7); licence leaning MIT, decided before release (D8); the evidence check fails on changed
+content (D9). Items below stay open.
+
 - Mock15 depends on a decision about the VIBRANT database (existing HPC copies were recorded as
   incomplete). The owner reports an upstream issue that makes installation fragile and will describe it;
   until then only the DeepVirFinder path can run.
@@ -74,15 +82,13 @@ literature or tool survey has been done; one is required before any public claim
   considered and rejected for our own code: it names USC as licensor, is not OSI approved, and would not
   grant any right to redistribute third-party files. Using DeepVirFinder keeps its own non-commercial
   terms for whoever runs it; the module guide should say so. Confirm the journal's software policy.
-- Order of the innovation pieces. Proposal: result audit, then submission export, then sensitivity,
-  then claim-bound reporting.
+- Order of the innovation pieces. Proposal (kept in the work plan): result audit, then submission export,
+  then sensitivity, then claim-bound reporting.
 - Project layout and git conventions that `init` and `adopt` enforce.
 - Policy for third-party modules (proposal: resolved to a commit and vendored into the release at
   freeze time; never fetched at run time).
 - Standards for deposit tables (for example MIUViG, MIxS): confirm the current requirements before
   implementing.
-- Plugin formats: Claude Code, Codex and DeepSeek Harness manifests were learned from secondary
-  sources and have changed during 2026; read the official documentation before building.
 - Time budget, and whether a real second user exists soon.
 
 ### Deferred
@@ -91,40 +97,11 @@ Sensitivity analysis, claim-bound reporting, migrating legacy modules to the new
 Snakemake between-workflow caching, converting existing rules to wrappers, `--archive` and
 `--containerize`.
 
-## Layers and effort
+## Plan and acceptance
 
-Rough estimates, probably within a factor of two either way; they are judgements, not measurements.
-"New output" is what gets written (code, tests, docs). "Processed" is the total the model reads and
-writes over a session, mostly repeated reading of files already seen.
+The earlier "layers 0-3" table is replaced by the [work plan](work-plan.md): work packages with owned files,
+dependencies, decisions and acceptance checks, grouped into waves that can run in parallel. The paper track
+(Mock15 preparation, run and export, with the project lock) comes first; tool work pauses when the paper
+needs the time. The acceptance suite is kept there.
 
-| Layer | Content | New output (tokens) | Processed (tokens) |
-|---|---|---|---|
-| 0 | Five small experiments ([features](snakemake-features.md#experiments-before-design)) | 30-50 thousand | 1-2 million |
-| 1 | Plan fingerprint, project lock and dispatch, RO-Crate export | 200-400 thousand | 10-20 million |
-| 2 | `ensure()`, `--list-changes` integration, unit-test generation, `benchmark`, `SUGGEST:` | 150-300 thousand | 8-15 million |
-| 3 | Module layout, discovery, generators, conformance check, templates, agent task suite | 300-600 thousand | 20-40 million |
-| optional | Moving the existing 35 modules to the new layout | 100-200 thousand | 10-18 million |
-
-Layers 0-3 together: about 0.7-1.4 million new tokens and 40-80 million processed. Not included: HPC
-compute and human review time. The biggest uncertainty is how many debugging cycles Snakemake
-behaviour needs.
-
-Each layer must end in a stable state: stopping after any layer leaves a working repository.
-
-## Acceptance suite
-
-1. Plan fingerprints are identical before and after every refactoring step (or each difference is
-   explained).
-2. An old project that pulls newer upstream code and reruns its configuration gets the same plan
-   fingerprint.
-3. A toy module (and later an RNA-virus test module) is added by creating a directory only, with zero
-   changes to core code.
-4. The exported run crate passes the official validator for its profile.
-5. An agent task suite passes with the target model in at least two harnesses: add a module, diagnose a
-   failed run, resume an interrupted run, explain `status`, export the reproducibility package,
-   respond to a `SUGGEST:` line.
-6. The conformance check fails a module that lacks a log, benchmark, pinned environment, skill
-   fragment, or evidence record.
-7. Mock15 regression: expected versus observed results stay within ranges recorded in advance.
-8. A minimal plugin in each of the three harnesses loads the pointer skill, and the agent task suite
-   passes through that install path.
+Each package must end in a stable state: stopping after any package leaves a working repository.
