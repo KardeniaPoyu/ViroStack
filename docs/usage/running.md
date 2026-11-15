@@ -39,6 +39,19 @@ Upgrading can change module defaults for new runs (see the changelog); each run 
 effective values it used, and an earlier run keeps its effective configuration and code identity.
 The project lock below keeps upgrades from reaching new runs until you accept them.
 
+## Project layout and git
+
+`init` writes `configs/NAME/config.yaml`, `samples.tsv`, `site.yaml`, `PLAN.md`, `.gitignore` and (from a
+clean checkout) `virostack.lock`. For a folder that already holds data or earlier analyses, `pipeline.py
+adopt --project DIR` writes whichever of these are missing and `ADOPT-REPORT.md`, which lists the read
+files, sequence files and tables it found and the next steps (`intake scan` for reads, `contigs` and
+`inputs` for existing assemblies and catalogs). It never moves, renames or deletes anything.
+
+Recommended git convention for a project directory: commit `configs/`, `samples.tsv`, `PLAN.md`,
+`site.yaml` and `virostack.lock` (the `.gitignore` written by `init` keeps reads, `runs/` and `.workflow/`
+out); commit before each `run`, and tag that commit `run/RUN_NAME`, so the configuration of every run is
+one `git show run/RUN_NAME` away; record accepted `upgrade`s in `PLAN.md`.
+
 ## Project lock
 
 `PROJECT/virostack.lock` (JSON, meant to be committed with the project) names the frozen release

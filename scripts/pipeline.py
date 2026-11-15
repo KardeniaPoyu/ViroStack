@@ -264,6 +264,39 @@ def initialize(args):
     print(project_lock.lock_line_for_new_project(REPO, project, config_dir / "config.yaml"), file=sys.stderr)
 
 
+ADOPTED_FILES = ("samples.tsv", "site.yaml", "PLAN.md", ".gitignore", "NEXT-STEPS.md", "virostack.lock")
+
+
+def adopt_folder(args):
+    """`adopt`: write what an existing folder lacks (configuration, project files) and a report."""
+    from control.project_adopt import scan, write_report
+
+    project = args.project.resolve()
+    if not project.is_dir():
+        raise ConfigError(f"No such folder to adopt: {project}", code="PRJ005")
+    present = lambda: {  # noqa: E731
+        path
+        for path in [*project.glob("configs/*/*.yaml"), *(project / name for name in ADOPTED_FILES)]
+        if path.is_file()
+    }
+    before = present()
+    configs = sorted(project.glob("configs/*/config.yaml"))
+    if not configs:
+        initialize(args)
+        configs = sorted(project.glob("configs/*/config.yaml"))
+    else:
+        write_project_files(project)
+    found = scan(project)
+    report = write_report(project, found, configs[0] if configs else None, sorted(present() - before))
+    print(report)
+    print(
+        f"Read {report.name}: {len(found['reads'])} read files, {len(found['sequences'])} sequence files found; "
+        "nothing was moved or deleted.",
+        file=sys.stderr,
+    )
+    return 0
+
+
 def extend(args):
     """New run that adds modules and explicitly reuses verified products of a finished run."""
     from control.reuse_extend import extend_run
@@ -395,6 +428,13 @@ def main(argv=None):
     init.add_argument(
         "--recipe", help="Start from a named recipe in config/recipes (for example reads-to-votu-abundance)"
     )
+    adopt_cmd = sub.add_parser(
+        "adopt", help="Bring an existing analysis folder under the project layout; moves and deletes nothing"
+    )
+    adopt_cmd.add_argument("--project", required=True, type=Path)
+    adopt_cmd.add_argument("--id")
+    adopt_cmd.add_argument("--assay", choices=["metagenome", "virome"], default="metagenome")
+    adopt_cmd.add_argument("--recipe", help="Configuration from this recipe when the folder has none")
     release = sub.add_parser("release", help="Freeze execution sources outside the source tree")
     release.add_argument("--output", type=Path, required=True)
     extension = sub.add_parser("extend", help="New run that reuses verified products of a finished run")
@@ -647,6 +687,8 @@ def main(argv=None):
         if args.command == "init":
             initialize(args)
             return 0
+        if args.command == "adopt":
+            return adopt_folder(args)
         if args.command == "release":
             print(create_release(REPO, args.output))
             return 0

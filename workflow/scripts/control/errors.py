@@ -364,6 +364,11 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if",
         "the recipe was edited on purpose.",
     ),
+    "PRJ005": _info(
+        "No folder to adopt",
+        "`adopt --project DIR` takes an existing analysis folder outside the checkout; for a new project",
+        "use `init --project DIR`.",
+    ),
     # Appending modules to a finished run
     "APP001": _info(
         "The run cannot take appended modules now",

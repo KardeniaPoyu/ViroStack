@@ -310,6 +310,11 @@ NEXT: Use one of the recipe names listed in the message with `init --project DIR
 
 NEXT: Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if the recipe was edited on purpose.
 
+<a id="prj005"></a>
+## PRJ005: No folder to adopt
+
+NEXT: `adopt --project DIR` takes an existing analysis folder outside the checkout; for a new project use `init --project DIR`.
+
 <a id="app001"></a>
 ## APP001: The run cannot take appended modules now
 
