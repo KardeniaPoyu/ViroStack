@@ -34,6 +34,7 @@ LICENCE_NOTES = {
         "6bc7895b9f0cb99c352ffa234caefd04b299dc61; no other address or model format. "
         "Licence USC-RL v1.0 (academic or non-commercial only): the user confirms before any download "
         "and it is recorded in PLAN.md. Check workflow/scripts/vendor/deepvirfinder/models.sha256. "
+        "Keep dvf.py of the same clone next to models/ (it is not bundled; the run checks and patches it). "
         "Not needed with deepvirfinder: false."
     ),
 }

@@ -628,6 +628,7 @@ def test_check_json_gains_guidance_and_register_then_check_passes(tmp_path):
     config_dir = init_recipe(tmp_path / "study")
     project = config_dir.parents[1]
     (project / "db").mkdir()
+    (project / "dvf.py").write_text("# fixture: DeepVirFinder's upstream script, read next to the models\n")
     dbfile = config_dir / "databases.yaml"
     filled = {name: {"path": "db", "version": "x"} for name in yaml.safe_load(dbfile.read_text())}
     filled["virsorter2"] = {"path": str(tmp_path / "not-yet"), "version": "x"}

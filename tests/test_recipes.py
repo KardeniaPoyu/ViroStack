@@ -50,6 +50,8 @@ def fill_project(project: Path) -> Path:
         "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\n"
     )
     (project / "db").mkdir()
+    # DeepVirFinder's upstream dvf.py is not bundled; the run reads it next to the models directory.
+    (project / "dvf.py").write_text("# structural fixture only\n")
     config_dir = project / "configs" / RECIPE
     databases = yaml.safe_load((config_dir / "databases.yaml").read_text())
     filled = {name: {"path": "db", "version": "fixture-not-a-real-db"} for name in databases}

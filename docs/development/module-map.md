@@ -63,15 +63,15 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `viral_detection`
 
 - config template: `config/modules/viral_detection.yaml`
-- rules: `workflow/rules/viruses.smk`: `merge_viral_candidates`, `viral_caller`
-- scripts: `workflow/scripts/catalogs/call_viruses.py`, `workflow/scripts/catalogs/merge_candidates.py`, `workflow/scripts/vendor/deepvirfinder/dvf.py`
+- rules: `workflow/rules/viruses.smk`: `merge_viral_candidates`, `prepare_dvf_script`, `viral_caller`
+- scripts: `workflow/scripts/catalogs/call_viruses.py`, `workflow/scripts/catalogs/merge_candidates.py`, `workflow/scripts/catalogs/prepare_dvf.py`, `workflow/scripts/vendor/deepvirfinder/dvf.sha256`, `workflow/scripts/vendor/deepvirfinder/viro-stack.patch`
 - helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/validate_dvf.py`, `workflow/scripts/catalogs/validate_vibrant.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/dvf.yaml`, `workflow/envs/vibrant.yaml`, `workflow/envs/virsorter2.yaml`
 - databases: `dvf_models`, `vibrant`, `vibrant_models`, `virsorter2`
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
-- tests (grep: scripts, rules or template): `tests/test_dvf_acceptance.py`, `tests/test_methods.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_extend.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
+- tests (grep: scripts, rules or template): `tests/test_dvf_acceptance.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_prepare_dvf.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
+- tests quoting only the module name: `tests/test_extend.py`, `tests/test_methods.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
 - resolved from literals: `CTX.db("dvf_models" if tool == "deepvirfinder" else tool) -> dvf_models, vibrant, virsorter2`, `CTX.env(_call_envs[_tool]) -> dvf, vibrant, virsorter2`, `CTX.env(_call_envs[wc.tool]) -> dvf, vibrant, virsorter2`
 - not statically resolved: `CTX.result('viral_detection', <non-literal first path part>, ...)`
 
@@ -349,7 +349,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: none
 - results: `results/status.json`, `results/votu_flags.tsv`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `dramv_annotations`, `dramv_native`
-- tests (grep: scripts, rules or template): `tests/test_contamination_flags.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_audit.py`, `tests/test_contamination_flags.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_diversity.py`
 - not statically resolved: `CTX.result('contamination_flags', <non-literal first path part>, ...)`
 
 ### `result_summary`

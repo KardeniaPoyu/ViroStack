@@ -55,6 +55,9 @@ non-commercial use only).
 - Check the files: inside the models directory run
   `sha256sum -c WORKFLOW_CHECKOUT/workflow/scripts/vendor/deepvirfinder/models.sha256` (macOS:
   `shasum -a 256 -c`), where WORKFLOW_CHECKOUT is this checkout's absolute path; every line must say `OK`.
+- Keep `dvf.py` of the same clone next to `models/`: the workflow does not bundle it and checks and
+  patches that copy before each run. With a shared `models/` copy that has no `dvf.py` beside it, set
+  `deepvirfinder_upstream` (in the project's `viral_detection` settings) to the `dvf.py` of the commit.
 - Register with `manage.py register --resource dvf_models --source MODELS_DIR --receipt
   RECEIPT.json --write-config DATABASES_YAML`. If it refuses, tell the user what it said; do not
   create, rename or edit files to get past it.

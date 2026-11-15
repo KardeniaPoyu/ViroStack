@@ -11,18 +11,44 @@ if CTX.enabled("viral_detection"):
     _call_envs = {"vibrant": "vibrant", "virsorter2": "virsorter2", "deepvirfinder": "dvf"}
     _call_dbs = {tool: CTX.db("dvf_models" if tool == "deepvirfinder" else tool) for tool in _call_tools}
     _call_models = CTX.db("vibrant_models") if "vibrant" in _call_tools else ""
-    _dvf_script = (
-        (
-            CTX.data_path(_call_settings["deepvirfinder_script"])
-            if _call_settings.get("deepvirfinder_script")
-            else CTX.script("vendor/deepvirfinder/dvf.py")
+    # DeepVirFinder: a user-supplied script runs as given. Otherwise the pinned upstream dvf.py, which
+    # is not redistributed with the workflow, is taken from the user's copy of the protocol (next to
+    # the registered models unless deepvirfinder_upstream names it), checked and patched by
+    # prepare_dvf_script into the run.
+    _dvf_upstream = ""
+    if "deepvirfinder" not in _call_tools:
+        _dvf_script = ""
+    elif _call_settings["deepvirfinder_script"]:
+        _dvf_script = CTX.data_path(_call_settings["deepvirfinder_script"])
+    else:
+        _dvf_upstream = CTX.data_path(
+            _call_settings["deepvirfinder_upstream"]
+            or str(Path(_call_dbs["deepvirfinder"]).parent / "dvf.py")
         )
-        if "deepvirfinder" in _call_tools
-        else ""
-    )
+        _dvf_script = CTX.work("viral_detection", "deepvirfinder", "dvf.py")
     for _tool in _call_tools:
         CTX.env(_call_envs[_tool])
     CTX.targets.extend(CTX.result("viral_detection", s, "status.json") for s in CTX.samples)
+
+    if _dvf_upstream:
+
+        rule prepare_dvf_script:
+            input:
+                upstream=_dvf_upstream,
+            output:
+                script=_dvf_script,
+            log:
+                CTX.log("viral_detection", "prepare_dvf.log"),
+            localrule: True
+            conda:
+                CTX.env("core-python")
+            params:
+                script=CTX.script("catalogs/prepare_dvf.py"),
+                patch=CTX.script("vendor/deepvirfinder/viro-stack.patch"),
+                checksums=CTX.script("vendor/deepvirfinder/dvf.sha256"),
+            shell:
+                "python {params.script:q} --upstream {input.upstream:q} --patch {params.patch:q} "
+                "--checksums {params.checksums:q} --output {output.script:q} > {log:q} 2>&1"
 
     rule viral_caller:
         input:

@@ -113,8 +113,10 @@ Source: the `models/` directory of <https://github.com/secdio/DeepVirFinder_prot
 `6bc7895b9f0cb99c352ffa234caefd04b299dc61` (DeepVirFinder PyTorch protocol, version 1.2; Mo et al.,
 Current Protocols 2026, doi:10.1002/cpz1.70310). This source is recorded in the original project's
 source snapshot (2026-07-12); the snapshot's files and that upstream commit had identical git blob
-hashes when compared on 2026-11-11. The bundled `dvf.py` comes from the same commit
-([vendor README](../../workflow/scripts/vendor/deepvirfinder/README.md)).
+hashes when compared on 2026-11-11. The prediction script `dvf.py` of the same commit is not bundled
+with the workflow: the run takes it from the same clone (next to `models/`, or the path in
+`viral_detection.deepvirfinder_upstream`), checks its SHA-256, applies the workflow's two marked
+changes and checks the result ([vendor README](../../workflow/scripts/vendor/deepvirfinder/README.md)).
 
 Licence: USC-RL v1.0, academic or non-commercial use only
 ([full text](../../workflow/scripts/vendor/deepvirfinder/licence.md)).
@@ -126,8 +128,10 @@ For an assistant helping a user:
 2. Ask whether they already have this `models/` directory (for example a shared copy on their
    group's cluster). If so, use that path and go to step 4.
 3. Otherwise, with the user's go-ahead for the download, clone the upstream repository at the
-   pinned commit into a directory outside this checkout (REF_ROOT). Only `models/` is used. The
-   files are stored as ordinary git files (not Git LFS); each `.pth` is 4,174,359 bytes.
+   pinned commit into a directory outside this checkout (REF_ROOT). `models/` and `dvf.py` are used;
+   keep them together as cloned. The files are stored as ordinary git files (not Git LFS); each
+   `.pth` is 4,174,359 bytes. With a shared `models/` copy that has no `dvf.py` beside it, set
+   `deepvirfinder_upstream` in the project's `viral_detection` settings to the `dvf.py` of this commit.
 
        git clone https://github.com/secdio/DeepVirFinder_protocol.git REF_ROOT/DeepVirFinder_protocol
        git -C REF_ROOT/DeepVirFinder_protocol checkout 6bc7895b9f0cb99c352ffa234caefd04b299dc61

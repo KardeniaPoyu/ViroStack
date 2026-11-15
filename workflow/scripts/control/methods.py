@@ -163,7 +163,7 @@ def installed_versions(environments: dict) -> dict[str, set[str]]:
 VERSION_PREFIX = {"deepvirfinder": "PyTorch "}  # the protocol has no version of its own
 # Further citations for a tool: DeepVirFinder is cited for the method and for the protocol it runs.
 EXTRA_CITATIONS = {"deepvirfinder": ["deepvirfinder_protocol"]}
-# Upstream of the bundled script (workflow/scripts/vendor/deepvirfinder/README.md).
+# Upstream of the pinned and patched script (workflow/scripts/vendor/deepvirfinder/README.md).
 DVF_PROTOCOL = "version 1.2, github.com/secdio/DeepVirFinder_protocol commit 6bc7895"
 
 

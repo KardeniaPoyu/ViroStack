@@ -228,6 +228,8 @@ def viral_cases() -> list[tuple[dict, dict]]:
     return [
         (chain, {"reads": True}),
         ({"viral_quality": {"enabled": True}}, {"candidates": True}),
+        # DeepVirFinder without a user script: the pinned upstream dvf.py is checked and patched.
+        ({"viral_detection": {"enabled": True, "parameters": {"tools": {"deepvirfinder": True}}}}, {}),
         ({"viral_abundance": {"enabled": True}}, {"reads": True}),
         (
             {"viral_abundance": {"enabled": True, "parameters": {"coverm_policies": ["primary", "strict"]}}},
