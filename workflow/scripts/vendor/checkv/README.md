@@ -1,3 +1,18 @@
 # CheckV ANI helpers
 
-`anicalc.py` and `aniclust.py` are retained unchanged from the migration source. Each file identifies its CheckV upstream source. The scripts are included in the internal execution release; provenance, version compatibility and redistribution permissions require review before publication. Explicit configuration may select different scripts.
+`anicalc.py` and `aniclust.py` were taken over from the migration source, which took them from CheckV
+(`berkeleylab/checkv`, `scripts/`; the paths in the file headers no longer exist on `master`). They are
+**modified copies**, not unchanged ones: compared with the newest upstream version of the scripts
+(commit `37eb44ac33`, 2022-08-28) and with tag `v1.0.1` they are reformatted and differ in behaviour
+(`anicalc.py` prunes alignments by length and e-value only and skips self-hits in a different place;
+`aniclust.py` opens gzip files in text mode). Which upstream version the migration source started from,
+and whether the differences were deliberate, is unconfirmed; the details are in the
+[licence inventory](../../../../docs/development/licensing.md#the-checkv-helpers-are-not-unchanged-copies).
+The differences can change which alignments are counted, so methods text must describe these scripts as
+modified CheckV helpers.
+
+Licence: CheckV is under a BSD-style licence ("CheckV Copyright (c) 2020, The Regents of the University of
+California, through Lawrence Berkeley National Laboratory"; BSD-3-Clause-LBNL on PyPI and Bioconda). It
+allows modified copies if the copyright notice and conditions are kept; the notice is carried in
+`THIRD_PARTY_NOTICES.md` at the repository root. Explicit configuration may select different scripts
+(snapshotted separately).

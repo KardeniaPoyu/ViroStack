@@ -94,8 +94,10 @@ record (Workflow-wide records below); that record alone does not raise a module'
   with the migration source and one source-aggregator comparison (sources not configured), and
   the Linux-only MAG DAG execution. Earlier, on revision `f3e9860`, the profile tests and the MAG
   integration test passed separately on Linux.
-- **Source helpers:** CheckV, DeepVirFinder and FAPROTAX helper scripts are copied unchanged from
-  the source; DeepVirFinder models and the FAPROTAX database are external. Resource wiring fixes:
+- **Source helpers:** the CheckV ANI helpers are modified copies of CheckV scripts (the source of the
+  modification is unconfirmed; [licence inventory](licensing.md)); FAPROTAX's `collapse_table.py` is
+  copied from the source; DeepVirFinder's script is no longer bundled and is built from the pinned
+  upstream file plus a patch at run time. DeepVirFinder models and the FAPROTAX database are external. Resource wiring fixes:
   [resource review](resource-review.md).
 
 ## Not yet tested

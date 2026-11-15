@@ -38,12 +38,12 @@ ViroStack is a configurable Snakemake workflow for viral discovery, catalog cons
 
 ## Highlights
 
-- **Modular and pluggable.** 35 independent modules, each with its own parameter file: switch on what you need, plug in the assemblies, viral catalog, MAGs or tool outputs you already have. Disabled modules never run and need no database.
+- **Modular.** 35 modules, each with its own parameter file and an `if CTX.enabled(...)` guard: switch on what you need, plug in the assemblies, viral catalog, MAGs or tool outputs you already have. Disabled modules never run and need no database.
 - **Broad scope.** Raw reads to an annotated, quantified virome: fastp, MEGAHIT, three viral callers (VIBRANT, VirSorter2, DeepVirFinder), CheckV tiers, a dereplicated vOTU catalog, breadth-filtered abundance and diversity, geNomad, PhaBOX and DRAM-v annotation with AMG evidence, iPHoP and CrisprOpenDB hosts, vConTACT3 networks and a full MAG track (DAS Tool, CheckM2, GUNC, dRep, GTDB-Tk). Verification differs by module (levels in the [Modules](#modules) table): real-tool runs so far cover the read, detection, quality, catalog and abundance steps on synthetic or small reference input, and of the three callers only DeepVirFinder has run. Beyond that there is a DIAMOND resource-preparation run on a toy database and a vConTACT3 installation check; annotation, host prediction and the MAG track have no real-tool run yet.
 - **Easy to start.** `init --recipe` writes a ready project; `check` names every missing database and how to get it; `plan` previews every job before anything runs.
 - **Easy to steer.** `status` explains any run on one screen and prints the next safe command; every error carries a code, a `NEXT:` action and a documentation link.
 - **Fits your cluster.** A workstation or Slurm from one profile; `--stage` splits a run to fit wall-time limits, and `resume` picks up after a killed controller without submitting a job twice.
-- **Reproducible.** Frozen code releases, read-only databases with content receipts, and Conda environments recorded package by package; `add` and `extend --from-run` build on finished work by reusing hash-verified results.
+- **Recorded runs.** Each run records the frozen code release, read-only databases with content receipts, and Conda environments package by package; `add` and `extend --from-run` build on finished work by reusing hash-verified results.
 - **Assistant-ready.** `skills install` gives Claude Code, Codex and other coding assistants the bundled skills; they open only the page a task needs.
 
 <p align="center"><img src="docs/assets/lifecycle.svg" alt="Run lifecycle: init --recipe, check and plan, prepare and run, status, then resume or extend --from-run, with the safety checks at each stage" width="900"></p>

@@ -32,8 +32,9 @@ Pillars, in the order they should be built:
    packaged as thin plugins for Claude Code, Codex and DeepSeek Harness
    ([design notes](design-notes.md#10-plugin-packaging)).
 
-Novelty is claimed at the system level (project lifecycle, auditability), not as a new algorithm. No
-literature or tool survey has been done; one is required before any public claim of uniqueness.
+Novelty is claimed at the system level (project lifecycle, auditability), not as a new algorithm. The
+[prior-art survey](prior-art.md) (2026-11-16) found neighbours in every claim area; public wording uses its
+"Claims we can make" table and avoids its "Words to avoid" list.
 
 ## Decisions
 

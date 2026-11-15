@@ -22,6 +22,7 @@ PUBLIC_FILES = (
     "LICENSE",
     "CITATION.cff",
     "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md",
 )
 
 # User run state and raw data are never source. Model implementations in

@@ -7,7 +7,7 @@ resources:
     access: automatic
     summary: CheckV genome and HMM reference used to judge viral genome completeness and contamination
     homepage: https://portal.nersc.gov/CheckV/
-    license: Check upstream terms before acquisition or redistribution.
+    license: Tool BSD-3-Clause-LBNL; the provider states no terms for the database (unconfirmed, docs/development/licensing.md); do not redistribute.
     expected:
     - genome_db/checkv_reps.dmnd
     - genome_db/checkv_reps.fna
@@ -24,7 +24,7 @@ resources:
     access: automatic
     summary: geNomAD marker and classifier database for virus and plasmid detection
     homepage: https://portal.nersc.gov/genomad/quickstart.html
-    license: Check upstream terms before acquisition or redistribution.
+    license: "Tool code: Berkeley Lab licence for academic, non-commercial use only; database v1.9: CC BY 4.0 per Zenodo record 14886553 (third-party content not checked)."
     expected:
     - version.txt
     - genomad_db
@@ -57,7 +57,7 @@ resources:
     access: manual
     summary: VIBRANT KEGG/Pfam/VOG HMM databases for viral contig detection
     homepage: https://github.com/AnantharamanLab/VIBRANT
-    license: Check upstream terms before acquisition or redistribution.
+    license: Tool GPL-3.0-or-later; its setup downloads KEGG-derived profiles under KEGG's terms (academic use free, commercial use needs a KEGG licence, no redistribution), Pfam and VOGDB.
     expected:
     - '**/KEGG_profiles_prokaryotes.HMM'
     - '**/KEGG_profiles_prokaryotes.HMM.h3f'
@@ -150,7 +150,7 @@ resources:
     access: manual
     summary: DRAM-v annotation databases and CONFIG for viral gene annotation
     homepage: https://github.com/WrightonLabCSU/DRAM
-    license: Check upstream terms before acquisition or redistribution.
+    license: DRAM GPL-3.0; the locally built database contains KEGG-derived content when kegg.pep is supplied (KEGG terms, no redistribution); other components unconfirmed.
     expected:
     - CONFIG
     - description_db.sqlite
@@ -223,7 +223,7 @@ resources:
     access: manual
     summary: KOfam HMM profiles for KEGG ortholog annotation
     homepage: https://www.genome.jp/tools/kofamkoala/
-    license: Check upstream terms before acquisition or redistribution.
+    license: KOfam profiles from GenomeNet; terms of the profiles unconfirmed (the KO list is KEGG data, see kofam_ko_list); do not redistribute.
     expected:
     - '*.hmm'
     builder: none
@@ -234,7 +234,7 @@ resources:
     access: manual
     summary: KOfam KO list with score thresholds
     homepage: https://www.genome.jp/tools/kofamkoala/
-    license: Check upstream terms before acquisition or redistribution.
+    license: "KEGG data, copyright Kanehisa Laboratories: KEGG licensing terms apply and commercial users need KEGG's authorisation; do not redistribute."
     expected:
     - '*'
     builder: none
