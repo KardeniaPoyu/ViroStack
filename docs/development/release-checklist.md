@@ -32,4 +32,6 @@ nothing here has been done unless it is ticked.
 
 - [ ] Tag the release; record the release id that `pipeline.py release` gives for the tag.
 - [ ] Deposit the tagged source on Zenodo with `CITATION.cff`; put the DOI in README and the paper.
-- [ ] Plugins and marketplace entries are deferred (D6); revisit here.
+- [ ] Plugins: add author and icon to `plugins/virostack/.claude-plugin/plugin.json`, pin marketplace
+      entries to the tag, add a Codex marketplace file once its `policy` fields are confirmed, and decide
+      whether README mentions the plugin.

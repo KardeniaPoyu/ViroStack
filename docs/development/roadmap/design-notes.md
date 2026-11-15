@@ -315,9 +315,14 @@ Design:
 - An MCP server exposing `status --json`, `plan` and `check` as typed tools is built only if acceptance
   shows the model failing at command-line use; otherwise it is one more server to maintain.
 - Slash commands are convenience for Claude Code; skills are the portable unit.
-- Deferred on 2026-11-16 (decision D6): no plugins for now; `skills install` keeps writing pointer skills.
-  When plugins are built, DeepSeek Harness can rely on `AGENTS.md`, which it reads; its plugin format is a
-  TypeScript package in a pre-release product.
+- Status (2026-11-16): D6 deferred plugins, then the owner asked for every planned package to be finished,
+  so a thin plugin exists in `plugins/virostack/` (not advertised in README): two pointer skills that read
+  the real skills from the project's locked release, a Claude Code manifest and repository marketplace
+  (`.claude-plugin/marketplace.json`; `claude plugin validate` passes with warnings for the missing author
+  and icon) and a Codex root `plugin.json` with the Agent Plugins schema (not validated: Codex has no
+  validator and installing would change the user's Codex configuration; no Codex marketplace file, its
+  `policy` fields were not confirmed). DeepSeek Harness relies on `AGENTS.md`, which it reads; its plugin
+  format is a TypeScript package in a pre-release product.
 - A marketplace entry per harness in the same repository gives discoverability.
 
 Verification: experiment 6, a minimal plugin in each harness that loads the pointer skill and runs the
