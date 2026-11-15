@@ -228,7 +228,13 @@ def test_changed_config_recommends_new_run(tmp_path, release):
     attempt = start(ctx.run, release, recorded)
     finish_attempt(ctx.run, attempt, "failed")
     same = build_report(ctx.run, file, ROOT)
-    assert same["config_drift"] == {"checked": True, "changed": False, "differences": [], "added_modules": []}
+    assert same["config_drift"] == {
+        "checked": True,
+        "changed": False,
+        "differences": [],
+        "added_modules": [],
+        "newly_enabled": [],
+    }
     assert same["next"]["rule"] == "failed"
     raw = yaml.safe_load(file.read_text())
     raw["assay"] = "virome"

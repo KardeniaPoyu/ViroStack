@@ -52,13 +52,38 @@ NEXT_RULES = (
     "modules_added",
     "config_changed",
     "failed",
+    "stage_complete",
     "succeeded",
     "unknown",
 )
 
+SUGGESTION_LIMIT = 2
+QUIET_NEXT_RULES = (
+    "running",
+    "failing",
+    "guard_other_host",
+    "guard_unreadable",
+    "unknown",
+    "release_not_verified",
+)
+SUGGESTION_RULES = {
+    "methods_draft": "`next.rule` is `succeeded`. Command: `python scripts/pipeline.py methods --run RUN` "
+    "(plus `--output DIR` when the run is not under `PROJECT/runs/`). Writes a methods draft, software "
+    "table and citations; not read-only.",
+    "extend_reuse": "`next.rule` is `config_changed`, the latest attempt finished the whole run, and the "
+    "configuration enables modules the run did not have (`config_drift.newly_enabled`). Command: "
+    "`python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run NEW_RUN "
+    "--dry-run`, which writes nothing; the user chooses `NEW.yaml` and `NEW_RUN`. Read-only.",
+    "resume_frozen_release": "`next.command` is a `resume`, the run's release verifies, its code equals the "
+    "code the run recorded, and this checkout's code does not (resume from here would refuse with "
+    "`IDN002`). Command: the same resume started as `python RELEASE/scripts/pipeline.py`, RELEASE being "
+    "`identity.release.path`. Not read-only.",
+}
+
 ENUMS = {
     "phase": tuple(PHASES),
     "next.rule": NEXT_RULES,
+    "suggestions[].rule": tuple(SUGGESTION_RULES),
     "progress.source": ("snakemake_log", "none"),
     "failed_jobs[].exit_class": tuple(EXIT_CLASSES),
     "guard.liveness": ("alive", "dead", "unknown_other_host", "unreadable"),
@@ -90,6 +115,29 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         "`--config` was not given.",
     ),
     ("next.why", "string", R, "One sentence explaining the row."),
+    (
+        "suggestions",
+        "array",
+        R,
+        f"Optional extra steps beside `next`, at most {SUGGESTION_LIMIT}; empty when none apply and always "
+        "empty when `next` says wait, stop or ask (see Suggestions).",
+    ),
+    ("suggestions[]", "object", R, ""),
+    ("suggestions[].rule", "string", R, "Which suggestion rule matched: " + ", ".join(SUGGESTION_RULES)),
+    (
+        "suggestions[].command",
+        "string",
+        R,
+        "A `pipeline.py` command. Capitalised words (`CONFIG`, `NEW.yaml`, `NEW_RUN`, `DIR`) are for "
+        "the user to fill in.",
+    ),
+    ("suggestions[].why", "string", R, "One sentence: why this is offered and what it does."),
+    (
+        "suggestions[].read_only",
+        "boolean",
+        R,
+        "True when the command writes nothing. Anything else needs the user's go-ahead first.",
+    ),
     ("progress", "object", R, "Step counts of the latest attempt (see Progress source)."),
     ("progress.source", "string", R, "`snakemake_log` or `none` (counts unknown, all values null)."),
     ("progress.done", "integer|null", R, "Steps done, from Snakemake's own `N of M steps` line."),
@@ -173,7 +221,9 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         "config_drift",
         "object",
         R,
-        "Differences between `--config` and the run (`checked: false` without it).",
+        "Differences between `--config` and the run (`checked: false` without it). `added_modules` lists "
+        "newly enabled modules only when nothing else changed (then `add` applies); `newly_enabled` lists "
+        "them regardless.",
     ),
     ("reuse", "object|null", R, "Products reused from another run (`extend`), or null."),
     ("controller", "object|null", R, "The last detached controller (`run --detach`), or null."),
@@ -285,6 +335,19 @@ def render_markdown() -> str:
         "",
         "`next.rule` refines the phase for the decision (for example `interrupted` with a stale guard is",
         "`stale_guard`; `failed` with a changed configuration is `config_changed`).",
+        "",
+        "## Suggestions",
+        "",
+        "`next` is the single safe step; `suggestions` are optional steps to offer the user beside it.",
+        "In the text report each one is a `SUGGEST:` line after `NEXT:`, written as",
+        "`SUGGEST: COMMAND  # read-only; WHY` or",
+        "`SUGGEST: COMMAND  # not read-only, ask the user first; WHY`.",
+        "`--brief` does not show them. They never replace or contradict `next`, and there are none when",
+        "`next.rule` is " + ", ".join(f"`{name}`" for name in QUIET_NEXT_RULES) + ".",
+        "",
+        "| `suggestions[].rule` | When, and the command |",
+        "|---|---|",
+        *[f"| `{name}` | {when} |" for name, when in SUGGESTION_RULES.items()],
         "",
         "## Exit classes of failed jobs",
         "",
