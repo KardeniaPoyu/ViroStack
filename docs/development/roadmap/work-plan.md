@@ -30,7 +30,7 @@ no package below has run on real data or on the HPC, and nothing raises a module
 | A0 | Plan fingerprint baseline (42 scenarios incl. DVF, recipe and `paper/mock15`), run by `scripts/check.py`; `extend` reuse compares tool environments, pin files and databases the module map could not read before | `CHANGELOG.md`, [design notes](design-notes.md#1-plan-fingerprint). Not yet run on Linux |
 | X0 | Five Snakemake experiments; 9.23.1 versus 9.27.1 local suite | [Snakemake features](snakemake-features.md#experiment-results-2026-11-15) |
 | A1 | Project lock `PROJECT/virostack.lock` and dispatch to the locked release; `lock`, `lock --from-run`, `upgrade` | `tests/test_lock.py` (temporary clone, rebuild from commit, dirty checkout refused) |
-| A3 | Evidence rows at L3+ bound to execution content; `scripts/evidence_digest.py` in `check.py` (D9: fails on change) | 6 rows bound; `host_filter`, `assembly`, `viral_abundance` wait for run 86599's effective configuration; `viral_detection` marked changed by F2 (executed script byte-identical) |
+| A3 | Evidence rows at L3+ bound to execution content; `scripts/evidence_digest.py` in `check.py` (D9: fails on change) | 9 of 10 verified rows bound (`verified/e2e_86599` from run 86599's recorded settings; digests equal at `f01a6ed`); `functional_annotation` an explicit exception; `viral_detection` marked changed by F2 (executed script byte-identical) |
 | B1 | Mock15 template (DeepVirFinder path), `expected.yaml` recorded before any run, independent `compare.py` | `examples/mock15/`, `tests/test_mock15_compare.py`; reads not downloaded |
 | B3 | Controller pinned to Snakemake 9.27.1 | Suite and fingerprints equal under both versions; plugins resolve; HPC end-to-end **not** repeated |
 | C1, C5 | `SUGGEST:` in `status` (schema'd list), `check` and `plan` | Tests per rule |
@@ -40,10 +40,15 @@ no package below has run on real data or on the HPC, and nothing raises a module
 | F2 | DeepVirFinder script built from the pinned upstream file and a zero-context patch; vendored copy and licence text removed | Patched result byte-identical to the former bundled script (checked with the snapshot of the upstream file) |
 | F3 | Prior-art survey | [prior-art](prior-art.md) |
 | F4 (prep) | `THIRD_PARTY_NOTICES.md`, [release checklist](../release-checklist.md), registry licence lines, README wording | Owner steps remain (D8, CheckV licence text, tag, Zenodo) |
+| Z1 | Agent task suite: six tasks, fixtures, graders, runner notes, ablation procedure | `tests/test_agent_tasks.py`; **no model run** (D5: at final acceptance) |
+| C4 | Thin plugin `plugins/virostack/` (pointer skills; Claude Code manifest and marketplace; Codex `plugin.json`) | `claude plugin validate` passes with warnings (author, icon); Codex not validated |
+| R1 | `resume --adopt-release` for unfinished runs; `[method]`/`[operational]` marks in `upgrade` | `tests/test_adopt.py`, `tests/test_lock.py` |
+| P1 | `adopt` for an existing folder; project git convention (`run/RUN_NAME` tags) | `tests/test_project_adopt.py` |
 
-**Still open:** B2 (Mock15 run on the HPC, owner step), Z1 (agent task suite, at final acceptance with the
-test samples), the owner steps of F4, binding the three run-86599 evidence rows, and everything under
-"Later, on demand".
+**Still open, by owner decision or because it needs the owner:** B2 (Mock15 run on the HPC: real runs are
+outside the current goal), running Z1 with models (D5), the owner steps of F4 (licence D8, CheckV licence
+text, tag, Zenodo), and the packages under "Later, on demand", which the plan starts only when their trigger
+exists (E1 with the first real new module, D3-D5 after the paper's needs are clear).
 
 ## Decisions
 
@@ -309,7 +314,7 @@ model passes the suite in the chosen harnesses.
 
 ## Later, on demand
 
-### C4 Plugins (M, deferred by D6; notes for when it starts)
+### C4 Plugins (done 2026-11-16 as a thin plugin; notes kept)
 
 Thin adapters whose only skill is a pointer to the project's locked release (D6):
 
@@ -330,13 +335,6 @@ Then run the Z1 suite through each install path.
   evidence table and `module-map.md`. Conformance check. Start only with the first real new module.
 - **E2 RNA-virus module.** The first module built in the new layout; scientific scope is the owner's.
 - **D3 RO-Crate export.** Workflow Run Crate from existing records, validated with the official profile.
-- **R1 Release adoption flow ([design notes §4](design-notes.md#4-release-adoption-flow)).** `upgrade` (A1)
-  already lists changed defaults and changed files by module; still to do: `resume --adopt-release` when
-  nothing completed is affected, and fix/method classification checked against method-affecting
-  parameters listed per module.
-- **P1 Project adoption ([design notes §8](design-notes.md#8-project-skeleton-and-submission-export)).** `init`
-  writes a `.gitignore` since 2026-11-16; still to do: `adopt` for an existing folder and a commit and tag
-  convention.
 - **D4 Sensitivity, D5 claim-bound reporting, E3 legacy-module migration, Snakemake caching, `--archive`.**
 
 ## Acceptance suite (revised)
