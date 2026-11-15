@@ -44,11 +44,16 @@ no package below has run on real data or on the HPC, and nothing raises a module
 | C4 | Thin plugin `plugins/virostack/` (pointer skills; Claude Code manifest and marketplace; Codex `plugin.json`) | `claude plugin validate` passes with warnings (author, icon); Codex not validated |
 | R1 | `resume --adopt-release` for unfinished runs; `[method]`/`[operational]` marks in `upgrade` | `tests/test_adopt.py`, `tests/test_lock.py` |
 | P1 | `adopt` for an existing folder; project git convention (`run/RUN_NAME` tags) | `tests/test_project_adopt.py` |
+| D3 | `crate --run`: RO-Crate 1.1 metadata from the run's records | `tests/test_reporting_tools.py`; **not** checked with the official validator; profile version unconfirmed |
+| D4 | `sensitivity` (variant configuration) and `compare` (headline comparison of two runs) | Hand-made runs only |
+| D5 | `claims --text`: wording stronger than the claims, unknown claim citations | Phrase matching only |
+| E1 | Modules added as directories: discovery, defaults, stages, rules, releases; conformance check; example module | `tests/test_module_discovery.py` (copied example planned by a dry run) |
 
 **Still open, by owner decision or because it needs the owner:** B2 (Mock15 run on the HPC: real runs are
 outside the current goal), running Z1 with models (D5), the owner steps of F4 (licence D8, CheckV licence
-text, tag, Zenodo), and the packages under "Later, on demand", which the plan starts only when their trigger
-exists (E1 with the first real new module, D3-D5 after the paper's needs are clear).
+text, tag, Zenodo), E2 (the RNA-virus module: its scientific scope, tools and databases are the owner's to
+choose; E1 makes it a directory to add) and E3 (moving the 35 built-in modules into directories: optional,
+and it would edit modules with real-tool records, which the owner's rules forbid without a reason).
 
 ## Decisions
 
