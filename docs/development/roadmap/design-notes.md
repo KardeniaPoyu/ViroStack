@@ -165,7 +165,45 @@ Goal: someone starting a virome project begins in a clean state and ends with so
 A `claims.yaml` per product type feeds all three and the agent skill. Results of `audit` belong in the
 run crate.
 
-## 10. Risks
+## 10. Plugin packaging
+
+Goal: install and update the agent-facing layer with one command per harness without making it depend
+on any one harness.
+
+What was found (secondary sources only; formats changed during 2026, so read each official
+documentation before building):
+
+- Claude Code: `.claude-plugin/plugin.json`; `skills/`, `commands/`, `agents/`, `hooks/hooks.json` and
+  `.mcp.json` at the plugin root; a marketplace file `.claude-plugin/marketplace.json`.
+- Codex: a root `plugin.json` (the older `.codex-plugin/plugin.json` is still supported) bundling skills,
+  MCP servers and hooks; a marketplace file `.agents/plugins/marketplace.json`. One source mentions a
+  multi-vendor "Agent Plugins" standard, with conflicting dates. Plugins reportedly do not merge
+  `AGENTS.md`.
+- DeepSeek Harness (`dsh`): open source (MIT), built on the Cordis plugin framework, released
+  2026-08-13 as a developer preview; plugins come from npm or GitHub; skills are pluggable.
+- The `SKILL.md` format (`name` and `description` in the frontmatter) is read by many tools; install
+  paths differ (`.claude/skills`, `.agents/skills`).
+
+Design:
+
+- The portable core stays in the repository: `AGENTS.md`, skills in the open format, `SUGGEST:` lines.
+- A plugin is a **thin adapter** per harness: manifest, a pointer skill, optional hooks. The pointer skill
+  carries no instructions of its own; it tells the agent to find the project lock and read the skills
+  from the project's locked release. Reason: a globally installed plugin updates on its own schedule,
+  while a project must keep the instructions that match its locked release
+  ([project lock](#2-project-lock-and-dispatch)). `skills install` already writes pointer skills; plugins
+  formalise their distribution and updates.
+- Hooks are optional and minimal (for example, at session start run `skills status` and the lock check).
+  Nothing may depend on a hook, because the harnesses differ.
+- An MCP server exposing `status --json`, `plan` and `check` as typed tools is built only if acceptance
+  shows the model failing at command-line use; otherwise it is one more server to maintain.
+- Slash commands are convenience for Claude Code; skills are the portable unit.
+- A marketplace entry per harness in the same repository gives discoverability.
+
+Verification: experiment 6, a minimal plugin in each harness that loads the pointer skill and runs the
+session-start check, then the agent task suite through that install path.
+
+## 11. Risks
 
 - Scope: every added feature adds verification work. The thesis and paper take priority over layers 2
   and 3; layer 1 directly serves the reproducibility package.

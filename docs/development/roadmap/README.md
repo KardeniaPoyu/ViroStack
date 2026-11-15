@@ -27,7 +27,9 @@ Pillars, in the order they should be built:
 6. **Pluggable modules**: one directory per module (workflow, environments, database recipes, tests,
    skill fragment, claims), with a conformance check.
 7. **Any agent harness**: one source of truth (`AGENTS.md` and `skills/`); a DeepSeek-V4.x-flash-class
-   model (treated as Sonnet-5-class, 1M context) is the acceptance standard.
+   model (treated as Sonnet-5-class, 1M context) is the acceptance standard. The skills are then
+   packaged as thin plugins for Claude Code, Codex and DeepSeek Harness
+   ([design notes](design-notes.md#10-plugin-packaging)).
 
 Novelty is claimed at the system level (project lifecycle, auditability), not as a new algorithm. No
 literature or tool survey has been done; one is required before any public claim of uniqueness.
@@ -70,6 +72,8 @@ literature or tool survey has been done; one is required before any public claim
   freeze time; never fetched at run time).
 - Standards for deposit tables (for example MIUViG, MIxS): confirm the current requirements before
   implementing.
+- Plugin formats: Claude Code, Codex and DeepSeek Harness manifests were learned from secondary
+  sources and have changed during 2026; read the official documentation before building.
 - Time budget, and whether a real second user exists soon.
 
 ### Deferred
@@ -113,3 +117,5 @@ Each layer must end in a stable state: stopping after any layer leaves a working
 6. The conformance check fails a module that lacks a log, benchmark, pinned environment, skill
    fragment, or evidence record.
 7. Mock15 regression: expected versus observed results stay within ranges recorded in advance.
+8. A minimal plugin in each of the three harnesses loads the pointer skill, and the agent task suite
+   passes through that install path.

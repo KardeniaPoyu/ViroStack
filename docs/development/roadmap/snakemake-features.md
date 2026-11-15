@@ -61,6 +61,9 @@ Run in a scratch directory with a toy Snakefile; none of them touches the reposi
 4. `--generate-unit-tests` on a toy workflow: quality of the output, behaviour with nondeterministic
    tools.
 5. `cache: True` on a rule with several outputs.
+6. Plugin packaging (not a Snakemake feature): a minimal plugin in Claude Code, Codex and DeepSeek
+   Harness that loads a pointer skill and runs a session-start check
+   ([design notes](design-notes.md#10-plugin-packaging)).
 
 Also needed for the plan fingerprint: which dry-run output is stable enough to compare byte for byte
 (`--dry-run -p`, `--detailed-summary`, `--dag`).
