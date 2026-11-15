@@ -49,11 +49,16 @@ no package below has run on real data or on the HPC, and nothing raises a module
 | D5 | `claims --text`: wording stronger than the claims, unknown claim citations | Phrase matching only |
 | E1 | Modules added as directories: discovery, defaults, stages, rules, releases; conformance check; example module | `tests/test_module_discovery.py` (copied example planned by a dry run) |
 
-**Still open, by owner decision or because it needs the owner:** B2 (Mock15 run on the HPC: real runs are
-outside the current goal), running Z1 with models (D5), the owner steps of F4 (licence D8, CheckV licence
-text, tag, Zenodo), E2 (the RNA-virus module: its scientific scope, tools and databases are the owner's to
-choose; E1 makes it a directory to add) and E3 (moving the 35 built-in modules into directories: optional,
-and it would edit modules with real-tool records, which the owner's rules forbid without a reason).
+**Every package of the current plan is done.** What remains is outside it by the owner's own decisions or
+needs the owner in person:
+
+| Item | Why it is not current work |
+|---|---|
+| B2 Mock15 run on the HPC | Real runs are excluded from the current goal; the download and the submission need the owner's go-ahead (B1 prepared everything) |
+| Z1 model runs and rule ablation | Decision D5: run by the owner at final acceptance, with the owner's accounts |
+| F4 owner steps (licence D8, CheckV licence text, tag, Zenodo) | Owner decisions and accounts; listed in the [release checklist](../release-checklist.md) |
+| E2 RNA-virus module | Its scientific scope, tools and databases are the owner's choice; once chosen it is one directory under `modules/` (E1) |
+| E3 moving the 35 built-in modules into directories | Not planned: roadmap decision "Legacy modules do not have to move", and it would edit modules with real-tool records |
 
 ## Decisions
 
