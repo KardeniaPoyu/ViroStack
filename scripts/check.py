@@ -35,6 +35,11 @@ QUICK = [
 # the same change and say why (docs/development/roadmap/design-notes.md#1-plan-fingerprint).
 FINGERPRINT = [PY, "scripts/plan_fingerprint.py", "check"]
 
+# Evidence rows at L3 or above must still describe what their module executes: the digest of the
+# module's jobs in the row's scenario is recomputed by a dry run (docs/development/evidence.md,
+# "Execution content"). Runs before FINGERPRINT so a changed verified module is reported by row.
+EVIDENCE_DIGEST = [PY, "scripts/evidence_digest.py", "check"]
+
 
 def demo_steps(directory: Path) -> list[list[str]]:
     config = str(directory / "configs/default/config.yaml")
@@ -58,7 +63,13 @@ def main(argv=None) -> int:
     parser.add_argument("--quick", action="store_true", help="formatting and generated files only")
     args = parser.parse_args(argv)
     with tempfile.TemporaryDirectory(prefix="virostack-check-") as tmp:
-        full = [*QUICK, [PY, "-m", "pytest", "-q"], FINGERPRINT, *demo_steps(Path(tmp) / "demo")]
+        full = [
+            *QUICK,
+            [PY, "-m", "pytest", "-q"],
+            EVIDENCE_DIGEST,
+            FINGERPRINT,
+            *demo_steps(Path(tmp) / "demo"),
+        ]
         steps = QUICK if args.quick else full
         for step in steps:
             code = run(step)

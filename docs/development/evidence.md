@@ -26,43 +26,67 @@ input, resource identity, environment, result and remaining limits.
 data. Its environments, like every rule environment, have an installation and executable-check
 record (Workflow-wide records below); that record alone does not raise a module's level.
 
-| Module | Level | Record | Next gate |
-|---|---|---|---|
-| `qc` | L4 (synthetic) | fastp on synthetic paired reads on Linux, through the local executor inside a Slurm allocation and through cluster-generic with a Slurm child job (2 CPUs, 4000 MB, 10 min); 8 reads retained, 5 product identities recorded, sealed jobscript matched the scheduler copy by SHA256 | Representative reads |
-| `host_filter` | L4 (synthetic) | BWA-MEM 0.7.19, SAMtools 1.23.1 in end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files): synthetic host pairs removed, non-host pairs kept; the fixture's independent checker passed | Real host genome, representative data |
-| `assembly` | L4 (synthetic) | MEGAHIT 1.2.9 in end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files): two contigs (5,380 and 4,990 bp), each a substring of its known source (phiX174, synthetic); independent checker passed | Representative data, memory sizing |
-| `viral_detection` | L4 (synthetic, DeepVirFinder only) | DeepVirFinder PyTorch protocol (PyTorch 2.5.1, 8 workers, models registered read-only) in end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files): phiX174 contig score 0.99999 (p 0.0005) selected, synthetic non-viral contig score 0.60 rejected; prediction table passed the new completeness check. VIBRANT and VirSorter2 not run | VIBRANT and VirSorter2 runs, candidate comparisons |
-| `viral_quality` | L4 (real resource) | CheckV 1.1.1 (DIAMOND 2.0.4, HMMER 3.4, pyrodigal 3.7.0, pyrodigal-gv 0.3.2, 4 threads) with database v1.5 (schema 2 receipt: 91 files, 3 directories, 6,834,680,055 bytes; identity matched before and after the run); mixed reference/synthetic input gave 2 candidates, 1 retained; empty input gave `no_candidates`; independent checker passed | Completeness accuracy, no-hit behaviour, upstream checksum, other database versions |
-| `viral_catalog` | L4 (synthetic) | Real BLAST 2.17.0 and bundled ANI helpers, one thread per BLAST call; three independent projects (two concurrent on one node, sharing a prepared environment) each gave 3 candidates in the 2 expected clusters; release, environment payload and prefix metadata unchanged | Viral identity, concurrent reference-database use |
-| `viral_abundance` | L4 (synthetic) | Breadth-filtered matrices equal a direct re-implementation and the source aggregator byte for byte on a hand-computed fixture. Before the default changed, a two-sample BWA/CoverM run with a verified catalog input passed an independent check of every alignment, a true-zero reference, unmapped reads, both policy matrices and 28 product identities In end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files), the split breadth-filtered rules mapped all 2,018 phiX174 reads to its vOTU (TPM 10^6). | Representative data |
-| `viral_annotation` | <=L2 | DRAM-v flag correction covered by local tests | Each selected tool and database |
-| `mag_binning` | <=L2 | | Binning tools |
-| `mag_quality` | <=L2 | | CheckM2/GUNC runs |
-| `mag_collection` | <=L2 | | Real-tool run |
-| `mag_catalog` | <=L2 | | Dereplication and taxonomy runs |
-| `mag_abundance` | <=L2 | | CoverM on MAGs |
-| `mag_annotation` | <=L2 | | eggNOG/KOfam/DIAMOND runs |
-| `host_prediction` | <=L2 | | iPHoP, WiSH, RaFAH runs |
-| `gene_sharing` | L3 (installation) | vConTACT3 3.2.4 in an isolated Linux environment: dependency check, CLI version/help, MMseqs2 18.8cc5c and Networkit 11.0 checks passed; the 15 source Python files, version file and HTML template matched source. Installed `tqdm` is 4.66.3 (Conda metadata still lists 4.70.0) | Reference database, sample analysis |
-| `functional_annotation` | L4 (resource preparation, toy) | Real DIAMOND 2.0.4 build and search on a 69-amino-acid toy resource: exact query gave a unique 100% hit, no-hit query no row; schema 2 registration, read-only attachment, reuse of a ready version, rejection of truncated and wrong-checksum downloads, same-version lock (the loser cleaned up before the winner published; the reverse order is untested). The module's own rules are <=L2 | Official databases |
-| `microbial_profiles` | <=L2 | Bracken is not implemented | Kraken2/MetaPhlAn/HUMAnN runs |
-| `crispr` | <=L2 | | Tool runs, output contract |
-| `defense` | <=L2 | | Tool runs |
-| `microdiversity` | <=L2 | inStrain environment (source-recorded 1.12.0, Python 3.14) installed and passed its executable check in the release 9d9313d pilot, which produced its pin file; inStrain has not run on data | inStrain run |
-| `reference_annotation` | <=L2 | PHROGs is metadata normalization, not similarity search | Resource and tool runs |
-| `euk_rrna` | <=L2 | | barrnap/SILVA runs |
-| `catalog_quality` | <=L2 | The CheckV pilot ran through `viral_quality` | This module's CheckV run |
-| `contamination_flags` | <=L2 | Hand-made geNomAD/DRAM-v tables only; the geNomAD aggregated-classification path and columns kept by `viral_annotation` are not yet checked against a real geNomAD run | Real geNomAD/DRAM-v outputs |
-| `result_summary` | <=L2 | | Real producer outputs |
-| `amg_evidence` | <=L2 | Genome-context columns and the opt-in demotion tested on a hand-made 10 kb contig | Real DRAM-v/CheckV inputs |
-| `functional_summary` | <=L2 | KEGG argument wiring repaired; no earlier successful run is known | Real-tool and input-contract checks |
-| `mag_virus_integration` | L3 (Linux, synthetic tables) | Two real Snakemake rules in a prebuilt `core-python` environment; opt-in test, needs `VIROME_TEST_CONDA_PREFIX` (skipped otherwise, including in CI); passed on Linux | MAG science tools |
-| `reference_comparison` | <=L2 | | Reference identities |
-| `marker_tree` | <=L2 | | Tree-tool runs |
-| `sample_summary` | <=L2 | | Real upstream outputs |
-| `viral_diversity` | <=L2 | | Real abundance matrix |
-| `crispr_host_prediction` | <=L2 | | CrisprOpenDB checkout run |
-| `report` | <=L2 | | Real products |
+`Execution content` ties a row at L3 or above to what its module executes. A bound cell names the
+[plan-fingerprint](roadmap/design-notes.md#1-plan-fingerprint) scenario and a 12-character digest of
+that module's own jobs in it: commands, environments, the code files they name with the helpers those
+import, and the environment and pin files. Files count by content, so moving a file without changing
+it keeps the digest. Shared rules such as `predict_viral_genes` belong to no module and are not
+included. `scripts/check.py` recomputes every digest by a dry run (`python scripts/evidence_digest.py
+check`) and fails when one differs. Then either verify again and record the new run, or keep the
+record and end the cell with `verified at X; execution content changed since` after the new digest
+(the failure prints that cell). The text after the digest says what the binding means:
+
+- `verified at` *commit*: the digest at the verified commit, computed in a worktree of that commit
+  with today's `plan_fingerprint.py`, `module_map.py` and `evidence_digest.py`, equals today's, so the
+  module's content has not changed since then. It does not say the scenario repeats every parameter of
+  the run when the row says so.
+- `watched from` *commit*: the record comes from a pilot whose content was not recorded. The digest was
+  taken at that commit with a scenario of the module's defaults. It catches later changes; it does not
+  say the pilot ran this content.
+- `Not bound:` no plan scenario covers what the record verified. `Not yet bound:` a scenario could cover
+  it but is missing. Both are exceptions, not passes: the check lists them on every run.
+
+Rows below L3 have no cell. Nothing in them depends on executed content. The digest is only as wide
+as the plan fingerprint: database content, files a command reads without naming them, and settings no
+scenario selects are not covered.
+
+| Module | Level | Record | Next gate | Execution content |
+|---|---|---|---|---|
+| `qc` | L4 (synthetic) | fastp on synthetic paired reads on Linux, through the local executor inside a Slurm allocation and through cluster-generic with a Slurm child job (2 CPUs, 4000 MB, 10 min); 8 reads retained, 5 product identities recorded, sealed jobscript matched the scheduler copy by SHA256 | Representative reads | `alone/qc` `a9508c63912a` watched from `ea9648c` (2026-11-16); the QC pilots ran an earlier release whose content was not recorded |
+| `host_filter` | L4 (synthetic) | BWA-MEM 0.7.19, SAMtools 1.23.1 in end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files): synthetic host pairs removed, non-host pairs kept; the fixture's independent checker passed | Real host genome, representative data | Not yet bound: needs run 86599's effective configuration (module selection and parameters) |
+| `assembly` | L4 (synthetic) | MEGAHIT 1.2.9 in end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files): two contigs (5,380 and 4,990 bp), each a substring of its known source (phiX174, synthetic); independent checker passed | Representative data, memory sizing | Not yet bound: needs run 86599's effective configuration (module selection and parameters) |
+| `viral_detection` | L4 (synthetic, DeepVirFinder only) | DeepVirFinder PyTorch protocol (PyTorch 2.5.1, 8 workers, models registered read-only) in end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files): phiX174 contig score 0.99999 (p 0.0005) selected, synthetic non-viral contig score 0.60 rejected; prediction table passed the new completeness check. VIBRANT and VirSorter2 not run | VIBRANT and VirSorter2 runs, candidate comparisons | `verified/viral_detection_dvf` `6fd2569c6338` verified at `f01a6ed` (run 86599; equal digest at that commit); DeepVirFinder only with module defaults, not yet compared with the run's effective configuration |
+| `viral_quality` | L4 (real resource) | CheckV 1.1.1 (DIAMOND 2.0.4, HMMER 3.4, pyrodigal 3.7.0, pyrodigal-gv 0.3.2, 4 threads) with database v1.5 (schema 2 receipt: 91 files, 3 directories, 6,834,680,055 bytes; identity matched before and after the run); mixed reference/synthetic input gave 2 candidates, 1 retained; empty input gave `no_candidates`; independent checker passed | Completeness accuracy, no-hit behaviour, upstream checksum, other database versions | `alone/viral_quality` `086d2a593b19` watched from `ea9648c` (2026-11-16); the CheckV pilot's content was not recorded |
+| `viral_catalog` | L4 (synthetic) | Real BLAST 2.17.0 and bundled ANI helpers, one thread per BLAST call; three independent projects (two concurrent on one node, sharing a prepared environment) each gave 3 candidates in the 2 expected clusters; release, environment payload and prefix metadata unchanged | Viral identity, concurrent reference-database use | `alone/viral_catalog` `a94861c964c2` watched from `ea9648c` (2026-11-16); the pilot projects' content was not recorded |
+| `viral_abundance` | L4 (synthetic) | Breadth-filtered matrices equal a direct re-implementation and the source aggregator byte for byte on a hand-computed fixture. Before the default changed, a two-sample BWA/CoverM run with a verified catalog input passed an independent check of every alignment, a true-zero reference, unmapped reads, both policy matrices and 28 product identities In end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files), the split breadth-filtered rules mapped all 2,018 phiX174 reads to its vOTU (TPM 10^6). | Representative data | Not yet bound: needs run 86599's effective configuration (module selection and parameters) |
+| `viral_annotation` | <=L2 | DRAM-v flag correction covered by local tests | Each selected tool and database | |
+| `mag_binning` | <=L2 | | Binning tools | |
+| `mag_quality` | <=L2 | | CheckM2/GUNC runs | |
+| `mag_collection` | <=L2 | | Real-tool run | |
+| `mag_catalog` | <=L2 | | Dereplication and taxonomy runs | |
+| `mag_abundance` | <=L2 | | CoverM on MAGs | |
+| `mag_annotation` | <=L2 | | eggNOG/KOfam/DIAMOND runs | |
+| `host_prediction` | <=L2 | | iPHoP, WiSH, RaFAH runs | |
+| `gene_sharing` | L3 (installation) | vConTACT3 3.2.4 in an isolated Linux environment: dependency check, CLI version/help, MMseqs2 18.8cc5c and Networkit 11.0 checks passed; the 15 source Python files, version file and HTML template matched source. Installed `tqdm` is 4.66.3 (Conda metadata still lists 4.70.0) | Reference database, sample analysis | `alone/gene_sharing` `080f3b1ad5b1` watched from `ea9648c` (2026-11-16); the installation's content was not recorded |
+| `functional_annotation` | L4 (resource preparation, toy) | Real DIAMOND 2.0.4 build and search on a 69-amino-acid toy resource: exact query gave a unique 100% hit, no-hit query no row; schema 2 registration, read-only attachment, reuse of a ready version, rejection of truncated and wrong-checksum downloads, same-version lock (the loser cleaned up before the winner published; the reverse order is untested). The module's own rules are <=L2 | Official databases | Not bound: the record covers database preparation, which no plan scenario runs; the module's own rules are <=L2 |
+| `microbial_profiles` | <=L2 | Bracken is not implemented | Kraken2/MetaPhlAn/HUMAnN runs | |
+| `crispr` | <=L2 | | Tool runs, output contract | |
+| `defense` | <=L2 | | Tool runs | |
+| `microdiversity` | <=L2 | inStrain environment (source-recorded 1.12.0, Python 3.14) installed and passed its executable check in the release 9d9313d pilot, which produced its pin file; inStrain has not run on data | inStrain run | |
+| `reference_annotation` | <=L2 | PHROGs is metadata normalization, not similarity search | Resource and tool runs | |
+| `euk_rrna` | <=L2 | | barrnap/SILVA runs | |
+| `catalog_quality` | <=L2 | The CheckV pilot ran through `viral_quality` | This module's CheckV run | |
+| `contamination_flags` | <=L2 | Hand-made geNomAD/DRAM-v tables only; the geNomAD aggregated-classification path and columns kept by `viral_annotation` are not yet checked against a real geNomAD run | Real geNomAD/DRAM-v outputs | |
+| `result_summary` | <=L2 | | Real producer outputs | |
+| `amg_evidence` | <=L2 | Genome-context columns and the opt-in demotion tested on a hand-made 10 kb contig | Real DRAM-v/CheckV inputs | |
+| `functional_summary` | <=L2 | KEGG argument wiring repaired; no earlier successful run is known | Real-tool and input-contract checks | |
+| `mag_virus_integration` | L3 (Linux, synthetic tables) | Two real Snakemake rules in a prebuilt `core-python` environment; opt-in test, needs `VIROME_TEST_CONDA_PREFIX` (skipped otherwise, including in CI); passed on Linux | MAG science tools | `alone/mag_virus_integration` `7bbb9d77b494` watched from `ea9648c` (2026-11-16); the opt-in test uses its own configuration, whose content was not recorded |
+| `reference_comparison` | <=L2 | | Reference identities | |
+| `marker_tree` | <=L2 | | Tree-tool runs | |
+| `sample_summary` | <=L2 | | Real upstream outputs | |
+| `viral_diversity` | <=L2 | | Real abundance matrix | |
+| `crispr_host_prediction` | <=L2 | | CrisprOpenDB checkout run | |
+| `report` | <=L2 | | Real products | |
 
 ## Workflow-wide records
 

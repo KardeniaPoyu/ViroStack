@@ -94,6 +94,19 @@ def test_machine_specific_text_does_not_change_the_fingerprint(tmp_path):
     assert "command" not in jobs_a[0]
 
 
+def test_a_checkout_path_escaped_inside_json_settings_is_normalised(tmp_path, monkeypatch):
+    """A rule passes settings as JSON; json.dumps writes a non-ASCII checkout path as \\uXXXX escapes."""
+    repo = tmp_path / "迁移目标位置" / "checkout"
+    monkeypatch.setattr(pf, "REPO", repo)
+    settings = json.dumps({"anicalc_script": f"{repo}/workflow/scripts/vendor/checkv/anicalc.py"})
+    assert "\\u" in settings
+    text = pf.normaliser(tmp_path / "project")(f"build --settings '{settings}'")
+    assert (
+        text
+        == """build --settings '{"anicalc_script": "<REPO>/workflow/scripts/vendor/checkv/anicalc.py"}'"""
+    )
+
+
 def test_a_changed_resource_or_command_changes_the_jobs(tmp_path):
     base = render(tmp_path, jobid=1, reasons="x", python="python", script="s.py")
     assert parse(tmp_path, base) != parse(tmp_path, base.replace("mem_mb=4000", "mem_mb=4001"))
