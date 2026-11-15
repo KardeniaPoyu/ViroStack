@@ -142,6 +142,18 @@ def scenarios() -> dict[str, dict]:
     result["verified/viral_detection_dvf"] = {
         "viral_detection": {"enabled": True, "parameters": {"tools": {"deepvirfinder": True}}}
     }
+    # HPC end-to-end run 86599 (commit f01a6ed): module selection and non-default settings from that run's
+    # recorded methods (hpc_evidence/e2e-86599/methods/methods.md of the migration work folder); file
+    # settings point at fixture stand-ins (host reference, the external CheckV ANI scripts it used).
+    result["verified/e2e_86599"] = {
+        "qc": {"enabled": True},
+        "host_filter": {"enabled": True, "parameters": {"reference": "contigs.fa"}},
+        "assembly": {"enabled": True},
+        "viral_detection": {"enabled": True, "parameters": {"tools": {"deepvirfinder": True}}},
+        "viral_quality": {"enabled": True},
+        "viral_catalog": {"enabled": True, "parameters": ALONE_PARAMETERS["viral_catalog"]},
+        "viral_abundance": {"enabled": True},
+    }
     result.update(recipe_scenarios())
     mock15 = REPO / "examples/mock15/template/configs/mock15/config.yaml"
     if mock15.is_file():  # absent in partial copies of the checkout made by tests
