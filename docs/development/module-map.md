@@ -86,7 +86,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `candidates`
 - tests (grep: scripts, rules or template): `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_crispr_host.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`
+- tests quoting only the module name: `tests/test_crispr_host.py`, `tests/test_mock15_compare.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`
 - not statically resolved: `CTX.result('viral_detection', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`
 
 ### `viral_catalog`
@@ -100,7 +100,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - results: `results/clusters.tsv`, `results/members.tsv`, `results/membership.tsv`, `results/representatives.fna`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `candidates`
 - tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_check_sources.py`, `tests/test_control_identity.py`, `tests/test_extend.py`, `tests/test_module_map.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`, `tests/test_sample_summary.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_abundance_breadth.py`, `tests/test_check_lazy_inputs.py`, `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_crispr_host.py`, `tests/test_evidence.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_public_comparison_trees.py`, `tests/test_report_preview.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_viral_diversity.py`
+- tests quoting only the module name: `tests/test_abundance_breadth.py`, `tests/test_check_lazy_inputs.py`, `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_crispr_host.py`, `tests/test_evidence.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_mock15_compare.py`, `tests/test_public_comparison_trees.py`, `tests/test_report_preview.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_viral_diversity.py`
 - resolved from literals: `CTX.script(f"vendor/checkv/{_key.removesuffix('_script')}.py") -> vendor/checkv/anicalc.py, vendor/checkv/aniclust.py`
 - not statically resolved: `CTX.result('viral_catalog', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`
 
@@ -115,7 +115,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - results: `results/coverm_{policy}`, `results/mapping`, `results/mapping_policy_sensitivity.tsv`, `results/unfiltered`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `reads`, `viral_abundance`, `viral_abundance_policies`, `viral_coverm_pattern`
 - tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_abundance_rule_contract.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_diversity.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_check_lazy_inputs.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
+- tests quoting only the module name: `tests/test_check_lazy_inputs.py`, `tests/test_mock15_compare.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
 - not statically resolved: `CTX.result('viral_abundance', <non-literal first path part>, ...)`
 
 ### `viral_annotation`
@@ -481,7 +481,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: none
-- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_check_lazy_inputs.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_detach_and_keep_going.py`, `tests/test_extend.py`, `tests/test_intake_scan.py`, `tests/test_kraken_summary.py`, `tests/test_module_levels.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`
+- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_check_lazy_inputs.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_detach_and_keep_going.py`, `tests/test_extend.py`, `tests/test_intake_scan.py`, `tests/test_kraken_summary.py`, `tests/test_mock15_compare.py`, `tests/test_module_levels.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`
 
 ## Shared rules (not owned by a single module guard)
 
