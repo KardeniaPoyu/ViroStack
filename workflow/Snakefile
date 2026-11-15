@@ -21,7 +21,8 @@ from control.identity import (
 from control.release import verify_release
 from control.snapshot import verify_configuration
 from control.products import record_products, invalidate_products
-from control.append import accept_append, append_requested, is_append, protect_products, verify_protected
+from control.append import append_requested, is_append, protect_products, verify_protected
+from control.adopt import accept_any, is_adoption
 from control.profile import verify_effective_adapters
 
 check_controller_version()
@@ -170,12 +171,12 @@ onstart:
         identity,
         CTX.config,
         REPO,
-        accept_change=accept_append,
+        accept_change=accept_any,
         until=sorted(workflow.dag_settings.until),
     )
     try:
         pending = [output for job in workflow.dag.needrun_jobs() for output in job.output]
-        if is_append(CTX.run, ATTEMPT["id"]):
+        if is_append(CTX.run, ATTEMPT["id"]) or is_adoption(CTX.run, ATTEMPT["id"]):
             protect_products(CTX.run, ATTEMPT["id"], pending)
         invalidate_products(CTX, pending)
     except BaseException:

@@ -107,6 +107,8 @@ def check_submission_receipts(run):
 
 APPEND_REQUEST = "provenance/append-request.json"
 APPEND_RECORD = "append.json"
+ADOPT_REQUEST = "provenance/adopt-request.json"
+ADOPT_RECORD = "adoption.json"
 
 
 def begin_attempt(run, scientific_identity, effective_config, release, accept_change=None, until=()):
@@ -182,7 +184,9 @@ def begin_attempt(run, scientific_identity, effective_config, release, accept_ch
                 },
             )
         directory = run / "provenance/attempts" / attempt
-        if appended is not None:
+        if appended is not None and appended.get("kind") == "adoption":
+            record_adoption(run, old, expected, scientific_identity, attempt, appended)
+        elif appended is not None:
             record_append(run, old, expected, scientific_identity, attempt, appended)
         atomic_json(
             directory / "record.json",
@@ -219,6 +223,31 @@ def record_append(run, old, expected, scientific_identity, attempt, appended):
         },
     )
     (run / APPEND_REQUEST).unlink()
+
+
+def record_adoption(run, old, expected, scientific_identity, attempt, adoption):
+    """Move the run to the adopted release's identity; the previous identity stays in identity_history."""
+    history = old.get("identity_history", []) + [
+        {
+            "identity": old["identity"],
+            "scientific_identity": old["scientific_identity"],
+            "replaced": now(),
+            "by_attempt": attempt,
+            "adopted_release": adoption["to_release"],
+            "changed_files": adoption["changed_files"],
+        }
+    ]
+    atomic_json(run / "provenance/attempts" / attempt / ADOPT_RECORD, adoption)
+    atomic_json(
+        run / "provenance/run.json",
+        {
+            **old,
+            "identity": expected,
+            "scientific_identity": scientific_identity,
+            "identity_history": history,
+        },
+    )
+    (run / ADOPT_REQUEST).unlink()
 
 
 def finish_attempt(run, attempt, state):

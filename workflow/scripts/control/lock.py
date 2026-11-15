@@ -472,16 +472,36 @@ def flatten(value: object, prefix: str = "") -> dict[str, object]:
     return {prefix: value}
 
 
-def config_difference(old: dict, new: dict) -> list[str]:
+def operational_parameters(repo: Path | None) -> set[str]:
+    """``module.key`` parameters declared not to change results (config/operational_parameters.yaml)."""
+    path = Path(repo) / "config/operational_parameters.yaml" if repo else None
+    if path is None or not path.is_file():
+        return set()
+    import yaml  # not at module level: this module is imported before dispatch
+
+    return set(yaml.safe_load(path.read_text()) or {})
+
+
+def classify(key: str, operational: set[str]) -> str:
+    """``[method]`` or ``[operational]`` for a module parameter, ``[setting]`` for anything else."""
+    parts = key.split(".")
+    if len(parts) > 3 and parts[0] == "modules" and parts[2] == "parameters":
+        return "[operational]" if ".".join([parts[1], *parts[3:]]) in operational else "[method]"
+    return "[setting]"
+
+
+def config_difference(old: dict, new: dict, repo: Path | None = None) -> list[str]:
     before, after = flatten(old), flatten(new)
+    operational = operational_parameters(repo)
     lines = []
     for key in sorted(set(before) | set(after)):
+        tag = classify(key, operational)
         if key not in after:
-            lines.append(f"  - {key}: {json.dumps(before[key])} (removed)")
+            lines.append(f"  - {key}: {json.dumps(before[key])} (removed) {tag}")
         elif key not in before:
-            lines.append(f"  + {key}: {json.dumps(after[key])} (new)")
+            lines.append(f"  + {key}: {json.dumps(after[key])} (new) {tag}")
         elif before[key] != after[key]:
-            lines.append(f"  ~ {key}: {json.dumps(before[key])} -> {json.dumps(after[key])}")
+            lines.append(f"  ~ {key}: {json.dumps(before[key])} -> {json.dumps(after[key])} {tag}")
     return lines
 
 
@@ -507,6 +527,8 @@ def changed_files(old: dict[str, str], new: dict[str, str], owners: dict[str, se
         if old.get(relative) == new.get(relative):
             continue
         mark = "+" if relative not in old else "-" if relative not in new else "~"
+        if relative.startswith("workflow/envs/"):
+            mark += " [environment: method]"
         for group in sorted(owners.get(relative) or {"(not owned by one module)"}):
             groups.setdefault(group, []).append(f"    {mark} {relative}")
     lines = []
@@ -535,7 +557,11 @@ def upgrade_report(repo: Path, config: Path, lock_path: Path, lock: dict, locked
             if isinstance(value, str):
                 lines.append(f"  the {label} cannot load the configuration: {value}")
     else:
-        lines += config_difference(old_config, new_config) or ["  no difference"]
+        lines += config_difference(old_config, new_config, repo) or ["  no difference"]
+        lines.append(
+            "  [method] changes results (report it as a method change); [operational] is declared not to "
+            "(config/operational_parameters.yaml); [setting] is project-level."
+        )
     owners = file_owners(locked)
     for item, names in file_owners(repo).items():
         owners.setdefault(item, set()).update(names)
@@ -543,8 +569,9 @@ def upgrade_report(repo: Path, config: Path, lock_path: Path, lock: dict, locked
     lines += changed_files(old_files, current, owners) or ["  none"]
     lines += [
         "",
-        "Accepting moves new runs (and resumes started from a checkout) to this checkout's release; "
-        "record it as a method change for the project. Accept with "
+        "Code changes are fixes or method changes; CHANGELOG.md says which. Accepting moves new runs (and "
+        "resumes started from a checkout) to this checkout's release; an unfinished run can then continue "
+        "with `resume --adopt-release` when only modules without products changed. Accept with "
         f"`{PIPELINE} upgrade --config {config} --accept`.",
     ]
     return lines

@@ -185,6 +185,31 @@ NEXT: Do not edit the checkout during freezing. Restore the file named in the me
 
 NEXT: Never edit a release. Create a new one with `python scripts/pipeline.py release --output DIR` and start a new run from it; ask the user before replacing a release in use.
 
+<a id="adp001"></a>
+## ADP001: Adoption does not apply to this run
+
+NEXT: Adoption only continues an unfinished run whose recorded release is readable and differs from the code resume uses now. For a finished run use `python scripts/pipeline.py extend --from-run RUN ...`; with unchanged code use `resume` without --adopt-release.
+
+<a id="adp002"></a>
+## ADP002: Adoption refused: an environment or pin file changed
+
+NEXT: Environments are part of what a product means. Keep the run on its release (resume from `identity.release.path` in `status --json`) or start a new run with `extend --from-run`.
+
+<a id="adp003"></a>
+## ADP003: Adoption refused: shared code changed
+
+NEXT: The changed files belong to no single module (Snakefile, control code, shared helpers), so they can change any product. Keep the run on its release or start a new run with `extend --from-run`.
+
+<a id="adp004"></a>
+## ADP004: Adoption refused: changed modules already have products in this run
+
+NEXT: Their products would mix two code versions. Keep the run on its release or start a new run with `extend --from-run`, which reuses the products that still apply.
+
+<a id="adp005"></a>
+## ADP005: Adoption refused when the attempt started
+
+NEXT: Either the run changed after the request was written (run `resume --adopt-release` again) or more than the code differs (configuration, inputs, databases or environments). Run `status` and keep the run on its release or start a new run with `extend --from-run`.
+
 <a id="lck001"></a>
 ## LCK001: Project lock is unreadable or malformed
 

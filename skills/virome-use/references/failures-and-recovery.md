@@ -99,6 +99,10 @@ To report progress or a failure to the user, use the fixed format in [monitoring
     `python RELEASE/scripts/pipeline.py resume --config CONFIG` (same options as before, for
     example `--profile`). It runs the release's code and defaults, including defects fixed later.
     If it also refuses with `IDN002`, `CONFIG`, an input or a database changed: next case.
+  - The new code is wanted for an unfinished run and `CONFIG`, inputs and databases are unchanged:
+    ask the user, then `python scripts/pipeline.py resume --config CONFIG --adopt-release`. It is
+    refused (`ADP002`-`ADP004`) when an environment, shared code or a module that already has
+    products changed; then use the next case. In a locked project, `upgrade --accept` comes first.
   - The new code, `CONFIG`, inputs or databases are wanted: do not resume. Set a new
     `run.directory`, or reuse the finished products with `extend --from-run`. If only new modules
     were enabled on a finished run, use `add` ([adding-analyses](adding-analyses.md)).

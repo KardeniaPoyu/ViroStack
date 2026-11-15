@@ -230,6 +230,34 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Never edit a release. Create a new one with `python scripts/pipeline.py release --output",
         "DIR` and start a new run from it; ask the user before replacing a release in use.",
     ),
+    # Adopting a newer release into an unfinished run (pipeline.py resume --adopt-release)
+    "ADP001": _info(
+        "Adoption does not apply to this run",
+        "Adoption only continues an unfinished run whose recorded release is readable and differs from",
+        "the code resume uses now. For a finished run use `python scripts/pipeline.py extend --from-run",
+        "RUN ...`; with unchanged code use `resume` without --adopt-release.",
+    ),
+    "ADP002": _info(
+        "Adoption refused: an environment or pin file changed",
+        "Environments are part of what a product means. Keep the run on its release (resume from",
+        "`identity.release.path` in `status --json`) or start a new run with `extend --from-run`.",
+    ),
+    "ADP003": _info(
+        "Adoption refused: shared code changed",
+        "The changed files belong to no single module (Snakefile, control code, shared helpers), so they",
+        "can change any product. Keep the run on its release or start a new run with `extend --from-run`.",
+    ),
+    "ADP004": _info(
+        "Adoption refused: changed modules already have products in this run",
+        "Their products would mix two code versions. Keep the run on its release or start a new run with",
+        "`extend --from-run`, which reuses the products that still apply.",
+    ),
+    "ADP005": _info(
+        "Adoption refused when the attempt started",
+        "Either the run changed after the request was written (run `resume --adopt-release` again) or more",
+        "than the code differs (configuration, inputs, databases or environments). Run `status` and keep",
+        "the run on its release or start a new run with `extend --from-run`.",
+    ),
     # Project lock (PROJECT/virostack.lock)
     "LCK001": _info(
         "Project lock is unreadable or malformed",

@@ -240,10 +240,25 @@ def test_effective_configuration_difference_lines():
     old = {"modules": {"report": {"parameters": {"max_rows": 20, "title": "t"}}}}
     new = {"modules": {"report": {"parameters": {"max_rows": 25, "extra": True}}}}
     assert lock.config_difference(old, new) == [
-        "  + modules.report.parameters.extra: true (new)",
-        "  ~ modules.report.parameters.max_rows: 20 -> 25",
-        '  - modules.report.parameters.title: "t" (removed)',
+        "  + modules.report.parameters.extra: true (new) [method]",
+        "  ~ modules.report.parameters.max_rows: 20 -> 25 [method]",
+        '  - modules.report.parameters.title: "t" (removed) [method]',
     ]
+
+
+def test_declared_operational_parameters_are_not_method_changes():
+    old = {"modules": {"viral_catalog": {"parameters": {"query_shards": 16}}}, "run": {"directory": "a"}}
+    new = {"modules": {"viral_catalog": {"parameters": {"query_shards": 8}}}, "run": {"directory": "b"}}
+    assert lock.config_difference(old, new, ROOT) == [
+        "  ~ modules.viral_catalog.parameters.query_shards: 16 -> 8 [operational]",
+        '  ~ run.directory: "a" -> "b" [setting]',
+    ]
+    template_keys = {
+        f"{name}.{key}"
+        for name in ("viral_catalog", "viral_detection", "euk_rrna")
+        for key in yaml.safe_load((ROOT / f"config/modules/{name}.yaml").read_text())
+    }
+    assert lock.operational_parameters(ROOT) <= template_keys  # every declared key exists
 
 
 def test_lock_from_run_pins_the_release_the_run_recorded(tmp_path):

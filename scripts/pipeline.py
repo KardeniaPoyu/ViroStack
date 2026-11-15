@@ -455,6 +455,12 @@ def main(argv=None):
                 action="store_true",
                 help="Remove a leftover Snakemake lock first; refused while a controller or its Slurm jobs are alive",
             )
+            cmd.add_argument(
+                "--adopt-release",
+                action="store_true",
+                help="Continue this unfinished run with the code resume uses now; refused unless the changed "
+                "files belong only to modules without products and no environment changed",
+            )
         if name == "run":
             cmd.add_argument(
                 "--rehearse",
@@ -743,6 +749,17 @@ def main(argv=None):
         if args.command == "add":
             added = request_append(ctx, repo)
             print("Appending to " + str(ctx.run) + ": " + ", ".join(added), file=sys.stderr)
+        if args.command == "resume" and args.adopt_release:
+            from control.adopt import request_adoption
+
+            enabled = [name for name in ctx.config["modules"] if ctx.enabled(name)]
+            adoption = request_adoption(ctx.run, repo, enabled, repo)
+            print(
+                f"Adopting release {Path(adoption['to_release']).name[:12]} into {ctx.run} (changed: "
+                + ", ".join(adoption["affected_modules"])
+                + "); the attempt records it",
+                file=sys.stderr,
+            )
         if args.command == "resume":
             event = recover_stale_guard(ctx.run)
             if event is not None:
