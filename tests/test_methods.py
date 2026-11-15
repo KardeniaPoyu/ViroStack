@@ -35,7 +35,11 @@ def fake_run(tmp_path, enable_all=True):
     }
     record = {
         "identity": "f" * 64,
-        "scientific_identity": {"environments": environments, "resources": {"checkv": {"version": "v1.5"}}},
+        # The key identity.scientific_identity writes (an earlier fixture said "resources", which hid a bug).
+        "scientific_identity": {
+            "environments": environments,
+            "databases": {"checkv": {"version": "v1.5", "content_identity": "c" * 64}},
+        },
     }
     (run / "provenance/run.json").write_text(json.dumps(record))
     (run / "provenance/latest-attempt.json").write_text(json.dumps({"attempt": "a1", "state": "succeeded"}))

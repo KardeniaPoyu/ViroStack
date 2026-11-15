@@ -1,0 +1,114 @@
+"""Submission package of a finished run (``pipeline.py export --run RUN``).
+
+Written from the run's own records, never from today's defaults:
+
+* ``methods/``: the methods draft, ``software.tsv`` and ``references.bib`` of ``pipeline.py methods``;
+* ``databases.tsv``: every database the run used, with its version and content identity (receipt);
+* ``audit/``: the result audit of ``pipeline.py audit``;
+* ``supplementary/``: copies of the main product tables that exist, with ``manifest.tsv`` (source path,
+  size, SHA-256) so a reader can match each file to the run;
+* ``data-availability.md``: a statement stub listing what must be deposited and what to fill in.
+
+Deposit tables for sequence archives (MIUViG/MIxS fields) are not written: their current required
+fields have to be confirmed and cited first (see docs/development/roadmap/work-plan.md, package D2).
+The run directory is only read.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import shutil
+from pathlib import Path
+
+from control.audit import write_audit
+from control.config import ConfigError
+from control.methods import write_methods
+
+# Product tables copied into supplementary/ when present (paths relative to the run directory).
+SUPPLEMENTARY = (
+    "results/viral_catalog/membership.tsv",
+    "results/viral_catalog/members.tsv",
+    "results/viral_abundance/votu_counts_breadth_filtered.tsv",
+    "results/viral_abundance/votu_tpm.tsv",
+    "results/viral_abundance/votu_rpkm.tsv",
+    "results/viral_abundance/votu_mean_depth.tsv",
+    "results/viral_abundance/sample_mapping_summary.tsv",
+    "results/catalog_quality/quality_summary.tsv",
+    "results/contamination_flags/votu_flags.tsv",
+    "results/result_summary/annotation.tsv",
+    "results/viral_diversity/alpha.tsv",
+)
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def write_databases(identity: dict, path: Path) -> Path:
+    with path.open("w", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        writer.writerow(["database", "version", "content_identity"])
+        for name, entry in sorted(identity.get("databases", {}).items()):
+            writer.writerow([name, entry.get("version", ""), entry.get("content_identity", "")])
+    return path
+
+
+def write_supplementary(run: Path, out: Path) -> list[Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for relative in SUPPLEMENTARY:
+        source = run / relative
+        if not source.is_file():
+            continue
+        target = out / relative.removeprefix("results/").replace("/", "__")
+        shutil.copyfile(source, target)
+        rows.append([target.name, relative, source.stat().st_size, sha256(source)])
+    manifest = out / "manifest.tsv"
+    with manifest.open("w", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        writer.writerow(["file", "source", "bytes", "sha256"])
+        writer.writerows(rows)
+    return [manifest, *(out / row[0] for row in rows)]
+
+
+def write_data_availability(record: dict, path: Path) -> Path:
+    identity = record.get("scientific_identity", {})
+    samples = sorted(identity.get("samples", {}))
+    lines = [
+        "# Data availability (stub)",
+        "",
+        "Fill in the bracketed parts; nothing here has been deposited.",
+        "",
+        f"Raw sequencing reads of the {len(samples)} samples ({', '.join(samples) or 'none recorded'}) are "
+        "available from [archive] under [accessions].",
+        "The vOTU representative sequences (`results/viral_catalog/representatives.fna`) are available from "
+        "[archive] under [accession].",
+        "The workflow code is available at [repository URL], release [tag], archived at [DOI]; this run used "
+        f"run identity `{record.get('identity', '?')[:12]}`.",
+        "Database versions and receipts are listed in `databases.tsv`; software versions in "
+        "`methods/software.tsv`.",
+        "",
+    ]
+    path.write_text("\n".join(lines))
+    return path
+
+
+def write_export(run: Path, out: Path, repo: Path) -> list[Path]:
+    run = Path(run).resolve()
+    record_path = run / "provenance/run.json"
+    if not record_path.is_file():
+        raise ConfigError(f"{run} has no recorded run identity", code="RUN003")
+    record = json.loads(record_path.read_text())
+    out.mkdir(parents=True, exist_ok=True)
+    written = write_methods(run, out / "methods", repo)
+    written.append(write_databases(record.get("scientific_identity", {}), out / "databases.tsv"))
+    written += write_audit(run, out / "audit", repo)
+    written += write_supplementary(run, out / "supplementary")
+    written.append(write_data_availability(record, out / "data-availability.md"))
+    return written

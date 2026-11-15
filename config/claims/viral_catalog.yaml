@@ -1,0 +1,20 @@
+# What the vOTU catalog may and may not be taken to mean. `pipeline.py audit` cites these ids.
+product: viral_catalog
+claims:
+  - id: catalog.candidates
+    may: >-
+      The representatives are sequences that the selected detectors called viral and that passed the
+      configured quality tiers, clustered into vOTUs at the configured identity and coverage.
+    may_not: >-
+      Every vOTU is a virus. Detectors and quality tiers admit some bacterial chromosome and plasmid
+      fragments; check the contamination flags before counting vOTUs.
+  - id: catalog.proviruses
+    may: >-
+      A vOTU that CheckV marks as a provirus was found integrated in, or next to, host sequence.
+    may_not: >-
+      A provirus vOTU represents free virus particles in the sample.
+  - id: catalog.taxonomy
+    may: >-
+      Assigned lineages are those of the annotation tools and databases recorded for the run.
+    may_not: >-
+      Unclassified vOTUs are novel taxa; most lack a close reference, which is not evidence of novelty.

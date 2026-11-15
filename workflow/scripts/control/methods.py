@@ -287,7 +287,7 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         tool for name in enabled for tool in module_tools(name, modules[name]["parameters"])
     ]
     used = list(dict.fromkeys(used))
-    resources = identity.get("resources", {})
+    resources = identity.get("databases", {})
     lines = [
         "# Methods draft",
         "",

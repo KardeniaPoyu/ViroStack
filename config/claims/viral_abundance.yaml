@@ -1,0 +1,21 @@
+# What the vOTU abundance matrices may and may not be taken to mean. `pipeline.py audit` cites these ids.
+product: viral_abundance
+claims:
+  - id: abundance.dna_reads
+    may: >-
+      Relative abundance of DNA reads mapped to each vOTU representative within a sample, after the
+      configured breadth filter.
+    may_not: >-
+      Virus particle counts, virus-to-host ratios or activity; read proportions depend on genome length,
+      library preparation and the share of host and other DNA in the sample.
+  - id: abundance.prophage_reads
+    may: >-
+      In total-DNA metagenomes, reads on a provirus vOTU are reads matching that sequence.
+    may_not: >-
+      Reads on a provirus vOTU come from virus particles; they also come from host genomes that carry
+      the prophage.
+  - id: abundance.replication
+    may: >-
+      Differences between samples are descriptive for the samples sequenced.
+    may_not: >-
+      Differences between groups are general unless each group has independent biological replicates.
