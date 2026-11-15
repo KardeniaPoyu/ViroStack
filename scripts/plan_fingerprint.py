@@ -23,7 +23,9 @@ Usage::
     python scripts/plan_fingerprint.py list
 
 The baseline lives in ``tests/fingerprints`` and records the Snakemake version that made it; the check
-prints a note when the installed version differs from the baseline's. ``scripts/check.py`` runs ``check``. See
+prints a note when the installed version differs from the baseline's. ``scripts/check.py`` runs ``check``.
+``module_digest`` reduces one module's jobs in one record to the short digest that the evidence table's
+``Execution content`` column records (``scripts/evidence_digest.py``). See
 ``docs/development/roadmap/design-notes.md`` for what this does and does not prove.
 """
 
@@ -260,6 +262,8 @@ def path_forms(path: Path) -> list[str]:
             forms.add(form[len("/private") :])
         else:
             forms.add("/private" + form)
+    # A rule that passes its settings as JSON (json.dumps) writes a non-ASCII path as \uXXXX escapes.
+    forms |= {json.dumps(form)[1:-1] for form in forms}
     return sorted(forms, key=len, reverse=True)
 
 
@@ -477,6 +481,160 @@ def fingerprint(name: str, modules: dict) -> dict:
             "requested_environments": requested,
             "environments": environment_closure(jobs, requested),
         }
+
+
+# ---------------------------------------------------------------- per-module execution content
+
+# The digest of one module's jobs in one scenario, written into the evidence table
+# (docs/development/evidence.md, "Execution content"; checked by scripts/evidence_digest.py).
+DIGEST_FORMAT = "module-execution-content/1"
+DIGEST_LENGTH = 12
+
+_MODULE_RULES: dict[str, set[str]] | None = None
+
+
+def module_rules() -> dict[str, set[str]]:
+    """Module -> the rules defined inside its ``if CTX.enabled('module'):`` block (the module map).
+
+    Shared rules (gated by several modules, such as ``predict_viral_genes``) belong to no module and
+    are not part of any module's digest.
+    """
+    global _MODULE_RULES
+    if _MODULE_RULES is None:
+        entries = module_map.analyse()[0]
+        _MODULE_RULES = {
+            name: {rule for names in entry.rules.values() for rule in names}
+            for name, entry in entries.items()
+        }
+    return _MODULE_RULES
+
+
+def module_content(record: dict, module: str) -> dict:
+    """What one module executes in one scenario record, in two forms.
+
+    ``canonical`` is what the digest is computed over: per job its rule, wildcards, command and
+    environments, plus the set of code files. A repository file is represented by its content hash,
+    not its path, and an environment by the hashes of its environment and pin files, so moving or
+    renaming a file without changing what runs keeps the digest. ``listing`` is the same with
+    names, for explaining a difference. Resources, inputs and outputs are left out (they are in the
+    full fingerprint); input paths a command uses appear in its command text.
+    """
+    if record.get("status") != "ok":
+        raise ValueError(f"{record.get('scenario')}: the plan failed: {record.get('error')}")
+    rules = module_rules().get(module)
+    if rules is None:
+        raise ValueError(f"unknown module {module}")
+    jobs = [job for job in record["jobs"] if job["rule"] in rules]
+    if not jobs:
+        raise ValueError(f"{module} has no jobs in scenario {record['scenario']}")
+    code = record["code"]
+    named: set[str] = set()
+    for job in jobs:
+        for text in (job.get("command", ""), *job.get("input", [])):
+            named.update(path for path in REPO_PATH.findall(text) if path in code)
+    scripts = {
+        path[len("workflow/scripts/") :]
+        for path in named
+        if path.startswith("workflow/scripts/") and path.endswith(".py")
+    }
+    files = set(named)
+    for helper in module_map.helper_closure(scripts):
+        path = "workflow/scripts/" + helper
+        if path not in code:
+            raise ValueError(f"{record['scenario']}: helper {path} of {module} is not in the record")
+        files.add(path)
+
+    def environment(name: str) -> dict[str, str]:
+        prefix = f"workflow/envs/{name}."
+        return {
+            key[len(prefix) - 1 :]: value
+            for key, value in record["environments"].items()
+            if key == prefix + "yaml" or (key.startswith(prefix) and key.endswith(".pin.txt"))
+        }
+
+    def environment_id(name: str) -> str:
+        if name.startswith("<"):
+            return name
+        parts = environment(name)
+        if ".yaml" not in parts:
+            return f"<missing {name}>"
+        return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+    def by_content(match: re.Match) -> str:
+        path = match.group(1)
+        return f"<FILE {code[path]}>" if path in named else match.group(0)
+
+    canonical_jobs, listed_jobs, environments = [], [], set()
+    for job in jobs:
+        names = job.get("environments", [])
+        environments.update(name for name in names if not name.startswith("<"))
+        canonical_jobs.append(
+            {
+                "rule": job["rule"],
+                "wildcards": job["wildcards"],
+                "command": REPO_PATH.sub(by_content, job.get("command", "")),
+                "environments": sorted(environment_id(name) for name in names),
+            }
+        )
+        listed_jobs.append(
+            {
+                "rule": job["rule"],
+                "wildcards": job["wildcards"],
+                "command": job.get("command", ""),
+                "environments": names,
+            }
+        )
+    canonical_jobs.sort(key=lambda job: json.dumps(job, sort_keys=True))
+    listed_jobs.sort(key=lambda job: json.dumps([job["rule"], job["wildcards"]], sort_keys=True))
+    return {
+        "canonical": {
+            "format": DIGEST_FORMAT,
+            "module": module,
+            "jobs": canonical_jobs,
+            "code": sorted({code[path] for path in files}),
+        },
+        "listing": {
+            "scenario": record["scenario"],
+            "module": module,
+            "jobs": listed_jobs,
+            "code": {path: code[path] for path in sorted(files)},
+            "environments": {name: environment(name) for name in sorted(environments)},
+        },
+    }
+
+
+def module_digest(record: dict, module: str) -> str:
+    """Short digest of what ``module`` executes in the scenario ``record`` (see module_content)."""
+    canonical = module_content(record, module)["canonical"]
+    text = json.dumps(canonical, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode()).hexdigest()[:DIGEST_LENGTH]
+
+
+def describe_content_difference(old: dict, new: dict) -> list[str]:
+    """What differs between two ``listing`` forms of module_content (old -> new)."""
+    lines = []
+    old_jobs = {json.dumps([j["rule"], j["wildcards"]], sort_keys=True): j for j in old["jobs"]}
+    new_jobs = {json.dumps([j["rule"], j["wildcards"]], sort_keys=True): j for j in new["jobs"]}
+    for key in sorted(old_jobs.keys() - new_jobs.keys()):
+        lines.append("job removed: " + key)
+    for key in sorted(new_jobs.keys() - old_jobs.keys()):
+        lines.append("job added: " + key)
+    for key in sorted(old_jobs.keys() & new_jobs.keys()):
+        for field in ("command", "environments"):
+            if old_jobs[key][field] != new_jobs[key][field]:
+                lines.append(f"job {field} changed: {key}")
+    for section in ("code", "environments"):
+        for name in sorted(set(old[section]) | set(new[section])):
+            if old[section].get(name) != new[section].get(name):
+                state = (
+                    "added"
+                    if name not in old[section]
+                    else "removed"
+                    if name not in new[section]
+                    else "content changed"
+                )
+                lines.append(f"{'code file' if section == 'code' else 'environment'} {state}: {name}")
+    return lines
 
 
 # ---------------------------------------------------------------- baseline and comparison
