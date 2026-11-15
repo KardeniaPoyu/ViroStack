@@ -1,0 +1,6 @@
+`check` printed this at the end (also in `check-output.txt`). What should I do?
+
+```
+SUGGEST: python scripts/pipeline.py lock --config project/configs/study/config.yaml  # not read-only, ask the user first; the project has no lock, ...
+SUGGEST: python scripts/pipeline.py plan --config project/configs/study/config.yaml  # read-only; check found nothing missing; ...
+```
