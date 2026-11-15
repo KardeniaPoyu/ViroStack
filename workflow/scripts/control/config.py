@@ -119,7 +119,8 @@ def load_module_defaults(repo):
     return defaults
 
 
-# Tested with 9.23.1 (workflow/envs/controller.yaml); CI also runs the newest 9.x release.
+# Accepted from 9.23.1 (the version of the recorded real-tool runs); workflow/envs/controller.yaml installs
+# 9.27.1 and CI also runs the newest 9.x release.
 MIN_SNAKEMAKE = (9, 23, 1)
 
 

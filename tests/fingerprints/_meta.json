@@ -44,5 +44,5 @@
   "recipe/reads-to-votu-abundance",
   "verified/viral_detection_dvf"
  ],
- "snakemake": "9.23.1"
+ "snakemake": "9.27.1"
 }

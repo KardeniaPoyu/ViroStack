@@ -1,8 +1,8 @@
 # Snakemake features: what to adopt
 
 Source: Snakemake 9.27.1 documentation (latest release on the change log page is 9.27.1, 2026-10-21,
-bug fixes only; the newest feature release is 9.27.0). The repository pins Snakemake 9.23.1
-(`workflow/envs/controller.yaml`). Some details came from a summarised copy of a page rather than the
+bug fixes only; the newest feature release is 9.27.0). The repository pinned Snakemake 9.23.1
+(`workflow/envs/controller.yaml`) until 2026-11-16 and pins 9.27.1 since. Some details came from a summarised copy of a page rather than the
 page itself; those are listed under [not verified](#not-verified). Adoption criterion: **a feature is
 adopted when it deletes code we maintain, or closes a known class of bug.** Using a feature only
 because it is new is not a goal.
@@ -133,8 +133,9 @@ environments that differ only in the Snakemake version. Both passed everything: 
 files, 958 tests passed and 6 skipped (about 6 minutes each), and the demo project's `check` and `plan`
 (a dry run). So the local suite sees no difference between the two versions. This is a synthetic-level
 result: it did not build conda environments, run real tools or submit to Slurm, so it does not replace
-the real-tool runs in [evidence](../evidence.md). Before moving the pin in
-`workflow/envs/controller.yaml`, rerun the HPC end-to-end test on 9.27.1.
+the real-tool runs in [evidence](../evidence.md). The plan was to rerun the HPC end-to-end test on 9.27.1
+before moving the pin; on 2026-11-16 the owner moved the pin without that rerun (package B3), so the
+real-tool records still stand for 9.23.1 only.
 
 ## Risk record
 

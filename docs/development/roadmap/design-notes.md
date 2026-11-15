@@ -46,8 +46,8 @@ before per-job environments, the `virsorter2.yaml` edit was not reported in `alo
 Normalisation drops job ids, `reason:` lines, `tmpdir`, the checkout and project paths, the quotes Snakemake
 adds only for non-ASCII or special paths, and an absolute interpreter path. The `report` rule builds its
 command from `sys.executable`, so its command contains the interpreter path; a portable command would be an
-improvement, left unchanged here. The baseline was made on macOS arm64 with the pinned 9.23.1; all 41
-records were also identical under 9.27.1. It has not been compared on Linux (CI will run it there).
+improvement, left unchanged here. The first baseline was made on macOS arm64 with 9.23.1; all 41 records
+were identical under 9.27.1, and the baseline is now kept under the pinned 9.27.1. It has not been compared on Linux (CI will run it there).
 
 **Limits.** Identical records mean the same jobs, commands, named scripts with their imported helpers, and
 environment files; they do not cover:
