@@ -8,13 +8,22 @@ claims:
     may_not: >-
       Every vOTU is a virus. Detectors and quality tiers admit some bacterial chromosome and plasmid
       fragments; check the contamination flags before counting vOTUs.
+    flags:  # wording stronger than this claim allows (regular expressions, case ignored)
+      - 'every vOTU is (a )?vir'
+      - 'all (of the )?vOTUs are (bona fide )?vir'
+      - 'exclusively viral'
   - id: catalog.proviruses
     may: >-
       A vOTU that CheckV marks as a provirus was found integrated in, or next to, host sequence.
     may_not: >-
       A provirus vOTU represents free virus particles in the sample.
+    flags:  # wording stronger than this claim allows (regular expressions, case ignored)
+      - 'free (virus|viral|phage) particles? (of|from) (the )?provirus'
   - id: catalog.taxonomy
     may: >-
       Assigned lineages are those of the annotation tools and databases recorded for the run.
     may_not: >-
       Unclassified vOTUs are novel taxa; most lack a close reference, which is not evidence of novelty.
+    flags:  # wording stronger than this claim allows (regular expressions, case ignored)
+      - 'novel (taxa|famil(y|ies)|genus|genera|species|lineages?)'
+      - 'new (viral )?(famil(y|ies)|genera|species)'

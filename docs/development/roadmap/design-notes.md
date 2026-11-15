@@ -222,6 +222,11 @@ Mapping from what the repository already records: frozen release (the workflow),
 (run identity), environment pin files (software and versions), database receipts and product
 checksums (inputs and outputs), attempt records and `status` (what happened).
 
+**Status (2026-11-16):** `pipeline.py crate --run RUN` writes `ro-crate-metadata.json` from the records
+below (workflow release, attempts as `CreateAction`, products with SHA-256, packages, database receipts).
+Not yet checked with the official validator; the Workflow Run Crate profile version in
+`workflow/scripts/control/crate.py` is unconfirmed.
+
 Rules:
 
 - Pure addition: a reader of existing provenance, no change to running code.
@@ -262,6 +267,11 @@ Goal: someone starting a virome project begins in a clean state and ends with so
 
 A `claims.yaml` per product type feeds all three and the agent skill. Results of `audit` belong in the
 run crate.
+
+**Status (2026-11-16):** `audit` (five checks), `sensitivity` plus `compare` (variant configuration, reuse
+through `extend`, headline comparison) and `claims --text` (phrases stronger than a claim, unknown claim
+citations) exist, with `config/claims/viral_catalog.yaml` and `viral_abundance.yaml`. All are tested on
+hand-made tables only; none has been used on a real run.
 
 ## 10. Plugin packaging
 

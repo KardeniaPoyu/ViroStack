@@ -210,6 +210,11 @@ NEXT: Their products would mix two code versions. Keep the run on its release or
 
 NEXT: Either the run changed after the request was written (run `resume --adopt-release` again) or more than the code differs (configuration, inputs, databases or environments). Run `status` and keep the run on its release or start a new run with `extend --from-run`.
 
+<a id="sen001"></a>
+## SEN001: Sensitivity variant cannot be written
+
+NEXT: Give `--set MODULE.KEY=VALUE` for a module enabled in the configuration, and a label whose file (CONFIG.LABEL.yaml) does not exist yet; an unknown key or a wrong type is reported with its own code.
+
 <a id="lck001"></a>
 ## LCK001: Project lock is unreadable or malformed
 

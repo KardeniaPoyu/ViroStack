@@ -55,6 +55,7 @@ from control.snapshot import freeze_configuration, source_assets
 from control import doctor, envlock, intake_scan, methods, skills_install
 from control.audit import render as render_audit, audit as run_audit, write_audit
 from control.export import write_export
+from control.crate import write_crate
 from control.status import render_suggestion
 from control.suggestions import project_suggestions
 from control.project_files import write_project_files
@@ -591,6 +592,28 @@ def main(argv=None):
     export_cmd.add_argument(
         "--output", type=Path, help="Directory to write (default PROJECT/export/RUN_NAME next to runs/)"
     )
+    crate_cmd = sub.add_parser("crate", help="RO-Crate metadata of a finished run, from its records")
+    crate_cmd.add_argument("--run", type=Path, required=True)
+    crate_cmd.add_argument(
+        "--output", type=Path, help="Directory to write (default PROJECT/crate/RUN_NAME next to runs/)"
+    )
+    claims_cmd = sub.add_parser(
+        "claims", help="Flag wording in a draft that is stronger than the claims allow"
+    )
+    claims_cmd.add_argument("--text", type=Path, required=True)
+    sensitivity_cmd = sub.add_parser(
+        "sensitivity",
+        help="Write a configuration variant with one module setting changed (new run directory)",
+    )
+    sensitivity_cmd.add_argument("--config", type=Path, required=True)
+    sensitivity_cmd.add_argument("--set", dest="setting", required=True, help="MODULE.KEY=VALUE (YAML value)")
+    sensitivity_cmd.add_argument("--run", dest="run_dir", required=True, help="run.directory of the variant")
+    sensitivity_cmd.add_argument(
+        "--label", default="variant", help="Suffix of the new file (CONFIG.LABEL.yaml)"
+    )
+    compare_cmd = sub.add_parser("compare", help="Compare the headline results of two finished runs")
+    compare_cmd.add_argument("--run", dest="runs", type=Path, action="append", required=True)
+    compare_cmd.add_argument("--output", type=Path, required=True)
     check_machine = sub.add_parser(
         "doctor", help="Read-only readiness check of this machine (and a project's site card)"
     )
@@ -644,14 +667,50 @@ def main(argv=None):
             return write_lock(args)
         if args.command == "upgrade":
             return upgrade(args)
-        if args.command in ("methods", "audit", "export"):
+        if args.command == "claims":
+            from control.claims import check_text, load_claims, render as render_claims
+
+            findings = check_text(args.text.read_text(), load_claims(REPO))
+            print("\n".join(render_claims(findings, str(args.text))))
+            return 1 if findings else 0
+        if args.command == "sensitivity":
+            from control.sensitivity import vary
+
+            setting, _, value = args.setting.partition("=")
+            path = vary(args.config, setting, value, args.run_dir, args.label, REPO)
+            print(path)
+            print(
+                f"NEXT: reuse what the change does not affect: {project_lock.PIPELINE} extend --from-run "
+                f"FINISHED_RUN --config {path} --output EXTENDED.yaml --run {args.run_dir} --dry-run; after "
+                f"both runs finish: {project_lock.PIPELINE} compare --run FINISHED_RUN --run {args.run_dir} "
+                "--output DIR",
+                file=sys.stderr,
+            )
+            return 0
+        if args.command == "compare":
+            from control.sensitivity import write_comparison
+
+            if len(args.runs) != 2:
+                parser.error("compare takes exactly two --run")
+            print(
+                "\n".join(
+                    map(str, write_comparison(*[r.resolve() for r in args.runs], args.output.resolve()))
+                )
+            )
+            return 0
+        if args.command in ("methods", "audit", "export", "crate"):
             run = args.run.resolve()
             out = args.output or (
                 run.parent.parent / args.command / run.name if run.parent.name == "runs" else None
             )
             if out is None:
                 parser.error(f"{args.command} needs --output when the run is not under PROJECT/runs/")
-            write = {"methods": methods.write_methods, "audit": write_audit, "export": write_export}
+            write = {
+                "methods": methods.write_methods,
+                "audit": write_audit,
+                "export": write_export,
+                "crate": write_crate,
+            }
             print("\n".join(map(str, write[args.command](run, out.resolve(), REPO))))
             if args.command == "audit":
                 print("\n".join(render_audit(run_audit(run, REPO))), file=sys.stderr)

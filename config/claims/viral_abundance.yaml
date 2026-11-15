@@ -8,14 +8,25 @@ claims:
     may_not: >-
       Virus particle counts, virus-to-host ratios or activity; read proportions depend on genome length,
       library preparation and the share of host and other DNA in the sample.
+    flags:  # wording stronger than this claim allows (regular expressions, case ignored)
+      - 'particle (counts?|numbers?|abundance)'
+      - 'viral load'
+      - 'virus-to-host ratio'
+      - '(transcription|replication) activity'
+      - 'actively replicating'
+      - '(highly|most) active'
   - id: abundance.prophage_reads
     may: >-
       In total-DNA metagenomes, reads on a provirus vOTU are reads matching that sequence.
     may_not: >-
       Reads on a provirus vOTU come from virus particles; they also come from host genomes that carry
       the prophage.
+    flags:  # wording stronger than this claim allows (regular expressions, case ignored)
+      - 'free (virus|phage) particles'
   - id: abundance.replication
     may: >-
       Differences between samples are descriptive for the samples sequenced.
     may_not: >-
       Differences between groups are general unless each group has independent biological replicates.
+    flags:  # wording stronger than this claim allows (regular expressions, case ignored)
+      - 'significantly (higher|lower|more|less|different)'

@@ -258,6 +258,12 @@ REGISTRY: dict[str, ErrorInfo] = {
         "than the code differs (configuration, inputs, databases or environments). Run `status` and keep",
         "the run on its release or start a new run with `extend --from-run`.",
     ),
+    "SEN001": _info(
+        "Sensitivity variant cannot be written",
+        "Give `--set MODULE.KEY=VALUE` for a module enabled in the configuration, and a label whose file",
+        "(CONFIG.LABEL.yaml) does not exist yet; an unknown key or a wrong type is reported with its",
+        "own code.",
+    ),
     # Project lock (PROJECT/virostack.lock)
     "LCK001": _info(
         "Project lock is unreadable or malformed",

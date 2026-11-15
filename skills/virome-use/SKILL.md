@@ -60,7 +60,8 @@ terminal or SSH access, give the user the exact commands and say you did not run
 | Explain a plan, a Snakemake error block, or the two kinds of lock | [snakemake-for-users](references/snakemake-for-users.md) |
 | "Where is my X file?" / what a result means | [outputs](../../docs/usage/outputs.md), then [results](../../docs/usage/results.md) |
 | Columns, units, denominators, joins; a methods section, software versions, citations | [data dictionary](../../docs/usage/data-dictionary.md); `pipeline.py methods --run RUN` |
-| Writing up results: what the products support, suggested wording, a submission package | `pipeline.py audit --run RUN` (read-only checks, claim ids in `config/claims/`), then `pipeline.py export --run RUN` |
+| Writing up results: what the products support, suggested wording, a submission package | `pipeline.py audit --run RUN` (read-only checks, claim ids in `config/claims/`), `pipeline.py claims --text DRAFT`, then `pipeline.py export --run RUN` (and `crate --run RUN`) |
+| Does a result hold if one threshold changes? | `pipeline.py sensitivity --config CONFIG --set MODULE.KEY=VALUE --run DIR`, reuse with `extend --from-run`, then `pipeline.py compare --run A --run B --output DIR`; ask before starting runs |
 
 ## Facts that are easy to get wrong
 
