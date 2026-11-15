@@ -37,6 +37,39 @@ representatives and abundance denominators.
 A project configuration is an independent copy, not a live view of the repository template.
 Upgrading can change module defaults for new runs (see the changelog); each run records the
 effective values it used, and an earlier run keeps its effective configuration and code identity.
+The project lock below keeps upgrades from reaching new runs until you accept them.
+
+## Project lock
+
+`PROJECT/virostack.lock` (JSON, meant to be committed with the project) names the frozen release
+a project uses: its `release_id`, the `git_commit` it was frozen from, the Snakemake version, when it
+was written and the `upgrades` accepted since. It holds no configuration: each attempt records
+`effective-config.json`, and running the locked release reproduces its defaults.
+
+- `init` writes the lock when the checkout is a clean git checkout, and the first `run` of a project
+  without a lock that was never run or prepared before does the same; each prints one line. From a checkout with
+  uncommitted changes under the release roots nothing is written (the line says why).
+- `check`, `plan`, `snapshot`, `prepare`, `run`, `resume`, `add` and `extend` find the lock by walking
+  up from `--config`. Started from a checkout, they hand the command to the locked release's own
+  `scripts/pipeline.py` with the same arguments, so pulling new code changes nothing for the project.
+  `status`, `methods` and `diagnose` read a run's records and are not handed over.
+- If `PROJECT/.workflow/releases/ID` is missing (another machine, a cleaned `.workflow/`), it is
+  rebuilt from `git archive` of the locked commit and must get the same id (`LCK003`, `LCK004`).
+- A Snakemake version other than the lock's prints a warning.
+- Started from another frozen release (`python RELEASE/scripts/pipeline.py resume ...`, the
+  [IDN002](errors.md#idn002) recovery), that release runs, with a notice.
+- A project that has runs but no lock keeps today's behaviour with a notice on `check`, `plan`,
+  `run` and `extend`.
+
+| Command | Does |
+|---|---|
+| `lock --config CONFIG` | Freezes this clean checkout into the project and writes the lock |
+| `lock --from-run RUN [--commit SHA]` | Pins the release an earlier run used; `--commit` (checked by rebuilding) lets other machines rebuild it |
+| `upgrade --config CONFIG` | Shows the effective-configuration difference between the locked release and this checkout, and the changed files grouped by module |
+| `upgrade --config CONFIG --accept` | Moves the lock to this clean checkout's release and records the move under `upgrades` |
+
+Accepting an upgrade is a method change for every later run of the project; note it in the project's
+records. A flag added after the locked release is unknown to it; the error says so and names `upgrade`.
 
 ## The commands
 
@@ -48,6 +81,7 @@ effective values it used, and an earlier run keeps its effective configuration a
 | `run` | Freezes a code release and the configuration, then executes (with a Slurm profile: submits) |
 | `add` | Runs newly enabled modules inside a finished run as a new attempt; nothing else may change |
 | `status`, `resume`, `extend`, `diagnose` | See [recovery](recovery.md) |
+| `lock`, `upgrade` | Pin a project to one release, and move it on; see [project lock](#project-lock) |
 
 The smoke commands are in `workflow/envs/smoke.yaml`; results are recorded once per environment
 content in `.workflow/environments/smoke.json`. A smoke test shows that each tool starts.

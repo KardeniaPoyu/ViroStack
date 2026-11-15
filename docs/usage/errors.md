@@ -185,6 +185,56 @@ NEXT: Do not edit the checkout during freezing. Restore the file named in the me
 
 NEXT: Never edit a release. Create a new one with `python scripts/pipeline.py release --output DIR` and start a new run from it; ask the user before replacing a release in use.
 
+<a id="lck001"></a>
+## LCK001: Project lock is unreadable or malformed
+
+NEXT: Do not edit the lock by hand. If the project is under version control, restore it there (`git checkout -- virostack.lock` in the project); otherwise ask the user which release the project used before writing a new one with `python scripts/pipeline.py lock --config CONFIG`.
+
+<a id="lck002"></a>
+## LCK002: A lock can only be written from a clean git checkout
+
+NEXT: The message names the uncommitted files under the release roots. Ask the user whether to commit them (or set them aside); then rerun the same `lock` or `upgrade --accept` command from that checkout. A lock never names code that is not in a commit.
+
+<a id="lck003"></a>
+## LCK003: The locked release is missing and cannot be rebuilt here
+
+NEXT: Run the same command from a git checkout that contains the commit in the lock (ask the user before fetching it: `git fetch`), or copy PROJECT/.workflow/releases/ID from the machine that has it. Moving to this checkout instead is a method change: show the user `python scripts/pipeline.py upgrade --config CONFIG` and accept only with their agreement.
+
+<a id="lck004"></a>
+## LCK004: A rebuilt release differs from the lock
+
+NEXT: Keep the lock. Ask the user: the commit no longer freezes to the locked content (rewritten history, export attributes, or a different release format). Compare the two release.json files named in the message; do not delete either release.
+
+<a id="lck005"></a>
+## LCK005: The hand-over to the locked release looped
+
+NEXT: Run the locked release directly: `python PROJECT/.workflow/releases/ID/scripts/pipeline.py` with the same arguments, and report the loop with the message above.
+
+<a id="lck006"></a>
+## LCK006: The project already has a lock
+
+NEXT: Keep it. See what a move to this checkout would change with `python scripts/pipeline.py upgrade --config CONFIG`, and add `--accept` only with the user's agreement.
+
+<a id="lck007"></a>
+## LCK007: The project has no lock
+
+NEXT: Pin it first with `python scripts/pipeline.py lock --config CONFIG` (or `lock --from-run RUN` to keep the release an earlier run used).
+
+<a id="lck008"></a>
+## LCK008: The run's release cannot be pinned
+
+NEXT: Run `python scripts/pipeline.py status --run RUN`: it shows the release the run recorded. Pass `--project DIR` when the release is not under PROJECT/.workflow/releases, or lock the current checkout with `python scripts/pipeline.py lock --config CONFIG` instead.
+
+<a id="lck009"></a>
+## LCK009: The configuration is outside its project root
+
+NEXT: Move CONFIG under the directory named by project.root (for example PROJECT/configs/NAME/), or correct project.root, so the lock can be found from the configuration; then rerun.
+
+<a id="lck010"></a>
+## LCK010: These lock options do not go together
+
+NEXT: Use `lock --config CONFIG` alone, or `lock --from-run RUN [--project DIR] [--commit SHA]`.
+
 <a id="snp001"></a>
 ## SNP001: External source script or directory is missing
 

@@ -17,6 +17,21 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
+# The project lock goes first: a locked project's command is handed to its locked release here,
+# before the control modules below (some run code at import) are loaded from this checkout.
+# control.lock imports only the standard library and control.identity.
+from control import lock as project_lock
+
+if __name__ == "__main__":
+    try:
+        project_lock.dispatch(REPO, sys.argv[1:])
+    except project_lock.IdentityError as _problem:
+        from control.errors import render_error
+
+        _config = project_lock.config_argument(sys.argv[1:])
+        print("\n".join(render_error(_problem, config=_config)), file=sys.stderr)
+        raise SystemExit(2)
+
 from control.append import check_state, refuse_changed_resume, request_append
 from control.config import (
     ConfigError,
@@ -158,6 +173,31 @@ def print_database_guidance(items):
         print("\n".join(text), file=sys.stderr)
 
 
+def unlocked_project(command, ctx, source):
+    """True when this `run` should write the project's first lock; otherwise a notice if unlocked.
+
+    resume and add continue a run that its identity already ties to its code (IDN002): no notice.
+    """
+    if command not in project_lock.DISPATCHED or command in ("resume", "add"):
+        return False
+    if project_lock.find_lock(source) is not None:
+        return False
+    reason = None
+    if command == "run":
+        project = getattr(ctx, "project", None)
+        if project is None or project_lock.has_history(project, getattr(ctx, "run", None)):
+            reason = None if project is None else "the project has earlier runs"
+        elif project not in source.parents:
+            reason = f"the configuration is outside the project root {project}"
+        else:
+            reason = project_lock.checkout_problem(REPO)
+            if reason is None:
+                return True
+    if getattr(ctx, "project", None) is not None:
+        print(project_lock.unlocked_notice(ctx.project, source, reason), file=sys.stderr)
+    return False
+
+
 def report_problems(problems, config):
     """Print every preflight problem with its NEXT line; the caller decides whether to stop."""
     for problem in problems:
@@ -180,6 +220,7 @@ def initialize(args):
         write_project_files(project)
         print(config_path)
         print(f"Read {project / 'NEXT-STEPS.md'} for the exact commands; no analysis was launched.")
+        print(project_lock.lock_line_for_new_project(REPO, project, config_path), file=sys.stderr)
         return
     config_dir = project / "configs/default"
     if (config_dir / "config.yaml").exists():
@@ -216,6 +257,7 @@ def initialize(args):
     write_project_files(project)
     print(config_dir / "config.yaml")
     print("Fill samples.tsv and explicitly enable desired modules; no analysis was launched.")
+    print(project_lock.lock_line_for_new_project(REPO, project, config_dir / "config.yaml"), file=sys.stderr)
 
 
 def extend(args):
@@ -293,8 +335,54 @@ def manage_skills(args):
     return 0
 
 
+def write_lock(args):
+    """`lock --config C` freezes this clean checkout; `lock --from-run RUN` pins the run's release."""
+    if args.config is not None:
+        if args.project or args.commit:
+            raise ConfigError("--project and --commit go with --from-run, not --config", code="LCK010")
+        project = project_lock.project_of_config(args.config)
+        existing = project_lock.find_lock(args.config)
+        if existing is not None:
+            raise IdentityError(f"The project already has a lock: {existing}", code="LCK006")
+        path, data = project_lock.lock_checkout(REPO, project)
+        print(project_lock.describe(path, data))
+        return 0
+    path, data, note = project_lock.lock_from_run(REPO, args.from_run, args.project, args.commit)
+    print(project_lock.describe(path, data))
+    if note:
+        print(note, file=sys.stderr)
+    return 0
+
+
+def upgrade(args):
+    """Show what moving the project to this checkout's release changes; --accept rewrites the lock."""
+    path = project_lock.find_lock(args.config)
+    if path is None:
+        raise IdentityError(f"No project lock above {args.config.resolve()}", code="LCK007")
+    lock = project_lock.read_lock(path)
+    locked = project_lock.ensure_release(path.parent, lock, REPO)
+    print("\n".join(project_lock.upgrade_report(REPO, args.config, path, lock, locked)))
+    if args.accept and project_lock.release_id_of(REPO) != lock["release_id"]:
+        path, data = project_lock.accept_upgrade(REPO, path, lock)
+        print("Accepted: " + project_lock.describe(path, data))
+    return 0
+
+
+class Parser(argparse.ArgumentParser):
+    """After a hand-over to a locked release, an unknown flag may be newer than that release."""
+
+    def error(self, message):
+        locked = os.environ.get(project_lock.GUARD)
+        if locked:
+            message += (
+                f" (this project is locked to release {locked[:12]} in its virostack.lock; flags added "
+                "after that release need `python scripts/pipeline.py upgrade --config CONFIG` first)"
+            )
+        super().error(message)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = Parser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("init", help="Create an editable project configuration without overwriting files")
     init.add_argument("--project", required=True, type=Path)
@@ -397,6 +485,26 @@ def main(argv=None):
         default=60,
         help="Seconds between --watch refreshes (default 60, at least 5)",
     )
+    pin = sub.add_parser("lock", help="Pin a project to one frozen release (PROJECT/virostack.lock)")
+    pin_source = pin.add_mutually_exclusive_group(required=True)
+    pin_source.add_argument(
+        "--config", type=Path, help="Freeze this clean checkout and lock the configuration's project to it"
+    )
+    pin_source.add_argument("--from-run", type=Path, help="Lock the project to the release this run used")
+    pin.add_argument(
+        "--project", type=Path, help="With --from-run: project directory (default: from the run's release)"
+    )
+    pin.add_argument(
+        "--commit",
+        help="With --from-run: git commit the run's release was frozen from (checked by rebuilding)",
+    )
+    move = sub.add_parser(
+        "upgrade", help="Show what moving a locked project to this checkout's release changes"
+    )
+    move.add_argument("--config", type=Path, required=True)
+    move.add_argument(
+        "--accept", action="store_true", help="Rewrite the lock to this checkout's release and record it"
+    )
     intake = sub.add_parser("intake", help="Propose a sample table from a sequencing delivery, then build it")
     intake_actions = intake.add_subparsers(dest="action", required=True)
     scan_cmd = intake_actions.add_parser(
@@ -468,6 +576,10 @@ def main(argv=None):
             return show_status(args)
         if args.command == "skills":
             return manage_skills(args)
+        if args.command == "lock":
+            return write_lock(args)
+        if args.command == "upgrade":
+            return upgrade(args)
         if args.command == "methods":
             run = args.run.resolve()
             out = args.output or (
@@ -529,6 +641,7 @@ def main(argv=None):
         ctx, inspection = inspect_configuration(source, args)
         args.enabled = inspection.get("modules")
         known["run"] = getattr(ctx, "run", None)
+        first_lock = unlocked_project(args.command, ctx, source)
         if args.command == "snapshot":
             print(freeze_configuration(ctx))
             return 0
@@ -592,6 +705,10 @@ def main(argv=None):
             repo = REPO
         else:
             repo = create_release(REPO, ctx.project / ".workflow/releases")
+            if first_lock:
+                data = project_lock.new_lock(repo.name, project_lock.head_commit(REPO))
+                path = project_lock.write_lock(ctx.project, data)
+                print(project_lock.describe(path, data) + " (first run of this project)", file=sys.stderr)
         if args.command == "add":
             added = request_append(ctx, repo)
             print("Appending to " + str(ctx.run) + ": " + ", ".join(added), file=sys.stderr)
