@@ -143,7 +143,16 @@ def scenarios() -> dict[str, dict]:
         "viral_detection": {"enabled": True, "parameters": {"tools": {"deepvirfinder": True}}}
     }
     result.update(recipe_scenarios())
+    mock15 = REPO / "examples/mock15/template/configs/mock15/config.yaml"
+    if mock15.is_file():  # absent in partial copies of the checkout made by tests
+        result["paper/mock15"] = paper_modules(mock15)
     return result
+
+
+def paper_modules(config: Path) -> dict:
+    """Module selection of a paper validation template (only enabled modules, with their parameters)."""
+    modules = yaml.safe_load(config.read_text())["modules"]
+    return {name: block for name, block in modules.items() if block.get("enabled")}
 
 
 def recipe_scenarios() -> dict[str, dict]:

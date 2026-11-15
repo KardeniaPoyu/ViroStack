@@ -135,6 +135,7 @@ def test_scenarios_cover_the_verified_caller_and_every_recipe():
     }
     for path in pf.RECIPES.glob("*.yaml"):
         assert f"recipe/{path.stem}" in names
+    assert names["paper/mock15"]["viral_detection"]["parameters"]["tools"]["deepvirfinder"] is True
 
 
 def test_baseline_jobs_have_readable_requested_environments():

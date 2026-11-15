@@ -91,7 +91,7 @@ def test_digest_changes_with_a_command_parameter():
 
 def test_digest_ignores_where_a_file_lives():
     """A moved script with the same content (and no local imports) keeps the digest."""
-    old, new = "workflow/scripts/vendor/deepvirfinder/dvf.py", "workflow/scripts/vendor/dvf_moved.py"
+    old, new = "workflow/scripts/catalogs/prepare_dvf.py", "workflow/scripts/vendor/prepare_dvf_moved.py"
     assert not pf.module_map.helper_closure({old[len("workflow/scripts/") :]})
     original = record("verified/viral_detection_dvf")
     moved = json.loads(json.dumps(original).replace(old, new))
@@ -155,9 +155,14 @@ def test_a_malformed_cell_is_refused():
         ed.bound_rows(text)
 
 
+def unmarked(row):
+    """The row as it was before being marked as changed (the checked-in row may already be marked)."""
+    return {**row, "text": row["text"].replace(f"; {ed.CHANGED}", "")}
+
+
 def test_a_wrong_digest_fails_with_the_row_and_how_to_mark_it():
     rows = ed.bound_rows()
-    row = rows["viral_detection"]
+    row = unmarked(rows["viral_detection"])
     stale = "f" * pf.DIGEST_LENGTH
     text = replace_cell(evidence_text(), "viral_detection", f"`{row['scenario']}` `{stale}` {row['text']}")
     differences, messages = ed.check(baseline=True, text=text)
@@ -169,7 +174,7 @@ def test_a_wrong_digest_fails_with_the_row_and_how_to_mark_it():
 
 
 def test_a_row_marked_as_changed_still_compares_its_digest():
-    row = ed.bound_rows()["viral_detection"]
+    row = unmarked(ed.bound_rows()["viral_detection"])
     marked = ed.kept_cell(row, row["digest"])
     assert marked == f"`{row['scenario']}` `{row['digest']}` {row['text']}; execution content changed since"
     text = replace_cell(evidence_text(), "viral_detection", marked)

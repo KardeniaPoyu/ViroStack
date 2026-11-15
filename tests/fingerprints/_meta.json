@@ -41,6 +41,7 @@
   "combo/abundance_summary",
   "combo/all_modules",
   "combo/core_viral",
+  "paper/mock15",
   "recipe/reads-to-votu-abundance",
   "verified/viral_detection_dvf"
  ],
