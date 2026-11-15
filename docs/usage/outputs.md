@@ -4,7 +4,7 @@ All paths are relative to the run directory (`run.directory` in the config, for 
 
 `<sample>` is a sample ID from `samples.tsv`; `<tool>` is one of the selected annotation tools.
 
-Columns, keys, units and denominators of the main tables, and how they join: [data dictionary](data-dictionary.md). A methods draft, the software versions and the citations of a run: `python scripts/pipeline.py methods --run RUN`.
+Columns, keys, units and denominators of the main tables, and how they join: [data dictionary](data-dictionary.md). A methods draft, the software versions and the citations of a run: `python scripts/pipeline.py methods --run RUN`. Read-only checks of what the products support (flagged vOTUs, provirus reads, read proportions, unclassified share, sample count), with suggested wording: `python scripts/pipeline.py audit --run RUN` (writes `PROJECT/audit/RUN_NAME/`). A submission package (methods, database table with receipts, audit, product tables with a SHA-256 manifest, data-availability stub): `python scripts/pipeline.py export --run RUN` (writes `PROJECT/export/RUN_NAME/`; no deposit tables yet).
 
 ## Viral sequences and catalog
 

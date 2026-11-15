@@ -53,6 +53,10 @@ from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration, source_assets
 from control import doctor, envlock, intake_scan, methods, skills_install
+from control.audit import render as render_audit, audit as run_audit, write_audit
+from control.export import write_export
+from control.status import render_suggestion
+from control.suggestions import project_suggestions
 from control.project_files import write_project_files
 from control.stages import load_stages, until_arguments
 from control.native import check_native, split_native
@@ -527,6 +531,20 @@ def main(argv=None):
     methods_cmd.add_argument(
         "--output", type=Path, help="Directory to write (default PROJECT/methods/RUN_NAME next to runs/)"
     )
+    audit_cmd = sub.add_parser(
+        "audit", help="Read-only checks over a finished run's product tables, with suggested wording"
+    )
+    audit_cmd.add_argument("--run", type=Path, required=True)
+    audit_cmd.add_argument(
+        "--output", type=Path, help="Directory to write (default PROJECT/audit/RUN_NAME next to runs/)"
+    )
+    export_cmd = sub.add_parser(
+        "export", help="Submission package: methods, databases, audit, product tables, data availability"
+    )
+    export_cmd.add_argument("--run", type=Path, required=True)
+    export_cmd.add_argument(
+        "--output", type=Path, help="Directory to write (default PROJECT/export/RUN_NAME next to runs/)"
+    )
     check_machine = sub.add_parser(
         "doctor", help="Read-only readiness check of this machine (and a project's site card)"
     )
@@ -580,14 +598,17 @@ def main(argv=None):
             return write_lock(args)
         if args.command == "upgrade":
             return upgrade(args)
-        if args.command == "methods":
+        if args.command in ("methods", "audit", "export"):
             run = args.run.resolve()
             out = args.output or (
-                run.parent.parent / "methods" / run.name if run.parent.name == "runs" else None
+                run.parent.parent / args.command / run.name if run.parent.name == "runs" else None
             )
             if out is None:
-                parser.error("methods needs --output when the run is not under PROJECT/runs/")
-            print("\n".join(map(str, methods.write_methods(run, out.resolve(), REPO))))
+                parser.error(f"{args.command} needs --output when the run is not under PROJECT/runs/")
+            write = {"methods": methods.write_methods, "audit": write_audit, "export": write_export}
+            print("\n".join(map(str, write[args.command](run, out.resolve(), REPO))))
+            if args.command == "audit":
+                print("\n".join(render_audit(run_audit(run, REPO))), file=sys.stderr)
             return 0
         if args.command == "intake":
             project = args.project.resolve()
@@ -654,10 +675,15 @@ def main(argv=None):
             except IdentityError as exc:
                 problems.append(exc)
             inspection["intake_problems"] = [{"code": item.code, "message": str(item)} for item in problems]
+            ok = not (inspection["missing_paths"] or problems)
+            locked = project_lock.find_lock(source) is not None
+            inspection["suggestions"] = project_suggestions("check", source, ok, locked)
             print(json.dumps(inspection, indent=2))
             print_database_guidance(inspection["database_guidance"])
             report_problems(problems, source)
-            return 2 if inspection["missing_paths"] or problems else 0
+            for item in inspection["suggestions"]:
+                print(render_suggestion(item), file=sys.stderr)
+            return 0 if ok else 2
         if args.command == "prepare" and not args.execute:
             print(json.dumps(inspection, indent=2))
             print(
@@ -683,7 +709,12 @@ def main(argv=None):
                 command = snakemake(REPO, source, tmp, args) + ["--dry-run", "--printshellcmds"]
                 if args.profile:
                     command += ["--profile", str(args.profile.resolve())]
-                return subprocess.call(command)
+                status = subprocess.call(command)
+            locked = project_lock.find_lock(source) is not None
+            ok = status == 0 and not inspection["missing_paths"]
+            for item in project_suggestions("plan", source, ok, locked):
+                print(render_suggestion(item), file=sys.stderr)
+            return status
         if args.command in ("run", "resume") and (ctx.run / "provenance/run.json").is_file():
             refuse_changed_resume(ctx.run, ctx)
         if args.command == "add":
