@@ -49,6 +49,10 @@ literature or tool survey has been done; one is required before any public claim
   published truth tables. Consequence for the paper: describe the study's workflow and parameters as the
   default configuration with differences listed in the changelog; do not write that the results were
   produced by ViroStack unless a rerun confirms it.
+- Third-party code is not redistributed. The DeepVirFinder script (`workflow/scripts/vendor/deepvirfinder`)
+  will be fetched from its pinned upstream commit and registered as a resource, like its model weights,
+  with our two changes kept as a separate patch or sent upstream. The mechanism waits for the module
+  layout and resource registry work in this roadmap; until then the vendored copy and its licence file stay.
 - Skills and database-install skills are maintained by hand; the conformance check only verifies that
   each module ships them.
 - Defensive agent instructions inherited from earlier harnesses are tested by ablation during
@@ -64,7 +68,12 @@ literature or tool survey has been done; one is required before any public claim
 ### Open
 
 - Mock15 depends on a decision about the VIBRANT database (existing HPC copies were recorded as
-  incomplete). Until then only the DeepVirFinder path can run.
+  incomplete). The owner reports an upstream issue that makes installation fragile and will describe it;
+  until then only the DeepVirFinder path can run.
+- Repository licence: leaning towards MIT (own code only). A non-commercial licence such as USC-RL was
+  considered and rejected for our own code: it names USC as licensor, is not OSI approved, and would not
+  grant any right to redistribute third-party files. Using DeepVirFinder keeps its own non-commercial
+  terms for whoever runs it; the module guide should say so. Confirm the journal's software policy.
 - Order of the innovation pieces. Proposal: result audit, then submission export, then sensitivity,
   then claim-bound reporting.
 - Project layout and git conventions that `init` and `adopt` enforce.
