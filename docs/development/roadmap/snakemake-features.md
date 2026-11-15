@@ -26,7 +26,7 @@ Class: **A** adopt first, **B** adopt for new modules or after an experiment, **
 
 | Feature | What it does (version) | Use here | Class |
 |---|---|---|---|
-| `--list-changes code/params/input`, `--rerun-triggers` | Snakemake records code, parameters and inputs per output and can list outdated outputs | Basis of "which products does this code change affect" for the release adoption flow, replacing a hand-written comparison | A (needs experiment 2) |
+| `--list-changes code/params/input`, `--rerun-triggers` | Snakemake records code, parameters and inputs per output and can list outdated outputs | Basis of "which products does this code change affect" for the release adoption flow, replacing a hand-written comparison | A, with limits ([results](#experiment-results-2026-11-15)) |
 | `ensure()` | Declares output properties: non-empty, md5/sha1/sha256 (checksums from 9.4) | Enforces the rule that outputs come from running the tool, in the engine | A |
 | `--generate-unit-tests` | One representative job per rule becomes a pytest in `.tests/unit` (per-test compare command 9.17, diffs 9.27) | Regression tests built from real runs; see [risk record](#risk-record) | A |
 | `benchmark:` | Runtime and memory per job | Feeds the open "memory sizing" gates in the evidence table; default in new modules | B |
@@ -67,6 +67,73 @@ Run in a scratch directory with a toy Snakefile; none of them touches the reposi
 
 Also needed for the plan fingerprint: which dry-run output is stable enough to compare byte for byte
 (`--dry-run -p`, `--detailed-summary`, `--dag`).
+
+## Experiment results (2026-11-15)
+
+Experiments 1-5 were run on toy workflows in a scratch directory, with the installed Snakemake 9.23.1
+and an isolated 9.27.1. Results were identical on both versions except where stated. Experiment 6 (plugins)
+has not been run. Toy workflows were not added to the repository; promote them to test fixtures when the
+upgrade work starts.
+
+**Experiment 2: `--list-changes` and rerun triggers.**
+
+- `code` detects an edit to a `script:` file (even a comment), to a `shell:` string and to a `run:` block.
+- `code` does **not** detect an edit to a helper module imported by a script: nothing was listed and the
+  dry run said nothing to be done. ViroStack scripts import helpers, so Snakemake's trigger cannot be the
+  only impact analysis; keep our own content hashes over each module's script and imported helpers (the
+  module map already lists imported helpers).
+- `--list-changes params` listed every output even when nothing had changed, so it is unreliable. The dry
+  run's reason text was accurate ("Params have changed since last execution ... before 'x' now 'y'").
+- `--list-changes input` listed nothing after an input file's content changed; the dry run reported
+  "Updated input files" instead. Use dry-run reasons rather than `--list-changes params` and `input`.
+
+**Plan fingerprint feasibility.** Raw `--dry-run -p` output differs between runs: header date, workflow id,
+host, job ids, `reason:` lines (they list files in set order) and `resources: tmpdir=` (machine specific).
+After removing the header, `jobid:`, `reason:` and `tmpdir` lines, the text was identical across four hash
+seeds and across two directory paths (a 24-sample toy, 50 jobs). The order in which rules are listed differs
+between 9.23.1 and 9.27.1, so a fingerprint must sort jobs and be compared within one Snakemake version.
+Dry-run text contains no script content hash or environment pin hash; those must be added. Not yet tried:
+the real ViroStack plan, or extraction through the Python API.
+
+**Experiment 1: dynamic modules.**
+
+- A loop that scans `modules/*/Snakefile` and loads each as a `module` works; adding a third module
+  directory needed no change to the loop.
+- Rules loaded from modules before `rule all` become the default target; `rule all` needs
+  `default_target: True`.
+- `use rule * from m as m*` joins the alias and rule name without a separator (`alphamake`).
+- Passing a Python object (a stand-in for `CTX`) through the module's `config` worked for shell rules but a
+  `script:` rule failed with an ImportError from `snakemake.workflow`; with only plain values in `config` the
+  same script rule worked. The cause (serialisation of `config` for scripts) is inferred, not confirmed.
+  Consequence: a module contract should pass plain data (paths, parameters, flags), not `CTX`; existing
+  modules cannot simply move into `module` blocks.
+- `{config[key]}` inside `shell:` failed ("name unknown"); read config into `params:` instead. Worth a line
+  in the agent skill.
+
+**Experiment 3: `pathvars` and `prefix`.** Both work on 9.23.1 and 9.27.1. `<results>`, `<logs>` and
+`<benchmarks>` placeholders in a module's rules take their values from the workflow's `pathvars:`, which a
+module block can override; `prefix:` moves a module's files under a directory. New modules can therefore
+avoid hard-coded result paths. Not tested: config-level overrides and the flag for external inputs.
+
+**Experiment 4: `--generate-unit-tests`.** It produced a `.tests/unit` tree with a test per rule, copied
+inputs and expected outputs. Five of six toy tests passed (about 16 seconds); the rule with
+nondeterministic output failed, as expected from byte comparison. The generated tests call `python -m
+snakemake` from `PATH`, so the right Python must come first, and they assume a plain `Snakefile` plus a
+config directory. Whether that works with ViroStack's `pipeline.py`-built configuration, and with conda
+environments, is untested.
+
+**Experiment 5: `cache: True`.** Works on both versions for a rule with named multiple outputs and
+`SNAKEMAKE_OUTPUT_CACHE`: a second working directory reused the results. The outputs become **symlinks into
+the shared cache directory** (the first run moves them there). That conflicts with product identity and
+read-only products as ViroStack records them, so it stays class C.
+
+**Upgrade readiness: 9.23.1 versus 9.27.1.** `scripts/check.py` was run in two isolated Python 3.11 virtual
+environments that differ only in the Snakemake version. Both passed everything: formatting and generated
+files, 958 tests passed and 6 skipped (about 6 minutes each), and the demo project's `check` and `plan`
+(a dry run). So the local suite sees no difference between the two versions. This is a synthetic-level
+result: it did not build conda environments, run real tools or submit to Slurm, so it does not replace
+the real-tool runs in [evidence](../evidence.md). Before moving the pin in
+`workflow/envs/controller.yaml`, rerun the HPC end-to-end test on 9.27.1.
 
 ## Risk record
 

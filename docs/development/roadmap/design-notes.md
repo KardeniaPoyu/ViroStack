@@ -15,6 +15,11 @@ command text, a content hash of every script used, the environment pin hash, res
 result as a baseline. After each refactoring step compare byte for byte: identical means the commands,
 scripts, environments and inputs are identical, so the results are; any difference needs an explanation.
 
+**Mechanics (from experiments).** Raw dry-run text is not stable (header, job ids, `reason:` lines,
+`tmpdir`); after stripping those it was identical across hash seeds and directories, but rule order differs
+between Snakemake versions, so sort jobs and compare within one version. Add the script content hashes and
+environment pin hashes that the dry run does not show.
+
 **Covers.** All modules, including those that have never run (DAG construction is testable).
 **Does not cover.** Nondeterministic tool output, and behaviour on real data for modules without a
 real-tool record. Add a second layer: run the synthetic fixtures with real tools and compare product
@@ -58,7 +63,10 @@ code. Proposal:
 ## 4. Release adoption flow
 
 - `release diff A B`: files changed, grouped by module.
-- Use `--list-changes` (experiment 2) to decide whether completed products would be considered outdated.
+- Decide whether completed products would be considered outdated by combining Snakemake's dry-run
+  reasons with our own content hashes of each module's scripts **and the helpers they import**:
+  experiment 2 showed that Snakemake's `code` trigger misses edits to imported helpers, and that
+  `--list-changes params` over-reports.
 - `resume --adopt-release B` is allowed only when the changed files affect nothing already completed;
   the adoption is recorded. Otherwise point to `extend`.
 - Changes are classified as **fix** (crash, path, resource) or **method** (tool, version, threshold,
@@ -90,6 +98,10 @@ modules/<name>/
   core change is the module list in `workflow/scripts/control/config.py` becoming "existing list plus
   discovered modules". Abstract the interface only after three real modules exist.
 - Contributed modules start as experimental; promotion needs a verification record.
+- Experiments 1 and 3 support this layout: a loop over `modules/*/Snakefile` loads new directories with no
+  core change, and `pathvars` and `prefix` place results without hard-coded paths. A module must receive
+  **plain data** through `config` (paths, parameters, flags): a Python object such as `CTX` broke `script:`
+  rules. `rule all` needs `default_target: True` because module rules load first.
 
 ## 6. Proactive suggestions and agent portability
 
