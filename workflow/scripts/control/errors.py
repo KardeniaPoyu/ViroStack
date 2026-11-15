@@ -230,6 +230,63 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Never edit a release. Create a new one with `python scripts/pipeline.py release --output",
         "DIR` and start a new run from it; ask the user before replacing a release in use.",
     ),
+    # Project lock (PROJECT/virostack.lock)
+    "LCK001": _info(
+        "Project lock is unreadable or malformed",
+        "Do not edit the lock by hand. If the project is under version control, restore it there",
+        "(`git checkout -- virostack.lock` in the project); otherwise ask the user which release the",
+        "project used before writing a new one with `python scripts/pipeline.py lock --config CONFIG`.",
+    ),
+    "LCK002": _info(
+        "A lock can only be written from a clean git checkout",
+        "The message names the uncommitted files under the release roots. Ask the user whether to",
+        "commit them (or set them aside); then rerun the same `lock` or `upgrade --accept` command",
+        "from that checkout. A lock never names code that is not in a commit.",
+    ),
+    "LCK003": _info(
+        "The locked release is missing and cannot be rebuilt here",
+        "Run the same command from a git checkout that contains the commit in the lock (ask the user",
+        "before fetching it: `git fetch`), or copy PROJECT/.workflow/releases/ID from the machine",
+        "that has it. Moving to this checkout instead is a method change: show the user",
+        "`python scripts/pipeline.py upgrade --config CONFIG` and accept only with their agreement.",
+    ),
+    "LCK004": _info(
+        "A rebuilt release differs from the lock",
+        "Keep the lock. Ask the user: the commit no longer freezes to the locked content (rewritten",
+        "history, export attributes, or a different release format). Compare the two release.json",
+        "files named in the message; do not delete either release.",
+    ),
+    "LCK005": _info(
+        "The hand-over to the locked release looped",
+        "Run the locked release directly: `python PROJECT/.workflow/releases/ID/scripts/pipeline.py`",
+        "with the same arguments, and report the loop with the message above.",
+    ),
+    "LCK006": _info(
+        "The project already has a lock",
+        "Keep it. See what a move to this checkout would change with",
+        "`python scripts/pipeline.py upgrade --config CONFIG`, and add `--accept` only with the user's",
+        "agreement.",
+    ),
+    "LCK007": _info(
+        "The project has no lock",
+        "Pin it first with `python scripts/pipeline.py lock --config CONFIG` (or `lock --from-run RUN`",
+        "to keep the release an earlier run used).",
+    ),
+    "LCK008": _info(
+        "The run's release cannot be pinned",
+        f"Run `{STATUS}`: it shows the release the run recorded. Pass `--project DIR` when the release",
+        "is not under PROJECT/.workflow/releases, or lock the current checkout with",
+        "`python scripts/pipeline.py lock --config CONFIG` instead.",
+    ),
+    "LCK009": _info(
+        "The configuration is outside its project root",
+        "Move CONFIG under the directory named by project.root (for example PROJECT/configs/NAME/),",
+        "or correct project.root, so the lock can be found from the configuration; then rerun.",
+    ),
+    "LCK010": _info(
+        "These lock options do not go together",
+        "Use `lock --config CONFIG` alone, or `lock --from-run RUN [--project DIR] [--commit SHA]`.",
+    ),
     # Frozen configuration and external sources
     "SNP001": _info(
         "External source script or directory is missing",
