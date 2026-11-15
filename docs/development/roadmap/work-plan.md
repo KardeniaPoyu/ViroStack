@@ -22,10 +22,28 @@ can run itself. Packages in the same wave do not touch the same files, so they c
 
 ## Done
 
-| ID | Package | Evidence |
+Status on 2026-11-16, branch `upgrade/wave-0`. "Done" means implemented and covered by the local suite;
+no package below has run on real data or on the HPC, and nothing raises a module's level.
+
+| ID | Package | Evidence and limits |
 |---|---|---|
-| A0 | Plan fingerprint baseline (41 scenarios, two samples, per-job environments, DVF and recipe scenarios), run by `scripts/check.py`; `extend` reuse now compares tool environments, pin files and databases the module map could not read before | `CHANGELOG.md`, [design notes](design-notes.md#1-plan-fingerprint); `check.py` passed on 2026-11-16 (975 passed, 6 skipped; fingerprints 41/41 under 9.23.1 and 9.27.1). Not yet run on Linux |
+| A0 | Plan fingerprint baseline (42 scenarios incl. DVF, recipe and `paper/mock15`), run by `scripts/check.py`; `extend` reuse compares tool environments, pin files and databases the module map could not read before | `CHANGELOG.md`, [design notes](design-notes.md#1-plan-fingerprint). Not yet run on Linux |
 | X0 | Five Snakemake experiments; 9.23.1 versus 9.27.1 local suite | [Snakemake features](snakemake-features.md#experiment-results-2026-11-15) |
+| A1 | Project lock `PROJECT/virostack.lock` and dispatch to the locked release; `lock`, `lock --from-run`, `upgrade` | `tests/test_lock.py` (temporary clone, rebuild from commit, dirty checkout refused) |
+| A3 | Evidence rows at L3+ bound to execution content; `scripts/evidence_digest.py` in `check.py` (D9: fails on change) | 6 rows bound; `host_filter`, `assembly`, `viral_abundance` wait for run 86599's effective configuration; `viral_detection` marked changed by F2 (executed script byte-identical) |
+| B1 | Mock15 template (DeepVirFinder path), `expected.yaml` recorded before any run, independent `compare.py` | `examples/mock15/`, `tests/test_mock15_compare.py`; reads not downloaded |
+| B3 | Controller pinned to Snakemake 9.27.1 | Suite and fingerprints equal under both versions; plugins resolve; HPC end-to-end **not** repeated |
+| C1, C5 | `SUGGEST:` in `status` (schema'd list), `check` and `plan` | Tests per rule |
+| D1 | `audit`: five read-only checks with claims in `config/claims/` | Hand-made tables only |
+| D2 | `export`: methods, database receipts, audit, product tables with manifest, data-availability stub; methods database table fixed | Hand-made records only; no deposit tables |
+| F1 | Licence inventory | [licensing](../licensing.md) |
+| F2 | DeepVirFinder script built from the pinned upstream file and a zero-context patch; vendored copy and licence text removed | Patched result byte-identical to the former bundled script (checked with the snapshot of the upstream file) |
+| F3 | Prior-art survey | [prior-art](prior-art.md) |
+| F4 (prep) | `THIRD_PARTY_NOTICES.md`, [release checklist](../release-checklist.md), registry licence lines, README wording | Owner steps remain (D8, CheckV licence text, tag, Zenodo) |
+
+**Still open:** B2 (Mock15 run on the HPC, owner step), Z1 (agent task suite, at final acceptance with the
+test samples), the owner steps of F4, binding the three run-86599 evidence rows, and everything under
+"Later, on demand".
 
 ## Decisions
 
@@ -312,6 +330,13 @@ Then run the Z1 suite through each install path.
   evidence table and `module-map.md`. Conformance check. Start only with the first real new module.
 - **E2 RNA-virus module.** The first module built in the new layout; scientific scope is the owner's.
 - **D3 RO-Crate export.** Workflow Run Crate from existing records, validated with the official profile.
+- **R1 Release adoption flow ([design notes §4](design-notes.md#4-release-adoption-flow)).** `upgrade` (A1)
+  already lists changed defaults and changed files by module; still to do: `resume --adopt-release` when
+  nothing completed is affected, and fix/method classification checked against method-affecting
+  parameters listed per module.
+- **P1 Project adoption ([design notes §8](design-notes.md#8-project-skeleton-and-submission-export)).** `init`
+  writes a `.gitignore` since 2026-11-16; still to do: `adopt` for an existing folder and a commit and tag
+  convention.
 - **D4 Sensitivity, D5 claim-bound reporting, E3 legacy-module migration, Snakemake caching, `--archive`.**
 
 ## Acceptance suite (revised)

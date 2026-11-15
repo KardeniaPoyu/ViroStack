@@ -51,10 +51,10 @@ Novelty is claimed at the system level (project lifecycle, auditability), not as
   published truth tables. Consequence for the paper: describe the study's workflow and parameters as the
   default configuration with differences listed in the changelog; do not write that the results were
   produced by ViroStack unless a rerun confirms it.
-- Third-party code is not redistributed. The DeepVirFinder script (`workflow/scripts/vendor/deepvirfinder`)
-  will be fetched from its pinned upstream commit and registered as a resource, like its model weights,
-  with our two changes kept as a separate patch or sent upstream. The mechanism waits for the module
-  layout and resource registry work in this roadmap; until then the vendored copy and its licence file stay.
+- Third-party code that may not be redistributed is not (D3). Since 2026-11-16 the DeepVirFinder script is
+  no longer bundled: the run takes the user's copy of the upstream file from the pinned commit, checks it,
+  applies our two changes from a zero-context patch and checks the result (package F2). Permissive
+  helpers (CheckV ANI scripts, FAPROTAX) stay with their notices in `THIRD_PARTY_NOTICES.md`.
 - Skills and database-install skills are maintained by hand; the conformance check only verifies that
   each module ships them.
 - Defensive agent instructions inherited from earlier harnesses are tested by ablation during

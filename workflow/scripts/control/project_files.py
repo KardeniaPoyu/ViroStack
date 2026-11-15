@@ -1,9 +1,11 @@
-"""Two hand-kept project files that `init` creates once: the site card and the analysis plan.
+"""Project files that `init` creates once: the site card, the analysis plan and a `.gitignore`.
 
 ``site.yaml`` holds the facts about the machine an assistant needs and cannot guess (how to reach
 it, scheduler, limits, where things live); ``pipeline.py doctor`` checks it. ``PLAN.md`` holds the
 people's intent: goals, confirmed facts, decisions and why, what is deferred, what the assistant
-may do without asking. Neither is read by the workflow or part of any run identity.
+may do without asking. ``.gitignore`` keeps reads, run directories and caches out of the project's git
+history, so configurations, `samples.tsv`, `PLAN.md` and `virostack.lock` can be committed. None of them
+is read by the workflow or part of any run identity.
 """
 
 from __future__ import annotations
@@ -13,6 +15,22 @@ from pathlib import Path
 
 SITE = "site.yaml"
 PLAN = "PLAN.md"
+GITIGNORE = ".gitignore"
+
+GITIGNORE_TEMPLATE = """\
+# Written by `pipeline.py init`. Commit configs/, samples.tsv, PLAN.md, site.yaml and virostack.lock;
+# keep data, runs and caches out of git. Edit freely.
+runs/
+.workflow/
+support/
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.cram
+*.pod5
+"""
 
 SITE_TEMPLATE = """\
 # Site card: facts about the machine this project runs on. Fill every REPLACE value; delete a
@@ -68,7 +86,12 @@ jobs, deleting, sending data anywhere) needs a yes each time unless written here
 def write_project_files(project: Path) -> list[Path]:
     """Create the site card and plan when missing; never overwrite. Returns the files written."""
     written = []
-    for name, text in ((SITE, SITE_TEMPLATE), (PLAN, PLAN_TEMPLATE.format(today=date.today().isoformat()))):
+    templates = (
+        (SITE, SITE_TEMPLATE),
+        (PLAN, PLAN_TEMPLATE.format(today=date.today().isoformat())),
+        (GITIGNORE, GITIGNORE_TEMPLATE),
+    )
+    for name, text in templates:
         path = project / name
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
