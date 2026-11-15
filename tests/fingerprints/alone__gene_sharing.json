@@ -1,0 +1,107 @@
+{
+ "code": {
+  "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
+  "workflow/scripts/clusters/run_vcontact3.py": "0542128e60dab36e83644a354e919ba842e365ac581d52c67dae15083d63a3d0",
+  "workflow/scripts/clusters/vcontact3_products.py": "0fc1f7fa9d3ce4d068d04c4520c0e899356e67610f4af76553f8ffbda9c09014"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/vcontact3.linux-64.pin.txt": "1869fe79af567084848262e33dbb97cdf107848fafcabc61e25e948e8e5fd662",
+  "workflow/envs/vcontact3.yaml": "94035a1c734777fbced70e6228c288da4b89549f79ec8f2531917738404496bc"
+ },
+ "job_counts": {
+  "all": 1,
+  "gene_sharing_references": 1,
+  "gene_sharing_run": 1,
+  "gene_sharing_summary": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/gene_sharing/summary/prediction_evidence.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/query_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/reference_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/clusters/prepare_references.py <PROJECT>/db/v232/RefSeq.232.g2g.parquet <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt > <PROJECT>/runs/a/logs/gene_sharing/shared/references.log 2>&1",
+   "environments": [
+    "vcontact3"
+   ],
+   "input": [
+    "<PROJECT>/db/v232/RefSeq.232.g2g.parquet"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/references.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/gene_sharing/reference_ids.txt"
+   ],
+   "resources": {},
+   "rule": "gene_sharing_references",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/clusters/run_vcontact3.py --catalog <PROJECT>/catalog.fna --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --database <PROJECT>/db --native <PROJECT>/runs/a/work/gene_sharing/native --accepted <PROJECT>/runs/a/work/gene_sharing/accepted --input-receipt <PROJECT>/runs/a/work/gene_sharing/input.json --log <PROJECT>/runs/a/logs/gene_sharing/shared/vcontact3-native.log --threads 1 > <PROJECT>/runs/a/logs/gene_sharing/shared/run.log 2>&1",
+   "environments": [
+    "vcontact3"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/work/gene_sharing/reference_ids.txt"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/run.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json",
+    "<PROJECT>/runs/a/work/gene_sharing/input.json",
+    "<PROJECT>/runs/a/work/gene_sharing/native"
+   ],
+   "resources": {
+    "mem": "128 GB",
+    "mem_mb": "128000",
+    "mem_mib": "122071",
+    "runtime": "2880",
+    "sample_slots": "1"
+   },
+   "rule": "gene_sharing_run",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/clusters/vcontact3_products.py summarize --catalog <PROJECT>/catalog.fna --native <PROJECT>/runs/a/work/gene_sharing/native --manifest <PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --output <PROJECT>/runs/a/results/gene_sharing/summary > <PROJECT>/runs/a/logs/gene_sharing/shared/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json",
+    "<PROJECT>/runs/a/work/gene_sharing/native",
+    "<PROJECT>/runs/a/work/gene_sharing/reference_ids.txt"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/gene_sharing/summary/prediction_evidence.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/query_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/reference_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json"
+   ],
+   "resources": {},
+   "rule": "gene_sharing_summary",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "vcontact3"
+ ],
+ "scenario": "alone/gene_sharing",
+ "status": "ok"
+}

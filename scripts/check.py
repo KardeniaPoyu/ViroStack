@@ -30,6 +30,12 @@ QUICK = [
 ]
 
 
+# The execution plan of every scenario must match tests/fingerprints (about 20 seconds). A difference
+# means the commands, scripts or environments the workflow would run changed: update the baseline in
+# the same change and say why (docs/development/roadmap/design-notes.md#1-plan-fingerprint).
+FINGERPRINT = [PY, "scripts/plan_fingerprint.py", "check"]
+
+
 def demo_steps(directory: Path) -> list[list[str]]:
     config = str(directory / "configs/default/config.yaml")
     return [
@@ -52,7 +58,8 @@ def main(argv=None) -> int:
     parser.add_argument("--quick", action="store_true", help="formatting and generated files only")
     args = parser.parse_args(argv)
     with tempfile.TemporaryDirectory(prefix="virostack-check-") as tmp:
-        steps = QUICK if args.quick else [*QUICK, [PY, "-m", "pytest", "-q"], *demo_steps(Path(tmp) / "demo")]
+        full = [*QUICK, [PY, "-m", "pytest", "-q"], FINGERPRINT, *demo_steps(Path(tmp) / "demo")]
+        steps = QUICK if args.quick else full
         for step in steps:
             code = run(step)
             if code:

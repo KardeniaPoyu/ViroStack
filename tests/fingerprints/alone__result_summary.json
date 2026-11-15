@@ -1,0 +1,57 @@
+{
+ "code": {
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/summary/build.py": "2366e7ecb7e19d2d55199f7e3a61047f6e8b836e9b10b9cedaebd1734de95b0e",
+  "workflow/scripts/summary/source_branches.py": "2ada872d6bb688ed84ba3913eb980ac20e6f68e5b7a2ac2ab109ce7d93356a23",
+  "workflow/scripts/tables/source_functions.py": "db58d16e78d3042fd855baa8acf6680691e0f7fdc28068b9a694a11d7483ae88"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "build_result_summary": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/summary/build.py --catalog <PROJECT>/catalog.fna --sources '{}' --statuses '{}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/samples.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/host_coupling.tsv",
+    "<PROJECT>/runs/a/results/result_summary/host_coupling_aggregates.tsv",
+    "<PROJECT>/runs/a/results/result_summary/lifestyle_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/lifestyle_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "resources": {},
+   "rule": "build_result_summary",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/result_summary",
+ "status": "ok"
+}

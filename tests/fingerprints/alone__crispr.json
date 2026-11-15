@@ -1,0 +1,118 @@
+{
+ "code": {
+  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274"
+ },
+ "environments": {
+  "workflow/envs/blast.linux-64.pin.txt": "a10ea08e63cd2a834949190633bf03d7c1b03a0f6c9d967977c0bc982ebb68ab",
+  "workflow/envs/blast.yaml": "173a52b65e455bb8bded8f9fc3d0ef7b5d11702f3c4d18ef0d6694cf417181c7",
+  "workflow/envs/minced.linux-64.pin.txt": "2fd72a86a523632d4c68f51830a2ac497bb87ae8c05612e927c236280b04172e",
+  "workflow/envs/minced.yaml": "50f5048427bf81b799e4b6a73326bb0dd459bcafa322768a71abf5d1a6ccd9e3"
+ },
+ "job_counts": {
+  "all": 1,
+  "crispr_arrays": 2,
+  "crispr_viral_matches": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/crispr/S1/status.json",
+    "<PROJECT>/runs/a/results/crispr/S2/status.json",
+    "<PROJECT>/runs/a/results/crispr/shared/hits.tsv",
+    "<PROJECT>/runs/a/results/crispr/shared/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py minced --input <PROJECT>/S1_assembly.fna --out <PROJECT>/runs/a/results/crispr/S1 --sample S1 --min-repeats 3 > <PROJECT>/runs/a/logs/crispr/S1/minced.log 2>&1",
+   "environments": [
+    "minced"
+   ],
+   "input": [
+    "<PROJECT>/S1_assembly.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/crispr/S1/minced.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/crispr/S1/arrays.gff",
+    "<PROJECT>/runs/a/results/crispr/S1/spacers.fna",
+    "<PROJECT>/runs/a/results/crispr/S1/status.json"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "240",
+    "sample_slots": "1"
+   },
+   "rule": "crispr_arrays",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py minced --input <PROJECT>/S2_assembly.fna --out <PROJECT>/runs/a/results/crispr/S2 --sample S2 --min-repeats 3 > <PROJECT>/runs/a/logs/crispr/S2/minced.log 2>&1",
+   "environments": [
+    "minced"
+   ],
+   "input": [
+    "<PROJECT>/S2_assembly.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/crispr/S2/minced.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/crispr/S2/arrays.gff",
+    "<PROJECT>/runs/a/results/crispr/S2/spacers.fna",
+    "<PROJECT>/runs/a/results/crispr/S2/status.json"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "240",
+    "sample_slots": "1"
+   },
+   "rule": "crispr_arrays",
+   "wildcards": {
+    "sample": "S2"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py spacer-match --inputs <PROJECT>/runs/a/results/crispr/S1/spacers.fna <PROJECT>/runs/a/results/crispr/S2/spacers.fna --catalog <PROJECT>/catalog.fna --out <PROJECT>/runs/a/results/crispr/shared --min-identity 95.0 --max-mismatch 1 --threads 1 > <PROJECT>/runs/a/logs/crispr/shared/blast.log 2>&1",
+   "environments": [
+    "blast"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/crispr/S1/spacers.fna",
+    "<PROJECT>/runs/a/results/crispr/S2/spacers.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/crispr/shared/blast.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/crispr/shared/hits.tsv",
+    "<PROJECT>/runs/a/results/crispr/shared/status.json"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "crispr_viral_matches",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "blast",
+  "minced"
+ ],
+ "scenario": "alone/crispr",
+ "status": "ok"
+}

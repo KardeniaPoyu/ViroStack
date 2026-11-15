@@ -1,0 +1,114 @@
+{
+ "code": {
+  "workflow/scripts/comparison/comparison_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
+  "workflow/scripts/comparison/merge_receipts.py": "a03a6ee75f94927c32d3bbc759045faa001cb5ee8908dd4254e841538f369725",
+  "workflow/scripts/comparison/public_catalog.py": "e335311cdaaea69efc1ecd8a1f6e9687050878decfb0c7b406ed10d5fb9a6cf0"
+ },
+ "environments": {
+  "workflow/envs/blast.linux-64.pin.txt": "a10ea08e63cd2a834949190633bf03d7c1b03a0f6c9d967977c0bc982ebb68ab",
+  "workflow/envs/blast.yaml": "173a52b65e455bb8bded8f9fc3d0ef7b5d11702f3c4d18ef0d6694cf417181c7",
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "public_reference_comparison": 1,
+  "public_reference_manifest": 1,
+  "public_reference_search": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/reference_comparison/novelty_by_votu.tsv",
+    "<PROJECT>/runs/a/results/reference_comparison/provenance.json",
+    "<PROJECT>/runs/a/results/reference_comparison/public_catalog_overlap.tsv",
+    "<PROJECT>/runs/a/results/reference_comparison/public_catalog_pair_audit.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/comparison/public_catalog.py compare --query <PROJECT>/catalog.fna --catalogs <PROJECT>/runs/a/work/reference_comparison/catalogs.tsv --outdir <PROJECT>/runs/a/results/reference_comparison --identity 95.0 --coverage 85.0 --evalue 1e-05 > <PROJECT>/runs/a/logs/reference_comparison/shared/compare.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/public.fa",
+    "<PROJECT>/runs/a/work/reference_comparison/catalogs.tsv",
+    "<PROJECT>/runs/a/work/reference_comparison/search/public/all_hsps.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/reference_comparison/shared/compare.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/reference_comparison/novelty_by_votu.tsv",
+    "<PROJECT>/runs/a/results/reference_comparison/provenance.json",
+    "<PROJECT>/runs/a/results/reference_comparison/public_catalog_overlap.tsv",
+    "<PROJECT>/runs/a/results/reference_comparison/public_catalog_pair_audit.tsv"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "120"
+   },
+   "rule": "public_reference_comparison",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/comparison/merge_receipts.py --receipts <PROJECT>/runs/a/work/reference_comparison/search/public/catalog.tsv --output <PROJECT>/runs/a/work/reference_comparison/catalogs.tsv > <PROJECT>/runs/a/logs/reference_comparison/shared/manifest.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/reference_comparison/search/public/catalog.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/reference_comparison/shared/manifest.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/reference_comparison/catalogs.tsv"
+   ],
+   "resources": {},
+   "rule": "public_reference_manifest",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/comparison/public_catalog.py search --query <PROJECT>/catalog.fna --reference <PROJECT>/public.fa --catalog public --version v1 --threads 1 --evalue 1e-05 --outdir <PROJECT>/runs/a/work/reference_comparison/search/public > <PROJECT>/runs/a/logs/reference_comparison/public/search.log 2>&1",
+   "environments": [
+    "blast"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/public.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/reference_comparison/public/search.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/reference_comparison/search/public/all_hsps.tsv",
+    "<PROJECT>/runs/a/work/reference_comparison/search/public/catalog.tsv",
+    "<PROJECT>/runs/a/work/reference_comparison/search/public/provenance.json"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "public_reference_search",
+   "wildcards": {
+    "catalog": "public"
+   }
+  }
+ ],
+ "requested_environments": [
+  "blast",
+  "core-python"
+ ],
+ "scenario": "alone/reference_comparison",
+ "status": "ok"
+}

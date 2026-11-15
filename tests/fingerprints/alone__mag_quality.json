@@ -1,0 +1,172 @@
+{
+ "code": {
+  "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
+  "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
+  "workflow/scripts/mag/operations.py": "d9313e7303d6482805c38f4fca735821a5ceaa8eba96fc397451abd4e89d4215"
+ },
+ "environments": {
+  "workflow/envs/checkm2.linux-64.pin.txt": "16efc99784e2d6f85309d44d4b7bec0b11ef257b0d9eb6fdc606ba711a59ab43",
+  "workflow/envs/checkm2.yaml": "7e0553141c3d471fba478951b4014e429e5806e31242c63d9e49025997ab1808",
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/gunc.linux-64.pin.txt": "5ae8dd07bdb354ae0f171b6c99be3d9a37564f9df10ec23d09d4882c61cd824b",
+  "workflow/envs/gunc.yaml": "a69a58ae96314e724efdff5f342f14808c61b4c85d48e60bd8e6ff575dc06e2a"
+ },
+ "job_counts": {
+  "all": 1,
+  "mag_checkm2": 1,
+  "mag_effective_configuration": 1,
+  "mag_gunc": 1,
+  "mag_import_candidates": 1,
+  "mag_quality_delivery": 1,
+  "mag_select": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/mag_quality/genomes",
+    "<PROJECT>/runs/a/results/mag_quality/quality.tsv",
+    "<PROJECT>/runs/a/results/mag_quality/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/mag/operations.py checkm2 --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/checkm2 --threads 1 --expected <PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log 2>&1",
+   "environments": [
+    "checkm2"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/effective.json",
+    "<PROJECT>/runs/a/work/mag/imported_candidates/genomes"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "mag_checkm2",
+   "wildcards": {}
+  },
+  {
+   "command": "printf '%s\\n' '{\n  \"parameters\": {\n    \"source\": \"auto\",\n    \"genomes\": null,\n    \"completeness\": 50,\n    \"contamination\": 10,\n    \"hq_completeness\": 90,\n    \"hq_contamination\": 5,\n    \"id_prefix\": \"MAG\",\n    \"min_contig_bp\": 2500,\n    \"primary_ani\": 0.9,\n    \"secondary_ani\": 0.95,\n    \"aligned_fraction\": 0.3,\n    \"gtdb_release\": \"r232\",\n    \"refinem_audit\": false,\n    \"checkm2_database\": \"<PROJECT>/db\",\n    \"gunc_database\": \"<PROJECT>/db\",\n    \"functional_databases\": []\n  },\n  \"samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"reads\": {},\n  \"assemblies\": {},\n  \"focus_sample\": null,\n  \"coverage_samples\": [],\n  \"candidates_genomes\": \"<PROJECT>/runs/a/work/mag/imported_candidates/genomes\",\n  \"selected_genomes\": \"<PROJECT>/runs/a/work/mag/select/bins\",\n  \"representatives_genomes\": null,\n  \"quality_table\": \"<PROJECT>/runs/a/results/mag_quality/quality.tsv\",\n  \"genome_info\": \"<PROJECT>/runs/a/work/mag/genomeInfo.csv\"\n}' > <PROJECT>/runs/a/work/mag/effective.json 2> <PROJECT>/runs/a/logs/mag/shared/effective_configuration.log",
+   "environments": [
+    "core-python"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "resources": {},
+   "rule": "mag_effective_configuration",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/mag/operations.py gunc --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/gunc --threads 1 --expected <PROJECT>/runs/a/work/mag/gunc/gunc.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/gunc.log 2>&1",
+   "environments": [
+    "gunc"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/effective.json",
+    "<PROJECT>/runs/a/work/mag/imported_candidates/genomes"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/gunc.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/gunc/gunc.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "mag_gunc",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/mag/operations.py import --source <PROJECT>/mags --out <PROJECT>/runs/a/work/mag/imported_candidates/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/import.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/mags"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/import.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/imported_candidates/genomes"
+   ],
+   "resources": {},
+   "rule": "mag_import_candidates",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/mag/operations.py publish --source <PROJECT>/runs/a/work/mag/select/bins --out <PROJECT>/runs/a/results/mag_quality/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/results/mag_quality/quality.tsv; cp <PROJECT>/runs/a/work/mag/select/status.json <PROJECT>/runs/a/results/mag_quality/status.json",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/select/bins",
+    "<PROJECT>/runs/a/work/mag/select/mag_quality.tsv",
+    "<PROJECT>/runs/a/work/mag/select/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/delivery.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_quality/genomes",
+    "<PROJECT>/runs/a/results/mag_quality/quality.tsv",
+    "<PROJECT>/runs/a/results/mag_quality/status.json"
+   ],
+   "resources": {},
+   "rule": "mag_quality_delivery",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/mag/operations.py select --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/select --expected <PROJECT>/runs/a/work/mag/select/bins <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/work/mag/select/genomeInfo.csv <PROJECT>/runs/a/work/mag/select/status.json > <PROJECT>/runs/a/logs/mag_quality/shared/selection.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv",
+    "<PROJECT>/runs/a/work/mag/effective.json",
+    "<PROJECT>/runs/a/work/mag/gunc/gunc.tsv",
+    "<PROJECT>/runs/a/work/mag/imported_candidates/genomes"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/selection.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/select/bins",
+    "<PROJECT>/runs/a/work/mag/select/genomeInfo.csv",
+    "<PROJECT>/runs/a/work/mag/select/mag_quality.tsv",
+    "<PROJECT>/runs/a/work/mag/select/status.json"
+   ],
+   "resources": {},
+   "rule": "mag_select",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "checkm2",
+  "core-python",
+  "gunc"
+ ],
+ "scenario": "alone/mag_quality",
+ "status": "ok"
+}

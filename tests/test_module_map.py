@@ -50,3 +50,41 @@ def test_evidence_table_lists_every_module() -> None:
     text = (ROOT / "docs/development/evidence.md").read_text()
     for name in module_map.MODULES:
         assert f"| `{name}` |" in text, f"{name} missing from docs/development/evidence.md"
+
+
+def test_mapping_subscripts_resolve_to_every_value() -> None:
+    # CTX.env(_call_envs[wc.tool]) names an environment through a literal dict: every value counts.
+    modules, _, _ = module_map.analyse()
+    assert {"vibrant", "virsorter2", "dvf"} <= modules["viral_detection"].envs
+    assert {"genomad", "phabox", "catalog", "eggnog", "dramv"} <= modules["viral_annotation"].envs
+    for name in ("viral_detection", "viral_annotation"):
+        assert not [item for item in modules[name].unresolved if item.startswith("CTX.env(")], name
+
+
+def test_databases_chosen_by_tool_selection_resolve_to_registry_names() -> None:
+    modules, _, _ = module_map.analyse()
+    assert {"dvf_models", "vibrant", "virsorter2"} <= modules["viral_detection"].dbs
+    assert "deepvirfinder" not in modules["viral_detection"].dbs  # not a registry resource
+    assert {"genomad", "phabox", "imgvr", "eggnog", "dramv"} <= modules["viral_annotation"].dbs
+    # User-named database IDs cannot be read from the code and stay unresolved.
+    assert "CTX.db(name)" in modules["functional_annotation"].unresolved
+
+
+def test_checkv_script_family_resolves_to_its_directory() -> None:
+    modules, _, _ = module_map.analyse()
+    assert {"vendor/checkv/anicalc.py", "vendor/checkv/aniclust.py"} <= modules["viral_catalog"].scripts
+    assert not [item for item in modules["viral_catalog"].unresolved if item.startswith("CTX.script(")]
+
+
+def test_rule_environments_follow_the_conda_directive() -> None:
+    envs = module_map.rule_environments()
+    assert envs["qc_reads"] == {"names": ["fastp"], "mappings": []}
+    caller = envs["viral_caller"]
+    assert caller["names"] == []
+    assert caller["mappings"] == [
+        {
+            "values": {"vibrant": "vibrant", "virsorter2": "virsorter2", "deepvirfinder": "dvf"},
+            "wildcard": "tool",
+        }
+    ]
+    assert "all" not in envs  # no conda directive

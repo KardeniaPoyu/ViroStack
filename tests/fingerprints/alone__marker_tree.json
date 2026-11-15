@@ -1,0 +1,58 @@
+{
+ "code": {
+  "workflow/scripts/comparison/comparison_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
+  "workflow/scripts/comparison/marker_tree.py": "04f19fa09f31022c7a06d6f4b85fcf678526444b452d896e8cf1dceea93ae483"
+ },
+ "environments": {
+  "workflow/envs/marker-tree.linux-64.pin.txt": "88e6a242b61b1add09a9ae67cb1194c6cc9010fab628d4a061db462ef2738a09",
+  "workflow/envs/marker-tree.yaml": "e41fbef6f67a9308c07291429ee77de7a3cb1bc4c3fa52d864fdc6410e104399"
+ },
+ "job_counts": {
+  "all": 1,
+  "infer_marker_tree": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/marker_tree/fam"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/comparison/marker_tree.py --proteins <PROJECT>/proteins.faa --references <PROJECT>/refs.fa --mapping <PROJECT>/mapping.tsv --quality <PROJECT>/quality.tsv --family fam --reference-version v1 --outdir <PROJECT>/runs/a/results/marker_tree/fam --threads 1 > <PROJECT>/runs/a/logs/marker_tree/fam/tree.log 2>&1",
+   "environments": [
+    "marker-tree"
+   ],
+   "input": [
+    "<PROJECT>/mapping.tsv",
+    "<PROJECT>/proteins.faa",
+    "<PROJECT>/quality.tsv",
+    "<PROJECT>/refs.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/marker_tree/fam/tree.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/marker_tree/fam"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "120",
+    "sample_slots": "1"
+   },
+   "rule": "infer_marker_tree",
+   "wildcards": {
+    "family": "fam"
+   }
+  }
+ ],
+ "requested_environments": [
+  "marker-tree"
+ ],
+ "scenario": "alone/marker_tree",
+ "status": "ok"
+}

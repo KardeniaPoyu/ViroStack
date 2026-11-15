@@ -1,0 +1,52 @@
+{
+ "code": {
+  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274"
+ },
+ "environments": {
+  "workflow/envs/defensefinder.linux-64.pin.txt": "9d3fb79fb7f787dbc9ee1ce05811e263cfcf6ad8893e1d42c1034c7355861c84",
+  "workflow/envs/defensefinder.yaml": "495b966d9efe025d434c67645820db1798886238a7b245813d9eff1a79a31ef0"
+ },
+ "job_counts": {
+  "all": 1,
+  "defense_systems": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/defense/tables.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py defense --input <PROJECT>/proteins.faa --out <PROJECT>/runs/a/results/defense --target viruses --project <PROJECT> --database <PROJECT>/db --threads 1 --antidefense > <PROJECT>/runs/a/logs/defense/shared/defensefinder.log 2>&1",
+   "environments": [
+    "defensefinder"
+   ],
+   "input": [
+    "<PROJECT>/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/defense/shared/defensefinder.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/defense/tables.json"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "defense_systems",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "defensefinder"
+ ],
+ "scenario": "alone/defense",
+ "status": "ok"
+}

@@ -1,0 +1,97 @@
+{
+ "code": {
+  "workflow/scripts/catalogs/checkv_policy.py": "fb6f7ed16b67493f25ace285a27868fe7715575b8280325760e27bcbf3b15a65",
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/catalogs/quality.py": "6ee8b9641ebb776dc230bee366b0e40ce066e5744bdef88b8cf708975335d2da"
+ },
+ "environments": {
+  "workflow/envs/checkv.linux-64.pin.txt": "7b2ae4e7aed461033727b3ccb55778d328ba3d210e1e4b3c8bfb5dff5e07c28b",
+  "workflow/envs/checkv.yaml": "527a539f69d0f93df616fb197711154a0a67aa3f731beb0a6ddf0b9efd374d60"
+ },
+ "job_counts": {
+  "all": 1,
+  "assess_viral_quality": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/viral_quality/S1/status.json",
+    "<PROJECT>/runs/a/results/viral_quality/S2/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/S1_candidates.fna  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S1 --work <PROJECT>/runs/a/work/viral_quality/S1 --log <PROJECT>/runs/a/logs/viral_quality/S1/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true}'",
+   "environments": [
+    "checkv"
+   ],
+   "input": [
+    "<PROJECT>/S1_candidates.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_quality/S1/checkv.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_quality/S1/community.fna",
+    "<PROJECT>/runs/a/results/viral_quality/S1/decisions.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S1/genome_quality.fna",
+    "<PROJECT>/runs/a/results/viral_quality/S1/proviruses.fna",
+    "<PROJECT>/runs/a/results/viral_quality/S1/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S1/status.json",
+    "<PROJECT>/runs/a/results/viral_quality/S1/uncertain.fna",
+    "<PROJECT>/runs/a/results/viral_quality/S1/viruses.fna"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "assess_viral_quality",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/S2_candidates.fna  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S2 --work <PROJECT>/runs/a/work/viral_quality/S2 --log <PROJECT>/runs/a/logs/viral_quality/S2/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true}'",
+   "environments": [
+    "checkv"
+   ],
+   "input": [
+    "<PROJECT>/S2_candidates.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_quality/S2/checkv.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_quality/S2/community.fna",
+    "<PROJECT>/runs/a/results/viral_quality/S2/decisions.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S2/genome_quality.fna",
+    "<PROJECT>/runs/a/results/viral_quality/S2/proviruses.fna",
+    "<PROJECT>/runs/a/results/viral_quality/S2/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S2/status.json",
+    "<PROJECT>/runs/a/results/viral_quality/S2/uncertain.fna",
+    "<PROJECT>/runs/a/results/viral_quality/S2/viruses.fna"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "assess_viral_quality",
+   "wildcards": {
+    "sample": "S2"
+   }
+  }
+ ],
+ "requested_environments": [
+  "checkv"
+ ],
+ "scenario": "alone/viral_quality",
+ "status": "ok"
+}

@@ -1,0 +1,313 @@
+{
+ "code": {
+  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274",
+  "workflow/scripts/microbial/kraken_summary.py": "d99f1c520c1a421073e281b5436ba2d6dab0521b311687a089eefa80dd5fa0a3",
+  "workflow/scripts/microbial/profile_merge.py": "2f1dd5348f8c179e87f98e2eb5a0f21a163acd1b28ff72b7a9e28511e6a7dd61"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/humann.linux-64.pin.txt": "afc2ea45dcbd1c98f493e7ec66a3a4648cc76d7086fb6a205b47a00cc11cabd0",
+  "workflow/envs/humann.yaml": "41929f4eab0cb8fd0c2db08ebf400b85658cd25a9082bd5bebebcafae420544c",
+  "workflow/envs/kraken2.linux-64.pin.txt": "0e2751d58ff60b754984344ef9d84f52c6875828442f6f9243ad2c5763439465",
+  "workflow/envs/kraken2.yaml": "2c6139bc7b80dd19bd31f33562a3e3c86e07b4cfb9a4cc5bfd5401ca8644a25e",
+  "workflow/envs/metaphlan.linux-64.pin.txt": "3729249b731f848619dde60aece103563ecfc2e28039769b2ec4c30d0c19c50f",
+  "workflow/envs/metaphlan.yaml": "8a255d59cdd84d6c4891a993513386633e57108dedcd92ac7792dd02a30ad78d"
+ },
+ "job_counts": {
+  "all": 1,
+  "microbial_humann": 2,
+  "microbial_humann_merge": 1,
+  "microbial_kraken2": 2,
+  "microbial_kraken2_summary": 1,
+  "microbial_metaphlan": 2,
+  "microbial_metaphlan_merge": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathabundance.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathabundance.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/genefamilies_joined.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/pathabundance_joined.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/pathcoverage_joined.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_report_merged.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/summary/merged_abundance_table.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py humann --reads <PROJECT>/S1_r1.fq <PROJECT>/S1_r2.fq --database <PROJECT>/db --index fixture --nucleotide <PROJECT>/db --protein <PROJECT>/db --sample S1 --threads 1 --out <PROJECT>/runs/a/results/microbial_profiles/humann/S1 --status <PROJECT>/runs/a/results/microbial_profiles/humann/S1/status.json > <PROJECT>/runs/a/logs/microbial_profiles/S1/humann.log 2>&1",
+   "environments": [
+    "humann"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S1/humann.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_genefamilies.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathabundance.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathcoverage.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/status.json"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_humann",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py humann --reads <PROJECT>/S2_r1.fq <PROJECT>/S2_r2.fq --database <PROJECT>/db --index fixture --nucleotide <PROJECT>/db --protein <PROJECT>/db --sample S2 --threads 1 --out <PROJECT>/runs/a/results/microbial_profiles/humann/S2 --status <PROJECT>/runs/a/results/microbial_profiles/humann/S2/status.json > <PROJECT>/runs/a/logs/microbial_profiles/S2/humann.log 2>&1",
+   "environments": [
+    "humann"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S2/humann.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_genefamilies.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathabundance.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathcoverage.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/status.json"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_humann",
+   "wildcards": {
+    "sample": "S2"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/microbial/profile_merge.py humann --samples S1 S2 --statuses <PROJECT>/runs/a/results/microbial_profiles/humann/S1/status.json <PROJECT>/runs/a/results/microbial_profiles/humann/S2/status.json --genes <PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_genefamilies.tsv <PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_genefamilies.tsv --abundance <PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathabundance.tsv <PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathabundance.tsv --coverage <PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathcoverage.tsv <PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathcoverage.tsv --outdir <PROJECT>/runs/a/results/microbial_profiles/humann > <PROJECT>/runs/a/logs/microbial_profiles/shared/humann_merge.log 2>&1",
+   "environments": [
+    "humann"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_genefamilies.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathabundance.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathcoverage.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S1/status.json",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_genefamilies.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathabundance.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathcoverage.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/shared/humann_merge.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/genefamilies_joined.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/pathabundance_joined.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/pathcoverage_joined.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "120",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_humann_merge",
+   "wildcards": {}
+  },
+  {
+   "command": "kraken2 --db <PROJECT>/db --threads 1 --confidence 0.1 --paired --report <PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv --output <PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.classified.tsv <PROJECT>/S1_r1.fq <PROJECT>/S1_r2.fq > <PROJECT>/runs/a/logs/microbial_profiles/S1/kraken2.log 2>&1",
+   "environments": [
+    "kraken2"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S1/kraken2.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.classified.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_kraken2",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "command": "kraken2 --db <PROJECT>/db --threads 1 --confidence 0.1 --paired --report <PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv --output <PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.classified.tsv <PROJECT>/S2_r1.fq <PROJECT>/S2_r2.fq > <PROJECT>/runs/a/logs/microbial_profiles/S2/kraken2.log 2>&1",
+   "environments": [
+    "kraken2"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S2/kraken2.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.classified.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_kraken2",
+   "wildcards": {
+    "sample": "S2"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/microbial/kraken_summary.py --samples S1 S2 --reports <PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv <PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv --rank S --merged <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_report_merged.tsv --taxonomy <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv > <PROJECT>/runs/a/logs/microbial_profiles/shared/kraken2_summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/shared/kraken2_summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_report_merged.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "60",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_kraken2_summary",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py metaphlan --reads <PROJECT>/S1_r1.fq <PROJECT>/S1_r2.fq --database <PROJECT>/db --index fixture --sample S1 --threads 1 --out <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.tsv --status <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.status.json > <PROJECT>/runs/a/logs/microbial_profiles/S1/metaphlan.log 2>&1",
+   "environments": [
+    "metaphlan"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S1/metaphlan.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.status.json",
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_metaphlan",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py metaphlan --reads <PROJECT>/S2_r1.fq <PROJECT>/S2_r2.fq --database <PROJECT>/db --index fixture --sample S2 --threads 1 --out <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.tsv --status <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.status.json > <PROJECT>/runs/a/logs/microbial_profiles/S2/metaphlan.log 2>&1",
+   "environments": [
+    "metaphlan"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S2/metaphlan.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.status.json",
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_metaphlan",
+   "wildcards": {
+    "sample": "S2"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/microbial/profile_merge.py metaphlan --samples S1 S2 --profiles <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.tsv <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.tsv --statuses <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.status.json <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.status.json --output <PROJECT>/runs/a/results/microbial_profiles/metaphlan/summary/merged_abundance_table.tsv > <PROJECT>/runs/a/logs/microbial_profiles/shared/metaphlan_merge.log 2>&1",
+   "environments": [
+    "metaphlan"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.status.json",
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.status.json",
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/shared/metaphlan_merge.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/summary/merged_abundance_table.tsv"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "60",
+    "sample_slots": "1"
+   },
+   "rule": "microbial_metaphlan_merge",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "humann",
+  "kraken2",
+  "metaphlan"
+ ],
+ "scenario": "alone/microbial_profiles",
+ "status": "ok"
+}

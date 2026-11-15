@@ -14,6 +14,11 @@ Everything is derived from the repository text, nothing is hand-listed:
 * Scripts additionally pull in local helpers found by parsing their ``import`` statements
   (``ast``), searched in the script's directory, directories it adds to ``sys.path`` and
   ``workflow/scripts``. Helpers are transitive.
+* A non-literal argument is resolved only in three forms, each listed under "Resolved from
+  literals": a subscript of a literal dict assigned in the same chunk (``CTX.env(_envs[wc.tool])``
+  -> every value); a ``CTX.db`` argument built from a loop over the module's tool selection
+  (``for tool in _call_tools``) -> its string literals and the template's ``tools`` keys that are
+  registry resources; an f-string ``CTX.script`` with a literal directory -> every script there.
 * Tests are matched by grep: the quoted module name, its config template, or a script path
   (``dir/file.py``, a quoted ``'dir'/'file.py'`` pair, or a repository-unique file stem).
 
@@ -65,6 +70,7 @@ class Entry:
     helpers: set[str] = field(default_factory=set)
     ctx_helpers: set[str] = field(default_factory=set)
     unresolved: set[str] = field(default_factory=set)
+    resolved: set[str] = field(default_factory=set)
     shared_gated: list[str] = field(default_factory=list)
 
 
@@ -131,6 +137,66 @@ def rules_in(chunk: Chunk) -> list[tuple[str, list[str]]]:
     return found
 
 
+def literal_mappings(text: str) -> dict[str, dict[str, str]]:
+    """``NAME = {...}`` assignments in ``text`` whose value is a literal dict of strings."""
+    found: dict[str, dict[str, str]] = {}
+    for match in re.finditer(r"^\s*([A-Za-z_]\w*)\s*=\s*\{", text, flags=re.M):
+        start = match.end() - 1
+        depth = 0
+        for index in range(start, len(text)):
+            depth += {"{": 1, "}": -1}.get(text[index], 0)
+            if depth == 0:
+                break
+        try:
+            value = ast.literal_eval(text[start : index + 1])
+        except (ValueError, SyntaxError):
+            continue
+        if isinstance(value, dict) and all(
+            isinstance(k, str) and isinstance(v, str) for k, v in value.items()
+        ):
+            found[match.group(1)] = value
+    return found
+
+
+SUBSCRIPT = re.compile(r"\s*([A-Za-z_]\w*)\[\s*([^\]]+?)\s*\]\s*")
+NOT_NAMES = {"if", "else", "and", "or", "not", "in", "is", "None", "True", "False"}
+
+
+def registry_names() -> set[str]:
+    import yaml
+
+    return set(yaml.safe_load((REPO / "resources/databases/registry.yaml").read_text())["resources"])
+
+
+def template_tools(owner: str | None) -> set[str]:
+    if owner is None:
+        return set()
+    import yaml
+
+    template = yaml.safe_load((REPO / config_templates()[owner]).read_text()) or {}
+    return set(template.get("tools") or {}) if isinstance(template.get("tools"), dict) else set()
+
+
+def resolve_call(kind: str, call: str, text: str, owner: str | None) -> set[str] | None:
+    """Candidate values of one non-literal CTX call, or None when it cannot be read from literals."""
+    subscript = SUBSCRIPT.fullmatch(call)
+    if kind == "env" and subscript and subscript.group(1) in literal_mappings(text):
+        return set(literal_mappings(text)[subscript.group(1)].values())
+    if kind == "db":
+        names = set(re.findall(r"[A-Za-z_]\w*", re.sub(LITERAL, "", call))) - NOT_NAMES
+        tool_loop = all(re.search(rf"\bfor\s+{name}\s+in\s+\w*tools\b", text) for name in names)
+        if names and tool_loop and '["tools"]' in text:
+            literals = {value for _, value in re.findall(LITERAL, call)}
+            candidates = (literals | template_tools(owner)) & registry_names()
+            return candidates or None
+    if kind == "script":
+        prefix = re.fullmatch(r"""\s*f(['"])([\w/]+)/\{.*\1\s*""", call)
+        if prefix and (SCRIPTS / prefix.group(2)).is_dir():
+            directory = SCRIPTS / prefix.group(2)
+            return {str(path.relative_to(SCRIPTS)) for path in directory.glob("*.py")} or None
+    return None
+
+
 def collect_refs(text: str, owner: str | None, entry: Entry) -> None:
     for _, name in re.findall(r"CTX\.script\(\s*" + LITERAL + r"\s*\)", text):
         entry.scripts.add(name)
@@ -138,11 +204,18 @@ def collect_refs(text: str, owner: str | None, entry: Entry) -> None:
         entry.envs.add(name)
     for _, name in re.findall(r"CTX\.(?:db|require_db)\(\s*" + LITERAL + r"\s*\)", text):
         entry.dbs.add(name)
+    targets = {"script": entry.scripts, "env": entry.envs, "db": entry.dbs}
     for kind, pattern in (("script", LITERAL), ("env", LITERAL), ("db", LITERAL)):
         method = "(?:db|require_db)" if kind == "db" else kind
-        for call in re.findall(r"CTX\." + method + r"\(\s*([^)]*)\)", text):
-            if not re.fullmatch(r"\s*" + pattern + r"\s*", call):
+        for call in re.findall(r"CTX\." + method + r"\(\s*((?:[^()]|\([^()]*\))*)\)", text):
+            if re.fullmatch(r"\s*" + pattern + r"\s*", call):
+                continue
+            candidates = resolve_call(kind, call, text, owner)
+            if candidates is None:
                 entry.unresolved.add(f"CTX.{kind}({call.strip()})")
+            else:
+                targets[kind].update(candidates)
+                entry.resolved.add(f"CTX.{kind}({call.strip()}) -> {', '.join(sorted(candidates))}")
     for module, rest in re.findall(r"""CTX\.result\(\s*['"](\w+)['"]\s*((?:,[^)]*)?)\)""", text):
         first = re.match(r"""\s*,\s*['"]([^'"]*)['"]""", rest)
         if not first:
@@ -160,6 +233,69 @@ def collect_refs(text: str, owner: str | None, entry: Entry) -> None:
             for module in re.findall(r"^\s*(?:from|import)\s+(\w+)", text, flags=re.M):
                 if (SCRIPTS / directory / f"{module}.py").is_file():
                     entry.scripts.add(f"{directory}/{module}.py")
+
+
+def conda_section(body: list[str]) -> str:
+    """Text of a rule's ``conda:`` directive (the lines indented under it)."""
+    for index, line in enumerate(body):
+        match = re.match(r"(\s*)conda:\s*(.*)$", line)
+        if not match:
+            continue
+        indent = len(match.group(1))
+        lines = [match.group(2)]
+        for follow in body[index + 1 :]:
+            if follow.strip() and len(follow) - len(follow.lstrip()) <= indent:
+                break
+            lines.append(follow)
+        return "\n".join(lines)
+    return ""
+
+
+def rule_environments() -> dict[str, dict]:
+    """Rule -> environments of its ``conda:`` directive, for rules of the analysis workflow.
+
+    ``names`` are literal ``CTX.env('x')`` arguments; ``mappings`` are ``CTX.env(D[key])`` with a
+    literal dict ``D``: ``wildcard`` names the job wildcard used as key (None: any value applies).
+    ``unresolved`` lists anything else, so a caller can refuse to guess.
+    """
+    found: dict[str, dict] = {}
+    for path in rule_files():
+        if path.name == "DatabaseSnakefile":
+            continue
+        chunks, _ = split_chunks(path)
+        for chunk in chunks:
+            mappings = literal_mappings(chunk.text)
+            for rule, body in rules_in(chunk):
+                directive = conda_section(body)
+                if not directive.strip():
+                    continue
+                entry: dict = {"names": [], "mappings": []}
+                unresolved: list[str] = []
+                entry["names"] = sorted(
+                    n for _, n in re.findall(r"CTX\.env\(\s*" + LITERAL + r"\s*\)", directive)
+                )
+                for call in re.findall(r"CTX\.env\(\s*([^)]*)\)", directive):
+                    if re.fullmatch(r"\s*" + LITERAL + r"\s*", call):
+                        continue
+                    subscript = SUBSCRIPT.fullmatch(call)
+                    if subscript and subscript.group(1) in mappings:
+                        key = re.fullmatch(r"(?:wc|wildcards)\.(\w+)", subscript.group(2))
+                        entry["mappings"].append(
+                            {
+                                "values": mappings[subscript.group(1)],
+                                "wildcard": key.group(1) if key else None,
+                            }
+                        )
+                    else:
+                        unresolved.append(call.strip())
+                if not entry["names"] and not entry["mappings"] and not unresolved:
+                    unresolved.append(directive.strip())
+                if unresolved:
+                    entry["unresolved"] = unresolved
+                if rule in found and found[rule] != entry:
+                    raise ValueError(f"rule {rule} is defined twice with different environments")
+                found[rule] = entry
+    return found
 
 
 def file_scripts(assigned: dict[str, str], text: str) -> set[str]:
@@ -319,7 +455,8 @@ helpers found from the scripts' `import` statements. "tests (grep)" lists test f
 of the module's rules, scripts or config template; a second line lists tests that only quote the
 module name (short names such as `qc` over-match). Tests that build paths dynamically are missed.
 Rules outside any single-module guard are in "Shared rules". Whatever cannot be read from
-literals is listed under "Not statically resolved".
+literals is listed under "Not statically resolved"; three non-literal forms are resolved to
+candidates and listed under "Resolved from literals" (see `scripts/module_map.py`).
 """
 
 
@@ -330,6 +467,8 @@ def module_section(name: str, entry: Entry, template: str, tests: dict[str, str]
     lines += render_entry(entry, hits)
     if entry.shared_gated:
         lines.append("- also gates shared rules: " + "; ".join(f"`{item}`" for item in entry.shared_gated))
+    if entry.resolved:
+        lines.append("- resolved from literals: " + code(entry.resolved))
     if entry.unresolved:
         lines.append("- not statically resolved: " + code(entry.unresolved))
     if not entry.rules:
@@ -349,6 +488,8 @@ def shared_section(chunk: Chunk, entry: Entry, mentioned: list[str], tests: dict
             tests, None, entry.scripts | entry.helpers, None, {n for ns in entry.rules.values() for n in ns}
         ),
     )
+    if entry.resolved:
+        lines.append("- resolved from literals: " + code(entry.resolved))
     if entry.unresolved:
         lines.append("- not statically resolved: " + code(entry.unresolved))
     return lines + [""]

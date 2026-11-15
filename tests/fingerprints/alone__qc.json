@@ -1,0 +1,90 @@
+{
+ "code": {
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558"
+ },
+ "environments": {
+  "workflow/envs/fastp.linux-64.pin.txt": "0ae8a2074f289b2d9b4173887318b264cc3ee41747afba1c8f4a3ed212a758c8",
+  "workflow/envs/fastp.yaml": "a56baec8efa4f8c9fe8e353a0a4dee0e9d69c50a74b116359cd09eafe81d4549"
+ },
+ "job_counts": {
+  "all": 1,
+  "qc_reads": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/qc/S1/status.json",
+    "<PROJECT>/runs/a/results/qc/S2/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/reads/process.py --task qc --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --output <PROJECT>/runs/a/results/qc/S1 --work <PROJECT>/runs/a/work/qc/S1 --log <PROJECT>/runs/a/logs/qc/S1/fastp.log --threads 1 --settings '{\"min_length_bp\": 50, \"qualified_quality_phred\": 20, \"n_base_limit\": 0}'",
+   "environments": [
+    "fastp"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/qc/S1/fastp.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/qc/S1/fastp.html",
+    "<PROJECT>/runs/a/results/qc/S1/fastp.json",
+    "<PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz",
+    "<PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz",
+    "<PROJECT>/runs/a/results/qc/S1/status.json"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "120"
+   },
+   "rule": "qc_reads",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/reads/process.py --task qc --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --output <PROJECT>/runs/a/results/qc/S2 --work <PROJECT>/runs/a/work/qc/S2 --log <PROJECT>/runs/a/logs/qc/S2/fastp.log --threads 1 --settings '{\"min_length_bp\": 50, \"qualified_quality_phred\": 20, \"n_base_limit\": 0}'",
+   "environments": [
+    "fastp"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/qc/S2/fastp.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/qc/S2/fastp.html",
+    "<PROJECT>/runs/a/results/qc/S2/fastp.json",
+    "<PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz",
+    "<PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz",
+    "<PROJECT>/runs/a/results/qc/S2/status.json"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "120"
+   },
+   "rule": "qc_reads",
+   "wildcards": {
+    "sample": "S2"
+   }
+  }
+ ],
+ "requested_environments": [
+  "fastp"
+ ],
+ "scenario": "alone/qc",
+ "status": "ok"
+}

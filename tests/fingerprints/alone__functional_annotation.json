@@ -1,0 +1,191 @@
+{
+ "code": {
+  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274",
+  "workflow/scripts/extensions/run_diamond_panel.py": "2a846f66a2500b24af57c319ce90cc953b9d406f0f8707d68f0cfbd26a704b9f",
+  "workflow/scripts/extensions/run_hmm_profile.py": "f9a53bd04a4ce2f7bc40e46630cf8071c0713f856fa4a587975eee2a8baa543a",
+  "workflow/scripts/functional_summary/summarize.py": "8b19be4edf8566c2e6d11c2ede577d7de2151170f148926b8ea328ff353e64b1"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/diamond.linux-64.pin.txt": "b575b3847a897a84f807225f6c784c1b8d4d11fdea4e1d48487903d5f29eb643",
+  "workflow/envs/diamond.yaml": "0254a5444a5daa42a50b5263133ae5a96898a8ed301369b94e221aab58f666b7",
+  "workflow/envs/hmmer.linux-64.pin.txt": "b84faaa8dc7afbaf98276d301ef8a0886bfcc3fbf46f33ad9d7d01186e2a803b",
+  "workflow/envs/hmmer.yaml": "96e80df44f286dda3fe287d0b8f85983d67c964f170ae8f53f0f6dfeede4300e"
+ },
+ "job_counts": {
+  "all": 1,
+  "functional_delivery": 1,
+  "functional_diamond": 1,
+  "functional_diamond_summary": 1,
+  "functional_hmm": 1,
+  "functional_hmm_manifest": 1,
+  "functional_hmm_summary": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/functional_annotation/files.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py manifest --inputs <PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv <PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv <PROJECT>/runs/a/results/functional_annotation/summary/functional_hits_detail.tsv <PROJECT>/runs/a/results/functional_annotation/summary/functional_database_summary.tsv <PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_manifest.tsv <PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_index.tsv <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv <PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv <PROJECT>/runs/a/results/functional_annotation/hmm/profile_panel_manifest.tsv --out <PROJECT>/runs/a/results/functional_annotation/files.json > <PROJECT>/runs/a/logs/functional_annotation/shared/delivery.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl",
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/profile_panel_manifest.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/summary/functional_database_summary.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/summary/functional_hits_detail.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_index.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_manifest.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/functional_annotation/shared/delivery.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/functional_annotation/files.json"
+   ],
+   "resources": {},
+   "rule": "functional_delivery",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/run_diamond_panel.py --query <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv --status <PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv --database-id custom --threads 1 --evalue 1e-05 --min-id 30.0 --query-cover 50.0 --subject-cover 50.0 > <PROJECT>/runs/a/logs/functional_annotation/shared/custom.log 2>&1",
+   "environments": [
+    "diamond"
+   ],
+   "input": [
+    "<PROJECT>/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/functional_annotation/shared/custom.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "functional_diamond",
+   "wildcards": {
+    "database": "custom"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/functional_summary/summarize.py diamond --databases custom --hits <PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv --statuses <PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv --detail <PROJECT>/runs/a/results/functional_annotation/summary/functional_hits_detail.tsv --summary <PROJECT>/runs/a/results/functional_annotation/summary/functional_database_summary.tsv --manifest <PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_manifest.tsv --index <PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_index.tsv --evidence '{}' > <PROJECT>/runs/a/logs/functional_annotation/shared/diamond_summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/functional_annotation/shared/diamond_summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/functional_annotation/summary/functional_database_summary.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/summary/functional_hits_detail.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_index.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_manifest.tsv"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "60",
+    "sample_slots": "1"
+   },
+   "rule": "functional_diamond_summary",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/run_hmm_profile.py --query <PROJECT>/proteins.faa --profile <PROJECT>/db --tblout <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl --status <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --label hmm --threads 1 > <PROJECT>/runs/a/logs/functional_annotation/shared/hmm.log 2>&1",
+   "environments": [
+    "hmmer"
+   ],
+   "input": [
+    "<PROJECT>/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/functional_annotation/shared/hmm.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "functional_hmm",
+   "wildcards": {
+    "database": "hmm"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/functional_summary/summarize.py hmm-manifest --labels hmm --summaries <PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv --statuses <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --output <PROJECT>/runs/a/results/functional_annotation/hmm/profile_panel_manifest.tsv --evidence '{}' > <PROJECT>/runs/a/logs/functional_annotation/shared/profile_manifest.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/functional_annotation/shared/profile_manifest.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/profile_panel_manifest.tsv"
+   ],
+   "resources": {},
+   "rule": "functional_hmm_manifest",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/functional_summary/summarize.py hmm --label hmm --hits <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl --status <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --output <PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv > <PROJECT>/runs/a/logs/functional_annotation/shared/hmm.hmm_summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv",
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/functional_annotation/shared/hmm.hmm_summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv"
+   ],
+   "resources": {},
+   "rule": "functional_hmm_summary",
+   "wildcards": {
+    "database": "hmm"
+   }
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "diamond",
+  "hmmer"
+ ],
+ "scenario": "alone/functional_annotation",
+ "status": "ok"
+}

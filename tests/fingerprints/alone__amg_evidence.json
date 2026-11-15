@@ -1,0 +1,95 @@
+{
+ "code": {
+  "workflow/scripts/annotation/dramv_flags.py": "a43a4fce38b1054ff05ee3ab5ef818cf7a23b8c0b3a10a5c7ea1423ab01ef8f0",
+  "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
+  "workflow/scripts/evidence/build_joint_amg_evidence.py": "b9aefa3fbd0d6de35ab7c0353e8df1b0bd21df6dada682b207ade2466ecfe38e",
+  "workflow/scripts/evidence/guarded_evidence.py": "8fa8edb97ae5acf901145148aeb701e19151283c5c074ab64f45c921cd7d320e",
+  "workflow/scripts/lib/fasta.py": "6b4fab71893173fd9e5f1827630ae83720284a65ddd9a291bfb1fa0753e096c3",
+  "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/dramv.linux-64.pin.txt": "3d5d2dd28ed4dfccdcdf770aae7db1092a0f1ba18e3710f87232357019f385a8",
+  "workflow/envs/dramv.yaml": "b6a8a310ccfa5957d894472eac2feae45445d76683574b5c128481c6b5572850"
+ },
+ "job_counts": {
+  "all": 1,
+  "dramv_flag_correction": 1,
+  "evidence_amg": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/table.tsv --output <PROJECT>/runs/a/work/dramv_import/annotations.tsv --audit <PROJECT>/runs/a/work/dramv_import/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
+   "environments": [
+    "dramv"
+   ],
+   "input": [
+    "<PROJECT>/table.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/dramv_import/annotations.tsv",
+    "<PROJECT>/runs/a/work/dramv_import/flag_correction/flag_delta.tsv",
+    "<PROJECT>/runs/a/work/dramv_import/flag_correction/gained_genes.tsv",
+    "<PROJECT>/runs/a/work/dramv_import/flag_correction/status.json"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "60"
+   },
+   "rule": "dramv_flag_correction",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/evidence/guarded_evidence.py amg --script <REPO>/workflow/scripts/evidence/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/work/dramv_import/annotations.tsv --checkv <PROJECT>/table.tsv --abundance <PROJECT>/table.tsv --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --max-contamination 5.0 --catalog=<PROJECT>/catalog.fna --flags= --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/work/dramv_import/annotations.tsv",
+    "<PROJECT>/table.tsv",
+    "<PROJECT>/table.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "60",
+    "sample_slots": "1"
+   },
+   "rule": "evidence_amg",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "dramv"
+ ],
+ "scenario": "alone/amg_evidence",
+ "status": "ok"
+}

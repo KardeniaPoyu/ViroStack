@@ -1,0 +1,84 @@
+{
+ "code": {
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558"
+ },
+ "environments": {
+  "workflow/envs/megahit.linux-64.pin.txt": "a1784bbab9b728acbbdbb1c362e422d81670a7f19fefe7cce5a4db24bd0df75d",
+  "workflow/envs/megahit.yaml": "b4fc4a5a4f60a58214bab94bf566f981844d17e6b828dde67df90b2c7f82f58e"
+ },
+ "job_counts": {
+  "all": 1,
+  "assemble_reads": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/assembly/S1/status.json",
+    "<PROJECT>/runs/a/results/assembly/S2/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/reads/process.py --task assembly --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --output <PROJECT>/runs/a/results/assembly/S1 --work <PROJECT>/runs/a/work/assembly/S1 --log <PROJECT>/runs/a/logs/assembly/S1/megahit.log --threads 1 --memory-mb 128000 --settings '{\"min_count\": 2, \"k_list\": \"27,37,47,57,67,77,87,97,107,117,127,137\", \"min_contig_length_bp\": 1000}'",
+   "environments": [
+    "megahit"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/assembly/S1/megahit.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/assembly/S1/contigs.fna",
+    "<PROJECT>/runs/a/results/assembly/S1/status.json"
+   ],
+   "resources": {
+    "mem": "128 GB",
+    "mem_mb": "128000",
+    "mem_mib": "122071",
+    "runtime": "1440"
+   },
+   "rule": "assemble_reads",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/reads/process.py --task assembly --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --output <PROJECT>/runs/a/results/assembly/S2 --work <PROJECT>/runs/a/work/assembly/S2 --log <PROJECT>/runs/a/logs/assembly/S2/megahit.log --threads 1 --memory-mb 128000 --settings '{\"min_count\": 2, \"k_list\": \"27,37,47,57,67,77,87,97,107,117,127,137\", \"min_contig_length_bp\": 1000}'",
+   "environments": [
+    "megahit"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/assembly/S2/megahit.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/assembly/S2/contigs.fna",
+    "<PROJECT>/runs/a/results/assembly/S2/status.json"
+   ],
+   "resources": {
+    "mem": "128 GB",
+    "mem_mb": "128000",
+    "mem_mib": "122071",
+    "runtime": "1440"
+   },
+   "rule": "assemble_reads",
+   "wildcards": {
+    "sample": "S2"
+   }
+  }
+ ],
+ "requested_environments": [
+  "megahit"
+ ],
+ "scenario": "alone/assembly",
+ "status": "ok"
+}

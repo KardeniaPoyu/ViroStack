@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -324,6 +325,59 @@ def test_changed_code_is_not_reused(tmp_path, release):
     (tmp_path / "w").mkdir()
     changed = World(tmp_path / "w", altered)
     assert "workflow/rules/catalog.smk" in refusal(changed, "REU007", ["viral_catalog"])
+
+
+def test_changed_environment_pin_is_not_reused(tmp_path, release):
+    # The pin file, not only the environment YAML, decides which packages a rule runs with.
+    record = json.loads((release / "release.json").read_text())
+    pin = "workflow/envs/catalog.linux-64.pin.txt"
+    assert pin in record["files"]
+    record["files"][pin] = "0" * 64
+    altered = tmp_path / "other-release"
+    altered.mkdir()
+    (altered / "release.json").write_text(json.dumps(record))
+    (tmp_path / "w").mkdir()
+    changed = World(tmp_path / "w", altered)
+    assert pin in refusal(changed, "REU007", ["viral_catalog"])
+
+
+def test_removed_environment_pin_is_not_reused(tmp_path, release):
+    record = json.loads((release / "release.json").read_text())
+    record["files"]["workflow/envs/catalog.osx-arm64.pin.txt"] = "0" * 64  # pin the new release lacks
+    altered = tmp_path / "other-release"
+    altered.mkdir()
+    (altered / "release.json").write_text(json.dumps(record))
+    (tmp_path / "w").mkdir()
+    changed = World(tmp_path / "w", altered)
+    assert "catalog.osx-arm64.pin.txt" in refusal(changed, "REU007", ["viral_catalog"])
+
+
+def test_tool_environments_and_databases_of_viral_detection_are_compared():
+    equiv = importlib.import_module("control.reuse_equiv")
+    files, databases, _ = equiv.code_files(ROOT, ["viral_detection"])
+    for env in ("dvf", "vibrant", "virsorter2"):
+        assert f"workflow/envs/{env}.yaml" in files
+        assert f"workflow/envs/{env}.linux-64.pin.txt" in files
+    assert {"dvf_models", "vibrant", "vibrant_models", "virsorter2"} <= databases
+    source = SimpleNamespace(
+        scientific={"databases": {"dvf_models": {"version": "a", "content_identity": "x"}}}
+    )
+    ctx = SimpleNamespace(databases={"dvf_models": {"path": "/nonexistent", "version": "b"}})
+    assert equiv.database_reasons(source, ctx, databases) == [
+        "database dvf_models: version differs from the source run"
+    ]
+
+
+def test_unresolved_database_names_compare_every_recorded_database():
+    equiv = importlib.import_module("control.reuse_equiv")
+    _, databases, _ = equiv.code_files(ROOT, ["functional_annotation"])
+    assert equiv.ANY_DATABASE in databases
+    recorded = {"custom_panel": {"version": "1", "content_identity": "x"}}
+    source = SimpleNamespace(scientific={"databases": recorded})
+    ctx = SimpleNamespace(databases={})
+    assert equiv.database_reasons(source, ctx, databases) == [
+        "database custom_panel is not configured in the new run"
+    ]
 
 
 def test_missing_source_release_is_not_reused(tmp_path, release):

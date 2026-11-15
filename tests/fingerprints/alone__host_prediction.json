@@ -1,0 +1,83 @@
+{
+ "code": {
+  "workflow/scripts/host/iphop.py": "32dcc52b3426dc23defbd279dd24ca9350778aaf31bbc7bee3f47fc319db683a",
+  "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
+  "workflow/scripts/integration/mag_deliver.py": "322bc6de380ffbc4a953b49a3cb140fd3db57355068bc1c7e852aff14c32da1a",
+  "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/iphop.linux-64.pin.txt": "6c089d2ecf8241cc01c7e62cc2c6b1a43466e9c9e38abd85fda50df98caaf1c8",
+  "workflow/envs/iphop.yaml": "07a903a963ba39a770f36a81643a35c2a52262c39558466c3d630c39c42bc08a"
+ },
+ "job_counts": {
+  "all": 1,
+  "host_evidence_long": 1,
+  "host_prediction": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py hosts --inputs '{\"records\": [[\"default\", \"<PROJECT>/runs/a/results/host_prediction/prediction/native\", \"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\"]]}' --output <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv --provenance <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json > <PROJECT>/runs/a/logs/host_prediction/shared/host-long.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/host-long.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv"
+   ],
+   "resources": {},
+   "rule": "host_evidence_long",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/host/iphop.py predict --query <PROJECT>/catalog.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
+   "environments": [
+    "iphop"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/iphop.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "host_prediction",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "iphop"
+ ],
+ "scenario": "alone/host_prediction",
+ "status": "ok"
+}

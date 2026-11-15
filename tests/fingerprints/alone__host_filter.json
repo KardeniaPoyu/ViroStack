@@ -1,0 +1,88 @@
+{
+ "code": {
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558"
+ },
+ "environments": {
+  "workflow/envs/bwa.linux-64.pin.txt": "425879fa34433b171f9c9157243a4ae4b40f5954c6613cbc328132f29e9eb734",
+  "workflow/envs/bwa.yaml": "9aa8af447e013fc9d601e594d92e1f5e5daad39adc95b3d37015b693b0327df8"
+ },
+ "job_counts": {
+  "all": 1,
+  "host_filter_reads": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/host_filter/S1/status.json",
+    "<PROJECT>/runs/a/results/host_filter/S2/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/reads/process.py --task host_filter --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --reference <PROJECT>/contigs.fa --output <PROJECT>/runs/a/results/host_filter/S1 --work <PROJECT>/runs/a/work/host_filter/S1 --log <PROJECT>/runs/a/logs/host_filter/S1/bwa.log --threads 1 --settings '{\"reference\": \"contigs.fa\"}'",
+   "environments": [
+    "bwa"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq",
+    "<PROJECT>/contigs.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_filter/S1/bwa.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_filter/S1/reads_1.fq.gz",
+    "<PROJECT>/runs/a/results/host_filter/S1/reads_2.fq.gz",
+    "<PROJECT>/runs/a/results/host_filter/S1/status.json"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "240"
+   },
+   "rule": "host_filter_reads",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/reads/process.py --task host_filter --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --reference <PROJECT>/contigs.fa --output <PROJECT>/runs/a/results/host_filter/S2 --work <PROJECT>/runs/a/work/host_filter/S2 --log <PROJECT>/runs/a/logs/host_filter/S2/bwa.log --threads 1 --settings '{\"reference\": \"contigs.fa\"}'",
+   "environments": [
+    "bwa"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq",
+    "<PROJECT>/contigs.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_filter/S2/bwa.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_filter/S2/reads_1.fq.gz",
+    "<PROJECT>/runs/a/results/host_filter/S2/reads_2.fq.gz",
+    "<PROJECT>/runs/a/results/host_filter/S2/status.json"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "240"
+   },
+   "rule": "host_filter_reads",
+   "wildcards": {
+    "sample": "S2"
+   }
+  }
+ ],
+ "requested_environments": [
+  "bwa"
+ ],
+ "scenario": "alone/host_filter",
+ "status": "ok"
+}

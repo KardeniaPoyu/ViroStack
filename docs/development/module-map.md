@@ -13,7 +13,8 @@ helpers found from the scripts' `import` statements. "tests (grep)" lists test f
 of the module's rules, scripts or config template; a second line lists tests that only quote the
 module name (short names such as `qc` over-match). Tests that build paths dynamically are missed.
 Rules outside any single-module guard are in "Shared rules". Whatever cannot be read from
-literals is listed under "Not statically resolved".
+literals is listed under "Not statically resolved"; three non-literal forms are resolved to
+candidates and listed under "Resolved from literals" (see `scripts/module_map.py`).
 
 ## Modules
 
@@ -27,7 +28,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `reads`
-- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_native_flags.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_status_monitoring.py`, `tests/test_viral_dag.py`
+- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_module_map.py`, `tests/test_native_flags.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_status_monitoring.py`, `tests/test_viral_dag.py`
 - tests quoting only the module name: `tests/test_detach_and_keep_going.py`, `tests/test_euk_phrog.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_methods.py`, `tests/test_reference_extensions.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`, `tests/test_status.py`
 - not statically resolved: `CTX.result('qc', <non-literal first path part>, ...)`
 
@@ -41,7 +42,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `reads`
-- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_plan_fingerprint.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_recipes.py`
 - not statically resolved: `CTX.result('host_filter', <non-literal first path part>, ...)`
 
@@ -55,7 +56,7 @@ literals is listed under "Not statically resolved".
 - databases: none
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `reads`
-- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`
+- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`
 - tests quoting only the module name: `tests/test_control_native.py`, `tests/test_methods.py`, `tests/test_report_preview.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
 - not statically resolved: `CTX.result('assembly', <non-literal first path part>, ...)`
 
@@ -65,13 +66,14 @@ literals is listed under "Not statically resolved".
 - rules: `workflow/rules/viruses.smk`: `merge_viral_candidates`, `viral_caller`
 - scripts: `workflow/scripts/catalogs/call_viruses.py`, `workflow/scripts/catalogs/merge_candidates.py`, `workflow/scripts/vendor/deepvirfinder/dvf.py`
 - helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/validate_dvf.py`, `workflow/scripts/catalogs/validate_vibrant.py`
-- environments: `workflow/envs/core-python.yaml`
-- databases: `vibrant_models`
+- environments: `workflow/envs/core-python.yaml`, `workflow/envs/dvf.yaml`, `workflow/envs/vibrant.yaml`, `workflow/envs/virsorter2.yaml`
+- databases: `dvf_models`, `vibrant`, `vibrant_models`, `virsorter2`
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
-- tests (grep: scripts, rules or template): `tests/test_dvf_acceptance.py`, `tests/test_methods.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
-- not statically resolved: `CTX.db("dvf_models" if tool == "deepvirfinder" else tool)`, `CTX.env(_call_envs[_tool])`, `CTX.env(_call_envs[wc.tool])`, `CTX.result('viral_detection', <non-literal first path part>, ...)`
+- tests (grep: scripts, rules or template): `tests/test_dvf_acceptance.py`, `tests/test_methods.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
+- tests quoting only the module name: `tests/test_extend.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`
+- resolved from literals: `CTX.db("dvf_models" if tool == "deepvirfinder" else tool) -> dvf_models, vibrant, virsorter2`, `CTX.env(_call_envs[_tool]) -> dvf, vibrant, virsorter2`, `CTX.env(_call_envs[wc.tool]) -> dvf, vibrant, virsorter2`
+- not statically resolved: `CTX.result('viral_detection', <non-literal first path part>, ...)`
 
 ### `viral_quality`
 
@@ -91,15 +93,16 @@ literals is listed under "Not statically resolved".
 
 - config template: `config/modules/viral_catalog.yaml`
 - rules: `workflow/rules/catalog.smk`: `build_viral_catalog`, `catalog_blast_database`, `catalog_blast_shard`, `collect_viral_catalog`, `split_viral_catalog`
-- scripts: `workflow/scripts/catalogs/build_catalog.py`, `workflow/scripts/catalogs/split_fasta_balanced.py`
+- scripts: `workflow/scripts/catalogs/build_catalog.py`, `workflow/scripts/catalogs/split_fasta_balanced.py`, `workflow/scripts/vendor/checkv/anicalc.py`, `workflow/scripts/vendor/checkv/aniclust.py`
 - helpers (imported): `workflow/scripts/catalogs/common.py`
 - environments: `workflow/envs/catalog.yaml`
 - databases: none
 - results: `results/clusters.tsv`, `results/members.tsv`, `results/membership.tsv`, `results/representatives.fna`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `candidates`
-- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_extend.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_abundance_breadth.py`, `tests/test_check_lazy_inputs.py`, `tests/test_check_sources.py`, `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_crispr_host.py`, `tests/test_evidence.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_public_comparison_trees.py`, `tests/test_report_preview.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_viral_diversity.py`
-- not statically resolved: `CTX.result('viral_catalog', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`, `CTX.script(f"vendor/checkv/{_key.removesuffix('_script')`
+- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_check_sources.py`, `tests/test_control_identity.py`, `tests/test_extend.py`, `tests/test_module_map.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`, `tests/test_sample_summary.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests quoting only the module name: `tests/test_abundance_breadth.py`, `tests/test_check_lazy_inputs.py`, `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_crispr_host.py`, `tests/test_evidence.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_public_comparison_trees.py`, `tests/test_report_preview.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_viral_diversity.py`
+- resolved from literals: `CTX.script(f"vendor/checkv/{_key.removesuffix('_script')}.py") -> vendor/checkv/anicalc.py, vendor/checkv/aniclust.py`
+- not statically resolved: `CTX.result('viral_catalog', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`
 
 ### `viral_abundance`
 
@@ -121,14 +124,15 @@ literals is listed under "Not statically resolved".
 - rules: `workflow/rules/annotation.smk`: `annotation_viral_context`, `summarize_viral_annotation`, `viral_annotation_genomad`, `viral_annotation_tool`
 - scripts: `workflow/scripts/annotation/context.py`, `workflow/scripts/annotation/run_tool.py`, `workflow/scripts/annotation/summarize.py`
 - helpers (imported): `workflow/scripts/annotation/dramv_context.py`, `workflow/scripts/annotation/sequence_io.py`, `workflow/scripts/catalogs/common.py`
-- environments: `workflow/envs/core-python.yaml`, `workflow/envs/genomad.yaml`, `workflow/envs/virsorter2.yaml`
-- databases: `virsorter2`
+- environments: `workflow/envs/catalog.yaml`, `workflow/envs/core-python.yaml`, `workflow/envs/dramv.yaml`, `workflow/envs/eggnog.yaml`, `workflow/envs/genomad.yaml`, `workflow/envs/phabox.yaml`, `workflow/envs/virsorter2.yaml`
+- databases: `dramv`, `eggnog`, `genomad`, `imgvr`, `phabox`, `virsorter2`
 - results: `results/evidence.tsv`, `results/genomad`, `results/manifest.tsv`, `results/status.json`, `results/{tool}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `dramv_annotations`, `proteins`
 - tests (grep: scripts, rules or template): `tests/test_control_native.py`, `tests/test_evidence.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_extend.py`, `tests/test_snakemake_lint.py`
+- tests quoting only the module name: `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_extend.py`, `tests/test_module_map.py`, `tests/test_snakemake_lint.py`
 - also gates shared rules: `workflow/rules/genes.smk: predict_viral_genes`
-- not statically resolved: `CTX.db(tool)`, `CTX.env(_annotation_envs[_tool])`, `CTX.env(_annotation_envs[wc.tool])`, `CTX.result('viral_annotation', <non-literal first path part>, ...)`
+- resolved from literals: `CTX.db(tool) -> dramv, eggnog, genomad, imgvr, phabox`, `CTX.env(_annotation_envs[_tool]) -> catalog, dramv, eggnog, genomad, phabox`, `CTX.env(_annotation_envs[wc.tool]) -> catalog, dramv, eggnog, genomad, phabox`
+- not statically resolved: `CTX.result('viral_annotation', <non-literal first path part>, ...)`
 
 ### `mag_binning`
 
@@ -239,7 +243,7 @@ literals is listed under "Not statically resolved".
 - results: `results/amrfinderplus`, `results/diamond`, `results/files.json`, `results/hmm`, `results/resfinder`, `results/summary`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `proteins`
 - tests (grep: scripts, rules or template): `tests/test_extensions_helpers.py`, `tests/test_functional_panels.py`, `tests/test_reference_extensions.py`, `tests/test_rule_structure.py`
-- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`
+- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extend.py`, `tests/test_extensions_dag.py`, `tests/test_module_map.py`
 - also gates shared rules: `workflow/rules/genes.smk: predict_viral_genes`
 - not statically resolved: `CTX.db(name)`
 
