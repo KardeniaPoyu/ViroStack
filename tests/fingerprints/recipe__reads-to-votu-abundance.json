@@ -18,7 +18,7 @@
   "workflow/scripts/vendor/checkv/anicalc.py": "8735864e4fc2cd901e81d02f499f9cbf456db955ed657e0268b4179dfb9adf7e",
   "workflow/scripts/vendor/checkv/aniclust.py": "e5cd2fd3490c6ea1be3c20ba0bd1894cd98ca4fae0bf229ce2eb48d7effa043d",
   "workflow/scripts/vendor/deepvirfinder/dvf.sha256": "8505eb0bea84e3717a7b5cacff1c1f973b841d09c8753d68f923b418ca3ff4a1",
-  "workflow/scripts/vendor/deepvirfinder/viro-stack.patch": "9b530d4df58b28831ea78cb084aecd4a2989882c7596962d4bb095452103f201"
+  "workflow/scripts/vendor/deepvirfinder/viro-stack.patch": "2aaf0ca007d0cef28d01a641cb6f2448ea3bbe89d1db8dde12b4d1d362bc3c7e"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",

@@ -119,7 +119,7 @@ with the workflow: the run takes it from the same clone (next to `models/`, or t
 changes and checks the result ([vendor README](../../workflow/scripts/vendor/deepvirfinder/README.md)).
 
 Licence: USC-RL v1.0, academic or non-commercial use only
-([full text](../../workflow/scripts/vendor/deepvirfinder/licence.md)).
+([full text](https://github.com/secdio/DeepVirFinder_protocol/blob/6bc7895b9f0cb99c352ffa234caefd04b299dc61/licence.md), `licence.md` of the pinned commit).
 
 For an assistant helping a user:
 

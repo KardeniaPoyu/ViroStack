@@ -10,10 +10,9 @@ The user obtains it with the models from that commit
 - `dvf.sha256`: SHA-256 of the upstream `dvf.py` of that commit (`upstream`) and of the script after
   the patch (`patched`). The patched digest equals the `dvf.py` bundled until 2026-11-16, so the script
   that runs is byte for byte the one used in the verified runs.
-- `viro-stack.patch`: the two changes as a unified diff (with the few lines of upstream context a
-  diff needs).
+- `viro-stack.patch`: the two changes as a unified diff without context lines; the only upstream text it
+  carries is the two lines the first change replaces.
 - `models.sha256`: SHA-256 of the twelve `dvf_models` files.
-- `licence.md`: the upstream licence text, kept so users can read the terms before acquiring the code.
 
 That source is recorded in the original project's source snapshot (dated 2026-07-12); on 2026-11-11
 the git blob hashes of the snapshot's `dvf.py`, `licence.md` and the twelve `models/` files were
@@ -24,8 +23,8 @@ The protocol is described in Mo Y, Ahlgren N, Fuhrman JA, Sun F, Hou S, Current 
 8(1):64-77 (doi:10.1007/s40484-019-0187-4).
 
 **Licence.** The upstream code and models are under USC-RL v1.0: academic or non-commercial use
-only; commercial use needs a licence from USC. The full text is [licence.md](licence.md), copied
-unchanged from the snapshot. It applies to the upstream `dvf.py`, the patched script built from it
+only; commercial use needs a licence from USC. The full text is `licence.md` of the pinned commit
+(<https://github.com/secdio/DeepVirFinder_protocol/blob/6bc7895b9f0cb99c352ffa234caefd04b299dc61/licence.md>); it is not copied here. It applies to the upstream `dvf.py`, the patched script built from it
 and the models; it is not covered by the workflow's own licence.
 
 **Changes.** Two changes, each marked `ViroStack change` in the patched code:

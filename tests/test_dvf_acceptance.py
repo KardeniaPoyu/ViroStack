@@ -64,7 +64,7 @@ def test_protocol_patch_neither_hides_failures_nor_forks_a_threaded_parent():
     assert "        return head, 0, 0.0, 1.0" in removed
     assert "raise RuntimeError" in added
     assert added.index("torch.set_num_threads(1)") < added.index("torch.set_num_interop_threads(1)")
-    assert "load_models_parent(args.model_dir)" in patch.split("torch.set_num_interop_threads(1)", 1)[1]
+    assert " " not in {line[:1] for line in patch.splitlines() if line}  # no upstream context lines
 
 
 def test_batch_smaller_than_threads_is_refused_before_running(tmp_path):

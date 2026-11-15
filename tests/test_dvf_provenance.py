@@ -33,10 +33,10 @@ def test_every_place_names_the_same_upstream_commit():
     assert COMMIT.startswith(re.search(r"commit ([0-9a-f]{7,40})", DVF_PROTOCOL).group(1))
 
 
-def test_licence_text_ships_with_the_script_and_is_stated():
-    licence = (VENDOR / "licence.md").read_text()
-    assert "USC-RL v1.0" in licence and "academic or non-commercial purposes only" in licence
-    assert "licence.md" in (VENDOR / "README.md").read_text()
+def test_licence_is_stated_and_points_at_the_pinned_commit():
+    # The licence text is not redistributed either: the README points at it in the pinned commit.
+    assert not (VENDOR / "licence.md").exists()
+    assert f"{REPO}/blob/{COMMIT}/licence.md" in (VENDOR / "README.md").read_text()
     for text in (SPEC["license"], LICENCE_NOTES["dvf_models"]):
         assert "USC-RL v1.0" in text and "non-commercial" in text
 
