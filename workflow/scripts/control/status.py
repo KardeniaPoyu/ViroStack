@@ -26,7 +26,7 @@ from control.failures import (
 from control.identity import IdentityError, atomic_json, finish_attempt, now
 from control.monitor import brief_line, format_duration
 from control.progress import read_log, timing
-from control.status_schema import ACTIVE_PHASES, SCHEMA
+from control.status_schema import ACTIVE_PHASES, QUIET_NEXT_RULES, SCHEMA, SUGGESTION_LIMIT
 from lib.states import public_state
 
 SCHEMA_VERSION = 1  # of guard-release records; the report itself carries SCHEMA
@@ -221,6 +221,7 @@ def config_drift(run: Path, attempt: dict | None, config: Path | None, repo: Pat
         "changed": bool(changed),
         "differences": changed,
         "added_modules": [] if reasons else added,
+        "newly_enabled": added,
     }
 
 
@@ -284,6 +285,7 @@ def controller_job_state(guard: dict, scheduler) -> str | None:
     return scheduler([job]).get(job)
 
 
+REPO = Path(__file__).resolve().parents[3]
 NEW_RUN = "  # set a new run.directory first"
 TOOL = "python scripts/pipeline.py"
 DECISIONS = {
@@ -391,6 +393,105 @@ def decide_next(report: dict, situation: str, config: str) -> dict:
     return {"rule": phase, "command": command.format(**context), "why": why.format(**context)}
 
 
+RESUME_RULES = {"failed", "interrupted", "stale_guard", "stage_complete"}
+
+
+def code_digest(files: dict[str, str]) -> str:
+    """The ``code`` part of the scientific identity from relative path -> file hash."""
+    from control.identity import digest
+    from control.release import EXECUTION_ROOTS
+
+    return digest({path: sha for path, sha in files.items() if path.split("/", 1)[0] in EXECUTION_ROOTS})
+
+
+def checkout_changed(run: Path, release: str | None, repo: Path) -> bool:
+    """True only when this checkout's code differs from the run's and the frozen release matches the run.
+
+    Anything that cannot be read (an older run without a recorded code identity, an unreadable release
+    manifest, a checkout ``source_files`` refuses) gives False: no claim without evidence.
+    """
+    from control.identity import file_hash
+    from control.release import source_files
+
+    recorded = ((read_json(Path(run) / "provenance/run.json") or {}).get("scientific_identity") or {}).get(
+        "code"
+    )
+    manifest = read_json(Path(release) / "release.json") if release else None
+    if not recorded or not manifest or not isinstance(manifest.get("files"), dict):
+        return False
+    if code_digest(manifest["files"]) != recorded:
+        return False
+    try:
+        files = {str(p.relative_to(repo)): file_hash(p) for p in source_files(repo, execution_only=True)}
+    except (IdentityError, OSError, ValueError):
+        return False
+    return code_digest(files) != recorded
+
+
+def methods_command(run: str) -> str:
+    """`methods` defaults to PROJECT/methods/RUN_NAME only for a run under PROJECT/runs/; else --output."""
+    output = "" if Path(run).parent.name == "runs" else " --output DIR"
+    return f"{TOOL} methods --run {run}{output}"
+
+
+def suggest(report: dict, situation: str, config: str, changed_checkout: Callable[[], bool]) -> list[dict]:
+    """At most two optional steps beside ``next``; none when ``next`` says wait, stop or ask.
+
+    Rules only name ``pipeline.py`` commands that exist. ``changed_checkout`` is called only when its
+    answer matters, because it hashes the checkout's execution files.
+    """
+    rule = report["next"]["rule"]
+    if rule in QUIET_NEXT_RULES:  # `next` says wait, stop or ask the user
+        return []
+    found = []
+    if rule == "succeeded":
+        found.append(
+            {
+                "rule": "methods_draft",
+                "command": methods_command(report["run"]),
+                "read_only": False,
+                "why": "the run finished; methods writes a methods draft, software table and citations "
+                "from its records into a methods directory (an earlier draft there is overwritten)",
+            }
+        )
+    newly = report["config_drift"].get("newly_enabled") or []
+    others = ", ".join(report["config_drift"].get("differences", []))
+    if rule == "config_changed" and situation == "succeeded" and newly:
+        found.append(
+            {
+                "rule": "extend_reuse",
+                "command": f"{TOOL} extend --from-run {report['run']} --config "
+                f"{config} --output NEW.yaml --run NEW_RUN --dry-run",
+                "read_only": True,
+                "why": f"the configuration enables {', '.join(newly)} beyond this finished run and changes "
+                f"more ({others}), so NEXT starts a new run; "
+                "extend starts that new run reusing this run's verified products where they still apply. "
+                "--dry-run writes nothing and lists what would be reused; NEW.yaml (outside the "
+                "repository and both runs) and NEW_RUN are for the user to choose",
+            }
+        )
+    release = report["identity"]["release"]
+    command = report["next"]["command"]
+    if (
+        rule in RESUME_RULES
+        and command.startswith(f"{TOOL} resume ")
+        and release["state"] == "verified"
+        and changed_checkout()
+    ):
+        frozen = f"python {Path(release['path']) / 'scripts/pipeline.py'}"
+        found.append(
+            {
+                "rule": "resume_frozen_release",
+                "command": frozen + command[len(TOOL) :],
+                "read_only": False,
+                "why": "this checkout's workflow code differs from the code the run started with, so NEXT "
+                "from this checkout would refuse with IDN002; the same resume started from the run's "
+                "frozen release keeps the original code and continues the same run",
+            }
+        )
+    return found[:SUGGESTION_LIMIT]
+
+
 def build_report(
     run: Path,
     config: Path | None = None,
@@ -426,6 +527,7 @@ def build_report(
         "phase": phase,
         "brief": "",
         "next": {},
+        "suggestions": [],
         "progress": progress,
         "running_jobs": running,
         "failed_jobs": failed,
@@ -439,12 +541,18 @@ def build_report(
             "release": check_release(latest),
             "config_snapshot": check_snapshot(config_snapshot(log)),
         },
-        "config_drift": config_drift(run, latest, config, repo or Path(__file__).resolve().parents[3]),
+        "config_drift": config_drift(run, latest, config, repo or REPO),
         "reuse": reuse_summary(run, latest),
         "controller": controller_summary(run),
     }
     report["next"] = decide_next(report, situation, str(config) if config else "CONFIG")
     report["brief"] = brief_line(report)
+    report["suggestions"] = suggest(
+        report,
+        situation,
+        str(config) if config else "CONFIG",
+        lambda: checkout_changed(run, report["identity"]["release"]["path"], repo or REPO),
+    )
     return report
 
 
@@ -548,7 +656,7 @@ def close_attempt(run: Path, owner: dict, event: Path) -> None:
 
 
 def render_text(report: dict) -> str:
-    """Human-readable report; the last line is always ``NEXT:``."""
+    """Human-readable report: ``NEXT:``, then zero to two ``SUGGEST:`` lines, end it."""
     identity = report["identity"]
     attempts = report["attempts"]
     lines = [
@@ -572,7 +680,14 @@ def render_text(report: dict) -> str:
     lines += render_controller(report.get("controller"))
     lines += [f"Config check: {report['config_drift']}"]
     lines += [f"Why: {report['next']['why']}", f"NEXT: {report['next']['command']}"]
+    lines += [render_suggestion(item) for item in report["suggestions"]]
     return "\n".join(lines)
+
+
+def render_suggestion(item: dict) -> str:
+    """One ``SUGGEST:`` line; the comment keeps the command copyable."""
+    kind = "read-only" if item["read_only"] else "not read-only, ask the user first"
+    return f"SUGGEST: {item['command']}  # {kind}; {item['why']}"
 
 
 def render_progress(report: dict) -> list[str]:

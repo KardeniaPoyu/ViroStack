@@ -48,12 +48,13 @@ run ends. Suggest it to a person at a terminal:
 
 1. `schema`: `virostack.status/1`.
 2. `phase`: see the table below.
-3. `next.command` and `next.why`: the only next step you may propose.
-4. `progress`: `done`, `total`, `percent`. If `progress.source` is `none`, say "progress unknown";
+3. `next.command` and `next.why`: the next step. It comes first and alone decides what happens next.
+4. `suggestions[]`: optional extra steps beside `next` (see [Suggestions](#suggestions)).
+5. `progress`: `done`, `total`, `percent`. If `progress.source` is `none`, say "progress unknown";
    do not guess. Counts cover the jobs of the latest attempt only (after `resume`, what was left).
-5. `running_jobs.count`.
-6. `failed_jobs[]`: `rule`, `wildcards`, `exit_class`, `exit_evidence`, `hint`, `log_tails`.
-7. `timing.elapsed_seconds` and `timing.eta_seconds`. The ETA is a linear estimate: always call
+6. `running_jobs.count`.
+7. `failed_jobs[]`: `rule`, `wildcards`, `exit_class`, `exit_evidence`, `hint`, `log_tails`.
+8. `timing.elapsed_seconds` and `timing.eta_seconds`. The ETA is a linear estimate: always call
    it an estimate. Never compute your own.
 
 | `phase` | Meaning | What you do |
@@ -69,7 +70,8 @@ run ends. Suggest it to a person at a terminal:
 ## What to post to the user
 
 For `running`, `succeeded` and `not_started`: the `brief` field (or the `--brief` output),
-unchanged, as one line in a text block. Nothing else is needed.
+unchanged, as one line in a text block, then any suggestions as questions (see
+[Suggestions](#suggestions)). Nothing else is needed.
 
 For `failing`, `failed`, `interrupted` and `unknown`: the brief line, then one line per failed
 job, then `Why:` with `next.why`:
@@ -90,6 +92,27 @@ more `mem_mb` or `runtime` for that rule in the profile, then `resume`; `disk` n
 reading that failed job's tool log, starting with its `log_tails`
 ([failures-and-recovery](failures-and-recovery.md) step 4). This is diagnosis of one failed job,
 not a way to check the run's state.
+
+## Suggestions
+
+`status` may add up to two optional steps: `suggestions[]` in the JSON (`rule`, `command`, `why`,
+`read_only`), `SUGGEST:` lines after `NEXT:` in the text report. They are offered only beside a
+`next` that does not say wait, stop or ask, and they never replace it. The rules are listed in
+[status-schema](../../../docs/usage/status-schema.md#suggestions).
+
+- After the brief line (and `Why:`), relay each one to the user as a question, one per line, with
+  its `why`: "Do you want me to ...? (WHY)". Do not drop one and do not add your own.
+- `read_only` true and the command starts with `python scripts/pipeline.py`: you may run it
+  directly, once its capitalised placeholders (`NEW.yaml`, `NEW_RUN`, `DIR`, `CONFIG`) are filled
+  with values the user gave or confirmed. Show the output.
+- `read_only` false, or any other command: ask first and wait for a clear yes. This includes
+  `methods` (writes files) and a `resume` started from the frozen release.
+- Never run a Snakemake command against the run directory because of a suggestion.
+
+```text
+NEXT: python scripts/pipeline.py resume --config CONFIG
+SUGGEST: python /releases/ab12.../scripts/pipeline.py resume --config CONFIG  # not read-only, ask the user first; this checkout's workflow code differs ...
+```
 
 ## When the user wants help with a problem
 
