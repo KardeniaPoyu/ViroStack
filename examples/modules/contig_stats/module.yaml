@@ -1,0 +1,12 @@
+# Example of a module added as a directory (work plan E1). Copy this directory to modules/contig_stats/
+# in a checkout and it becomes a module: no core file changes. It is not part of the shipped modules.
+name: contig_stats
+stage: quantify
+summary: Length summary of each sample's contigs (count, total length, N50) above a minimum length.
+methods: >-
+  Contig lengths of each sample's assembly were summarised (count, total length and N50 of contigs at
+  least min_length_bp long) with a ViroStack script.
+evidence:
+  level: <=L2
+  record: Example module; covered by tests/test_module_discovery.py only.
+  next_gate: none (example)

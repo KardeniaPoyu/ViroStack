@@ -17,8 +17,16 @@ RULE_PREFIX = "stage_"
 
 def load_stages(repo: Path, modules: tuple[str, ...]) -> list[tuple[str, list[str]]]:
     """Ordered (stage, modules); every module appears in exactly one stage."""
+    from control.modules import discover
+
     data = yaml.safe_load((repo / "config/stages.yaml").read_text())
     stages = [(name, list(members)) for name, members in data["stages"].items()]
+    # Modules added as directories name their stage in module.yaml.
+    for module in discover(repo):
+        if module["name"] in modules:
+            for name, members in stages:
+                if name == module.get("stage"):
+                    members.append(module["name"])
     listed = [module for _, members in stages for module in members]
     duplicated = sorted({module for module in listed if listed.count(module) > 1})
     unknown = sorted(set(listed) - set(modules))

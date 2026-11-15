@@ -250,6 +250,11 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]]) -> str:
         if p.get("coverm_policies"):
             text += f" {n('coverm')} profiles were computed in addition ({', '.join(p['coverm_policies'])} policies)."
         return text
+    from control.config import DISCOVERED
+
+    for discovered in DISCOVERED:
+        if discovered["name"] == module:
+            return str(discovered["methods"]).strip()
     tools = module_tools(module, p)
     if not tools:
         return f"The {module} module summarised results of other modules (ViroStack scripts)."

@@ -173,6 +173,12 @@ modules/<name>/
   should be isolated: every existing rule reads `CTX`, so none can move into a `module` block without a
   rewrite.
 - Contributed modules start as experimental; promotion needs a verification record.
+- **Status (2026-11-16):** discovery by `include` is implemented (`workflow/scripts/control/modules.py`):
+  `modules/<name>/` with `module.yaml`, `config.yaml`, `rules.smk` and `skill.md` reaches the module
+  list, defaults, stages, the Snakefile, the module map and frozen releases; `scripts/module_conformance.py`
+  is in `check.py`; `examples/modules/contig_stats/` is a worked example (not shipped as a module). Not yet
+  generated from module directories: the README module table, the evidence page, the reuse table, the
+  database guide; database recipes and claims inside module directories are not read yet.
 - Experiments 1 and 3 support discovery: a loop over `modules/*/Snakefile` loads new directories with no
   core change, and `pathvars` and `prefix` place results without hard-coded paths. A Snakemake `module`
   must receive **plain data** through `config` (paths, parameters, flags): a Python object such as `CTX`

@@ -23,6 +23,7 @@ QUICK = [
     ["ruff", "format", "--check", "--exclude", "workflow/scripts/vendor", "--exclude", ".claude", "."],
     ["snakefmt", "--check", "workflow/"],
     [PY, "scripts/module_map.py", "--check"],
+    [PY, "scripts/module_conformance.py"],
     [PY, "scripts/module_levels.py", "--check"],
     [PY, "scripts/generate_error_docs.py", "--check"],
     [PY, "scripts/generate_status_schema.py", "--check"],

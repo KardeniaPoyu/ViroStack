@@ -10,7 +10,14 @@ from pathlib import Path
 REPO = Path(workflow.basedir).resolve().parent
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 from control.stages import load_stages, stage_targets
-from control.config import MODULES, Context, ConfigError, require_explicit_config, check_controller_version
+from control.config import (
+    DISCOVERED,
+    MODULES,
+    Context,
+    ConfigError,
+    require_explicit_config,
+    check_controller_version,
+)
 from control.identity import (
     begin_attempt,
     finish_attempt,
@@ -69,6 +76,12 @@ for rule_file in (
 ):
 
     include: str(REPO / "workflow/rules" / f"{rule_file}.smk")
+
+
+# Modules added as directories (modules/<name>/rules.smk; workflow/scripts/control/modules.py).
+for discovered_module in DISCOVERED:
+
+    include: str(discovered_module["dir"] / "rules.smk")
 
 
 if not CTX.targets:

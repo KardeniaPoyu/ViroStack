@@ -1,0 +1,112 @@
+"""Modules added as directories (``modules/<name>/``), discovered without editing core code.
+
+A discovered module is one directory:
+
+    modules/<name>/
+      module.yaml   name, stage (one of config/stages.yaml), summary, methods (one sentence for the
+                    methods draft), evidence: {level, record, next_gate}
+      config.yaml   parameter template (the module's defaults; a project overrides keys of it)
+      rules.smk     rules inside `if CTX.enabled("<name>"):`, included like the built-in rule files,
+                    so they use CTX; scripts may live in the module directory
+      skill.md      what an assistant needs to know to use the module
+
+The core reads the list from here: ``control.config.MODULES`` is the built-in modules followed by the
+discovered ones, defaults come from ``config.yaml``, the stage from ``module.yaml``, the Snakefile includes
+``rules.smk``, frozen releases contain ``modules/``. ``check_module`` is the conformance check
+(``scripts/module_conformance.py``, run by ``scripts/check.py``). This module imports only the standard
+library and PyYAML, because ``control.config`` uses it at import time.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import yaml
+
+NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
+REQUIRED_FILES = ("module.yaml", "config.yaml", "rules.smk", "skill.md")
+RULE = re.compile(r"^(\s*)(?:rule|checkpoint)\s+(\w+)\s*:", re.M)
+ENV = re.compile(r"""CTX\.env\(\s*['"]([^'"]+)['"]\s*\)""")
+
+
+def module_dirs(repo: Path) -> list[Path]:
+    root = Path(repo) / "modules"
+    if not root.is_dir():
+        return []
+    return sorted(path for path in root.iterdir() if path.is_dir() and (path / "module.yaml").is_file())
+
+
+def describe(directory: Path) -> dict:
+    data = yaml.safe_load((directory / "module.yaml").read_text()) or {}
+    return {**data, "dir": directory}
+
+
+def discover(repo: Path, builtin: tuple[str, ...] = ()) -> list[dict]:
+    """Discovered modules in name order; a malformed directory raises with its path."""
+    found = []
+    for directory in module_dirs(repo):
+        module = describe(directory)
+        name = module.get("name")
+        if name != directory.name or not NAME.match(str(name)):
+            raise ValueError(f"{directory}/module.yaml: name must equal the directory name and be snake_case")
+        if name in builtin:
+            raise ValueError(f"{directory}: {name} is a built-in module name")
+        found.append(module)
+    return found
+
+
+def rule_bodies(text: str) -> list[tuple[str, str]]:
+    """(rule name, body text) for every rule in a rules file."""
+    matches = list(RULE.finditer(text))
+    bodies = []
+    for index, match in enumerate(matches):
+        indent = len(match.group(1))
+        lines = []
+        for line in text[match.end() :].splitlines()[1:]:
+            if line.strip() and len(line) - len(line.lstrip()) <= indent:
+                break
+            lines.append(line)
+        bodies.append((match.group(2), "\n".join(lines)))
+    return bodies
+
+
+def check_module(directory: Path, repo: Path, stages: list[str]) -> list[str]:
+    """Problems that keep a module directory from conforming; empty when it conforms."""
+    directory, repo = Path(directory), Path(repo)
+    problems = [f"missing {name}" for name in REQUIRED_FILES if not (directory / name).is_file()]
+    if problems:
+        return problems
+    module = describe(directory)
+    name = directory.name
+    if module.get("name") != name:
+        problems.append("module.yaml: name differs from the directory name")
+    if module.get("stage") not in stages:
+        problems.append(f"module.yaml: stage must be one of {stages}")
+    for key in ("summary", "methods"):
+        if not str(module.get(key) or "").strip():
+            problems.append(f"module.yaml: {key} is empty")
+    evidence = module.get("evidence") or {}
+    if not str(evidence.get("level") or "").strip():
+        problems.append("module.yaml: evidence.level is missing (the evidence record)")
+    if not isinstance(yaml.safe_load((directory / "config.yaml").read_text()) or {}, dict):
+        problems.append("config.yaml: must be a mapping of parameters")
+    text = (directory / "rules.smk").read_text()
+    if not re.search(rf"""^if CTX\.enabled\(\s*['"]{name}['"]\s*\)\s*:""", text, re.M):
+        problems.append(f'rules.smk: rules must sit under `if CTX.enabled("{name}"):`')
+    bodies = rule_bodies(text)
+    if not bodies:
+        problems.append("rules.smk: no rule")
+    for rule, body in bodies:
+        for directive in ("log", "benchmark", "conda"):
+            if not re.search(rf"^\s*{directive}:", body, re.M):
+                problems.append(f"rule {rule}: no {directive}:")
+        for env in ENV.findall(body):
+            yaml_file = repo / "workflow/envs" / f"{env}.yaml"
+            if not yaml_file.is_file():
+                problems.append(f"rule {rule}: environment {env} does not exist")
+            elif not list(yaml_file.parent.glob(f"{env}.*.pin.txt")):
+                problems.append(f"rule {rule}: environment {env} has no pin file")
+    if not (directory / "skill.md").read_text().strip():
+        problems.append("skill.md is empty")
+    return problems

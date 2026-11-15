@@ -75,7 +75,7 @@ class Entry:
 
 
 def rule_files() -> list[Path]:
-    paths = sorted((REPO / "workflow/rules").glob("*.smk"))
+    paths = sorted((REPO / "workflow/rules").glob("*.smk")) + sorted((REPO / "modules").glob("*/rules.smk"))
     extra = [REPO / "workflow/Snakefile", REPO / "workflow/DatabaseSnakefile"]
     return paths + [p for p in extra if p.is_file()]
 
@@ -386,7 +386,10 @@ def config_templates() -> dict[str, str]:
     import yaml
 
     modules = yaml.safe_load((REPO / "config/config.yaml").read_text())["modules"]
-    return {name: f"config/{modules[name]['config']}" for name in MODULES}
+    return {
+        name: f"config/{modules[name]['config']}" if name in modules else f"modules/{name}/config.yaml"
+        for name in MODULES
+    }
 
 
 def analyse() -> tuple[dict[str, Entry], list[tuple[Chunk, Entry, list[str]]], dict[str, Entry]]:

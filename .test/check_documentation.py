@@ -9,7 +9,7 @@ import yaml
 
 repo = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(repo / "workflow/scripts"))
-from control.config import MODULES
+from control.config import BUILTIN_MODULES as MODULES
 
 config = yaml.safe_load((repo / "config/config.yaml").read_text())
 assert set(config["modules"]) == set(MODULES), "Root configuration must list every module"

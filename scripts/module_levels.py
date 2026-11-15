@@ -7,7 +7,7 @@
 The evidence "By module" table is the only record of how far each module is verified; README
 repeats its Level column so modules without real-tool evidence are not presented as production
 supported. Only the table between the module-levels markers is touched, and only its last
-column. Every module of control.config.MODULES must appear exactly once in that table and in
+column. Every built-in module of control.config must appear exactly once in that table and in
 the evidence table, so a new module cannot be added without a level.
 """
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
-from control.config import MODULES  # noqa: E402
+from control.config import BUILTIN_MODULES as MODULES  # noqa: E402
 
 README = REPO / "README.md"
 EVIDENCE = REPO / "docs/development/evidence.md"

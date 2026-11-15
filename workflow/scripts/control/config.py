@@ -15,8 +15,9 @@ from pathlib import Path
 import yaml
 
 from control.errors import ControlError
+from control.modules import discover as _discover
 
-MODULES = (
+BUILTIN_MODULES = (
     "qc",
     "host_filter",
     "assembly",
@@ -53,6 +54,9 @@ MODULES = (
     "crispr_host_prediction",
     "report",
 )
+# Modules added as directories under modules/ (control/modules.py), after the built-in ones.
+DISCOVERED = _discover(Path(__file__).resolve().parents[3], BUILTIN_MODULES)
+MODULES = BUILTIN_MODULES + tuple(module["name"] for module in DISCOVERED)
 INPUTS = {"viral_catalog", "viral_candidates", "proteins", "gff", "mags"}
 SAMPLE_MODULES = {
     "qc",
@@ -113,6 +117,8 @@ def load_module_defaults(repo):
     defaults = {}
     for name in MODULES:
         template = repo / "config/modules" / f"{name}.yaml"
+        if name not in BUILTIN_MODULES:
+            template = repo / "modules" / name / "config.yaml"
         if not template.is_file():
             raise ConfigError(f"Missing module defaults template: {template}", code="CFG002")
         defaults[name] = read_yaml(template)
