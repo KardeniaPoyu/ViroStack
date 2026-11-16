@@ -20,6 +20,8 @@ if CTX.enabled("crispr"):
             status=CTX.result("crispr", "{sample}", "status.json"),
         log:
             CTX.log("crispr", "{sample}", "minced.log"),
+        benchmark:
+            CTX.log("crispr", "{sample}", "minced.benchmark.tsv")
         conda:
             CTX.env("minced")
         resources:
@@ -46,6 +48,8 @@ if CTX.enabled("crispr"):
                 status=CTX.result("crispr", "shared", "status.json"),
             log:
                 CTX.log("crispr", "shared", "blast.log"),
+            benchmark:
+                CTX.log("crispr", "shared", "blast.benchmark.tsv")
             conda:
                 CTX.env("blast")
             threads: 8

@@ -26,6 +26,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/crispr/S1/minced.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py minced --input <PROJECT>/S1_assembly.fna --out <PROJECT>/runs/a/results/crispr/S1 --sample S1 --min-repeats 3 > <PROJECT>/runs/a/logs/crispr/S1/minced.log 2>&1",
    "environments": [
     "minced"
@@ -54,6 +57,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/crispr/S2/minced.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py minced --input <PROJECT>/S2_assembly.fna --out <PROJECT>/runs/a/results/crispr/S2 --sample S2 --min-repeats 3 > <PROJECT>/runs/a/logs/crispr/S2/minced.log 2>&1",
    "environments": [
     "minced"
@@ -82,6 +88,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/crispr/shared/blast.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py spacer-match --inputs <PROJECT>/runs/a/results/crispr/S1/spacers.fna <PROJECT>/runs/a/results/crispr/S2/spacers.fna --catalog <PROJECT>/catalog.fna --out <PROJECT>/runs/a/results/crispr/shared --min-identity 95.0 --max-mismatch 1 --threads 1 > <PROJECT>/runs/a/logs/crispr/shared/blast.log 2>&1",
    "environments": [
     "blast"
