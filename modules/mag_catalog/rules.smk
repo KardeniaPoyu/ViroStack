@@ -13,6 +13,8 @@ if CTX.enabled("mag_catalog"):
                 directory(MAG_SELECTED),
             log:
                 CTX.log("mag_catalog", "shared", "import.log"),
+            benchmark:
+                CTX.log("mag_catalog", "shared", "import.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -28,6 +30,8 @@ if CTX.enabled("mag_catalog"):
             CTX.work("mag", "genomeInfo.csv"),
         log:
             CTX.log("mag_catalog", "shared", "genome-info.log"),
+        benchmark:
+            CTX.log("mag_catalog", "shared", "genome-info.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
@@ -46,6 +50,8 @@ if CTX.enabled("mag_catalog"):
             status=CTX.work("mag", "drep", "status.json"),
         log:
             CTX.log("mag_catalog", "shared", "drep.log"),
+        benchmark:
+            CTX.log("mag_catalog", "shared", "drep.benchmark.tsv")
         conda:
             CTX.env("drep")
         threads: 8
@@ -69,6 +75,8 @@ if CTX.enabled("mag_catalog"):
             mapping=CTX.result("mag_catalog", "candidate_to_representative.tsv"),
         log:
             CTX.log("mag_catalog", "shared", "delivery.log"),
+        benchmark:
+            CTX.log("mag_catalog", "shared", "delivery.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
@@ -94,6 +102,8 @@ if CTX.enabled("mag_catalog"):
                 provenance=CTX.result("mag_catalog", "candidate_promotion.provenance.json"),
             log:
                 CTX.log("mag_catalog", "shared", "candidate-promotion.log"),
+            benchmark:
+                CTX.log("mag_catalog", "shared", "candidate-promotion.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -119,6 +129,8 @@ if CTX.enabled("mag_catalog"):
                 CTX.result("mag_catalog", "taxonomy", "mag_taxonomy.tsv"),
             log:
                 CTX.log("mag_catalog", "shared", "taxonomy.log"),
+            benchmark:
+                CTX.log("mag_catalog", "shared", "taxonomy.benchmark.tsv")
             conda:
                 CTX.env("gtdbtk")
             threads: 8

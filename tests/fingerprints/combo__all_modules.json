@@ -2054,6 +2054,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/delivery.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py publish --source <PROJECT>/runs/a/work/mag/drep/dereplicated_genomes --out <PROJECT>/runs/a/results/mag_catalog/genomes --mapping <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/delivery.log 2>&1",
    "environments": [
     "core-python"
@@ -2147,6 +2150,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/drep.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py drep --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/drep --threads 1 --expected <PROJECT>/runs/a/work/mag/drep/dereplicated_genomes <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv <PROJECT>/runs/a/work/mag/drep/status.json > <PROJECT>/runs/a/logs/mag_catalog/shared/drep.log 2>&1",
    "environments": [
     "drep"
@@ -2332,6 +2338,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/genome-info.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py genome-info --source <PROJECT>/runs/a/work/mag/select/bins --quality-table <PROJECT>/runs/a/results/mag_quality/quality.tsv --out <PROJECT>/runs/a/work/mag/genomeInfo.csv > <PROJECT>/runs/a/logs/mag_catalog/shared/genome-info.log 2>&1",
    "environments": [
     "core-python"
@@ -2550,6 +2559,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/taxonomy.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py taxonomy --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_catalog/taxonomy --threads 1 --expected <PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/taxonomy.log 2>&1",
    "environments": [
     "gtdbtk"
