@@ -19,6 +19,7 @@ from control.config import ConfigError, load_context
 from control.identity import (
     IdentityError,
     begin_attempt,
+    file_hash,
     finish_attempt,
     identify_path,
     scientific_identity,
@@ -316,82 +317,135 @@ def test_changed_sample_input_is_not_reused(world):
     assert "content of viral_candidates differs" in refusal(world, "REU007", ["viral_catalog"])
 
 
-def test_changed_code_is_not_reused(tmp_path, release):
-    record = json.loads((release / "release.json").read_text())
-    record["files"]["workflow/rules/catalog.smk"] = "0" * 64
-    altered = tmp_path / "other-release"
-    altered.mkdir()
-    (altered / "release.json").write_text(json.dumps(record))
+def altered(tmp_path, release, files=None, edit=None):
+    """A copy of the source release: ``edit(copy)`` changes its files, ``files`` sets manifest entries
+    (``None`` removes one); edited files get their new hash in the manifest."""
+    copy = tmp_path / "other-release"
+    shutil.copytree(release, copy)
+    for path in [copy, *copy.rglob("*")]:  # a frozen release is read-only; this copy is edited
+        path.chmod(path.stat().st_mode | 0o200)
+    before = {path: file_hash(path) for path in copy.rglob("*") if path.is_file()}
+    if edit:
+        edit(copy)
+    record = json.loads((copy / "release.json").read_text())
+    for path in copy.rglob("*"):
+        relative = str(path.relative_to(copy))
+        if path.is_file() and relative in record["files"] and before.get(path) != file_hash(path):
+            record["files"][relative] = file_hash(path)
+    for relative in list(record["files"]):
+        if not (copy / relative).is_file() and relative not in (files or {}):
+            del record["files"][relative]
+    for relative, sha in (files or {}).items():
+        if sha is None:
+            record["files"].pop(relative, None)
+        else:
+            record["files"][relative] = sha
+    (copy / "release.json").write_text(json.dumps(record))
     (tmp_path / "w").mkdir()
-    changed = World(tmp_path / "w", altered)
-    assert "workflow/rules/catalog.smk" in refusal(changed, "REU007", ["viral_catalog"])
+    return World(tmp_path / "w", copy)
 
 
-def source_release_with(tmp_path, release, rename):
-    """A source release whose manifest recorded files under other paths (``rename``: here -> there)."""
-    record = json.loads((release / "release.json").read_text())
-    for here, there in rename.items():
-        record["files"][there] = record["files"].pop(here)
-    altered = tmp_path / "other-release"
-    altered.mkdir()
-    (altered / "release.json").write_text(json.dumps(record))
-    (tmp_path / "w").mkdir()
-    return World(tmp_path / "w", altered)
+CATALOG_RULES = "workflow/rules/catalog.smk"
+BUILD = "workflow/scripts/catalogs/build_catalog.py"
+
+
+def rules_of(root):
+    """The file holding viral_catalog's rules in ``root`` (before or after it moved)."""
+    for relative in ("modules/viral_catalog/rules.smk", CATALOG_RULES):
+        if (root / relative).is_file():
+            return root / relative
+    raise AssertionError("viral_catalog has no rule file")
+
+
+def replace_in(path, old, new):
+    text = path.read_text()
+    assert old in text, (path, old)
+    path.write_text(text.replace(old, new, 1))
+
+
+def test_changed_rule_block_is_not_reused(tmp_path, release):
+    guard = 'if CTX.enabled("viral_catalog"):\n'
+    changed = altered(
+        tmp_path, release, edit=lambda copy: replace_in(rules_of(copy), guard, guard + "    # edited\n")
+    )
+    assert "rules of viral_catalog differ" in refusal(changed, "REU007", ["viral_catalog"])
+
+
+def test_a_change_to_another_modules_block_in_the_same_file_is_reused(tmp_path, release):
+    # Rule files are compared block by block per module: catalog_quality's block is not viral_catalog's.
+    def edit(copy):
+        path = copy / CATALOG_RULES
+        if path.is_file() and 'if CTX.enabled("catalog_quality"):' in path.read_text():
+            replace_in(
+                path,
+                'if CTX.enabled("catalog_quality"):\n',
+                'if CTX.enabled("catalog_quality"):\n    # edited\n',
+            )
+        else:
+            pytest.skip("catalog_quality no longer shares a file with viral_catalog")
+
+    lines = altered(tmp_path, release, edit=edit).extend(["viral_catalog"])
+    assert any("viral_catalog: results/viral_catalog/representatives.fna" in line for line in lines)
+
+
+def test_changed_shared_rule_code_next_to_the_rules_is_not_reused(tmp_path, release):
+    changed = altered(
+        tmp_path,
+        release,
+        edit=lambda copy: replace_in(rules_of(copy), "import json\n", "import json\nimport zlib\n"),
+    )
+    assert "shared rule code next to the rules of viral_catalog differs" in refusal(
+        changed, "REU007", ["viral_catalog"]
+    )
+
+
+def test_rules_that_moved_into_another_file_are_reused(tmp_path, release):
+    # The source release had viral_catalog's block in a file it shared with other rules (as before a cut).
+    def edit(copy):
+        source = rules_of(copy)
+        reads = copy / "workflow/rules/reads.smk"
+        reads.write_text(reads.read_text() + "\n\n" + source.read_text())
+        source.unlink()
+
+    lines = altered(tmp_path, release, edit=edit).extend(["viral_catalog"])
+    assert any("viral_catalog: results/viral_catalog/representatives.fna" in line for line in lines)
 
 
 def test_code_that_only_moved_is_reused(tmp_path, release):
-    # The source release had catalog.smk elsewhere (a path gone here): same content, so unchanged.
-    moved = source_release_with(
-        tmp_path, release, {"workflow/rules/catalog.smk": "modules/viral_catalog/rules.smk"}
-    )
+    # The source release had build_catalog.py elsewhere (a path gone here): same content, so unchanged.
+    sha = file_hash(ROOT / BUILD)
+    moved = altered(tmp_path, release, files={BUILD: None, "workflow/scripts/catalogs/old_build.py": sha})
     lines = moved.extend(["viral_catalog"])
-    assert "modules/viral_catalog/rules.smk -> workflow/rules/catalog.smk" in "\n".join(lines)
+    assert f"workflow/scripts/catalogs/old_build.py -> {BUILD}" in "\n".join(lines)
 
 
 def test_code_copied_to_a_path_that_still_exists_is_not_a_move(tmp_path, release):
-    # reads.smk exists here, so catalog.smk's content recorded under it is a changed file, not a move.
-    changed = source_release_with(
-        tmp_path, release, {"workflow/rules/catalog.smk": "workflow/rules/reads.smk"}
-    )
-    assert "workflow/rules/catalog.smk" in refusal(changed, "REU007", ["viral_catalog"])
+    # split_fasta_balanced.py exists here, so build_catalog.py's content recorded under it is a change.
+    sha = file_hash(ROOT / BUILD)
+    other = "workflow/scripts/catalogs/split_fasta_balanced.py"
+    changed = altered(tmp_path, release, files={BUILD: None, other: sha})
+    assert BUILD in refusal(changed, "REU007", ["viral_catalog"])
 
 
 def test_changed_environment_pin_is_not_reused(tmp_path, release):
     # The pin file, not only the environment YAML, decides which packages a rule runs with.
-    record = json.loads((release / "release.json").read_text())
     pin = "workflow/envs/catalog.linux-64.pin.txt"
-    assert pin in record["files"]
-    record["files"][pin] = "0" * 64
-    altered = tmp_path / "other-release"
-    altered.mkdir()
-    (altered / "release.json").write_text(json.dumps(record))
-    (tmp_path / "w").mkdir()
-    changed = World(tmp_path / "w", altered)
+    assert pin in json.loads((release / "release.json").read_text())["files"]
+    changed = altered(tmp_path, release, files={pin: "0" * 64})
     assert pin in refusal(changed, "REU007", ["viral_catalog"])
 
 
 def test_removed_environment_pin_is_not_reused(tmp_path, release):
-    record = json.loads((release / "release.json").read_text())
-    record["files"]["workflow/envs/catalog.osx-arm64.pin.txt"] = "0" * 64  # pin the new release lacks
-    altered = tmp_path / "other-release"
-    altered.mkdir()
-    (altered / "release.json").write_text(json.dumps(record))
-    (tmp_path / "w").mkdir()
-    changed = World(tmp_path / "w", altered)
+    pin = "workflow/envs/catalog.osx-arm64.pin.txt"  # a pin the new release lacks
+    changed = altered(tmp_path, release, files={pin: "0" * 64})
     assert "catalog.osx-arm64.pin.txt" in refusal(changed, "REU007", ["viral_catalog"])
 
 
 def test_changed_imported_helper_is_not_reused(tmp_path, release):
     # build_catalog.py imports catalogs/common.py: a change there changes the catalog too.
     helper = "workflow/scripts/catalogs/common.py"
-    record = json.loads((release / "release.json").read_text())
-    assert helper in record["files"]
-    record["files"][helper] = "0" * 64
-    altered = tmp_path / "other-release"
-    altered.mkdir()
-    (altered / "release.json").write_text(json.dumps(record))
-    (tmp_path / "w").mkdir()
-    changed = World(tmp_path / "w", altered)
+    assert helper in json.loads((release / "release.json").read_text())["files"]
+    changed = altered(tmp_path, release, files={helper: "0" * 64})
     assert helper in refusal(changed, "REU007", ["viral_catalog"])
 
 

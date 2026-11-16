@@ -84,11 +84,11 @@ def rule_files() -> list[Path]:
     return paths + [p for p in extra if p.is_file()]
 
 
-def split_chunks(path: Path) -> tuple[list[Chunk], dict[str, str]]:
-    """Return top-level chunks and ``NAME = ...`` assignment texts of one rule file."""
+def split_chunks(path: Path, root: Path = REPO) -> tuple[list[Chunk], dict[str, str]]:
+    """Return top-level chunks and ``NAME = ...`` assignment texts of one rule file under ``root``."""
     chunks: list[Chunk] = []
     current: Chunk | None = None
-    relative = str(path.relative_to(REPO))
+    relative = str(path.relative_to(root))
     for line in path.read_text().splitlines():
         top = bool(line.strip()) and not line[0].isspace() and not line.startswith(("#", ")", "]", "}"))
         continuation = top and re.match(r"(elif|else)\b", line) is not None
@@ -121,6 +121,37 @@ def header_guards(chunk: Chunk, assigned: dict[str, str]) -> tuple[str | None, l
     if len(set(named)) == 1 and not negated:
         return named[0], mentioned
     return None, mentioned
+
+
+def chunk_code(chunk: Chunk) -> str:
+    """A chunk's text without its trailing blank and comment-only lines (they separate blocks)."""
+    lines = list(chunk.lines)
+    while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith("#")):
+        lines.pop()
+    return "\n".join(lines)
+
+
+def rule_code(root: Path, module: str) -> tuple[list[str], set[str], set[str]]:
+    """The rule code of ``module`` in the checkout or frozen release ``root``, for the reuse check.
+
+    Returns the texts of the chunks the module owns (single positive guard), in file order; the texts of
+    the other unowned chunks (docstring, imports, shared code) of the files that hold them; and the texts
+    of every unowned chunk of ``root``. Chunks owned by other modules are left out, so a module's code is
+    its own blocks and the shared code next to them, wherever the files are.
+    """
+    own: list[str] = []
+    beside: set[str] = set()
+    everywhere: set[str] = set()
+    for path in all_rule_files(root):
+        chunks, assigned = split_chunks(path, root)
+        owners = [header_guards(chunk, assigned)[0] for chunk in chunks]
+        unowned = {chunk_code(chunk) for chunk, owner in zip(chunks, owners) if owner is None}
+        everywhere |= unowned
+        mine = [chunk_code(chunk) for chunk, owner in zip(chunks, owners) if owner == module]
+        if mine:
+            own += mine
+            beside |= unowned
+    return own, beside, everywhere
 
 
 def rules_in(chunk: Chunk) -> list[tuple[str, list[str]]]:

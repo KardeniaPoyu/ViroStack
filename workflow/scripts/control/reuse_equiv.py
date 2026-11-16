@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import functools
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -211,6 +212,39 @@ def code_files(
             databases.add(ANY_DATABASE)
     files.update(environment_files(repo, envs))
     return files, databases, helpers
+
+
+RULE_FILE = re.compile(r"(?:workflow/rules/[^/]+\.smk|modules/[^/]+/rules\.smk)\Z")
+
+
+def is_rule_file(relative: str) -> bool:
+    return bool(RULE_FILE.match(relative))
+
+
+def rule_reasons(source: Source, repo: Path, modules: list[str]) -> list[str]:
+    """Rule code of each module compared with the source run's release, block by block.
+
+    A module's own blocks must have the same text, and every unowned block next to them (docstring,
+    imports, shared code) on either side must exist unchanged on the other; blocks of other modules in
+    the same file do not count, and neither does which file a block is in (``module_map.rule_code``).
+    """
+    if source.release_dir is None:
+        return []  # code_reasons reports the missing release
+    parse = module_map(str(repo))
+    reasons = []
+    for name in modules:
+        old_own, old_beside, old_all = parse.rule_code(Path(source.release_dir), name)
+        new_own, new_beside, new_all = parse.rule_code(Path(repo), name)
+        if old_own != new_own:
+            reasons.append(f"rules of {name} differ from the source run's release")
+            continue
+        missing = sorted((old_beside - new_all) | (new_beside - old_all))
+        if missing:
+            first = missing[0].splitlines()[0] if missing[0] else "(empty)"
+            reasons.append(
+                f"shared rule code next to the rules of {name} differs from the source run's release: {first}"
+            )
+    return reasons
 
 
 def code_reasons(source: Source, repo: Path, files: set[str], moved: list | None = None) -> list[str]:
