@@ -29,6 +29,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/table.tsv --output <PROJECT>/runs/a/work/dramv_import/annotations.tsv --audit <PROJECT>/runs/a/work/dramv_import/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
    "environments": [
     "dramv"

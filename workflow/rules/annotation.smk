@@ -20,6 +20,8 @@ if DRAMV_NATIVE is not None:
             status=f"{DRAMV_AUDIT}/status.json",
         log:
             CTX.log("dramv_flag_correction", "flag_correction.log"),
+        benchmark:
+            CTX.log("dramv_flag_correction", "flag_correction.benchmark.tsv")
         conda:
             CTX.env("dramv")
         threads: 1

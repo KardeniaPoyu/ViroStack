@@ -169,6 +169,8 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
             config=MAG_CONFIG,
         log:
             CTX.log("mag", "shared", "effective_configuration.log"),
+        benchmark:
+            CTX.log("mag", "shared", "effective_configuration.benchmark.tsv")
         localrule: True
         conda:
             CTX.env("core-python")

@@ -25,6 +25,8 @@ if _gene_required and not CTX.config.get("inputs", {}).get("proteins"):
             status=CTX.work("genes", "status.json"),
         log:
             CTX.log("genes", "shared", "prodigal.log"),
+        benchmark:
+            CTX.log("genes", "shared", "prodigal.benchmark.tsv")
         conda:
             CTX.env("prodigal")
         threads: 1

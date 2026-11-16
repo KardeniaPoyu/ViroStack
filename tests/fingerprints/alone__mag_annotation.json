@@ -37,6 +37,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.benchmark.tsv"
+   ],
    "command": "printf '%s\\n' '{\n  \"parameters\": {\n    \"quality_table\": \"quality.tsv\",\n    \"tools\": {\n      \"eggnog\": true,\n      \"kofam\": false\n    },\n    \"databases\": [],\n    \"id_prefix\": \"MAG\",\n    \"min_contig_bp\": 2500,\n    \"completeness\": 50,\n    \"contamination\": 10,\n    \"hq_completeness\": 90,\n    \"hq_contamination\": 5,\n    \"primary_ani\": 0.9,\n    \"secondary_ani\": 0.95,\n    \"aligned_fraction\": 0.3,\n    \"gtdb_release\": \"r232\",\n    \"refinem_audit\": false,\n    \"eggnog_database\": \"<PROJECT>/db\",\n    \"functional_databases\": []\n  },\n  \"samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"reads\": {},\n  \"assemblies\": {},\n  \"focus_sample\": null,\n  \"coverage_samples\": [],\n  \"candidates_genomes\": null,\n  \"selected_genomes\": null,\n  \"representatives_genomes\": \"<PROJECT>/mags\",\n  \"quality_table\": \"<PROJECT>/quality.tsv\",\n  \"genome_info\": \"<PROJECT>/runs/a/work/mag/genomeInfo.csv\"\n}' > <PROJECT>/runs/a/work/mag/effective.json 2> <PROJECT>/runs/a/logs/mag/shared/effective_configuration.log",
    "environments": [
     "core-python"

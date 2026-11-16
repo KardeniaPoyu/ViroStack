@@ -1354,6 +1354,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/table.tsv --output <PROJECT>/runs/a/work/dramv_import/annotations.tsv --audit <PROJECT>/runs/a/work/dramv_import/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
    "environments": [
     "dramv"
@@ -2265,6 +2268,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.benchmark.tsv"
+   ],
    "command": "printf '%s\\n' '{\n  \"parameters\": {\n    \"method\": \"exact_union\",\n    \"id_prefix\": \"MAG\",\n    \"min_contig_bp\": 2500,\n    \"binners\": [\n      \"metabat2\",\n      \"concoct\",\n      \"maxbin2\"\n    ],\n    \"concoct\": {\n      \"clusters\": null,\n      \"iterations\": null\n    },\n    \"focus_sample\": null,\n    \"coverage_samples\": [],\n    \"refinem_audit\": false,\n    \"source\": \"auto\",\n    \"genomes\": \"mags\",\n    \"completeness\": 50,\n    \"contamination\": 10,\n    \"hq_completeness\": 90,\n    \"hq_contamination\": 5,\n    \"quality_table\": \"quality.tsv\",\n    \"primary_ani\": 0.9,\n    \"secondary_ani\": 0.95,\n    \"aligned_fraction\": 0.3,\n    \"taxonomy\": true,\n    \"gtdb_release\": \"r232\",\n    \"methods\": [\n      \"relative_abundance\",\n      \"mean\",\n      \"covered_fraction\"\n    ],\n    \"tools\": {\n      \"eggnog\": true,\n      \"kofam\": false\n    },\n    \"databases\": [],\n    \"checkm2_database\": \"<PROJECT>/db\",\n    \"gunc_database\": \"<PROJECT>/db\",\n    \"gtdb_database\": \"<PROJECT>/db\",\n    \"eggnog_database\": \"<PROJECT>/db\",\n    \"functional_databases\": []\n  },\n  \"samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"reads\": {\n    \"S1\": [\n      \"<PROJECT>/runs/a/results/host_filter/S1/reads_1.fq.gz\",\n      \"<PROJECT>/runs/a/results/host_filter/S1/reads_2.fq.gz\"\n    ],\n    \"S2\": [\n      \"<PROJECT>/runs/a/results/host_filter/S2/reads_1.fq.gz\",\n      \"<PROJECT>/runs/a/results/host_filter/S2/reads_2.fq.gz\"\n    ]\n  },\n  \"assemblies\": {\n    \"S1\": \"<PROJECT>/runs/a/results/assembly/S1/contigs.fna\",\n    \"S2\": \"<PROJECT>/runs/a/results/assembly/S2/contigs.fna\"\n  },\n  \"focus_sample\": null,\n  \"coverage_samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"candidates_genomes\": \"<PROJECT>/runs/a/work/mag/dastool/bins\",\n  \"selected_genomes\": \"<PROJECT>/runs/a/work/mag/select/bins\",\n  \"representatives_genomes\": \"<PROJECT>/runs/a/results/mag_catalog/genomes\",\n  \"quality_table\": \"<PROJECT>/runs/a/results/mag_quality/quality.tsv\",\n  \"genome_info\": \"<PROJECT>/runs/a/work/mag/genomeInfo.csv\"\n}' > <PROJECT>/runs/a/work/mag/effective.json 2> <PROJECT>/runs/a/logs/mag/shared/effective_configuration.log",
    "environments": [
     "core-python"
