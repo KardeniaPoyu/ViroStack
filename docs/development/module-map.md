@@ -21,7 +21,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `qc`
 
 - config template: `config/modules/qc.yaml`
-- rules: `workflow/rules/reads.smk`: `qc_reads`
+- rules: `modules/qc/rules.smk`: `qc_reads`
 - scripts: `workflow/scripts/reads/process.py`
 - helpers (imported): `workflow/scripts/catalogs/common.py`
 - environments: `workflow/envs/fastp.yaml`

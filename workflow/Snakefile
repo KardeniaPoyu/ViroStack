@@ -53,6 +53,7 @@ shell.prefix(
 # (control/config.py rule_files); the order is the definition order.
 RULE_FILES = (
     "common",
+    "qc",
     "reads",
     "viruses",
     "viral_catalog",
