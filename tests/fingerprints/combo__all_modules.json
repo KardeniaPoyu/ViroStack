@@ -1766,6 +1766,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/host_filter/S1/bwa.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/reads/process.py --task host_filter --read1 <PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz --reference <PROJECT>/contigs.fa --output <PROJECT>/runs/a/results/host_filter/S1 --work <PROJECT>/runs/a/work/host_filter/S1 --log <PROJECT>/runs/a/logs/host_filter/S1/bwa.log --threads 1 --settings '{\"reference\": \"contigs.fa\"}'",
    "environments": [
     "bwa"
@@ -1795,6 +1798,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/host_filter/S2/bwa.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/reads/process.py --task host_filter --read1 <PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz --reference <PROJECT>/contigs.fa --output <PROJECT>/runs/a/results/host_filter/S2 --work <PROJECT>/runs/a/work/host_filter/S2 --log <PROJECT>/runs/a/logs/host_filter/S2/bwa.log --threads 1 --settings '{\"reference\": \"contigs.fa\"}'",
    "environments": [
     "bwa"

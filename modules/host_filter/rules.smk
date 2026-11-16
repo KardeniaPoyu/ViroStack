@@ -17,6 +17,8 @@ if CTX.enabled("host_filter"):
             status=CTX.result("host_filter", "{sample}", "status.json"),
         log:
             CTX.log("host_filter", "{sample}", "bwa.log"),
+        benchmark:
+            CTX.log("host_filter", "{sample}", "bwa.benchmark.tsv")
         conda:
             CTX.env("bwa")
         threads: 8
