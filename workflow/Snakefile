@@ -54,6 +54,7 @@ shell.prefix(
 RULE_FILES = (
     "common",
     "qc",
+    "host_filter",
     "reads",
     "viruses",
     "viral_catalog",

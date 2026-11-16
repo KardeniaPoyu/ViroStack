@@ -35,7 +35,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `host_filter`
 
 - config template: `config/modules/host_filter.yaml`
-- rules: `workflow/rules/reads.smk`: `host_filter_reads`
+- rules: `modules/host_filter/rules.smk`: `host_filter_reads`
 - scripts: `workflow/scripts/reads/process.py`
 - helpers (imported): `workflow/scripts/catalogs/common.py`
 - environments: `workflow/envs/bwa.yaml`
