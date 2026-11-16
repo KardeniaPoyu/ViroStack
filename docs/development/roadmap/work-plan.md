@@ -72,11 +72,11 @@ them edits a module with a real-tool record unless the package says how that mod
 
 | ID | Package | Size | Waits for | Accept |
 |---|---|---|---|---|
-| S1 | New modules use `ensure()` and `pathvars`: `ensure(..., non_empty=True)` on every output of a discovered module (checksums where an output is deterministic), result, log and benchmark paths through `<results>`, `<logs>`, `<benchmarks>`; the conformance check requires both, the example module and `modules/README.md` show them. First check that workflow-level `pathvars:` reach rules brought in by `include` (experiment 3 tested `module` blocks only) | S | nothing | `tests/test_module_discovery.py` covers a module missing each; fingerprints of the built-in scenarios unchanged |
+| S1 (done: `ensure()` and CTX path helpers required; `pathvars` tested and not adopted) | New modules use `ensure()` and `pathvars`: `ensure(..., non_empty=True)` on every output of a discovered module (checksums where an output is deterministic), result, log and benchmark paths through `<results>`, `<logs>`, `<benchmarks>`; the conformance check requires both, the example module and `modules/README.md` show them. First check that workflow-level `pathvars:` reach rules brought in by `include` (experiment 3 tested `module` blocks only) | S | nothing | `tests/test_module_discovery.py` covers a module missing each; fingerprints of the built-in scenarios unchanged |
 | S2 | `--generate-unit-tests` from a real run: find out whether the generated tests work with `pipeline.py`-built configuration and Conda environments (untested in experiment 4); if they do, generate them from the Mock15 run and keep the deterministic ones as regression tests, with the nondeterministic outputs listed | M | B2 (a real run) | Generated tests pass on the machine that ran Mock15; the list of excluded rules says why |
 | S3 | `ensure()` on built-in modules, one module at a time, only when that module is next re-verified on real data: the rule text changes, so its evidence row is marked changed (D9) until the new run confirms it | S per module | the module's next real run | Evidence row bound again; the run's outputs equal the previous ones |
 | S4 | Fewer Slurm submissions: list the short jobs per sample from the 86599 and Mock15 benchmarks, then `localrule` or `group` where the gain is measurable. Operational only (no output changes), marked `[operational]` in `upgrade` | M | B2, HPC time | Job count and queue time before and after on the same input; outputs identical |
-| S5 | `checkpoint`: check whether any step (binning) has an output count unknown before it runs and is worked around today; adopt only where it removes a workaround | S | nothing | A short finding in [Snakemake features](snakemake-features.md); code only if a workaround exists |
+| S5 (done: not needed, see [findings](snakemake-features.md#s1-and-s5-2026-11-16)) | `checkpoint`: check whether any step (binning) has an output count unknown before it runs and is worked around today; adopt only where it removes a workaround | S | nothing | A short finding in [Snakemake features](snakemake-features.md); code only if a workaround exists |
 
 `cache: True` (symlinks into a shared directory conflict with product identity) and `report()` (records less
 than our provenance) stay out, per experiments 5 and the adoption table. E2, the RNA-virus module, is the
@@ -107,7 +107,7 @@ Wave 2 (after A1)         B2 Mock15 run*   B3 Snakemake 9.27 pin*   C5 SUGGEST i
 Wave 3 (after B2 and D1)  D2 submission export   F2 DVF fetched at a pinned commit
 Final acceptance          Z1 agent task suite and rule ablation, with the test samples
 Wave 4 (release)          F4 public release with the paper
-Next phase                S1 ensure()/pathvars in new modules   S5 checkpoint check   then S2, S4 after B2;
+Next phase                S1, S5 done 2026-11-16; S2 and S4 after B2;
                           S3 per module at its next real run
 Later, on demand          C4 plugins, E1 module discovery (when the first new module exists), E2 RNA-virus
                           module, D3 RO-Crate, D4 sensitivity, D5 claim-bound reporting, E3 legacy migration

@@ -29,13 +29,13 @@ Class: **A** adopt first, **B** adopt for new modules or after an experiment, **
 | Feature | What it does (version) | Use here | Class |
 |---|---|---|---|
 | `--list-changes code/params/input`, `--rerun-triggers` | Snakemake records code, parameters and inputs per output and can list outdated outputs | Basis of "which products does this code change affect" for the release adoption flow, replacing a hand-written comparison | A, with limits ([results](#experiment-results-2026-11-15)) |
-| `ensure()` | Declares output properties: non-empty, md5/sha1/sha256 (checksums from 9.4) | Enforces the rule that outputs come from running the tool, in the engine | A |
+| `ensure()` | Declares output properties: non-empty, md5/sha1/sha256 (checksums from 9.4) | Enforces the rule that outputs come from running the tool, in the engine. Required for modules added as directories since S1; built-in modules get it at their next real run (S3) | A |
 | `--generate-unit-tests` | One representative job per rule becomes a pytest in `.tests/unit` (per-test compare command 9.17, diffs 9.27) | Regression tests built from real runs; see [risk record](#risk-record) | A |
 | `benchmark:` | Runtime and memory per job | Feeds the open "memory sizing" gates in the evidence table; default in new modules | B |
 | `localrules`, `group`, `retries` | Run tiny jobs on the controller; bundle small jobs; retry failures | Fewer queue submissions on Slurm; `retries` already works through the command line | B |
 | Dynamic `module` (9.0), `pathvars` (9.12), remote Snakefile shorthand (9.23) | Load modules in a Python loop; configure path parts per workflow, module or rule; pull a module by tag or commit | `module` for isolated third-party code; new in-repository modules use `include` (they need `CTX`); see the two cautions below | B, third-party code only |
 | `snakedeploy update-conda-envs --pin-envs` | Updates environment files and regenerates pin files | Maintenance helper; every bump is a method change and goes in the changelog | B |
-| `checkpoint` | Re-evaluates the job graph when the number of outputs is unknown until run time | Possibly needed where binning produces an unknown number of bins; not checked in the code | to check |
+| `checkpoint` | Re-evaluates the job graph when the number of outputs is unknown until run time | Not needed now: checked 2026-11-16 (S5), see [results](#s1-and-s5-2026-11-16). Revisit if a module ever needs one job per bin or per genome | not needed |
 | Official wrappers | Versioned wrappers, mostly for generic tools (bwa, diamond, samtools, fastp) | No wrappers found for the viral tools; none found for megahit or checkv (not exhaustive). Do not convert verified rules | C |
 | `cache: True`, `--cache` | Cross-workflow result reuse keyed by rule, parameters, environment and input chain | Marked experimental; all parameters must go through `params:`; cache directory is world readable and writable. Does not replace `extend` | C |
 | `--archive`, `--containerize` | Tarball of code, inputs and packages (platform specific); Dockerfile or apptainer definition | Complements the RO-Crate export for small examples, not for full datasets | C |
@@ -138,6 +138,25 @@ result: it did not build conda environments, run real tools or submit to Slurm, 
 the real-tool runs in [evidence](../evidence.md). The plan was to rerun the HPC end-to-end test on 9.27.1
 before moving the pin; on 2026-11-16 the owner moved the pin without that rerun (package B3), so the
 real-tool records still stand for 9.23.1 only.
+
+### S1 and S5 (2026-11-16)
+
+**S1, `ensure()` and `pathvars` through `include`.** A toy workflow on 9.27.1 with a workflow-level
+`pathvars:` block and a rules file brought in by `include`: `<results>` and `<logs>` resolved in the
+included rules, and an output declared `ensure(..., non_empty=True)` that came out empty failed the job and
+was removed. Both therefore work for modules added as directories. Decision: the conformance check requires
+`ensure()` on every output (`directory()` outputs exempt) and output, log and benchmark paths from
+`CTX.result`, `CTX.work` and `CTX.log`. `pathvars` is **not** adopted: `CTX` is already the one place that
+decides result, work and log paths for the built-in modules, and a second mechanism would let new modules
+lay out their files differently. The copied example module still plans with `ensure()` (dry run in
+`tests/test_module_discovery.py`). Real-tool behaviour of `ensure()` is not checked.
+
+**S5, `checkpoint`.** Every step whose number of products is unknown before it runs writes a `directory()`
+and the next tool reads the whole directory: binning and DAS Tool (`mag.smk`), CheckM2, GUNC, selection,
+dRep and the MAG collection; marker-tree families come from the configuration (`trees.smk`). No rule fans
+out per bin or per genome and nothing works around a missing per-item job, so a checkpoint would remove no
+workaround. Cost of the current shape: per-bin work runs inside one multi-threaded job rather than as
+separate cluster jobs; no measurement says that matters. Static reading of the rules only.
 
 ## Risk record
 

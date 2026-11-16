@@ -8,7 +8,7 @@ if CTX.enabled("contig_stats"):
         input:
             contigs=lambda wc: CTX.contigs(wc.sample),
         output:
-            table=CTX.result("contig_stats", "{sample}", "lengths.tsv"),
+            table=ensure(CTX.result("contig_stats", "{sample}", "lengths.tsv"), non_empty=True),
         log:
             CTX.log("contig_stats", "{sample}.log"),
         benchmark:

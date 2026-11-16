@@ -7,7 +7,12 @@ A discovered module is one directory:
                     methods draft), evidence: {level, record, next_gate}
       config.yaml   parameter template (the module's defaults; a project overrides keys of it)
       rules.smk     rules inside `if CTX.enabled("<name>"):`, included like the built-in rule files,
-                    so they use CTX; scripts may live in the module directory
+                    so they use CTX; scripts may live in the module directory. Every rule has a log,
+                    a benchmark and a pinned environment; every output is wrapped in ``ensure()``
+                    (``directory()`` outputs are exempt), so Snakemake itself refuses an empty or wrong
+                    product; output, log and benchmark paths come from ``CTX.result``, ``CTX.work`` and
+                    ``CTX.log``, the same single place the built-in rules use (Snakemake ``pathvars``
+                    would be a second one)
       skill.md      what an assistant needs to know to use the module
 
 The core reads the list from here: ``control.config.MODULES`` is the built-in modules followed by the
@@ -28,6 +33,7 @@ NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 REQUIRED_FILES = ("module.yaml", "config.yaml", "rules.smk", "skill.md")
 RULE = re.compile(r"^(\s*)(?:rule|checkpoint)\s+(\w+)\s*:", re.M)
 ENV = re.compile(r"""CTX\.env\(\s*['"]([^'"]+)['"]\s*\)""")
+PATH_HELPERS = ("CTX.result(", "CTX.work(", "CTX.log(")
 
 
 def module_dirs(repo: Path) -> list[Path]:
@@ -71,6 +77,35 @@ def rule_bodies(text: str) -> list[tuple[str, str]]:
     return bodies
 
 
+def directive_entries(body: str, directive: str) -> list[str]:
+    """Entries of one directive in a rule body: its inline value, or one per line at the entries' indent."""
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
+        match = re.match(rf"^(\s*){directive}:\s*(.*)$", line)
+        if not match:
+            continue
+        indent, inline = len(match.group(1)), match.group(2).strip()
+        if inline:
+            return [inline]
+        block = []
+        for following in lines[index + 1 :]:
+            if following.strip() and len(following) - len(following.lstrip()) <= indent:
+                break
+            if following.strip():
+                block.append(following)
+        if not block:
+            return []
+        entry_indent = min(len(item) - len(item.lstrip()) for item in block)
+        entries: list[str] = []
+        for item in block:
+            if len(item) - len(item.lstrip()) == entry_indent:
+                entries.append(item.strip())
+            else:
+                entries[-1] += " " + item.strip()
+        return entries
+    return []
+
+
 def check_module(directory: Path, repo: Path, stages: list[str]) -> list[str]:
     """Problems that keep a module directory from conforming; empty when it conforms."""
     directory, repo = Path(directory), Path(repo)
@@ -101,6 +136,16 @@ def check_module(directory: Path, repo: Path, stages: list[str]) -> list[str]:
         for directive in ("log", "benchmark", "conda"):
             if not re.search(rf"^\s*{directive}:", body, re.M):
                 problems.append(f"rule {rule}: no {directive}:")
+        outputs = directive_entries(body, "output")
+        for entry in outputs:
+            if "ensure(" not in entry and "directory(" not in entry:
+                problems.append(f"rule {rule}: output not wrapped in ensure(): {entry}")
+        for directive in ("output", "log", "benchmark"):
+            for entry in outputs if directive == "output" else directive_entries(body, directive):
+                if not any(helper in entry for helper in PATH_HELPERS):
+                    problems.append(
+                        f"rule {rule}: {directive} path not from CTX.result/CTX.work/CTX.log: {entry}"
+                    )
         for env in ENV.findall(body):
             yaml_file = repo / "workflow/envs" / f"{env}.yaml"
             if not yaml_file.is_file():

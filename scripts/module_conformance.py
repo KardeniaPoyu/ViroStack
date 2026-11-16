@@ -5,7 +5,8 @@
     python scripts/module_conformance.py DIR [DIR ...]   # given module directories (for example a draft)
 
 A module must ship module.yaml (name, stage, summary, methods, evidence level), config.yaml, rules.smk
-with every rule under its `if CTX.enabled(...)` guard and a log, a benchmark and a pinned environment, and
+with every rule under its `if CTX.enabled(...)` guard and a log, a benchmark and a pinned environment, every
+output wrapped in `ensure()` and every output, log and benchmark path from CTX.result/CTX.work/CTX.log, and
 skill.md. Exit 1 when any module does not conform. scripts/check.py runs it.
 """
 
