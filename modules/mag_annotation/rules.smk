@@ -16,6 +16,8 @@ if CTX.enabled("mag_annotation"):
             status=CTX.work("mag", "orfs", "orf_status.tsv"),
         log:
             CTX.log("mag_annotation", "shared", "prodigal.log"),
+        benchmark:
+            CTX.log("mag_annotation", "shared", "prodigal.benchmark.tsv")
         conda:
             CTX.env("prodigal")
         params:
@@ -36,6 +38,8 @@ if CTX.enabled("mag_annotation"):
             status=CTX.result("mag_annotation", "orf_status.tsv"),
         log:
             CTX.log("mag_annotation", "shared", "gene-delivery.log"),
+        benchmark:
+            CTX.log("mag_annotation", "shared", "gene-delivery.benchmark.tsv")
         conda:
             CTX.env("core-python")
         shell:
@@ -52,6 +56,8 @@ if CTX.enabled("mag_annotation"):
                 CTX.result("mag_annotation", "eggnog", "mag.emapper.annotations"),
             log:
                 CTX.log("mag_annotation", "shared", "eggnog.log"),
+            benchmark:
+                CTX.log("mag_annotation", "shared", "eggnog.benchmark.tsv")
             conda:
                 CTX.env("eggnog")
             threads: 8
@@ -77,6 +83,8 @@ if CTX.enabled("mag_annotation"):
                 CTX.result("mag_annotation", "kofam", "kofam.tsv"),
             log:
                 CTX.log("mag_annotation", "shared", "kofam.log"),
+            benchmark:
+                CTX.log("mag_annotation", "shared", "kofam.benchmark.tsv")
             conda:
                 CTX.env("kofam")
             threads: 8
@@ -102,6 +110,8 @@ if CTX.enabled("mag_annotation"):
                 CTX.result("mag_annotation", "panels", "{panel}", "hits.tsv"),
             log:
                 CTX.log("mag_annotation", "shared", "{panel}.log"),
+            benchmark:
+                CTX.log("mag_annotation", "shared", "{panel}.benchmark.tsv")
             wildcard_constraints:
                 panel="|".join(MAG_PANELS),
             conda:
@@ -145,6 +155,8 @@ if CTX.enabled("mag_annotation"):
             provenance=CTX.result("mag_annotation", "mag_function.provenance.json"),
         log:
             CTX.log("mag_annotation", "shared", "function-long.log"),
+        benchmark:
+            CTX.log("mag_annotation", "shared", "function-long.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:

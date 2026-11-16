@@ -52,6 +52,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/eggnog.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py eggnog --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_annotation/eggnog --threads 1 --expected <PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations > <PROJECT>/runs/a/logs/mag_annotation/shared/eggnog.log 2>&1",
    "environments": [
     "eggnog"
@@ -77,6 +80,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/function-long.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py functions --inputs '{\"mapping\": \"<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv\", \"sources\": {\"panels\": {}, \"eggnog\": \"<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations\"}}' --output <PROJECT>/runs/a/results/mag_annotation/mag_function.tsv --provenance <PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json > <PROJECT>/runs/a/logs/mag_annotation/shared/function-long.log 2>&1",
    "environments": [
     "core-python"
@@ -98,6 +104,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/gene-delivery.benchmark.tsv"
+   ],
    "command": "cp <PROJECT>/runs/a/work/mag/orfs/proteins.faa <PROJECT>/runs/a/results/mag_annotation/proteins.faa; cp <PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv <PROJECT>/runs/a/results/mag_annotation/protein_to_mag.tsv; cp <PROJECT>/runs/a/work/mag/orfs/orf_status.tsv <PROJECT>/runs/a/results/mag_annotation/orf_status.tsv; echo completed > <PROJECT>/runs/a/logs/mag_annotation/shared/gene-delivery.log",
    "environments": [
     "core-python"
@@ -120,6 +129,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py orfs --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/orfs --expected <PROJECT>/runs/a/work/mag/orfs/proteins.faa <PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv <PROJECT>/runs/a/work/mag/orfs/orf_status.tsv > <PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.log 2>&1",
    "environments": [
     "prodigal"
