@@ -47,6 +47,8 @@ if CTX.enabled("viral_catalog"):
             members=CTX.result("viral_catalog", "members.tsv"),
         log:
             CTX.log("viral_catalog", "shared", "collect.log"),
+        benchmark:
+            CTX.log("viral_catalog", "shared", "collect.benchmark.tsv")
         conda:
             CTX.env("catalog")
         params:
@@ -63,6 +65,8 @@ if CTX.enabled("viral_catalog"):
             manifest=CTX.work("viral_catalog", "queries", "manifest.tsv"),
         log:
             CTX.log("viral_catalog", "shared", "split.log"),
+        benchmark:
+            CTX.log("viral_catalog", "shared", "split.benchmark.tsv")
         conda:
             CTX.env("catalog")
         params:
@@ -79,6 +83,8 @@ if CTX.enabled("viral_catalog"):
             directory(_db_dir),
         log:
             CTX.log("viral_catalog", "shared", "makeblastdb.log"),
+        benchmark:
+            CTX.log("viral_catalog", "shared", "makeblastdb.benchmark.tsv")
         conda:
             CTX.env("catalog")
         params:
@@ -95,6 +101,8 @@ if CTX.enabled("viral_catalog"):
             CTX.work("viral_catalog", "blast", "query_{shard}.tsv"),
         log:
             CTX.log("viral_catalog", "shared", "blast_{shard}.log"),
+        benchmark:
+            CTX.log("viral_catalog", "shared", "blast_{shard}.benchmark.tsv")
         wildcard_constraints:
             shard="|".join(_catalog_shard_ids),
         conda:
@@ -123,6 +131,8 @@ if CTX.enabled("viral_catalog"):
             status=CTX.result("viral_catalog", "status.json"),
         log:
             CTX.log("viral_catalog", "shared", "catalog.log"),
+        benchmark:
+            CTX.log("viral_catalog", "shared", "catalog.benchmark.tsv")
         conda:
             CTX.env("catalog")
         resources:
