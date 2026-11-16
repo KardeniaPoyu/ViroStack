@@ -57,6 +57,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/amg_evidence/shared/evidence.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/evidence/guarded_evidence.py amg --script <REPO>/workflow/scripts/evidence/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/work/dramv_import/annotations.tsv --checkv <PROJECT>/table.tsv --abundance <PROJECT>/table.tsv --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --max-contamination 5.0 --catalog=<PROJECT>/catalog.fna --flags= --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
    "environments": [
     "core-python"

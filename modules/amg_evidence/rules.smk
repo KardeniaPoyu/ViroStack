@@ -25,6 +25,8 @@ if CTX.enabled("amg_evidence"):
             qc=CTX.result("amg_evidence", "qc_summary.tsv"),
         log:
             CTX.log("amg_evidence", "shared", "evidence.log"),
+        benchmark:
+            CTX.log("amg_evidence", "shared", "evidence.benchmark.tsv")
         conda:
             CTX.env("core-python")
         resources:
