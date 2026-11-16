@@ -316,7 +316,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `euk_rrna`
 
 - config template: `config/modules/euk_rrna.yaml`
-- rules: `workflow/rules/euk_rrna.smk`: `euk_rrna_extract`, `euk_rrna_silva_chunk`, `euk_rrna_silva_database`, `euk_rrna_silva_lca`, `euk_rrna_silva_merge`, `euk_rrna_silva_query`, `euk_rrna_silva_split`
+- rules: `modules/euk_rrna/rules.smk`: `euk_rrna_extract`, `euk_rrna_silva_chunk`, `euk_rrna_silva_database`, `euk_rrna_silva_lca`, `euk_rrna_silva_merge`, `euk_rrna_silva_query`, `euk_rrna_silva_split`
 - scripts: `workflow/scripts/euk_rrna/barrnap_check.py`, `workflow/scripts/euk_rrna/silva.py`
 - helpers (imported): `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/barrnap.yaml`, `workflow/envs/seqkit-blast.yaml`
