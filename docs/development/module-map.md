@@ -476,7 +476,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `report`
 
 - config template: `config/modules/report.yaml`
-- rules: `workflow/rules/report.smk`: `report`
+- rules: `modules/report/rules.smk`: `report`
 - scripts: `workflow/scripts/control/report.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
