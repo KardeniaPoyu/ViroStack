@@ -67,6 +67,7 @@ RULE_FILES = (
     "mag_collection",
     "mag",
     "extensions",
+    "functional_annotation",
     "microbial_profiles",
     "crispr",
     "defense",

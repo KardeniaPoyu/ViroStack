@@ -236,8 +236,8 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `functional_annotation`
 
 - config template: `config/modules/functional_annotation.yaml`
-- rules: `workflow/rules/extensions.smk`: `functional_amrfinder`, `functional_amrfinder_summary`, `functional_delivery`, `functional_diamond`, `functional_diamond_summary`, `functional_hmm`, `functional_hmm_manifest`, `functional_hmm_summary`, `functional_resfinder`
-- scripts: `workflow/scripts/extensions/operations.py`, `workflow/scripts/extensions/run_diamond_panel.py`, `workflow/scripts/extensions/run_hmm_profile.py`, `workflow/scripts/functional_summary/summarize.py`
+- rules: `modules/functional_annotation/rules.smk`: `functional_amrfinder`, `functional_amrfinder_summary`, `functional_delivery`, `functional_diamond`, `functional_diamond_summary`, `functional_hmm`, `functional_hmm_manifest`, `functional_hmm_summary`, `functional_resfinder`
+- scripts: `workflow/scripts/extensions/run_diamond_panel.py`, `workflow/scripts/extensions/run_hmm_profile.py`, `workflow/scripts/functional_summary/summarize.py`
 - environments: `workflow/envs/amrfinderplus.yaml`, `workflow/envs/blast.yaml`, `workflow/envs/core-python.yaml`, `workflow/envs/diamond.yaml`, `workflow/envs/hmmer.yaml`
 - databases: `amrfinderplus`, `resfinder`
 - results: `results/amrfinderplus`, `results/diamond`, `results/files.json`, `results/hmm`, `results/resfinder`, `results/summary`
