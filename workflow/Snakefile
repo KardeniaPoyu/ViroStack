@@ -64,7 +64,7 @@ RULE_FILES = (
     "extensions",
     "reference_annotation",
     "euk_rrna",
-    "host",
+    "host_prediction",
     "gene_sharing",
     "contamination_flags",
     "summary",

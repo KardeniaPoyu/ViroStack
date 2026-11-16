@@ -12,7 +12,7 @@ Internal migration inventory: which source outputs have an implementation path h
 | Viral abundance and annotation | `workflow/rules/abundance.smk`, `workflow/scripts/abundance/`, `workflow/rules/annotation.smk`, `workflow/scripts/annotation/` |
 | MAG binning, QC/catalog, multi-focus collection, long-form abundance and annotation | `workflow/rules/mag.smk`, `workflow/rules/mag_collection.smk`, `workflow/scripts/mag/` |
 | Virus–MAG integration | `workflow/rules/mag_virus_integration.smk`, `workflow/scripts/integration/` |
-| Host prediction and gene sharing | `workflow/rules/host.smk`, `workflow/scripts/host/`, `workflow/rules/gene_sharing.smk`, `workflow/scripts/clusters/` |
+| Host prediction and gene sharing | `modules/host_prediction/rules.smk`, `workflow/scripts/host/`, `workflow/rules/gene_sharing.smk`, `workflow/scripts/clusters/` |
 | Functional panels, cross-sample microbial profiles, CRISPR, defense and microdiversity | `workflow/rules/extensions.smk`, `workflow/scripts/extensions/`, `workflow/scripts/microbial/`, `workflow/scripts/functional_summary/` |
 | Reference annotation and taxonomy metadata join | `modules/reference_annotation/rules.smk`, `workflow/scripts/extensions/reference_tools.py` |
 | Catalog quality, source summaries, viral composition and AMG/MGE/KEGG evidence | `workflow/rules/summary.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `workflow/rules/evidence.smk`, `workflow/scripts/evidence/` |

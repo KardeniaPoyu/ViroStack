@@ -211,7 +211,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `host_prediction`
 
 - config template: `config/modules/host_prediction.yaml`
-- rules: `workflow/rules/host.smk`: `host_build_trees`, `host_custom_database`, `host_evidence_long`, `host_prediction`, `host_prediction_custom`, `host_tool_evidence`
+- rules: `modules/host_prediction/rules.smk`: `host_build_trees`, `host_custom_database`, `host_evidence_long`, `host_prediction`, `host_prediction_custom`, `host_tool_evidence`
 - scripts: `workflow/scripts/host/build_trees.py`, `workflow/scripts/host/iphop.py`, `workflow/scripts/host/tool_evidence.py`, `workflow/scripts/integration/mag_deliver.py`
 - helpers (imported): `workflow/scripts/host/collect_iphop_tool_evidence.py`, `workflow/scripts/integration/integration_io.py`, `workflow/scripts/mag/fasta_qc.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/gtdbtk.yaml`, `workflow/envs/iphop.yaml`
