@@ -250,13 +250,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `microbial_profiles`
 
 - config template: `config/modules/microbial_profiles.yaml`
-- rules: `workflow/rules/extensions.smk`: `microbial_humann`, `microbial_humann_merge`, `microbial_kraken2`, `microbial_kraken2_summary`, `microbial_metaphlan`, `microbial_metaphlan_merge`
-- scripts: `workflow/scripts/extensions/operations.py`, `workflow/scripts/microbial/kraken_summary.py`, `workflow/scripts/microbial/profile_merge.py`
+- rules: `modules/microbial_profiles/rules.smk`: `microbial_humann`, `microbial_humann_merge`, `microbial_kraken2`, `microbial_kraken2_summary`, `microbial_metaphlan`, `microbial_metaphlan_merge`
+- scripts: `workflow/scripts/microbial/kraken_summary.py`, `workflow/scripts/microbial/profile_merge.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/humann.yaml`, `workflow/envs/kraken2.yaml`, `workflow/envs/metaphlan.yaml`
 - databases: `humann_nucleotide`, `humann_protein`, `kraken2`, `metaphlan`
 - results: `results/humann`, `results/kraken2`, `results/metaphlan`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `reads`
-- tests (grep: scripts, rules or template): `tests/test_extensions_helpers.py`, `tests/test_kraken_summary.py`, `tests/test_profile_merge.py`
+- tests (grep: scripts, rules or template): `tests/test_kraken_summary.py`, `tests/test_profile_merge.py`
 - tests quoting only the module name: `tests/test_extensions_dag.py`
 
 ### `crispr`
