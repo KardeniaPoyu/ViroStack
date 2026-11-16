@@ -237,10 +237,13 @@ Rules:
 
 - Pure addition: a reader of existing provenance, no change to running code.
 - Raw reads are referenced by accession and checksum, not copied.
-- A Snakemake reporter plugin exists (`snakemake-report-plugin-rocrate`, v0.1.0 of 2026-11-05; see the
-  [prior-art survey](prior-art.md)). Decide before building: use it and add our records (environments,
-  database receipts, audit) as an extension, or map our records to the profile ourselves. A workshop
-  report found Snakemake's own metadata lacks tool versions.
+- A Snakemake reporter exists: `snakemake-report-plugin-rocrate` (v0.1.0, 2026-11-05) writes a Provenance
+  Run Crate and reads installed package versions from `conda-meta`
+  ([prior art](prior-art.md#32-snakemake-report-plugin-rocrate)). The earlier note about `wrroc` and about
+  Snakemake lacking tool versions was out of date: `wrroc` is a scaffold how-to, not a reporter. Whether to
+  use the plugin and add ViroStack records (frozen release identity, database receipts, the reuse record),
+  or to map our records to the profile ourselves, is **open**. Decide after a trial run shows what the plugin
+  records and misses; the plugin is young, so do not make it a hard dependency before then.
 - Validate against the official profile before relying on it.
 - Deposit the crate with the release on Zenodo; `CITATION.cff` already exists.
 
@@ -351,10 +354,13 @@ session-start check, then the agent task suite through that install path.
 - Experimental Snakemake features (caching) and unverified behaviours (see the features page) must not
   become load-bearing before their experiments pass.
 - Opinionated layout can alienate users; keep the escape hatches and say so in the documentation.
-- A claim of novelty without a survey is a liability. Known neighbours to check first: `snakedeploy`
-  (version pinning into projects), nf-core (templates, modules, lint), Workflow Run RO-Crate exporters
-  including the Snakemake rocrate plugin, run-lineage tools such as Clew, CSCCD-MetagenomeFlow, and virome
-  pipelines such as VirMake, ViWrap, What the Phage and Hecatomb ([prior-art survey](prior-art.md)).
+- A claim of novelty needs the survey's support. The survey ([prior art](prior-art.md), package F3, about 30
+  sources, absence not proven) covers `snakedeploy`, nf-core (templates, modules, lint), Workflow Run
+  RO-Crate exporters (including the Snakemake `rocrate` reporter), virome pipelines (VirMake, ViWrap, What
+  the Phage, Hecatomb and others) and agent-operable workflows. Neighbours it added: CSCCD-MetagenomeFlow
+  (Snakemake with MCP and skill cards, includes a virome pipeline), Clew (run lineage and evidence), and
+  Galaxy's MCP server. "Agent friendly" and "keeps evidence" are therefore not unique selling points; use
+  the wording in its claims table and avoid its list of words.
 - Licences are wider than DeepVirFinder: `workflow/scripts/vendor/` also holds CheckV ANI helpers (their
   README says redistribution permission needs review) and FAPROTAX `collapse_table.py` (BSD-style, notice
   required); `LICENSE` says clearance is pending; some registry resources (for example KEGG through DRAM-v)

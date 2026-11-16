@@ -32,9 +32,10 @@ Pillars, in the order they should be built:
    packaged as thin plugins for Claude Code, Codex and DeepSeek Harness
    ([design notes](design-notes.md#10-plugin-packaging)).
 
-Novelty is claimed at the system level (project lifecycle, auditability), not as a new algorithm. The
-[prior-art survey](prior-art.md) (2026-11-16) found neighbours in every claim area; public wording uses its
-"Claims we can make" table and avoids its "Words to avoid" list.
+Novelty is claimed at the system level (project lifecycle, auditability), not as a new algorithm. A
+first [prior-art survey](prior-art.md) exists (about 30 sources; absence of prior work is not proven). It
+lists the claims the evidence supports and the words to avoid; words such as "first" or "unique" still
+need the survey's support and a re-check on the release date.
 
 ## Decisions
 
