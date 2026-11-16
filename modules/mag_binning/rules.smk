@@ -19,6 +19,8 @@ if CTX.enabled("mag_binning"):
             ),
         log:
             CTX.log("mag_binning", "shared", "reference.log"),
+        benchmark:
+            CTX.log("mag_binning", "shared", "reference.benchmark.tsv")
         conda:
             CTX.env("mag-binning")
         threads: 16
@@ -44,6 +46,8 @@ if CTX.enabled("mag_binning"):
             bai=CTX.work("mag", "mapping", "{sample}", "reads.bam.bai"),
         log:
             CTX.log("mag_binning", "{sample}", "mapping.log"),
+        benchmark:
+            CTX.log("mag_binning", "{sample}", "mapping.benchmark.tsv")
         conda:
             CTX.env("mag-binning")
         threads: 16
@@ -72,6 +76,8 @@ if CTX.enabled("mag_binning"):
             abund=expand(CTX.work("mag", "coverage", "{sample}.abund"), sample=MAG_COVERAGE),
         log:
             CTX.log("mag_binning", "shared", "coverage.log"),
+        benchmark:
+            CTX.log("mag_binning", "shared", "coverage.benchmark.tsv")
         conda:
             CTX.env("mag-binning")
         threads: 16
@@ -95,6 +101,8 @@ if CTX.enabled("mag_binning"):
             CTX.work("mag", "binning", "{binner}", "contigs2bin.tsv"),
         log:
             CTX.log("mag_binning", "shared", "{binner}.log"),
+        benchmark:
+            CTX.log("mag_binning", "shared", "{binner}.benchmark.tsv")
         wildcard_constraints:
             binner="metabat2|concoct|maxbin2",
         conda:
@@ -124,6 +132,8 @@ if CTX.enabled("mag_binning"):
             mapping=CTX.work("mag", "dastool", "contig_to_bin.tsv"),
         log:
             CTX.log("mag_binning", "shared", "dastool.log"),
+        benchmark:
+            CTX.log("mag_binning", "shared", "dastool.benchmark.tsv")
         conda:
             CTX.env("mag-binning")
         threads: 16
@@ -152,6 +162,8 @@ if CTX.enabled("mag_binning"):
                 outliers=CTX.work("mag", "refinem", "outliers", "outliers.tsv"),
             log:
                 CTX.log("mag_binning", "shared", "refinem.log"),
+            benchmark:
+                CTX.log("mag_binning", "shared", "refinem.benchmark.tsv")
             conda:
                 CTX.env("refinem")
             threads: 16
@@ -177,6 +189,8 @@ if CTX.enabled("mag_binning"):
             mapping=CTX.result("mag_binning", "contig_to_bin.tsv"),
         log:
             CTX.log("mag_binning", "shared", "delivery.log"),
+        benchmark:
+            CTX.log("mag_binning", "shared", "delivery.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:

@@ -1890,6 +1890,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/shared/concoct.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/concoct --threads 1 --key concoct --expected <PROJECT>/runs/a/work/mag/binning/concoct/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/concoct.log 2>&1",
    "environments": [
     "mag-binning"
@@ -1931,6 +1934,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/shared/maxbin2.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/maxbin2 --threads 1 --key maxbin2 --expected <PROJECT>/runs/a/work/mag/binning/maxbin2/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/maxbin2.log 2>&1",
    "environments": [
     "mag-binning"
@@ -1972,6 +1978,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/shared/metabat2.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/metabat2 --threads 1 --key metabat2 --expected <PROJECT>/runs/a/work/mag/binning/metabat2/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/metabat2.log 2>&1",
    "environments": [
     "mag-binning"
@@ -2013,6 +2022,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/shared/delivery.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py publish --source <PROJECT>/runs/a/work/mag/dastool/bins --out <PROJECT>/runs/a/results/mag_binning/genomes > <PROJECT>/runs/a/logs/mag_binning/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/dastool/contig_to_bin.tsv <PROJECT>/runs/a/results/mag_binning/contig_to_bin.tsv",
    "environments": [
     "core-python"
@@ -2078,6 +2090,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/shared/coverage.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py coverage --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/coverage --threads 1 --expected <PROJECT>/runs/a/work/mag/coverage/metabat.tsv <PROJECT>/runs/a/work/mag/coverage/concoct.tsv <PROJECT>/runs/a/work/mag/coverage/maxbin_abund_list.txt <PROJECT>/runs/a/work/mag/coverage/contig_coverage_matrix.tsv <PROJECT>/runs/a/work/mag/coverage/S1.abund <PROJECT>/runs/a/work/mag/coverage/S2.abund > <PROJECT>/runs/a/logs/mag_binning/shared/coverage.log 2>&1",
    "environments": [
     "mag-binning"
@@ -2188,6 +2203,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/shared/dastool.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py dastool --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/dastool --threads 1 --expected <PROJECT>/runs/a/work/mag/dastool/bins <PROJECT>/runs/a/work/mag/dastool/contig_to_bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/dastool.log 2>&1",
    "environments": [
     "mag-binning"
@@ -2334,6 +2352,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/S1/mapping.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py mapping --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/mapping/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/work/mag/mapping/S1/reads.bam <PROJECT>/runs/a/work/mag/mapping/S1/reads.bam.bai > <PROJECT>/runs/a/logs/mag_binning/S1/mapping.log 2>&1",
    "environments": [
     "mag-binning"
@@ -2372,6 +2393,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/S2/mapping.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py mapping --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/mapping/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/work/mag/mapping/S2/reads.bam <PROJECT>/runs/a/work/mag/mapping/S2/reads.bam.bai > <PROJECT>/runs/a/logs/mag_binning/S2/mapping.log 2>&1",
    "environments": [
     "mag-binning"
@@ -2432,6 +2456,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_binning/shared/reference.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py reference --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/reference --threads 1 --expected <PROJECT>/runs/a/work/mag/reference/contigs.fa <PROJECT>/runs/a/work/mag/reference/cut.fa <PROJECT>/runs/a/work/mag/reference/cut.bed <PROJECT>/runs/a/work/mag/reference/contig_sources.tsv <PROJECT>/runs/a/work/mag/reference/contigs.fa.amb <PROJECT>/runs/a/work/mag/reference/contigs.fa.ann <PROJECT>/runs/a/work/mag/reference/contigs.fa.bwt <PROJECT>/runs/a/work/mag/reference/contigs.fa.pac <PROJECT>/runs/a/work/mag/reference/contigs.fa.sa > <PROJECT>/runs/a/logs/mag_binning/shared/reference.log 2>&1",
    "environments": [
     "mag-binning"
