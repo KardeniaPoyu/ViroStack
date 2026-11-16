@@ -24,6 +24,8 @@ if CTX.enabled("viral_abundance"):
             directory(CTX.work("viral_abundance", "index")),
         log:
             CTX.log("viral_abundance", "shared", "index.log"),
+        benchmark:
+            CTX.log("viral_abundance", "shared", "index.benchmark.tsv")
         conda:
             CTX.env("abundance")
         threads: 1
@@ -46,6 +48,8 @@ if CTX.enabled("viral_abundance"):
             mapping=directory(CTX.result("viral_abundance", "mapping", "{sample}")),
         log:
             CTX.log("viral_abundance", "{sample}", "mapping.log"),
+        benchmark:
+            CTX.log("viral_abundance", "{sample}", "mapping.benchmark.tsv")
         conda:
             CTX.env("abundance")
         threads: 40
@@ -78,6 +82,8 @@ if CTX.enabled("viral_abundance"):
             status=CTX.viral_abundance("status", "breadth_filtered"),
         log:
             CTX.log("viral_abundance", "shared", "summary.log"),
+        benchmark:
+            CTX.log("viral_abundance", "shared", "summary.benchmark.tsv")
         conda:
             CTX.env("core-python")
         resources:
@@ -105,6 +111,8 @@ if CTX.enabled("viral_abundance"):
                 ],
             log:
                 CTX.log("viral_abundance", "{sample}", "coverm.log"),
+            benchmark:
+                CTX.log("viral_abundance", "{sample}", "coverm.benchmark.tsv")
             conda:
                 CTX.env("abundance")
             threads: 8
@@ -139,6 +147,8 @@ if CTX.enabled("viral_abundance"):
                 status=CTX.viral_coverm_pattern("status"),
             log:
                 CTX.log("viral_abundance", "shared", "coverm_{policy}_summary.log"),
+            benchmark:
+                CTX.log("viral_abundance", "shared", "coverm_{policy}_summary.benchmark.tsv")
             wildcard_constraints:
                 policy="|".join(_abundance_coverm),
             conda:
@@ -165,6 +175,8 @@ if CTX.enabled("viral_abundance"):
                 CTX.result("viral_abundance", "mapping_policy_sensitivity.tsv"),
             log:
                 CTX.log("viral_abundance", "shared", "mapping_policy_sensitivity.log"),
+            benchmark:
+                CTX.log("viral_abundance", "shared", "mapping_policy_sensitivity.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:

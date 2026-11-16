@@ -1022,6 +1022,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/summary.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/abundance/breadth_filtered.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --mapping-dir <PROJECT>/runs/a/results/viral_abundance/mapping --output <PROJECT>/runs/a/results/viral_abundance --min-reference-coverage-percent 90 > <PROJECT>/runs/a/logs/viral_abundance/shared/summary.log 2>&1",
    "environments": [
     "core-python"
@@ -1119,6 +1122,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/index.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task index --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --output <PROJECT>/runs/a/work/viral_abundance/index --work <PROJECT>/runs/a/work/viral_abundance/index-attempts --log <PROJECT>/runs/a/logs/viral_abundance/shared/index.log",
    "environments": [
     "abundance"
@@ -1142,6 +1148,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S1/mapping.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/host_filter/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/host_filter/S1/reads_2.fq.gz --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --log <PROJECT>/runs/a/logs/viral_abundance/S1/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"breadth_filtered\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
    "environments": [
     "abundance"
@@ -1171,6 +1180,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S2/mapping.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/host_filter/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/host_filter/S2/reads_2.fq.gz --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --log <PROJECT>/runs/a/logs/viral_abundance/S2/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"breadth_filtered\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
    "environments": [
     "abundance"
