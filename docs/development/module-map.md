@@ -137,7 +137,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_binning`
 
 - config template: `config/modules/mag_binning.yaml`
-- rules: `workflow/rules/mag.smk`: `mag_binner`, `mag_binning_delivery`, `mag_coverage`, `mag_ensemble`, `mag_mapping`, `mag_reference`, `mag_refinem`
+- rules: `modules/mag_binning/rules.smk`: `mag_binner`, `mag_binning_delivery`, `mag_coverage`, `mag_ensemble`, `mag_mapping`, `mag_reference`, `mag_refinem`
 - scripts: none
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/mag-binning.yaml`, `workflow/envs/refinem.yaml`
 - databases: none

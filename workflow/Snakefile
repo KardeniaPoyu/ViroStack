@@ -66,6 +66,7 @@ RULE_FILES = (
     "viral_abundance",
     "mag_collection",
     "mag",
+    "mag_binning",
     "mag_quality",
     "mag_catalog",
     "mag_abundance",
