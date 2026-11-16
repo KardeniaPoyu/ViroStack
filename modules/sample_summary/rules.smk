@@ -59,6 +59,8 @@ if CTX.enabled("sample_summary"):
             status=_summary_status,
         log:
             CTX.log("sample_summary", "shared", "build.log"),
+        benchmark:
+            CTX.log("sample_summary", "shared", "build.benchmark.tsv")
         conda:
             CTX.env("core-python")
         threads: 1

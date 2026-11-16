@@ -23,6 +23,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/sample_summary/shared/build.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/sample_summary/build.py --samples '[\"S1\", \"S2\"]' --results <PROJECT>/runs/a/results --output <PROJECT>/runs/a/results/sample_summary --tables assembly --skipped '{\"qc\": \"disabled\", \"candidate_support\": \"disabled\", \"viral_quality\": \"disabled\", \"catalog\": \"disabled\"}' --contigs '{\"S1\": \"<PROJECT>/S1_assembly.fna\", \"S2\": \"<PROJECT>/S2_assembly.fna\"}' --assembly-origin supplied --catalog  > <PROJECT>/runs/a/logs/sample_summary/shared/build.log 2>&1",
    "environments": [
     "core-python"
