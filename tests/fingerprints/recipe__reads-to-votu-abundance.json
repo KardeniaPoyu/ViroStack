@@ -849,6 +849,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/report/render.benchmark.tsv"
+   ],
    "command": "<PYTHON> <REPO>/workflow/scripts/control/report.py --run <PROJECT>/runs/a --title 'Virome workflow results' --max-rows 20 > <PROJECT>/runs/a/logs/report/render.log 2>&1",
    "environments": [
     "core-python"

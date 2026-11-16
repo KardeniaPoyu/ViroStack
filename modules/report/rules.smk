@@ -9,6 +9,8 @@ if CTX.enabled("report"):
             html=str(CTX.run / "report/index.html"),
         log:
             CTX.log("report", "render.log"),
+        benchmark:
+            CTX.log("report", "render.benchmark.tsv")
         conda:
             CTX.env("core-python")
         threads: 1
