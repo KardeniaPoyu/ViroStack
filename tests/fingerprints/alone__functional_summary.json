@@ -55,6 +55,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/functional_summary/shared/mge.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/evidence/build_mge_evidence.py --annotation <PROJECT>/runs/a/work/dramv_import/annotations.tsv --abundance <PROJECT>/table.tsv --outdir <PROJECT>/runs/a/results/functional_summary/mge > <PROJECT>/runs/a/logs/functional_summary/shared/mge.log 2>&1",
    "environments": [
     "core-python"

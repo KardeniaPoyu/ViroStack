@@ -19,6 +19,8 @@ if CTX.enabled("functional_summary"):
                 manifest=CTX.result("functional_summary", "mge", "mge_evidence_manifest.tsv"),
             log:
                 CTX.log("functional_summary", "shared", "mge.log"),
+            benchmark:
+                CTX.log("functional_summary", "shared", "mge.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:
@@ -61,6 +63,8 @@ if CTX.enabled("functional_summary"):
                     metadata=KEGG_METADATA,
                 log:
                     CTX.log("functional_summary", "shared", "kegg_input.log"),
+                benchmark:
+                    CTX.log("functional_summary", "shared", "kegg_input.benchmark.tsv")
                 conda:
                     CTX.env("core-python")
                 resources:
@@ -96,6 +100,8 @@ if CTX.enabled("functional_summary"):
                 manifest=CTX.result("functional_summary", "kegg", "kegg_aggregation_manifest.json"),
             log:
                 CTX.log("functional_summary", "shared", "kegg.log"),
+            benchmark:
+                CTX.log("functional_summary", "shared", "kegg.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:
