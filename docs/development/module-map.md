@@ -224,7 +224,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `gene_sharing`
 
 - config template: `config/modules/gene_sharing.yaml`
-- rules: `workflow/rules/gene_sharing.smk`: `gene_sharing_references`, `gene_sharing_run`, `gene_sharing_summary`
+- rules: `modules/gene_sharing/rules.smk`: `gene_sharing_references`, `gene_sharing_run`, `gene_sharing_summary`
 - scripts: `workflow/scripts/clusters/prepare_references.py`, `workflow/scripts/clusters/run_vcontact3.py`, `workflow/scripts/clusters/vcontact3_products.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/vcontact3.yaml`
 - databases: `vcontact3`
