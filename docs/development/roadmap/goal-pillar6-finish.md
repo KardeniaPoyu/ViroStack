@@ -43,7 +43,7 @@ recorded by ticking the boxes in this file in the same commit as the work.
       features in use and where (benchmark, ensure, stages, group jobs, scatter-gather, profiles), reuse rules
       and the risk register; the use skill gets chunk counts, job grouping and where timing records are.
       A test checks that every command, file and parameter a skill names exists.
-- [ ] T8 Full check (`scripts/check.py`), work plan and CHANGELOG updated; one report to the owner.
+- [x] T8 Full check (`scripts/check.py`), work plan and CHANGELOG updated; one report to the owner.
 
 ## Not done in this goal (owner decides after it is complete)
 
@@ -60,3 +60,19 @@ Stop and report instead of working around it: a check or test fails and the caus
 fingerprint shows a changed command or environment; an evidence digest changes for a reason other than
 the one stated in T5. A task that would need anything under "Not done" is skipped and listed, and
 the work goes on with the next task.
+
+## Result (2026-11-17)
+
+All tasks done on branch `upgrade/wave-0` (not pushed). Full check: 1150 tests passed (7 skipped), plan
+fingerprints 43/43 identical to the recorded baseline, evidence digests 9/9, `All checks passed.`
+
+Not done, for the owner to decide (nothing below was started):
+
+- Real-data verification of the modules the paper uses (risk R1), environment builds on the cluster (R2),
+  fixing database versions (R3): all need the server.
+- Empty-output checks: the survey lists 298 outputs; confirming the "likely no" and "unknown" rows needs
+  real-run outputs from the cluster.
+- Turning chunking on for any built-in step: each needs its equal-when-split test, and verified modules a
+  real-data comparison on the cluster.
+- The C4 plugin versus decision D6 (risk register, open decisions).
+- Pushing the branch.
