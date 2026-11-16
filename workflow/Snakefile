@@ -57,6 +57,7 @@ RULE_FILES = (
     "viruses",
     "catalog",
     "genes",
+    "viral_annotation",
     "annotation",
     "viral_abundance",
     "mag_collection",

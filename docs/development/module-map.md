@@ -121,13 +121,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `viral_annotation`
 
 - config template: `config/modules/viral_annotation.yaml`
-- rules: `workflow/rules/annotation.smk`: `annotation_viral_context`, `summarize_viral_annotation`, `viral_annotation_genomad`, `viral_annotation_tool`
+- rules: `modules/viral_annotation/rules.smk`: `annotation_viral_context`, `summarize_viral_annotation`, `viral_annotation_genomad`, `viral_annotation_tool`
 - scripts: `workflow/scripts/annotation/context.py`, `workflow/scripts/annotation/run_tool.py`, `workflow/scripts/annotation/summarize.py`
 - helpers (imported): `workflow/scripts/annotation/dramv_context.py`, `workflow/scripts/annotation/sequence_io.py`, `workflow/scripts/catalogs/common.py`
 - environments: `workflow/envs/catalog.yaml`, `workflow/envs/core-python.yaml`, `workflow/envs/dramv.yaml`, `workflow/envs/eggnog.yaml`, `workflow/envs/genomad.yaml`, `workflow/envs/phabox.yaml`, `workflow/envs/virsorter2.yaml`
 - databases: `dramv`, `eggnog`, `genomad`, `imgvr`, `phabox`, `virsorter2`
 - results: `results/evidence.tsv`, `results/genomad`, `results/manifest.tsv`, `results/status.json`, `results/{tool}`
-- inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `dramv_annotations`, `proteins`
+- inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `proteins`
 - tests (grep: scripts, rules or template): `tests/test_control_native.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_plan_fingerprint.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_module_map.py`, `tests/test_snakemake_lint.py`
 - also gates shared rules: `workflow/rules/genes.smk: predict_viral_genes`
