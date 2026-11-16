@@ -37,6 +37,8 @@ if CTX.enabled("reference_comparison"):
             provenance=CTX.work("reference_comparison", "search", "{catalog}", "provenance.json"),
         log:
             CTX.log("reference_comparison", "{catalog}", "search.log"),
+        benchmark:
+            CTX.log("reference_comparison", "{catalog}", "search.benchmark.tsv")
         wildcard_constraints:
             catalog="|".join(re.escape(name) for name in RC_IDS),
         conda:
@@ -63,6 +65,8 @@ if CTX.enabled("reference_comparison"):
             CTX.work("reference_comparison", "catalogs.tsv"),
         log:
             CTX.log("reference_comparison", "shared", "manifest.log"),
+        benchmark:
+            CTX.log("reference_comparison", "shared", "manifest.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
@@ -83,6 +87,8 @@ if CTX.enabled("reference_comparison"):
             provenance=CTX.result("reference_comparison", "provenance.json"),
         log:
             CTX.log("reference_comparison", "shared", "compare.log"),
+        benchmark:
+            CTX.log("reference_comparison", "shared", "compare.benchmark.tsv")
         conda:
             CTX.env("core-python")
         resources:
