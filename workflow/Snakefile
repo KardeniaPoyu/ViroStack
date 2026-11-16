@@ -70,7 +70,7 @@ RULE_FILES = (
     "summary",
     "evidence",
     "mag_virus_integration",
-    "comparison",
+    "reference_comparison",
     "trees",
     "sample_summary",
     "viral_diversity",

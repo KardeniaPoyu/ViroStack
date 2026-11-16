@@ -409,7 +409,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `reference_comparison`
 
 - config template: `config/modules/reference_comparison.yaml`
-- rules: `workflow/rules/comparison.smk`: `public_reference_comparison`, `public_reference_manifest`, `public_reference_search`
+- rules: `modules/reference_comparison/rules.smk`: `public_reference_comparison`, `public_reference_manifest`, `public_reference_search`
 - scripts: `workflow/scripts/comparison/merge_receipts.py`, `workflow/scripts/comparison/public_catalog.py`
 - helpers (imported): `workflow/scripts/comparison/comparison_io.py`
 - environments: `workflow/envs/blast.yaml`, `workflow/envs/core-python.yaml`
