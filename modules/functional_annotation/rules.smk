@@ -54,6 +54,8 @@ if CTX.enabled("functional_annotation"):
                 status=CTX.result("functional_annotation", "diamond", "{database}.status.tsv"),
             log:
                 CTX.log("functional_annotation", "shared", "{database}.log"),
+            benchmark:
+                CTX.log("functional_annotation", "shared", "{database}.benchmark.tsv")
             wildcard_constraints:
                 database="|".join(FUNCTION_DIAMOND),
             conda:
@@ -90,6 +92,8 @@ if CTX.enabled("functional_annotation"):
                 index=CTX.result("functional_annotation", "summary", "functional_panel_index.tsv"),
             log:
                 CTX.log("functional_annotation", "shared", "diamond_summary.log"),
+            benchmark:
+                CTX.log("functional_annotation", "shared", "diamond_summary.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:
@@ -113,6 +117,8 @@ if CTX.enabled("functional_annotation"):
                 status=CTX.result("functional_annotation", "hmm", "{database}.status.tsv"),
             log:
                 CTX.log("functional_annotation", "shared", "{database}.log"),
+            benchmark:
+                CTX.log("functional_annotation", "shared", "{database}.benchmark.tsv")
             wildcard_constraints:
                 database="|".join(FUNCTION_HMM),
             conda:
@@ -136,6 +142,8 @@ if CTX.enabled("functional_annotation"):
                 CTX.result("functional_annotation", "hmm", "summary", "{database}.tsv"),
             log:
                 CTX.log("functional_annotation", "shared", "{database}.hmm_summary.log"),
+            benchmark:
+                CTX.log("functional_annotation", "shared", "{database}.hmm_summary.benchmark.tsv")
             wildcard_constraints:
                 database="|".join(FUNCTION_HMM),
             conda:
@@ -159,6 +167,8 @@ if CTX.enabled("functional_annotation"):
                 CTX.result("functional_annotation", "hmm", "profile_panel_manifest.tsv"),
             log:
                 CTX.log("functional_annotation", "shared", "profile_manifest.log"),
+            benchmark:
+                CTX.log("functional_annotation", "shared", "profile_manifest.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -178,6 +188,8 @@ if CTX.enabled("functional_annotation"):
                 CTX.result("functional_annotation", "amrfinderplus", "hits.tsv"),
             log:
                 CTX.log("functional_annotation", "shared", "amrfinderplus.log"),
+            benchmark:
+                CTX.log("functional_annotation", "shared", "amrfinderplus.benchmark.tsv")
             conda:
                 CTX.env("amrfinderplus")
             threads: 8
@@ -197,6 +209,8 @@ if CTX.enabled("functional_annotation"):
                 CTX.result("functional_annotation", "amrfinderplus", "summary.tsv"),
             log:
                 CTX.log("functional_annotation", "shared", "amrfinder_summary.log"),
+            benchmark:
+                CTX.log("functional_annotation", "shared", "amrfinder_summary.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -222,6 +236,8 @@ if CTX.enabled("functional_annotation"):
                 CTX.result("functional_annotation", "resfinder", "hits.tsv"),
             log:
                 CTX.log("functional_annotation", "shared", "resfinder.log"),
+            benchmark:
+                CTX.log("functional_annotation", "shared", "resfinder.benchmark.tsv")
             conda:
                 CTX.env("blast")
             threads: 8
@@ -257,6 +273,8 @@ if CTX.enabled("functional_annotation"):
             CTX.result("functional_annotation", "files.json"),
         log:
             CTX.log("functional_annotation", "shared", "delivery.log"),
+        benchmark:
+            CTX.log("functional_annotation", "shared", "delivery.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
