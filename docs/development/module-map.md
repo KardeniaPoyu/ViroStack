@@ -382,7 +382,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `functional_summary`
 
 - config template: `config/modules/functional_summary.yaml`
-- rules: `workflow/rules/evidence.smk`: `evidence_kegg`, `evidence_kegg_abundance_adapter`, `evidence_mge`
+- rules: `modules/functional_summary/rules.smk`: `evidence_kegg`, `evidence_kegg_abundance_adapter`, `evidence_mge`
 - scripts: `workflow/scripts/evidence/abundance_adapter.py`, `workflow/scripts/evidence/aggregate_kegg_modules.py`, `workflow/scripts/evidence/build_mge_evidence.py`, `workflow/scripts/evidence/guarded_evidence.py`
 - helpers (imported): `workflow/scripts/evidence/amg_context.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`

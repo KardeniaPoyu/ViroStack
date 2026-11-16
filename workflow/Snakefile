@@ -69,7 +69,7 @@ RULE_FILES = (
     "contamination_flags",
     "result_summary",
     "amg_evidence",
-    "evidence",
+    "functional_summary",
     "mag_virus_integration",
     "reference_comparison",
     "marker_tree",
