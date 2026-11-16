@@ -25,6 +25,8 @@ if CTX.enabled("reference_annotation"):
                 manifest=CTX.result("reference_annotation", "phrog", "phrog_annotation_manifest.tsv"),
             log:
                 CTX.log("reference_annotation", "phrog_metadata.log"),
+            benchmark:
+                CTX.log("reference_annotation", "phrog_metadata.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:
@@ -49,6 +51,8 @@ if CTX.enabled("reference_annotation"):
                 status=CTX.result("reference_annotation", "envhogdb", "status.tsv"),
             log:
                 CTX.log("reference_annotation", "envhogdb.log"),
+            benchmark:
+                CTX.log("reference_annotation", "envhogdb.benchmark.tsv")
             conda:
                 CTX.env("mmseqs2")
             threads: 8
@@ -84,6 +88,8 @@ if CTX.enabled("reference_annotation"):
                 status=CTX.result("reference_annotation", "refseq_viral", "status.tsv"),
             log:
                 CTX.log("reference_annotation", "refseq_viral.log"),
+            benchmark:
+                CTX.log("reference_annotation", "refseq_viral.benchmark.tsv")
             conda:
                 CTX.env("diamond")
             threads: 8
@@ -109,6 +115,8 @@ if CTX.enabled("reference_annotation"):
                 CTX.result("reference_annotation", "refseq_viral", "summary.tsv"),
             log:
                 CTX.log("reference_annotation", "refseq_viral_summary.log"),
+            benchmark:
+                CTX.log("reference_annotation", "refseq_viral_summary.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -140,6 +148,8 @@ if CTX.enabled("reference_annotation"):
                 CTX.result("reference_annotation", "ictv", "joined.tsv"),
             log:
                 CTX.log("reference_annotation", "ictv.log"),
+            benchmark:
+                CTX.log("reference_annotation", "ictv.benchmark.tsv")
             conda:
                 CTX.env("python")
             resources:
@@ -190,6 +200,8 @@ if CTX.enabled("reference_annotation"):
                 CTX.result("reference_annotation", "faprotax", "guilds.tsv"),
             log:
                 CTX.log("reference_annotation", "faprotax.log"),
+            benchmark:
+                CTX.log("reference_annotation", "faprotax.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:
