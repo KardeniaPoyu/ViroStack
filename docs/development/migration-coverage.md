@@ -7,15 +7,15 @@ Internal migration inventory: which source outputs have an implementation path h
 | Capability | Implementation in this checkout |
 |---|---|
 | Project configuration, run and database control | `workflow/scripts/control/`, `workflow/scripts/databases/`, `workflow/DatabaseSnakefile` |
-| Read QC, host filtering and assembly | `workflow/rules/reads.smk`, `workflow/scripts/reads/` |
-| Viral callers, CheckV and catalog | `workflow/rules/viruses.smk`, `workflow/rules/catalog.smk`, `workflow/scripts/catalogs/` |
-| Viral abundance and annotation | `modules/viral_abundance/rules.smk`, `workflow/scripts/abundance/`, `workflow/rules/annotation.smk`, `workflow/scripts/annotation/` |
+| Read QC, host filtering and assembly | `modules/qc/rules.smk`, `modules/host_filter/rules.smk`, `modules/assembly/rules.smk`, `workflow/scripts/reads/` |
+| Viral callers, CheckV and catalog | `modules/viral_detection/rules.smk`, `modules/viral_quality/rules.smk`, `modules/viral_catalog/rules.smk`, `workflow/scripts/catalogs/` |
+| Viral abundance and annotation | `modules/viral_abundance/rules.smk`, `workflow/scripts/abundance/`, `modules/viral_annotation/rules.smk`, `workflow/rules/annotation.smk` (shared DRAM-v flag correction), `workflow/scripts/annotation/` |
 | MAG binning, QC/catalog, multi-focus collection, long-form abundance and annotation | `workflow/rules/mag.smk`, `modules/mag_collection/rules.smk`, `workflow/scripts/mag/` |
 | Virus–MAG integration | `modules/mag_virus_integration/rules.smk`, `workflow/scripts/integration/` |
 | Host prediction and gene sharing | `modules/host_prediction/rules.smk`, `workflow/scripts/host/`, `modules/gene_sharing/rules.smk`, `workflow/scripts/clusters/` |
 | Functional panels, cross-sample microbial profiles, CRISPR, defense and microdiversity | `workflow/rules/extensions.smk`, `workflow/scripts/extensions/`, `workflow/scripts/microbial/`, `workflow/scripts/functional_summary/` |
 | Reference annotation and taxonomy metadata join | `modules/reference_annotation/rules.smk`, `workflow/scripts/extensions/reference_tools.py` |
-| Catalog quality, source summaries, viral composition and AMG/MGE/KEGG evidence | `modules/result_summary/rules.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `workflow/rules/evidence.smk`, `workflow/scripts/evidence/` |
+| Catalog quality, source summaries, viral composition and AMG/MGE/KEGG evidence | `modules/result_summary/rules.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `modules/catalog_quality/rules.smk`, `modules/amg_evidence/rules.smk`, `modules/functional_summary/rules.smk`, `workflow/scripts/evidence/` |
 | Explicit public-reference comparison and marker-family trees | `modules/reference_comparison/rules.smk`, `modules/marker_tree/rules.smk`, `workflow/scripts/comparison/` |
 | Likely-bacterial / plasmid-like vOTU flags and AMG genome context | `modules/contamination_flags/rules.smk`, `workflow/scripts/contamination/`, `workflow/scripts/evidence/amg_context.py` |
 | Eukaryotic rRNA extraction, optional chunked SILVA similarity and per-sequence LCA | `modules/euk_rrna/rules.smk`, `workflow/scripts/euk_rrna/`, `config/modules/euk_rrna.yaml` |
