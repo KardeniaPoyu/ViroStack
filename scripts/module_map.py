@@ -38,7 +38,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import MODULES  # noqa: E402
-from control.modules import environment_path  # noqa: E402
+from control.modules import all_rule_files, environment_path  # noqa: E402
 
 TARGET = REPO / "docs/development/module-map.md"
 SCRIPTS = REPO / "workflow/scripts"
@@ -79,7 +79,7 @@ class Entry:
 
 
 def rule_files() -> list[Path]:
-    paths = sorted((REPO / "workflow/rules").glob("*.smk")) + sorted((REPO / "modules").glob("*/rules.smk"))
+    paths = all_rule_files(REPO)
     extra = [REPO / "workflow/Snakefile", REPO / "workflow/DatabaseSnakefile"]
     return paths + [p for p in extra if p.is_file()]
 

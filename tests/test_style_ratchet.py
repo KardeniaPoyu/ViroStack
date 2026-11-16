@@ -3,12 +3,16 @@
 import ast
 import io
 import re
+import sys
 import tokenize
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
 CLEAN = [
     "workflow/scripts/lib/__init__.py",
     "workflow/scripts/abundance/breadth_filtered.py",
@@ -123,7 +127,7 @@ def default_scan_files():
         for path in (ROOT / "workflow/scripts").rglob("*.py")
         if not SKIPPED_DIRS & set(path.relative_to(ROOT / "workflow/scripts").parts)
     )
-    return sorted([*scripts, *(ROOT / "workflow/rules").glob("*.smk")])
+    return sorted([*scripts, *all_rule_files(ROOT)])
 
 
 def python_default_reads(source: str) -> list[int]:

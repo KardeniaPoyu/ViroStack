@@ -6,6 +6,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
 spec = importlib.util.spec_from_file_location("module_map", ROOT / "scripts/module_map.py")
 module_map = importlib.util.module_from_spec(spec)
 sys.modules["module_map"] = module_map
@@ -28,7 +31,7 @@ def test_every_module_has_template_and_section() -> None:
 def test_every_guarded_module_has_rules_in_the_map() -> None:
     modules, _, _ = module_map.analyse()
     guarded = set()
-    for path in (ROOT / "workflow/rules").glob("*.smk"):
+    for path in all_rule_files(ROOT):
         guarded |= set(re.findall(r"^if CTX\.enabled\(['\"](\w+)['\"]\)\s*:", path.read_text(), flags=re.M))
     assert guarded
     for name in guarded:

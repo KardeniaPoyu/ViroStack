@@ -21,7 +21,7 @@ PY = sys.executable
 
 QUICK = [
     ["ruff", "format", "--check", "--exclude", "workflow/scripts/vendor", "--exclude", ".claude", "."],
-    ["snakefmt", "--check", "workflow/"],
+    ["snakefmt", "--check", "workflow/", *(["modules/"] if (REPO / "modules").is_dir() else [])],
     [PY, "scripts/module_map.py", "--check"],
     [PY, "scripts/module_conformance.py"],
     [PY, "scripts/module_levels.py", "--check"],

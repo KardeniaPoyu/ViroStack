@@ -11,6 +11,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
 SCRIPTS = ROOT / "workflow/scripts"
 RULE = re.compile(r"^\s*rule (\w+):", re.MULTILINE)
 SCRIPT = re.compile(r'script=(?:CTX\.script\("([^"]+)"\)|(\w+))')
@@ -50,7 +53,7 @@ def required_options(relative: str):
 
 def rule_calls():
     """(rule file, rule name, script, flags used in its shell command)."""
-    for smk in sorted((ROOT / "workflow/rules").glob("*.smk")):
+    for smk in all_rule_files(ROOT):
         text = smk.read_text()
         variables = dict(ASSIGNED.findall(text))
         starts = [m.start() for m in RULE.finditer(text)] + [len(text)]
@@ -61,7 +64,12 @@ def rule_calls():
             if not script or "shell:" not in block:
                 continue
             shell = block[block.index("shell:") :]
-            yield smk.name, RULE.match(block).group(1), script, set(re.findall(r"(--[a-z][\w-]*)", shell))
+            yield (
+                str(smk.relative_to(ROOT)),
+                RULE.match(block).group(1),
+                script,
+                set(re.findall(r"(--[a-z][\w-]*)", shell)),
+            )
 
 
 def test_rules_pass_every_required_option():

@@ -89,6 +89,13 @@ def discover(repo: Path, builtin: tuple[str, ...] = ()) -> list[dict]:
     return found
 
 
+def all_rule_files(repo: Path) -> list[Path]:
+    """Every rule file of the checkout: ``workflow/rules/*.smk``, then each module directory's
+    ``rules.smk`` (built-in or added); for checks that read rule text wherever it lives."""
+    repo = Path(repo)
+    return sorted((repo / "workflow/rules").glob("*.smk")) + sorted((repo / "modules").glob("*/rules.smk"))
+
+
 def builtin_dirs(repo: Path, builtin: tuple[str, ...]) -> dict[str, Path]:
     """Built-in module name -> its directory, for the built-in modules that live in ``modules/``."""
     return {directory.name: directory for directory in module_dirs(repo) if directory.name in builtin}

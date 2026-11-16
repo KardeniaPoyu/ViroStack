@@ -12,20 +12,26 @@ sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.config import BUILTIN_MODULES, ConfigError, rule_files  # noqa: E402
 from control import modules  # noqa: E402
 
-COPIED = ("workflow", "config", "scripts", "resources", "profiles")
+COPIED = ("workflow", "config", "scripts", "resources", "profiles", "modules")
 MOVED = "gene_sharing"
 
 
 def checkout(tmp_path, move=True):
-    """A copy of this checkout, with gene_sharing's rules moved into modules/gene_sharing/."""
+    """A copy of this checkout with gene_sharing's rules in modules/gene_sharing/ (``move``) or in
+    workflow/rules/gene_sharing.smk, whichever place this checkout has them in."""
     copy = tmp_path / ("moved" if move else "original")
     for name in COPIED:
-        shutil.copytree(ROOT / name, copy / name, ignore=shutil.ignore_patterns("__pycache__", ".snakemake"))
-    if move:
-        directory = copy / "modules" / MOVED
+        if (ROOT / name).is_dir():
+            ignore = shutil.ignore_patterns("__pycache__", ".snakemake")
+            shutil.copytree(ROOT / name, copy / name, ignore=ignore)
+    directory, shared = copy / "modules" / MOVED, copy / f"workflow/rules/{MOVED}.smk"
+    if move and shared.is_file():
         directory.mkdir(parents=True)
-        (copy / f"workflow/rules/{MOVED}.smk").rename(directory / "rules.smk")
+        shared.rename(directory / "rules.smk")
         (directory / "module.yaml").write_text(f"name: {MOVED}\nstage: annotate\n")
+    elif not move and directory.is_dir():
+        (directory / "rules.smk").rename(shared)
+        shutil.rmtree(directory)
     return copy
 
 
@@ -59,11 +65,14 @@ def test_a_builtin_module_may_live_in_a_directory(tmp_path):
 
 
 def test_its_rules_are_included_where_its_rule_file_was(tmp_path):
-    copy = checkout(tmp_path)
+    copy = tmp_path / "tree"
     entries = ("common", "genes", MOVED, "report")
-    for name in entries:
+    (copy / "workflow/rules").mkdir(parents=True)
+    for name in ("common", "genes", "report"):
         (copy / f"workflow/rules/{name}.smk").touch()
-    (copy / f"workflow/rules/{MOVED}.smk").unlink()
+    (copy / "modules" / MOVED).mkdir(parents=True)
+    (copy / "modules" / MOVED / "module.yaml").write_text(f"name: {MOVED}\n")
+    (copy / "modules" / MOVED / "rules.smk").touch()
     paths = [str(path.relative_to(copy)) for path in modules.rule_paths(copy, entries, BUILTIN_MODULES)]
     assert paths == [
         "workflow/rules/common.smk",

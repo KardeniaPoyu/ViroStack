@@ -18,7 +18,10 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "workflow/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import resolve_input_functions
 
 needs_snakemake = pytest.mark.skipif(
@@ -136,10 +139,10 @@ def test_input_functions_are_called_once_per_sample_and_other_wildcards_are_skip
 def test_every_lazy_sample_input_is_reachable_through_the_sample_wildcard():
     """resolve_input_functions skips a function that needs another wildcard, so none may."""
     offenders = []
-    for path in sorted((ROOT / "workflow/rules").glob("*.smk")):
+    for path in all_rule_files(ROOT):
         for number, line in enumerate(path.read_text().splitlines(), 1):
             if "lambda wc" in line and SAMPLE_ACCESSORS.search(line):
                 others = set(re.findall(r"\bwc\.(\w+)", line)) - {"sample"}
                 if others:
-                    offenders.append(f"{path.name}:{number}: {line.strip()}")
+                    offenders.append(f"{path.relative_to(ROOT)}:{number}: {line.strip()}")
     assert not offenders, "\n".join(offenders)

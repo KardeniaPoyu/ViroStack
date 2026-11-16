@@ -10,7 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from control.config import BUILTIN_MODULES, MODULES  # noqa: E402
+from control.config import BUILTIN_MODULES, DISCOVERED, MODULES  # noqa: E402
 
 EXAMPLE = ROOT / "examples/modules/contig_stats"
 COPIED = ("workflow", "config", "scripts", "resources", "profiles")
@@ -20,6 +20,8 @@ def checkout_with_example(tmp_path):
     copy = tmp_path / "checkout"
     for name in COPIED:
         shutil.copytree(ROOT / name, copy / name, ignore=shutil.ignore_patterns("__pycache__", ".snakemake"))
+    if (ROOT / "modules").is_dir():  # built-in modules that live in directories
+        shutil.copytree(ROOT / "modules", copy / "modules", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(EXAMPLE, copy / "modules/contig_stats")
     return copy
 
@@ -31,7 +33,8 @@ def python(copy, code):
 
 
 def test_this_checkout_ships_only_the_builtin_modules():
-    assert MODULES == BUILTIN_MODULES and not (ROOT / "modules").exists()
+    # modules/ holds built-in modules that moved into directories (work plan E3), never an added one.
+    assert MODULES == BUILTIN_MODULES and DISCOVERED == []
 
 
 def test_a_copied_directory_becomes_a_module(tmp_path):
