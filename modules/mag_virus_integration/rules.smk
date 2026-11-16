@@ -44,6 +44,8 @@ if CTX.enabled("mag_virus_integration"):
             provenance=CTX.result("mag_virus_integration", "matrix.provenance.json"),
         log:
             CTX.log("mag_virus_integration", "shared", "matrix.log"),
+        benchmark:
+            CTX.log("mag_virus_integration", "shared", "matrix.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
@@ -66,6 +68,8 @@ if CTX.enabled("mag_virus_integration"):
             provenance=CTX.result("mag_virus_integration", "join.provenance.json"),
         log:
             CTX.log("mag_virus_integration", "shared", "join.log"),
+        benchmark:
+            CTX.log("mag_virus_integration", "shared", "join.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
