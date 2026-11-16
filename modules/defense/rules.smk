@@ -35,6 +35,8 @@ if CTX.enabled("defense"):
             CTX.result("defense", "tables.json"),
         log:
             CTX.log("defense", "shared", "defensefinder.log"),
+        benchmark:
+            CTX.log("defense", "shared", "defensefinder.benchmark.tsv")
         conda:
             CTX.env("defensefinder")
         threads: 8

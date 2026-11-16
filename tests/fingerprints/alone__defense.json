@@ -20,6 +20,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/defense/shared/defensefinder.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py defense --input <PROJECT>/proteins.faa --out <PROJECT>/runs/a/results/defense --target viruses --project <PROJECT> --database <PROJECT>/db --threads 1 --antidefense > <PROJECT>/runs/a/logs/defense/shared/defensefinder.log 2>&1",
    "environments": [
     "defensefinder"
