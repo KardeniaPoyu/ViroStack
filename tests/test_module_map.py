@@ -91,3 +91,18 @@ def test_rule_environments_follow_the_conda_directive() -> None:
         }
     ]
     assert "all" not in envs  # no conda directive
+
+
+def test_a_shared_block_whose_guard_names_a_module_is_its_code_in_any_file(tmp_path) -> None:
+    # The MAG setup stays in a shared file when the MAG modules move out; reuse must still compare it.
+    (tmp_path / "workflow/rules").mkdir(parents=True)
+    (tmp_path / "workflow/rules/shared.smk").write_text(
+        'MODS = ("mag_catalog", "mag_quality")\nif any(CTX.enabled(m) for m in MODS):\n    SETUP = 1\n'
+    )
+    (tmp_path / "modules/mag_catalog").mkdir(parents=True)
+    (tmp_path / "modules/mag_catalog/rules.smk").write_text('if CTX.enabled("mag_catalog"):\n    OWN = 2\n')
+    own, beside, _ = module_map.rule_code(tmp_path, "mag_catalog")
+    assert own == ['if CTX.enabled("mag_catalog"):\n    OWN = 2']
+    assert "if any(CTX.enabled(m) for m in MODS):\n    SETUP = 1" in beside
+    assert 'MODS = ("mag_catalog", "mag_quality")' in beside
+    assert module_map.rule_code(tmp_path, "report")[1] == set()

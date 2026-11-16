@@ -137,20 +137,27 @@ def rule_code(root: Path, module: str) -> tuple[list[str], set[str], set[str]]:
     Returns the texts of the chunks the module owns (single positive guard), in file order; the texts of
     the other unowned chunks (docstring, imports, shared code) of the files that hold them; and the texts
     of every unowned chunk of ``root``. Chunks owned by other modules are left out, so a module's code is
-    its own blocks and the shared code next to them, wherever the files are.
+    its own blocks and the shared code next to them, wherever the files are. A shared block whose guard
+    names the module (such as the MAG setup, guarded by ``any(...)`` over a tuple that lists it) counts as
+    the module's shared code in any file, together with the assignments its guard reads.
     """
     own: list[str] = []
     beside: set[str] = set()
     everywhere: set[str] = set()
     for path in all_rule_files(root):
         chunks, assigned = split_chunks(path, root)
-        owners = [header_guards(chunk, assigned)[0] for chunk in chunks]
-        unowned = {chunk_code(chunk) for chunk, owner in zip(chunks, owners) if owner is None}
+        guards = [header_guards(chunk, assigned) for chunk in chunks]
+        unowned = {chunk_code(chunk) for chunk, (owner, _) in zip(chunks, guards) if owner is None}
         everywhere |= unowned
-        mine = [chunk_code(chunk) for chunk, owner in zip(chunks, owners) if owner == module]
+        mine = [chunk_code(chunk) for chunk, (owner, _) in zip(chunks, guards) if owner == module]
         if mine:
             own += mine
             beside |= unowned
+        for chunk, (owner, mentioned) in zip(chunks, guards):
+            if owner is None and module in mentioned:
+                beside.add(chunk_code(chunk))
+                for word in set(re.findall(r"[A-Za-z_]\w*", chunk.header)) & set(assigned):
+                    beside |= {chunk_code(c) for c in chunks if c.text == assigned[word]}
     return own, beside, everywhere
 
 
