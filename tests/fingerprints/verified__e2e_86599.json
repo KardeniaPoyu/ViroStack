@@ -844,6 +844,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/S1/merge.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/catalogs/merge_candidates.py --dvf-predictions <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv --assembly <PROJECT>/runs/a/results/assembly/S1/contigs.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S1/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S1/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S1/merge.log 2>&1",
    "environments": [
     "core-python"
@@ -868,6 +871,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/S2/merge.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/catalogs/merge_candidates.py --dvf-predictions <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv --assembly <PROJECT>/runs/a/results/assembly/S2/contigs.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S2/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S2/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S2/merge.log 2>&1",
    "environments": [
     "core-python"
@@ -892,6 +898,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/prepare_dvf.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/catalogs/prepare_dvf.py --upstream <PROJECT>/dvf.py --patch <REPO>/workflow/scripts/vendor/deepvirfinder/viro-stack.patch --checksums <REPO>/workflow/scripts/vendor/deepvirfinder/dvf.sha256 --output <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py > <PROJECT>/runs/a/logs/viral_detection/prepare_dvf.log 2>&1",
    "environments": [
     "core-python"
@@ -1046,6 +1055,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/S1/deepvirfinder.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool deepvirfinder --input <PROJECT>/runs/a/results/assembly/S1/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py --output <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/native --log <PROJECT>/runs/a/logs/viral_detection/S1/deepvirfinder.log --threads 1 --settings '{\"tools\": {\"vibrant\": false, \"virsorter2\": false, \"deepvirfinder\": true}, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "dvf"
@@ -1075,6 +1087,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/S2/deepvirfinder.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool deepvirfinder --input <PROJECT>/runs/a/results/assembly/S2/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py --output <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/native --log <PROJECT>/runs/a/logs/viral_detection/S2/deepvirfinder.log --threads 1 --settings '{\"tools\": {\"vibrant\": false, \"virsorter2\": false, \"deepvirfinder\": true}, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "dvf"

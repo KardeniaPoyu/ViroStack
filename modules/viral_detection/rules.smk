@@ -39,6 +39,8 @@ if CTX.enabled("viral_detection"):
                 script=_dvf_script,
             log:
                 CTX.log("viral_detection", "prepare_dvf.log"),
+            benchmark:
+                CTX.log("viral_detection", "prepare_dvf.benchmark.tsv")
             localrule: True
             conda:
                 CTX.env("core-python")
@@ -59,6 +61,8 @@ if CTX.enabled("viral_detection"):
             status=CTX.work("viral_detection", "{sample}", "{tool}", "status.json"),
         log:
             CTX.log("viral_detection", "{sample}", "{tool}.log"),
+        benchmark:
+            CTX.log("viral_detection", "{sample}", "{tool}.benchmark.tsv")
         wildcard_constraints:
             tool="|".join(_call_tools),
         conda:
@@ -100,6 +104,8 @@ if CTX.enabled("viral_detection"):
             status=CTX.result("viral_detection", "{sample}", "status.json"),
         log:
             CTX.log("viral_detection", "{sample}", "merge.log"),
+        benchmark:
+            CTX.log("viral_detection", "{sample}", "merge.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
