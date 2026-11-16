@@ -107,7 +107,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `viral_abundance`
 
 - config template: `config/modules/viral_abundance.yaml`
-- rules: `workflow/rules/abundance.smk`: `summarize_viral_abundance`, `summarize_viral_coverm`, `viral_coverm_profiles`, `viral_mapping_index`, `viral_mapping_sensitivity`, `viral_read_mapping`
+- rules: `modules/viral_abundance/rules.smk`: `summarize_viral_abundance`, `summarize_viral_coverm`, `viral_coverm_profiles`, `viral_mapping_index`, `viral_mapping_sensitivity`, `viral_read_mapping`
 - scripts: `workflow/scripts/abundance/breadth_filtered.py`, `workflow/scripts/abundance/compare_policies.py`, `workflow/scripts/abundance/map_reads.py`, `workflow/scripts/abundance/summarize.py`
 - helpers (imported): `workflow/scripts/abundance/aggregate_coverm.py`, `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/states.py`
 - environments: `workflow/envs/abundance.yaml`, `workflow/envs/core-python.yaml`

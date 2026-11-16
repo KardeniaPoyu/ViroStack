@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RULE = ROOT / "workflow/rules/abundance.smk"
+RULE = ROOT / "modules/viral_abundance/rules.smk"
 SUMMARIZE = ROOT / "workflow/scripts/abundance/summarize.py"
 
 

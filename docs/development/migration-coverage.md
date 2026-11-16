@@ -9,7 +9,7 @@ Internal migration inventory: which source outputs have an implementation path h
 | Project configuration, run and database control | `workflow/scripts/control/`, `workflow/scripts/databases/`, `workflow/DatabaseSnakefile` |
 | Read QC, host filtering and assembly | `workflow/rules/reads.smk`, `workflow/scripts/reads/` |
 | Viral callers, CheckV and catalog | `workflow/rules/viruses.smk`, `workflow/rules/catalog.smk`, `workflow/scripts/catalogs/` |
-| Viral abundance and annotation | `workflow/rules/abundance.smk`, `workflow/scripts/abundance/`, `workflow/rules/annotation.smk`, `workflow/scripts/annotation/` |
+| Viral abundance and annotation | `modules/viral_abundance/rules.smk`, `workflow/scripts/abundance/`, `workflow/rules/annotation.smk`, `workflow/scripts/annotation/` |
 | MAG binning, QC/catalog, multi-focus collection, long-form abundance and annotation | `workflow/rules/mag.smk`, `modules/mag_collection/rules.smk`, `workflow/scripts/mag/` |
 | Virus–MAG integration | `modules/mag_virus_integration/rules.smk`, `workflow/scripts/integration/` |
 | Host prediction and gene sharing | `modules/host_prediction/rules.smk`, `workflow/scripts/host/`, `modules/gene_sharing/rules.smk`, `workflow/scripts/clusters/` |
