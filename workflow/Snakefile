@@ -55,6 +55,7 @@ RULE_FILES = (
     "common",
     "reads",
     "viruses",
+    "viral_catalog",
     "catalog",
     "genes",
     "viral_annotation",

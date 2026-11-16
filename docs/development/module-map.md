@@ -92,7 +92,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `viral_catalog`
 
 - config template: `config/modules/viral_catalog.yaml`
-- rules: `workflow/rules/catalog.smk`: `build_viral_catalog`, `catalog_blast_database`, `catalog_blast_shard`, `collect_viral_catalog`, `split_viral_catalog`
+- rules: `modules/viral_catalog/rules.smk`: `build_viral_catalog`, `catalog_blast_database`, `catalog_blast_shard`, `collect_viral_catalog`, `split_viral_catalog`
 - scripts: `workflow/scripts/catalogs/build_catalog.py`, `workflow/scripts/catalogs/split_fasta_balanced.py`, `workflow/scripts/vendor/checkv/anicalc.py`, `workflow/scripts/vendor/checkv/aniclust.py`
 - helpers (imported): `workflow/scripts/catalogs/common.py`
 - environments: `workflow/envs/catalog.yaml`
