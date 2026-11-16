@@ -28,6 +28,8 @@ if CTX.enabled("viral_diversity"):
             status=CTX.result("viral_diversity", "status.json"),
         log:
             CTX.log("viral_diversity", "shared", "diversity.log"),
+        benchmark:
+            CTX.log("viral_diversity", "shared", "diversity.benchmark.tsv")
         conda:
             CTX.env("core-python")
         threads: 1

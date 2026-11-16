@@ -36,6 +36,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_diversity/shared/diversity.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/diversity/compute.py --abundance <PROJECT>/table.tsv --policy explicit --pcoa-axes 2 --accumulation-permutations 999 --accumulation-seed 20240601 --core-thresholds 0.5,0.8,1.0 --outdir <PROJECT>/runs/a/results/viral_diversity > <PROJECT>/runs/a/logs/viral_diversity/shared/diversity.log 2>&1",
    "environments": [
     "core-python"
