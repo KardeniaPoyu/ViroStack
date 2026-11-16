@@ -1,0 +1,11 @@
+# Example of a module whose step can be split into chunks (workflow/scripts/lib/chunks.py). Copy this
+# directory to modules/contig_gc/ in a checkout to try it. It is not part of the shipped modules.
+name: contig_gc
+stage: quantify
+summary: Length and GC fraction of every contig of each sample, optionally computed in chunks.
+methods: >-
+  The length and GC fraction of every contig of each sample's assembly were computed with a ViroStack script.
+evidence:
+  level: <=L2
+  record: Example module; covered by its own tests/ and tests/test_chunks.py only.
+  next_gate: none (example)

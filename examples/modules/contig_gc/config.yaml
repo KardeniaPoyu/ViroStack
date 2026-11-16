@@ -1,0 +1,4 @@
+# Defaults of the contig_gc example module; a project overrides keys of this file.
+# Number of chunks the per-contig table is computed in (operational: the merged table is the same).
+chunks:
+  table: 1

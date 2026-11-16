@@ -318,3 +318,10 @@ def test_a_builder_environment_in_a_module_directory_is_found(tmp_path):
         "print(env_file(Path('.').resolve(), TOOL_SETUPS['virsorter2']).relative_to(Path('.').resolve()))",
     )
     assert out == "modules/contig_stats/envs/virsorter2.yaml"
+
+
+def test_directive_entries_join_an_entry_whose_closing_bracket_is_at_the_entry_indent():
+    from control.modules import directive_entries
+
+    body = "    output:\n        ensure(\n            scatter.x(CTX.work('m', '{scatteritem}'))\n        ),\n    log:\n"
+    assert directive_entries(body, "output") == ["ensure( scatter.x(CTX.work('m', '{scatteritem}')) ),"]

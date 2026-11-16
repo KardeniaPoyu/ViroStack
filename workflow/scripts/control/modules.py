@@ -5,7 +5,8 @@ A discovered module is one directory:
     modules/<name>/
       module.yaml   name, stage (one of config/stages.yaml), summary, methods (one sentence for the
                     methods draft), evidence: {level, record, next_gate}
-      config.yaml   parameter template (the module's defaults; a project overrides keys of it)
+      config.yaml   parameter template (the module's defaults; a project overrides keys of it); a step
+                    that may run in chunks has ``chunks: {STEP: 1}`` here (``lib/chunks.py``)
       envs/         optional: the module's own Conda environments (``NAME.yaml`` with its
                     ``NAME.PLATFORM.pin.txt``), used as ``CTX.env("NAME")`` like the shared ones in
                     ``workflow/envs``; an environment name is unique across the repository
@@ -208,7 +209,10 @@ def directive_entries(body: str, directive: str) -> list[str]:
         entry_indent = min(len(item) - len(item.lstrip()) for item in block)
         entries: list[str] = []
         for item in block:
-            if len(item) - len(item.lstrip()) == entry_indent:
+            # A closing bracket at the entry indent ends the previous (multi-line) entry.
+            if len(item) - len(item.lstrip()) == entry_indent and not item.lstrip().startswith(
+                (")", "]", "}")
+            ):
                 entries.append(item.strip())
             else:
                 entries[-1] += " " + item.strip()
@@ -245,8 +249,11 @@ def check_module(
     except ValueError as exc:
         problems.append(str(exc))
         environments = {}
-    if not isinstance(yaml.safe_load((directory / "config.yaml").read_text()) or {}, dict):
+    parameters = yaml.safe_load((directory / "config.yaml").read_text()) or {}
+    if not isinstance(parameters, dict):
         problems.append("config.yaml: must be a mapping of parameters")
+    else:
+        problems += chunk_problems(parameters)
     text = (directory / "rules.smk").read_text()
     if not re.search(rf"""^if CTX\.enabled\(\s*['"]{name}['"]\s*\)\s*:""", text, re.M):
         problems.append(f'rules.smk: rules must sit under `if CTX.enabled("{name}"):`')
@@ -277,6 +284,20 @@ def check_module(
         problems.append("skill.md is empty")
     problems += optional_file_problems(directory, repo, environments)
     return problems
+
+
+def chunk_problems(parameters: dict) -> list[str]:
+    """A template's ``chunks:`` mapping holds step -> 1: chunking is off by default (lib/chunks.py)."""
+    chunks = parameters.get("chunks")
+    if chunks is None:
+        return []
+    if not isinstance(chunks, dict) or not chunks:
+        return ["config.yaml: chunks must map step names to chunk counts"]
+    return [
+        f"config.yaml: chunks.{step} must default to 1 (a project raises it), not {count!r}"
+        for step, count in chunks.items()
+        if count != 1 or isinstance(count, bool)
+    ]
 
 
 def check_builtin_module(directory: Path, repo: Path) -> list[str]:

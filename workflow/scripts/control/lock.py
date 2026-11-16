@@ -487,6 +487,9 @@ def classify(key: str, operational: set[str]) -> str:
     """``[method]`` or ``[operational]`` for a module parameter, ``[setting]`` for anything else."""
     parts = key.split(".")
     if len(parts) > 3 and parts[0] == "modules" and parts[2] == "parameters":
+        # Chunk counts split work without changing results (a module proves it before it may chunk).
+        if parts[3] == "chunks":
+            return "[operational]"
         return "[operational]" if ".".join([parts[1], *parts[3:]]) in operational else "[method]"
     return "[setting]"
 

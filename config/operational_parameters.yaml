@@ -1,7 +1,8 @@
 # Module parameters declared not to change results (how work is split or batched). `pipeline.py upgrade`
 # marks a changed default of one of these "[operational]" and every other changed module parameter
 # "[method]" (a method change: report it). Declared by reading the code, not verified by a run; add a key
-# only when the code shows results are independent of it.
+# only when the code shows results are independent of it. Every parameter under a module's `chunks:` mapping
+# (workflow/scripts/lib/chunks.py) is operational without being listed here.
 viral_catalog.query_shards: BLAST query shards; each shard searches the same database
 viral_detection.deepvirfinder_batch_size: sequences per DeepVirFinder batch; predictions are per sequence
 euk_rrna.silva_chunks: query chunks for the SILVA search; hits are merged before the LCA

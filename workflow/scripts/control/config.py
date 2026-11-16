@@ -406,6 +406,21 @@ class Context:
     def module(self, name):
         return copy.deepcopy(self._modules[name]["parameters"])
 
+    def chunk_count(self, module, step):
+        """How many chunks ``step`` of ``module`` is split into: ``chunks.STEP`` of its template (default 1,
+        operational). 1 means the module's unsplit rule; see ``workflow/scripts/lib/chunks.py``."""
+        chunks = self._modules[module]["parameters"].get("chunks")
+        if not isinstance(chunks, dict) or step not in chunks:
+            raise ConfigError(
+                f"modules.{module}.parameters.chunks.{step} is not in the module template", code="CFG005"
+            )
+        count = chunks[step]
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise ConfigError(
+                f"modules.{module}.parameters.chunks.{step} must be a positive integer", code="CFG006"
+            )
+        return count
+
     def result(self, module, *parts):
         return str(self.run.joinpath("results", module, *parts))
 

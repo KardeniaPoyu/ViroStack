@@ -20,6 +20,8 @@ CLEAN = [
     "workflow/scripts/lib/fasta.py",
     "workflow/scripts/lib/states.py",
     "workflow/scripts/lib/tables.py",
+    "workflow/scripts/lib/chunks.py",
+    "tests/test_chunks.py",
     "workflow/scripts/annotation/dramv_flags.py",
     "workflow/scripts/sample_summary/build.py",
     "workflow/scripts/diversity/compute.py",

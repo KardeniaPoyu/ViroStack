@@ -26,11 +26,11 @@ recorded by ticking the boxes in this file in the same commit as the work.
       from headers, fingerprints of all MAG scenarios identical, quick checks and targeted tests pass.
 - [x] T2 Risk register `docs/development/roadmap/risks.md` (blocking risks, confusing risks, open decisions),
       linked from the work plan and the maintain skill.
-- [ ] T3 Chunking kit: a CTX helper for the chunk count, shared split (FASTA, order kept) and merge (tables,
+- [x] T3 Chunking kit: a CTX helper for the chunk count, shared split (FASTA, order kept) and merge (tables,
       order kept, one header) scripts, `--set-scatter` refused, a conformance rule (a chunk parameter is
       registered as operational and defaults to 1), a test helper that compares split and unsplit outputs,
       and an example in `examples/modules/`. Accept: tests fail without the kit; plan unchanged.
-- [ ] T4 Survey of old modules' heavy steps: a table (module, rule, tool, splittable yes/no/check, reason) in
+- [x] T4 Survey of old modules' heavy steps: a table (module, rule, tool, splittable yes/no/check, reason) in
       `docs/development/chunking-survey.md`. No module is changed in this task.
 - [ ] T5 Timing records: `benchmark:` on every built-in rule, one module per commit. Accept: commands and
       environments unchanged in every fingerprint scenario; evidence digests unchanged (if a digest changes

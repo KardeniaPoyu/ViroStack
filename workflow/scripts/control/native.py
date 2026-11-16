@@ -14,6 +14,10 @@ from control.config import ConfigError
 
 # flag spellings -> (why it is refused, what to do instead)
 REFUSED = {
+    ("--set-scatter",): (
+        "changes chunk counts outside the project configuration, so the run record would not show them",
+        "set modules.NAME.parameters.chunks.STEP in CONFIG (workflow/scripts/lib/chunks.py)",
+    ),
     ("--touch", "-t"): (
         "marks outputs as up to date without running the tools",
         "let the job run; `status` explains why it is pending",

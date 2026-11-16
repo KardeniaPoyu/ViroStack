@@ -48,6 +48,7 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 | Write or edit a rule in `workflow/rules/*.smk`; any Snakemake syntax question | [snakemake-rule-conventions](references/snakemake-rule-conventions.md) |
 | Add a new module, or add a parameter to a module template | [adding-a-module](references/adding-a-module.md) |
 | Write tests, run the suite, DAG dry-run tests, style ratchet | [testing](references/testing.md) |
+| Split a slow step into chunks run on many nodes (new or old module) | [chunking](references/chunking.md) |
 | Repair a user's failed run, build a patch release, contribute upstream | [repair-and-release](references/repair-and-release.md) |
 | Where does information belong | [architecture](../../docs/development/architecture.md) |
 | How far is each module verified | [evidence](../../docs/development/evidence.md) |

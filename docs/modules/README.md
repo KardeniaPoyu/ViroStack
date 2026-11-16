@@ -106,7 +106,7 @@ using the existing builders; joined to the shipped registry, never to a project'
 resource names are unique), `smoke.yaml` (smoke commands for the module's own environments) and
 `tests/` (files named `test_<name>*.py`, collected by `pytest`). The workflow discovers it (module list, defaults,
 stage, rules, frozen releases), and `python scripts/module_conformance.py` checks the directory (also
-part of `scripts/check.py`). A worked example is `examples/modules/contig_stats/`; copy it to
+part of `scripts/check.py`). A step that may run in chunks on many nodes declares `chunks: {STEP: 1}` in `config.yaml` and reads `CTX.chunk_count(module, step)` (kit and rules: `workflow/scripts/lib/chunks.py`; example `examples/modules/contig_gc/`). A worked example is `examples/modules/contig_stats/`; copy it to
 `modules/contig_stats/` to try it. New modules start without real-tool evidence (`<=L2`); the published
 configuration schema and the README module table list the built-in modules only.
 
