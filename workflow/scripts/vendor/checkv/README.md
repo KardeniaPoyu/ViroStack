@@ -1,7 +1,7 @@
 # CheckV ANI helpers
 
 `anicalc.py` and `aniclust.py` were taken over from the migration source, which took them from CheckV
-(`berkeleylab/checkv`, `scripts/`; the paths in the file headers no longer exist on `master`). They are
+(`berkeleylab/checkv`, `scripts/`; the paths in the file headers no longer exist on `master`, which removed `scripts/` on 2026-05-19). They are
 **modified copies**, not unchanged ones: compared with the newest upstream version of the scripts
 (commit `37eb44ac33`, 2022-08-28) and with tag `v1.0.1` they are reformatted and differ in behaviour
 (`anicalc.py` prunes alignments by length and e-value only and skips self-hits in a different place;
