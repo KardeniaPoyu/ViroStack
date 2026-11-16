@@ -24,6 +24,8 @@ if CTX.enabled("gene_sharing"):
             VC_IDS,
         log:
             CTX.log("gene_sharing", "shared", "references.log"),
+        benchmark:
+            CTX.log("gene_sharing", "shared", "references.benchmark.tsv")
         conda:
             CTX.env("vcontact3")
         params:
@@ -41,6 +43,8 @@ if CTX.enabled("gene_sharing"):
             receipt=VC_RECEIPT,
         log:
             CTX.log("gene_sharing", "shared", "run.log"),
+        benchmark:
+            CTX.log("gene_sharing", "shared", "run.benchmark.tsv")
         conda:
             CTX.env("vcontact3")
         threads: 32
@@ -74,6 +78,8 @@ if CTX.enabled("gene_sharing"):
             ),
         log:
             CTX.log("gene_sharing", "shared", "summary.log"),
+        benchmark:
+            CTX.log("gene_sharing", "shared", "summary.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:

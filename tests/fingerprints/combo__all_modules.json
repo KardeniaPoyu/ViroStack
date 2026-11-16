@@ -1602,6 +1602,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/references.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/clusters/prepare_references.py <PROJECT>/db/v232/RefSeq.232.g2g.parquet <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt > <PROJECT>/runs/a/logs/gene_sharing/shared/references.log 2>&1",
    "environments": [
     "vcontact3"
@@ -1620,6 +1623,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/run.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/clusters/run_vcontact3.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --database <PROJECT>/db --native <PROJECT>/runs/a/work/gene_sharing/native --accepted <PROJECT>/runs/a/work/gene_sharing/accepted --input-receipt <PROJECT>/runs/a/work/gene_sharing/input.json --log <PROJECT>/runs/a/logs/gene_sharing/shared/vcontact3-native.log --threads 1 > <PROJECT>/runs/a/logs/gene_sharing/shared/run.log 2>&1",
    "environments": [
     "vcontact3"
@@ -1647,6 +1653,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/summary.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/clusters/vcontact3_products.py summarize --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --native <PROJECT>/runs/a/work/gene_sharing/native --manifest <PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --output <PROJECT>/runs/a/results/gene_sharing/summary > <PROJECT>/runs/a/logs/gene_sharing/shared/summary.log 2>&1",
    "environments": [
     "core-python"
