@@ -71,7 +71,7 @@ RULE_FILES = (
     "evidence",
     "mag_virus_integration",
     "reference_comparison",
-    "trees",
+    "marker_tree",
     "sample_summary",
     "viral_diversity",
     "crispr_host_prediction",

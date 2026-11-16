@@ -422,7 +422,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `marker_tree`
 
 - config template: `config/modules/marker_tree.yaml`
-- rules: `workflow/rules/trees.smk`: `infer_marker_tree`
+- rules: `modules/marker_tree/rules.smk`: `infer_marker_tree`
 - scripts: `workflow/scripts/comparison/marker_tree.py`
 - helpers (imported): `workflow/scripts/comparison/comparison_io.py`
 - environments: `workflow/envs/marker-tree.yaml`
