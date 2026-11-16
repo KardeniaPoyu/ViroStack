@@ -23,6 +23,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.benchmark.tsv"
+   ],
    "command": "\n            barrnap --kingdom fun --threads 1 --quiet --outseq <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.fa <PROJECT>/S1_assembly.fna \\\n              > <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.gff 2> <PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.log\n            test -s <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.gff\n            python <REPO>/workflow/scripts/euk_rrna/barrnap_check.py --gff <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.gff --fasta <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.fa 2>> <PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.log \\\n              || { cat <PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.log >&2; exit 1; }",
    "environments": [
     "barrnap"
@@ -50,6 +53,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.benchmark.tsv"
+   ],
    "command": "\n            barrnap --kingdom fun --threads 1 --quiet --outseq <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.fa <PROJECT>/S2_assembly.fna \\\n              > <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.gff 2> <PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.log\n            test -s <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.gff\n            python <REPO>/workflow/scripts/euk_rrna/barrnap_check.py --gff <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.gff --fasta <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.fa 2>> <PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.log \\\n              || { cat <PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.log >&2; exit 1; }",
    "environments": [
     "barrnap"

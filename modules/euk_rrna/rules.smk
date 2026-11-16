@@ -15,6 +15,8 @@ if CTX.enabled("euk_rrna"):
             gff=CTX.result("euk_rrna", "{sample}.euk_rrna.gff"),
         log:
             CTX.log("euk_rrna", "{sample}", "barrnap.log"),
+        benchmark:
+            CTX.log("euk_rrna", "{sample}", "barrnap.benchmark.tsv")
         wildcard_constraints:
             sample="|".join(re.escape(sample) for sample in CTX.samples),
         conda:
@@ -57,6 +59,8 @@ if CTX.enabled("euk_rrna"):
                 query=CTX.result("euk_rrna", "euk18S_all.fa"),
             log:
                 CTX.log("euk_rrna", "shared", "silva_query.log"),
+            benchmark:
+                CTX.log("euk_rrna", "shared", "silva_query.benchmark.tsv")
             conda:
                 CTX.env("seqkit-blast")
             threads: 1
@@ -93,6 +97,8 @@ if CTX.enabled("euk_rrna"):
                 taxonomy=CTX.result("euk_rrna", "silva_tax.tsv.gz"),
             log:
                 CTX.log("euk_rrna", "shared", "silva_database.log"),
+            benchmark:
+                CTX.log("euk_rrna", "shared", "silva_database.benchmark.tsv")
             conda:
                 CTX.env("seqkit-blast")
             threads: 1
@@ -124,6 +130,8 @@ if CTX.enabled("euk_rrna"):
                 chunks=EUK_QUERY_CHUNKS,
             log:
                 CTX.log("euk_rrna", "shared", "silva_split.log"),
+            benchmark:
+                CTX.log("euk_rrna", "shared", "silva_split.benchmark.tsv")
             conda:
                 CTX.env("seqkit-blast")
             threads: 1
@@ -145,6 +153,8 @@ if CTX.enabled("euk_rrna"):
                 hits=CTX.work("euk_rrna", "silva_chunks", "hits_{chunk}.tsv"),
             log:
                 CTX.log("euk_rrna", "chunks", "{chunk}.log"),
+            benchmark:
+                CTX.log("euk_rrna", "chunks", "{chunk}.benchmark.tsv")
             wildcard_constraints:
                 chunk="|".join(EUK_CHUNKS),
             conda:
@@ -173,6 +183,8 @@ if CTX.enabled("euk_rrna"):
                 hits=CTX.result("euk_rrna", "euk18S_vs_silva.tsv"),
             log:
                 CTX.log("euk_rrna", "shared", "silva_merge.log"),
+            benchmark:
+                CTX.log("euk_rrna", "shared", "silva_merge.benchmark.tsv")
             conda:
                 CTX.env("seqkit-blast")
             threads: 1
@@ -194,6 +206,8 @@ if CTX.enabled("euk_rrna"):
                 lca=CTX.result("euk_rrna", "euk18S_lca.tsv"),
             log:
                 CTX.log("euk_rrna", "shared", "silva_lca.log"),
+            benchmark:
+                CTX.log("euk_rrna", "shared", "silva_lca.benchmark.tsv")
             conda:
                 CTX.env("seqkit-blast")
             threads: 1
