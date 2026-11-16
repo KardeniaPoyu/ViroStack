@@ -57,7 +57,7 @@ RULE_FILES = (
     "host_filter",
     "assembly",
     "viral_detection",
-    "viruses",
+    "viral_quality",
     "viral_catalog",
     "catalog_quality",
     "genes",

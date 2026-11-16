@@ -78,7 +78,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `viral_quality`
 
 - config template: `config/modules/viral_quality.yaml`
-- rules: `workflow/rules/viruses.smk`: `assess_viral_quality`
+- rules: `modules/viral_quality/rules.smk`: `assess_viral_quality`
 - scripts: `workflow/scripts/catalogs/quality.py`
 - helpers (imported): `workflow/scripts/catalogs/checkv_policy.py`, `workflow/scripts/catalogs/common.py`
 - environments: `workflow/envs/checkv.yaml`
