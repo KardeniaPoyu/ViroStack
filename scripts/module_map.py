@@ -477,9 +477,9 @@ def render_entry(
             f"- inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): "
             f"{code(entry.ctx_helpers)}"
         )
-    lines.append(f"- tests (grep: scripts, rules or template): {code('tests/' + t for t in tests[0])}")
+    lines.append(f"- tests (grep: scripts, rules or template): {code(tests[0])}")
     if tests[1]:
-        lines.append(f"- tests quoting only the module name: {code('tests/' + t for t in tests[1])}")
+        lines.append(f"- tests quoting only the module name: {code(tests[1])}")
     return lines
 
 
@@ -540,8 +540,8 @@ def shared_section(chunk: Chunk, entry: Entry, mentioned: list[str], tests: dict
 
 def render() -> str:
     tests = {
-        str(p.relative_to(REPO / "tests")): p.read_text()
-        for p in sorted((REPO / "tests").glob("*.py"))
+        str(p.relative_to(REPO)): p.read_text()
+        for p in [*sorted((REPO / "tests").glob("*.py")), *sorted((REPO / "modules").glob("*/tests/*.py"))]
         if p.name != "test_style_ratchet.py"
     }
     modules, shared, _ = analyse()

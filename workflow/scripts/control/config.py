@@ -16,7 +16,7 @@ import yaml
 
 from control.errors import ControlError
 from control.modules import discover as _discover
-from control.modules import environment_index, environment_path
+from control.modules import environment_index, environment_path, rule_paths
 
 BUILTIN_MODULES = (
     "qc",
@@ -99,6 +99,14 @@ RETIRED_FIELDS = {"defaults_contract"}
 
 class ConfigError(ControlError):
     """An actionable configuration or input-contract error."""
+
+
+def rule_files(repo, entries):
+    """The Snakefile's rule files in order (control.modules.rule_paths), or CFG017."""
+    try:
+        return rule_paths(Path(repo), tuple(entries), BUILTIN_MODULES)
+    except ValueError as exc:
+        raise ConfigError(str(exc), code="CFG017") from exc
 
 
 def read_yaml(path):

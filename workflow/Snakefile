@@ -17,6 +17,7 @@ from control.config import (
     ConfigError,
     require_explicit_config,
     check_controller_version,
+    rule_files,
 )
 from control.identity import (
     begin_attempt,
@@ -48,7 +49,9 @@ shell.prefix(
     f"export TMPDIR={shlex.quote(CTX.work('tmp'))}; mkdir -p \"$TMPDIR\"; "
 )
 
-for rule_file in (
+# workflow/rules/NAME.smk, or the rules of the built-in module NAME that lives in modules/NAME/
+# (control/config.py rule_files); the order is the definition order.
+RULE_FILES = (
     "common",
     "reads",
     "viruses",
@@ -73,9 +76,10 @@ for rule_file in (
     "diversity",
     "crispr_host",
     "report",
-):
+)
+for rule_path in rule_files(REPO, RULE_FILES):
 
-    include: str(REPO / "workflow/rules" / f"{rule_file}.smk")
+    include: str(rule_path)
 
 
 # Modules added as directories (modules/<name>/rules.smk; workflow/scripts/control/modules.py).

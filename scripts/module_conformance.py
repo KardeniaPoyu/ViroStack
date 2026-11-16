@@ -7,7 +7,9 @@
 A module must ship module.yaml (name, stage, summary, methods, evidence level), config.yaml, rules.smk
 with every rule under its `if CTX.enabled(...)` guard and a log, a benchmark and a pinned environment, every
 output wrapped in `ensure()` and every output, log and benchmark path from CTX.result/CTX.work/CTX.log, and
-skill.md. Exit 1 when any module does not conform. scripts/check.py runs it.
+skill.md. A built-in module that lives in a directory ships module.yaml (name, and stage as in
+config/stages.yaml) and rules.smk under its guard; its template, methods and evidence stay in their
+records. Exit 1 when any module does not conform. scripts/check.py runs it.
 """
 
 from __future__ import annotations

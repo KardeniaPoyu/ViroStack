@@ -104,6 +104,13 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Either enable DRAM-v in viral_annotation or import exactly one DRAM-v annotation table via",
         f"the inputs named in CONFIG, then rerun `{CHECK}`.",
     ),
+    "CFG017": _info(
+        "A rule file is missing, or a built-in module's rules are in two places",
+        "This checkout is incomplete or a module move is unfinished. Keep each built-in module's rules in",
+        "exactly one of workflow/rules/NAME.smk and modules/NAME/rules.smk, with NAME listed in the",
+        "Snakefile's RULE_FILES; ask the user before restoring files. Then rerun",
+        "`python scripts/module_conformance.py`.",
+    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",

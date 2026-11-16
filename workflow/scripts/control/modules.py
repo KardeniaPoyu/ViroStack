@@ -29,6 +29,15 @@ and, optionally:
                       ``workflow/envs/smoke.yaml``)
       tests/          pytest files named ``test_<name>*.py``, collected by ``pytest`` with ``tests/``
 
+A built-in module (a name in ``control.config.BUILTIN_MODULES``) may live in a directory as well: its
+rules move from ``workflow/rules`` to ``modules/<name>/rules.smk`` (included at the place of its entry
+in the Snakefile's rule-file list, so definition order is unchanged) and it may carry the optional files
+above. Its other records stay where projects and tools read them: the parameter template in
+``config/modules/<name>.yaml`` (``init`` copies it, ``config/config.yaml`` names it), the stage in
+``config/stages.yaml``, the methods sentence in ``control/methods.py`` and the evidence level in
+``docs/development/evidence.md``. So its directory has ``module.yaml`` (``name``, optionally ``stage``
+equal to the one in ``config/stages.yaml``) and ``rules.smk``, and no ``config.yaml``.
+
 The core reads the list from here: ``control.config.MODULES`` is the built-in modules followed by the
 discovered ones, defaults come from ``config.yaml``, the stage from ``module.yaml``, the Snakefile includes
 ``rules.smk``, frozen releases contain ``modules/``. ``check_module`` is the conformance check
@@ -68,17 +77,47 @@ def describe(directory: Path) -> dict:
 
 
 def discover(repo: Path, builtin: tuple[str, ...] = ()) -> list[dict]:
-    """Discovered modules in name order; a malformed directory raises with its path."""
+    """Added modules (not in ``builtin``) in name order; a malformed directory raises with its path."""
     found = []
     for directory in module_dirs(repo):
         module = describe(directory)
         name = module.get("name")
         if name != directory.name or not NAME.match(str(name)):
             raise ValueError(f"{directory}/module.yaml: name must equal the directory name and be snake_case")
-        if name in builtin:
-            raise ValueError(f"{directory}: {name} is a built-in module name")
-        found.append(module)
+        if name not in builtin:
+            found.append(module)
     return found
+
+
+def builtin_dirs(repo: Path, builtin: tuple[str, ...]) -> dict[str, Path]:
+    """Built-in module name -> its directory, for the built-in modules that live in ``modules/``."""
+    return {directory.name: directory for directory in module_dirs(repo) if directory.name in builtin}
+
+
+def rule_paths(repo: Path, entries: tuple[str, ...], builtin: tuple[str, ...]) -> list[Path]:
+    """The Snakefile's rule files in order: ``workflow/rules/ENTRY.smk``, or ``modules/ENTRY/rules.smk``
+    of the built-in module ENTRY that lives in a directory. Every such directory must be an entry, and an
+    entry may not exist in both places, so each rule is defined once and in the same order as before."""
+    repo, directories = Path(repo), builtin_dirs(repo, builtin)
+    paths, problems = [], []
+    for entry in entries:
+        shared, own = repo / "workflow/rules" / f"{entry}.smk", directories.get(entry)
+        if own is not None and shared.is_file():
+            problems.append(f"{entry} has rules in both {shared} and {own / 'rules.smk'}")
+        elif own is not None:
+            paths.append(own / "rules.smk")
+        elif shared.is_file():
+            paths.append(shared)
+        else:
+            problems.append(f"rule file {entry} is neither {shared} nor a built-in module directory")
+    problems += [
+        f"{directory}: built-in module {name} is not an entry of the Snakefile's rule-file list"
+        for name, directory in directories.items()
+        if name not in entries
+    ]
+    if problems:
+        raise ValueError("; ".join(problems))
+    return paths
 
 
 def module_files(repo: Path, relative: str) -> list[Path]:
@@ -170,9 +209,15 @@ def directive_entries(body: str, directive: str) -> list[str]:
     return []
 
 
-def check_module(directory: Path, repo: Path, stages: list[str]) -> list[str]:
+def check_module(
+    directory: Path, repo: Path, stages: list[str], builtin: tuple[str, ...] | None = None
+) -> list[str]:
     """Problems that keep a module directory from conforming; empty when it conforms."""
     directory, repo = Path(directory), Path(repo)
+    if builtin is None:
+        from control.config import BUILTIN_MODULES as builtin  # lazy: control.config imports this module
+    if directory.name in builtin:
+        return check_builtin_module(directory, repo)
     problems = [f"missing {name}" for name in REQUIRED_FILES if not (directory / name).is_file()]
     if problems:
         return problems
@@ -225,6 +270,49 @@ def check_module(directory: Path, repo: Path, stages: list[str]) -> list[str]:
         problems.append("skill.md is empty")
     problems += optional_file_problems(directory, repo, environments)
     return problems
+
+
+def check_builtin_module(directory: Path, repo: Path) -> list[str]:
+    """Problems of a built-in module's directory: it holds the rules, the rest stays in its records.
+
+    Its rules are the existing ones, moved unchanged; they are not held to the added modules' rule
+    checks here (a move does not edit them), their own tests and the evidence table cover them.
+    """
+    name = directory.name
+    problems = [
+        f"missing {item}" for item in ("module.yaml", "rules.smk") if not (directory / item).is_file()
+    ]
+    if problems:
+        return problems
+    module = describe(directory)
+    if module.get("name") != name:
+        problems.append("module.yaml: name differs from the directory name")
+    listed = yaml.safe_load((Path(repo) / "config/stages.yaml").read_text())["stages"]
+    stage = next((stage for stage, members in listed.items() if name in members), None)
+    if module.get("stage") not in (None, stage):
+        problems.append(f"module.yaml: stage must be {stage}, as in config/stages.yaml")
+    records = {
+        "evidence": "docs/development/evidence.md",
+        "methods": "workflow/scripts/control/methods.py",
+    }
+    problems += [
+        f"module.yaml: {key} of a built-in module is recorded in {record}, not here"
+        for key, record in records.items()
+        if key in module
+    ]
+    if (directory / "config.yaml").exists():
+        problems.append(
+            f"config.yaml: the parameter template of a built-in module is config/modules/{name}.yaml"
+        )
+    text = (directory / "rules.smk").read_text()
+    if not re.search(rf"""^if CTX\.enabled\(\s*['"]{name}['"]\s*\)\s*:""", text, re.M):
+        problems.append(f'rules.smk: rules must sit under `if CTX.enabled("{name}"):`')
+    try:
+        environments = environment_index(repo)
+    except ValueError as exc:
+        problems.append(str(exc))
+        environments = {}
+    return problems + optional_file_problems(directory, repo, environments)
 
 
 def optional_file_problems(directory: Path, repo: Path, environments: dict[str, Path]) -> list[str]:

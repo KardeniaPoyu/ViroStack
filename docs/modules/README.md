@@ -110,3 +110,10 @@ part of `scripts/check.py`). A worked example is `examples/modules/contig_stats/
 `modules/contig_stats/` to try it. New modules start without real-tool evidence (`<=L2`); the published
 configuration schema and the README module table list the built-in modules only.
 
+A built-in module may live in a directory too (`modules/<name>/` with `module.yaml` holding `name`,
+optionally `stage`, and `rules.smk`; the optional files above may join it). Its rules are included where
+its rule file was in the Snakefile's `RULE_FILES`, so the order of the module list and of the rules is
+unchanged. Its parameter template stays `config/modules/<name>.yaml`, its stage `config/stages.yaml`, its
+methods sentence `workflow/scripts/control/methods.py` and its level the evidence table, so a directory
+with `config.yaml`, `methods` or `evidence` does not conform. No built-in module has moved yet.
+

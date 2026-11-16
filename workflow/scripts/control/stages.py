@@ -21,8 +21,9 @@ def load_stages(repo: Path, modules: tuple[str, ...]) -> list[tuple[str, list[st
 
     data = yaml.safe_load((repo / "config/stages.yaml").read_text())
     stages = [(name, list(members)) for name, members in data["stages"].items()]
-    # Modules added as directories name their stage in module.yaml.
-    for module in discover(repo):
+    # Modules added as directories name their stage in module.yaml; a built-in module that lives in
+    # a directory is already listed in config/stages.yaml.
+    for module in discover(repo, tuple(member for _, members in stages for member in members)):
         if module["name"] in modules:
             for name, members in stages:
                 if name == module.get("stage"):
