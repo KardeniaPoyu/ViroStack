@@ -40,6 +40,8 @@ if CTX.enabled("host_prediction"):
                     manifest=HOST_TREE_MANIFEST,
                 log:
                     CTX.log("host_prediction", "shared", "trees.log"),
+                benchmark:
+                    CTX.log("host_prediction", "shared", "trees.benchmark.tsv")
                 conda:
                     CTX.env("gtdbtk")
                 threads: 8
@@ -76,6 +78,8 @@ if CTX.enabled("host_prediction"):
                 database=directory(CTX.result("host_prediction", "custom", "database")),
             log:
                 CTX.log("host_prediction", "shared", "custom-database.log"),
+            benchmark:
+                CTX.log("host_prediction", "shared", "custom-database.benchmark.tsv")
             conda:
                 CTX.env("iphop")
             threads: 8
@@ -103,6 +107,8 @@ if CTX.enabled("host_prediction"):
             native=directory(CTX.result("host_prediction", "prediction", "native")),
         log:
             CTX.log("host_prediction", "shared", "iphop.log"),
+        benchmark:
+            CTX.log("host_prediction", "shared", "iphop.benchmark.tsv")
         conda:
             CTX.env("iphop")
         threads: 8
@@ -131,6 +137,8 @@ if CTX.enabled("host_prediction"):
                 native=directory(CTX.result("host_prediction", "custom_prediction", "native")),
             log:
                 CTX.log("host_prediction", "shared", "iphop-custom.log"),
+            benchmark:
+                CTX.log("host_prediction", "shared", "iphop-custom.benchmark.tsv")
             conda:
                 CTX.env("iphop")
             threads: 8
@@ -174,6 +182,8 @@ if CTX.enabled("host_prediction"):
                 ),
             log:
                 CTX.log("host_prediction", "{prediction}", "tool-evidence.log"),
+            benchmark:
+                CTX.log("host_prediction", "{prediction}", "tool-evidence.benchmark.tsv")
             wildcard_constraints:
                 prediction="|".join(HOST_EVIDENCE_MODES),
             conda:
@@ -214,6 +224,8 @@ if CTX.enabled("host_prediction"):
             provenance=CTX.result("host_prediction", "virus_host_evidence.provenance.json"),
         log:
             CTX.log("host_prediction", "shared", "host-long.log"),
+        benchmark:
+            CTX.log("host_prediction", "shared", "host-long.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
