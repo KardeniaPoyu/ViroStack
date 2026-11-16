@@ -21,6 +21,8 @@ documented in `skills/virome-use/references/snakemake-native.md`.
 
 ## Adoption table
 
+Work packages for the class A and B rows: [work plan, next phase](work-plan.md#next-phase-snakemake-features-by-default-pillar-2).
+
 Class: **A** adopt first, **B** adopt for new modules or after an experiment, **C** evaluate later,
 **D** do not use.
 
