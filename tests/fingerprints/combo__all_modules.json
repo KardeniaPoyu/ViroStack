@@ -2065,6 +2065,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/checkm2.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py checkm2 --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/checkm2 --threads 1 --expected <PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log 2>&1",
    "environments": [
     "checkm2"
@@ -2327,6 +2330,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/gunc.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py gunc --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/gunc --threads 1 --expected <PROJECT>/runs/a/work/mag/gunc/gunc.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/gunc.log 2>&1",
    "environments": [
     "gunc"
@@ -2434,6 +2440,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/delivery.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py publish --source <PROJECT>/runs/a/work/mag/select/bins --out <PROJECT>/runs/a/results/mag_quality/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/results/mag_quality/quality.tsv; cp <PROJECT>/runs/a/work/mag/select/status.json <PROJECT>/runs/a/results/mag_quality/status.json",
    "environments": [
     "core-python"
@@ -2493,6 +2502,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/selection.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py select --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/select --expected <PROJECT>/runs/a/work/mag/select/bins <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/work/mag/select/genomeInfo.csv <PROJECT>/runs/a/work/mag/select/status.json > <PROJECT>/runs/a/logs/mag_quality/shared/selection.log 2>&1",
    "environments": [
     "core-python"

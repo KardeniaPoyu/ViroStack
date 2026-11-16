@@ -13,6 +13,8 @@ if CTX.enabled("mag_quality"):
                 directory(MAG_CANDIDATES),
             log:
                 CTX.log("mag_quality", "shared", "import.log"),
+            benchmark:
+                CTX.log("mag_quality", "shared", "import.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -28,6 +30,8 @@ if CTX.enabled("mag_quality"):
             CTX.work("mag", "checkm2", "quality_report.tsv"),
         log:
             CTX.log("mag_quality", "shared", "checkm2.log"),
+        benchmark:
+            CTX.log("mag_quality", "shared", "checkm2.benchmark.tsv")
         conda:
             CTX.env("checkm2")
         threads: 8
@@ -50,6 +54,8 @@ if CTX.enabled("mag_quality"):
             CTX.work("mag", "gunc", "gunc.tsv"),
         log:
             CTX.log("mag_quality", "shared", "gunc.log"),
+        benchmark:
+            CTX.log("mag_quality", "shared", "gunc.benchmark.tsv")
         conda:
             CTX.env("gunc")
         threads: 8
@@ -82,6 +88,8 @@ if CTX.enabled("mag_quality"):
             status=CTX.work("mag", "select", "status.json"),
         log:
             CTX.log("mag_quality", "shared", "selection.log"),
+        benchmark:
+            CTX.log("mag_quality", "shared", "selection.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
@@ -102,6 +110,8 @@ if CTX.enabled("mag_quality"):
             genomes=directory(CTX.result("mag_quality", "genomes")),
         log:
             CTX.log("mag_quality", "shared", "delivery.log"),
+        benchmark:
+            CTX.log("mag_quality", "shared", "delivery.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
