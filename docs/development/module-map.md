@@ -161,7 +161,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_collection`
 
 - config template: `config/modules/mag_collection.yaml`
-- rules: `workflow/rules/mag_collection.smk`: `mag_collect_candidates`, `mag_collect_existing`
+- rules: `modules/mag_collection/rules.smk`: `mag_collect_candidates`, `mag_collect_existing`
 - scripts: `workflow/scripts/mag/collection.py`
 - helpers (imported): `workflow/scripts/mag/fasta_qc.py`
 - environments: `workflow/envs/core-python.yaml`
