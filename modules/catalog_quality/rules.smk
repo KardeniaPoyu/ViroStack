@@ -16,6 +16,8 @@ if CTX.enabled("catalog_quality"):
             status=CTX.result("catalog_quality", "status.json"),
         log:
             CTX.log("catalog_quality", "shared", "checkv.log"),
+        benchmark:
+            CTX.log("catalog_quality", "shared", "checkv.benchmark.tsv")
         conda:
             CTX.env("checkv")
         threads: 16

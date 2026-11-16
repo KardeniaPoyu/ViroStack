@@ -21,6 +21,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/checkv.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/summary/catalog_quality.py --input <PROJECT>/catalog.fna --database <PROJECT>/db --output <PROJECT>/runs/a/results/catalog_quality --work <PROJECT>/runs/a/work/catalog_quality --log <PROJECT>/runs/a/logs/catalog_quality/shared/checkv.log --threads 1",
    "environments": [
     "checkv"
