@@ -417,19 +417,20 @@ Claims that may be made **only after** the feature exists and its check passes:
 | "no Snakemake RO-Crate reporter exists" | False since 2026-11-05 (3.2). | Cite the plugin. |
 | "reproduces the original study" | Roadmap decision: not claimed without a rerun. | Per roadmap README, "default configuration with differences listed". |
 
-## Consequences for the roadmap (not applied here)
+## Consequences for the roadmap
 
-This package edits only this file and the changelog. The owner should decide:
+Applied after the owner's review on 2026-11-16:
 
-1. [Design notes §7](design-notes.md#7-ro-crate-export): the plugin is `snakemake-report-plugin-rocrate`, v0.1.0
-   from 2026-11-05; the "write our own exporter" rule should be re-evaluated (use the plugin plus a ViroStack
-   extension, or map our records to the profile ourselves). The `wrroc` name and the "maintenance not
-   confirmed" sentence are out of date.
-2. [Roadmap README](README.md) says no survey exists; after review, replace with a link here and keep the
-   rule that "unique" needs the survey's support.
-3. [Design notes §11](design-notes.md#11-risks) lists "known neighbours to check first"; add CSCCD-MetagenomeFlow,
-   Clew and the Snakemake rocrate plugin.
-4. README wording (package F4) should be drawn from the C-table above.
+1. [Design notes §7](design-notes.md#7-ro-crate-export) now names `snakemake-report-plugin-rocrate` (v0.1.0 from
+   2026-11-05), drops the `wrroc` name and the "maintenance not confirmed" sentence, and leaves the exporter
+   choice open until a trial run shows what the plugin records (use it plus a ViroStack extension, or map our
+   records to the profile ourselves).
+2. The [roadmap README](README.md) links this survey instead of saying none exists, and keeps the rule that
+   "unique" needs the survey's support.
+3. [Design notes §11](design-notes.md#11-risks) lists the added neighbours (CSCCD-MetagenomeFlow, Clew, Galaxy MCP).
+4. The documentation navigation lists this page.
+
+Still to do: README wording (package F4) should be drawn from the C-table above.
 
 ## Before release
 
