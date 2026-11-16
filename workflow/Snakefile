@@ -62,7 +62,7 @@ RULE_FILES = (
     "mag_collection",
     "mag",
     "extensions",
-    "reference_extensions",
+    "reference_annotation",
     "euk_rrna",
     "host",
     "gene_sharing",

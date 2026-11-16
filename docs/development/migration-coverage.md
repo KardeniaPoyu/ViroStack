@@ -14,7 +14,7 @@ Internal migration inventory: which source outputs have an implementation path h
 | Virus–MAG integration | `workflow/rules/mag_virus_integration.smk`, `workflow/scripts/integration/` |
 | Host prediction and gene sharing | `workflow/rules/host.smk`, `workflow/scripts/host/`, `workflow/rules/gene_sharing.smk`, `workflow/scripts/clusters/` |
 | Functional panels, cross-sample microbial profiles, CRISPR, defense and microdiversity | `workflow/rules/extensions.smk`, `workflow/scripts/extensions/`, `workflow/scripts/microbial/`, `workflow/scripts/functional_summary/` |
-| Reference annotation and taxonomy metadata join | `workflow/rules/reference_extensions.smk`, `workflow/scripts/extensions/reference_tools.py` |
+| Reference annotation and taxonomy metadata join | `modules/reference_annotation/rules.smk`, `workflow/scripts/extensions/reference_tools.py` |
 | Catalog quality, source summaries, viral composition and AMG/MGE/KEGG evidence | `workflow/rules/summary.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `workflow/rules/evidence.smk`, `workflow/scripts/evidence/` |
 | Explicit public-reference comparison and marker-family trees | `modules/reference_comparison/rules.smk`, `modules/marker_tree/rules.smk`, `workflow/scripts/comparison/` |
 | Likely-bacterial / plasmid-like vOTU flags and AMG genome context | `modules/contamination_flags/rules.smk`, `workflow/scripts/contamination/`, `workflow/scripts/evidence/amg_context.py` |

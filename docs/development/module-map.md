@@ -302,7 +302,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `reference_annotation`
 
 - config template: `config/modules/reference_annotation.yaml`
-- rules: `workflow/rules/reference_extensions.smk`: `reference_envhog`, `reference_faprotax`, `reference_ictv_join`, `reference_phrog_metadata`, `reference_refseq`, `reference_refseq_summary`
+- rules: `modules/reference_annotation/rules.smk`: `reference_envhog`, `reference_faprotax`, `reference_ictv_join`, `reference_phrog_metadata`, `reference_refseq`, `reference_refseq_summary`
 - scripts: `workflow/scripts/extensions/phrog_metadata.py`, `workflow/scripts/extensions/reference_tools.py`, `workflow/scripts/extensions/run_diamond_panel.py`, `workflow/scripts/functional_summary/summarize.py`, `workflow/scripts/vendor/faprotax/collapse_table.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/diamond.yaml`, `workflow/envs/mmseqs2.yaml`, `workflow/envs/python.yaml`
 - databases: `envhogdb_mmseqs`, `faprotax`, `ictv_tsv`, `refseq_viral`
