@@ -1,7 +1,6 @@
 """MEGAHIT receives an explicit absolute memory budget derived from the rule resource."""
 
 import json, os, re, subprocess, sys
-import sys
 from pathlib import Path
 
 import yaml
