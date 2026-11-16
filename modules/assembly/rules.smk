@@ -14,6 +14,8 @@ if CTX.enabled("assembly"):
             status=CTX.result("assembly", "{sample}", "status.json"),
         log:
             CTX.log("assembly", "{sample}", "megahit.log"),
+        benchmark:
+            CTX.log("assembly", "{sample}", "megahit.benchmark.tsv")
         conda:
             CTX.env("megahit")
         threads: 16

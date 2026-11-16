@@ -78,6 +78,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/assembly/S1/megahit.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/reads/process.py --task assembly --read1 <PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz --output <PROJECT>/runs/a/results/assembly/S1 --work <PROJECT>/runs/a/work/assembly/S1 --log <PROJECT>/runs/a/logs/assembly/S1/megahit.log --threads 1 --memory-mb 128000 --settings '{\"min_count\": 2, \"k_list\": \"27,37,47,57,67,77,87,97,107,117,127,137\", \"min_contig_length_bp\": 1000}'",
    "environments": [
     "megahit"
@@ -105,6 +108,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/assembly/S2/megahit.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/reads/process.py --task assembly --read1 <PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz --output <PROJECT>/runs/a/results/assembly/S2 --work <PROJECT>/runs/a/work/assembly/S2 --log <PROJECT>/runs/a/logs/assembly/S2/megahit.log --threads 1 --memory-mb 128000 --settings '{\"min_count\": 2, \"k_list\": \"27,37,47,57,67,77,87,97,107,117,127,137\", \"min_contig_length_bp\": 1000}'",
    "environments": [
     "megahit"
