@@ -172,7 +172,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_catalog`
 
 - config template: `config/modules/mag_catalog.yaml`
-- rules: `workflow/rules/mag.smk`: `mag_candidate_promotion`, `mag_catalog_delivery`, `mag_dereplicate`, `mag_genome_info`, `mag_import_selected`, `mag_taxonomy`
+- rules: `modules/mag_catalog/rules.smk`: `mag_candidate_promotion`, `mag_catalog_delivery`, `mag_dereplicate`, `mag_genome_info`, `mag_import_selected`, `mag_taxonomy`
 - scripts: `workflow/scripts/mag/promotion.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/drep.yaml`, `workflow/envs/gtdbtk.yaml`
 - databases: none
