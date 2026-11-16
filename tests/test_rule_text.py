@@ -62,3 +62,13 @@ def test_a_cut_with_a_copied_header_is_identical_apart_from_headers():
     assert rule_text.compare(old, new)  # not byte-identical
     edited = [new[0], ("workflow/rules/s.smk", header + 'if CTX.enabled("b"):\n    B = 3\n')]
     assert rule_text.compare(old_bodies, rule_text.without_headers(edited)[0])
+
+
+def test_check_prints_why_it_failed(capsys, monkeypatch):
+    files = {"workflow/Snakefile": 'RULE_FILES = (\n    "a",\n)\n', "workflow/rules/a.smk": "A = 1\n"}
+    edited = {**files, "workflow/rules/a.smk": "A = 2\n"}
+    monkeypatch.setattr(rule_text, "commit", lambda repo, rev: (lambda p: p in files, lambda p: files[p]))
+    monkeypatch.setattr(rule_text, "tree", lambda repo: (lambda p: p in edited, lambda p: edited[p]))
+    for flags in ([], ["--ignore-headers"]):
+        assert rule_text.main(["check", *flags]) == 1
+        assert "rule text differs" in capsys.readouterr().out

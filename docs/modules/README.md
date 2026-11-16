@@ -115,5 +115,5 @@ optionally `stage`, and `rules.smk`; the optional files above may join it). Its 
 its rule file was in the Snakefile's `RULE_FILES`, so the order of the module list and of the rules is
 unchanged. Its parameter template stays `config/modules/<name>.yaml`, its stage `config/stages.yaml`, its
 methods sentence `workflow/scripts/control/methods.py` and its level the evidence table, so a directory
-with `config.yaml`, `methods` or `evidence` does not conform. Twenty-five have moved (work plan E3, batches 1 and 2; listed in `modules/`); the ten in `workflow/rules/extensions.smk` and `workflow/rules/mag.smk` still have their rules there.
+with `config.yaml`, `methods` or `evidence` does not conform. All 35 have moved (work plan E3, 2026-11-17). `workflow/rules/` keeps only shared code: `common.smk` and `genes.smk` (helpers and the shared gene calls), `databases.smk`, `annotation.smk` (the DRAM-v flag correction), `extensions.smk` (`EXT_SCRIPT`) and `mag.smk` (the MAG setup that every MAG stage reads).
 

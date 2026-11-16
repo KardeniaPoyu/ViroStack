@@ -135,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
         problems += [
             f"new file header: {header.splitlines()[0]}" for header in sorted(new_headers - old_headers)
         ]
+        for line in problems:
+            print(line)
         if not problems:
             print(
                 f"rule text identical to {args.against} apart from file headers ({len(old)} -> {len(new)} files)"
