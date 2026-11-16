@@ -21,6 +21,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/marker_tree/fam/tree.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/comparison/marker_tree.py --proteins <PROJECT>/proteins.faa --references <PROJECT>/refs.fa --mapping <PROJECT>/mapping.tsv --quality <PROJECT>/quality.tsv --family fam --reference-version v1 --outdir <PROJECT>/runs/a/results/marker_tree/fam --threads 1 > <PROJECT>/runs/a/logs/marker_tree/fam/tree.log 2>&1",
    "environments": [
     "marker-tree"

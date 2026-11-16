@@ -47,6 +47,8 @@ if CTX.enabled("marker_tree"):
             directory(CTX.result("marker_tree", "{family}")),
         log:
             CTX.log("marker_tree", "{family}", "tree.log"),
+        benchmark:
+            CTX.log("marker_tree", "{family}", "tree.benchmark.tsv")
         wildcard_constraints:
             family="|".join(re.escape(name) for name in MT_IDS),
         conda:
