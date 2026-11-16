@@ -184,7 +184,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_abundance`
 
 - config template: `config/modules/mag_abundance.yaml`
-- rules: `workflow/rules/mag.smk`: `mag_abundance_long`, `mag_abundance_sample`
+- rules: `modules/mag_abundance/rules.smk`: `mag_abundance_long`, `mag_abundance_sample`
 - scripts: `workflow/scripts/integration/mag_deliver.py`
 - helpers (imported): `workflow/scripts/integration/integration_io.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/coverm.yaml`
