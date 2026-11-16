@@ -437,7 +437,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `sample_summary`
 
 - config template: `config/modules/sample_summary.yaml`
-- rules: `workflow/rules/sample_summary.smk`: `sample_summary_tables`
+- rules: `modules/sample_summary/rules.smk`: `sample_summary_tables`
 - scripts: `workflow/scripts/sample_summary/build.py`
 - helpers (imported): `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`
