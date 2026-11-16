@@ -3,6 +3,7 @@
 
     python scripts/rule_text.py check                 # working tree against HEAD; exit 1 on a difference
     python scripts/rule_text.py check --against REV   # working tree against another commit
+    python scripts/rule_text.py check --ignore-headers  # a cut: same bodies, only known headers
 
 A built-in module that moves into ``modules/<name>/`` (work plan E3) must leave this text byte-identical:
 the same rules, in the same bytes and the same order, only read from another file. That is stronger than
@@ -50,7 +51,8 @@ def tree(repo: Path):
 
 def commit(repo: Path, rev: str):
     def exists(path: str) -> bool:
-        return subprocess.run(["git", "-C", str(repo), "cat-file", "-e", f"{rev}:{path}"]).returncode == 0
+        command = ["git", "-C", str(repo), "cat-file", "-e", f"{rev}:{path}"]
+        return subprocess.run(command, capture_output=True).returncode == 0
 
     def read(path: str) -> str:
         return subprocess.run(
@@ -76,6 +78,37 @@ def compare(old: list, new: list) -> list[str]:
     return [f"rule text differs from line {line} of the joined text (in {place or 'the end'})"]
 
 
+def split_header(text: str) -> tuple[str, str]:
+    """(header, body) of a rule file: the header is the leading docstring, imports and blank lines."""
+    lines = text.splitlines()
+    index, in_docstring = 0, False
+    while index < len(lines):
+        line = lines[index]
+        if in_docstring:
+            in_docstring = '"""' not in line
+        elif line.startswith('"""'):
+            in_docstring = line.count('"""') == 1
+        elif line.strip() and not line.startswith(("import ", "from ")):
+            break
+        index += 1
+    return "\n".join(lines[:index]), "\n".join(lines[index:])
+
+
+def without_headers(files: list) -> tuple[list, set[str]]:
+    """The files with their headers removed and blank lines dropped (one pseudo-file), and the headers.
+
+    A cut (work plan E3 batch 2) copies a shared file's header into the new file; what Snakemake defines is
+    unchanged when the non-blank lines of the bodies, in order, are identical and every header is one that
+    existed before.
+    """
+    headers, lines = set(), []
+    for _, text in files:
+        header, body = split_header(text)
+        headers.add(header.strip())
+        lines += [line for line in body.splitlines() if line.strip()]
+    return [("(bodies)", "\n".join(lines) + "\n")], headers
+
+
 def moves(old: list, new: list) -> list[str]:
     return [f"{a} -> {b}" for (a, _), (b, _) in zip(old, new) if a != b and len(old) == len(new)]
 
@@ -86,11 +119,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("command", choices=["check"])
     parser.add_argument("--against", default="HEAD")
+    parser.add_argument(
+        "--ignore-headers",
+        action="store_true",
+        help="compare without file headers (docstring, imports) and blank lines; for cuts (E3 batch 2)",
+    )
     args = parser.parse_args(argv)
     exists, read = commit(REPO, args.against)
     old = rule_text(entries(read("workflow/Snakefile")), exists, read)
     exists, read = tree(REPO)
     new = rule_text(entries(read("workflow/Snakefile")), exists, read)
+    if args.ignore_headers:
+        (old_bodies, old_headers), (new_bodies, new_headers) = without_headers(old), without_headers(new)
+        problems = compare(old_bodies, new_bodies)
+        problems += [
+            f"new file header: {header.splitlines()[0]}" for header in sorted(new_headers - old_headers)
+        ]
+        if not problems:
+            print(
+                f"rule text identical to {args.against} apart from file headers ({len(old)} -> {len(new)} files)"
+            )
+        return 1 if problems else 0
     problems = compare(old, new)
     for line in problems:
         print(line)

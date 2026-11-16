@@ -1,11 +1,15 @@
 """MEGAHIT receives an explicit absolute memory budget derived from the rule resource."""
 
 import json, os, re, subprocess, sys
+import sys
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
 SCRIPT = ROOT / "workflow/scripts/reads/process.py"
 
 
@@ -71,6 +75,7 @@ def test_assembly_requires_positive_memory(tmp_path):
 
 
 def test_rule_passes_resource_to_wrapper():
-    text = (ROOT / "workflow/rules/reads.smk").read_text()
+    # The rule lives in workflow/rules/reads.smk or, once cut out (E3), in modules/assembly/rules.smk.
+    text = next(t for t in (p.read_text() for p in all_rule_files(ROOT)) if "rule assemble_reads" in t)
     block = text[text.index("rule assemble_reads") :]
     assert "--memory-mb {resources.mem_mb}" in block and "mem_mb=" in block

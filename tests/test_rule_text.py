@@ -43,3 +43,22 @@ def test_an_edit_or_a_new_order_is_a_difference():
         "rule text differs from line 2 of the joined text (in workflow/rules/b.smk)"
     ]
     assert rule_text.compare(old, rule_text.rule_text(("b", "a"), *fake(files)))
+
+
+def test_a_cut_with_a_copied_header_is_identical_apart_from_headers():
+    header = '"""Shared."""\n\nimport json\n\n'
+    old = [
+        (
+            "workflow/rules/s.smk",
+            header + 'if CTX.enabled("a"):\n    A = 1\n\n\nif CTX.enabled("b"):\n    B = 2\n',
+        )
+    ]
+    new = [
+        ("modules/a/rules.smk", header + 'if CTX.enabled("a"):\n    A = 1\n'),
+        ("workflow/rules/s.smk", header + 'if CTX.enabled("b"):\n    B = 2\n'),
+    ]
+    (old_bodies, old_headers), (new_bodies, new_headers) = map(rule_text.without_headers, (old, new))
+    assert rule_text.compare(old_bodies, new_bodies) == [] and new_headers <= old_headers
+    assert rule_text.compare(old, new)  # not byte-identical
+    edited = [new[0], ("workflow/rules/s.smk", header + 'if CTX.enabled("b"):\n    B = 3\n')]
+    assert rule_text.compare(old_bodies, rule_text.without_headers(edited)[0])
