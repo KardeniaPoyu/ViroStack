@@ -372,17 +372,13 @@ def test_changed_rule_block_is_not_reused(tmp_path, release):
 
 
 def test_a_change_to_another_modules_block_in_the_same_file_is_reused(tmp_path, release):
-    # Rule files are compared block by block per module: catalog_quality's block is not viral_catalog's.
+    # Rule files are compared block by block per module: a catalog_quality block in the file that holds
+    # viral_catalog's rules in the source release is not viral_catalog's code.
     def edit(copy):
-        path = copy / CATALOG_RULES
-        if path.is_file() and 'if CTX.enabled("catalog_quality"):' in path.read_text():
-            replace_in(
-                path,
-                'if CTX.enabled("catalog_quality"):\n',
-                'if CTX.enabled("catalog_quality"):\n    # edited\n',
-            )
-        else:
-            pytest.skip("catalog_quality no longer shares a file with viral_catalog")
+        path = rules_of(copy)
+        path.write_text(
+            path.read_text() + '\n\nif CTX.enabled("catalog_quality"):\n    EDITED_ELSEWHERE = True\n'
+        )
 
     lines = altered(tmp_path, release, edit=edit).extend(["viral_catalog"])
     assert any("viral_catalog: results/viral_catalog/representatives.fna" in line for line in lines)
@@ -403,8 +399,8 @@ def test_rules_that_moved_into_another_file_are_reused(tmp_path, release):
     # The source release had viral_catalog's block in a file it shared with other rules (as before a cut).
     def edit(copy):
         source = rules_of(copy)
-        reads = copy / "workflow/rules/reads.smk"
-        reads.write_text(reads.read_text() + "\n\n" + source.read_text())
+        common = copy / "workflow/rules/common.smk"
+        common.write_text(common.read_text() + "\n\n" + source.read_text())
         source.unlink()
 
     lines = altered(tmp_path, release, edit=edit).extend(["viral_catalog"])
