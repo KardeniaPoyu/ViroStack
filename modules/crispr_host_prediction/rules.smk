@@ -27,6 +27,8 @@ if CTX.enabled("crispr_host_prediction"):
             provenance=CTX.result("crispr_host_prediction", "native", "inputs.json"),
         log:
             CTX.log("crispr_host_prediction", "run.log"),
+        benchmark:
+            CTX.log("crispr_host_prediction", "run.benchmark.tsv")
         conda:
             CTX.env("crispropendb")
         threads: 16
@@ -57,6 +59,8 @@ if CTX.enabled("crispr_host_prediction"):
             status=CTX.result("crispr_host_prediction", "status.json"),
         log:
             CTX.log("crispr_host_prediction", "evidence.log"),
+        benchmark:
+            CTX.log("crispr_host_prediction", "evidence.benchmark.tsv")
         conda:
             CTX.env("core-python")
         threads: 1

@@ -1151,6 +1151,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/crispr_host_prediction/evidence.benchmark.tsv"
+   ],
    "command": "mkdir -p \"$(dirname <PROJECT>/runs/a/logs/crispr_host_prediction/evidence.log)\" && python <REPO>/workflow/scripts/host/crispropendb.py parse --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --stdout <PROJECT>/runs/a/results/crispr_host_prediction/native/stdout.txt --stderr <PROJECT>/runs/a/results/crispr_host_prediction/native/stderr.txt --provenance <PROJECT>/runs/a/results/crispr_host_prediction/native/inputs.json --evidence <PROJECT>/runs/a/results/crispr_host_prediction/host_evidence.tsv --status <PROJECT>/runs/a/results/crispr_host_prediction/status.json > <PROJECT>/runs/a/logs/crispr_host_prediction/evidence.log 2>&1",
    "environments": [
     "core-python"
@@ -1178,6 +1181,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/crispr_host_prediction/run.benchmark.tsv"
+   ],
    "command": "mkdir -p \"$(dirname <PROJECT>/runs/a/logs/crispr_host_prediction/run.log)\" && python <REPO>/workflow/scripts/host/crispropendb.py run --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --cli <PROJECT>/CL_Interface.py --sqlite <PROJECT>/db/CrisprOpenDB.sqlite --blast-db <PROJECT>/db/SpacersDB --work <PROJECT>/runs/a/work/crispr_host_prediction --mismatches 2 --threads 1 --stdout <PROJECT>/runs/a/results/crispr_host_prediction/native/stdout.txt --stderr <PROJECT>/runs/a/results/crispr_host_prediction/native/stderr.txt --provenance <PROJECT>/runs/a/results/crispr_host_prediction/native/inputs.json > <PROJECT>/runs/a/logs/crispr_host_prediction/run.log 2>&1",
    "environments": [
     "crispropendb"
