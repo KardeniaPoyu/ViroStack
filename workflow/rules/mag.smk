@@ -642,6 +642,30 @@ if CTX.enabled("mag_abundance"):
     CTX.targets.extend(expand(CTX.result("mag_abundance", "{sample}", "abundance.tsv"), sample=CTX.samples))
 
 
+if CTX.enabled("mag_abundance"):
+    _mag_abundance_paths = expand(
+        CTX.result("mag_abundance", "{sample}", "abundance.tsv"), sample=CTX.samples
+    )
+
+    rule mag_abundance_long:
+        input:
+            _mag_abundance_paths,
+        output:
+            table=CTX.result("mag_abundance", "mag_abundance.tsv"),
+            provenance=CTX.result("mag_abundance", "mag_abundance.provenance.json"),
+        log:
+            CTX.log("mag_abundance", "shared", "long.log"),
+        conda:
+            CTX.env("core-python")
+        params:
+            script=CTX.script("integration/mag_deliver.py"),
+            inputs=json.dumps({"paths": _mag_abundance_paths}),
+        shell:
+            "python {params.script:q} abundance --inputs {params.inputs:q} --output {output.table:q} --provenance {output.provenance:q} > {log:q} 2>&1"
+
+    CTX.targets.extend(list(rules.mag_abundance_long.output))
+
+
 if CTX.enabled("mag_annotation"):
 
     rule mag_genes:
@@ -760,30 +784,6 @@ if CTX.enabled("mag_annotation"):
         CTX.targets.extend(
             expand(CTX.result("mag_annotation", "panels", "{panel}", "hits.tsv"), panel=MAG_PANELS)
         )
-
-
-if CTX.enabled("mag_abundance"):
-    _mag_abundance_paths = expand(
-        CTX.result("mag_abundance", "{sample}", "abundance.tsv"), sample=CTX.samples
-    )
-
-    rule mag_abundance_long:
-        input:
-            _mag_abundance_paths,
-        output:
-            table=CTX.result("mag_abundance", "mag_abundance.tsv"),
-            provenance=CTX.result("mag_abundance", "mag_abundance.provenance.json"),
-        log:
-            CTX.log("mag_abundance", "shared", "long.log"),
-        conda:
-            CTX.env("core-python")
-        params:
-            script=CTX.script("integration/mag_deliver.py"),
-            inputs=json.dumps({"paths": _mag_abundance_paths}),
-        shell:
-            "python {params.script:q} abundance --inputs {params.inputs:q} --output {output.table:q} --provenance {output.provenance:q} > {log:q} 2>&1"
-
-    CTX.targets.extend(list(rules.mag_abundance_long.output))
 
 
 if CTX.enabled("mag_annotation"):
