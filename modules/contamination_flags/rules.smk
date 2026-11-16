@@ -23,6 +23,8 @@ if CTX.enabled("contamination_flags"):
             status=CTX.result("contamination_flags", "status.json"),
         log:
             CTX.log("contamination_flags", "shared", "flags.log"),
+        benchmark:
+            CTX.log("contamination_flags", "shared", "flags.benchmark.tsv")
         conda:
             CTX.env("core-python")
         threads: 1

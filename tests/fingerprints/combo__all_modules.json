@@ -1069,6 +1069,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/contamination_flags/shared/flags.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/contamination/flags.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --genomad=<PROJECT>/table.tsv --dramv=<PROJECT>/runs/a/work/dramv_import/annotations.tsv --min-ribosomal-genes 3 --ribosomal-pattern 'ribosomal protein [LS][0-9]|Ribosomal_[LS]' --ribosomal-columns kegg_hit pfam_hits --outdir <PROJECT>/runs/a/results/contamination_flags > <PROJECT>/runs/a/logs/contamination_flags/shared/flags.log 2>&1",
    "environments": [
     "core-python"
