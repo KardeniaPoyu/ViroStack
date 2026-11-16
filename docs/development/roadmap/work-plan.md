@@ -60,6 +60,9 @@ needs the owner in person:
 | E2 RNA-virus module | Its scientific scope, tools and databases are the owner's choice; once chosen it is one directory under `modules/` (E1) |
 | E3 moving the 35 built-in modules into directories | Not planned: roadmap decision "Legacy modules do not have to move", and it would edit modules with real-tool records |
 
+Owner decision, 2026-11-16: B2, Z1 model runs and the F4 owner steps are done later; E2 is considered
+in the next phase, on its own line of work (they hardly affect each other).
+
 ## Decisions
 
 Decided by the owner on 2026-11-16 unless marked otherwise.
