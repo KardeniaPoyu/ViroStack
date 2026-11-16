@@ -72,7 +72,7 @@ CLEAN = [
     "workflow/scripts/euk_rrna/barrnap_check.py",
     "modules/euk_rrna/rules.smk",
     "tests/test_euk_rrna_silva.py",
-    "workflow/rules/contamination.smk",
+    "modules/contamination_flags/rules.smk",
     "workflow/scripts/contamination/flags.py",
     "workflow/scripts/evidence/amg_context.py",
     "tests/test_contamination_flags.py",

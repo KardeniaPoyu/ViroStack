@@ -343,7 +343,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `contamination_flags`
 
 - config template: `config/modules/contamination_flags.yaml`
-- rules: `workflow/rules/contamination.smk`: `contamination_flags`
+- rules: `modules/contamination_flags/rules.smk`: `contamination_flags`
 - scripts: `workflow/scripts/contamination/flags.py`
 - helpers (imported): `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`
