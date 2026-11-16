@@ -68,6 +68,7 @@ RULE_FILES = (
     "gene_sharing",
     "contamination_flags",
     "result_summary",
+    "amg_evidence",
     "evidence",
     "mag_virus_integration",
     "reference_comparison",
