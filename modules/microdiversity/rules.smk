@@ -20,6 +20,8 @@ if CTX.enabled("microdiversity"):
             directory(CTX.work("microdiversity", "index")),
         log:
             CTX.log("microdiversity", "shared", "index.log"),
+        benchmark:
+            CTX.log("microdiversity", "shared", "index.benchmark.tsv")
         conda:
             CTX.env("bowtie2")
         threads: 8
@@ -42,6 +44,8 @@ if CTX.enabled("microdiversity"):
             bai=CTX.result("microdiversity", "{sample}", "reads.bam.bai"),
         log:
             CTX.log("microdiversity", "{sample}", "mapping.log"),
+        benchmark:
+            CTX.log("microdiversity", "{sample}", "mapping.benchmark.tsv")
         conda:
             CTX.env("bowtie2")
         threads: 8
@@ -64,6 +68,8 @@ if CTX.enabled("microdiversity"):
             CTX.result("microdiversity", "{sample}", "profile", "output", "profile_scaffold_info.tsv"),
         log:
             CTX.log("microdiversity", "{sample}", "instrain.log"),
+        benchmark:
+            CTX.log("microdiversity", "{sample}", "instrain.benchmark.tsv")
         conda:
             CTX.env("instrain")
         threads: 8
@@ -105,6 +111,8 @@ if CTX.enabled("microdiversity"):
                 CTX.result("microdiversity", "comparison", "output", "comparison_comparisonsTable.tsv"),
             log:
                 CTX.log("microdiversity", "shared", "compare.log"),
+            benchmark:
+                CTX.log("microdiversity", "shared", "compare.benchmark.tsv")
             conda:
                 CTX.env("instrain")
             threads: 8

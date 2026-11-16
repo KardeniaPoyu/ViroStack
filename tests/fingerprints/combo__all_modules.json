@@ -2894,6 +2894,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/shared/index.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py bowtie-index --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --out <PROJECT>/runs/a/work/microdiversity/index --threads 1 > <PROJECT>/runs/a/logs/microdiversity/shared/index.log 2>&1",
    "environments": [
     "bowtie2"
@@ -2918,6 +2921,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/S1/mapping.benchmark.tsv"
+   ],
    "command": "bowtie2 -p 1 -x <PROJECT>/runs/a/work/microdiversity/index/catalog -1 <PROJECT>/runs/a/results/host_filter/S1/reads_1.fq.gz -2 <PROJECT>/runs/a/results/host_filter/S1/reads_2.fq.gz --no-unal 2> <PROJECT>/runs/a/logs/microdiversity/S1/mapping.log | samtools sort -@ 2 -m 2G -o <PROJECT>/runs/a/results/microdiversity/S1/reads.bam - 2>> <PROJECT>/runs/a/logs/microdiversity/S1/mapping.log; samtools index <PROJECT>/runs/a/results/microdiversity/S1/reads.bam 2>> <PROJECT>/runs/a/logs/microdiversity/S1/mapping.log",
    "environments": [
     "bowtie2"
@@ -2947,6 +2953,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/S2/mapping.benchmark.tsv"
+   ],
    "command": "bowtie2 -p 1 -x <PROJECT>/runs/a/work/microdiversity/index/catalog -1 <PROJECT>/runs/a/results/host_filter/S2/reads_1.fq.gz -2 <PROJECT>/runs/a/results/host_filter/S2/reads_2.fq.gz --no-unal 2> <PROJECT>/runs/a/logs/microdiversity/S2/mapping.log | samtools sort -@ 2 -m 2G -o <PROJECT>/runs/a/results/microdiversity/S2/reads.bam - 2>> <PROJECT>/runs/a/logs/microdiversity/S2/mapping.log; samtools index <PROJECT>/runs/a/results/microdiversity/S2/reads.bam 2>> <PROJECT>/runs/a/logs/microdiversity/S2/mapping.log",
    "environments": [
     "bowtie2"
@@ -2976,6 +2985,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/S1/instrain.benchmark.tsv"
+   ],
    "command": "inStrain profile <PROJECT>/runs/a/results/microdiversity/S1/reads.bam <PROJECT>/runs/a/results/viral_catalog/representatives.fna -o <PROJECT>/runs/a/results/microdiversity/S1/profile -p 1 --min_cov 5 --skip_plot_generation > <PROJECT>/runs/a/logs/microdiversity/S1/instrain.log 2>&1",
    "environments": [
     "instrain"
@@ -3004,6 +3016,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/S2/instrain.benchmark.tsv"
+   ],
    "command": "inStrain profile <PROJECT>/runs/a/results/microdiversity/S2/reads.bam <PROJECT>/runs/a/results/viral_catalog/representatives.fna -o <PROJECT>/runs/a/results/microdiversity/S2/profile -p 1 --min_cov 5 --skip_plot_generation > <PROJECT>/runs/a/logs/microdiversity/S2/instrain.log 2>&1",
    "environments": [
     "instrain"
