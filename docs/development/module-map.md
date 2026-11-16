@@ -330,7 +330,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `catalog_quality`
 
 - config template: `config/modules/catalog_quality.yaml`
-- rules: `workflow/rules/catalog.smk`: `assess_catalog_quality`
+- rules: `modules/catalog_quality/rules.smk`: `assess_catalog_quality`
 - scripts: `workflow/scripts/summary/catalog_quality.py`
 - helpers (imported): `workflow/scripts/catalogs/common.py`
 - environments: `workflow/envs/checkv.yaml`
