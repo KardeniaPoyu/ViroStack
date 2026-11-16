@@ -356,7 +356,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `result_summary`
 
 - config template: `config/modules/result_summary.yaml`
-- rules: `workflow/rules/summary.smk`: `build_result_summary`, `summary_amg_context`, `summary_amg_host`, `summary_amg_tiers`, `summary_host_evidence`, `summary_imgvr_comparison`, `summary_lifestyle_evidence`, `summary_taxonomy_composition`
+- rules: `modules/result_summary/rules.smk`: `build_result_summary`, `summary_amg_context`, `summary_amg_host`, `summary_amg_tiers`, `summary_host_evidence`, `summary_imgvr_comparison`, `summary_lifestyle_evidence`, `summary_taxonomy_composition`
 - scripts: `workflow/scripts/summary/build.py`, `workflow/scripts/summary/extensions.py`
 - helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/summary/source_branches.py`, `workflow/scripts/summary/source_extensions.py`, `workflow/scripts/tables/source_functions.py`
 - environments: `workflow/envs/core-python.yaml`

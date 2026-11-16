@@ -67,7 +67,7 @@ RULE_FILES = (
     "host_prediction",
     "gene_sharing",
     "contamination_flags",
-    "summary",
+    "result_summary",
     "evidence",
     "mag_virus_integration",
     "reference_comparison",
