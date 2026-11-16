@@ -289,13 +289,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `microdiversity`
 
 - config template: `config/modules/microdiversity.yaml`
-- rules: `workflow/rules/extensions.smk`: `microdiversity_compare`, `microdiversity_index`, `microdiversity_mapping`, `microdiversity_profile`
-- scripts: `workflow/scripts/extensions/operations.py`
+- rules: `modules/microdiversity/rules.smk`: `microdiversity_compare`, `microdiversity_index`, `microdiversity_mapping`, `microdiversity_profile`
+- scripts: none
 - environments: `workflow/envs/bowtie2.yaml`, `workflow/envs/instrain.yaml`
 - databases: none
 - results: `results/comparison`, `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `reads`
-- tests (grep: scripts, rules or template): `tests/test_extensions_helpers.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_check_lazy_inputs.py`, `tests/test_extensions_dag.py`
 - not statically resolved: `CTX.result('microdiversity', <non-literal first path part>, ...)`
 
