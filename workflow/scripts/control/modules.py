@@ -6,6 +6,9 @@ A discovered module is one directory:
       module.yaml   name, stage (one of config/stages.yaml), summary, methods (one sentence for the
                     methods draft), evidence: {level, record, next_gate}
       config.yaml   parameter template (the module's defaults; a project overrides keys of it)
+      envs/         optional: the module's own Conda environments (``NAME.yaml`` with its
+                    ``NAME.PLATFORM.pin.txt``), used as ``CTX.env("NAME")`` like the shared ones in
+                    ``workflow/envs``; an environment name is unique across the repository
       rules.smk     rules inside `if CTX.enabled("<name>"):`, included like the built-in rule files,
                     so they use CTX; scripts may live in the module directory. Every rule has a log,
                     a benchmark and a pinned environment; every output is wrapped in ``ensure()``
@@ -34,6 +37,10 @@ REQUIRED_FILES = ("module.yaml", "config.yaml", "rules.smk", "skill.md")
 RULE = re.compile(r"^(\s*)(?:rule|checkpoint)\s+(\w+)\s*:", re.M)
 ENV = re.compile(r"""CTX\.env\(\s*['"]([^'"]+)['"]\s*\)""")
 PATH_HELPERS = ("CTX.result(", "CTX.work(", "CTX.log(")
+SHARED_ENVS = "workflow/envs"
+# Files in workflow/envs that are not rule environments; a module may not use these names.
+RESERVED_ENVS = ("controller", "smoke")
+ENVIRONMENT_FILE = re.compile(r"(?:workflow/envs|modules/[^/]+/envs)/[^/]+\Z")
 
 
 def module_dirs(repo: Path) -> list[Path]:
@@ -60,6 +67,41 @@ def discover(repo: Path, builtin: tuple[str, ...] = ()) -> list[dict]:
             raise ValueError(f"{directory}: {name} is a built-in module name")
         found.append(module)
     return found
+
+
+def environment_dirs(repo: Path) -> list[Path]:
+    """Where environments live: ``workflow/envs`` and every discovered module's ``envs/``."""
+    repo = Path(repo)
+    found = [repo / SHARED_ENVS]
+    found += [directory / "envs" for directory in module_dirs(repo) if (directory / "envs").is_dir()]
+    return found
+
+
+def environment_index(repo: Path) -> dict[str, Path]:
+    """Environment name -> its YAML file, across the repository; a name defined twice raises."""
+    index: dict[str, Path] = {}
+    for directory in environment_dirs(repo):
+        for path in sorted(directory.glob("*.yaml")):
+            if path.stem in RESERVED_ENVS and directory != Path(repo) / SHARED_ENVS:
+                raise ValueError(f"{path}: {path.stem} is a reserved name in {SHARED_ENVS}")
+            if path.stem in index:
+                raise ValueError(
+                    f"environment {path.stem} is defined twice: {index[path.stem]} and {path}; "
+                    "environment names are unique across the repository"
+                )
+            index[path.stem] = path
+    return index
+
+
+def environment_path(repo: Path, name: str, index: dict[str, Path] | None = None) -> Path:
+    """YAML file of environment ``name``; an unknown name gives its place in ``workflow/envs``."""
+    index = environment_index(repo) if index is None else index
+    return index.get(name, Path(repo) / SHARED_ENVS / f"{name}.yaml")
+
+
+def is_environment_file(relative: str) -> bool:
+    """A repository-relative path of an environment YAML or pin file (shared or a module's)."""
+    return bool(ENVIRONMENT_FILE.match(relative))
 
 
 def rule_bodies(text: str) -> list[tuple[str, str]]:
@@ -124,6 +166,11 @@ def check_module(directory: Path, repo: Path, stages: list[str]) -> list[str]:
     evidence = module.get("evidence") or {}
     if not str(evidence.get("level") or "").strip():
         problems.append("module.yaml: evidence.level is missing (the evidence record)")
+    try:
+        environments = environment_index(repo)
+    except ValueError as exc:
+        problems.append(str(exc))
+        environments = {}
     if not isinstance(yaml.safe_load((directory / "config.yaml").read_text()) or {}, dict):
         problems.append("config.yaml: must be a mapping of parameters")
     text = (directory / "rules.smk").read_text()
@@ -147,7 +194,7 @@ def check_module(directory: Path, repo: Path, stages: list[str]) -> list[str]:
                         f"rule {rule}: {directive} path not from CTX.result/CTX.work/CTX.log: {entry}"
                     )
         for env in ENV.findall(body):
-            yaml_file = repo / "workflow/envs" / f"{env}.yaml"
+            yaml_file = environment_path(repo, env, environments)
             if not yaml_file.is_file():
                 problems.append(f"rule {rule}: environment {env} does not exist")
             elif not list(yaml_file.parent.glob(f"{env}.*.pin.txt")):

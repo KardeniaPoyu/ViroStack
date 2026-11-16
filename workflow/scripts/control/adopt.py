@@ -18,6 +18,8 @@ import json
 from pathlib import Path
 
 from control.identity import ADOPT_RECORD, ADOPT_REQUEST, IdentityError, atomic_json, now
+from control.modules import is_environment_file
+from control.release import EXECUTION_ROOTS
 
 EXTEND = "python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run NEW_RUN"
 
@@ -55,7 +57,8 @@ def file_owners(repo: Path, modules: list[str]) -> dict[str, set[str]]:
 
     owners: dict[str, set[str]] = {}
     for name in modules:
-        for item in code_files(repo, [name])[0] | {f"config/modules/{name}.yaml"}:
+        # Imported helpers stay unowned: a change to one refuses adoption (ADP003), as before.
+        for item in code_files(repo, [name], helpers_too=False)[0] | {f"config/modules/{name}.yaml"}:
             owners.setdefault(item, set()).add(name)
     return owners
 
@@ -82,13 +85,13 @@ def adoption_plan(run: Path, new_release: Path, modules: list[str], repo: Path) 
         )
     old_release = latest_release(run)
     old, new = release_files(old_release), release_files(new_release)
-    roots = ("workflow/", "scripts/", "config/", "resources/", "profiles/")
+    roots = tuple(f"{root}/" for root in EXECUTION_ROOTS)
     changed = sorted(
         path for path in set(old) | set(new) if old.get(path) != new.get(path) and path.startswith(roots)
     )
     if not changed:
         raise IdentityError("The release has the same execution code; resume normally", code="ADP001")
-    environment = [path for path in changed if path.startswith("workflow/envs/")]
+    environment = [path for path in changed if is_environment_file(path)]
     if environment:
         raise IdentityError(
             "Environment files changed: " + ", ".join(environment[:5]),

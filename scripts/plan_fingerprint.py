@@ -55,6 +55,7 @@ sys.path.insert(0, str(REPO / "workflow/scripts"))
 import module_map  # noqa: E402
 import yaml  # noqa: E402
 from control.config import MODULES  # noqa: E402
+from control.modules import environment_index, environment_path  # noqa: E402
 
 BASELINES = REPO / "tests/fingerprints"
 RECIPES = REPO / "config/recipes"
@@ -452,9 +453,10 @@ def environment_closure(jobs: list[dict], requested: list[str]) -> dict[str, str
     """Hash of the environment file and pin file of every environment the jobs use or the
     workflow requested while building the plan."""
     names = {name for job in jobs for name in job.get("environments", []) if not name.startswith("<")}
+    index = environment_index(REPO)
     result = {}
     for name in sorted(names | set(requested)):
-        path = REPO / "workflow/envs" / f"{name}.yaml"
+        path = environment_path(REPO, name, index)
         if path.is_file():
             result[str(path.relative_to(REPO))] = sha256(path)
             for pin in sorted(path.parent.glob(path.stem + ".*.pin.txt")):
@@ -619,7 +621,10 @@ def module_content(record: dict, module: str) -> dict:
 
 
 def environment_files(environments: dict[str, str], name: str) -> dict[str, str]:
-    """Suffix (``.yaml``, ``.PLATFORM.pin.txt``) -> hash of environment ``name``'s files, wherever they live."""
+    """Suffix (``.yaml``, ``.PLATFORM.pin.txt``) -> hash of environment ``name``'s files.
+
+    Found wherever they live, by file name.
+    """
     found = {}
     for key, value in environments.items():
         base = key.rsplit("/", 1)[-1]

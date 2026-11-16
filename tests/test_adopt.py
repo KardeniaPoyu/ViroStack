@@ -60,6 +60,8 @@ def test_change_in_a_module_without_products_is_adopted(tmp_path):
         ([DIVERSITY], {"produced": ["viral_diversity"]}, "ADP004"),
         (["workflow/Snakefile"], {}, "ADP003"),
         (["workflow/envs/fastp.yaml"], {}, "ADP002"),
+        (["modules/extra/envs/extra.yaml"], {}, "ADP002"),  # a module directory's environment
+        (["modules/extra/rules.smk"], {}, "ADP003"),  # module directories are execution code too
         ([DIVERSITY], {"state": "succeeded"}, "ADP001"),
         (["docs/x.md"], {}, "ADP001"),  # documentation only: nothing to adopt
     ],

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from control.config import Context
 from control.identity import IdentityError, digest, file_hash, identify_path
+from control.modules import environment_index, environment_path, is_environment_file
 from control.reuse_source import Source
 from control.snapshot import source_assets
 from control.status import read_json
@@ -32,14 +33,20 @@ INPUT_HELPERS = {
 
 
 @functools.lru_cache(maxsize=4)
-def module_entries(repo: str) -> dict:
-    """Per-module rules, scripts, helpers, environments and databases, from scripts/module_map.py."""
+def module_map(repo: str):
+    """``scripts/module_map.py`` of the checkout ``repo``, loaded once."""
     path = Path(repo) / "scripts/module_map.py"
     spec = importlib.util.spec_from_file_location("module_map", path)
     module = importlib.util.module_from_spec(spec)
     sys.modules["module_map"] = module
     spec.loader.exec_module(module)
-    return module.analyse()[0]
+    return module
+
+
+@functools.lru_cache(maxsize=4)
+def module_entries(repo: str) -> dict:
+    """Per-module rules, scripts, environments and databases, from scripts/module_map.py."""
+    return module_map(repo).analyse()[0]
 
 
 def global_reasons(source: Source, ctx: Context) -> list[str]:
@@ -144,12 +151,24 @@ def database_reasons(source: Source, ctx: Context, names: set[str]) -> list[str]
 
 
 def environment_files(repo: Path, names: set[str]) -> set[str]:
-    """Environment files and their pin files (the pins decide the installed packages)."""
+    """Environment files and their pin files (the pins decide the installed packages), in
+    ``workflow/envs`` or a module directory's ``envs/``."""
+    repo = Path(repo)
+    index = environment_index(repo)
     files = set()
     for name in names:
-        files.add(f"workflow/envs/{name}.yaml")
-        files.update(str(pin.relative_to(repo)) for pin in (repo / "workflow/envs").glob(f"{name}.*.pin.txt"))
+        path = environment_path(repo, name, index)
+        files.add(str(path.relative_to(repo)))
+        files.update(str(pin.relative_to(repo)) for pin in path.parent.glob(f"{name}.*.pin.txt"))
     return files
+
+
+def environment_parts(relative: str) -> tuple[str, str] | None:
+    """(directory, environment name) of an environment YAML or pin file path, else None."""
+    if not is_environment_file(relative):
+        return None
+    directory, _, base = relative.rpartition("/")
+    return directory, base.split(".", 1)[0]
 
 
 def unresolved_kinds(entry) -> set[str]:
@@ -158,8 +177,15 @@ def unresolved_kinds(entry) -> set[str]:
     }
 
 
-def code_files(repo: Path, modules: list[str]) -> tuple[set[str], set[str], set[str]]:
-    """Repository-relative code files, database names and CTX input helpers of the modules."""
+def code_files(
+    repo: Path, modules: list[str], helpers_too: bool = True
+) -> tuple[set[str], set[str], set[str]]:
+    """Repository-relative code files, database names and CTX input helpers of the modules.
+
+    Code files are the rule files, the scripts the rules name (``CTX.script`` or a literal path in a
+    module directory), the local files those scripts import (transitively; ``helpers_too=False``
+    leaves them out) and the environment and pin files.
+    """
     repo = Path(repo)
     entries = module_entries(str(repo))
     files: set[str] = set()
@@ -170,14 +196,17 @@ def code_files(repo: Path, modules: list[str]) -> tuple[set[str], set[str], set[
         entry = entries[name]
         unreadable = unresolved_kinds(entry)
         files.update(entry.rules)
-        files.update(f"workflow/scripts/{item}" for item in entry.scripts | entry.helpers)
+        scripts = {f"workflow/scripts/{item}" for item in entry.scripts} | entry.local
+        files.update(scripts)
+        if helpers_too:
+            files.update(module_map(str(repo)).repo_helper_closure(scripts))
         envs.update(entry.envs)
         databases.update(entry.dbs)
         helpers.update(entry.ctx_helpers)
         if "script" in unreadable:
             files.update(str(p.relative_to(repo)) for p in (repo / "workflow/scripts").rglob("*.py"))
         if "env" in unreadable:
-            envs.update(p.stem for p in (repo / "workflow/envs").glob("*.yaml"))
+            envs.update(environment_index(repo))
         if "db" in unreadable or "require_db" in unreadable:
             databases.add(ANY_DATABASE)
     files.update(environment_files(repo, envs))
@@ -189,13 +218,11 @@ def code_reasons(source: Source, repo: Path, files: set[str]) -> list[str]:
         return ["the source run's code release is not available here; its code cannot be compared"]
     recorded = (read_json(source.release_dir / "release.json") or {}).get("files", {})
     # A pin file the source release had for one of these environments but this release lacks.
-    envs = {Path(item).stem for item in files if item.startswith("workflow/envs/") and item.endswith(".yaml")}
+    envs = {environment_parts(item) for item in files if item.endswith(".yaml")} - {None}
     files = set(files) | {
         relative
         for relative in recorded
-        if relative.startswith("workflow/envs/")
-        and relative.endswith(".pin.txt")
-        and relative[len("workflow/envs/") :].split(".", 1)[0] in envs
+        if relative.endswith(".pin.txt") and environment_parts(relative) in envs
     }
     changed = []
     for relative in sorted(files):

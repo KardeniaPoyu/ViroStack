@@ -352,6 +352,20 @@ def test_removed_environment_pin_is_not_reused(tmp_path, release):
     assert "catalog.osx-arm64.pin.txt" in refusal(changed, "REU007", ["viral_catalog"])
 
 
+def test_changed_imported_helper_is_not_reused(tmp_path, release):
+    # build_catalog.py imports catalogs/common.py: a change there changes the catalog too.
+    helper = "workflow/scripts/catalogs/common.py"
+    record = json.loads((release / "release.json").read_text())
+    assert helper in record["files"]
+    record["files"][helper] = "0" * 64
+    altered = tmp_path / "other-release"
+    altered.mkdir()
+    (altered / "release.json").write_text(json.dumps(record))
+    (tmp_path / "w").mkdir()
+    changed = World(tmp_path / "w", altered)
+    assert helper in refusal(changed, "REU007", ["viral_catalog"])
+
+
 def test_tool_environments_and_databases_of_viral_detection_are_compared():
     equiv = importlib.import_module("control.reuse_equiv")
     files, databases, _ = equiv.code_files(ROOT, ["viral_detection"])

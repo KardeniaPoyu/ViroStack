@@ -13,7 +13,8 @@ Everything is derived from the repository text, nothing is hand-listed:
   assignments of the same file count when the chunk mentions ``NAME``.
 * Scripts additionally pull in local helpers found by parsing their ``import`` statements
   (``ast``), searched in the script's directory, directories it adds to ``sys.path`` and
-  ``workflow/scripts``. Helpers are transitive.
+  ``workflow/scripts``. Helpers are transitive. A script in a module directory is named by its
+  literal repository path (``modules/<name>/scripts/x.py``) and listed as a module file.
 * A non-literal argument is resolved only in three forms, each listed under "Resolved from
   literals": a subscript of a literal dict assigned in the same chunk (``CTX.env(_envs[wc.tool])``
   -> every value); a ``CTX.db`` argument built from a loop over the module's tool selection
@@ -37,6 +38,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import MODULES  # noqa: E402
+from control.modules import environment_path  # noqa: E402
 
 TARGET = REPO / "docs/development/module-map.md"
 SCRIPTS = REPO / "workflow/scripts"
@@ -64,6 +66,7 @@ class Entry:
 
     rules: dict[str, list[str]] = field(default_factory=dict)
     scripts: set[str] = field(default_factory=set)
+    local: set[str] = field(default_factory=set)  # repository-relative files of module directories
     envs: set[str] = field(default_factory=set)
     dbs: set[str] = field(default_factory=set)
     results: set[str] = field(default_factory=set)
@@ -229,6 +232,9 @@ def collect_refs(text: str, owner: str | None, entry: Entry) -> None:
     for name in re.findall(r"CTX\.(\w+)\(", text):
         if name not in KNOWN_CTX:
             entry.ctx_helpers.add(name)
+    for path in re.findall(r"(?<![\w/])(modules/\w+/[\w./-]+?\.py)\b", text):
+        if (REPO / path).is_file():
+            entry.local.add(path)
     for directory in re.findall(r"workflow/scripts/([\w/]+)(?![\w/.])", text):
         if (SCRIPTS / directory).is_dir():
             for module in re.findall(r"^\s*(?:from|import)\s+(\w+)", text, flags=re.M):
@@ -323,7 +329,10 @@ def is_local_code(path: Path) -> bool:
 
 
 def import_targets(path: Path) -> set[Path]:
-    """Local files (``workflow/scripts``, ``modules/``) imported by one script (best effort, see module doc)."""
+    """Local files (``workflow/scripts``, ``modules/``) imported by one script.
+
+    Best effort; see the module docstring.
+    """
     source = path.read_text()
     try:
         tree = ast.parse(source)
@@ -438,6 +447,11 @@ def code(items) -> str:
     return ", ".join(f"`{item}`" for item in sorted(items)) or "none"
 
 
+def environment_file(name: str) -> str:
+    """Repository path of an environment's YAML (``workflow/envs`` or a module's ``envs/``)."""
+    return str(environment_path(REPO, name).relative_to(REPO))
+
+
 def rule_text(rules: dict[str, list[str]]) -> str:
     return "; ".join(f"`{file}`: {code(names)}" for file, names in sorted(rules.items())) or "none found"
 
@@ -449,7 +463,11 @@ def render_entry(
     lines.append(f"- scripts: {code('workflow/scripts/' + s for s in entry.scripts)}")
     if entry.helpers:
         lines.append(f"- {helpers_label} (imported): {code('workflow/scripts/' + s for s in entry.helpers)}")
-    lines.append(f"- environments: {code('workflow/envs/' + e + '.yaml' for e in entry.envs)}")
+    if entry.local:
+        lines.append(
+            f"- module files (with their imports): {code(entry.local | repo_helper_closure(entry.local))}"
+        )
+    lines.append(f"- environments: {code(environment_file(e) for e in entry.envs)}")
     lines.append(f"- databases: {code(entry.dbs)}")
     lines.append(f"- results: {code('results/' + r for r in entry.results)}")
     if entry.foreign:

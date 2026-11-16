@@ -550,6 +550,12 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Pass the same `--conda-prefix` used for environment creation, or rerun",
         "`python scripts/pipeline.py prepare --config CONFIG --execute` to create it again.",
     ),
+    "ENV004": _info(
+        "An environment name is defined twice, or a module uses a reserved name",
+        "Environment names are unique across workflow/envs and modules/*/envs. Rename one of the two",
+        "files named in the message (and its pin files and CTX.env calls), then rerun",
+        "`python scripts/module_conformance.py`.",
+    ),
 }
 
 

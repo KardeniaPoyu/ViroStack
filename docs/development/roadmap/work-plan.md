@@ -92,8 +92,8 @@ fragment and claims; E1 delivered rules, parameters, description and skill fragm
 | ID | Package | Size | Waits for | Accept |
 |---|---|---|---|---|
 | M0 (done 2026-11-16) | The fingerprint and the evidence digest identify files by content: `plan_fingerprint.py check` passes a scenario whose only difference is moved files (same content, same jobs apart from paths, same environments), lists the moves and warns about a moved script that uses `__file__`; environments are found by file name; helper imports are followed in module directories too | S | nothing | `tests/test_plan_fingerprint.py` moves every file of `alone/viral_catalog` on paper: content equal, evidence digest equal; a changed file is a difference |
-| M1 | Environments in the module directory (`modules/<name>/envs/NAME.yaml` and pins): `CTX.env` resolves them, environment names stay unique across the repository, and the fingerprint closure, `reuse_equiv.py` (still hard-codes `workflow/envs` and `workflow/scripts`) and the conformance check follow | M | nothing | Fingerprints unchanged; a test module with its own environment plans, reuses and conforms |
-| M2 | Database recipes, tests and claims in the module directory: `DatabaseSnakefile` includes `modules/*/databases.smk`, pytest collects `modules/*/tests/`, claims in `modules/<name>/claims.yaml` join `config/claims/` | M | M1 | The example module carries one of each and they are found |
+| M1 (done 2026-11-16) | Environments in the module directory (`modules/<name>/envs/NAME.yaml` and pins): `CTX.env` resolves them, environment names stay unique across the repository, and the fingerprint closure, `reuse_equiv.py` (no longer hard-codes `workflow/envs` and `workflow/scripts`; it also missed imported helpers, fixed with it) and the conformance check follow | M | nothing | Fingerprints unchanged; a test module with its own environment plans, reuses and conforms |
+| M2 | Database recipes, tests and claims in the module directory: database builder environments (`workflow/rules/databases.smk`, `databases/tool_setup.py`) and smoke commands (`workflow/envs/smoke.yaml`) found in module directories too (left from M1); `DatabaseSnakefile` includes `modules/*/databases.smk`, pytest collects `modules/*/tests/`, claims in `modules/<name>/claims.yaml` join `config/claims/` | M | M1 | The example module carries one of each and they are found |
 | M3 | A built-in module may live in a directory: discovery accepts built-in names from `modules/` (fixed order kept from `BUILTIN_MODULES`), the module map and the evidence table attribute its rules, releases and the published schema still list it | M | M1 | One built-in module moved in a scratch checkout: fingerprints report only moved files, evidence digests equal |
 | E3 | Move the 35 built-in modules, one per change: first modules at `<=L2`, verified ones after; each change is a pure move (no `ensure()` or other edits in the same change), recorded as refactoring in CHANGELOG | S per module | M3 | Every scenario "same content, files moved"; evidence digests equal; every `__file__` warning resolved |
 
@@ -157,7 +157,7 @@ Final acceptance          Z1 agent task suite and rule ablation, with the test s
 Wave 4 (release)          F4 public release with the paper
 Next phase (pillar 2)     S1, S5 done 2026-11-16; S2 and S4 after B2;
                           S3 per module at its next real run
-Next phase (pillar 6)     M0 done 2026-11-16; M1 -> M2, M3 -> E3 (one module per change) -> S3
+Next phase (pillar 6)     M0, M1 done 2026-11-16; M2, M3 -> E3 (one module per change) -> S3
 Next phase (GEO)          G1-G3 before release; G4-G6 at release
 Later, on demand          C4 plugins, E1 module discovery (when the first new module exists), E2 RNA-virus
                           module, D3 RO-Crate, D4 sensitivity, D5 claim-bound reporting, E3 legacy migration

@@ -95,7 +95,9 @@ Alternatively set `mag_collection.mode: candidates` and use a TSV with `focus_sa
 A new module can be added without editing core files: create `modules/<name>/` with `module.yaml`
 (name, stage, summary, methods sentence, evidence level), `config.yaml` (the parameter template),
 `rules.smk` (rules under `if CTX.enabled("<name>"):`, each with a log, a benchmark and a pinned
-environment from `workflow/envs/`; every output wrapped in `ensure()`, for example
+environment, from `workflow/envs/` or the module's own `envs/` (`NAME.yaml` with its
+`NAME.linux-64.pin.txt`, used as `CTX.env("NAME")`; an environment name is unique across the repository
+and `controller` and `smoke` are reserved); every output wrapped in `ensure()`, for example
 `ensure(CTX.result(...), non_empty=True)`, so Snakemake refuses an empty product; output, log and
 benchmark paths from `CTX.result`, `CTX.work` and `CTX.log`) and `skill.md`. The workflow discovers it (module list, defaults,
 stage, rules, frozen releases), and `python scripts/module_conformance.py` checks the directory (also

@@ -23,6 +23,7 @@ import tempfile
 from pathlib import Path
 
 from control.identity import IdentityError, atomic_json, digest, file_hash, now
+from control.modules import is_environment_file
 
 LOCK_NAME = "virostack.lock"
 SCHEMA_VERSION = 1
@@ -527,7 +528,7 @@ def changed_files(old: dict[str, str], new: dict[str, str], owners: dict[str, se
         if old.get(relative) == new.get(relative):
             continue
         mark = "+" if relative not in old else "-" if relative not in new else "~"
-        if relative.startswith("workflow/envs/"):
+        if is_environment_file(relative):
             mark += " [environment: method]"
         for group in sorted(owners.get(relative) or {"(not owned by one module)"}):
             groups.setdefault(group, []).append(f"    {mark} {relative}")

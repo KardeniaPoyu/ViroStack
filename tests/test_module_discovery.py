@@ -1,5 +1,6 @@
 """A module is added by creating a directory only (work plan E1): discovery, defaults, rules, conformance."""
 
+import json
 import shutil
 import subprocess
 import sys
@@ -114,3 +115,84 @@ def test_directive_entries_reads_inline_and_block_values():
     ]
     assert directive_entries(body, "log") == ["CTX.log('m', 'x.log')"]
     assert directive_entries(body, "benchmark") == []
+
+
+def with_own_environment(copy, name="contig-stats"):
+    """Give the example module its own environment (YAML and pin) instead of the shared core-python."""
+    envs = copy / "modules/contig_stats/envs"
+    envs.mkdir()
+    shared = copy / "workflow/envs"
+    (envs / f"{name}.yaml").write_text((shared / "core-python.yaml").read_text())
+    for pin in shared.glob("core-python.*.pin.txt"):
+        (envs / pin.name.replace("core-python", name)).write_text(pin.read_text())
+    rules = copy / "modules/contig_stats/rules.smk"
+    rules.write_text(rules.read_text().replace('CTX.env("core-python")', f'CTX.env("{name}")'))
+    return envs
+
+
+def test_a_module_environment_is_found_locked_and_compared(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    with_own_environment(copy)
+    assert conformance(copy).returncode == 0
+    out = python(
+        copy,
+        "import json, sys; sys.path.insert(0, 'workflow/scripts')\n"
+        "from pathlib import Path\n"
+        "from control.envlock import rule_environments\n"
+        "from control.modules import environment_path\n"
+        "from control.reuse_equiv import code_files\n"
+        "repo = Path('.').resolve()\n"
+        "print(environment_path(repo, 'contig-stats').relative_to(repo))\n"
+        "print(any(p.parent.name == 'envs' and p.parent.parent.name == 'contig_stats' "
+        "for p in rule_environments(repo)))\n"
+        "files = code_files(repo, ['contig_stats'])[0]\n"
+        "print(json.dumps(sorted(f for f in files if f.startswith('modules/'))))",
+    )
+    lines = out.splitlines()
+    assert lines[0] == "modules/contig_stats/envs/contig-stats.yaml" and lines[1] == "True"
+    files = json.loads(lines[2])
+    assert "modules/contig_stats/scripts/lengths.py" in files and "modules/contig_stats/rules.smk" in files
+    assert "modules/contig_stats/envs/contig-stats.yaml" in files
+    assert any(item.endswith("contig-stats.linux-64.pin.txt") for item in files)
+
+
+@pytest.mark.skipif(shutil.which("snakemake") is None, reason="Snakemake controller unavailable")
+def test_a_module_environment_is_planned_and_fingerprinted(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    with_own_environment(copy)
+    out = python(
+        copy,
+        "import importlib.util, json\n"
+        "spec = importlib.util.spec_from_file_location('pf', 'scripts/plan_fingerprint.py')\n"
+        "pf = importlib.util.module_from_spec(spec); spec.loader.exec_module(pf)\n"
+        "record = pf.fingerprint('contig_stats', {'contig_stats': {'enabled': True}})\n"
+        "print(json.dumps([record['status'], record.get('requested_environments'), "
+        "sorted(record.get('environments', {}))]))",
+    )
+    status, requested, environments = json.loads(out)
+    assert status == "ok" and "contig-stats" in requested
+    assert "modules/contig_stats/envs/contig-stats.yaml" in environments
+    assert "modules/contig_stats/envs/contig-stats.linux-64.pin.txt" in environments
+
+
+def test_an_environment_name_defined_twice_does_not_conform(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    with_own_environment(copy, name="core-python")
+    broken = conformance(copy)
+    assert broken.returncode == 1 and "environment core-python is defined twice" in broken.stdout
+
+
+def test_a_module_may_not_use_a_reserved_environment_name(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    with_own_environment(copy, name="smoke")
+    broken = conformance(copy)
+    assert broken.returncode == 1 and "smoke is a reserved name" in broken.stdout
+
+
+def test_environment_files_are_recognised_in_both_places():
+    from control.modules import is_environment_file
+
+    assert is_environment_file("workflow/envs/catalog.yaml")
+    assert is_environment_file("modules/contig_stats/envs/contig-stats.linux-64.pin.txt")
+    assert not is_environment_file("modules/contig_stats/scripts/lengths.py")
+    assert not is_environment_file("workflow/envs/sub/x.yaml")

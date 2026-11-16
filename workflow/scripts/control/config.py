@@ -16,6 +16,7 @@ import yaml
 
 from control.errors import ControlError
 from control.modules import discover as _discover
+from control.modules import environment_index, environment_path
 
 BUILTIN_MODULES = (
     "qc",
@@ -416,7 +417,13 @@ class Context:
         return str(path)
 
     def env(self, name):
-        return self._require("environment", name, self.repo / "workflow/envs" / f"{name}.yaml")
+        # workflow/envs or a module directory's envs/ (control.modules); read once per context.
+        if getattr(self, "_environments", None) is None:
+            try:
+                self._environments = environment_index(self.repo)
+            except ValueError as exc:
+                raise ConfigError(str(exc), code="ENV004") from exc
+        return self._require("environment", name, environment_path(self.repo, name, self._environments))
 
     def data_path(self, value):
         path = self._external(value)
