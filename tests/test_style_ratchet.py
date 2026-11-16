@@ -26,7 +26,7 @@ CLEAN = [
     "workflow/scripts/diversity/incidence.py",
     "workflow/scripts/host/crispropendb.py",
     "modules/sample_summary/rules.smk",
-    "workflow/rules/diversity.smk",
+    "modules/viral_diversity/rules.smk",
     "workflow/rules/crispr_host.smk",
     "workflow/scripts/control/status.py",
     "workflow/scripts/control/failures.py",

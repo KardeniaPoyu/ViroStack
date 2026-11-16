@@ -5,7 +5,7 @@ Snakemake syntax is used here.
 
 You need: the module's entry in the [module map](../../../docs/development/module-map.md), its
 template `config/modules/NAME.yaml`, and the CTX code in `workflow/scripts/control/config.py`.
-Clean examples to copy from: `workflow/rules/diversity.smk`, `sample_summary.smk`, `crispr_host.smk`.
+Clean examples to copy from: `modules/viral_diversity/rules.smk`, `sample_summary.smk`, `crispr_host.smk`.
 All rule files are formatted with `snakefmt workflow/` (settings in `pyproject.toml`: 110 columns, shell
 commands left untouched); CI runs `snakefmt --check workflow/`.
 
@@ -21,7 +21,7 @@ commands left untouched); CI runs `snakefmt --check workflow/`.
 3. After all includes, `rule all` asks for `CTX.targets`. A module's final files reach the DAG
    only by being appended to `CTX.targets`.
 
-## Annotated example (shortened from `workflow/rules/diversity.smk`; read the real file too)
+## Annotated example (shortened from `modules/viral_diversity/rules.smk`; read the real file too)
 
 The helpers live in `workflow/rules/common.smk` under a `# viral_diversity` heading:
 

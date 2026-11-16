@@ -8,7 +8,7 @@ owner document; the conventions in [snakemake-rule-conventions](snakemake-rule-c
 the test patterns in [testing](testing.md). Use `NAME` for the new module name (lowercase, `_`).
 
 Recent example to imitate: the commits that added `viral_diversity`
-(`git log --oneline -- workflow/rules/diversity.smk`). Template registration was one commit; the
+(`git log --oneline -- modules/viral_diversity/rules.smk`). Template registration was one commit; the
 rule, script and tests were a second commit.
 
 ## Steps

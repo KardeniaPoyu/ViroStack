@@ -452,7 +452,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `viral_diversity`
 
 - config template: `config/modules/viral_diversity.yaml`
-- rules: `workflow/rules/diversity.smk`: `viral_diversity`
+- rules: `modules/viral_diversity/rules.smk`: `viral_diversity`
 - scripts: `workflow/scripts/diversity/compute.py`
 - helpers (imported): `workflow/scripts/diversity/incidence.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`

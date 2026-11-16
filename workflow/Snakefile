@@ -73,7 +73,7 @@ RULE_FILES = (
     "comparison",
     "trees",
     "sample_summary",
-    "diversity",
+    "viral_diversity",
     "crispr_host",
     "report",
 )
