@@ -31,6 +31,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_abundance/shared/long.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py abundance --inputs '{\"paths\": [\"<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv\", \"<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv\"]}' --output <PROJECT>/runs/a/results/mag_abundance/mag_abundance.tsv --provenance <PROJECT>/runs/a/results/mag_abundance/mag_abundance.provenance.json > <PROJECT>/runs/a/logs/mag_abundance/shared/long.log 2>&1",
    "environments": [
     "core-python"
@@ -51,6 +54,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_abundance/S1/coverm.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S1/coverm.log 2>&1",
    "environments": [
     "coverm"
@@ -80,6 +86,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_abundance/S2/coverm.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S2/coverm.log 2>&1",
    "environments": [
     "coverm"

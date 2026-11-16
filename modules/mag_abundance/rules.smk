@@ -24,6 +24,8 @@ if CTX.enabled("mag_abundance"):
             CTX.result("mag_abundance", "{sample}", "abundance.tsv"),
         log:
             CTX.log("mag_abundance", "{sample}", "coverm.log"),
+        benchmark:
+            CTX.log("mag_abundance", "{sample}", "coverm.benchmark.tsv")
         conda:
             CTX.env("coverm")
         threads: 8
@@ -54,6 +56,8 @@ if CTX.enabled("mag_abundance"):
             provenance=CTX.result("mag_abundance", "mag_abundance.provenance.json"),
         log:
             CTX.log("mag_abundance", "shared", "long.log"),
+        benchmark:
+            CTX.log("mag_abundance", "shared", "long.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
