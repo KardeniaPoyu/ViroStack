@@ -275,13 +275,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `defense`
 
 - config template: `config/modules/defense.yaml`
-- rules: `workflow/rules/extensions.smk`: `defense_systems`
-- scripts: `workflow/scripts/extensions/operations.py`
+- rules: `modules/defense/rules.smk`: `defense_systems`
+- scripts: none
 - environments: `workflow/envs/defensefinder.yaml`
 - databases: `defensefinder`
 - results: `results/tables.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `proteins`
-- tests (grep: scripts, rules or template): `tests/test_extensions_helpers.py`
+- tests (grep: scripts, rules or template): none
 - tests quoting only the module name: `tests/test_extensions_dag.py`
 - also gates shared rules: `workflow/rules/genes.smk: predict_viral_genes`
 - not statically resolved: `CTX.result('defense', <non-literal first path part>, ...)`

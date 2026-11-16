@@ -67,6 +67,7 @@ RULE_FILES = (
     "mag_collection",
     "mag",
     "extensions",
+    "defense",
     "microdiversity",
     "reference_annotation",
     "euk_rrna",
