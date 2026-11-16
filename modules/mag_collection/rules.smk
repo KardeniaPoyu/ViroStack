@@ -32,6 +32,8 @@ if CTX.enabled("mag_collection"):
                 provenance=CTX.result("mag_collection", "provenance.json"),
             log:
                 CTX.log("mag_collection", "shared", "collect.log"),
+            benchmark:
+                CTX.log("mag_collection", "shared", "collect.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -53,6 +55,8 @@ if CTX.enabled("mag_collection"):
                 provenance=CTX.result("mag_collection", "provenance.json"),
             log:
                 CTX.log("mag_collection", "shared", "collect-candidates.log"),
+            benchmark:
+                CTX.log("mag_collection", "shared", "collect-candidates.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
