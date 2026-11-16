@@ -66,6 +66,7 @@ RULE_FILES = (
     "viral_abundance",
     "mag_collection",
     "mag",
+    "mag_annotation",
     "extensions",
     "functional_annotation",
     "microbial_profiles",

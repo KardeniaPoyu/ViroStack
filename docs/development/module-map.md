@@ -198,7 +198,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_annotation`
 
 - config template: `config/modules/mag_annotation.yaml`
-- rules: `workflow/rules/mag.smk`: `mag_eggnog`, `mag_function_long`, `mag_functional_panel`, `mag_gene_delivery`, `mag_genes`, `mag_kofam`
+- rules: `modules/mag_annotation/rules.smk`: `mag_eggnog`, `mag_function_long`, `mag_functional_panel`, `mag_gene_delivery`, `mag_genes`, `mag_kofam`
 - scripts: `workflow/scripts/integration/mag_deliver.py`
 - helpers (imported): `workflow/scripts/integration/integration_io.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/diamond.yaml`, `workflow/envs/eggnog.yaml`, `workflow/envs/kofam.yaml`, `workflow/envs/prodigal.yaml`
