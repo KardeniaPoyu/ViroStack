@@ -396,7 +396,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_virus_integration`
 
 - config template: `config/modules/mag_virus_integration.yaml`
-- rules: `workflow/rules/mag_virus_integration.smk`: `mag_virus_join`, `mag_virus_matrix`
+- rules: `modules/mag_virus_integration/rules.smk`: `mag_virus_join`, `mag_virus_matrix`
 - scripts: `workflow/scripts/integration/integrate_mag_virome.py`
 - helpers (imported): `workflow/scripts/integration/integration_io.py`
 - environments: `workflow/envs/core-python.yaml`

@@ -11,7 +11,7 @@ Internal migration inventory: which source outputs have an implementation path h
 | Viral callers, CheckV and catalog | `workflow/rules/viruses.smk`, `workflow/rules/catalog.smk`, `workflow/scripts/catalogs/` |
 | Viral abundance and annotation | `workflow/rules/abundance.smk`, `workflow/scripts/abundance/`, `workflow/rules/annotation.smk`, `workflow/scripts/annotation/` |
 | MAG binning, QC/catalog, multi-focus collection, long-form abundance and annotation | `workflow/rules/mag.smk`, `modules/mag_collection/rules.smk`, `workflow/scripts/mag/` |
-| Virus–MAG integration | `workflow/rules/mag_virus_integration.smk`, `workflow/scripts/integration/` |
+| Virus–MAG integration | `modules/mag_virus_integration/rules.smk`, `workflow/scripts/integration/` |
 | Host prediction and gene sharing | `modules/host_prediction/rules.smk`, `workflow/scripts/host/`, `modules/gene_sharing/rules.smk`, `workflow/scripts/clusters/` |
 | Functional panels, cross-sample microbial profiles, CRISPR, defense and microdiversity | `workflow/rules/extensions.smk`, `workflow/scripts/extensions/`, `workflow/scripts/microbial/`, `workflow/scripts/functional_summary/` |
 | Reference annotation and taxonomy metadata join | `modules/reference_annotation/rules.smk`, `workflow/scripts/extensions/reference_tools.py` |
