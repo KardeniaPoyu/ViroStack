@@ -885,6 +885,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/qc/S1/fastp.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/reads/process.py --task qc --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --output <PROJECT>/runs/a/results/qc/S1 --work <PROJECT>/runs/a/work/qc/S1 --log <PROJECT>/runs/a/logs/qc/S1/fastp.log --threads 1 --settings '{\"min_length_bp\": 50, \"qualified_quality_phred\": 20, \"n_base_limit\": 0}'",
    "environments": [
     "fastp"
@@ -915,6 +918,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/qc/S2/fastp.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/reads/process.py --task qc --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --output <PROJECT>/runs/a/results/qc/S2 --work <PROJECT>/runs/a/work/qc/S2 --log <PROJECT>/runs/a/logs/qc/S2/fastp.log --threads 1 --settings '{\"min_length_bp\": 50, \"qualified_quality_phred\": 20, \"n_base_limit\": 0}'",
    "environments": [
     "fastp"

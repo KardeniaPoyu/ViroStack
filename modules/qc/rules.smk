@@ -17,6 +17,8 @@ if CTX.enabled("qc"):
             status=CTX.result("qc", "{sample}", "status.json"),
         log:
             CTX.log("qc", "{sample}", "fastp.log"),
+        benchmark:
+            CTX.log("qc", "{sample}", "fastp.benchmark.tsv")
         conda:
             CTX.env("fastp")
         threads: 4
