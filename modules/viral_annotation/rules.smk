@@ -33,6 +33,8 @@ if CTX.enabled("viral_annotation"):
                 status=CTX.work("dramv_context", "status.json"),
             log:
                 CTX.log("viral_annotation", "shared", "dramv_context.log"),
+            benchmark:
+                CTX.log("viral_annotation", "shared", "dramv_context.benchmark.tsv")
             conda:
                 CTX.env("virsorter2")
             threads: 16
@@ -71,6 +73,8 @@ if CTX.enabled("viral_annotation"):
                 status=CTX.result("viral_annotation", "{tool}", "status.json"),
             log:
                 CTX.log("viral_annotation", "shared", "{tool}.log"),
+            benchmark:
+                CTX.log("viral_annotation", "shared", "{tool}.benchmark.tsv")
             wildcard_constraints:
                 tool="|".join(_other_annotation_tools),
             conda:
@@ -116,6 +120,8 @@ if CTX.enabled("viral_annotation"):
                 status=CTX.result("viral_annotation", "genomad", "status.json"),
             log:
                 CTX.log("viral_annotation", "shared", "genomad.log"),
+            benchmark:
+                CTX.log("viral_annotation", "shared", "genomad.benchmark.tsv")
             conda:
                 CTX.env("genomad")
             threads: 8
@@ -146,6 +152,8 @@ if CTX.enabled("viral_annotation"):
             status=CTX.result("viral_annotation", "status.json"),
         log:
             CTX.log("viral_annotation", "shared", "summary.log"),
+        benchmark:
+            CTX.log("viral_annotation", "shared", "summary.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:

@@ -337,6 +337,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv_context.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/annotation/context.py --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --output <PROJECT>/runs/a/work/dramv_context --work <PROJECT>/runs/a/work/dramv_context/native --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv_context.log --threads 1 --min-length 1500",
    "environments": [
     "virsorter2"
@@ -3412,6 +3415,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/summary.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/annotation/summarize.py --root <PROJECT>/runs/a/results/viral_annotation --selected eggnog dramv > <PROJECT>/runs/a/logs/viral_annotation/shared/summary.log 2>&1",
    "environments": [
     "core-python"
@@ -3437,6 +3443,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool dramv --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/dramv --work <PROJECT>/runs/a/work/viral_annotation/dramv --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}' --context-fasta <PROJECT>/runs/a/work/dramv_context/context.fna --affi <PROJECT>/runs/a/work/dramv_context/affi.tab",
    "environments": [
     "dramv"
@@ -3467,6 +3476,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool eggnog --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/eggnog --work <PROJECT>/runs/a/work/viral_annotation/eggnog --log <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
    "environments": [
     "eggnog"
