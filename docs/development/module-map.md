@@ -63,7 +63,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `viral_detection`
 
 - config template: `config/modules/viral_detection.yaml`
-- rules: `workflow/rules/viruses.smk`: `merge_viral_candidates`, `prepare_dvf_script`, `viral_caller`
+- rules: `modules/viral_detection/rules.smk`: `merge_viral_candidates`, `prepare_dvf_script`, `viral_caller`
 - scripts: `workflow/scripts/catalogs/call_viruses.py`, `workflow/scripts/catalogs/merge_candidates.py`, `workflow/scripts/catalogs/prepare_dvf.py`, `workflow/scripts/vendor/deepvirfinder/dvf.sha256`, `workflow/scripts/vendor/deepvirfinder/viro-stack.patch`
 - helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/validate_dvf.py`, `workflow/scripts/catalogs/validate_vibrant.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/dvf.yaml`, `workflow/envs/vibrant.yaml`, `workflow/envs/virsorter2.yaml`
