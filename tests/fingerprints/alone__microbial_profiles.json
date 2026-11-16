@@ -44,6 +44,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S1/humann.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py humann --reads <PROJECT>/S1_r1.fq <PROJECT>/S1_r2.fq --database <PROJECT>/db --index fixture --nucleotide <PROJECT>/db --protein <PROJECT>/db --sample S1 --threads 1 --out <PROJECT>/runs/a/results/microbial_profiles/humann/S1 --status <PROJECT>/runs/a/results/microbial_profiles/humann/S1/status.json > <PROJECT>/runs/a/logs/microbial_profiles/S1/humann.log 2>&1",
    "environments": [
     "humann"
@@ -74,6 +77,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S2/humann.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py humann --reads <PROJECT>/S2_r1.fq <PROJECT>/S2_r2.fq --database <PROJECT>/db --index fixture --nucleotide <PROJECT>/db --protein <PROJECT>/db --sample S2 --threads 1 --out <PROJECT>/runs/a/results/microbial_profiles/humann/S2 --status <PROJECT>/runs/a/results/microbial_profiles/humann/S2/status.json > <PROJECT>/runs/a/logs/microbial_profiles/S2/humann.log 2>&1",
    "environments": [
     "humann"
@@ -104,6 +110,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/shared/humann_merge.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/microbial/profile_merge.py humann --samples S1 S2 --statuses <PROJECT>/runs/a/results/microbial_profiles/humann/S1/status.json <PROJECT>/runs/a/results/microbial_profiles/humann/S2/status.json --genes <PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_genefamilies.tsv <PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_genefamilies.tsv --abundance <PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathabundance.tsv <PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathabundance.tsv --coverage <PROJECT>/runs/a/results/microbial_profiles/humann/S1/S1_pathcoverage.tsv <PROJECT>/runs/a/results/microbial_profiles/humann/S2/S2_pathcoverage.tsv --outdir <PROJECT>/runs/a/results/microbial_profiles/humann > <PROJECT>/runs/a/logs/microbial_profiles/shared/humann_merge.log 2>&1",
    "environments": [
     "humann"
@@ -137,6 +146,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S1/kraken2.benchmark.tsv"
+   ],
    "command": "kraken2 --db <PROJECT>/db --threads 1 --confidence 0.1 --paired --report <PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv --output <PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.classified.tsv <PROJECT>/S1_r1.fq <PROJECT>/S1_r2.fq > <PROJECT>/runs/a/logs/microbial_profiles/S1/kraken2.log 2>&1",
    "environments": [
     "kraken2"
@@ -165,6 +177,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S2/kraken2.benchmark.tsv"
+   ],
    "command": "kraken2 --db <PROJECT>/db --threads 1 --confidence 0.1 --paired --report <PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv --output <PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.classified.tsv <PROJECT>/S2_r1.fq <PROJECT>/S2_r2.fq > <PROJECT>/runs/a/logs/microbial_profiles/S2/kraken2.log 2>&1",
    "environments": [
     "kraken2"
@@ -193,6 +208,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/shared/kraken2_summary.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/microbial/kraken_summary.py --samples S1 S2 --reports <PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv <PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv --rank S --merged <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_report_merged.tsv --taxonomy <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv > <PROJECT>/runs/a/logs/microbial_profiles/shared/kraken2_summary.log 2>&1",
    "environments": [
     "core-python"
@@ -219,6 +237,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S1/metaphlan.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py metaphlan --reads <PROJECT>/S1_r1.fq <PROJECT>/S1_r2.fq --database <PROJECT>/db --index fixture --sample S1 --threads 1 --out <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.tsv --status <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.status.json > <PROJECT>/runs/a/logs/microbial_profiles/S1/metaphlan.log 2>&1",
    "environments": [
     "metaphlan"
@@ -247,6 +268,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/S2/metaphlan.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/extensions/operations.py metaphlan --reads <PROJECT>/S2_r1.fq <PROJECT>/S2_r2.fq --database <PROJECT>/db --index fixture --sample S2 --threads 1 --out <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.tsv --status <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.status.json > <PROJECT>/runs/a/logs/microbial_profiles/S2/metaphlan.log 2>&1",
    "environments": [
     "metaphlan"
@@ -275,6 +299,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/shared/metaphlan_merge.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/microbial/profile_merge.py metaphlan --samples S1 S2 --profiles <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.tsv <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.tsv --statuses <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.status.json <PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.status.json --output <PROJECT>/runs/a/results/microbial_profiles/metaphlan/summary/merged_abundance_table.tsv > <PROJECT>/runs/a/logs/microbial_profiles/shared/metaphlan_merge.log 2>&1",
    "environments": [
     "metaphlan"

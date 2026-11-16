@@ -31,6 +31,8 @@ if CTX.enabled("microbial_profiles"):
                 classified=CTX.result("microbial_profiles", "kraken2", "{sample}.classified.tsv"),
             log:
                 CTX.log("microbial_profiles", "{sample}", "kraken2.log"),
+            benchmark:
+                CTX.log("microbial_profiles", "{sample}", "kraken2.benchmark.tsv")
             conda:
                 CTX.env("kraken2")
             threads: 8
@@ -54,6 +56,8 @@ if CTX.enabled("microbial_profiles"):
                 taxonomy=CTX.result("microbial_profiles", "kraken2", "kraken2_taxonomy_table.tsv"),
             log:
                 CTX.log("microbial_profiles", "shared", "kraken2_summary.log"),
+            benchmark:
+                CTX.log("microbial_profiles", "shared", "kraken2_summary.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:
@@ -88,6 +92,8 @@ if CTX.enabled("microbial_profiles"):
                 status=CTX.result("microbial_profiles", "metaphlan", "{sample}.status.json"),
             log:
                 CTX.log("microbial_profiles", "{sample}", "metaphlan.log"),
+            benchmark:
+                CTX.log("microbial_profiles", "{sample}", "metaphlan.benchmark.tsv")
             conda:
                 CTX.env("metaphlan")
             threads: 8
@@ -114,6 +120,8 @@ if CTX.enabled("microbial_profiles"):
                 CTX.result("microbial_profiles", "metaphlan", "summary", "merged_abundance_table.tsv"),
             log:
                 CTX.log("microbial_profiles", "shared", "metaphlan_merge.log"),
+            benchmark:
+                CTX.log("microbial_profiles", "shared", "metaphlan_merge.benchmark.tsv")
             conda:
                 CTX.env("metaphlan")
             resources:
@@ -147,6 +155,8 @@ if CTX.enabled("microbial_profiles"):
                 status=CTX.result("microbial_profiles", "humann", "{sample}", "status.json"),
             log:
                 CTX.log("microbial_profiles", "{sample}", "humann.log"),
+            benchmark:
+                CTX.log("microbial_profiles", "{sample}", "humann.benchmark.tsv")
             conda:
                 CTX.env("humann")
             threads: 8
@@ -187,6 +197,8 @@ if CTX.enabled("microbial_profiles"):
                 coverage=CTX.result("microbial_profiles", "humann", "pathcoverage_joined.tsv"),
             log:
                 CTX.log("microbial_profiles", "shared", "humann_merge.log"),
+            benchmark:
+                CTX.log("microbial_profiles", "shared", "humann_merge.benchmark.tsv")
             conda:
                 CTX.env("humann")
             resources:
