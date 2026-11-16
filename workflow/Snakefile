@@ -74,7 +74,7 @@ RULE_FILES = (
     "trees",
     "sample_summary",
     "viral_diversity",
-    "crispr_host",
+    "crispr_host_prediction",
     "report",
 )
 for rule_path in rule_files(REPO, RULE_FILES):

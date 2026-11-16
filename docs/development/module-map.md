@@ -464,7 +464,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `crispr_host_prediction`
 
 - config template: `config/modules/crispr_host_prediction.yaml`
-- rules: `workflow/rules/crispr_host.smk`: `crispr_host_evidence`, `crispr_host_run`
+- rules: `modules/crispr_host_prediction/rules.smk`: `crispr_host_evidence`, `crispr_host_run`
 - scripts: `workflow/scripts/host/crispropendb.py`
 - helpers (imported): `workflow/scripts/control/config.py`, `workflow/scripts/control/errors.py`, `workflow/scripts/control/identity.py`, `workflow/scripts/control/modules.py`, `workflow/scripts/control/products.py`, `workflow/scripts/control/release.py`, `workflow/scripts/control/statcache.py`, `workflow/scripts/databases/__init__.py`, `workflow/scripts/databases/config_entry.py`, `workflow/scripts/databases/content_checks.py`, `workflow/scripts/databases/manage.py`, `workflow/scripts/databases/receipt_check.py`, `workflow/scripts/databases/tool_setup.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/crispropendb.yaml`
