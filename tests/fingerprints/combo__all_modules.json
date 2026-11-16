@@ -449,6 +449,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_quality/S1/checkv.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/runs/a/results/viral_detection/S1/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S1 --work <PROJECT>/runs/a/work/viral_quality/S1 --log <PROJECT>/runs/a/logs/viral_quality/S1/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true}'",
    "environments": [
     "checkv"
@@ -483,6 +486,9 @@
    }
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_quality/S2/checkv.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/runs/a/results/viral_detection/S2/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S2 --work <PROJECT>/runs/a/work/viral_quality/S2 --log <PROJECT>/runs/a/logs/viral_quality/S2/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true}'",
    "environments": [
     "checkv"

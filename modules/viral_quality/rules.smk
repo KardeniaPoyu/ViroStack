@@ -26,6 +26,8 @@ if CTX.enabled("viral_quality"):
             status=CTX.result("viral_quality", "{sample}", "status.json"),
         log:
             CTX.log("viral_quality", "{sample}", "checkv.log"),
+        benchmark:
+            CTX.log("viral_quality", "{sample}", "checkv.benchmark.tsv")
         conda:
             CTX.env("checkv")
         threads: 8
