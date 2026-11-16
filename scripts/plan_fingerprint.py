@@ -24,6 +24,10 @@ Usage::
 
 The baseline lives in ``tests/fingerprints`` and records the Snakemake version that made it; the check
 prints a note when the installed version differs from the baseline's. ``scripts/check.py`` runs ``check``.
+A scenario whose only difference is that files moved (every moved file has the same content, every job
+the same command apart from the path, the same environments) passes ``check`` and lists the moves, with a
+warning for a moved script that uses ``__file__``; ``update`` then records the new paths. This is what
+lets a module move into ``modules/<name>/`` with proof that nothing it runs changed.
 ``module_digest`` reduces one module's jobs in one record to the short digest that the evidence table's
 ``Execution content`` column records (``scripts/evidence_digest.py``). See
 ``docs/development/roadmap/design-notes.md`` for what this does and does not prove.
@@ -392,6 +396,12 @@ def sha256(path: Path) -> str:
 
 
 REPO_PATH = re.compile(r"<REPO>/([A-Za-z0-9_./\-]+)")
+# Python files whose local imports are followed, wherever a module keeps them.
+LOCAL_CODE = ("workflow/scripts/", "modules/")
+
+
+def local_scripts(paths: set[str]) -> set[str]:
+    return {path for path in paths if path.startswith(LOCAL_CODE) and path.endswith(".py")}
 
 
 def code_closure(jobs: list[dict]) -> dict[str, str]:
@@ -402,13 +412,7 @@ def code_closure(jobs: list[dict]) -> dict[str, str]:
             for relative in REPO_PATH.findall(text):
                 if (REPO / relative).is_file():
                     named.add(relative)
-    scripts = {
-        r[len("workflow/scripts/") :]
-        for r in named
-        if r.startswith("workflow/scripts/") and r.endswith(".py")
-    }
-    for helper in module_map.helper_closure(scripts):
-        named.add("workflow/scripts/" + helper)
+    named |= module_map.repo_helper_closure(local_scripts(named))
     return {relative: sha256(REPO / relative) for relative in sorted(named)}
 
 
@@ -553,25 +557,15 @@ def module_content(record: dict, module: str) -> dict:
     for job in jobs:
         for text in (job.get("command", ""), *job.get("input", [])):
             named.update(path for path in REPO_PATH.findall(text) if path in code)
-    scripts = {
-        path[len("workflow/scripts/") :]
-        for path in named
-        if path.startswith("workflow/scripts/") and path.endswith(".py")
-    }
     files = set(named)
-    for helper in module_map.helper_closure(scripts):
-        path = "workflow/scripts/" + helper
+    for path in module_map.repo_helper_closure(local_scripts(named)):
         if path not in code:
             raise ValueError(f"{record['scenario']}: helper {path} of {module} is not in the record")
         files.add(path)
 
     def environment(name: str) -> dict[str, str]:
-        prefix = f"workflow/envs/{name}."
-        return {
-            key[len(prefix) - 1 :]: value
-            for key, value in record["environments"].items()
-            if key == prefix + "yaml" or (key.startswith(prefix) and key.endswith(".pin.txt"))
-        }
+        # Found by file name, not directory, so an environment that moves keeps its identity.
+        return environment_files(record["environments"], name)
 
     def environment_id(name: str) -> str:
         if name.startswith("<"):
@@ -622,6 +616,16 @@ def module_content(record: dict, module: str) -> dict:
             "environments": {name: environment(name) for name in sorted(environments)},
         },
     }
+
+
+def environment_files(environments: dict[str, str], name: str) -> dict[str, str]:
+    """Suffix (``.yaml``, ``.PLATFORM.pin.txt``) -> hash of environment ``name``'s files, wherever they live."""
+    found = {}
+    for key, value in environments.items():
+        base = key.rsplit("/", 1)[-1]
+        if base == f"{name}.yaml" or (base.startswith(f"{name}.") and base.endswith(".pin.txt")):
+            found[base[len(name) :]] = value
+    return found
 
 
 def module_digest(record: dict, module: str) -> str:
@@ -727,6 +731,68 @@ def describe_difference(old: dict, new: dict) -> list[str]:
     return lines
 
 
+def by_content(record: dict) -> dict:
+    """The record with every repository file named by its content hash instead of its path.
+
+    Commands and file lists name ``<FILE hash>`` for files in the record's code; code becomes the sorted
+    list of hashes and environment files are keyed by file name only. Two records that differ only
+    because files moved (same content, same jobs, same environments) are equal in this form.
+    """
+    code = record["code"]
+
+    def sub(text: str) -> str:
+        return REPO_PATH.sub(
+            lambda m: f"<FILE {code[m.group(1)]}>" if m.group(1) in code else m.group(0), text
+        )
+
+    jobs = []
+    for job in record["jobs"]:
+        item = dict(job)
+        if "command" in item:
+            item["command"] = sub(item["command"])
+        for field in LISTED:
+            if field in item:
+                item[field] = sorted(sub(value) for value in item[field])
+        jobs.append(item)
+    jobs.sort(key=lambda job: json.dumps(job, sort_keys=True))
+    return {
+        "status": record["status"],
+        "job_counts": record["job_counts"],
+        "jobs": jobs,
+        "code": sorted(code.values()),
+        "requested_environments": record.get("requested_environments", []),
+        "environments": {key.rsplit("/", 1)[-1]: value for key, value in record["environments"].items()},
+    }
+
+
+def moved_files(old: dict, new: dict) -> list[tuple[str, str]]:
+    """(old path, new path) of files that left one place and arrived, unchanged, at another."""
+    moves = []
+    for section in ("code", "environments"):
+        arrived: dict[str, list[str]] = {}
+        for path, digest in sorted(new[section].items()):
+            if path not in old[section]:
+                arrived.setdefault(digest, []).append(path)
+        for path, digest in sorted(old[section].items()):
+            if path not in new[section] and arrived.get(digest):
+                moves.append((path, arrived[digest].pop(0)))
+    return moves
+
+
+def location_warnings(moves: list[tuple[str, str]], repo: Path = REPO) -> list[str]:
+    """Moved scripts that find files relative to themselves: same content can still behave differently."""
+    warnings = []
+    for _, new in moves:
+        path = repo / new
+        if new.endswith(".py") and path.is_file() and "__file__" in path.read_text(errors="replace"):
+            warnings.append(f"{new} uses __file__: check that it still finds its files from the new place")
+    return warnings
+
+
+def moved_only(old: dict, new: dict) -> bool:
+    return old.get("status") == new.get("status") == "ok" and by_content(old) == by_content(new)
+
+
 def compute(selected: dict[str, dict], workers: int) -> dict[str, dict]:
     results: dict[str, dict] = {}
     rule_environments()  # parse the rule files once, before the threads start
@@ -782,14 +848,24 @@ def main(argv: list[str] | None = None) -> int:
             f"note: the baseline was made with Snakemake {made_with}, this is {version}; "
             "a difference may come from the Snakemake version rather than from the repository"
         )
-    differences = 0
+    differences = moved = 0
     for name in sorted(results):
         path = file_for(name, directory)
         if not path.is_file():
             print(f"{name}: no baseline file")
             differences += 1
             continue
-        lines = describe_difference(json.loads(path.read_text()), results[name])
+        old = json.loads(path.read_text())
+        lines = describe_difference(old, results[name])
+        if lines and moved_only(old, results[name]):
+            moved += 1
+            moves = moved_files(old, results[name])
+            print(f"{name}: same content, files moved")
+            for before, after in moves[:20]:
+                print(f"   moved: {before} -> {after}")
+            for warning in location_warnings(moves):
+                print("   warning: " + warning)
+            continue
         if lines:
             differences += 1
             print(f"{name}: DIFFERENT")
@@ -797,8 +873,10 @@ def main(argv: list[str] | None = None) -> int:
                 print("   " + line)
             if len(lines) > 20:
                 print(f"   ... {len(lines) - 20} more")
+    note = f"; {moved} only because files moved (run `update` to record the new paths)" if moved else ""
     print(
-        f"{len(results) - differences} of {len(results)} scenarios identical to the baseline (Snakemake {version})"
+        f"{len(results) - differences} of {len(results)} scenarios identical to the baseline "
+        f"(Snakemake {version}){note}"
     )
     return 1 if differences else 0
 

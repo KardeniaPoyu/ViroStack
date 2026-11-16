@@ -44,7 +44,9 @@ need the survey's support and a re-check on the release date.
 - No tool paper. The repository is released alongside the research paper; the licence follows the
   target journal's software policy.
 - Refactoring is acceptable if the executed behaviour is provably unchanged (plan fingerprint,
-  [design notes](design-notes.md#1-plan-fingerprint)). Legacy modules do not have to move.
+  [design notes](design-notes.md#1-plan-fingerprint)). Legacy modules may move into module
+  directories, one module per change, when the fingerprint shows only moved files (owner, 2026-11-16;
+  replaces "Legacy modules do not have to move").
 - Additive first. A module with a real-tool record is not edited without a reason.
 - Upstream updates must not change how an existing project runs (project lock and dispatch).
 - Validation uses public experiments, not a rerun of the maintainer's own study. First candidate:

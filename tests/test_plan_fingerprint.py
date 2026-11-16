@@ -172,3 +172,91 @@ def test_a_scenario_is_deterministic_and_matches_its_own_record():
     second = pf.fingerprint("alone/qc", pf.scenarios()["alone/qc"])
     assert first == second
     assert first["status"] == "ok" and pf.describe_difference(first, second) == []
+
+
+# ---------------------------------------------------------------- moving files (E3 groundwork)
+
+
+def moved_record(record, module="viral_catalog"):
+    """The record as it would be if every code and environment file moved into modules/MODULE/."""
+    renames = {}
+    for path in record["code"]:
+        if path.startswith("workflow/scripts/"):
+            renames[path] = f"modules/{module}/scripts/" + path[len("workflow/scripts/") :]
+    for path in record["environments"]:
+        renames[path] = f"modules/{module}/envs/" + path.rsplit("/", 1)[-1]
+    text = json.dumps(record)
+    for before in sorted(renames, key=len, reverse=True):
+        text = text.replace(f'"{before}"', f'"{renames[before]}"').replace(
+            f"<REPO>/{before}", f"<REPO>/{renames[before]}"
+        )
+    return json.loads(text), renames
+
+
+def baseline(name):
+    return json.loads((ROOT / "tests/fingerprints" / f"{name}.json").read_text())
+
+
+def files_at_new_places(monkeypatch, renames):
+    """Helper lookups behave as if the renamed files existed at their new paths."""
+    real = pf.module_map.repo_helper_closure
+    back = {after: before for before, after in renames.items()}
+
+    def moved(paths):
+        return {renames.get(path, path) for path in real({back.get(path, path) for path in paths})}
+
+    monkeypatch.setattr(pf.module_map, "repo_helper_closure", moved)
+
+
+def test_moving_files_without_changing_them_keeps_content_and_digest(monkeypatch):
+    old = baseline("alone__viral_catalog")
+    old_digest = pf.module_digest(old, "viral_catalog")
+    new, renames = moved_record(old)
+    files_at_new_places(monkeypatch, renames)
+    assert renames and pf.describe_difference(old, new)  # paths differ, so the plain comparison sees it
+    assert pf.moved_only(old, new)
+    assert sorted(pf.moved_files(old, new)) == sorted(renames.items())
+    assert pf.module_digest(new, "viral_catalog") == old_digest
+
+
+def test_a_moved_file_whose_content_changed_is_a_difference(monkeypatch):
+    old = baseline("alone__viral_catalog")
+    old_digest = pf.module_digest(old, "viral_catalog")
+    new, renames = moved_record(old)
+    files_at_new_places(monkeypatch, renames)
+    moved_script = next(path for path in renames.values() if path.endswith(".py"))
+    new["code"][moved_script] = "0" * 64
+    assert not pf.moved_only(old, new)
+    assert pf.module_digest(new, "viral_catalog") != old_digest
+
+
+def test_a_moved_script_using_its_own_location_is_warned_about(tmp_path):
+    (tmp_path / "modules/m/scripts").mkdir(parents=True)
+    (tmp_path / "modules/m/scripts/a.py").write_text("from pathlib import Path\nHERE = Path(__file__)\n")
+    (tmp_path / "modules/m/scripts/b.py").write_text("print('no location')\n")
+    moves = [
+        ("workflow/scripts/a.py", "modules/m/scripts/a.py"),
+        ("workflow/scripts/b.py", "modules/m/scripts/b.py"),
+    ]
+    assert pf.location_warnings(moves, tmp_path) == [
+        "modules/m/scripts/a.py uses __file__: check that it still finds its files from the new place"
+    ]
+
+
+def test_helpers_of_a_script_in_a_module_directory_are_followed(tmp_path, monkeypatch):
+    import module_map
+
+    scripts, modules = tmp_path / "workflow/scripts", tmp_path / "modules"
+    (scripts / "common").mkdir(parents=True)
+    (scripts / "common/__init__.py").write_text("")
+    (scripts / "common/io.py").write_text("X = 1\n")
+    (modules / "m/scripts").mkdir(parents=True)
+    (modules / "m/scripts/run.py").write_text("import local_helper\nfrom common.io import X\n")
+    (modules / "m/scripts/local_helper.py").write_text("Y = 2\n")
+    monkeypatch.setattr(module_map, "REPO", tmp_path)
+    monkeypatch.setattr(module_map, "SCRIPTS", scripts)
+    monkeypatch.setattr(module_map, "MODULE_DIRS", modules)
+    assert module_map.repo_helper_closure({"modules/m/scripts/run.py"}) == {
+        "modules/m/scripts/local_helper.py",
+        "workflow/scripts/common/io.py",
+    }

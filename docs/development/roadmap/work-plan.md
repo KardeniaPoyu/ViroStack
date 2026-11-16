@@ -58,7 +58,7 @@ needs the owner in person:
 | Z1 model runs and rule ablation | Decision D5: run by the owner at final acceptance, with the owner's accounts |
 | F4 owner steps (licence D8, CheckV licence text, tag, Zenodo) | Owner decisions and accounts; listed in the [release checklist](../release-checklist.md) |
 | E2 RNA-virus module | Its scientific scope, tools and databases are the owner's choice; once chosen it is one directory under `modules/` (E1) |
-| E3 moving the 35 built-in modules into directories | Not planned: roadmap decision "Legacy modules do not have to move", and it would edit modules with real-tool records |
+| E3 moving the 35 built-in modules into directories | Now planned: see the next phase for pillar 6 below (owner, 2026-11-16) |
 
 Owner decision, 2026-11-16: B2, Z1 model runs and the F4 owner steps are done later; E2 is considered
 in the next phase, on its own line of work (they hardly affect each other).
@@ -81,6 +81,54 @@ them edits a module with a real-tool record unless the package says how that mod
 `cache: True` (symlinks into a shared directory conflict with product identity) and `report()` (records less
 than our provenance) stay out, per experiments 5 and the adoption table. E2, the RNA-virus module, is the
 natural first user of S1.
+
+## Next phase: one directory per module, built-in modules included (pillar 6)
+
+Added 2026-11-16: the owner counts pillars 2 and 6 as important and revised the roadmap decision, so
+built-in modules may move into `modules/<name>/`, one module per change, with the fingerprint as proof.
+Pillar 6 asks for one directory holding a module's workflow, environments, database recipes, tests, skill
+fragment and claims; E1 delivered rules, parameters, description and skill fragment only.
+
+| ID | Package | Size | Waits for | Accept |
+|---|---|---|---|---|
+| M0 (done 2026-11-16) | The fingerprint and the evidence digest identify files by content: `plan_fingerprint.py check` passes a scenario whose only difference is moved files (same content, same jobs apart from paths, same environments), lists the moves and warns about a moved script that uses `__file__`; environments are found by file name; helper imports are followed in module directories too | S | nothing | `tests/test_plan_fingerprint.py` moves every file of `alone/viral_catalog` on paper: content equal, evidence digest equal; a changed file is a difference |
+| M1 | Environments in the module directory (`modules/<name>/envs/NAME.yaml` and pins): `CTX.env` resolves them, environment names stay unique across the repository, and the fingerprint closure, `reuse_equiv.py` (still hard-codes `workflow/envs` and `workflow/scripts`) and the conformance check follow | M | nothing | Fingerprints unchanged; a test module with its own environment plans, reuses and conforms |
+| M2 | Database recipes, tests and claims in the module directory: `DatabaseSnakefile` includes `modules/*/databases.smk`, pytest collects `modules/*/tests/`, claims in `modules/<name>/claims.yaml` join `config/claims/` | M | M1 | The example module carries one of each and they are found |
+| M3 | A built-in module may live in a directory: discovery accepts built-in names from `modules/` (fixed order kept from `BUILTIN_MODULES`), the module map and the evidence table attribute its rules, releases and the published schema still list it | M | M1 | One built-in module moved in a scratch checkout: fingerprints report only moved files, evidence digests equal |
+| E3 | Move the 35 built-in modules, one per change: first modules at `<=L2`, verified ones after; each change is a pure move (no `ensure()` or other edits in the same change), recorded as refactoring in CHANGELOG | S per module | M3 | Every scenario "same content, files moved"; evidence digests equal; every `__file__` warning resolved |
+
+Then S3 (`ensure()`, `benchmark:` on built-in modules) runs per module in a later change. To check first:
+whether adding `benchmark:` or `ensure()` changes the evidence digest at all (the digest covers rule,
+wildcards, command and environments, not benchmark files or output flags), so the D9 check would not fire.
+
+## Ideas, not planned
+
+**Run cost reference (public benchmark).** Owner, 2026-11-16: worth thinking through, not committed. Data
+differ between groups, and so do requested cores, memory, storage and schedulers, so neither a single number
+nor a conversion to core-hours per Gbp describes a tool: more cores often make a step slower (data exchange,
+I/O, memory bandwidth, single-threaded phases). What a record would need: per job the tool and version,
+database and version, input size, requested and used cores and memory (CPU efficiency), wall time, I/O, the
+storage kind (node-local or network) and the hardware class; ideally the same input at several core counts,
+which shows a tool's useful range. Sources without editing verified rules: Snakemake logs (start and finish per
+job, already parsed by `progress.py`) and Slurm `sacct`; `benchmark:` files once S3 adds them. Presentation to
+think about: per-tool scaling curves with the useful range marked, "requested versus used" per step, a run
+timeline by stage; ranges with the number of runs behind them, never one number.
+
+## Next phase: being found (GEO)
+
+Added 2026-11-16 at the owner's request: someone who asks an AI assistant for a virome pipeline should find
+ViroStack, see quickly that it fits and what it covers, and star it. Effective only once the repository is
+public (with the paper, F4); G1 to G3 can be prepared before that. Public wording follows the claims table and
+the words to avoid in the [prior-art survey](prior-art.md); visible evidence levels are part of the pitch.
+
+| ID | Package | Waits for | Accept |
+|---|---|---|---|
+| G1 | README first screen in the words people ask with ("virome pipeline", "viral metagenomics Snakemake", "vOTU abundance", "phage host prediction"): one sentence, a "what it does" list from reads to catalog, abundance, hosts and functions, and who it is for; a FAQ whose headings are questions; a fair comparison with the neighbours in the survey (VirMake, ViWrap, What the Phage, Hecatomb and others: what each suits) | F3 (done) | Read by the owner; no word from the avoid list |
+| G2 | Documentation site published from `mkdocs.yml` (GitHub Pages) with a description per page, a sitemap and an `llms.txt` (an emerging convention, not a standard) pointing to the quick start, module list and FAQ | repository public | Site builds in CI; pages reachable without JavaScript |
+| G3 | An overview figure (stages and modules, reads to results), a small demo dataset that runs in minutes, and a short recording of `status` and `SUGGEST:` | B2 for real numbers; figure can start now | Demo runs on a laptop in the stated time |
+| G4 | Registries at release: GitHub topics (virome, viral-metagenomics, snakemake, phage, bioinformatics-pipeline), the Snakemake Workflow Catalog (check its repository requirements first), WorkflowHub (with the RO-Crate), bio.tools, Zenodo DOI and `CITATION.cff` | F4 | Each entry live and pointing to the tagged release (owner's accounts) |
+| G5 | Preprint with the paper; README and site cite it | paper | DOI in README badges |
+| G6 | Findability check: the same few questions asked to several assistants with web search before and after release; record whether and how ViroStack appears. Announcements on community forums are the owner's to post | G1 to G4 | A dated table of answers |
 
 ## Decisions
 
@@ -107,8 +155,10 @@ Wave 2 (after A1)         B2 Mock15 run*   B3 Snakemake 9.27 pin*   C5 SUGGEST i
 Wave 3 (after B2 and D1)  D2 submission export   F2 DVF fetched at a pinned commit
 Final acceptance          Z1 agent task suite and rule ablation, with the test samples
 Wave 4 (release)          F4 public release with the paper
-Next phase                S1, S5 done 2026-11-16; S2 and S4 after B2;
+Next phase (pillar 2)     S1, S5 done 2026-11-16; S2 and S4 after B2;
                           S3 per module at its next real run
+Next phase (pillar 6)     M0 done 2026-11-16; M1 -> M2, M3 -> E3 (one module per change) -> S3
+Next phase (GEO)          G1-G3 before release; G4-G6 at release
 Later, on demand          C4 plugins, E1 module discovery (when the first new module exists), E2 RNA-virus
                           module, D3 RO-Crate, D4 sensitivity, D5 claim-bound reporting, E3 legacy migration
 * needs an owner step (download, HPC submission)

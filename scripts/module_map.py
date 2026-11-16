@@ -40,6 +40,7 @@ from control.config import MODULES  # noqa: E402
 
 TARGET = REPO / "docs/development/module-map.md"
 SCRIPTS = REPO / "workflow/scripts"
+MODULE_DIRS = REPO / "modules"
 LITERAL = r"""(['"])([^'"{}\n]+)\1"""
 ENABLED = re.compile(r"""enabled\(\s*['"](\w+)['"]\s*\)""")
 KNOWN_CTX = {"enabled", "module", "script", "env", "db", "require_db", "result", "work", "log", "data_path"}
@@ -316,8 +317,13 @@ def add_chunk(entry: Entry, chunk: Chunk, assigned: dict[str, str], owner: str |
     entry.scripts |= file_scripts(assigned, chunk.text)
 
 
+def is_local_code(path: Path) -> bool:
+    """A repository Python file whose imports are followed: under workflow/scripts or modules/."""
+    return SCRIPTS in path.parents or MODULE_DIRS in path.parents
+
+
 def import_targets(path: Path) -> set[Path]:
-    """Local ``workflow/scripts`` files imported by one script (best effort, see module doc)."""
+    """Local files (``workflow/scripts``, ``modules/``) imported by one script (best effort, see module doc)."""
     source = path.read_text()
     try:
         tree = ast.parse(source)
@@ -337,9 +343,25 @@ def import_targets(path: Path) -> set[Path]:
         parts = name.split(".")
         for root in roots:
             for candidate in (root.joinpath(*parts).with_suffix(".py"), root.joinpath(*parts, "__init__.py")):
-                if candidate.is_file() and SCRIPTS in candidate.parents and candidate != path:
+                if candidate.is_file() and is_local_code(candidate) and candidate != path:
                     found.add(candidate)
     return found
+
+
+def repo_helper_closure(paths: set[str]) -> set[str]:
+    """Local helpers imported, transitively, by repository-relative Python files.
+
+    Works wherever the scripts live (``workflow/scripts`` or a module directory), so a script that moves
+    keeps its helpers. Returns repository-relative paths, without the given ones.
+    """
+    seen: set[Path] = {REPO / p for p in paths if (REPO / p).is_file()}
+    frontier = list(seen)
+    while frontier:
+        for target in import_targets(frontier.pop()):
+            if target not in seen:
+                seen.add(target)
+                frontier.append(target)
+    return {str(p.relative_to(REPO)) for p in seen} - set(paths)
 
 
 def helper_closure(scripts: set[str]) -> set[str]:
