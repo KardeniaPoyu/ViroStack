@@ -14,21 +14,24 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
    repository (a release without `.git` can resolve to a parent repository). Run `git status`
    and keep other people's uncommitted work.
 2. Find the module in the [module map](../../docs/development/module-map.md). Read only the files
-   listed for it: template, rules, scripts, environments, databases, tests.
+   listed for it; a module's own files are in `modules/NAME/`, shared code in `workflow/rules/`.
 3. Classify the change before editing:
    - Refactor: same computation, same identifiers, same outputs.
    - Defect fix: needs a reproducer and a stated expected behaviour.
    - Method or interface change: tool/database/model version, threshold, candidate merging,
      sequence IDs, field meaning, evidence state, config key or default. Report it separately.
 4. Open the one reference from the table below. Follow its steps in order.
-5. Run the tests ([testing](references/testing.md)) and report exactly what was verified.
+5. Run the checks the [verification toolbox](references/verification-toolbox.md) names for the change,
+   then [testing](references/testing.md); report exactly what was verified.
 
 ## How the code is organised
 
 - Snakemake owns the DAG, scheduling and retries; dependencies are rule `input:`/`output:` only,
   with no second scheduler, job loop or polling service.
-- A module's rules and targets are defined inside `if CTX.enabled('module'):`, so a disabled
-  module cannot run through any entrypoint.
+- Each module is a directory `modules/NAME/` (rules, optional environments, scripts, claims, recipes,
+  tests); its rules and targets sit inside `if CTX.enabled('NAME'):`, so a disabled module cannot run.
+- Snakemake already does scheduling, multi-node jobs, splitting, retries and timing; check
+  [snakemake-features](references/snakemake-features.md) before writing a mechanism.
 - Defaults live only in `config/modules/NAME.yaml`; code reads `settings['key']`, so a missing key
   fails loudly instead of silently using a second default.
 - Outputs, markers and receipts come from real runs, and checks are fixed rather than relaxed:
@@ -45,19 +48,23 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 
 | Situation | Read |
 |---|---|
-| Write or edit a rule in `workflow/rules/*.smk`; any Snakemake syntax question | [snakemake-rule-conventions](references/snakemake-rule-conventions.md) |
-| Add a new module, or add a parameter to a module template | [adding-a-module](references/adding-a-module.md) |
+| Write or edit a rule (`modules/NAME/rules.smk`, `workflow/rules/*.smk`); any Snakemake syntax question | [snakemake-rule-conventions](references/snakemake-rule-conventions.md) |
+| Which Snakemake feature does this already; what is deliberately not used | [snakemake-features](references/snakemake-features.md) |
+| Which check proves what after a change; reuse, adoption, upgrade; records to update | [verification-toolbox](references/verification-toolbox.md) |
+| Add a module, move code into a module directory, or add a template parameter | [adding-a-module](references/adding-a-module.md) |
 | Write tests, run the suite, DAG dry-run tests, style ratchet | [testing](references/testing.md) |
 | Split a slow step into chunks run on many nodes (new or old module) | [chunking](references/chunking.md) |
 | Repair a user's failed run, build a patch release, contribute upstream | [repair-and-release](references/repair-and-release.md) |
 | Where does information belong | [architecture](../../docs/development/architecture.md) |
 | How far is each module verified | [evidence](../../docs/development/evidence.md) |
+| Open risks and owner decisions; the open goal | [risks](../../docs/development/roadmap/risks.md), `docs/development/roadmap/goal-*.md` |
 | Contribution and public report rules | [contributing](../../CONTRIBUTING.md) |
 
 ## Facts that are easy to get wrong
 
-- Module rule files are included by the list in `workflow/Snakefile`. The Snakefile, not your rule, sets
-  `shell.prefix` (strict bash, thread caps, `TMPDIR`, release and snapshot checks).
+- Rule files are included in the order of `RULE_FILES` in `workflow/Snakefile` (each entry is
+  `workflow/rules/ENTRY.smk` or `modules/ENTRY/rules.smk`); added modules follow. The Snakefile, not your
+  rule, sets `shell.prefix` (strict bash, thread caps, `TMPDIR`, release and snapshot checks).
 - `CTX` (from `workflow/scripts/control/config.py`) is the only way to build paths and read settings.
 - Control-plane errors (`workflow/scripts/control/*.py`, `scripts/pipeline.py`) need a registered
   code in `workflow/scripts/control/errors.py`; then regenerate `docs/usage/errors.md`.

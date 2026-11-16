@@ -32,13 +32,13 @@ recorded by ticking the boxes in this file in the same commit as the work.
       and an example in `examples/modules/`. Accept: tests fail without the kit; plan unchanged.
 - [x] T4 Survey of old modules' heavy steps: a table (module, rule, tool, splittable yes/no/check, reason) in
       `docs/development/chunking-survey.md`. No module is changed in this task.
-- [ ] T5 Timing records: `benchmark:` on every built-in rule, one module per commit. Accept: commands and
+- [x] T5 Timing records: `benchmark:` on every built-in rule, one module per commit. Accept: commands and
       environments unchanged in every fingerprint scenario; evidence digests unchanged (if a digest changes
       only because a benchmark path appears, record why in the commit and the evidence row).
-- [ ] T6 Empty-output survey: for every built-in output, whether a correct run can leave it at 0 bytes
+- [x] T6 Empty-output survey: for every built-in output, whether a correct run can leave it at 0 bytes
       (from the tool's behaviour, the code and test fixtures), in `docs/development/empty-outputs.md`.
       No check is added in this goal: confirming a row needs real-run outputs on the server (not done here).
-- [ ] T7 Skills: the maintain skill gets a verification toolbox (what to run after which change, what each
+- [x] T7 Skills: the maintain skill gets a verification toolbox (what to run after which change, what each
       check proves and does not), module directories (adding a module, moving one), chunking, the Snakemake
       features in use and where (benchmark, ensure, stages, group jobs, scatter-gather, profiles), reuse rules
       and the risk register; the use skill gets chunk counts, job grouping and where timing records are.

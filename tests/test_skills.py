@@ -3,6 +3,7 @@
 import argparse
 import importlib.util
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -176,3 +177,79 @@ def test_no_tool_versions_in_skills():
         for match in VERSION.findall(outside_text_blocks(path))
     ]
     assert hits == []
+
+
+# What a skill names must exist: paths in the repository, scripts and their flags, CTX helpers.
+REPO_PATH = re.compile(
+    r"`((?:workflow|scripts|modules|config|docs|tests|examples|resources|profiles|skills)/[^`\s]*)`"
+)
+SCRIPT = re.compile(r"python (scripts/[\w./-]+\.py)(?:\s+([a-z][a-z-]*))?")
+CTX_CALL = re.compile(r"\bCTX\.(\w+)\(")
+PLACEHOLDER = re.compile(r"NAME|ENTRY|FILE|STEP|MODULE|PLATFORM|SAMPLE|RUN\b|<|\*|\.\.\.|\{")
+
+
+def named_paths(path):
+    for match in REPO_PATH.finditer(outside_text_blocks(path)):
+        relative = match.group(1).rstrip(".,;:)").split("#", 1)[0].split("::", 1)[0]
+        if not PLACEHOLDER.search(relative):
+            yield relative
+
+
+def test_paths_named_in_skills_exist():
+    missing = [
+        f"{path.relative_to(ROOT)}: {relative}"
+        for path in skill_files()
+        for relative in named_paths(path)
+        if not (ROOT / relative).exists()
+    ]
+    assert missing == []
+
+
+def test_scripts_named_in_skills_exist_and_take_the_named_flags():
+    problems = []
+    for path in skill_files():
+        text = outside_text_blocks(path).replace("\\\n", " ")
+        for line in text.splitlines():
+            for match in SCRIPT.finditer(line):
+                script, sub = match.group(1), match.group(2)
+                if not (ROOT / script).is_file():
+                    problems.append(f"{path.name}: {script} does not exist")
+                    continue
+                if script in ("scripts/pipeline.py",):
+                    continue  # checked against its subcommands above
+                source = (ROOT / script).read_text()
+                if "ArgumentParser" not in source or not re.search(r"def main\(argv", source):
+                    continue  # only argparse scripts with main(argv) can be inspected without running them
+                flags = options(capture_parser(script))
+                rest = COMMAND_END.split(line[match.end() :], maxsplit=1)[0]
+                problems += [
+                    f"{path.name}: {script} has no {flag}" for flag in FLAG.findall(rest) if flag not in flags
+                ]
+    assert problems == []
+
+
+def test_ctx_helpers_named_in_skills_exist():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+    from control.config import Context
+
+    names = {name for path in skill_files() for name in CTX_CALL.findall(path.read_text())}
+    assert names, "skills name CTX helpers"
+    assert sorted(name for name in names if not hasattr(Context, name)) == []
+
+
+def test_skills_cover_the_features_agents_must_not_rewrite():
+    text = " ".join(path.read_text() for path in skill_files())
+    for needle in (
+        "plan_fingerprint.py",
+        "rule_text.py",
+        "evidence_digest.py",
+        "module_conformance.py",
+        "CTX.chunk_count",
+        "equal_when_split",
+        "benchmark:",
+        "scattergather",
+        "RULE_FILES",
+        "modules/NAME/",
+        "risks.md",
+    ):
+        assert needle in text, needle
