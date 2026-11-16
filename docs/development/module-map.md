@@ -262,13 +262,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `crispr`
 
 - config template: `config/modules/crispr.yaml`
-- rules: `workflow/rules/extensions.smk`: `crispr_arrays`, `crispr_viral_matches`
-- scripts: `workflow/scripts/extensions/operations.py`
+- rules: `modules/crispr/rules.smk`: `crispr_arrays`, `crispr_viral_matches`
+- scripts: none
 - environments: `workflow/envs/blast.yaml`, `workflow/envs/minced.yaml`
 - databases: none
 - results: `results/shared`, `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `contigs`
-- tests (grep: scripts, rules or template): `tests/test_extensions_helpers.py`
+- tests (grep: scripts, rules or template): none
 - tests quoting only the module name: `tests/test_extensions_dag.py`
 - not statically resolved: `CTX.result('crispr', <non-literal first path part>, ...)`
 
