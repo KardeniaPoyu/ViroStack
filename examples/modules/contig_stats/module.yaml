@@ -8,5 +8,5 @@ methods: >-
   least min_length_bp long) with a ViroStack script.
 evidence:
   level: <=L2
-  record: Example module; covered by tests/test_module_discovery.py only.
+  record: Example module; covered by its own tests/ and tests/test_module_discovery.py only.
   next_gate: none (example)

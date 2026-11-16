@@ -18,6 +18,17 @@ A discovered module is one directory:
                     would be a second one)
       skill.md      what an assistant needs to know to use the module
 
+and, optionally:
+
+      claims.yaml     what the module's products may and may not be taken to mean (format of
+                      ``config/claims/*.yaml``; claim ids start with ``<name>.``), read by ``claims``
+                      and ``audit`` with the shared ones
+      databases.yaml  preparation recipes (format of ``resources/databases/registry.yaml``, with the
+                      existing builders), joined to the shipped registry; a resource name is unique
+      smoke.yaml      smoke-test commands for the module's own environments (format of
+                      ``workflow/envs/smoke.yaml``)
+      tests/          pytest files named ``test_<name>*.py``, collected by ``pytest`` with ``tests/``
+
 The core reads the list from here: ``control.config.MODULES`` is the built-in modules followed by the
 discovered ones, defaults come from ``config.yaml``, the stage from ``module.yaml``, the Snakefile includes
 ``rules.smk``, frozen releases contain ``modules/``. ``check_module`` is the conformance check
@@ -38,6 +49,7 @@ RULE = re.compile(r"^(\s*)(?:rule|checkpoint)\s+(\w+)\s*:", re.M)
 ENV = re.compile(r"""CTX\.env\(\s*['"]([^'"]+)['"]\s*\)""")
 PATH_HELPERS = ("CTX.result(", "CTX.work(", "CTX.log(")
 SHARED_ENVS = "workflow/envs"
+SHIPPED_REGISTRY = "resources/databases/registry.yaml"
 # Files in workflow/envs that are not rule environments; a module may not use these names.
 RESERVED_ENVS = ("controller", "smoke")
 ENVIRONMENT_FILE = re.compile(r"(?:workflow/envs|modules/[^/]+/envs)/[^/]+\Z")
@@ -67,6 +79,16 @@ def discover(repo: Path, builtin: tuple[str, ...] = ()) -> list[dict]:
             raise ValueError(f"{directory}: {name} is a built-in module name")
         found.append(module)
     return found
+
+
+def module_files(repo: Path, relative: str) -> list[Path]:
+    """``modules/<name>/<relative>`` of every discovered module that has it, in name order."""
+    return [directory / relative for directory in module_dirs(repo) if (directory / relative).is_file()]
+
+
+def claim_files(repo: Path) -> list[Path]:
+    """Claim files: ``config/claims/*.yaml``, then each discovered module's ``claims.yaml``."""
+    return sorted((Path(repo) / "config/claims").glob("*.yaml")) + module_files(repo, "claims.yaml")
 
 
 def environment_dirs(repo: Path) -> list[Path]:
@@ -201,4 +223,55 @@ def check_module(directory: Path, repo: Path, stages: list[str]) -> list[str]:
                 problems.append(f"rule {rule}: environment {env} has no pin file")
     if not (directory / "skill.md").read_text().strip():
         problems.append("skill.md is empty")
+    problems += optional_file_problems(directory, repo, environments)
+    return problems
+
+
+def optional_file_problems(directory: Path, repo: Path, environments: dict[str, Path]) -> list[str]:
+    """Problems of the optional files: claims.yaml, databases.yaml, smoke.yaml, tests/."""
+    name, problems = directory.name, []
+    claims = directory / "claims.yaml"
+    if claims.is_file():
+        data = yaml.safe_load(claims.read_text()) or {}
+        items = data.get("claims") if isinstance(data, dict) else None
+        if not isinstance(items, list) or not items:
+            problems.append("claims.yaml: needs a nonempty claims list")
+        else:
+            for item in items:
+                if not isinstance(item, dict) or not all(
+                    str(item.get(k) or "").strip() for k in ("id", "may", "may_not")
+                ):
+                    problems.append("claims.yaml: every claim needs id, may and may_not")
+                elif not str(item["id"]).startswith(f"{name}."):
+                    problems.append(f"claims.yaml: claim id {item['id']} must start with {name}.")
+    smoke = directory / "smoke.yaml"
+    if smoke.is_file():
+        data = yaml.safe_load(smoke.read_text()) or {}
+        own = {path.stem for path in (directory / "envs").glob("*.yaml")}
+        if not isinstance(data, dict) or not all(
+            isinstance(commands, list) and commands and all(isinstance(c, str) for c in commands)
+            for commands in data.values()
+        ):
+            problems.append("smoke.yaml: must map environment names to nonempty command lists")
+        else:
+            problems += [
+                f"smoke.yaml: {env} is not an environment in envs/" for env in sorted(set(data) - own)
+            ]
+    tests = directory / "tests"
+    if tests.is_dir():
+        problems += [
+            f"tests/{path.name}: test files are named test_{name}*.py (pytest needs unique names)"
+            for path in sorted(tests.glob("test_*.py"))
+            if not path.name.startswith(f"test_{name}")
+        ]
+    if (directory / "databases.yaml").is_file():
+        try:
+            from databases.manage import ResourceError, load_registry  # only the check needs it
+        except ImportError as exc:  # pragma: no cover - workflow/scripts not on sys.path
+            problems.append(f"databases.yaml: cannot load the registry code ({exc})")
+        else:
+            try:
+                load_registry(Path(repo) / SHIPPED_REGISTRY)
+            except (ResourceError, ValueError) as exc:
+                problems.append(f"databases.yaml: {exc}")
     return problems

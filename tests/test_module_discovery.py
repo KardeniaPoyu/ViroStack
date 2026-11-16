@@ -196,3 +196,122 @@ def test_environment_files_are_recognised_in_both_places():
     assert is_environment_file("modules/contig_stats/envs/contig-stats.linux-64.pin.txt")
     assert not is_environment_file("modules/contig_stats/scripts/lengths.py")
     assert not is_environment_file("workflow/envs/sub/x.yaml")
+
+
+def in_copy(copy, code):
+    return python(
+        copy, "import json, sys; sys.path.insert(0, 'workflow/scripts')\nfrom pathlib import Path\n" + code
+    )
+
+
+def test_module_claims_join_the_shared_ones(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    out = in_copy(
+        copy,
+        "from control.claims import check_text, load_claims\n"
+        "from control.audit import claim_ids\n"
+        "claims = load_claims(Path('.'))\n"
+        "found = check_text('The N50 shows complete viral genomes.', claims)\n"
+        "print(json.dumps([sorted(claims), sorted(claim_ids(Path('.'))), [f.claim for f in found]]))",
+    )
+    claims, ids, found = json.loads(out)
+    assert "contig_stats.lengths" in claims and "catalog.candidates" in claims
+    assert "contig_stats.lengths" in ids and found == ["contig_stats.lengths"]
+
+
+def test_a_module_claim_id_must_start_with_the_module_name(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    claims = copy / "modules/contig_stats/claims.yaml"
+    claims.write_text(claims.read_text().replace("id: contig_stats.lengths", "id: catalog.candidates"))
+    broken = conformance(copy)
+    assert broken.returncode == 1 and "must start with contig_stats." in broken.stdout
+    with pytest.raises(AssertionError, match="defined twice"):
+        in_copy(copy, "from control.claims import load_claims\nload_claims(Path('.'))")
+
+
+def test_module_tests_are_collected_by_pytest(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    shutil.copy(ROOT / "pyproject.toml", copy / "pyproject.toml")
+    (copy / "tests").mkdir()
+    (copy / "tests/test_core_stub.py").write_text("def test_stub():\n    pass\n")
+    collected = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
+        cwd=copy,
+        capture_output=True,
+        text=True,
+    )
+    assert "modules/contig_stats/tests/test_contig_stats_lengths.py" in collected.stdout
+    assert "tests/test_core_stub.py" in collected.stdout
+
+
+def test_a_module_test_with_a_generic_name_does_not_conform(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    tests = copy / "modules/contig_stats/tests"
+    (tests / "test_contig_stats_lengths.py").rename(tests / "test_lengths.py")
+    broken = conformance(copy)
+    assert broken.returncode == 1 and "tests/test_lengths.py: test files are named" in broken.stdout
+
+
+RECIPE = """schema_version: 1
+resources:
+  {name}:
+    version: v1
+    access: manual
+    summary: Example reference for a module added as a directory
+    expected:
+    - reference.fa
+    builder: none
+"""
+
+
+def test_module_database_recipe_joins_the_shipped_registry_only(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    (copy / "modules/contig_stats/databases.yaml").write_text(RECIPE.format(name="contig_stats_reference"))
+    assert conformance(copy).returncode == 0
+    out = in_copy(
+        copy,
+        "import shutil\n"
+        "from databases.manage import load_registry\n"
+        "shipped = load_registry(Path('resources/databases/registry.yaml'))\n"
+        "project = Path('project-registry.yaml')\n"
+        "shutil.copy('resources/databases/registry.yaml', project)\n"
+        "print(json.dumps(['contig_stats_reference' in shipped, 'checkv' in shipped, "
+        "'contig_stats_reference' in load_registry(project)]))",
+    )
+    assert json.loads(out) == [True, True, False]
+
+
+def test_a_module_recipe_may_not_redefine_a_resource(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    (copy / "modules/contig_stats/databases.yaml").write_text(RECIPE.format(name="checkv"))
+    broken = conformance(copy)
+    assert broken.returncode == 1 and "resource checkv is already defined" in broken.stdout
+
+
+def test_module_smoke_commands_are_read_for_its_own_environments(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    with_own_environment(copy)
+    smoke = copy / "modules/contig_stats/smoke.yaml"
+    smoke.write_text("contig-stats:\n  - python --version\n")
+    assert conformance(copy).returncode == 0
+    out = in_copy(
+        copy, "from control.smoke import load_spec\nprint(json.dumps(load_spec(Path('.'))['contig-stats']))"
+    )
+    assert json.loads(out) == ["python --version"]
+    smoke.write_text("core-python:\n  - python --version\n")
+    broken = conformance(copy)
+    assert broken.returncode == 1 and "core-python is not an environment in envs/" in broken.stdout
+
+
+def test_a_builder_environment_in_a_module_directory_is_found(tmp_path):
+    copy = checkout_with_example(tmp_path)
+    envs = copy / "modules/contig_stats/envs"
+    envs.mkdir()
+    for path in (copy / "workflow/envs").glob("virsorter2.*"):
+        path.rename(envs / path.name)
+    out = in_copy(
+        copy,
+        "from databases.tool_setup import TOOL_SETUPS, env_file\n"
+        "print(env_file(Path('.').resolve(), TOOL_SETUPS['virsorter2']).relative_to(Path('.').resolve()))",
+    )
+    assert out == "modules/contig_stats/envs/virsorter2.yaml"

@@ -6,6 +6,7 @@ import sys
 REPO = Path(workflow.basedir).parent
 sys.path.insert(0, str(REPO / "workflow/scripts/databases"))
 from manage import load_registry, builder_environment, validate_prepare_root, validate_operation_root
+from control.modules import environment_path  # manage put workflow/scripts on sys.path
 
 if (
     not config.get("registry")

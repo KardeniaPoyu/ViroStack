@@ -221,7 +221,9 @@ def make_project(root: Path, modules: dict) -> Path:
     (root / "quality.tsv").write_text(
         "mag_id\tcompleteness\tcontamination\tselected\thq_marker_candidate\tgenome_sha256\n"
     )
-    registry = yaml.safe_load((REPO / "resources/databases/registry.yaml").read_text())["resources"]
+    from databases.manage import load_registry  # with the recipes of module directories
+
+    registry = load_registry(REPO / "resources/databases/registry.yaml")
     names = sorted(set(registry) | {"custom", "hmm", "vcontact3"})
     (root / "db/v232").mkdir(parents=True)
     (root / "db/v232/RefSeq.232.g2g.parquet").write_bytes(b"fixture")

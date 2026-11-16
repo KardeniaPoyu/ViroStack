@@ -68,7 +68,9 @@ def tool_setup_for(resource: str) -> ToolSetup:
 
 
 def env_file(repo: Path, setup: ToolSetup) -> Path:
-    path = Path(repo) / "workflow" / "envs" / f"{setup.environment}.yaml"
+    from control.modules import environment_path  # workflow/envs or a module directory's envs/
+
+    path = environment_path(Path(repo), setup.environment)
     if not path.is_file():
         raise ToolSetupError(f"Environment specification is missing: {path}")
     return path

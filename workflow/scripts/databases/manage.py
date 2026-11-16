@@ -143,12 +143,37 @@ def resource_payload(path: Path, *, hash_files: bool = True) -> dict:
 
 
 def load_registry(path: Path) -> dict:
+    """Resources of a registry file. The registry a checkout ships also gets the recipes of its
+    modules added as directories (``modules/<name>/databases.yaml``, same format); a resource name
+    defined twice is an error. A project's own registry file is read as it is."""
+    path = Path(path)
+    resources = read_registry_file(path)
+    for extra in module_registries(path):
+        for name, spec in read_registry_file(extra).items():
+            if name in resources:
+                raise ResourceError(f"{extra}: resource {name} is already defined; resource names are unique")
+            resources[name] = spec
+    return resources
+
+
+def module_registries(path: Path) -> list[Path]:
+    """Module recipe files joined to ``path`` when it is a checkout's shipped registry."""
+    from control.modules import SHIPPED_REGISTRY, module_files
+
+    resolved = path.resolve()
+    repo = resolved.parents[2] if len(resolved.parents) > 2 else resolved.parent
+    if resolved != (repo / SHIPPED_REGISTRY).resolve() or not (repo / "workflow").is_dir():
+        return []
+    return module_files(repo, "databases.yaml")
+
+
+def read_registry_file(path: Path) -> dict:
     data = yaml.safe_load(path.read_text())
     if not isinstance(data, dict) or data.get("schema_version") != 1:
-        raise ResourceError("Resource registry requires schema_version: 1")
+        raise ResourceError(f"Resource registry requires schema_version: 1 ({path})")
     resources = data.get("resources")
     if not isinstance(resources, dict):
-        raise ResourceError("Resource registry requires a resources mapping")
+        raise ResourceError(f"Resource registry requires a resources mapping ({path})")
     for name, spec in resources.items():
         if not re.fullmatch(r"[a-z][a-z0-9_-]*", name) or not isinstance(spec, dict):
             raise ResourceError(f"Invalid resource entry: {name}")

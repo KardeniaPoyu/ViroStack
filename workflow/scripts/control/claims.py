@@ -1,6 +1,6 @@
 """Claim-bound reporting check (``pipeline.py claims --text FILE``).
 
-Each claim in ``config/claims/*.yaml`` says what a product may and may not be taken to mean, and lists
+Each claim in ``config/claims/*.yaml`` (or a module directory's ``claims.yaml``) says what a product may and may not be taken to mean, and lists
 ``flags``: wording stronger than the claim allows. ``check_text`` reads a draft (methods, results,
 abstract), reports every line that matches a flag together with the claim it overreaches, and every
 cited claim id (``[claim:abundance.dna_reads]``) that does not exist. It is a wording aid, not proof:
@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+
+from control.modules import claim_files
 
 CITATION = re.compile(r"\[claim:([\w.]+)\]")
 
@@ -35,9 +37,12 @@ class Finding:
 
 
 def load_claims(repo: Path) -> dict[str, Claim]:
+    """Claims of ``config/claims/`` and of modules added as directories; an id defined twice raises."""
     claims = {}
-    for path in sorted((Path(repo) / "config/claims").glob("*.yaml")):
+    for path in claim_files(repo):
         for item in yaml.safe_load(path.read_text())["claims"]:
+            if item["id"] in claims:
+                raise ValueError(f"{path}: claim {item['id']} is defined twice; claim ids are unique")
             claims[item["id"]] = Claim(item["id"], item["may"], item["may_not"], item.get("flags", []))
     return claims
 

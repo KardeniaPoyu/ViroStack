@@ -1,6 +1,7 @@
 """First-use smoke test of Conda environments: an environment that solves must also start.
 
-``workflow/envs/smoke.yaml`` maps an environment name to shell commands. After
+``workflow/envs/smoke.yaml`` (and a module directory's ``smoke.yaml`` for the module's own
+environments) maps an environment name to shell commands. After
 ``pipeline.py prepare --execute`` creates the environments, each selected one runs its commands
 inside the environment. The outcome is recorded per environment together with the content hash of
 the environment YAML and of its commands, so an unchanged environment is tested once.
@@ -19,6 +20,7 @@ from typing import Callable
 import yaml
 
 from control.config import ConfigError
+from control.modules import module_files
 
 SPEC = "workflow/envs/smoke.yaml"
 RECORD = ".workflow/environments/smoke.json"
@@ -28,7 +30,17 @@ Runner = Callable[[Path, str], tuple[int, str]]
 
 
 def load_spec(repo: Path) -> dict[str, list[str]]:
-    path = Path(repo) / SPEC
+    """Smoke commands of ``workflow/envs/smoke.yaml`` and of each module's ``smoke.yaml``."""
+    spec = read_spec(Path(repo) / SPEC)
+    for path in module_files(repo, "smoke.yaml"):
+        for name, commands in read_spec(path).items():
+            if name in spec:
+                raise ConfigError(f"{path}: smoke commands for {name} are already defined", code="CFG006")
+            spec[name] = commands
+    return spec
+
+
+def read_spec(path: Path) -> dict[str, list[str]]:
     try:
         spec = yaml.safe_load(path.read_text())
     except (OSError, yaml.YAMLError) as exc:

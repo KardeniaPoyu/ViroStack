@@ -22,6 +22,7 @@ from pathlib import Path
 import yaml
 
 from control.config import ConfigError
+from control.modules import claim_files
 
 # An unclassified share at or above this is reported as a flag; below it as a caveat.
 UNCLASSIFIED_FLAG = 0.5
@@ -306,7 +307,7 @@ def run_context(run: Path) -> dict:
 
 def claim_ids(repo: Path) -> set[str]:
     ids = set()
-    for path in sorted((repo / "config/claims").glob("*.yaml")):
+    for path in claim_files(repo):
         ids |= {item["id"] for item in yaml.safe_load(path.read_text())["claims"]}
     return ids
 

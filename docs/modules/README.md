@@ -99,7 +99,12 @@ environment, from `workflow/envs/` or the module's own `envs/` (`NAME.yaml` with
 `NAME.linux-64.pin.txt`, used as `CTX.env("NAME")`; an environment name is unique across the repository
 and `controller` and `smoke` are reserved); every output wrapped in `ensure()`, for example
 `ensure(CTX.result(...), non_empty=True)`, so Snakemake refuses an empty product; output, log and
-benchmark paths from `CTX.result`, `CTX.work` and `CTX.log`) and `skill.md`. The workflow discovers it (module list, defaults,
+benchmark paths from `CTX.result`, `CTX.work` and `CTX.log`) and `skill.md`. Optional files sit in the
+same directory: `claims.yaml` (format of `config/claims/`, ids starting with `<name>.`; read by `claims`
+and `audit`), `databases.yaml` (preparation recipes in the format of `resources/databases/registry.yaml`,
+using the existing builders; joined to the shipped registry, never to a project's own registry copy;
+resource names are unique), `smoke.yaml` (smoke commands for the module's own environments) and
+`tests/` (files named `test_<name>*.py`, collected by `pytest`). The workflow discovers it (module list, defaults,
 stage, rules, frozen releases), and `python scripts/module_conformance.py` checks the directory (also
 part of `scripts/check.py`). A worked example is `examples/modules/contig_stats/`; copy it to
 `modules/contig_stats/` to try it. New modules start without real-tool evidence (`<=L2`); the published

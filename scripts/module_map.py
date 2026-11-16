@@ -167,9 +167,9 @@ NOT_NAMES = {"if", "else", "and", "or", "not", "in", "is", "None", "True", "Fals
 
 
 def registry_names() -> set[str]:
-    import yaml
+    from databases.manage import load_registry  # with the recipes of module directories
 
-    return set(yaml.safe_load((REPO / "resources/databases/registry.yaml").read_text())["resources"])
+    return set(load_registry(REPO / "resources/databases/registry.yaml"))
 
 
 def template_tools(owner: str | None) -> set[str]:
