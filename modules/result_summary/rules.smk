@@ -63,6 +63,8 @@ if CTX.enabled("result_summary"):
             host_summary=CTX.result("result_summary", "host_coupling_aggregates.tsv"),
         log:
             CTX.log("result_summary", "shared", "summary.log"),
+        benchmark:
+            CTX.log("result_summary", "shared", "summary.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:
@@ -138,6 +140,8 @@ if CTX.enabled("result_summary"):
                 status=CTX.result("result_summary", "extensions", "taxonomy_status.json"),
             log:
                 CTX.log("result_summary", "shared", "taxonomy_composition.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "taxonomy_composition.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -164,6 +168,8 @@ if CTX.enabled("result_summary"):
                 status=CTX.result("result_summary", "extensions", "imgvr_status.json"),
             log:
                 CTX.log("result_summary", "shared", "imgvr_comparison.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "imgvr_comparison.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -189,6 +195,8 @@ if CTX.enabled("result_summary"):
                 status=CTX.result("result_summary", "extensions", "lifestyle_status.json"),
             log:
                 CTX.log("result_summary", "shared", "lifestyle_evidence.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "lifestyle_evidence.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -215,6 +223,8 @@ if CTX.enabled("result_summary"):
                 status=CTX.result("result_summary", "extensions", "host_status.json"),
             log:
                 CTX.log("result_summary", "shared", "host_evidence.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "host_evidence.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -240,6 +250,8 @@ if CTX.enabled("result_summary"):
                 status=CTX.result("result_summary", "extensions", "amg-context_status.json"),
             log:
                 CTX.log("result_summary", "shared", "amg_context.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "amg_context.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -265,6 +277,8 @@ if CTX.enabled("result_summary"):
                 status=CTX.result("result_summary", "extensions", "amg-summary_status.json"),
             log:
                 CTX.log("result_summary", "shared", "amg_summary.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "amg_summary.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -288,6 +302,8 @@ if CTX.enabled("result_summary"):
                 status=CTX.result("result_summary", "extensions", "amg-host_status.json"),
             log:
                 CTX.log("result_summary", "shared", "amg_host.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "amg_host.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:

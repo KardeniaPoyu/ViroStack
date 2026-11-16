@@ -23,6 +23,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/summary/build.py --catalog <PROJECT>/catalog.fna --sources '{}' --statuses '{}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
    "environments": [
     "core-python"

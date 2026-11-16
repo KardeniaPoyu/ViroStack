@@ -32,6 +32,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/summary/build.py --catalog <PROJECT>/catalog.fna --sources '{\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv\"}' --statuses '{}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
    "environments": [
     "core-python"
