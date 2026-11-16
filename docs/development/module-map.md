@@ -49,7 +49,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `assembly`
 
 - config template: `config/modules/assembly.yaml`
-- rules: `workflow/rules/reads.smk`: `assemble_reads`
+- rules: `modules/assembly/rules.smk`: `assemble_reads`
 - scripts: `workflow/scripts/reads/process.py`
 - helpers (imported): `workflow/scripts/catalogs/common.py`
 - environments: `workflow/envs/megahit.yaml`

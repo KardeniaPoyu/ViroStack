@@ -55,7 +55,7 @@ RULE_FILES = (
     "common",
     "qc",
     "host_filter",
-    "reads",
+    "assembly",
     "viruses",
     "viral_catalog",
     "catalog_quality",
