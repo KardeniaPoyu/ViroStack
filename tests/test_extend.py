@@ -327,6 +327,35 @@ def test_changed_code_is_not_reused(tmp_path, release):
     assert "workflow/rules/catalog.smk" in refusal(changed, "REU007", ["viral_catalog"])
 
 
+def source_release_with(tmp_path, release, rename):
+    """A source release whose manifest recorded files under other paths (``rename``: here -> there)."""
+    record = json.loads((release / "release.json").read_text())
+    for here, there in rename.items():
+        record["files"][there] = record["files"].pop(here)
+    altered = tmp_path / "other-release"
+    altered.mkdir()
+    (altered / "release.json").write_text(json.dumps(record))
+    (tmp_path / "w").mkdir()
+    return World(tmp_path / "w", altered)
+
+
+def test_code_that_only_moved_is_reused(tmp_path, release):
+    # The source release had catalog.smk elsewhere (a path gone here): same content, so unchanged.
+    moved = source_release_with(
+        tmp_path, release, {"workflow/rules/catalog.smk": "modules/viral_catalog/rules.smk"}
+    )
+    lines = moved.extend(["viral_catalog"])
+    assert "modules/viral_catalog/rules.smk -> workflow/rules/catalog.smk" in "\n".join(lines)
+
+
+def test_code_copied_to_a_path_that_still_exists_is_not_a_move(tmp_path, release):
+    # reads.smk exists here, so catalog.smk's content recorded under it is a changed file, not a move.
+    changed = source_release_with(
+        tmp_path, release, {"workflow/rules/catalog.smk": "workflow/rules/reads.smk"}
+    )
+    assert "workflow/rules/catalog.smk" in refusal(changed, "REU007", ["viral_catalog"])
+
+
 def test_changed_environment_pin_is_not_reused(tmp_path, release):
     # The pin file, not only the environment YAML, decides which packages a rule runs with.
     record = json.loads((release / "release.json").read_text())

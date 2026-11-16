@@ -213,6 +213,10 @@ def render_summary(
                 f"  {item.module}: {item.verified.relative} -> {', '.join(item.targets)}"
                 f"  sha256 {item.verified.sha256[:12]}"
             )
+    moves = sorted({move for decision in chosen for move in decision.moved})
+    if moves:
+        lines.append("Code moved since the source release, same content (compared as unchanged):")
+        lines += [f"  {before} -> {after}" for before, after in moves]
     lines += caution_lines(chosen, table, all_decisions)
     lines.append("Not reused:")
     rest = [(name, d) for name, d in all_decisions.items() if not d.accepted]

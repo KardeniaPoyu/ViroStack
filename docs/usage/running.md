@@ -78,7 +78,7 @@ was written and the `upgrades` accepted since. It holds no configuration: each a
 |---|---|
 | `lock --config CONFIG` | Freezes this clean checkout into the project and writes the lock |
 | `lock --from-run RUN [--commit SHA]` | Pins the release an earlier run used; `--commit` (checked by rebuilding) lets other machines rebuild it |
-| `upgrade --config CONFIG` | Shows the effective-configuration difference between the locked release and this checkout, and the changed files grouped by module |
+| `upgrade --config CONFIG` | Shows the effective-configuration difference between the locked release and this checkout, and the changed files grouped by module (a file that only moved is listed once, as moved) |
 | `upgrade --config CONFIG --accept` | Moves the lock to this clean checkout's release and records the move under `upgrades` |
 
 Accepting an upgrade is a method change for every later run of the project; note it in the project's

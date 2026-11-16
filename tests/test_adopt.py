@@ -72,6 +72,31 @@ def test_refusals(tmp_path, changed, kwargs, code):
     assert caught.value.code == code
 
 
+def moved_plan(tmp_path, moves, produced=()):
+    """Adoption across files that moved (old path -> new path) with the same content."""
+    base = {DIVERSITY: "a", "workflow/rules/diversity.smk": "d", "workflow/Snakefile": "a"}
+    old = release(tmp_path, "old", base)
+    new_files = dict(base)
+    for before, after in moves.items():
+        new_files[after] = new_files.pop(before)
+    new = release(tmp_path, "new", new_files)
+    run = unfinished_run(tmp_path, old)
+    for module in produced:
+        (run / "results" / module).mkdir(parents=True)
+        (run / "results" / module / "status.json").write_text("{}")
+    return adopt.adoption_plan(run, new, MODULES, ROOT)
+
+
+def test_files_that_only_moved_are_unchanged_code(tmp_path):
+    # Even a module with products adopts a release in which its rule file only moved.
+    moves = {"workflow/rules/diversity.smk": "modules/viral_diversity/rules.smk"}
+    result = moved_plan(tmp_path, moves, produced=["viral_diversity"])
+    assert result["changed_files"] == [] and result["affected_modules"] == []
+    assert result["moved_files"] == [
+        {"from": "workflow/rules/diversity.smk", "to": "modules/viral_diversity/rules.smk"}
+    ]
+
+
 def identity(code):
     return {"code": code, "assay": "metagenome", "modules": {}, "samples": {}, "databases": {}}
 

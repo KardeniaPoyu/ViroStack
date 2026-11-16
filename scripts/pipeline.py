@@ -855,9 +855,11 @@ def main(argv=None):
 
             enabled = [name for name in ctx.config["modules"] if ctx.enabled(name)]
             adoption = request_adoption(ctx.run, repo, enabled, repo)
+            moved = len(adoption.get("moved_files") or [])
             print(
                 f"Adopting release {Path(adoption['to_release']).name[:12]} into {ctx.run} (changed: "
-                + ", ".join(adoption["affected_modules"])
+                + (", ".join(adoption["affected_modules"]) or "none")
+                + (f"; {moved} files moved with the same content" if moved else "")
                 + "); the attempt records it",
                 file=sys.stderr,
             )

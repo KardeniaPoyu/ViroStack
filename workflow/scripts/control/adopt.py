@@ -19,7 +19,7 @@ from pathlib import Path
 
 from control.identity import ADOPT_RECORD, ADOPT_REQUEST, IdentityError, atomic_json, now
 from control.modules import is_environment_file
-from control.release import EXECUTION_ROOTS
+from control.release import EXECUTION_ROOTS, moved_files
 
 EXTEND = "python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run NEW_RUN"
 
@@ -86,10 +86,15 @@ def adoption_plan(run: Path, new_release: Path, modules: list[str], repo: Path) 
     old_release = latest_release(run)
     old, new = release_files(old_release), release_files(new_release)
     roots = tuple(f"{root}/" for root in EXECUTION_ROOTS)
+    # A file that only moved (same content, old path gone) is unchanged code.
+    moves = {path: before for path, before in moved_files(old, new).items() if path.startswith(roots)}
+    same = set(moves) | set(moves.values())
     changed = sorted(
-        path for path in set(old) | set(new) if old.get(path) != new.get(path) and path.startswith(roots)
+        path
+        for path in set(old) | set(new)
+        if old.get(path) != new.get(path) and path.startswith(roots) and path not in same
     )
-    if not changed:
+    if not changed and not moves:
         raise IdentityError("The release has the same execution code; resume normally", code="ADP001")
     environment = [path for path in changed if is_environment_file(path)]
     if environment:
@@ -118,6 +123,7 @@ def adoption_plan(run: Path, new_release: Path, modules: list[str], repo: Path) 
         "from_release": str(old_release),
         "to_release": str(new_release),
         "changed_files": changed,
+        "moved_files": [{"from": before, "to": path} for path, before in sorted(moves.items())],
         "affected_modules": affected,
     }
 

@@ -246,6 +246,21 @@ def test_effective_configuration_difference_lines():
     ]
 
 
+def test_upgrade_report_lists_a_moved_file_once():
+    old = {"workflow/rules/diversity.smk": "d", "workflow/rules/report.smk": "r"}
+    new = {"modules/viral_diversity/rules.smk": "d", "workflow/rules/report.smk": "r2"}
+    owners = {
+        "modules/viral_diversity/rules.smk": {"viral_diversity"},
+        "workflow/rules/report.smk": {"report"},
+    }
+    assert lock.changed_files(old, new, owners) == [
+        "  report:",
+        "    ~ workflow/rules/report.smk",
+        "  viral_diversity:",
+        "    = workflow/rules/diversity.smk -> modules/viral_diversity/rules.smk (moved, same content)",
+    ]
+
+
 def test_declared_operational_parameters_are_not_method_changes():
     old = {"modules": {"viral_catalog": {"parameters": {"query_shards": 16}}}, "run": {"directory": "a"}}
     new = {"modules": {"viral_catalog": {"parameters": {"query_shards": 8}}}, "run": {"directory": "b"}}

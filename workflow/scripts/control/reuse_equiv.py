@@ -213,10 +213,17 @@ def code_files(
     return files, databases, helpers
 
 
-def code_reasons(source: Source, repo: Path, files: set[str]) -> list[str]:
+def code_reasons(source: Source, repo: Path, files: set[str], moved: list | None = None) -> list[str]:
+    """Code files that differ from the source run's release. A file that only moved (not recorded at
+    its path, same content as a recorded file whose path is gone here) is unchanged; ``moved`` collects
+    those as (old path, new path)."""
     if source.release_dir is None:
         return ["the source run's code release is not available here; its code cannot be compared"]
     recorded = (read_json(source.release_dir / "release.json") or {}).get("files", {})
+    gone: dict[str, list[str]] = {}
+    for relative, sha in sorted(recorded.items()):
+        if not (Path(repo) / relative).exists():
+            gone[sha] = [*gone.get(sha, []), relative]
     # A pin file the source release had for one of these environments but this release lacks.
     envs = {environment_parts(item) for item in files if item.endswith(".yaml")} - {None}
     files = set(files) | {
@@ -227,8 +234,16 @@ def code_reasons(source: Source, repo: Path, files: set[str]) -> list[str]:
     changed = []
     for relative in sorted(files):
         path = Path(repo) / relative
-        if relative not in recorded or not path.is_file() or file_hash(path) != recorded[relative]:
-            changed.append(relative)
+        sha = file_hash(path) if path.is_file() else None
+        if sha is not None and recorded.get(relative) == sha:
+            continue
+        if sha is not None and relative not in recorded and gone.get(sha):
+            if moved is not None:
+                moved.append((gone[sha].pop(0), relative))
+            else:
+                gone[sha].pop(0)
+            continue
+        changed.append(relative)
     if not changed:
         return []
     shown = ", ".join(changed[:5]) + (f" and {len(changed) - 5} more" if len(changed) > 5 else "")

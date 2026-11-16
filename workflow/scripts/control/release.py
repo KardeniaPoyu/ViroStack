@@ -32,6 +32,21 @@ ROOT_ARTIFACT_DIRS = USER_ARTIFACT_DIRS | {"raw_data", "reads", "models", "work"
 READ_EXTENSIONS = (".fastq", ".fq", ".fasta", ".fa", ".fna", ".bam", ".cram", ".sam", ".pod5")
 
 
+def moved_files(old: dict[str, str], new: dict[str, str]) -> dict[str, str]:
+    """New path -> old path of files that only moved between two manifests (path -> SHA-256).
+
+    A file moved when its new path is not in ``old``, its old path is not in ``new`` and both have the
+    same content; files of equal content are paired one to one in path order. Same content at another
+    path is the same code only if nothing finds files relative to it: ``plan_fingerprint.py check``
+    proves each move of workflow code (same jobs, same commands) before it lands.
+    """
+    gone: dict[str, list[str]] = {}
+    for path, sha in sorted(old.items()):
+        if path not in new:
+            gone.setdefault(sha, []).append(path)
+    return {path: gone[sha].pop(0) for path, sha in sorted(new.items()) if path not in old and gone.get(sha)}
+
+
 def unsafe_source_path(path, repo):
     relative = path.relative_to(repo)
     if any(part.lower() in USER_ARTIFACT_DIRS for part in relative.parts[:-1]):

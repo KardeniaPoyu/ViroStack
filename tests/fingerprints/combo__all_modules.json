@@ -30,7 +30,7 @@
   "workflow/scripts/control/identity.py": "299b210f0805b014ad139d4fafe59f1ed4b32050983af894cc2deabdbed5a143",
   "workflow/scripts/control/modules.py": "b9736e71abeac5d9a70a17d7c32edce2f9b3ef04480f146c67573d7a838f4bbc",
   "workflow/scripts/control/products.py": "be776b179754398e0e4d6d2903023dca768576974fb48595fc820036bf0bc6b5",
-  "workflow/scripts/control/release.py": "99e3e94227c54ba43fe72a95a0dd171794aa0e69efdf2afc32e1abaa08229017",
+  "workflow/scripts/control/release.py": "4cafbf2bf3a14c33aa3ed7857fd59c9384c7f909850d521b7ae8b1e2249aa74d",
   "workflow/scripts/control/report.py": "4bc56b28e624172bdfad898f2b6fd80453c3a1ea35b8454f4beb243a9b4ae574",
   "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",
   "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

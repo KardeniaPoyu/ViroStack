@@ -458,7 +458,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/accumulation.tsv`, `results/alpha.tsv`, `results/beta_multisite.tsv`, `results/beta_nestedness.tsv`, `results/beta_sorensen.tsv`, `results/beta_turnover.tsv`, `results/bray_curtis.tsv`, `results/core_summary.tsv`, `results/core_votus.tsv`, `results/pcoa_eigenvalues.tsv`, `results/pcoa_scores.tsv`, `results/prevalence.tsv`, `results/richness_estimates.tsv`, `results/status.json`
-- tests (grep: scripts, rules or template): `tests/test_adopt.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_reporting_tools.py`, `tests/test_rule_structure.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_adopt.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_lock.py`, `tests/test_reporting_tools.py`, `tests/test_rule_structure.py`, `tests/test_viral_diversity.py`
 - not statically resolved: `CTX.result('viral_diversity', <non-literal first path part>, ...)`
 
 ### `crispr_host_prediction`

@@ -523,9 +523,21 @@ def file_owners(repo: Path) -> dict[str, set[str]]:
 
 
 def changed_files(old: dict[str, str], new: dict[str, str], owners: dict[str, set[str]]) -> list[str]:
+    """Changed files grouped by owning module: ``+`` added, ``-`` removed, ``~`` changed, ``=`` moved
+    with the same content (``old -> new``, listed once under the new path's owners)."""
+    from control.release import moved_files
+
+    moves = moved_files(old, new)
+    moved_away = set(moves.values())
     groups: dict[str, list[str]] = {}
     for relative in sorted(set(old) | set(new)):
-        if old.get(relative) == new.get(relative):
+        if old.get(relative) == new.get(relative) or relative in moved_away:
+            continue
+        if relative in moves:
+            for group in sorted(owners.get(relative) or {"(not owned by one module)"}):
+                groups.setdefault(group, []).append(
+                    f"    = {moves[relative]} -> {relative} (moved, same content)"
+                )
             continue
         mark = "+" if relative not in old else "-" if relative not in new else "~"
         if is_environment_file(relative):
@@ -566,7 +578,7 @@ def upgrade_report(repo: Path, config: Path, lock_path: Path, lock: dict, locked
     owners = file_owners(locked)
     for item, names in file_owners(repo).items():
         owners.setdefault(item, set()).update(names)
-    lines += ["", "Changed release files, grouped by module (+ new, - removed, ~ changed):"]
+    lines += ["", "Changed release files, grouped by module (+ new, - removed, ~ changed, = moved):"]
     lines += changed_files(old_files, current, owners) or ["  none"]
     lines += [
         "",
