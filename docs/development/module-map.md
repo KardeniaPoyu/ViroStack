@@ -149,7 +149,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_quality`
 
 - config template: `config/modules/mag_quality.yaml`
-- rules: `workflow/rules/mag.smk`: `mag_checkm2`, `mag_gunc`, `mag_import_candidates`, `mag_quality_delivery`, `mag_select`
+- rules: `modules/mag_quality/rules.smk`: `mag_checkm2`, `mag_gunc`, `mag_import_candidates`, `mag_quality_delivery`, `mag_select`
 - scripts: none
 - environments: `workflow/envs/checkm2.yaml`, `workflow/envs/core-python.yaml`, `workflow/envs/gunc.yaml`
 - databases: none
