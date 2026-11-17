@@ -527,3 +527,53 @@ def test_drep_small_unrepresented_genome_is_explicitly_filtered(tmp_path):
     mag.representative_map(drep, candidates)
     record = {r["candidate_id"]: r for r in mag.rows(drep / "candidate_to_representative.tsv")}
     assert record["small"]["status"] == "dRep_filtered" and record["small"]["representative_id"] == ""
+
+
+def drep_command(tmp_path, **parameters):
+    selected = tmp_path / "selected"
+    selected.mkdir()
+    (selected / "a.fa").write_text(">c\nACGT\n")
+    cfg = config(tmp_path, **parameters)
+    cfg.update(selected_genomes=str(selected), genome_info=str(tmp_path / "genomeInfo.csv"))
+    pipeline = mag.Pipeline(cfg, tmp_path, 4)
+    calls = []
+
+    def fake_run(env, argv, stdout=None, **kwargs):
+        calls.append([str(item) for item in argv])
+        raise RuntimeError("stop after the command")
+
+    pipeline.run = fake_run
+    out = tmp_path / "drep"
+    out.mkdir()
+    with pytest.raises(RuntimeError, match="stop after the command"):
+        pipeline.drep(out)
+    argv = calls[0]
+    return argv[argv.index("-comp") + 1], argv[argv.index("-con") + 1]
+
+
+def test_drep_quality_filters_default_to_mag_quality_thresholds(tmp_path):
+    assert template_parameters()["dereplication"] == {"min_completeness": None, "max_contamination": None}
+    assert drep_command(tmp_path, completeness=60, contamination=8) == ("60", "8")
+
+
+def test_drep_quality_filters_follow_explicit_mag_catalog_settings(tmp_path):
+    explicit = {"min_completeness": 75, "max_contamination": 5}
+    assert drep_command(tmp_path, dereplication=explicit) == ("75", "5")
+
+
+def test_drep_quality_filter_null_keeps_that_mag_quality_threshold(tmp_path):
+    explicit = {"min_completeness": 75, "max_contamination": None}
+    assert drep_command(tmp_path, dereplication=explicit) == ("75", "10")
+
+
+@pytest.mark.parametrize("value", [-1, 101, "high", True])
+def test_drep_quality_filter_out_of_range_is_refused(value):
+    parameters = {"completeness": 50, "contamination": 10, "dereplication": {"max_contamination": value}}
+    with pytest.raises(ValueError, match="mag_catalog.dereplication.max_contamination must be a percentage"):
+        mag.drep_quality_filters(parameters)
+
+
+def test_plan_refuses_out_of_range_drep_filters_and_keeps_defaults_out_of_effective_config():
+    rules = (ROOT / "workflow/rules/mag.smk").read_text()
+    assert 'MAG_PARAMETERS.pop("dereplication", None)' in rules
+    assert "modules.mag_catalog.dereplication.{_name} must be a percentage from 0 to 100" in rules

@@ -5,5 +5,10 @@ quality_table: null
 primary_ani: 0.90
 secondary_ani: 0.95
 aligned_fraction: 0.30
+# dRep's quality filters (-comp / -con, percent). null uses mag_quality's completeness /
+# contamination thresholds, also when mag_quality is disabled (then its template values, 50 / 10).
+dereplication:
+  min_completeness: null
+  max_contamination: null
 taxonomy: true
 gtdb_release: r232

@@ -337,6 +337,20 @@ def test_mag_catalog_states_ani_thresholds_and_takes_quality_filters_from_mag_qu
     assert "completeness at least 70% and contamination at most 5%" in rendered and "GTDB" not in rendered
 
 
+def test_mag_catalog_states_the_drep_quality_filters_actually_used_and_their_source():
+    quality = settings("mag_quality", completeness=70, contamination=5)
+    rendered = text("mag_catalog", settings("mag_catalog"), run_config(mag_quality=quality))
+    assert "completeness at least 70% and contamination at most 5%, both taken from the mag_quality" in rendered
+    own = settings("mag_catalog", dereplication={"min_completeness": 80, "max_contamination": 3})
+    rendered = text("mag_catalog", own, run_config(mag_quality=quality))
+    assert "completeness at least 80% and contamination at most 3%, both set in mag_catalog.dereplication" in rendered
+    assert "70%" not in rendered
+    mixed = settings("mag_catalog", dereplication={"min_completeness": 80, "max_contamination": None})
+    rendered = text("mag_catalog", mixed, run_config(mag_quality=quality))
+    assert "completeness at least 80% and contamination at most 5%" in rendered
+    assert "completeness set in mag_catalog.dereplication and contamination taken from mag_quality" in rendered
+
+
 def test_mag_abundance_lists_the_coverm_methods():
     rendered = text("mag_abundance", settings("mag_abundance"), run_config(enabled=["host_filter"]))
     assert "relative abundance, mean and covered fraction" in rendered and "host-depleted reads" in rendered
