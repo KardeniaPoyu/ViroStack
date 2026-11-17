@@ -4,9 +4,9 @@
   "workflow/scripts/abundance/map_reads.py": "8ac7788537af702d39c28b325374754cc3040955113ee1b4ecd6b7335b1816b8",
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
-  "workflow/scripts/summary/build.py": "db9363c5a6f313379f562dbad1563e62d46441d9d5e0f17a9780ad756fa2f3e9",
-  "workflow/scripts/summary/source_branches.py": "604c9e6d145dd3e1a28b67ca01364d94ed2947ba8481f7778c5df996b1e00783",
-  "workflow/scripts/tables/source_functions.py": "e2904172ac50bf8b3959533166b86361292bef82931fbfb1bdb8df2f04db6d0c"
+  "workflow/scripts/summary/build.py": "74799de1e0ea7030c5f7c75ca11be3fd729e55a671b226940eff057c835736a7",
+  "workflow/scripts/summary/source_branches.py": "55b1161f5514ac2ca84a3f5b1cc2966192c1500e6e10b0915463c4849ec66a5c",
+  "workflow/scripts/tables/source_functions.py": "26cac76a111e17bbe3e4d40af07cd7bfac3bf294f0196b7aff8acfd5b7b43eea"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",
@@ -35,7 +35,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/build.py --catalog <PROJECT>/catalog.fna --sources '{\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv\"}' --statuses '{}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/summary/build.py --catalog <PROJECT>/catalog.fna --sources '{\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv\"}' --statuses '{}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary --imgvr-identity 95.0 --imgvr-coverage 85.0 > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
