@@ -6,10 +6,19 @@ import csv
 from pathlib import Path
 
 
+def _reader(handle, path: Path, required):
+    """A table without its rank column cannot be ranked: refuse instead of reporting the first row."""
+    reader = csv.DictReader(handle)
+    missing = [name for name in required if name not in (reader.fieldnames or [])]
+    if missing:
+        raise ValueError(f"Unexpected iPHoP tool table schema in {path}: missing {missing}")
+    return reader
+
+
 def read_wish(path: Path):
     best = {}
     with path.open(newline="", errors="ignore") as handle:
-        for row in csv.DictReader(handle):
+        for row in _reader(handle, path, ("Virus", "Host", "WiSHrank")):
             virus = row.get("Virus", "").strip()
             if not virus:
                 continue
@@ -32,7 +41,7 @@ def read_wish(path: Path):
 def read_rafah(path: Path):
     best = {}
     with path.open(newline="", errors="ignore") as handle:
-        for row in csv.DictReader(handle):
+        for row in _reader(handle, path, ("Virus", "Host_genus", "RaFAH_rank")):
             virus = row.get("Virus", "").strip()
             if not virus:
                 continue
