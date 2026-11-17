@@ -79,7 +79,7 @@ def fake_run(tmp_path, bad=False):
         ["votu", "candidate_host_consensus", "consensus_status", "source_count"],
         [["v1", "g__A", "agree", 2], ["v2", "", "none", 0]],
     )
-    table(results / "viral_abundance/votu_tpm.tsv", ["votu", "S1", "S2"], [["v1", 1, 2], ["v2", 0, 3]])
+    table(results / "viral_abundance/votu_tpm.tsv", ["votu", "S1", "S2"], [["v1", 400000, 0], ["v2", 600000, 1000000]])
     bench = run / "logs/result_summary/build.benchmark.tsv"
     table(bench, ["s", "h:m:s", "max_rss"], [["12.5", "0:00:12", "100.0"]])
     (run / "provenance/products.json").write_text(
@@ -133,7 +133,7 @@ def test_other_invariants_fail_when_broken(tmp_path):
     run = fake_run(tmp_path)
     results = run / "results"
     (results / "viral_abundance/status.json").write_text(json.dumps({"state": "failed"}))
-    table(results / "viral_abundance/votu_tpm.tsv", ["votu", "S1"], [["v9", 1]])
+    table(results / "viral_abundance/votu_tpm.tsv", ["votu", "S1"], [["v9", 1000000]])
     table(
         results / "result_summary/extensions/host_consensus.tsv",
         ["votu", "candidate_host_consensus"],
@@ -165,3 +165,100 @@ def test_a_missing_run_is_refused_on_the_command_line():
         text=True,
     )
     assert done.returncode == 2 and "IDN001" in done.stderr
+
+
+EXTRA = ("catalog_quality", "viral_diversity", "amg_evidence")
+NEW = {
+    ("catalog_quality_rows_and_completeness", "catalog_quality"),
+    ("alpha_one_row_per_sample", "viral_diversity"),
+    ("bray_curtis_is_a_distance_matrix", "viral_diversity"),
+    ("tpm_sums_and_zero_counts", "viral_abundance"),
+    ("amg_genes_in_catalog_with_known_tier", "amg_evidence"),
+}
+
+
+def extended_run(tmp_path, bad=False):
+    """The fabricated run with the optional modules enabled; ``bad`` breaks each new invariant once."""
+    run = fake_run(tmp_path)
+    config = run / "provenance/attempts/a1/effective-config.json"
+    effective = json.loads(config.read_text())
+    effective["modules"].update({name: {"enabled": True, "parameters": {}} for name in EXTRA})
+    config.write_text(json.dumps(effective))
+    results = run / "results"
+    for name in EXTRA:
+        (results / name).mkdir(parents=True)
+        (results / name / "status.json").write_text(json.dumps({"state": "succeeded"}))
+    table(
+        results / "catalog_quality/quality_summary.tsv",
+        ["contig_id", "contig_length", "completeness"],
+        [["v1", 4, "140" if bad else "100"], ["v2", 4, "NA"], *([] if bad else [["v3", 4, "52.5"]])],
+    )
+    table(
+        results / "viral_diversity/alpha.tsv",
+        ["sample", "richness"],
+        [["S1", 2], *([] if bad else [["S2", 1]])],
+    )
+    table(
+        results / "viral_diversity/bray_curtis.tsv",
+        ["sample", "S1", "S2"],
+        [["S1", 0, 0.4], ["S2", "0.5" if bad else "0.4", 0]],
+    )
+    abundance = results / "viral_abundance"
+    table(
+        abundance / "votu_tpm.tsv",
+        ["votu", "S1", "S2"],
+        [["v1", 400000, 5 if bad else 0], ["v2", 600000, 1000000]],
+    )
+    table(abundance / "votu_rpkm.tsv", ["votu", "S1", "S2"], [["v1", 3, 0], ["v2", 2, 7]])
+    table(abundance / "votu_counts_breadth_filtered.tsv", ["votu", "S1", "S2"], [["v1", 10, 0], ["v2", 20, 30]])
+    table(
+        results / "amg_evidence/genes.tsv",
+        ["scaffold", "gene_position", "evidence_tier"],
+        [["v1", 1, "high_confidence"], ["v9" if bad else "v2", 3, "maybe" if bad else "review"]],
+    )
+    return run
+
+
+def test_the_optional_module_checks_pass_on_a_consistent_run(tmp_path):
+    report = acceptance.build_report(extended_run(tmp_path))
+    assert failed(report) == set()
+    passed = {(item["check"], item["module"]) for item in report["checks"] if item["state"] == "PASS"}
+    assert NEW <= passed
+
+
+def test_each_optional_module_check_fails_on_its_broken_table(tmp_path):
+    run = extended_run(tmp_path, bad=True)
+    before = snapshot(run)
+    report = acceptance.build_report(run)
+    assert snapshot(run) == before and failed(report) == NEW
+    examples = {item["check"]: item["examples"] for item in report["checks"] if item["state"] == "FAIL"}
+    assert examples["catalog_quality_rows_and_completeness"] == ["missing v3", "v1: completeness=140"]
+    assert examples["alpha_one_row_per_sample"] == ["missing S2"]
+    assert examples["bray_curtis_is_a_distance_matrix"] == ["S1,S2: 0.4 but S2,S1: 0.5"]
+    assert examples["tpm_sums_and_zero_counts"] == [
+        "S2: TPM sums to 1000005, expected 1e6 or 0",
+        "v1 in S2: count 0 but TPM 5",
+    ]
+    assert examples["amg_genes_in_catalog_with_known_tier"] == [
+        "v9: evidence_tier 'maybe'",
+        "vOTU not in catalog: v9",
+    ]
+
+
+def test_the_new_checks_are_skipped_when_their_module_is_not_enabled(tmp_path):
+    report = acceptance.build_report(fake_run(tmp_path))
+    states = {item["check"]: item["state"] for item in report["checks"] if item["module"] in EXTRA}
+    assert set(states.values()) == {"SKIP"} and len(states) == 4
+
+
+def test_evidence_row_prints_one_draft_row_and_refuses_an_unknown_module(tmp_path, capsys):
+    run = fake_run(tmp_path)
+    before = snapshot(run)
+    assert acceptance.main(["--run", str(run), "--evidence-row", "result_summary"]) == 0
+    text = capsys.readouterr().out
+    assert snapshot(run) == before and text.count("\n") == 1
+    cells = [cell.strip() for cell in text.strip().strip("|").split(" | ")]
+    assert len(cells) == 5 and cells[0] == "result_summary" and cells[1] == "L? (to decide)"
+    assert "DRAFT from run `run-001`" in cells[2] and "2 samples, 3 catalog vOTUs" in cells[2]
+    assert acceptance.main(["--run", str(run), "--evidence-row", "no_such_module"]) == 2
+    assert "not an enabled module" in capsys.readouterr().err
