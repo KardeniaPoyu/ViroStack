@@ -11,6 +11,10 @@
 #             (a parameter path in a consumer module; optional `when` on another parameter).
 # NOTE viral_abundance: the unprefixed matrices are the breadth_filtered policy; a source run that
 #             changed viral_abundance.default_policy is not reflected here (bindings stay breadth_filtered).
+# NOTE imgvr: only the BLAST hits are a run product. The IMG/VR metadata table is a database file;
+#             result_summary.imports.imgvr_metadata stays whatever the new configuration names.
+# NOTE host_prediction: the bound file is iPHoP's genus table of `prediction/` (what result_summary
+#             reads in the same run); custom_prediction (mode both) and the evidence tables are not bound.
 # omitted_consumers: modules that read the reused module only while it is enabled; in the new
 #             run they see it as not run (listed in the extend summary when they are enabled).
 schema_version: 1
@@ -123,6 +127,30 @@ modules:
         when_tool: eggnog
         binds:
           - {kind: module_param, module: result_summary, path: [imports, eggnog]}
+      - id: imgvr
+        path: results/viral_annotation/imgvr/native.tsv
+        when_tool: imgvr
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, imgvr]}
+  catalog_quality:
+    upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog]
+    omitted_consumers: []
+    products:
+      - id: quality_summary
+        path: results/catalog_quality/quality_summary.tsv
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, checkv]}
+          - {kind: module_param, module: amg_evidence, path: [quality_summary]}
+          - {kind: module_param, module: marker_tree, path: [quality_summary]}
+  host_prediction:
+    upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog,
+               mag_binning, mag_quality, mag_collection, mag_catalog]
+    omitted_consumers: [mag_virus_integration.host_evidence]
+    products:
+      - id: iphop_genus
+        path: results/host_prediction/prediction/native/Host_prediction_to_genus_m90.tsv
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, iphop]}
   mag_catalog:
     upstream: [qc, host_filter, assembly, mag_binning, mag_quality, mag_collection]
     omitted_consumers: [mag_virus_integration.taxonomy]
