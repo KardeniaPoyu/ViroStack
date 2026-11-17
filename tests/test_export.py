@@ -51,6 +51,6 @@ def test_export_copies_paper_tables_and_names_no_local_path(tmp_path):
         "results/mag_catalog/mag_quality.tsv",
     }
     # A submission package must not publish the machine's directory layout.
-    for path in (out / "audit/audit.json", out / "audit/audit.md"):
+    for path in (out / "audit/audit.json", out / "audit/audit.md", out / "methods/methods.md"):
         assert str(tmp_path) not in path.read_text(), path
     assert json.loads((out / "audit/audit.json").read_text())["run"] == run.name
