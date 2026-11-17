@@ -156,6 +156,8 @@ If the assistant has no terminal access it should give you reviewable commands r
 | Viral catalog plus reads | Abundance against a fixed reference | Correct read/sample mapping |
 | Existing MAGs | Quality, taxonomy, function or host-reference use | Genome identity and requested module inputs |
 
+Already have a dereplicated vOTU catalog from another pipeline? `--recipe catalog-to-virome-ecology` starts there: set `inputs.viral_catalog` to the representatives FASTA and list paired reads in `samples.tsv`; it skips QC, assembly, detection and clustering and runs CheckV, annotation, hosts, gene sharing, AMG evidence, abundance and diversity on your catalog. The comments in the generated config show how to import existing abundance matrices instead of mapping reads, and how to turn on the MAG line.
+
 Without a recipe, `python scripts/pipeline.py init --project /data/study-a` writes a configuration with every module disabled; enable what you need and fill `samples.tsv` ([configuration](config/README.md)). Read-based abundance needs reads, not only sequences. Host predictions and gene annotations are computational evidence, not proof of infection or expression; the [module guide](docs/modules/README.md) describes each module's inputs and outputs. Database-free synthetic examples: [examples](examples/README.md) and the [catalog smoke example](examples/catalog-smoke/README.md).
 
 ## Outputs

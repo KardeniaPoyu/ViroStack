@@ -231,12 +231,14 @@ ECOLOGY = "reads-to-virome-ecology"
 def test_every_recipe_lists_exactly_the_databases_its_modules_ask_for(tmp_path):
     # A recipe's databases.yaml is the user's checklist: no database the selected tools need may be
     # missing from it, and none the selection does not need may be listed.
-    for recipe in ("reads-to-votu-abundance", ECOLOGY):
+    for recipe in ("reads-to-votu-abundance", ECOLOGY, "catalog-to-virome-ecology"):
         project = tmp_path / recipe
         assert init_project(project, "--recipe", recipe).returncode == 0
         config_dir = project / "configs" / recipe
         listed = set(yaml.safe_load((config_dir / "databases.yaml").read_text()))
         (config_dir / "databases.yaml").write_text("{}\n")
+        config_file = config_dir / "config.yaml"
+        config_file.write_text(config_file.read_text().replace("viral_catalog: ''", "viral_catalog: votus.fna"))
         (project / "samples.tsv").write_text(
             "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\n"
         )
@@ -284,3 +286,93 @@ def test_ecology_recipe_plans_the_viral_host_amg_and_mag_lines(tmp_path):
         "rule report",
     ):
         assert rule in result.stdout, rule
+
+
+CATALOG = "catalog-to-virome-ecology"
+
+
+def fill_catalog_project(project: Path) -> Path:
+    """A catalog FASTA, two samples with reads and fixture databases for the catalog recipe."""
+    (project / "votus.fna").write_text(">vOTU_1\nACGTACGTAC\n>vOTU_2\nTTGACCAGTA\n")
+    for name in ("r1.fq", "r2.fq"):
+        (project / name).write_text("@read\nACGT\n+\nIIII\n")
+    (project / "samples.tsv").write_text(
+        "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\nS2\tr1.fq\tr2.fq\t\t\n"
+    )
+    (project / "db/v232").mkdir(parents=True)
+    (project / "db/v232/RefSeq.232.g2g.parquet").write_text("fixture")
+    config_dir = project / "configs" / CATALOG
+    databases = yaml.safe_load((config_dir / "databases.yaml").read_text())
+    (config_dir / "databases.yaml").write_text(
+        yaml.safe_dump(
+            {name: {"path": "db", "version": "232" if name == "vcontact3" else "x"} for name in databases}
+        )
+    )
+    config = config_dir / "config.yaml"
+    text = config.read_text()
+    assert "  viral_catalog: ''\n" in text
+    config.write_text(text.replace("  viral_catalog: ''\n", "  viral_catalog: votus.fna\n"))
+    return config
+
+
+def test_catalog_recipe_asks_for_the_catalog_and_check_stops_until_it_is_set(tmp_path):
+    project = tmp_path / "study"
+    result = init_project(project, "--recipe", CATALOG)
+    assert result.returncode == 0, result.stderr
+    config_path = project / "configs" / CATALOG / "config.yaml"
+    config = yaml.safe_load(config_path.read_text())
+    assert config["inputs"] == {"viral_catalog": ""}
+    enabled = {name for name, entry in config["modules"].items() if entry["enabled"]}
+    assert enabled == {
+        "catalog_quality",
+        "viral_abundance",
+        "viral_diversity",
+        "viral_annotation",
+        "contamination_flags",
+        "host_prediction",
+        "gene_sharing",
+        "amg_evidence",
+        "result_summary",
+        "report",
+    }
+    steps = (project / "NEXT-STEPS.md").read_text()
+    assert "`inputs.viral_catalog`" in steps
+    assert "virsorter2" not in steps  # only the databases this recipe lists
+    # Samples and databases filled, catalog still empty: check names the missing input.
+    filled = fill_catalog_project(project)
+    filled.write_text(filled.read_text().replace("viral_catalog: votus.fna", "viral_catalog: ''"))
+    check = subprocess.run(
+        [sys.executable, str(PIPELINE), "check", "--config", str(config_path)], capture_output=True, text=True
+    )
+    assert check.returncode != 0
+    assert "inputs.viral_catalog" in check.stderr, check.stderr
+
+
+def test_catalog_recipe_plans_from_the_imported_catalog_without_upstream_steps(tmp_path):
+    project = tmp_path / "study"
+    assert init_project(project, "--recipe", CATALOG).returncode == 0
+    config = fill_catalog_project(project)
+    assert Path(load_context(config, ROOT).catalog()).resolve() == (project / "votus.fna").resolve()
+    result = dry_run(project, config)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for rule in (
+        "rule viral_read_mapping",
+        "rule summarize_viral_abundance",
+        "rule viral_annotation_tool",
+        "rule host_prediction",
+        "rule gene_sharing_run",
+        "rule evidence_amg",
+        "rule viral_diversity",
+        "rule report",
+    ):
+        assert rule in result.stdout, rule
+    assert "result_summary" in result.stdout
+    for absent in (
+        "rule qc_reads",
+        "rule assemble_reads",
+        "rule viral_caller",
+        "rule assess_viral_quality",
+        "rule build_viral_catalog",
+        "rule mag_",
+    ):
+        assert absent not in result.stdout, absent
