@@ -1,3 +1,6 @@
+---
+description: "How to read the status report and diagnose, recover and patch a run, starting with the read-only status command."
+---
 # Recovery, diagnosis and patch releases
 
 ## Start with `status`

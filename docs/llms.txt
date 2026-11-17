@@ -1,0 +1,27 @@
+# ViroStack
+
+> ViroStack is a configurable Snakemake workflow for viral discovery, catalog construction, annotation, abundance and optional microbial genome analysis. Select the analyses you need in a project configuration; disabled modules never run and need no databases.
+
+## Start here
+
+- [Quick start (Chinese)](usage/quickstart.zh/): the most common route for running ViroStack on a Slurm cluster, written for lab members
+- [Running locally or on Slurm](usage/running/): how projects, runs and the commands fit together
+- [Module guide](modules/): the modules, their inputs, purposes and boundaries
+
+## Resources and results
+
+- [Reference resources](usage/databases/): how resources are registered, with receipts
+- [Acquiring resources](usage/resource-acquisition/): where to get each resource the registry lists
+- [Where are my results?](usage/outputs/): which file holds which product
+- [Data dictionary](usage/data-dictionary/): columns of the main result tables
+- [Results and evidence](usage/results/): result states and what a run keeps
+
+## Diagnosis
+
+- [Error codes](usage/errors/): every control-plane error code with its next step
+- [Status report schema](usage/status-schema/): fields of the versioned status report
+- [Recovery](usage/recovery/): diagnosis and patch releases
+
+## Evidence
+
+- [Evidence](development/evidence/): per-module verification levels

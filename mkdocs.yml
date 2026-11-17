@@ -1,10 +1,17 @@
-# Draft documentation site (not installed or built yet).
-# Build later with: pip install mkdocs-material && mkdocs build --strict
-# Pages outside docs/ (README, config, profiles, skills) are linked from the
-# README; copy or include them (e.g. mkdocs-include-markdown-plugin) before publishing.
+# Build the site with: pip install -r requirements-docs.txt && mkdocs build --strict -d /tmp/virostack-site
 site_name: ViroStack
 site_description: Modular virome analysis, from reads to report.
 docs_dir: docs
+# Pages link to repository files outside docs/ (config/, skills/, profiles/, workflow/, README).
+# Those links work on GitHub but are not part of the site, so they are reported as info,
+# not errors. Broken links between docs pages are still caught by .test/check_documentation.py.
+validation:
+  omitted_files: info
+  absolute_links: info
+  unrecognized_links: info
+  links:
+    not_found: info
+    anchors: warn
 theme:
   name: material
   logo: assets/logo-placeholder.svg
@@ -37,8 +44,10 @@ markdown_extensions:
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
 nav:
+  - Home: index.md
   - Modules: modules/README.md
   - Usage:
+      - Quick start (中文): usage/quickstart.zh.md
       - Running: usage/running.md
       - Databases: usage/databases.md
       - Resource acquisition: usage/resource-acquisition.md
@@ -50,12 +59,20 @@ nav:
       - Status report schema: usage/status-schema.md
   - Development:
       - Architecture: development/architecture.md
+      - Agent tasks: development/agent-tasks.md
+      - Chunking survey: development/chunking-survey.md
+      - Empty outputs: development/empty-outputs.md
+      - Licensing: development/licensing.md
+      - Release checklist: development/release-checklist.md
       - Module map: development/module-map.md
       - Evidence: development/evidence.md
       - Migration coverage: development/migration-coverage.md
       - Resource review: development/resource-review.md
       - Roadmap:
           - Decision record: development/roadmap/README.md
+          - Work plan: development/roadmap/work-plan.md
+          - Pillar 6 goal: development/roadmap/goal-pillar6-finish.md
+          - Risks: development/roadmap/risks.md
           - Snakemake features: development/roadmap/snakemake-features.md
           - Design notes: development/roadmap/design-notes.md
           - Prior art: development/roadmap/prior-art.md

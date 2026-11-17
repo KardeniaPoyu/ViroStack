@@ -1,3 +1,6 @@
+---
+description: "How projects, configurations, runs and the commands fit together when running ViroStack locally or on Slurm."
+---
 # Running locally or on Slurm
 
 Step-by-step guides live in the use skill: [first run on one machine](../../skills/virome-use/references/first-run-local.md)

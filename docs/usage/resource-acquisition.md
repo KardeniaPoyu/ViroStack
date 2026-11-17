@@ -1,3 +1,6 @@
+---
+description: "Where to get each resource the registry lists, and how to attach a resource to a project."
+---
 # Acquiring resources for selected modules
 
 Where to get each resource the registry lists. The [registry](../../resources/databases/registry.yaml) owns IDs, file patterns and version labels; [databases](databases.md) explains registration and receipts; the [databases skill reference](../../skills/virome-use/references/databases.md) has the steps. Downloads and setup run after the user approves the resource, destination and disk cost.

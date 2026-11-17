@@ -1,3 +1,6 @@
+---
+description: "Use these tables for downstream analysis; everything else under RUN/results/ is evidence, audit or intermediate output."
+---
 # Data dictionary of the main result tables
 
 Use these tables for downstream analysis; everything else under `RUN/results/` is evidence,

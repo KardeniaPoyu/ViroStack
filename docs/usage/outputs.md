@@ -1,3 +1,6 @@
+---
+description: "Paths of the result files relative to the run directory, which module produces each, and where to look first."
+---
 # Where are my results?
 
 All paths are relative to the run directory (`run.directory` in the config, for a project made by `init`: `PROJECT/runs/run-001`). A file exists only if its module is enabled and finished; check `results/<module>/status.json` (or `pipeline.py status --run RUN --json`) before concluding that something is absent. Meaning and evidence limits of each product: [results](results.md) and the [module guide](../modules/README.md).

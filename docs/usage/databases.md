@@ -1,3 +1,6 @@
+---
+description: "Resources live outside the code and the projects, in versioned directories, and the registry declares each resource's version, official source, access mode and required files."
+---
 # Reference resources
 
 Resources live outside the code and the projects, in versioned directories. The

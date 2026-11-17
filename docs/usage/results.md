@@ -1,3 +1,6 @@
+---
+description: "Each run separates formal results, intermediate work, logs, provenance and a lightweight report; this page lists the result states."
+---
 # Results and evidence
 
 Each run separates formal `results/`, intermediate `work/`, `logs/`, `provenance/` and the lightweight `report/`. Module result descriptions are under [modules](../modules/README.md). Keep sequence provenance, candidate/member/representative maps and meaningful filter audits with the relevant products.

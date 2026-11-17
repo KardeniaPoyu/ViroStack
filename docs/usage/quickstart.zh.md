@@ -1,3 +1,6 @@
+---
+description: "写给要在 Slurm 集群上跑 ViroStack、并且用 AI 编程助手帮忙的组内同学；这页只讲最常用的路。"
+---
 # ViroStack 上手指南（中文）
 
 写给要在 Slurm 集群上跑 ViroStack、并且用 AI 编程助手帮忙的组内同学。

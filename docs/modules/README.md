@@ -1,3 +1,6 @@
+---
+description: "The module parameter files are the primary editable instructions; modules are selected in the main configuration, and tool selection and parameters are local to each module."
+---
 # Module guide
 
 The module parameter files in [config/modules](../../config/modules/) are the primary editable instructions. Modules are selected in the main configuration; tool selection and parameters are local to each module. No module is implicitly enabled to satisfy another module's needs.

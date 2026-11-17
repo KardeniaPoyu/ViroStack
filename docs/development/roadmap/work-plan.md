@@ -125,8 +125,8 @@ the words to avoid in the [prior-art survey](prior-art.md); visible evidence lev
 
 | ID | Package | Waits for | Accept |
 |---|---|---|---|
-| G1 | README first screen in the words people ask with ("virome pipeline", "viral metagenomics Snakemake", "vOTU abundance", "phage host prediction"): one sentence, a "what it does" list from reads to catalog, abundance, hosts and functions, and who it is for; a FAQ whose headings are questions; a fair comparison with the neighbours in the survey (VirMake, ViWrap, What the Phage, Hecatomb and others: what each suits) | F3 (done) | Read by the owner; no word from the avoid list |
-| G2 | Documentation site published from `mkdocs.yml` (GitHub Pages) with a description per page, a sitemap and an `llms.txt` (an emerging convention, not a standard) pointing to the quick start, module list and FAQ | repository public | Site builds in CI; pages reachable without JavaScript |
+| G1 (drafted 2026-11-18: first screen, FAQ and comparison table in README; waits for the owner's read and the survey's "Before release" re-check of release dates) | README first screen in the words people ask with ("virome pipeline", "viral metagenomics Snakemake", "vOTU abundance", "phage host prediction"): one sentence, a "what it does" list from reads to catalog, abundance, hosts and functions, and who it is for; a FAQ whose headings are questions; a fair comparison with the neighbours in the survey (VirMake, ViWrap, What the Phage, Hecatomb and others: what each suits) | F3 (done) | Read by the owner; no word from the avoid list |
+| G2 (prepared 2026-11-18: `mkdocs build --strict` passes locally and as a CI job, landing page, page descriptions, `docs/llms.txt`; publishing waits for the public repository) | Documentation site published from `mkdocs.yml` (GitHub Pages) with a description per page, a sitemap and an `llms.txt` (an emerging convention, not a standard) pointing to the quick start, module list and FAQ | repository public | Site builds in CI; pages reachable without JavaScript |
 | G3 | An overview figure (stages and modules, reads to results), a small demo dataset that runs in minutes, and a short recording of `status` and `SUGGEST:` | B2 for real numbers; figure can start now | Demo runs on a laptop in the stated time |
 | G4 | Registries at release: GitHub topics (virome, viral-metagenomics, snakemake, phage, bioinformatics-pipeline), the Snakemake Workflow Catalog (check its repository requirements first), WorkflowHub (with the RO-Crate), bio.tools, Zenodo DOI and `CITATION.cff` | F4 | Each entry live and pointing to the tagged release (owner's accounts) |
 | G5 | Preprint with the paper; README and site cite it | paper | DOI in README badges |
@@ -160,7 +160,7 @@ Wave 4 (release)          F4 public release with the paper
 Next phase (pillar 2)     S1, S5 done 2026-11-16; S2 and S4 after B2;
                           S3 per module at its next real run
 Next phase (pillar 6)     M0-M4 done 2026-11-16, M5 2026-11-17; E3 done 2026-11-17 (all 35 modules); open goal: goal-pillar6-finish.md (chunking kit, surveys, timing, skills)
-Next phase (GEO)          G1-G3 before release; G4-G6 at release
+Next phase (GEO)          G1 drafted and G2 prepared 2026-11-18; G3 before release; G4-G6 at release
 Later, on demand          C4 plugins, E1 module discovery (when the first new module exists), E2 RNA-virus
                           module, D3 RO-Crate, D4 sensitivity, D5 claim-bound reporting, E3 legacy migration
 * needs an owner step (download, HPC submission)

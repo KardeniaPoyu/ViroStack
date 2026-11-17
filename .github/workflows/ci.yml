@@ -26,3 +26,13 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt "snakemake${{ matrix.snakemake }}" ruff==0.5.5 snakefmt==2.1.0
       # The same command developers run locally.
       - run: python scripts/check.py
+  docs:
+    runs-on: ubuntu-latest
+    name: documentation site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-docs.txt
+      - run: mkdocs build --strict -d "$RUNNER_TEMP/site"
