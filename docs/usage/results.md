@@ -40,4 +40,12 @@ python scripts/acceptance.py --run RUN [--output REPORT.md] [--json REPORT.json]
 
 Read-only: it reads the latest attempt's effective configuration, the module states, the products receipt and the result tables, and never writes inside `RUN` (an output path inside the run is refused). Each check is `PASS`, `FAIL` or `SKIP` with a reason; the exit code is 0 when nothing failed and 1 otherwise. The checks: the latest attempt and every enabled module finished (`completed` or a valid empty state); `result_summary/annotation.tsv` has exactly one row per catalog vOTU; for vOTUs with several iPHoP candidates `iphop_confidence_score` is the highest candidate score; `imgvr_qcov` and `imgvr_scov` are within 0 to 1; `candidate_host_consensus` is never a no-prediction value; abundance vOTUs are in the catalog and the samples are the run's samples; external inputs and reused files still have the content the run recorded.
 
+Four optional-module checks run only when their module is enabled (otherwise `SKIP`): `catalog_quality/quality_summary.tsv` has one row per catalog vOTU and `completeness` within 0 to 100 where present; `viral_diversity/alpha.tsv` has one row per sample and `bray_curtis.tsv` is square, symmetric, with a zero diagonal and values within 0 to 1; each sample column of `viral_abundance/votu_tpm.tsv` sums to 10^6 or to 0 (tolerance 1) and a vOTU with a zero count in `votu_counts_breadth_filtered.tsv` has zero TPM and RPKM; every `scaffold` in `amg_evidence/genes.tsv` is a catalog vOTU and every `evidence_tier` is `high_confidence`, `review` or `not_supported`. There are no checks yet for `gene_sharing`, `mag_quality` or `mag_catalog`.
+
+```bash
+python scripts/acceptance.py --run RUN --evidence-row MODULE
+```
+
+prints one Markdown table row in the layout of the "By module" table of `docs/development/evidence.md` (Module, Level, Record, Next gate, Execution content), filled from the run's records with the level left as `L? (to decide)`. It is a draft to paste and edit by hand; the script never edits `evidence.md`.
+
 A pass means these invariants hold, not that the results are scientifically accepted. The report ends with an "Evidence draft" per enabled module (tool versions, input size, database identities, runtime per rule from `logs/MODULE/**/*.benchmark.tsv`, result counts, and an empty "remaining limits" line). It is a draft to hand to a maintainer; only a person updates `docs/development/evidence.md`.

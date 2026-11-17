@@ -2,6 +2,7 @@
 """Read-only acceptance report and evidence DRAFT for a finished run.
 
     python scripts/acceptance.py --run RUN [--output FILE.md] [--json FILE.json]
+    python scripts/acceptance.py --run RUN --evidence-row MODULE
 
 Reads the run's own records (latest attempt's effective configuration, module states, products
 receipt, result tables) and checks invariants of the enabled modules. Each check is PASS, FAIL or
@@ -303,6 +304,156 @@ def check_external_inputs(run):
         out.append(result(name, "inputs", PASS if same else FAIL, f"inputs.{role} {value}: {text}"))
     return out or [result(name, "inputs", SKIP, "the run has no imported external inputs")]
 
+def module_table(run, module, relative):
+    """(rows, fields, None) or (None, None, (state, why)) for a table of an enabled module."""
+    if not run.enabled(module):
+        return None, None, (SKIP, f"{module} is not enabled")
+    path = run.results / module / relative
+    if not path.is_file():
+        return None, None, (FAIL, f"missing {path.relative_to(run.run)}")
+    rows, fields = rows_of(path)
+    return rows, fields, None
+
+
+def check_catalog_quality(run):
+    name, module = "catalog_quality_rows_and_completeness", "catalog_quality"
+    rows, fields, why = module_table(run, module, "quality_summary.tsv")
+    if rows is None:
+        return [result(name, module, *why)]
+    key = "contig_id" if "contig_id" in fields else fields[0] if fields else None
+    if key is None or "completeness" not in fields:
+        return [result(name, module, FAIL, "quality_summary.tsv has no contig_id or completeness column")]
+    seen = [row[key] for row in rows]
+    problems = [f"duplicate {v}" for v in sorted({v for v in seen if seen.count(v) > 1})]
+    catalog, why = run.catalog()
+    note = ""
+    if catalog is None:
+        note = f"; rows not compared with the catalog ({why})"
+    else:
+        problems += [f"missing {v}" for v in sorted(set(catalog) - set(seen))]
+        problems += [f"not in catalog {v}" for v in sorted(set(seen) - set(catalog))]
+    for row in rows:
+        text = (row.get("completeness") or "").strip()
+        if text and text.upper() != "NA":
+            value = number(text)
+            if value is None or not 0 <= value <= 100:
+                problems.append(f"{row[key]}: completeness={text}")
+    return [result(name, module, FAIL if problems else PASS, f"{len(rows)} rows{note}", problems)]
+
+
+def check_diversity(run):
+    module, out = "viral_diversity", []
+    name = "alpha_one_row_per_sample"
+    rows, fields, why = module_table(run, module, "alpha.tsv")
+    samples = run.samples()
+    if rows is None:
+        out.append(result(name, module, *why))
+    elif "sample" not in fields:
+        out.append(result(name, module, FAIL, "alpha.tsv has no sample column"))
+    elif not samples:
+        out.append(result(name, module, SKIP, "the recorded sample table is not readable"))
+    else:
+        seen = [row["sample"] for row in rows]
+        problems = [f"duplicate {v}" for v in sorted({v for v in seen if seen.count(v) > 1})]
+        problems += [f"missing {v}" for v in sorted(set(samples) - set(seen))]
+        problems += [f"not in the run {v}" for v in sorted(set(seen) - set(samples))]
+        detail = f"{len(rows)} rows, {len(samples)} samples"
+        out.append(result(name, module, FAIL if problems else PASS, detail, problems))
+    name = "bray_curtis_is_a_distance_matrix"
+    rows, fields, why = module_table(run, module, "bray_curtis.tsv")
+    if rows is None:
+        return out + [result(name, module, *why)]
+    if not fields:
+        return out + [result(name, module, FAIL, "bray_curtis.tsv is empty")]
+    columns = fields[1:]
+    labels = [row[fields[0]] for row in rows]
+    problems = []
+    if sorted(labels) != sorted(columns) or len(set(labels)) != len(labels):
+        problems.append(f"not square: {len(labels)} row labels, {len(columns)} columns")
+    if samples:
+        problems += [f"not a sample of the run: {v}" for v in sorted(set(labels) - set(samples))]
+    cells = {(row[fields[0]], c): (row.get(c) or "").strip() for row in rows for c in columns}
+    for (a, b), text in sorted(cells.items()):
+        if not text:  # a sample without abundance has no distance
+            continue
+        value = number(text)
+        if value is None or not -1e-9 <= value <= 1 + 1e-9:
+            problems.append(f"{a},{b}: {text} is outside [0,1]")
+        elif a == b and abs(value) > 1e-9:
+            problems.append(f"{a},{a}: diagonal is {text}")
+        elif a < b and cells.get((b, a)):
+            other = number(cells[(b, a)])
+            if other is None or abs(other - value) > 1e-9:
+                problems.append(f"{a},{b}: {text} but {b},{a}: {cells[(b, a)]}")
+    detail = f"{len(labels)} x {len(columns)}"
+    return out + [result(name, module, FAIL if problems else PASS, detail, problems)]
+
+
+def matrix(path):
+    rows, fields = rows_of(path)
+    return {row[fields[0]]: {c: number(row.get(c)) for c in fields[1:]} for row in rows}, fields[1:]
+
+
+def check_tpm(run):
+    name, module = "tpm_sums_and_zero_counts", "viral_abundance"
+    if not run.enabled(module):
+        return [result(name, module, SKIP, f"{module} is not enabled")]
+    directory = run.results / module
+    if not (directory / "votu_tpm.tsv").is_file():
+        return [result(name, module, FAIL, "missing results/viral_abundance/votu_tpm.tsv")]
+    tpm, samples = matrix(directory / "votu_tpm.tsv")
+    problems = []
+    for sample in samples:
+        values = [row[sample] for row in tpm.values()]
+        if None in values:
+            problems.append(f"{sample}: unreadable TPM value")
+            continue
+        total = sum(values)
+        if abs(total - 1e6) > 1 and abs(total) > 1e-9:
+            problems.append(f"{sample}: TPM sums to {total:.10g}, expected 1e6 or 0")
+    counts_path = directory / "votu_counts_breadth_filtered.tsv"
+    note = "; zero counts not checked (no votu_counts_breadth_filtered.tsv)"
+    if counts_path.is_file():
+        note = ""
+        counts, _ = matrix(counts_path)
+        others = {"TPM": tpm}
+        if (directory / "votu_rpkm.tsv").is_file():
+            others["RPKM"] = matrix(directory / "votu_rpkm.tsv")[0]
+        for votu, row in sorted(counts.items()):
+            for sample, count in sorted(row.items()):
+                if count != 0:
+                    continue
+                for label, table in others.items():
+                    value = table.get(votu, {}).get(sample)
+                    if value:
+                        problems.append(f"{votu} in {sample}: count 0 but {label} {value:g}")
+    detail = f"{len(tpm)} vOTUs, {len(samples)} samples{note}"
+    return [result(name, module, FAIL if problems else PASS, detail, problems)]
+
+
+AMG_TIERS = {"high_confidence", "review", "not_supported"}
+
+
+def check_amg(run):
+    name, module = "amg_genes_in_catalog_with_known_tier", "amg_evidence"
+    rows, fields, why = module_table(run, module, "genes.tsv")
+    if rows is None:
+        return [result(name, module, *why)]
+    if not {"scaffold", "evidence_tier"} <= set(fields):
+        return [result(name, module, FAIL, "genes.tsv has no scaffold or evidence_tier column")]
+    problems = [
+        f"{row['scaffold']}: evidence_tier {row['evidence_tier']!r}"
+        for row in rows
+        if row["evidence_tier"] not in AMG_TIERS
+    ]
+    catalog, why = run.catalog()
+    note = ""
+    if catalog is None:
+        note = f"; vOTUs not compared with the catalog ({why})"
+    else:
+        problems += [f"vOTU not in catalog: {v}" for v in sorted({r["scaffold"] for r in rows} - set(catalog))]
+    return [result(name, module, FAIL if problems else PASS, f"{len(rows)} genes{note}", problems)]
+
 
 CHECKS = [
     check_module_states,
@@ -312,6 +463,10 @@ CHECKS = [
     check_host_consensus,
     check_abundance,
     check_external_inputs,
+    check_catalog_quality,
+    check_diversity,
+    check_tpm,
+    check_amg,
 ]
 
 
@@ -408,6 +563,25 @@ def build_report(run_dir):
     }
 
 
+def evidence_row(report, module):
+    """One DRAFT row for the "By module" table of docs/development/evidence.md, or None."""
+    draft = report["evidence_draft"]
+    item = draft["modules"].get(module)
+    if item is None:
+        return None
+    checks = [c for c in report["checks"] if c["module"] == module]
+    counts = ", ".join(f"{sum(1 for c in checks if c['state'] == s)} {s}" for s in (PASS, FAIL, SKIP))
+    votus = "unknown" if item["votus"] is None else item["votus"]
+    record = (
+        f"DRAFT from run `{Path(report['run']).name}` (identity {str(draft['run_identity'] or '?')[:12]}, "
+        f"release {draft['release'] or '?'}): status {item['status']}; "
+        f"tools {', '.join(item['tools']) or 'none listed'}; {item['samples']} samples, {votus} catalog vOTUs; "
+        f"{item['recorded_files']} files in the products receipt; acceptance checks {counts}"
+    )
+    cells = [module, "L? (to decide)", record, "... (to decide)", "... (to decide)"]
+    return "| " + " | ".join(str(cell).replace("|", "/") for cell in cells) + " |"
+
+
 def render(report):
     counts = report["summary"]
     lines = [
@@ -484,6 +658,11 @@ def main(argv=None):
     parser.add_argument("--run", required=True, type=Path, help="run directory (only read)")
     parser.add_argument("--output", type=Path, help="write the Markdown report here instead of stdout")
     parser.add_argument("--json", type=Path, help="also write the report as JSON")
+    parser.add_argument(
+        "--evidence-row",
+        metavar="MODULE",
+        help="print only one DRAFT row for the By module table of docs/development/evidence.md",
+    )
     args = parser.parse_args(argv)
     run = args.run.resolve()
     if not (run / "provenance").is_dir():
@@ -499,7 +678,15 @@ def main(argv=None):
             )
             return 2
     report = build_report(run)
-    text = render(report)
+    if args.evidence_row:
+        row = evidence_row(report, args.evidence_row)
+        if row is None:
+            print(f"ERROR: {args.evidence_row} is not an enabled module of this run", file=sys.stderr)
+            print("NEXT: choose one of: " + ", ".join(report["evidence_draft"]["modules"]), file=sys.stderr)
+            return 2
+        text = row + "\n"
+    else:
+        text = render(report)
     if args.output:
         args.output.write_text(text, encoding="utf-8")
     else:
