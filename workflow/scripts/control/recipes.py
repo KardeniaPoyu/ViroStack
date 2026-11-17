@@ -6,6 +6,7 @@ the generated config is an ordinary editable file and the workflow never reads t
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -61,7 +62,9 @@ def _input_lines(recipe: dict[str, Any]) -> list[str]:
     lines = ["inputs:"]
     for entry in inputs:
         lines.extend(_comment_lines(entry.get("comment", ""), "  "))
-        lines.append(f"  {entry['name']}: ''")
+        value = (recipe.get("input_values") or {}).get(entry["name"], "")
+        text = json.dumps(value, ensure_ascii=False) if value else "''"
+        lines.append(f"  {entry['name']}: {text}")
     return lines
 
 
@@ -166,15 +169,27 @@ Where the products land: docs/usage/outputs.md.
 """
 
 
-def write_recipe_project(repo: Path, project: Path, name: str, project_id: str) -> Path:
-    """Write the skeleton for a recipe; refuses to overwrite anything. Returns the config path."""
+def write_recipe_project(
+    repo: Path, project: Path, name: str, project_id: str, products: dict[str, Any] | None = None
+) -> Path:
+    """Write the skeleton for a recipe; refuses to overwrite anything. Returns the config path.
+
+    `products` (from control.adopt_products.collect) fills in an existing catalog and matrices.
+    """
     recipe = load_recipe(repo, name)
+    sample_rows = ""
+    if products:
+        from control import adopt_products
+
+        recipe = adopt_products.apply(recipe, products)
+        blanks = "\t" * (len(SAMPLE_HEADER) - 1)
+        sample_rows = "".join(f"{sample}{blanks}\n" for sample in products["samples"])
     config_dir = project / "configs" / name
     targets = {
         config_dir / "config.yaml": render_config(recipe, project_id),
         config_dir / "databases.yaml": render_databases(recipe),
         project / "NEXT-STEPS.md": render_next_steps(recipe, project),
-        project / "samples.tsv": "\t".join(SAMPLE_HEADER) + "\n",
+        project / "samples.tsv": "\t".join(SAMPLE_HEADER) + "\n" + sample_rows,
     }
     existing = [str(path) for path in targets if path.exists()]
     if existing:

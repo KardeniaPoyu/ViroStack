@@ -376,3 +376,77 @@ def test_catalog_recipe_plans_from_the_imported_catalog_without_upstream_steps(t
         "rule mag_",
     ):
         assert absent not in result.stdout, absent
+
+
+def write_products(folder: Path, foreign: bool = False) -> Path:
+    """A two-vOTU catalog and the four matrices another pipeline would hand over."""
+    folder.mkdir(parents=True)
+    (folder / "votus.fna").write_text(">vOTU_1 len=10\nACGTACGTAC\n>vOTU_2\nTTGACCAGTA\n")
+    for name in (
+        "votu_counts_breadth_filtered.tsv",
+        "votu_tpm.tsv",
+        "votu_rpkm.tsv",
+        "votu_mean_depth.tsv",
+    ):
+        (folder / name).write_text("vOTU\tS1\tS2\nvOTU_1\t1\t0\nvOTU_2\t0\t3\n")
+    if foreign:
+        (folder / "votu_rpkm.tsv").write_text("vOTU\tS1\tS2\nvOTU_1\t1\t0\nvOTU_9\t0\t3\n")
+    return folder
+
+
+def init_with_products(project: Path, products: Path, recipe: str = CATALOG) -> subprocess.CompletedProcess:
+    catalog = str(products / "votus.fna")
+    return init_project(project, "--recipe", recipe, "--catalog", catalog, "--abundance-dir", str(products))
+
+
+def test_init_imports_catalog_and_matrices_and_plans_without_read_mapping(tmp_path):
+    products = write_products(tmp_path / "old")
+    project = tmp_path / "study"
+    result = init_with_products(project, products)
+    assert result.returncode == 0, result.stderr
+    config_dir = project / "configs" / CATALOG
+    config = yaml.safe_load((config_dir / "config.yaml").read_text())
+    tpm = str((products / "votu_tpm.tsv").resolve())
+    assert config["inputs"] == {"viral_catalog": str((products / "votus.fna").resolve())}
+    assert config["modules"]["viral_abundance"]["enabled"] is False
+    assert config["modules"]["viral_diversity"]["parameters"]["abundance"] == tpm
+    assert config["modules"]["amg_evidence"]["parameters"]["abundance"] == tpm
+    imports = config["modules"]["result_summary"]["parameters"]["imports"]
+    assert set(imports) == {"counts", "tpm", "rpkm", "mean_depth"}
+    assert imports["counts"].endswith("votu_counts_breadth_filtered.tsv")
+    assert (project / "samples.tsv").read_text() == (
+        "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\t\t\t\t\nS2\t\t\t\t\n"
+    )
+    (project / "db/v232").mkdir(parents=True)
+    (project / "db/v232/RefSeq.232.g2g.parquet").write_text("fixture")
+    databases = yaml.safe_load((config_dir / "databases.yaml").read_text())
+    (config_dir / "databases.yaml").write_text(
+        yaml.safe_dump(
+            {name: {"path": "db", "version": "232" if name == "vcontact3" else "x"} for name in databases}
+        )
+    )
+    context = load_context(config_dir / "config.yaml", ROOT)
+    assert Path(context.catalog()).resolve() == (products / "votus.fna").resolve()
+    plan = dry_run(project, config_dir / "config.yaml")
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    assert "viral_read_mapping" not in plan.stdout
+    for rule in ("build_result_summary", "rule viral_diversity"):
+        assert rule in plan.stdout, rule
+
+
+def test_init_stops_on_a_foreign_votu_id_and_writes_nothing(tmp_path):
+    products = write_products(tmp_path / "old", foreign=True)
+    project = tmp_path / "study"
+    result = init_with_products(project, products)
+    assert result.returncode == 2
+    assert "ERROR [CFG006]" in result.stderr, result.stderr
+    assert "votu_rpkm.tsv" in result.stderr and "vOTU_9" in result.stderr
+    assert not (project / "configs").exists()
+
+
+def test_catalog_flag_needs_a_recipe_that_declares_the_input(tmp_path):
+    products = write_products(tmp_path / "old")
+    result = init_with_products(tmp_path / "study", products, recipe=RECIPE)
+    assert result.returncode == 2
+    assert "inputs.viral_catalog" in result.stderr
+    assert not (tmp_path / "study").exists()
