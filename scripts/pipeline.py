@@ -216,12 +216,24 @@ def initialize(args):
     repo = REPO.resolve()
     if project == repo or repo in project.parents or project in repo.parents:
         raise ConfigError(f"Project must be separate from the source repository: {project}", code="PRJ002")
+    from control import adopt_products
+
+    product_flags = [name for name in adopt_products.FLAGS if getattr(args, name, None)]
+    if product_flags and not getattr(args, "recipe", None):
+        raise ConfigError(
+            "--catalog and the matrix flags need --recipe catalog-to-virome-ecology", code=adopt_products.CODE
+        )
     if getattr(args, "recipe", None):
-        from control.recipes import write_recipe_project
+        from control.recipes import load_recipe, write_recipe_project
+
+        products = None
+        if product_flags:
+            adopt_products.check_recipe(load_recipe(REPO, args.recipe))
+            products = adopt_products.collect(args)
 
         valid_name = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name)
         recipe_id = args.id or (project.name if valid_name else "study")
-        config_path = write_recipe_project(REPO, project, args.recipe, recipe_id)
+        config_path = write_recipe_project(REPO, project, args.recipe, recipe_id, products)
         write_project_files(project)
         print(config_path)
         print(f"Read {project / 'NEXT-STEPS.md'} for the exact commands; no analysis was launched.")
@@ -429,6 +441,12 @@ def main(argv=None):
     init.add_argument(
         "--recipe", help="Start from a named recipe in config/recipes (for example reads-to-votu-abundance)"
     )
+    init.add_argument("--catalog", type=Path, help="Existing vOTU representatives FASTA (catalog recipes)")
+    init.add_argument("--abundance-dir", type=Path, help="Directory with the four votu_*.tsv matrices")
+    for flag in ("--counts", "--tpm", "--rpkm", "--mean-depth"):
+        init.add_argument(flag, type=Path, help="Existing abundance matrix (all four or none)")
+    init.add_argument("--members", type=Path, help="Existing cluster members table (with --clusters)")
+    init.add_argument("--clusters", type=Path, help="Existing clusters table: representative<TAB>members")
     adopt_cmd = sub.add_parser(
         "adopt", help="Bring an existing analysis folder under the project layout; moves and deletes nothing"
     )
