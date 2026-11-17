@@ -1,0 +1,140 @@
+# Recipe data for `pipeline.py init --recipe catalog-to-virome-ecology`.
+# A recipe is only a generated project config: it sets module selections and the
+# few non-default values it needs. It never changes config/modules/*.yaml.
+# This one starts from a dereplicated vOTU catalog made elsewhere (another pipeline, a published
+# catalog): no QC, assembly, viral detection or clustering is run. Reads are mapped to the imported
+# catalog for abundance; the comments say how to import existing abundance matrices instead.
+name: catalog-to-virome-ecology
+summary: Existing vOTU catalog (plus paired reads for abundance) to quality, taxonomy, lifestyle, hosts, gene sharing, AMG evidence and diversity.
+assay: metagenome
+sample_columns: [sample, read1, read2]
+sample_hint: One row per sample; read1/read2 are paired FASTQ(.gz) files, used as they are (QC is off). Leave contigs and viral_candidates empty.
+inputs:
+  - name: viral_catalog
+    comment: |
+      REQUIRED: the vOTU representatives FASTA you already have (one sequence per vOTU).
+      Absolute path, or relative to the project root. `check` stops with CFG015 until it is set.
+      Sequence ids become the vOTU ids of every table, so they must match the first column of
+      any abundance matrix you import below.
+modules:
+  - name: qc
+    enabled: false
+    comment: |
+      The upstream steps are off: the catalog comes from inputs.viral_catalog above.
+      The reads in samples.tsv are used as they are; enable qc to trim them first.
+  - name: host_filter
+    enabled: false
+  - name: assembly
+    enabled: false
+  - name: viral_detection
+    enabled: false
+  - name: viral_quality
+    enabled: false
+  - name: viral_catalog
+    enabled: false
+  - name: catalog_quality
+    enabled: true
+    comment: |
+      CheckV on the imported representatives.
+  - name: viral_abundance
+    enabled: true
+    comment: |
+      Maps the reads in samples.tsv to the imported catalog (counts, TPM, RPKM, mean depth).
+      ALREADY HAVE ABUNDANCE MATRICES and no reads? Then, instead of mapping:
+        1. set `enabled: false` here and leave read1/read2 empty in samples.tsv
+           (sample names must equal the matrix column names);
+        2. viral_diversity:  add `parameters: {abundance: /path/votu_tpm.tsv}`;
+        3. amg_evidence:     add `parameters: {abundance: /path/votu_tpm.tsv}` (the TPM matrix);
+        4. result_summary:   add under its parameters
+             imports:
+               counts: /path/votu_counts.tsv
+               tpm: /path/votu_tpm.tsv
+               rpkm: /path/votu_rpkm.tsv
+               mean_depth: /path/votu_mean_depth.tsv
+           All four or none; tab-separated, first column named `vOTU`, one column per sample.
+      Run `check` and `plan` after the edit.
+  - name: viral_diversity
+    enabled: true
+  - name: sample_summary
+    enabled: false
+    comment: |
+      Off: it summarises the QC, assembly and detection steps, which did not run here.
+  - name: viral_annotation
+    enabled: true
+    comment: |
+      Taxonomy (geNomAD, PhaBOX), comparison with IMG/VR, functions (eggNOG-mapper, DRAM-v).
+      Turn a tool off to skip it; its database is then not needed.
+    parameters:
+      tools:
+        genomad: true
+        phabox: true
+        imgvr: true
+        eggnog: true
+        dramv: true
+  - name: contamination_flags
+    enabled: true
+  - name: host_prediction
+    enabled: true
+  - name: gene_sharing
+    enabled: true
+    comment: |
+      vConTACT3 with the prokaryotic RefSeq v232 reference; databases.yaml must give vcontact3 version 232.
+  - name: amg_evidence
+    enabled: true
+  - name: result_summary
+    enabled: true
+    comment: |
+      Joins the annotation, host and AMG tables; each extension needs the module it summarises.
+      Optional, when the other pipeline also gave you its clustering tables (both or neither):
+      add `imports: {members: /path/members.tsv, clusters: /path/clusters.tsv}` under parameters.
+    parameters:
+      extensions:
+        taxonomy_composition: true
+        imgvr_comparison: true
+        lifestyle_evidence: true
+        host_evidence: true
+        amg_context: true
+        amg_summary: true
+        amg_host: true
+  - name: mag_binning
+    enabled: false
+    comment: |
+      MAG line, off by default. To bin MAGs from assemblies you already have: fill the `contigs`
+      column of samples.tsv (one assembly FASTA per sample, next to read1/read2), set
+      `enabled: true` on mag_binning, mag_quality, mag_catalog, mag_abundance and mag_annotation,
+      and add checkm2, gunc and gtdb to databases.yaml (`check` lists what is missing).
+  - name: mag_quality
+    enabled: false
+  - name: mag_catalog
+    enabled: false
+  - name: mag_abundance
+    enabled: false
+  - name: mag_annotation
+    enabled: false
+  - name: report
+    enabled: true
+resources:
+  - id: checkv
+    tool: checkv
+    how: "Automatic recipe: `manage.py build --resource checkv --root REF_ROOT --write-config THIS_FILE` downloads, checks and fills this entry (docs/usage/databases.md)."
+  - id: genomad
+    tool: genomad
+    how: "Automatic recipe: `manage.py build --resource genomad --root REF_ROOT --write-config THIS_FILE` (docs/usage/databases.md)."
+  - id: phabox
+    tool: phabox
+    how: "PhaBOX2 reference bundle matching the PhaBOX version; register its data root (docs/usage/resource-acquisition.md)."
+  - id: imgvr
+    tool: blast
+    how: "IMG/VR release from the JGI portal under its access terms, as a nucleotide BLAST index; register it and keep imgvr_index_prefix matching (docs/usage/resource-acquisition.md)."
+  - id: eggnog
+    tool: eggnog-mapper
+    how: "eggNOG-mapper data directory with its DIAMOND index; register it (docs/usage/resource-acquisition.md)."
+  - id: dramv
+    tool: dramv
+    how: "DRAM configuration and databases prepared in an isolated environment; register the directory with CONFIG and description_db.sqlite (docs/usage/resource-acquisition.md)."
+  - id: iphop
+    tool: iphop
+    how: "iPHoP database release; register it (docs/usage/resource-acquisition.md#iphop)."
+  - id: vcontact3
+    tool: vcontact3
+    how: "vConTACT3 reference v232 (`vcontact3 prepare_databases --get-version 232`); not in the registry, so fill path and version 232 by hand (docs/usage/resource-acquisition.md#additional-ids-used-by-optional-rules)."

@@ -1,0 +1,1084 @@
+{
+ "code": {
+  "workflow/scripts/abundance/breadth_filtered.py": "41cf3351b910f63b1291b1ef797c850ea6b577f0a0fc34041eafd907a3380339",
+  "workflow/scripts/abundance/map_reads.py": "8ac7788537af702d39c28b325374754cc3040955113ee1b4ecd6b7335b1816b8",
+  "workflow/scripts/annotation/dramv_context.py": "474d29e1eb3f82025cfbfe6cae66fdfccd9cf549e95156b82dfccc30fce40d73",
+  "workflow/scripts/annotation/dramv_flags.py": "a43a4fce38b1054ff05ee3ab5ef818cf7a23b8c0b3a10a5c7ea1423ab01ef8f0",
+  "workflow/scripts/annotation/run_tool.py": "11aa491a2b9cadb7220caee166de6e7b8be05bf698932d319cf49c0fa8b304a1",
+  "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
+  "workflow/scripts/annotation/summarize.py": "473529df4844e577f5056397697b52cbbe2200c4709aa2c9e73df493343b3e99",
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
+  "workflow/scripts/clusters/run_vcontact3.py": "0542128e60dab36e83644a354e919ba842e365ac581d52c67dae15083d63a3d0",
+  "workflow/scripts/clusters/vcontact3_products.py": "0fc1f7fa9d3ce4d068d04c4520c0e899356e67610f4af76553f8ffbda9c09014",
+  "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
+  "workflow/scripts/control/report.py": "4bc56b28e624172bdfad898f2b6fd80453c3a1ea35b8454f4beb243a9b4ae574",
+  "workflow/scripts/diversity/compute.py": "6682f853699be87ced995f8d604c0442e45a20a07cac089ff0e74a1b5029327f",
+  "workflow/scripts/diversity/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",
+  "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
+  "workflow/scripts/evidence/build_joint_amg_evidence.py": "b9aefa3fbd0d6de35ab7c0353e8df1b0bd21df6dada682b207ade2466ecfe38e",
+  "workflow/scripts/evidence/guarded_evidence.py": "8fa8edb97ae5acf901145148aeb701e19151283c5c074ab64f45c921cd7d320e",
+  "workflow/scripts/host/iphop.py": "32dcc52b3426dc23defbd279dd24ca9350778aaf31bbc7bee3f47fc319db683a",
+  "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
+  "workflow/scripts/integration/mag_deliver.py": "322bc6de380ffbc4a953b49a3cb140fd3db57355068bc1c7e852aff14c32da1a",
+  "workflow/scripts/lib/fasta.py": "6b4fab71893173fd9e5f1827630ae83720284a65ddd9a291bfb1fa0753e096c3",
+  "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
+  "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
+  "workflow/scripts/summary/build.py": "db9363c5a6f313379f562dbad1563e62d46441d9d5e0f17a9780ad756fa2f3e9",
+  "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
+  "workflow/scripts/summary/extensions.py": "eb91e95ba93ed0a78e07afd24e9213611943fe3509a1fd5d4143e44ff4f931b8",
+  "workflow/scripts/summary/source_branches.py": "604c9e6d145dd3e1a28b67ca01364d94ed2947ba8481f7778c5df996b1e00783",
+  "workflow/scripts/summary/source_extensions.py": "8b4dc55a22b4989fa8dd153ca19d75eb314a990ef68c819643bdd18f7632f8f9",
+  "workflow/scripts/tables/source_functions.py": "e2904172ac50bf8b3959533166b86361292bef82931fbfb1bdb8df2f04db6d0c"
+ },
+ "environments": {
+  "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",
+  "workflow/envs/abundance.yaml": "29bca9115a999a00f6188c45ec0a1f83c67b487a05cb52cab15339d2021c42ad",
+  "workflow/envs/catalog.linux-64.pin.txt": "c5df359e9dc389c7da9301c22d9fd581e2b6c4b1bc8b88b70c9c2d8398a58850",
+  "workflow/envs/catalog.yaml": "94984e0c4497ec8f60916b3a5457aadf2e81674365d204bdbcdadfc64da042e1",
+  "workflow/envs/checkv.linux-64.pin.txt": "7b2ae4e7aed461033727b3ccb55778d328ba3d210e1e4b3c8bfb5dff5e07c28b",
+  "workflow/envs/checkv.yaml": "527a539f69d0f93df616fb197711154a0a67aa3f731beb0a6ddf0b9efd374d60",
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/dramv.linux-64.pin.txt": "3d5d2dd28ed4dfccdcdf770aae7db1092a0f1ba18e3710f87232357019f385a8",
+  "workflow/envs/dramv.yaml": "b6a8a310ccfa5957d894472eac2feae45445d76683574b5c128481c6b5572850",
+  "workflow/envs/eggnog.linux-64.pin.txt": "eef7478f1b4f5e57e81786f9b34a43d0dde5564e8d47d9dec3df398bc295adcf",
+  "workflow/envs/eggnog.yaml": "cd1667659e254bdc1778f4133d681ca90f7985c05daffeae008e9cae3156e612",
+  "workflow/envs/genomad.linux-64.pin.txt": "d9e0c72999c6da648cc2940a92adbf0423cc2f9daf83d800619c973006e8fb9b",
+  "workflow/envs/genomad.yaml": "1885eb1edb97bd4d8099ee98eda9a2d856f5b8af3a15b6fe8f41637cd09c3c60",
+  "workflow/envs/iphop.linux-64.pin.txt": "6c089d2ecf8241cc01c7e62cc2c6b1a43466e9c9e38abd85fda50df98caaf1c8",
+  "workflow/envs/iphop.yaml": "07a903a963ba39a770f36a81643a35c2a52262c39558466c3d630c39c42bc08a",
+  "workflow/envs/phabox.linux-64.pin.txt": "179d34d1754c08bab9f0783bdf72f17d09801b34b08f881b3912304c679b9672",
+  "workflow/envs/phabox.yaml": "d43355ad0384d5a3151857f84b50fc46ad1b7686777d0bebc6a526348cfa3f0b",
+  "workflow/envs/vcontact3.linux-64.pin.txt": "1869fe79af567084848262e33dbb97cdf107848fafcabc61e25e948e8e5fd662",
+  "workflow/envs/vcontact3.yaml": "94035a1c734777fbced70e6228c288da4b89549f79ec8f2531917738404496bc"
+ },
+ "job_counts": {
+  "all": 1,
+  "assess_catalog_quality": 1,
+  "build_result_summary": 1,
+  "contamination_flags": 1,
+  "dramv_flag_correction": 1,
+  "evidence_amg": 1,
+  "gene_sharing_references": 1,
+  "gene_sharing_run": 1,
+  "gene_sharing_summary": 1,
+  "host_evidence_long": 1,
+  "host_prediction": 1,
+  "report": 1,
+  "summarize_viral_abundance": 1,
+  "summarize_viral_annotation": 1,
+  "summary_amg_context": 1,
+  "summary_amg_host": 1,
+  "summary_amg_tiers": 1,
+  "summary_host_evidence": 1,
+  "summary_imgvr_comparison": 1,
+  "summary_lifestyle_evidence": 1,
+  "summary_taxonomy_composition": 1,
+  "viral_annotation_genomad": 1,
+  "viral_annotation_tool": 4,
+  "viral_diversity": 1,
+  "viral_mapping_index": 1,
+  "viral_read_mapping": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/report/index.html",
+    "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/prediction_evidence.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/query_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/reference_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-context_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-host_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-summary_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_carrier_abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_context.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_host_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_ko_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_tier_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_consensus.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_evidence.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_sankey.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/imgvr_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_consensus.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_tool_evidence.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_by_votu.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_threshold_manifest.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_composition_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_status.json",
+    "<PROJECT>/runs/a/results/result_summary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/status.json",
+    "<PROJECT>/runs/a/results/viral_diversity/accumulation.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/alpha.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_multisite.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_nestedness.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_sorensen.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_turnover.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/bray_curtis.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_votus.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_eigenvalues.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_scores.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/prevalence.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/richness_estimates.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/checkv.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/catalog_quality.py --input <PROJECT>/catalog.fna --database <PROJECT>/db --output <PROJECT>/runs/a/results/catalog_quality --work <PROJECT>/runs/a/work/catalog_quality --log <PROJECT>/runs/a/logs/catalog_quality/shared/checkv.log --threads 1",
+   "environments": [
+    "checkv"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/checkv.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/catalog_quality/complete_genomes.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/contamination.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/status.json"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "assess_catalog_quality",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/build.py --catalog <PROJECT>/catalog.fna --sources '{\"genomad\": \"<PROJECT>/runs/a/results/viral_annotation/genomad/taxonomy.tsv\", \"phabox\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv\", \"imgvr\": \"<PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv\", \"eggnog\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv\", \"dramv\": \"<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv\", \"iphop_record\": \"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\", \"contamination_flags\": \"<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv\", \"checkv\": \"<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv\", \"counts\": \"<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv\"}' --statuses '{\"genomad\": \"<PROJECT>/runs/a/results/viral_annotation/genomad/status.json\", \"phabox\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/status.json\", \"imgvr\": \"<PROJECT>/runs/a/results/viral_annotation/imgvr/status.json\", \"eggnog\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json\", \"dramv\": \"<PROJECT>/runs/a/results/viral_annotation/dramv/status.json\", \"contamination_flags\": \"<PROJECT>/runs/a/results/contamination_flags/status.json\", \"checkv\": \"<PROJECT>/runs/a/results/catalog_quality/status.json\"}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/taxonomy.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/status.json",
+    "<PROJECT>/samples.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/host_coupling.tsv",
+    "<PROJECT>/runs/a/results/result_summary/host_coupling_aggregates.tsv",
+    "<PROJECT>/runs/a/results/result_summary/lifestyle_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/lifestyle_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "resources": {},
+   "rule": "build_result_summary",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/contamination_flags/shared/flags.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/contamination/flags.py --catalog <PROJECT>/catalog.fna --genomad=<PROJECT>/runs/a/results/viral_annotation/genomad/classification.tsv --dramv=<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --min-ribosomal-genes 3 --ribosomal-pattern 'ribosomal protein [LS][0-9]|Ribosomal_[LS]' --ribosomal-columns kegg_hit pfam_hits --outdir <PROJECT>/runs/a/results/contamination_flags > <PROJECT>/runs/a/logs/contamination_flags/shared/flags.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/classification.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/contamination_flags/shared/flags.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/contamination_flags/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "60"
+   },
+   "rule": "contamination_flags",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
+   "environments": [
+    "dramv"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "60"
+   },
+   "rule": "dramv_flag_correction",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/amg_evidence/shared/evidence.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/evidence/guarded_evidence.py amg --script <REPO>/workflow/scripts/evidence/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --checkv <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --abundance <PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --max-contamination 5.0 --catalog=<PROJECT>/catalog.fna --flags=<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "60",
+    "sample_slots": "1"
+   },
+   "rule": "evidence_amg",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/references.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/clusters/prepare_references.py <PROJECT>/db/v232/RefSeq.232.g2g.parquet <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt > <PROJECT>/runs/a/logs/gene_sharing/shared/references.log 2>&1",
+   "environments": [
+    "vcontact3"
+   ],
+   "input": [
+    "<PROJECT>/db/v232/RefSeq.232.g2g.parquet"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/references.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/gene_sharing/reference_ids.txt"
+   ],
+   "resources": {},
+   "rule": "gene_sharing_references",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/run.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/clusters/run_vcontact3.py --catalog <PROJECT>/catalog.fna --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --database <PROJECT>/db --native <PROJECT>/runs/a/work/gene_sharing/native --accepted <PROJECT>/runs/a/work/gene_sharing/accepted --input-receipt <PROJECT>/runs/a/work/gene_sharing/input.json --log <PROJECT>/runs/a/logs/gene_sharing/shared/vcontact3-native.log --threads 1 > <PROJECT>/runs/a/logs/gene_sharing/shared/run.log 2>&1",
+   "environments": [
+    "vcontact3"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/work/gene_sharing/reference_ids.txt"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/run.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json",
+    "<PROJECT>/runs/a/work/gene_sharing/input.json",
+    "<PROJECT>/runs/a/work/gene_sharing/native"
+   ],
+   "resources": {
+    "mem": "128 GB",
+    "mem_mb": "128000",
+    "mem_mib": "122071",
+    "runtime": "2880",
+    "sample_slots": "1"
+   },
+   "rule": "gene_sharing_run",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/clusters/vcontact3_products.py summarize --catalog <PROJECT>/catalog.fna --native <PROJECT>/runs/a/work/gene_sharing/native --manifest <PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --output <PROJECT>/runs/a/results/gene_sharing/summary > <PROJECT>/runs/a/logs/gene_sharing/shared/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json",
+    "<PROJECT>/runs/a/work/gene_sharing/native",
+    "<PROJECT>/runs/a/work/gene_sharing/reference_ids.txt"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/gene_sharing/shared/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/gene_sharing/summary/prediction_evidence.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/query_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/reference_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json"
+   ],
+   "resources": {},
+   "rule": "gene_sharing_summary",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/host-long.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py hosts --inputs '{\"records\": [[\"default\", \"<PROJECT>/runs/a/results/host_prediction/prediction/native\", \"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\"]]}' --output <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv --provenance <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json > <PROJECT>/runs/a/logs/host_prediction/shared/host-long.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/host-long.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv"
+   ],
+   "resources": {},
+   "rule": "host_evidence_long",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/iphop.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/host/iphop.py predict --query <PROJECT>/catalog.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
+   "environments": [
+    "iphop"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/iphop.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "host_prediction",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/report/render.benchmark.tsv"
+   ],
+   "command": "<PYTHON> <REPO>/workflow/scripts/control/report.py --run <PROJECT>/runs/a --title 'Virome workflow results' --max-rows 20 > <PROJECT>/runs/a/logs/report/render.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/prediction_evidence.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/query_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/reference_assignments.tsv",
+    "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-context_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-host_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-summary_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_carrier_abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_context.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_host_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_ko_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_tier_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_consensus.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_evidence.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_sankey.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/imgvr_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_consensus.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_tool_evidence.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_by_votu.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_threshold_manifest.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_composition_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_status.json",
+    "<PROJECT>/runs/a/results/result_summary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/status.json",
+    "<PROJECT>/runs/a/results/viral_diversity/accumulation.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/alpha.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_multisite.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_nestedness.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_sorensen.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_turnover.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/bray_curtis.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_votus.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_eigenvalues.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_scores.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/prevalence.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/richness_estimates.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/report/render.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/report/index.html"
+   ],
+   "resources": {
+    "mem": "512 MB",
+    "mem_mb": "512",
+    "mem_mib": "489",
+    "runtime": "10"
+   },
+   "rule": "report",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/abundance/breadth_filtered.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/catalog.fna --mapping-dir <PROJECT>/runs/a/results/viral_abundance/mapping --output <PROJECT>/runs/a/results/viral_abundance --min-reference-coverage-percent 90 > <PROJECT>/runs/a/logs/viral_abundance/shared/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_abundance/mapping/S1",
+    "<PROJECT>/runs/a/results/viral_abundance/mapping/S2",
+    "<PROJECT>/samples.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/sample_mapping_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/unfiltered/votu_raw_mapped_reads.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_reference_breadth_percent.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "120"
+   },
+   "rule": "summarize_viral_abundance",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/summarize.py --root <PROJECT>/runs/a/results/viral_annotation --selected genomad phabox imgvr eggnog dramv > <PROJECT>/runs/a/logs/viral_annotation/shared/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/manifest.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/status.json"
+   ],
+   "resources": {},
+   "rule": "summarize_viral_annotation",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/amg_context.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode amg-context --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --dramv <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --output <PROJECT>/runs/a/results/result_summary/extensions --window 2 > <PROJECT>/runs/a/logs/result_summary/shared/amg_context.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/amg_context.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-context_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_carrier_abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_context.tsv"
+   ],
+   "resources": {},
+   "rule": "summary_amg_context",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/amg_host.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode amg-host --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/amg_host.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/amg_host.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-host_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_host_summary.tsv"
+   ],
+   "resources": {},
+   "rule": "summary_amg_host",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/amg_summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode amg-summary --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/amg_summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/amg_summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg-summary_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_ko_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/amg_tier_summary.tsv"
+   ],
+   "resources": {},
+   "rule": "summary_amg_tiers",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/host_evidence.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode host --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/host_evidence.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/host_evidence.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_consensus.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_evidence.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_sankey.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/host_status.json"
+   ],
+   "resources": {},
+   "rule": "summary_host_evidence",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/imgvr_comparison.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode imgvr --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions --identity 95.0 --coverage 85.0 > <PROJECT>/runs/a/logs/result_summary/shared/imgvr_comparison.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/imgvr_comparison.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/extensions/imgvr_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_by_votu.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/novelty_threshold_manifest.tsv"
+   ],
+   "resources": {},
+   "rule": "summary_imgvr_comparison",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/lifestyle_evidence.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode lifestyle --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/lifestyle_evidence.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/lifestyle_evidence.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_consensus.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_status.json",
+    "<PROJECT>/runs/a/results/result_summary/extensions/lifestyle_tool_evidence.tsv"
+   ],
+   "resources": {},
+   "rule": "summary_lifestyle_evidence",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/taxonomy_composition.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode taxonomy --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/taxonomy_composition.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/taxonomy_composition.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_composition_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_status.json"
+   ],
+   "resources": {},
+   "rule": "summary_taxonomy_composition",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/genomad.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool genomad --input <PROJECT>/catalog.fna --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/genomad --work <PROJECT>/runs/a/work/viral_annotation/genomad --log <PROJECT>/runs/a/logs/viral_annotation/shared/genomad.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "environments": [
+    "genomad"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/genomad.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/classification.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/taxonomy.tsv"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440"
+   },
+   "rule": "viral_annotation_genomad",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool dramv --input <PROJECT>/catalog.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/dramv --work <PROJECT>/runs/a/work/viral_annotation/dramv --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "environments": [
+    "dramv"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440"
+   },
+   "rule": "viral_annotation_tool",
+   "wildcards": {
+    "tool": "dramv"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool eggnog --input <PROJECT>/catalog.fna --proteins <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/eggnog --work <PROJECT>/runs/a/work/viral_annotation/eggnog --log <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "environments": [
+    "eggnog"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440"
+   },
+   "rule": "viral_annotation_tool",
+   "wildcards": {
+    "tool": "eggnog"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool imgvr --input <PROJECT>/catalog.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/imgvr --work <PROJECT>/runs/a/work/viral_annotation/imgvr --log <PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/status.json"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440"
+   },
+   "rule": "viral_annotation_tool",
+   "wildcards": {
+    "tool": "imgvr"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/phabox.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool phabox --input <PROJECT>/catalog.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/phabox --work <PROJECT>/runs/a/work/viral_annotation/phabox --log <PROJECT>/runs/a/logs/viral_annotation/shared/phabox.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "environments": [
+    "phabox"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/phabox.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/status.json"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440"
+   },
+   "rule": "viral_annotation_tool",
+   "wildcards": {
+    "tool": "phabox"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_diversity/shared/diversity.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/diversity/compute.py --abundance <PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv --policy breadth_filtered --pcoa-axes 2 --accumulation-permutations 999 --accumulation-seed 20240601 --core-thresholds 0.5,0.8,1.0 --outdir <PROJECT>/runs/a/results/viral_diversity > <PROJECT>/runs/a/logs/viral_diversity/shared/diversity.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_diversity/shared/diversity.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_diversity/accumulation.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/alpha.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_multisite.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_nestedness.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_sorensen.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_turnover.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/bray_curtis.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_votus.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_eigenvalues.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_scores.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/prevalence.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/richness_estimates.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/status.json"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "60",
+    "sample_slots": "1"
+   },
+   "rule": "viral_diversity",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/index.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task index --reference <PROJECT>/catalog.fna --output <PROJECT>/runs/a/work/viral_abundance/index --work <PROJECT>/runs/a/work/viral_abundance/index-attempts --log <PROJECT>/runs/a/logs/viral_abundance/shared/index.log",
+   "environments": [
+    "abundance"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/index.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_abundance/index"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "240"
+   },
+   "rule": "viral_mapping_index",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S1/mapping.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/catalog.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --log <PROJECT>/runs/a/logs/viral_abundance/S1/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"breadth_filtered\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "environments": [
+    "abundance"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq",
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/work/viral_abundance/index"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S1/mapping.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/mapping/S1"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "viral_read_mapping",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S2/mapping.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/catalog.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --log <PROJECT>/runs/a/logs/viral_abundance/S2/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"breadth_filtered\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "environments": [
+    "abundance"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq",
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/work/viral_abundance/index"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S2/mapping.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/mapping/S2"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "viral_read_mapping",
+   "wildcards": {
+    "sample": "S2"
+   }
+  }
+ ],
+ "requested_environments": [
+  "abundance",
+  "catalog",
+  "checkv",
+  "core-python",
+  "dramv",
+  "eggnog",
+  "genomad",
+  "iphop",
+  "phabox",
+  "vcontact3"
+ ],
+ "scenario": "recipe/catalog-to-virome-ecology",
+ "status": "ok"
+}
