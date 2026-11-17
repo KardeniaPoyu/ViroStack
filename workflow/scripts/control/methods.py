@@ -3,7 +3,8 @@
 ``pipeline.py methods --run RUN`` reads ``provenance/run.json`` (installed packages of every
 environment, database versions) and the latest attempt's ``effective-config.json`` (enabled
 modules with their merged settings). It writes ``methods.md`` (one paragraph per enabled
-module, then software, databases and all settings), ``software.tsv`` and ``references.bib``
+module that computes something, stating what it did and with which settings; the offline report
+has none), then software, databases and all settings), ``software.tsv`` and ``references.bib``
 (the subset of ``docs/references/references.bib`` the run used). Versions and settings come
 from the run, never from today's defaults. The text is a draft for the authors to edit.
 """
@@ -69,9 +70,42 @@ TOOLS = {
 DATABASE_CITATIONS = {"checkv": "checkv", "imgvr": "imgvr", "silva_ssu": "silva", "genomad": "genomad"}
 
 
-def module_tools(module: str, p: dict) -> list[str]:
-    """Tools a module ran with its effective settings."""
+class RunContext:
+    """What the rest of the run supplies to a module: enabled modules and declared inputs.
+
+    Built from the attempt's effective configuration. Without one (a paragraph rendered on its own),
+    no other module is enabled and no input file is declared.
+    """
+
+    def __init__(self, config: dict | None = None):
+        config = config or {}
+        self.modules = config.get("modules") or {}
+        self.inputs = config.get("inputs") or {}
+
+    def enabled(self, module: str) -> bool:
+        return bool((self.modules.get(module) or {}).get("enabled"))
+
+    def parameters(self, module: str) -> dict | None:
+        return (self.modules.get(module) or {}).get("parameters")
+
+    def predicts_proteins(self) -> bool:
+        """workflow/rules/genes.smk runs Prodigal unless inputs.proteins names a protein file."""
+        return not self.inputs.get("proteins")
+
+    def reads(self) -> str:
+        """The reads CTX.reads() hands to read-based modules."""
+        if self.enabled("host_filter"):
+            return "host-depleted reads"
+        if self.enabled("qc"):
+            return "quality-filtered reads"
+        return "the supplied reads"
+
+
+def module_tools(module: str, p: dict, config: dict | None = None) -> list[str]:
+    """Tools a module ran with its effective settings (shared gene prediction counts for its users)."""
+    run = RunContext(config)
     selected = lambda key: [name for name, on in (p.get(key) or {}).items() if on]  # noqa: E731
+    genes = ["prodigal"] if run.predicts_proteins() else []
     fixed = {
         "qc": ["fastp"],
         "host_filter": ["bwa", "samtools"],
@@ -84,15 +118,8 @@ def module_tools(module: str, p: dict) -> list[str]:
         "gene_sharing": ["vcontact3"],
         "mag_quality": ["checkm2", "gunc"],
         "mag_abundance": ["coverm"],
-        "mag_annotation": ["eggnog", "kofamscan", "hmmer"],
-        "crispr": ["minced", "blast"],
-        "defense": ["defensefinder"],
-        "microdiversity": ["bowtie2", "instrain"],
-        "euk_rrna": ["barrnap", "blast"],
+        "microdiversity": ["bowtie2", "samtools", "instrain"],
         "reference_comparison": ["blast"],
-        "marker_tree": ["mafft", "iqtree"],
-        "functional_annotation": ["diamond", "hmmer", "amrfinderplus", "blast"],
-        "reference_annotation": ["mmseqs2", "diamond"],
     }
     if module == "viral_detection":
         return selected("tools")
@@ -103,20 +130,57 @@ def module_tools(module: str, p: dict) -> list[str]:
             "genomad": ["genomad"],
             "phabox": ["phabox"],
             "imgvr": ["blast"],
-            "eggnog": ["eggnog", "diamond"],
-            "dramv": ["dram"],
+            "eggnog": genes + ["eggnog", "diamond"],
+            "dramv": (["virsorter2"] if p.get("dramv_context") else []) + ["dram"],
         }
         return [tool for name in selected("tools") for tool in mapping.get(name, [])]
     if module == "host_prediction":
-        return ["iphop"] + (["gtdbtk"] if p.get("mode") in ("custom", "both") else [])
+        custom = p.get("mode") in ("custom", "both") and p.get("build_trees")
+        return ["iphop"] + (["gtdbtk"] if custom else [])
     if module == "mag_binning":
-        return ["bwa", "samtools", "metabat2", "concoct", "maxbin2", "dastool"] + (
+        # DAS Tool runs with --search_engine diamond (workflow/scripts/mag/operations.py).
+        return ["bwa", "samtools", "metabat2", "concoct", "maxbin2", "dastool", "diamond"] + (
             ["refinem"] if p.get("refinem_audit") else []
         )
     if module == "mag_catalog":
         return ["drep"] + (["gtdbtk"] if p.get("taxonomy") else [])
+    if module == "mag_annotation":
+        tools = p.get("tools") or {}
+        return (
+            ["prodigal"]
+            + (["eggnog"] if tools.get("eggnog") else [])
+            + (["kofamscan", "hmmer"] if tools.get("kofam") else [])
+            + (["diamond"] if p.get("databases") else [])
+        )
     if module == "microbial_profiles":
-        return selected("tools")
+        tools = selected("tools")
+        # HUMAnN runs MetaPhlAn for its taxonomic prescreen.
+        return tools + (["metaphlan"] if "humann" in tools and "metaphlan" not in tools else [])
+    if module == "functional_annotation":
+        # genes.smk predicts proteins whenever functional_annotation is enabled.
+        return (
+            genes
+            + (["diamond"] if p.get("diamond_databases") else [])
+            + (["hmmer"] if p.get("hmm_profiles") else [])
+            + (["amrfinderplus"] if p.get("amrfinder") else [])
+            + (["blast"] if p.get("resfinder") else [])
+        )
+    if module == "reference_annotation":
+        envhog = (p.get("envhogdb_mmseqs") or {}).get("enabled")
+        refseq = (p.get("refseq_viral") or {}).get("enabled")
+        return (
+            (genes if envhog or refseq else [])
+            + (["mmseqs2"] if envhog else [])
+            + (["diamond"] if refseq else [])
+        )
+    if module == "defense":
+        return (genes if p.get("target") == "viruses" else []) + ["defensefinder"]
+    if module == "marker_tree":
+        return ([] if p.get("proteins") else genes) + ["mafft", "iqtree"]
+    if module == "crispr":
+        return ["minced"] + (["blast"] if p.get("match_viruses") else [])
+    if module == "euk_rrna":
+        return ["barrnap"] + (["seqkit", "blast"] if p.get("classify") else [])
     return fixed.get(module, [])
 
 
@@ -181,8 +245,562 @@ def named(tool: str, versions: dict[str, set[str]]) -> str:
     return display if version == "version not recorded" else f"{display} {version}"
 
 
-def paragraph(module: str, p: dict, v: dict[str, set[str]]) -> str:
-    """One methods paragraph; core modules state the behaviour and settings, others list tools."""
+def percent(fraction: float) -> str:
+    return f"{fraction * 100:g}%"
+
+
+def listing(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def proteins_of_catalog(n, run: RunContext) -> str:
+    if run.predicts_proteins():
+        return f"proteins predicted from the vOTU representatives with {n('prodigal')} (metagenome mode)"
+    return "the supplied protein file"
+
+
+def tpm_source(explicit, run: RunContext, policy: str | None = None) -> str:
+    """Where an evidence module reads vOTU TPM: an explicit table first, else viral_abundance."""
+    if explicit:
+        return "the supplied abundance table"
+    if policy is None:
+        return "the vOTU TPM matrix of viral_abundance"
+    return f"the vOTU TPM matrix of viral_abundance ({policy} policy)"
+
+
+# The rules refuse to enable these modules with nothing selected; the sentence only covers a bare template.
+NOTHING_SELECTED = "No step of this module was selected."
+
+
+# Paragraphs of the modules beyond the core chain. Each reads the module's settings `p` (template keys
+# with p[key]), names tools through `n` so recorded versions appear, and asks `run` what other modules
+# supplied. The wording stays within the claims (config/claims/, docs/usage/results.md): host
+# predictions are computational associations, AMG and other annotations are genes carried, not expressed.
+
+
+def viral_annotation(p, n, run):
+    tools = [name for name, on in p["tools"].items() if on]
+    parts = []
+    if "genomad" in tools:
+        parts.append(
+            f"{n('genomad')} (end-to-end workflow; its taxonomy and aggregated chromosome, plasmid and virus "
+            "scores were kept)"
+        )
+    if "phabox" in tools:
+        parts.append(
+            f"{n('phabox')} (PhaBOX2 end_to_end task with --skip Y, contigs of at least "
+            f"{p['phabox_min_length_bp']} bp)"
+        )
+    if "imgvr" in tools:
+        parts.append(
+            f"{n('blast')} blastn against IMG/VR (at most {p['imgvr_max_targets']} target sequences per query, "
+            f"E-value at most {p['imgvr_evalue']:g})"
+        )
+    if "eggnog" in tools:
+        parts.append(f"{n('eggnog')} in DIAMOND mode on {proteins_of_catalog(n, run)}")
+    if "dramv" in tools:
+        parts.append(f"{n('dram')} (contigs of at least {p['dramv_min_length_bp']} bp)")
+    text = (
+        "The vOTU representatives were annotated with "
+        + "; ".join(parts)
+        + ". The native output of each tool was kept; no consensus was formed between tools."
+    )
+    if "dramv" in tools and p["dramv_context"]:
+        text += (
+            f" For auxiliary-gene context, {n('virsorter2')} was run separately on representatives of at least "
+            f"{p['context_min_length_bp']} bp to prepare DRAM-v input; representatives whose complete sequence "
+            "occurred exactly once in that output were annotated again by DRAM-v with this context, and these "
+            "annotations replaced the ordinary ones for those representatives."
+        )
+    elif "dramv" in tools:
+        text += " DRAM-v ran without VirSorter2 context input."
+    if "dramv" in tools:
+        text += (
+            " The DRAM-v auxiliary flags for cell-entry CAZymes (A) and transposons (T), which DRAM 1.4.6 does "
+            "not set, were re-derived from DRAM's own rules; flags were only added, never removed."
+        )
+    return text
+
+
+def host_prediction(p, n, run):
+    mode = p["mode"]
+    trees = (
+        f"GTDB trees built with {n('gtdbtk')} de_novo_wf (GTDB release {p['gtdb_release']})"
+        if p["build_trees"]
+        else "supplied GTDB trees"
+    )
+    custom = f"a database extended with this study's MAGs by iPHoP add_to_db ({trees})"
+    database = {
+        "default": "the iPHoP host database",
+        "custom": custom,
+        "both": f"the iPHoP host database and, in a separate run, {custom}",
+    }[mode]
+    text = (
+        f"Prokaryotic hosts of the vOTU representatives were predicted with {n('iphop')} (predict, --no_qc) "
+        f"against {database}. Genus-level predictions at iPHoP's default minimum score of 90 were reported"
+        + (
+            "; for the extended database, genome-level predictions to the study's MAGs were reported too"
+            if mode != "default"
+            else ""
+        )
+        + "."
+    )
+    if mode == "both":
+        text += " Predictions from the two databases were kept as separate evidence, not combined."
+    if p["tool_evidence"]:
+        text += " The native WiSH and RaFAH outputs of iPHoP were collected alongside."
+    return text + " These are computational host associations, not evidence of infection."
+
+
+def gene_sharing(p, n, run):
+    return (
+        f"Gene-sharing networks of the vOTU representatives with prokaryotic virus references of NCBI RefSeq "
+        f"release 232 were built with {n('vcontact3')} (nucleotide input, --db-domain prokaryotes, "
+        "--reduce-memory). Its taxonomic predictions from realm to genus were reported per rank as given: "
+        "blank predictions as unassigned and multiple predictions as ambiguous."
+    )
+
+
+def amg_evidence(p, n, run):
+    flags = run.enabled("contamination_flags") or p["contamination_flags"]
+    checkv = "a supplied CheckV quality summary" if p["quality_summary"] else "CheckV of catalog_quality"
+    text = (
+        "Auxiliary metabolic gene (AMG) candidates were the genes with DRAM-v AMG flags (other than F alone) in "
+        "the flag-corrected DRAM-v annotations of the vOTU representatives. A candidate was high confidence when "
+        "DRAM-v assigned the metabolic flag M and none of the flags A, V, P or T, its auxiliary score was 1 to 3 "
+        "and came from the exact-sequence VirSorter2 context, its vOTU was CheckV Complete or High-quality "
+        f"({checkv}) with contamination at most {p['max_contamination']:g}%, and the vOTU had a TPM above "
+        f"zero in at least one sample ({tpm_source(p['abundance'], run)}). Other candidates were labelled "
+        "review (CheckV Medium-quality, or detected in at least one sample) or not supported, with the reasons "
+        "recorded."
+    )
+    if p["demote_likely_bacterial"]:
+        text += " Genes on vOTUs flagged as likely bacterial could not be high confidence."
+    text += (
+        f" Genome context was reported without changing the tiers: whether a gene lies within "
+        f"{p['contig_end_window_bp']} bp of a contig end, and whether one of the {p['mobile_gene_window']} "
+        f"neighbouring genes on either side is a mobile-element gene (KEGG or Pfam text matching "
+        f"'{p['mobile_gene_pattern']}', or DRAM-v transposon)"
+        + ("; the contamination flags of the carrying vOTU were added." if flags else ".")
+    )
+    return text + " An AMG candidate is a gene carried on a viral sequence, not evidence of its expression."
+
+
+def contamination_flags(p, n, run):
+    return (
+        "Each vOTU representative was flagged likely bacterial when its geNomad chromosome score exceeded its "
+        f"virus score, or when it carried at least {p['min_ribosomal_protein_genes']} ribosomal-protein genes "
+        f"(DRAM-v genes whose {' or '.join(p['ribosomal_protein_columns'])} text matched "
+        f"'{p['ribosomal_protein_pattern']}', case-sensitive), and plasmid-like when it was not likely "
+        "bacterial and its plasmid score exceeded its virus score. A criterion without its source (no geNomad score or no DRAM-v "
+        "row for the vOTU) was not applicable, and a flag depending on it was unresolved rather than false. "
+        "The flags mark sequences; no vOTU was removed."
+    )
+
+
+def catalog_quality(p, n, run):
+    return (
+        f"The vOTU representatives were assessed with {n('checkv')} (end_to_end) for completeness, "
+        "contamination and quality tier."
+    )
+
+
+def viral_diversity(p, n, run):
+    source = tpm_source(p["abundance"], run, p["policy"])
+    thresholds = listing([f"{value:g}" for value in p["core_prevalence_thresholds"]])
+    return (
+        f"Diversity was computed from {source}, converted to relative abundance per sample: observed vOTUs, "
+        "Shannon index (natural logarithm), Gini-Simpson index and Bray-Curtis dissimilarity, with classical "
+        f"principal coordinates analysis ({p['pcoa_axes']} axes reported, negative eigenvalues not corrected). "
+        "From presence and absence, a vOTU accumulation curve (mean and standard deviation over "
+        f"{p['accumulation_permutations']} random sample orders, seed {p['accumulation_seed']}), Chao2 and "
+        "first- and second-order jackknife richness, the Baselga partition of Sorensen dissimilarity into "
+        f"turnover and nestedness, prevalence and core vOTUs at prevalence thresholds {thresholds} were "
+        "computed. Samples with zero total abundance were left out; no sample grouping was used."
+    )
+
+
+def sample_summary(p, n, run):
+    return (
+        "Descriptive per-sample tables were compiled from the enabled upstream modules: read retention after "
+        "quality control, assembly size and N50, candidate support by detection tool, CheckV quality counts "
+        "and catalog size."
+    )
+
+
+def result_summary(p, n, run):
+    extensions = p["extensions"]
+    text = (
+        "A per-vOTU table joined the outputs of the annotation, host-prediction, quality, contamination-flag, "
+        "clustering and abundance sources of the run without voting; a source that did not run was recorded as "
+        "not run. One taxonomy per vOTU was chosen in a fixed order: the best IMG/VR BLASTn hit (highest bit "
+        "score among hits of at least 70% identity) when it had at least 95% identity over at least 85% of the "
+        "vOTU length and a lineage in the IMG/VR metadata, otherwise geNomad when it assigned a class, "
+        "otherwise PhaBOX2 when it assigned a family, otherwise unclassified."
+    )
+    if extensions["taxonomy_composition"]:
+        text += " TPM was summed per sample for each taxon of this taxonomy at every rank."
+    if extensions["imgvr_comparison"]:
+        text += (
+            " Each vOTU was labelled by its best IMG/VR hit as matching at "
+            f"{extensions['imgvr_identity_percent']:g}% identity and {extensions['imgvr_query_coverage_percent']:g}% "
+            "query coverage, related below these thresholds, or without a hit; a missing hit was not taken as "
+            "evidence of novelty."
+        )
+    if extensions["lifestyle_evidence"]:
+        text += (
+            " Lifestyle was taken from PhaBOX2 as a single source (temperate or lysogenic as temperate, virulent "
+            "or lytic as lytic, otherwise insufficient evidence)."
+        )
+    if extensions["host_evidence"]:
+        text += (
+            " Host candidates of iPHoP, PhaBOX2 and IMG/VR were listed per source; a consensus host was reported "
+            "only when all sources that named a host gave the same label, otherwise the vOTU was conflicting. "
+            "CrisprOpenDB predictions were listed alongside and not counted."
+        )
+    if extensions["amg_context"]:
+        text += (
+            f" AMG genes were listed with the DRAM-v genes within {extensions['amg_neighbor_window']} positions "
+            "and with the abundance of their carrier vOTUs."
+        )
+    if extensions["amg_summary"]:
+        text += " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog."
+    if extensions["amg_host"]:
+        text += " The consensus host candidate of each AMG-carrying vOTU was listed."
+    return text
+
+
+def mag_binning(p, n, run):
+    if p["method"] == "samplewise":
+        reference = (
+            f"Contigs of at least {p['min_contig_bp']} bp from the assembly of sample {p['focus_sample']} formed "
+            f"the binning reference, with coverage from samples {listing(p['coverage_samples'])}"
+        )
+    else:
+        reference = (
+            f"Contigs of at least {p['min_contig_bp']} bp from all assemblies were pooled into one binning "
+            "reference, keeping one copy of identical sequences (an exact-sequence union, not a co-assembly)"
+        )
+    # Unset CONCOCT values keep CONCOCT's own defaults.
+    concoct = [f"{value} {name}" for name, value in p["concoct"].items() if value is not None]
+    text = (
+        f"{reference}. {run.reads().capitalize()} were mapped to it with {n('bwa')} and sorted with "
+        f"{n('samtools')}; contig depths from jgi_summarize_bam_contig_depths were used for binning with "
+        f"{n('metabat2')} (minimum contig {p['min_contig_bp']} bp), {n('concoct')} (contigs cut into 10 kb "
+        "pieces" + (f"; {', '.join(concoct)}" if concoct else "") + f") and {n('maxbin2')} (minimum contig "
+        f"{p['min_contig_bp']} bp). The three bin sets were combined with {n('dastool')} (DIAMOND search "
+        "engine)."
+    )
+    if p["refinem_audit"]:
+        text += f" {n('refinem')} scaffold statistics and outliers were recorded for audit; no contig was removed."
+    return text
+
+
+def mag_quality(p, n, run):
+    return (
+        f"Candidate genomes were assessed with {n('checkm2')} (predict) and {n('gunc')} (maxCSS level). "
+        f"Genomes with completeness at least {p['completeness']}% and contamination below {p['contamination']}% "
+        "that passed GUNC were selected; those with completeness at least "
+        f"{p['hq_completeness']}% and contamination below {p['hq_contamination']}% that passed GUNC were labelled "
+        "high quality by marker genes (rRNA and tRNA genes were not assessed, so this is not MIMAG high quality)."
+    )
+
+
+def mag_catalog(p, n, run):
+    quality = run.parameters("mag_quality")
+    filters = (
+        f"completeness at least {quality['completeness']}% and contamination at most {quality['contamination']}%"
+        if quality
+        else "the completeness and contamination thresholds of mag_quality"
+    )
+    text = (
+        f"Selected genomes were dereplicated with {n('drep')} (dereplicate; primary clustering at "
+        f"{percent(p['primary_ani'])} ANI, secondary clustering at {percent(p['secondary_ani'])} ANI computed with "
+        f"fastANI over an aligned fraction of at least {percent(p['aligned_fraction'])}; genomes of at least 50 kb "
+        f"with {filters}), and one representative per secondary cluster was kept."
+    )
+    if p["taxonomy"]:
+        text += f" Representatives were classified with {n('gtdbtk')} classify_wf (GTDB release {p['gtdb_release']})."
+    return text
+
+
+def mag_abundance(p, n, run):
+    return (
+        f"Per sample, {run.reads()} were mapped as pairs to the representative genomes with {n('coverm')} genome, "
+        f"reporting {listing([method.replace('_', ' ') for method in p['methods']])}. Relative abundance is a "
+        "share of reads, not a cell count."
+    )
+
+
+def mag_annotation(p, n, run):
+    tools = []
+    if p["tools"]["eggnog"]:
+        tools.append(n("eggnog"))
+    if p["tools"]["kofam"]:
+        tools.append(f"{n('kofamscan')} (exec_annotation with KOfam profiles, {n('hmmer')})")
+    if p["databases"]:
+        tools.append(
+            f"{n('diamond')} blastp against {listing(list(p['databases']))} (best hit, identity at least 60%, query "
+            "and subject coverage at least 70%, E-value at most 1e-5)"
+        )
+    return (
+        f"Genes of the representative genomes labelled high quality by marker genes were predicted with "
+        f"{n('prodigal')} (single-genome mode)"
+        + (f" and annotated with {listing(tools)}" if tools else "")
+        + ". Other representatives were not annotated. Annotations describe genes carried, not their expression."
+    )
+
+
+def microbial_profiles(p, n, run):
+    tools = [name for name, on in p["tools"].items() if on]
+    parts = []
+    if "kraken2" in tools:
+        parts.append(
+            f"{n('kraken2')} (paired reads, confidence {p['kraken_confidence']}), with clade read counts at rank "
+            f"{p['kraken_taxonomy_rank']} combined across samples"
+        )
+    if "metaphlan" in tools:
+        # The rules refuse MetaPhlAn or HUMAnN without metaphlan_index, so a finished run names one.
+        index = f", database index {p['metaphlan_index']}" if p["metaphlan_index"] else ""
+        parts.append(f"{n('metaphlan')} (both mates as input{index})")
+    if "humann" in tools:
+        parts.append(
+            f"{n('humann')} (mates concatenated into one input, with MetaPhlAn on the same index), giving gene "
+            "families, pathway abundance and pathway coverage"
+        )
+    return f"Microbial community profiles were computed from {run.reads()} with " + "; ".join(parts) + "."
+
+
+def functional_annotation(p, n, run):
+    parts = []
+    if p["diamond_databases"]:
+        parts.append(
+            f"{n('diamond')} blastp (--sensitive, best hit per protein, E-value at most {p['evalue']:g}, identity "
+            f"at least {p['min_identity']:g}%, query coverage at least {p['query_coverage']:g}% and subject "
+            f"coverage at least {p['subject_coverage']:g}%) against {listing(list(p['diamond_databases']))}; "
+            "hits with at least 60% identity and 70% query and subject coverage were also counted as strict"
+        )
+    if p["hmm_profiles"]:
+        parts.append(
+            f"{n('hmmer')} hmmsearch with its default reporting thresholds against "
+            f"{listing(list(p['hmm_profiles']))}"
+        )
+    if p["amrfinder"]:
+        parts.append(f"{n('amrfinderplus')} (--plus)")
+    texts = []
+    if parts:
+        texts.append(f"The {proteins_of_catalog(n, run)} were searched with " + "; ".join(parts) + ".")
+    if p["resfinder"]:
+        texts.append(
+            f"The vOTU representative sequences were searched against ResFinder with {n('blast')} blastn "
+            "(E-value at most 1e-5)."
+        )
+    if not texts:
+        return NOTHING_SELECTED
+    return " ".join(texts) + " Hits are sequence similarity to reference genes, not evidence of expression."
+
+
+def functional_summary(p, n, run):
+    texts = []
+    if p["mge"]["enabled"]:
+        texts.append(
+            "Genes associated with mobile genetic elements were flagged in the flag-corrected DRAM-v annotations "
+            "(DRAM-v transposon flag, KEGG orthologs K07483 to K07498 and K14059, or KEGG, Pfam or CAZy text "
+            "containing 'transpos', 'integrase', 'recombinase' or 'insertion sequence') and summarised per vOTU with the "
+            f"abundance of the carrying vOTUs ({tpm_source(p['mge']['abundance'], run)})."
+        )
+    if p["kegg"]["enabled"]:
+        texts.append(
+            "KEGG orthologs assigned to each vOTU by DRAM-v and eggNOG-mapper were mapped to KEGG pathways, "
+            "modules and BRITE categories; per sample, each vOTU contributed its TPM and mapped reads once per "
+            "category however many orthologs it carried. Categories overlap and do not measure module "
+            "completeness or activity."
+        )
+    return " ".join(texts) or NOTHING_SELECTED
+
+
+def crispr_host_prediction(p, n, run):
+    return (
+        f"Hosts of the vOTU representatives were also predicted with {n('crispropendb')} from matches to its "
+        f"public CRISPR spacer database ({n('blast')} alignment mode, at most {p['mismatches']} spacer "
+        "mismatches); native levels 1 to 3 assign a genus, level 4 a family or order. These are computational "
+        "host associations from public spacers, not evidence of infection, and are not linked to this study's "
+        "MAGs."
+    )
+
+
+def mag_collection(p, n, run):
+    if p["mode"] == "selected":
+        return (
+            "Selected MAGs and their quality tables from earlier focus-sample runs, listed in a manifest, were "
+            "pooled unchanged; each genome's SHA-256 checksum was compared with the one its quality table recorded."
+        )
+    return (
+        "Candidate bins and their contig maps from earlier focus-sample runs, listed in a manifest, were pooled "
+        "unchanged for quality assessment; where an assembly was supplied, bin contigs were checked to occur in "
+        "it."
+    )
+
+
+def mag_virus_integration(p, n, run):
+    return (
+        "A MAG-by-sample matrix of CoverM relative abundance was built for the representative MAGs with their "
+        "GTDB taxonomy. Virus-MAG pairs were listed only for genome-level iPHoP predictions to this study's MAGs, "
+        "with the vOTU TPM and MAG relative abundance in each sample; genus-level predictions were not converted "
+        "into MAG links. The pairs are computational host associations, not evidence of infection."
+    )
+
+
+def crispr(p, n, run):
+    text = f"CRISPR arrays were detected in each sample's contigs with {n('minced')} (at least {p['min_repeats']} repeats)."
+    if p["match_viruses"]:
+        text += (
+            f" Spacers were matched to the vOTU representatives with {n('blast')} blastn-short (E-value at most "
+            f"1e-3); a match needed at least {p['min_identity']:g}% identity, at most {p['max_mismatch']} "
+            + ("mismatch" if p["max_mismatch"] == 1 else "mismatches")
+            + " and an alignment covering the spacer length less one base."
+        )
+    return text
+
+
+def defense(p, n, run):
+    target = (
+        f"the {proteins_of_catalog(n, run)}"
+        if p["target"] == "viruses"
+        else "the MAG protein files listed in the manifest"
+    )
+    anti = " and anti-defense" if p["antidefense"] else ""
+    return (
+        f"Defense{anti} systems were predicted with {n('defensefinder')} in {target}. These are predicted "
+        "systems, not measured activity."
+    )
+
+
+def microdiversity(p, n, run):
+    text = (
+        f"For each sample, {run.reads()} were mapped to the vOTU representatives with {n('bowtie2')} "
+        f"(unaligned reads discarded) and sorted with {n('samtools')}; {n('instrain')} profile computed "
+        f"population microdiversity with a minimum coverage of {p['min_coverage']}."
+    )
+    if p["compare"]:
+        text += " Profiles were compared between samples with inStrain compare" + (
+            " on the listed scaffolds." if p["compare_scaffolds"] else "."
+        )
+    return text
+
+
+def reference_annotation(p, n, run):
+    texts = []
+    if p["phrog_metadata"]["enabled"]:
+        texts.append("A supplied PHROG annotation table was normalised; no similarity search was run.")
+    if p["envhogdb_mmseqs"]["enabled"]:
+        texts.append(
+            f"The {proteins_of_catalog(n, run)} were searched against EnVhogDB with {n('mmseqs2')} easy-search, "
+            "keeping the highest-scoring hit per protein."
+        )
+    if p["refseq_viral"]["enabled"]:
+        refseq = p["refseq_viral"]
+        proteins = "same proteins" if p["envhogdb_mmseqs"]["enabled"] else proteins_of_catalog(n, run)
+        texts.append(
+            f"The {proteins} were searched against RefSeq viral proteins with {n('diamond')} blastp (--sensitive, "
+            f"best hit, E-value at most {refseq['evalue']:g}, identity at least {refseq['min_identity']}%, query "
+            f"coverage at least {refseq['query_coverage']}% and subject coverage at least "
+            f"{refseq['subject_coverage']}%)."
+        )
+    if p["ictv_join"]["enabled"]:
+        texts.append("A supplied ICTV taxonomy table was joined by an explicit key (first matching row).")
+    if p["faprotax"]["enabled"]:
+        source = (
+            "the Kraken 2 taxonomy table"
+            if p["faprotax"]["taxonomy_source"] == "kraken2"
+            else "a supplied taxonomy table"
+        )
+        texts.append(
+            f"Taxa of {source} were mapped to FAPROTAX functional groups with its collapse_table script."
+        )
+    return " ".join(texts) or NOTHING_SELECTED
+
+
+def reference_comparison(p, n, run):
+    catalogs = [f"{entry['id']} ({entry['version']})" for entry in p["catalogs"]]
+    against = listing(catalogs) if catalogs else "the configured reference catalogs"
+    return (
+        f"The vOTU representatives were compared with {against} by {n('blast')} blastn using all HSPs "
+        f"(E-value at most {p['evalue']:g}): pair identity was weighted by alignment length and coverage was the "
+        "union of aligned coordinates. A pair without overlapping HSPs, with at least "
+        f"{p['identity_percent']:g}% identity over at least {p['shorter_coverage_percent']:g}% of the shorter "
+        "sequence, marked the vOTU as matching a known species-like sequence; a vOTU without such a pair was not "
+        "called new."
+    )
+
+
+def marker_tree(p, n, run):
+    families = (
+        listing([entry["family"] for entry in p["families"]]) if p["families"] else "each configured family"
+    )
+    proteins = "the supplied proteins" if p["proteins"] else proteins_of_catalog(n, run)
+    return (
+        f"For {families}, curated homologs among {proteins} from CheckV Complete or High-quality vOTUs, of at "
+        f"least 30 amino acids, were aligned with their references with {n('mafft')} (--auto); columns with more "
+        f"than 50% gaps were removed and, with at least 30 sites left, a tree was inferred with {n('iqtree')} "
+        "(model selected by ModelFinder, 1000 ultrafast bootstrap replicates, seed 20260909)."
+    )
+
+
+def euk_rrna(p, n, run):
+    text = (
+        f"Eukaryotic rRNA genes were predicted in each sample's contigs with {n('barrnap')} (--kingdom fun)."
+    )
+    if p["classify"]:
+        text += (
+            f" The 18S rRNA sequences were extracted with {n('seqkit')} and searched against SILVA SSU with "
+            f"{n('blast')} megablast (E-value at most 1e-20, at most 10 targets). Per sequence, hits covering at "
+            f"least {percent(p['lca_min_query_coverage'])} of the query and with a bit score of at least "
+            f"{percent(p['lca_bitscore_fraction'])} of the best such hit were kept, and their lowest common SILVA "
+            "lineage was reported."
+        )
+    return text
+
+
+WRITERS = {
+    "viral_annotation": viral_annotation,
+    "host_prediction": host_prediction,
+    "gene_sharing": gene_sharing,
+    "amg_evidence": amg_evidence,
+    "contamination_flags": contamination_flags,
+    "catalog_quality": catalog_quality,
+    "viral_diversity": viral_diversity,
+    "sample_summary": sample_summary,
+    "result_summary": result_summary,
+    "mag_binning": mag_binning,
+    "mag_quality": mag_quality,
+    "mag_catalog": mag_catalog,
+    "mag_abundance": mag_abundance,
+    "mag_annotation": mag_annotation,
+    "microbial_profiles": microbial_profiles,
+    "functional_annotation": functional_annotation,
+    "functional_summary": functional_summary,
+    "crispr_host_prediction": crispr_host_prediction,
+    "mag_collection": mag_collection,
+    "mag_virus_integration": mag_virus_integration,
+    "crispr": crispr,
+    "defense": defense,
+    "microdiversity": microdiversity,
+    "reference_annotation": reference_annotation,
+    "reference_comparison": reference_comparison,
+    "marker_tree": marker_tree,
+    "euk_rrna": euk_rrna,
+}
+# The offline HTML preview renders products that exist; it computes nothing, so it has no methods paragraph.
+NO_PARAGRAPH = {"report"}
+
+
+def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None = None) -> str | None:
+    """One methods paragraph stating behaviour and settings; None for a module with no scientific step.
+
+    ``config`` is the attempt's effective configuration, for what other modules supplied (read source,
+    gene prediction, thresholds a module takes from another one).
+    """
     n = lambda tool: named(tool, v)  # noqa: E731
     if module == "qc":
         return (
@@ -250,6 +868,10 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]]) -> str:
         if p.get("coverm_policies"):
             text += f" {n('coverm')} profiles were computed in addition ({', '.join(p['coverm_policies'])} policies)."
         return text
+    if module in NO_PARAGRAPH:
+        return None
+    if module in WRITERS:
+        return WRITERS[module](p, n, RunContext(config))
     from control.config import DISCOVERED
 
     for discovered in DISCOVERED:
@@ -289,7 +911,9 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     modules = data["effective"]["modules"]
     enabled = [name for name in MODULES if modules.get(name, {}).get("enabled")]
     used = ["snakemake"] + [
-        tool for name in enabled for tool in module_tools(name, modules[name]["parameters"])
+        tool
+        for name in enabled
+        for tool in module_tools(name, modules[name]["parameters"], data["effective"])
     ]
     used = list(dict.fromkeys(used))
     resources = identity.get("databases", {})
@@ -309,7 +933,9 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         "",
     ]
     for name in enabled:
-        lines += [f"**{name}.** " + paragraph(name, modules[name]["parameters"], versions), ""]
+        text = paragraph(name, modules[name]["parameters"], versions, data["effective"])
+        if text is not None:
+            lines += [f"**{name}.** " + text, ""]
     lines += ["## Software", "", "| Tool | Version | Citation key |", "|---|---|---|"]
     rows = []
     for tool in used:

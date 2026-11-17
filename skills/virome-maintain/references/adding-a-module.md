@@ -27,8 +27,9 @@ Every module is a directory `modules/NAME/` (rules of `workflow/scripts/control/
 
 The 35 built-in modules all live in `modules/` (moved in 2026-11); their parameter templates stay in
 `config/modules/`, their stage in `config/stages.yaml`, their methods sentence in
-`workflow/scripts/control/methods.py` and their level in the evidence table. `workflow/rules/` keeps only
-shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
+`workflow/scripts/control/methods.py` and their level in the evidence table. That methods paragraph restates
+the thresholds and choices of the module's rules and scripts, so a method change updates it and its test in
+`tests/test_methods.py` in the same change. `workflow/rules/` keeps only shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
 `examples/modules/contig_gc/` (a step that may run in chunks).
 
 ## Add a new module
