@@ -76,6 +76,9 @@ def _input_step(recipe: dict[str, Any], config: Path) -> str:
     return f"\n   Then set {fields} in `{config}` (the comment above each says what it is)."
 
 
+REGISTER_LINE = "   - any other, from existing data: `python workflow/scripts/databases/manage.py register"
+
+
 def _database_shortcuts(recipe: dict[str, Any], dbfile: Path) -> str:
     """The automatic routes, only for databases this recipe lists."""
     ids = {item["id"] for item in recipe["resources"]}
@@ -85,9 +88,11 @@ def _database_shortcuts(recipe: dict[str, Any], dbfile: Path) -> str:
      --root REF_ROOT --write-config {dbfile}`
 """
     if "virsorter2" in ids:
-        text += f"""   - virsorter2 (Linux x86_64 + conda): `python workflow/scripts/databases/manage.py tool-setup
-     --resource virsorter2 --root REF_ROOT --write-config {dbfile}`; add `--dry-run` first
-"""
+        text += (
+            "   - virsorter2 (Linux x86_64 + conda): "
+            "`python workflow/scripts/databases/manage.py tool-setup\n"
+            f"     --resource virsorter2 --root REF_ROOT --write-config {dbfile}`; add `--dry-run` first\n"
+        )
     return text
 
 
@@ -143,7 +148,7 @@ Real execution needs Linux x86_64; steps 1-4 also work elsewhere.
 2. Set up the databases (resources: {ids}). Do not hand-edit `{dbfile}`:
    step 3 prints, for each missing database, what it is, how to get it and the exact commands.
    In short (REF_ROOT = a directory outside this checkout; downloads need the user's approval):
-{_database_shortcuts(recipe, dbfile)}   - any other, from existing data: `python workflow/scripts/databases/manage.py register
+{_database_shortcuts(recipe, dbfile)}{REGISTER_LINE}
      --resource ID --source EXISTING_DIR --receipt RECEIPT.json --write-config {dbfile}`
      (add `--version LABEL` when the registry says user-supplied)
    Every command above writes the entry's path, version and receipt into databases.yaml itself.

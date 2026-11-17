@@ -222,7 +222,8 @@ def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path)
     # The cutoff is the configured imgvr_identity_percent / imgvr_query_coverage_percent, not a constant:
     # the same 94% hit is taken once the identity setting is 90, and dropped again by a 100.5% coverage.
     files = {
-        k: str(v) for k, v in [("phabox", phabox), ("genomad", genomad), ("imgvr", imgvr), ("imgvr_metadata", meta)]
+        k: str(v)
+        for k, v in [("phabox", phabox), ("genomad", genomad), ("imgvr", imgvr), ("imgvr_metadata", meta)]
     }
     (tmp_path / "lower").mkdir()
     (tmp_path / "lower/catalog.fna").write_text(">v1\nACGT\n>v2\nAAAA\n")

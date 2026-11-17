@@ -79,7 +79,11 @@ def fake_run(tmp_path, bad=False):
         ["votu", "candidate_host_consensus", "consensus_status", "source_count"],
         [["v1", "g__A", "agree", 2], ["v2", "", "none", 0]],
     )
-    table(results / "viral_abundance/votu_tpm.tsv", ["votu", "S1", "S2"], [["v1", 400000, 0], ["v2", 600000, 1000000]])
+    table(
+        results / "viral_abundance/votu_tpm.tsv",
+        ["votu", "S1", "S2"],
+        [["v1", 400000, 0], ["v2", 600000, 1000000]],
+    )
     bench = run / "logs/result_summary/build.benchmark.tsv"
     table(bench, ["s", "h:m:s", "max_rss"], [["12.5", "0:00:12", "100.0"]])
     (run / "provenance/products.json").write_text(
@@ -210,7 +214,9 @@ def extended_run(tmp_path, bad=False):
         [["v1", 400000, 5 if bad else 0], ["v2", 600000, 1000000]],
     )
     table(abundance / "votu_rpkm.tsv", ["votu", "S1", "S2"], [["v1", 3, 0], ["v2", 2, 7]])
-    table(abundance / "votu_counts_breadth_filtered.tsv", ["votu", "S1", "S2"], [["v1", 10, 0], ["v2", 20, 30]])
+    table(
+        abundance / "votu_counts_breadth_filtered.tsv", ["votu", "S1", "S2"], [["v1", 10, 0], ["v2", 20, 30]]
+    )
     table(
         results / "amg_evidence/genes.tsv",
         ["scaffold", "gene_position", "evidence_tier"],

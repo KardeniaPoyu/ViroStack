@@ -304,6 +304,7 @@ def check_external_inputs(run):
         out.append(result(name, "inputs", PASS if same else FAIL, f"inputs.{role} {value}: {text}"))
     return out or [result(name, "inputs", SKIP, "the run has no imported external inputs")]
 
+
 def module_table(run, module, relative):
     """(rows, fields, None) or (None, None, (state, why)) for a table of an enabled module."""
     if not run.enabled(module):
@@ -451,7 +452,9 @@ def check_amg(run):
     if catalog is None:
         note = f"; vOTUs not compared with the catalog ({why})"
     else:
-        problems += [f"vOTU not in catalog: {v}" for v in sorted({r["scaffold"] for r in rows} - set(catalog))]
+        problems += [
+            f"vOTU not in catalog: {v}" for v in sorted({r["scaffold"] for r in rows} - set(catalog))
+        ]
     return [result(name, module, FAIL if problems else PASS, f"{len(rows)} genes{note}", problems)]
 
 

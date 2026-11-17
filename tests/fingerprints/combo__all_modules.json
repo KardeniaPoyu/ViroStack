@@ -65,9 +65,9 @@
   "workflow/scripts/microbial/profile_merge.py": "2f1dd5348f8c179e87f98e2eb5a0f21a163acd1b28ff72b7a9e28511e6a7dd61",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
   "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
-  "workflow/scripts/summary/build.py": "74799de1e0ea7030c5f7c75ca11be3fd729e55a671b226940eff057c835736a7",
+  "workflow/scripts/summary/build.py": "f096dbb9b29d6dd002b01dc5af3374eb71bad29dcafb203e461e06cb733ebfcc",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
-  "workflow/scripts/summary/source_branches.py": "55b1161f5514ac2ca84a3f5b1cc2966192c1500e6e10b0915463c4849ec66a5c",
+  "workflow/scripts/summary/source_branches.py": "d6a478a6eed65c8bfac99669b41bf2db82cac71308752105ca239cb71cc09528",
   "workflow/scripts/tables/source_functions.py": "26cac76a111e17bbe3e4d40af07cd7bfac3bf294f0196b7aff8acfd5b7b43eea"
  },
  "environments": {

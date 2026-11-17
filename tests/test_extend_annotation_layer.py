@@ -63,7 +63,9 @@ class AnnotatedWorld(World):
         finish_attempt(self.run, attempt, state)
 
     def summary_config(self, extra=None, summary=None):
-        modules = dict(SOURCE_MODULES) | {"result_summary": {"enabled": True, **(summary or {})}} | (extra or {})
+        modules = (
+            dict(SOURCE_MODULES) | {"result_summary": {"enabled": True, **(summary or {})}} | (extra or {})
+        )
         return self.new_config(modules)
 
 
@@ -153,7 +155,12 @@ def test_snakemake_dry_run_has_no_annotation_layer_rules(annotated):
     assert result.returncode == 0, result.stdout + result.stderr
     assert "rule build_result_summary:" in result.stdout
     # the reused paths contain the module names, so look for rule headers
-    for forbidden in ("host_prediction", "assess_catalog_quality", "viral_annotation_tool", "build_viral_catalog"):
+    for forbidden in (
+        "host_prediction",
+        "assess_catalog_quality",
+        "viral_annotation_tool",
+        "build_viral_catalog",
+    ):
         assert f"rule {forbidden}:" not in result.stdout, forbidden
 
 
@@ -167,7 +174,9 @@ def flagged(tmp_path, release, monkeypatch):  # noqa: F811
     """The source run also finished crispr_host_prediction and contamination_flags."""
     import test_extend_annotation_layer as layer
 
-    monkeypatch.setattr(layer, "PRODUCTS", PRODUCTS | {CRISPR_EVIDENCE: "votu\thost\n", VOTU_FLAGS: FLAG_HEADER})
+    monkeypatch.setattr(
+        layer, "PRODUCTS", PRODUCTS | {CRISPR_EVIDENCE: "votu\thost\n", VOTU_FLAGS: FLAG_HEADER}
+    )
     monkeypatch.setattr(
         layer,
         "SOURCE_MODULES",

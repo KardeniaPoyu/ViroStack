@@ -139,8 +139,7 @@ def summarize_lifestyle(annotation, abundance, outdir):
     votus = check_votu_alignment(annotation_by_votu, tpm_by_sample_votu)
 
     lifestyle_by_votu = {
-        votu: lifestyle_or_unresolved(row.get("phabox_lifestyle"))
-        for votu, row in annotation_by_votu.items()
+        votu: lifestyle_or_unresolved(row.get("phabox_lifestyle")) for votu, row in annotation_by_votu.items()
     }
     lifestyle_set = set(lifestyle_by_votu.values())
     votus_by_lifestyle = defaultdict(set)
@@ -441,9 +440,7 @@ def summarize_amg(amg, abundance, annotation, outdir):
         info["scaffolds"].add(scaffold)
         info["tiers"][row["evidence_tier"]] += 1
         info["max_tpm"] = max(info["max_tpm"], max(sample_values, default=0.0))
-        info["samples"].update(
-            sid for sid in sample_ids if tpm_by_sample_votu[sid].get(scaffold, 0.0) > 0
-        )
+        info["samples"].update(sid for sid in sample_ids if tpm_by_sample_votu[sid].get(scaffold, 0.0) > 0)
     ko_rows = []
     for ko in sorted(ko_agg):
         info = ko_agg[ko]

@@ -27,8 +27,12 @@ def test_rafah_without_rank_column_is_refused(tmp_path):
 
 def test_best_rank_wins_whatever_the_row_order(tmp_path):
     wish = tmp_path / "wishparsed.csv"
-    wish.write_text("Virus,Host,Ll,P-value,WiSHrank\nv1,second,-9,0.1,2\nv1,first,-3,0.01,1\nv1,third,-12,0.5,3\n")
+    wish.write_text(
+        "Virus,Host,Ll,P-value,WiSHrank\nv1,second,-9,0.1,2\nv1,first,-3,0.01,1\nv1,third,-12,0.5,3\n"
+    )
     rafah = tmp_path / "rafahparsed.csv"
-    rafah.write_text("Virus,Host_genus,RaFAH_score,RaFAH_rank,Translated_genus\nv1,first,0.9,1,F\nv1,second,0.2,2,S\n")
+    rafah.write_text(
+        "Virus,Host_genus,RaFAH_score,RaFAH_rank,Translated_genus\nv1,first,0.9,1,F\nv1,second,0.2,2,S\n"
+    )
     assert read_wish(wish)["v1"]["wish_host"] == "first"
     assert read_rafah(rafah)["v1"]["rafah_host_genus"] == "first"

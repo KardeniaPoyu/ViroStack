@@ -259,7 +259,9 @@ def main():
                 if key != "contig_id":
                     rec["checkv_" + key if not key.startswith("checkv_") else key] = value
         if any(states[t] != "not_run" for t in ("genomad", "phabox", "imgvr")):
-            provenance, confidence, taxonomy = source.choose_consensus(rec, a.imgvr_identity, a.imgvr_coverage)
+            provenance, confidence, taxonomy = source.choose_consensus(
+                rec, a.imgvr_identity, a.imgvr_coverage
+            )
             rec["consensus_source"] = provenance
             rec["consensus_confidence"] = confidence
             rec.update({f"consensus_{rank}": value for rank, value in taxonomy.items()})

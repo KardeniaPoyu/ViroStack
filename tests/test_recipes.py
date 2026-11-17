@@ -238,7 +238,9 @@ def test_every_recipe_lists_exactly_the_databases_its_modules_ask_for(tmp_path):
         listed = set(yaml.safe_load((config_dir / "databases.yaml").read_text()))
         (config_dir / "databases.yaml").write_text("{}\n")
         config_file = config_dir / "config.yaml"
-        config_file.write_text(config_file.read_text().replace("viral_catalog: ''", "viral_catalog: votus.fna"))
+        config_file.write_text(
+            config_file.read_text().replace("viral_catalog: ''", "viral_catalog: votus.fna")
+        )
         (project / "samples.tsv").write_text(
             "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\n"
         )

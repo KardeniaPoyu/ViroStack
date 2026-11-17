@@ -221,7 +221,7 @@ def initialize(args):
     product_flags = [name for name in adopt_products.FLAGS if getattr(args, name, None)]
     if product_flags and not getattr(args, "recipe", None):
         raise ConfigError(
-            "--catalog and the matrix flags need --recipe catalog-to-virome-ecology", code=adopt_products.CODE
+            "--catalog and the matrix flags need --recipe catalog-to-virome-ecology", code="CFG006"
         )
     if getattr(args, "recipe", None):
         from control.recipes import load_recipe, write_recipe_project
