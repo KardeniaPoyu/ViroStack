@@ -432,3 +432,52 @@ def test_crispropendb_alone_is_enough_for_host_evidence_and_unrun_is_not(tmp_pat
     write(inputs[3], ["source", "state"], [{"source": "crispropendb", "state": "not_run"}])
     result, _ = run("host", tmp_path, inputs)
     assert result.returncode != 0 and "requires an observed prediction source" in result.stderr
+
+
+def test_host_consensus_compares_genera_across_formats_and_ignores_no_prediction(tmp_path):
+    # Before: PhaBOX's "-" counted as a host and lineage strings of different tools never matched, so a
+    # vOTU with iPHoP and IMG/VR hosts could never be "supported" (source study: 0 of 11300).
+    inputs = fixture(tmp_path)
+    gtdb = "d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Pseudomonadales;f__Pseudomonadaceae"
+    ncbi = "d__Bacteria;p__Proteobacteria;c__Gammaproteobacteria;o__Pseudomonadales;f__Pseudomonadaceae"
+    write(
+        inputs[0],
+        ["votu", "iphop_host_lineage", "phabox_host", "imgvr_host"],
+        [
+            {
+                "votu": "agree",
+                "iphop_host_lineage": f"{gtdb};g__Pseudomonas_E",
+                "phabox_host": "species:Pseudomonas aeruginosa",
+                "imgvr_host": f"{ncbi};g__Pseudomonas;s__",
+            },
+            {
+                "votu": "dash",
+                "iphop_host_lineage": f"{gtdb};g__Azotobacter",
+                "phabox_host": "-",
+                "imgvr_host": ";;;;;;",
+            },
+            {"votu": "none", "phabox_host": "-", "imgvr_host": ";;;;;;"},
+            {
+                "votu": "differ",
+                "iphop_host_lineage": f"{gtdb};g__Azotobacter",
+                "phabox_host": "genus:Pseudomonas",
+            },
+        ],
+    )
+    write(
+        inputs[1],
+        ["sample_id", "votu", "tpm"],
+        [{"sample_id": "S1", "votu": v, "tpm": "1"} for v in ("agree", "dash", "none", "differ")],
+    )
+    result, out = run("host", tmp_path, inputs)
+    assert result.returncode == 0, result.stdout + result.stderr
+    consensus = {row["votu"]: row for row in read(out / "host_consensus.tsv")}
+    assert consensus["agree"]["consensus_status"] == "supported"
+    assert consensus["agree"]["candidate_host_consensus"] == "Pseudomonas"
+    assert consensus["agree"]["source_count"] == "3"
+    assert consensus["dash"]["consensus_status"] == "supported"
+    assert consensus["dash"]["candidate_host_consensus"] == "Azotobacter"
+    assert consensus["none"]["consensus_status"] == "insufficient_evidence"
+    assert consensus["differ"]["consensus_status"] == "conflicting"
+    evidence = read(out / "host_evidence.tsv")
+    assert not [row for row in evidence if row["candidate_host"] in ("-", ";;;;;;")]

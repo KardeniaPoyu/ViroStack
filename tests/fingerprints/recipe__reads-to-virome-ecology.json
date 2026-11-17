@@ -41,7 +41,7 @@
   "workflow/scripts/summary/build.py": "db9363c5a6f313379f562dbad1563e62d46441d9d5e0f17a9780ad756fa2f3e9",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
   "workflow/scripts/summary/extensions.py": "eb91e95ba93ed0a78e07afd24e9213611943fe3509a1fd5d4143e44ff4f931b8",
-  "workflow/scripts/summary/source_branches.py": "2ada872d6bb688ed84ba3913eb980ac20e6f68e5b7a2ac2ab109ce7d93356a23",
+  "workflow/scripts/summary/source_branches.py": "604c9e6d145dd3e1a28b67ca01364d94ed2947ba8481f7778c5df996b1e00783",
   "workflow/scripts/summary/source_extensions.py": "8b4dc55a22b4989fa8dd153ca19d75eb314a990ef68c819643bdd18f7632f8f9",
   "workflow/scripts/tables/source_functions.py": "5883756112da64f3e41de82e97e765b2ded821e06abfe4f15e4dc0213b6922db",
   "workflow/scripts/vendor/checkv/anicalc.py": "8735864e4fc2cd901e81d02f499f9cbf456db955ed657e0268b4179dfb9adf7e",

@@ -67,7 +67,7 @@
   "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
   "workflow/scripts/summary/build.py": "db9363c5a6f313379f562dbad1563e62d46441d9d5e0f17a9780ad756fa2f3e9",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
-  "workflow/scripts/summary/source_branches.py": "2ada872d6bb688ed84ba3913eb980ac20e6f68e5b7a2ac2ab109ce7d93356a23",
+  "workflow/scripts/summary/source_branches.py": "604c9e6d145dd3e1a28b67ca01364d94ed2947ba8481f7778c5df996b1e00783",
   "workflow/scripts/tables/source_functions.py": "5883756112da64f3e41de82e97e765b2ded821e06abfe4f15e4dc0213b6922db"
  },
  "environments": {
