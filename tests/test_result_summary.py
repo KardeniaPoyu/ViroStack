@@ -618,3 +618,88 @@ def test_summary_dag_takes_crispr_evidence_as_input(tmp_path):
         "crispr_host_prediction/host_evidence.tsv" in block and "crispr_host_prediction/status.json" in block
     )
     assert "rule crispr_host_evidence:" in result.stdout
+
+
+def test_result_summary_template_has_null_flag_and_crispr_imports():
+    imports = yaml.safe_load((ROOT / "config/modules/result_summary.yaml").read_text())["imports"]
+    assert imports["crispropendb"] is None and imports["contamination_flags"] is None
+
+
+def test_imported_flags_and_crispr_evidence_are_provided_without_a_status(tmp_path):
+    (tmp_path / "catalog.fna").write_text(CATALOG3)
+    rows = [
+        [v, "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"]
+        for v in ("v1", "v2", "v3")
+    ]
+    files = crispr_files(tmp_path, rows)
+    flags = tmp_path / "votu_flags.tsv"
+    flags.write_text(
+        "votu\tlikely_bacterial\tplasmid_like\tflags\treason\n"
+        + "".join(f"{v}\tno\tno\t\tnone\n" for v in ("v1", "v2", "v3"))
+    )
+    files["contamination_flags"] = str(flags)
+    result, out = run_summary(tmp_path, files)
+    assert result.returncode == 0, result.stdout + result.stderr
+    states = {r["source"]: r["state"] for r in read(out / "sources.tsv")}
+    assert states["crispropendb"] == "provided" and states["contamination_flags"] == "provided"
+    assert {r["contamination_flags_state"] for r in read(out / "annotation.tsv")} == {"provided"}
+
+
+def test_summary_dag_reads_imported_crispr_evidence_and_flags(tmp_path):
+    import shutil
+
+    command = shutil.which("snakemake")
+    if not command:
+        pytest.skip("Snakemake unavailable")
+    (tmp_path / "catalog.fna").write_text(">v1\nACGT\n")
+    (tmp_path / "old").mkdir()
+    (tmp_path / "old/host_evidence.tsv").write_text("votu\n")
+    (tmp_path / "old/votu_flags.tsv").write_text("votu\n")
+    (tmp_path / "cli").mkdir()
+    (tmp_path / "cli/CL_Interface.py").write_text("# fixture\n")
+    (tmp_path / "db").mkdir()
+    (tmp_path / "databases.yaml").write_text(
+        yaml.safe_dump({"crispropendb": {"path": "db", "version": "fixture"}})
+    )
+    imports = {"crispropendb": "old/host_evidence.tsv", "contamination_flags": "old/votu_flags.tsv"}
+    config = {
+        "schema_version": 1,
+        "project": {"id": "fixture", "root": str(tmp_path)},
+        "assay": "metagenome",
+        "run": {"directory": "run"},
+        "inputs": {"viral_catalog": "catalog.fna"},
+        "databases": "databases.yaml",
+        "modules": {
+            "result_summary": {"enabled": True, "parameters": {"imports": imports}},
+            # an enabled producer is not read when its import is set
+            "crispr_host_prediction": {"enabled": True, "parameters": {"cli": "cli/CL_Interface.py"}},
+        },
+    }
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.safe_dump(config))
+    result = subprocess.run(
+        [
+            command,
+            "-s",
+            str(ROOT / "workflow/Snakefile"),
+            "--configfile",
+            str(config_file),
+            "--directory",
+            str(tmp_path / "run"),
+            "--runtime-source-cache-path",
+            str(tmp_path / "cache"),
+            "--cores",
+            "1",
+            "--rerun-triggers",
+            "mtime",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    block = result.stdout.split("rule build_result_summary:")[1].split("\n\n")[0]
+    assert "old/host_evidence.tsv" in block and "old/votu_flags.tsv" in block
+    inputs = next(line for line in block.splitlines() if line.strip().startswith("input:"))
+    assert "crispr_host_prediction" not in inputs
+    assert "rule contamination_flags:" not in result.stdout

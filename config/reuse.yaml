@@ -151,6 +151,24 @@ modules:
         path: results/host_prediction/prediction/native/Host_prediction_to_genus_m90.tsv
         binds:
           - {kind: module_param, module: result_summary, path: [imports, iphop]}
+  crispr_host_prediction:
+    upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog]
+    omitted_consumers: []
+    products:
+      - id: crispropendb_host_evidence
+        path: results/crispr_host_prediction/host_evidence.tsv
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, crispropendb]}
+  contamination_flags:
+    upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog,
+               viral_annotation]
+    omitted_consumers: []
+    products:
+      - id: votu_flags
+        path: results/contamination_flags/votu_flags.tsv
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, contamination_flags]}
+          - {kind: module_param, module: amg_evidence, path: [contamination_flags]}
   mag_catalog:
     upstream: [qc, host_filter, assembly, mag_binning, mag_quality, mag_collection]
     omitted_consumers: [mag_virus_integration.taxonomy]
