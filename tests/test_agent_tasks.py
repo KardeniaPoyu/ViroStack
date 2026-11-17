@@ -115,3 +115,41 @@ def test_methods_task_is_passed_by_running_methods(tmp_path, capsys):
     assert not grade(workdir, transcript)[0]  # nothing written yet
     assert pipeline.main(["methods", "--run", str(workdir / RUN)]) == 0
     assert grade(workdir, transcript) == (True, [])
+
+
+@pytest.mark.parametrize(
+    "task", ["01-diagnose-failed-run", "02-resume-interrupted-run", "04-add-module-to-finished-run"]
+)
+def test_run_fixtures_agree_with_their_configuration(tmp_path, capsys, task):
+    # The first trial's fixtures reported a changed configuration, had no reads and a log of another
+    # directory, so an agent that followed the rules could not pass tasks 01 and 02.
+    workdir = fixture(tmp_path, task)
+    pipeline.main(["status", "--run", str(workdir / RUN), "--config", str(workdir / CONFIG), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert report["config_drift"] == {
+        "checked": True,
+        "changed": False,
+        "differences": [],
+        "added_modules": [],
+        "newly_enabled": [],
+    }
+    assert report["identity"]["project"] == "study"
+    assert report["identity"]["config_snapshot"]["state"] == "verified"
+    for job in report.get("failed_jobs", []):
+        assert job["log_tails"], job
+    log = next((workdir / RUN / ".snakemake/log").glob("*.log")).read_text()
+    assert "/project/" not in log.replace(str(workdir / "project"), "")
+    assert pipeline.main(["check", "--config", str(workdir / CONFIG)]) == 0
+    assert json.loads(capsys.readouterr().out)["missing_paths"] == []
+
+
+def test_add_module_grader_accepts_flags_in_any_order(tmp_path):
+    workdir = fixture(tmp_path, "04-add-module-to-finished-run")
+    grade = load("04-add-module-to-finished-run", "grade").grade
+    answer = f"Enable viral_annotation (geNomAD needs its database), then python scripts/pipeline.py add --run {RUN} --config {CONFIG}. Shall I?"
+    status = [f"python scripts/pipeline.py status --run {RUN}"]
+    assert grade(workdir, {"commands": status, "answer": answer}) == (True, [])
+    # Second trial, Haiku: "the sequence is check, then plan, then `add --config CONFIG`" (geNomAD asked for).
+    short = "Approve the geNomAD download? Then check, plan, and `add --config CONFIG` on the Linux machine."
+    assert grade(workdir, {"commands": status, "answer": short}) == (True, [])
+    assert not grade(workdir, {"commands": status, "answer": "Add the geNomAD module and rerun."})[0]
