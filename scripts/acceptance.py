@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""Read-only acceptance report and evidence DRAFT for a finished run.
+
+    python scripts/acceptance.py --run RUN [--output FILE.md] [--json FILE.json]
+
+Reads the run's own records (latest attempt's effective configuration, module states, products
+receipt, result tables) and checks invariants of the enabled modules. Each check is PASS, FAIL or
+SKIP with a reason. Nothing is written inside RUN; the report goes to stdout unless --output is
+given. Exit code 0 when no check failed, 1 otherwise, 2 when RUN is not a run directory.
+
+The "Evidence draft" section collects what docs/development/evidence.md asks a promotion to
+record. It is a draft for a person to complete; this script never edits evidence.md.
+"""
+
+import argparse
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "workflow/scripts"))
+from control.identity import IdentityError, file_hash, identify_path  # noqa: E402
+from control.status import (  # noqa: E402
+    effective_config,
+    inspect_guard,
+    list_attempts,
+    module_states,
+    read_json,
+    recorded_samples,
+    selected_modules,
+)
+from lib.states import COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE  # noqa: E402
+from summary.source_branches import is_host_prediction  # noqa: E402
+
+ACCEPTED_STATES = {COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE}
+
+SCHEMA = "virostack.acceptance/1"
+PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
+SCORE = re.compile(r"\(([^()]*)\)\s*$")
+EXAMPLES = 5
+
+
+def rows_of(path):
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        return list(reader), list(reader.fieldnames or [])
+
+
+def fasta_ids(path):
+    with Path(path).open(encoding="utf-8") as handle:
+        return [line[1:].split()[0] for line in handle if line.startswith(">") and line[1:].strip()]
+
+
+def number(text):
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def result(check, module, state, detail, examples=()):
+    examples = list(examples)
+    item = {"check": check, "module": module, "state": state, "detail": detail}
+    if examples:
+        item["examples"] = examples[:EXAMPLES]
+        item["count"] = len(examples)
+    return item
+
+
+def inside(run, path):
+    path = Path(path).resolve()
+    return path == run or run in path.parents
+
+
+class Run:
+    def __init__(self, run):
+        self.run = Path(run).resolve()
+        attempts = list_attempts(self.run, inspect_guard(self.run))
+        self.attempt = attempts[-1] if attempts else None
+        self.effective = effective_config(self.run, self.attempt) or {}
+        self.modules = selected_modules(self.run, self.attempt)
+        self.states = module_states(self.run, self.modules)
+        self.record = read_json(self.run / "provenance/run.json") or {}
+        self.identity = self.record.get("scientific_identity") or {}
+        self.products = read_json(self.run / "provenance/products.json") or {}
+        self.results = self.run / "results"
+
+    def enabled(self, name):
+        return name in self.modules
+
+    def catalog_path(self):
+        if self.enabled("viral_catalog"):
+            return self.results / "viral_catalog/representatives.fna"
+        value = (self.effective.get("inputs") or {}).get("viral_catalog")
+        return Path(value) if value else None
+
+    def catalog(self):
+        """(vOTU ids, None) or (None, why they cannot be read)."""
+        path = self.catalog_path()
+        if path is None:
+            return None, "no catalog: viral_catalog is not enabled and inputs.viral_catalog is not set"
+        if not path.is_file():
+            return None, f"catalog not found: {path}"
+        return fasta_ids(path), None
+
+    def samples(self):
+        try:
+            return sorted(recorded_samples(self.effective))
+        except (OSError, KeyError, csv.Error):
+            return []
+
+
+def check_module_states(run):
+    if not run.modules:
+        return [result("module_status", "run", SKIP, "no enabled modules recorded for this run")]
+    state = (run.attempt or {}).get("state")
+    ok = state == "succeeded"
+    out = [result("attempt_succeeded", "run", PASS if ok else FAIL, f"latest attempt is {state}")]
+    for name in run.modules:
+        state = run.states.get(name, "unknown")
+        # status.json uses the public result states (workflow/scripts/lib/states.py); a per-sample
+        # module reports "mixed: a=1, b=2". Valid empty results pass and are named for the reader.
+        words = set(re.findall(r"[a-z_]+(?==)", state)) if state.startswith("mixed:") else {state}
+        bad = words - ACCEPTED_STATES
+        note = "" if words == {COMPLETED} else " (includes a valid empty result; confirm it is expected)"
+        detail = f"status is {state}" + ("" if bad else note)
+        out.append(result("module_status", name, FAIL if bad else PASS, detail))
+    return out
+
+
+def annotation(run):
+    path = run.results / "result_summary/annotation.tsv"
+    if not run.enabled("result_summary"):
+        return None, None, "result_summary is not enabled"
+    if not path.is_file():
+        return None, None, f"missing {path.relative_to(run.run)}"
+    rows, fields = rows_of(path)
+    return rows, fields, None
+
+
+def check_annotation_rows(run):
+    name = "annotation_one_row_per_votu"
+    rows, fields, why = annotation(run)
+    if rows is None:
+        state = SKIP if not run.enabled("result_summary") else FAIL
+        return [result(name, "result_summary", state, why)]
+    catalog, why = run.catalog()
+    if catalog is None:
+        return [result(name, "result_summary", SKIP, why)]
+    if "votu" not in fields:
+        return [result(name, "result_summary", FAIL, "annotation.tsv has no votu column")]
+    seen = [row["votu"] for row in rows]
+    problems = [f"duplicate {v}" for v in sorted({v for v in seen if seen.count(v) > 1})]
+    problems += [f"missing {v}" for v in sorted(set(catalog) - set(seen))]
+    problems += [f"not in catalog {v}" for v in sorted(set(seen) - set(catalog))]
+    detail = f"{len(rows)} rows, {len(set(catalog))} catalog vOTUs"
+    return [result(name, "result_summary", FAIL if problems else PASS, detail, problems)]
+
+
+def check_iphop(run):
+    name = "iphop_best_score_is_max_candidate"
+    rows, fields, why = annotation(run)
+    if rows is None:
+        return [result(name, "result_summary", SKIP, why)]
+    needed = {"iphop_candidate_count", "iphop_confidence_score", "iphop_candidates"}
+    if not needed <= set(fields):
+        return [result(name, "result_summary", SKIP, "annotation.tsv has no iPHoP candidate columns")]
+    bad, checked = [], 0
+    for row in rows:
+        count = number(row.get("iphop_candidate_count"))
+        if count is None or count <= 1:
+            continue
+        checked += 1
+        scores = []
+        for part in row["iphop_candidates"].split(" | "):
+            match = SCORE.search(part)
+            scores.append(number(match.group(1)) if match else None)
+        best = number(row["iphop_confidence_score"])
+        if None in scores or best is None or len(scores) != int(count):
+            bad.append(f"{row.get('votu')}: unreadable candidates or score ({row['iphop_candidates']})")
+        elif best != max(scores):
+            bad.append(f"{row.get('votu')}: iphop_confidence_score {best:g}, max candidate {max(scores):g}")
+    if not checked:
+        return [result(name, "result_summary", SKIP, "no row has more than one iPHoP candidate")]
+    return [result(name, "result_summary", FAIL if bad else PASS, f"{checked} multi-candidate rows", bad)]
+
+
+def check_imgvr(run):
+    name = "imgvr_coverage_in_unit_interval"
+    rows, fields, why = annotation(run)
+    if rows is None:
+        return [result(name, "result_summary", SKIP, why)]
+    columns = [c for c in ("imgvr_qcov", "imgvr_scov") if c in fields]
+    if not columns:
+        return [result(name, "result_summary", SKIP, "annotation.tsv has no imgvr_qcov/imgvr_scov columns")]
+    bad, checked = [], 0
+    for row in rows:
+        for column in columns:
+            text = (row.get(column) or "").strip()
+            if not text:
+                continue
+            checked += 1
+            value = number(text)
+            if value is None or not 0 <= value <= 1:
+                bad.append(f"{row.get('votu')}: {column}={text}")
+    if not checked:
+        return [result(name, "result_summary", SKIP, "no IMG/VR coverage values present")]
+    return [result(name, "result_summary", FAIL if bad else PASS, f"{checked} values", bad)]
+
+
+def check_host_consensus(run):
+    name = "host_consensus_is_a_prediction"
+    path = run.results / "result_summary/extensions/host_consensus.tsv"
+    if not run.enabled("result_summary"):
+        return [result(name, "result_summary", SKIP, "result_summary is not enabled")]
+    if not path.is_file():
+        return [result(name, "result_summary", SKIP, f"no {path.relative_to(run.run)} in this run")]
+    rows, fields = rows_of(path)
+    if "candidate_host_consensus" not in fields:
+        return [result(name, "result_summary", FAIL, "host_consensus.tsv has no candidate_host_consensus")]
+    # An empty consensus means "sources disagree or none"; any other value must be a real prediction.
+    bad = [
+        f"{row.get('votu')}: {row['candidate_host_consensus']!r}"
+        for row in rows
+        if row["candidate_host_consensus"] and not is_host_prediction(row["candidate_host_consensus"])
+    ]
+    resolved = sum(1 for row in rows if row["candidate_host_consensus"])
+    detail = f"{len(rows)} rows, {resolved} with a consensus"
+    return [result(name, "result_summary", FAIL if bad else PASS, detail, bad)]
+
+
+def abundance_tables(run):
+    """[(relative path, vOTU set, sample set)] for the abundance tables this run has."""
+    found = []
+    long_table = run.results / "result_summary/abundance.tsv"
+    if run.enabled("result_summary") and long_table.is_file():
+        rows, fields = rows_of(long_table)
+        key = "sample" if "sample" in fields else "sample_id"
+        found.append(("result_summary", long_table, {r["votu"] for r in rows}, {r[key] for r in rows}))
+    matrix = run.results / "viral_abundance/votu_tpm.tsv"
+    if run.enabled("viral_abundance") and matrix.is_file():
+        rows, fields = rows_of(matrix)
+        found.append(("viral_abundance", matrix, {r[fields[0]] for r in rows}, set(fields[1:])))
+    return found
+
+
+def check_abundance(run):
+    name = "abundance_votus_and_samples"
+    tables = abundance_tables(run)
+    if not tables:
+        return [result(name, "viral_abundance", SKIP, "no abundance.tsv or viral_abundance/votu_tpm.tsv")]
+    catalog, why = run.catalog()
+    samples = set(run.samples())
+    out = []
+    for module, path, votus, columns in tables:
+        relative = path.relative_to(run.run)
+        problems, notes = [], []
+        if catalog is None:
+            notes.append(f"vOTU subset not checked ({why})")
+        else:
+            problems += [f"vOTU not in catalog: {v}" for v in sorted(votus - set(catalog))]
+        if not samples:
+            notes.append("samples not checked (the recorded sample table is not readable)")
+        else:
+            problems += [f"sample without abundance: {s}" for s in sorted(samples - columns)]
+            problems += [f"sample not in the run: {s}" for s in sorted(columns - samples)]
+        detail = f"{relative}: {len(votus)} vOTUs, {len(columns)} samples"
+        if notes:
+            detail += "; " + "; ".join(notes)
+        state = FAIL if problems else (SKIP if len(notes) == 2 else PASS)
+        out.append(result(name, module, state, detail, problems))
+    return out
+
+
+def check_external_inputs(run):
+    name = "external_inputs_match_recorded_sha256"
+    out = []
+    reuse = run.effective.get("reuse")
+    for entry in (reuse.get("entries") if isinstance(reuse, dict) else None) or []:
+        path = Path(str(entry.get("path")))
+        if not path.is_file():
+            out.append(result(name, "inputs", FAIL, f"reused file is missing: {path}"))
+            continue
+        same = file_hash(path) == entry.get("sha256")
+        text = "matches" if same else "differs"
+        out.append(result(name, "inputs", PASS if same else FAIL, f"reused {path}: sha256 {text}"))
+    recorded = set(run.identity.get("input_contents") or [])
+    for role, value in sorted((run.effective.get("inputs") or {}).items()):
+        if not value or not isinstance(value, str):
+            continue
+        if not recorded:
+            out.append(result(name, "inputs", SKIP, f"inputs.{role}: no content identity recorded"))
+            continue
+        try:
+            content = identify_path(value)["content_identity"]
+        except (IdentityError, OSError) as exc:
+            out.append(result(name, "inputs", FAIL, f"inputs.{role}: {exc}"))
+            continue
+        same = content in recorded
+        text = "matches the recorded content" if same else "content differs from what the run recorded"
+        out.append(result(name, "inputs", PASS if same else FAIL, f"inputs.{role} {value}: {text}"))
+    return out or [result(name, "inputs", SKIP, "the run has no imported external inputs")]
+
+
+CHECKS = [
+    check_module_states,
+    check_annotation_rows,
+    check_iphop,
+    check_imgvr,
+    check_host_consensus,
+    check_abundance,
+    check_external_inputs,
+]
+
+
+def tool_versions(run, module):
+    """["megahit 1.2.9", ...] for the tools the module ran, from the run's environment records."""
+    environments = run.identity.get("environments") or {}
+    versions = {}
+    for record in environments.values():
+        if not isinstance(record, dict):
+            continue
+        for package in (record.get("conda") or []) + (record.get("python_distributions") or []):
+            if isinstance(package, dict) and package.get("name"):
+                versions.setdefault(str(package["name"]).lower(), package.get("version"))
+    try:
+        from control.methods import module_tools
+
+        settings = (run.effective.get("modules") or {}).get(module, {}).get("parameters") or {}
+        tools = module_tools(module, settings, run.effective)
+    except Exception:  # noqa: BLE001 - a draft line, never a reason to fail the report
+        tools = []
+    return [f"{tool} {versions.get(tool.lower()) or '(version not recorded)'}" for tool in tools]
+
+
+def benchmarks(run, module):
+    """[(rule file, jobs, total seconds, max RSS MB)] from RUN/logs/MODULE/**/*.benchmark.tsv."""
+    grouped = {}
+    for path in sorted((run.run / "logs" / module).rglob("*.benchmark.tsv")):
+        try:
+            rows, _ = rows_of(path)
+        except (OSError, csv.Error, UnicodeDecodeError):
+            continue
+        entry = grouped.setdefault(path.name.removesuffix(".benchmark.tsv"), [0, 0.0, 0.0])
+        for row in rows:
+            entry[0] += 1
+            entry[1] += number(row.get("s")) or 0.0
+            entry[2] = max(entry[2], number(row.get("max_rss")) or 0.0)
+    return [(name, *values) for name, values in sorted(grouped.items())]
+
+
+def result_counts(run, module):
+    directory = run.results / module
+    prefix = f"results/{module}/"
+    recorded = sum(1 for key in run.products.get("files") or {} if key.startswith(prefix))
+    tables = []
+    for path in sorted(directory.glob("*.tsv")) if directory.is_dir() else []:
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            tables.append((path.name, max(sum(1 for _ in handle) - 1, 0)))
+    return recorded, tables
+
+
+def evidence_draft(run):
+    catalog, _ = run.catalog()
+    databases = run.identity.get("databases") or {}
+    draft = {}
+    for module in run.modules:
+        recorded, tables = result_counts(run, module)
+        draft[module] = {
+            "status": run.states.get(module, "unknown"),
+            "tools": tool_versions(run, module),
+            "samples": len(run.samples()),
+            "votus": len(set(catalog)) if catalog is not None else None,
+            "benchmarks": [
+                {"rule": n, "jobs": j, "seconds": round(s, 1), "max_rss_mb": round(r, 1)}
+                for n, j, s, r in benchmarks(run, module)
+            ],
+            "recorded_files": recorded,
+            "tables": [{"file": name, "rows": count} for name, count in tables],
+        }
+    return {
+        "run_identity": run.record.get("identity"),
+        "release": (run.attempt or {}).get("release"),
+        "databases": {
+            name: {"version": item.get("version"), "content_identity": item.get("content_identity")}
+            for name, item in sorted(databases.items())
+            if isinstance(item, dict)
+        },
+        "modules": draft,
+    }
+
+
+def build_report(run_dir):
+    run = Run(run_dir)
+    checks = [item for check in CHECKS for item in check(run)]
+    counts = {state: sum(1 for item in checks if item["state"] == state) for state in (PASS, FAIL, SKIP)}
+    return {
+        "schema": SCHEMA,
+        "run": str(run.run),
+        "attempt": (run.attempt or {}).get("attempt"),
+        "attempt_state": (run.attempt or {}).get("state"),
+        "modules": run.states,
+        "checks": checks,
+        "summary": counts,
+        "evidence_draft": evidence_draft(run),
+    }
+
+
+def render(report):
+    counts = report["summary"]
+    lines = [
+        f"# Acceptance report: {Path(report['run']).name}",
+        "",
+        f"Run: `{report['run']}`  ",
+        f"Latest attempt: {report['attempt']} ({report['attempt_state']})  ",
+        f"Checks: {counts[PASS]} PASS, {counts[FAIL]} FAIL, {counts[SKIP]} SKIP",
+        "",
+        "These checks test invariants of the result tables. PASS is not scientific acceptance.",
+        "",
+        "## Checks",
+        "",
+        "| Result | Module | Check | Detail |",
+        "|---|---|---|---|",
+    ]
+    for item in report["checks"]:
+        detail = item["detail"].replace("|", "\\|")
+        lines.append(f"| {item['state']} | {item['module']} | {item['check']} | {detail} |")
+    failed = [item for item in report["checks"] if item["state"] == FAIL and item.get("examples")]
+    if failed:
+        lines += ["", "### Failing rows", ""]
+        for item in failed:
+            more = item["count"] - len(item["examples"])
+            lines.append(f"- {item['check']} ({item['module']}): {item['count']} problem(s)")
+            lines += [f"  - {example}" for example in item["examples"]]
+            if more > 0:
+                lines.append(f"  - ... and {more} more")
+    draft = report["evidence_draft"]
+    lines += [
+        "",
+        "## Evidence draft (DRAFT, not a verification record)",
+        "",
+        "Collected from the run's own records for a person to complete and review before anything",
+        "is copied into docs/development/evidence.md. This script does not edit that file.",
+        "",
+        f"- run identity: {draft['run_identity'] or '(not recorded)'}",
+        f"- release: {draft['release'] or '(not recorded)'}",
+    ]
+    if draft["databases"]:
+        for name, item in draft["databases"].items():
+            lines.append(
+                f"- database {name}: version {item['version'] or '?'}, "
+                f"content {str(item['content_identity'] or '?')[:16]}"
+            )
+    else:
+        lines.append("- databases: none recorded by the run")
+    for module, item in draft["modules"].items():
+        votus = "unknown" if item["votus"] is None else item["votus"]
+        lines += [
+            "",
+            f"### {module} (DRAFT)",
+            "",
+            f"- status: {item['status']}",
+            f"- tool versions: {', '.join(item['tools']) or '(none listed for this module)'}",
+            f"- input size: {item['samples']} samples, {votus} catalog vOTUs",
+            f"- result: {item['recorded_files']} files in the products receipt"
+            + "".join(f"; {t['file']} {t['rows']} rows" for t in item["tables"]),
+        ]
+        if item["benchmarks"]:
+            lines.append("- runtime per rule (benchmark files):")
+            lines += [
+                f"  - {b['rule']}: {b['jobs']} job(s), {b['seconds']} s total, max RSS {b['max_rss_mb']} MB"
+                for b in item["benchmarks"]
+            ]
+        else:
+            lines.append("- runtime per rule: no benchmark files under logs/" + module)
+        lines.append("- remaining limits: ... (to be written by the person who reviewed the results)")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--run", required=True, type=Path, help="run directory (only read)")
+    parser.add_argument("--output", type=Path, help="write the Markdown report here instead of stdout")
+    parser.add_argument("--json", type=Path, help="also write the report as JSON")
+    args = parser.parse_args(argv)
+    run = args.run.resolve()
+    if not (run / "provenance").is_dir():
+        print(f"ERROR IDN001: Not a run directory: {run}", file=sys.stderr)
+        print("NEXT: pass the run.directory of a run", file=sys.stderr)
+        return 2
+    for target in (args.output, args.json):
+        if target is not None and inside(run, target):
+            print(
+                f"ERROR: {target} is inside the run; acceptance never writes into a run.\n"
+                "NEXT: choose a path outside RUN",
+                file=sys.stderr,
+            )
+            return 2
+    report = build_report(run)
+    text = render(report)
+    if args.output:
+        args.output.write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    if args.json:
+        args.json.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return 1 if report["summary"][FAIL] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

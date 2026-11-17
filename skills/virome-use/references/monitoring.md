@@ -145,3 +145,16 @@ anywhere. Never upload it yourself. Add `--project DIR` only if `diagnose` asks 
 - Never start, resume, cancel (`scancel`) or restart anything to "speed things up". Each needs
   the user's explicit go-ahead.
 - Never run `status` in a tight loop or leave `--watch` running in your own session.
+
+## When the run has succeeded
+
+Before the user reads results, run the read-only acceptance check and show them every `FAIL` and
+`SKIP` line as printed:
+
+```bash
+python scripts/acceptance.py --run RUN --output REPORT.md
+```
+
+Put `REPORT.md` outside `RUN`. Exit code 1 means at least one check failed: report it, do not
+edit result files. The "Evidence draft" at the end is a draft for the maintainer, not a
+verification record. Details: [results](../../../docs/usage/results.md#acceptance-check-of-a-finished-run).
