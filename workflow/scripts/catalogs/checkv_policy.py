@@ -24,6 +24,13 @@ def number(value, default=0.0):
         return default
 
 
+def is_number(value):
+    try:
+        return float(value) == float(value)
+    except (TypeError, ValueError):
+        return False
+
+
 def fasta(path):
     name = None
     seq = []
@@ -147,7 +154,9 @@ def classify(seq, q, source_tools, a):
         community,
         genome,
         quality,
-        contamination,
+        # CheckV writes NA when it cannot estimate contamination; the audit column keeps that
+        # instead of the 0.0 the thresholds above fall back to.
+        contamination if is_number(q.get("contamination")) else "NA",
         viral_genes,
         host_genes,
         multi_tool,
