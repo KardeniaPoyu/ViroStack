@@ -208,7 +208,7 @@ Each module has a level in [evidence](docs/development/evidence.md), repeated in
 
 ### Can an AI assistant operate it?
 
-It is set up for that, but how well a given model does has not been measured. The repository ships [AGENTS.md](AGENTS.md) and two skills ([use](skills/virome-use/SKILL.md), [maintain](skills/virome-maintain/SKILL.md)) that `python scripts/pipeline.py skills install` makes available to Claude Code, Codex and other assistants. The tools print a `NEXT:` step for every error and `SUGGEST:` lines in `status`, `check` and `plan`, and `status --json` follows a [versioned schema](docs/usage/status-schema.md). An [agent task suite](docs/development/agent-tasks.md) is written; no model has been run on it yet.
+It is set up for that, but how well a given model does has not been measured. The repository ships [AGENTS.md](AGENTS.md) and two skills ([use](skills/virome-use/SKILL.md), [maintain](skills/virome-maintain/SKILL.md)) that `python scripts/pipeline.py skills install` makes available to Claude Code, Codex and other assistants. The tools print a `NEXT:` step for every error and `SUGGEST:` lines in `status`, `check` and `plan`, and `status --json` follows a [versioned schema](docs/usage/status-schema.md). An [agent task suite](docs/development/agent-tasks.md) is written; in a first trial two Claude models passed 9 of 12 task runs, which led to one change in `status`. The acceptance run with the target model has not been done.
 
 ### Which tools, versions and databases produced my results?
 

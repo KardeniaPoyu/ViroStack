@@ -40,7 +40,7 @@ no package below has run on real data or on the HPC, and nothing raises a module
 | F2 | DeepVirFinder script built from the pinned upstream file and a zero-context patch; vendored copy and licence text removed | Patched result byte-identical to the former bundled script (checked with the snapshot of the upstream file) |
 | F3 | Prior-art survey | [prior-art](prior-art.md) |
 | F4 (prep) | `THIRD_PARTY_NOTICES.md`, [release checklist](../release-checklist.md), registry licence lines, README wording | Owner steps remain (D8, CheckV licence text, tag, Zenodo) |
-| Z1 | Agent task suite: six tasks, fixtures, graders, runner notes, ablation procedure | `tests/test_agent_tasks.py`; **no model run** (D5: at final acceptance) |
+| Z1 | Agent task suite: six tasks, fixtures, graders, runner notes, ablation procedure | `tests/test_agent_tasks.py`; a first trial on 2026-11-18 (Claude Haiku and Sonnet as subagents, 9 of 12 passes, [results](../agent-tasks.md#first-trial-2026-11-18)); the acceptance run with the target model and a second harness is not done (D5) |
 | C4 | Thin plugin `plugins/virostack/` (pointer skills; Claude Code manifest and marketplace; Codex `plugin.json`) | `claude plugin validate` passes with warnings (author, icon); Codex not validated |
 | R1 | `resume --adopt-release` for unfinished runs; `[method]`/`[operational]` marks in `upgrade` | `tests/test_adopt.py`, `tests/test_lock.py` |
 | P1 | `adopt` for an existing folder; project git convention (`run/RUN_NAME` tags) | `tests/test_project_adopt.py` |

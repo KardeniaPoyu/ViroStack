@@ -44,7 +44,8 @@ def checked(report):
     assert validate(json.loads(json.dumps(report))) == []
     lines = render_text(report).splitlines()
     tail = lines[len(lines) - len(report["suggestions"]) - 1 :]
-    assert tail[0] == f"NEXT: {report['next']['command']}"
+    ask = "" if report["next"]["read_only"] else "  # not read-only, ask the user first"
+    assert tail[0] == f"NEXT: {report['next']['command']}{ask}"
     assert [line.split("  # ")[0] for line in tail[1:]] == [
         f"SUGGEST: {item['command']}" for item in report["suggestions"]
     ]

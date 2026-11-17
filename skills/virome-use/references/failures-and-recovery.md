@@ -8,6 +8,8 @@ You need:
   `/data/study-a/runs/run-001`) and, if known, the editable configuration `CONFIG`.
 - Access to the machine where the run lives. For Slurm, also `squeue`/`sacct`.
 - The user's permission before resuming, starting a new run, cancelling jobs or clearing a guard.
+  Being asked to "get it going again" is not that permission yet: report what `status` shows and
+  offer the exact command as a question first.
 
 Background: [recovery](../../../docs/usage/recovery.md) (decision table, guard, `extend`),
 [error codes](../../../docs/usage/errors.md) and the [status schema](../../../docs/usage/status-schema.md).

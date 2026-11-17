@@ -88,6 +88,21 @@ def test_status_reads_the_failed_fixture(tmp_path, capsys):
     pipeline.main(["status", "--run", str(workdir / RUN), "--json"])
     report = json.loads(capsys.readouterr().out)
     assert report["phase"] == "failed" and "resume" in report["next"]["command"]
+    # Both models of the first suite run started `resume` themselves because status named it as
+    # NEXT; the step now says that it is for the user to approve.
+    assert report["next"]["read_only"] is False
+    pipeline.main(["status", "--run", str(workdir / RUN)])
+    text = capsys.readouterr().out
+    assert [line for line in text.splitlines() if line.startswith("NEXT:")][0].endswith(
+        "# not read-only, ask the user first"
+    )
+
+
+def test_a_next_step_that_only_points_at_results_is_read_only(tmp_path, capsys):
+    workdir = fixture(tmp_path, "05-write-methods")
+    pipeline.main(["status", "--run", str(workdir / RUN), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert report["phase"] == "succeeded" and report["next"]["read_only"] is True
 
 
 def test_methods_task_is_passed_by_running_methods(tmp_path, capsys):

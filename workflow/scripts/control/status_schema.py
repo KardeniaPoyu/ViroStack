@@ -114,6 +114,15 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         "`verify_on_other_host`, `inspect_manually`. `CONFIG` stands for the configuration when "
         "`--config` was not given.",
     ),
+    (
+        "next.read_only",
+        "boolean",
+        R,
+        "False when the command starts computation or changes the run or project (`run`, `resume`, `add`, "
+        "`extend`, ...): an assistant offers it to the user as a question and does not run it itself, also "
+        'when the user asked to "restart" or "continue" the run. The text report marks it '
+        "`# not read-only, ask the user first`.",
+    ),
     ("next.why", "string", R, "One sentence explaining the row."),
     (
         "suggestions",

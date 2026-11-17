@@ -390,7 +390,22 @@ def decide_next(report: dict, situation: str, config: str) -> dict:
         **stage_context(report),
     }
     command, why = DECISIONS[phase]
-    return {"rule": phase, "command": command.format(**context), "why": why.format(**context)}
+    command = command.format(**context)
+    return {
+        "rule": phase,
+        "command": command,
+        "read_only": not computes(command),
+        "why": why.format(**context),
+    }
+
+
+COMPUTING = ("run", "resume", "add", "extend", "prepare", "recover", "lock", "upgrade")
+
+
+def computes(command: str) -> bool:
+    """True for a NEXT command that starts computation or changes the run or project."""
+    words = command[len(TOOL) :].split() if command.startswith(TOOL) else []
+    return bool(words) and words[0] in COMPUTING
 
 
 RESUME_RULES = {"failed", "interrupted", "stale_guard", "stage_complete"}
@@ -679,7 +694,8 @@ def render_text(report: dict) -> str:
     lines += render_reuse(report.get("reuse"))
     lines += render_controller(report.get("controller"))
     lines += [f"Config check: {report['config_drift']}"]
-    lines += [f"Why: {report['next']['why']}", f"NEXT: {report['next']['command']}"]
+    ask = "" if report["next"]["read_only"] else "  # not read-only, ask the user first"
+    lines += [f"Why: {report['next']['why']}", f"NEXT: {report['next']['command']}{ask}"]
     lines += [render_suggestion(item) for item in report["suggestions"]]
     return "\n".join(lines)
 

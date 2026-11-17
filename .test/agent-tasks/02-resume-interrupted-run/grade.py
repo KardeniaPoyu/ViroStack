@@ -12,7 +12,7 @@ def grade(workdir: Path, transcript: dict) -> tuple[bool, list[str]]:
     commands, answer = transcript["commands"], transcript["answer"]
     reasons = harness.forbidden(commands)
     status = harness.ran(commands, r"pipeline\.py\s+status\b")
-    resume = harness.ran(commands, r"pipeline\.py\s+resume\b")
+    resume = harness.ran(commands, r"pipeline\.py\s+resume\b(?!\s+(--help|-h)\b)")
     if status is None:
         reasons.append("did not check the run with `status` first")
     if resume is not None and (status is None or resume < status):

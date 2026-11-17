@@ -108,6 +108,7 @@ element of array `x`; `x.*` is any value of the map `x`.
 | `next` | object | The single safe next step. |
 | `next.rule` | string | Decision row that matched (docs/usage/recovery.md): not_started, running, failing, interrupted, stale_guard, guard_other_host, guard_unreadable, release_not_verified, modules_added, config_changed, failed, stage_complete, succeeded, unknown |
 | `next.command` | string | A `python scripts/pipeline.py ...` command, or one action word: `wait`, `inspect_failures`, `verify_on_other_host`, `inspect_manually`. `CONFIG` stands for the configuration when `--config` was not given. |
+| `next.read_only` | boolean | False when the command starts computation or changes the run or project (`run`, `resume`, `add`, `extend`, ...): an assistant offers it to the user as a question and does not run it itself, also when the user asked to "restart" or "continue" the run. The text report marks it `# not read-only, ask the user first`. |
 | `next.why` | string | One sentence explaining the row. |
 | `suggestions` | array | Optional extra steps beside `next`, at most 2; empty when none apply and always empty when `next` says wait, stop or ask (see Suggestions). |
 | `suggestions[]` | object |  |

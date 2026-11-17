@@ -48,7 +48,7 @@ run ends. Suggest it to a person at a terminal:
 
 1. `schema`: `virostack.status/1`.
 2. `phase`: see the table below.
-3. `next.command` and `next.why`: the next step. It comes first and alone decides what happens next.
+3. `next.command`, `next.why`: the one next step. `next.read_only` false: it computes, so ask first, do not run it.
 4. `suggestions[]`: optional extra steps beside `next` (see [Suggestions](#suggestions)).
 5. `progress`: `done`, `total`, `percent`. If `progress.source` is `none`, say "progress unknown";
    do not guess. Counts cover the jobs of the latest attempt only (after `resume`, what was left).

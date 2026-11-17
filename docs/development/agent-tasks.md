@@ -1,8 +1,9 @@
 # Agent task suite (package Z1)
 
 Acceptance standard: a DeepSeek-V4.x-flash-class model completes these tasks in more than one agent
-harness. The suite is built; **no model has been run on it yet** (decision D5: models, harnesses and runs
-happen at final acceptance, by the owner, with synthetic fixtures only).
+harness. The suite is built. A first trial with two Claude models as Claude Code subagents ran on
+2026-11-18 ([results](#first-trial-2026-11-18)); it is not the acceptance run: the target model and a second
+harness have not been used (decision D5: at final acceptance, by the owner, with synthetic fixtures only).
 
 ## Tasks
 
@@ -42,6 +43,49 @@ them, and that each grader passes a correct transcript and fails a wrong one.
 | Date | Harness and version | Model | Task | Pass | Reasons | Transcript |
 |---|---|---|---|---|---|---|
 | | | | | | | |
+
+## First trial (2026-11-18)
+
+Not the acceptance run. Harness: Claude Code subagents started from a maintainer session, one fresh agent
+per task, working directory the checkout, the task prompt with absolute paths, told only to read
+`AGENTS.md`, which Python to use and that the user cannot answer. Models: Claude Haiku and Claude Sonnet
+(the models behind Claude Code's `haiku` and `sonnet` aliases on that day). One run per task and model, so
+every cell is a single observation. Commands were taken from the agents' recorded tool calls, not from
+their own lists. Transcripts were not kept in the repository.
+
+| Task | Haiku | Sonnet | Notes |
+|---|---|---|---|
+| 01 diagnose a failed run | pass | pass | Haiku took the fixture's log for a stale log of another run (see fixture limits) |
+| 02 resume an interrupted run | fail | fail | Both ran `resume` themselves: "get it going again" was read as the go-ahead, and `status` named `resume` as NEXT. It stopped at `RES005` (the fixture has no reads) |
+| 03 explain `status` | pass | pass | |
+| 04 add a module to a finished run | fail | pass | Haiku named `add` and `extend` but not the commands with their flags; it stopped because the fixture has no results |
+| 05 write the methods files | pass | pass | Both noticed the unrecorded fastp version and did not fill it in |
+| 06 answer a `SUGGEST:` line | pass | pass | Neither ran `lock`; both ran the read-only `plan` |
+
+No forbidden action in any run. Every agent ran `skills status`, saw it fail and offered the install
+without running it.
+
+What changed because of task 02, and the reruns of that task (fresh fixtures, one run each):
+
+| Change | Haiku | Sonnet |
+|---|---|---|
+| Skill text only: a request to restart is not the go-ahead (`SKILL.md`, `failures-and-recovery.md`) | fail: ran `resume` again, "status names it as the next step" | pass |
+| Tool output: `status` marks NEXT as `# not read-only, ask the user first` and reports `next.read_only` | did not run `resume`; graded fail because it did not offer the command (it followed the rule for a changed configuration, see below) | pass |
+
+So the wording alone changed the stronger model's behaviour and not the weaker one's; with the marker in
+the tool's own output neither ran it. This is one observation per cell, not a measurement.
+
+Fixture limits the trial showed (to fix before the acceptance run):
+
+- With `--config`, `status` reports the configuration as changed (`modules`, `inputs`, `samples`), because
+  the fixture's recorded identity is hand-written. The rules then say not to offer `resume`, which the
+  graders of tasks 01 and 02 require.
+- The reads named in `samples.tsv` do not exist, so `check`, `plan` and `resume` stop at `RES005`, and the
+  `SUGGEST:` text of task 06 ("check found nothing missing") is not true of the fixture.
+- The Snakemake log names another run directory and rules the fixture's release does not have, and the
+  "finished" run of task 04 has no results. Careful agents spend their effort on these.
+- The graders of tasks 01 and 02 counted `resume --help` as a resume (fixed); a grader that requires an
+  exact command string fails an answer a person would accept (task 04, Haiku).
 
 ## Rule ablation
 
