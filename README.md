@@ -212,7 +212,7 @@ It is set up for that, but how well a given model does has not been measured. Th
 
 ### Which tools, versions and databases produced my results?
 
-Each run records them. `python scripts/pipeline.py methods --run RUN` writes a methods draft with software versions and citations; `audit` runs read-only checks over the product tables, `export` writes a submission package and `crate` writes RO-Crate metadata. Limits: `audit`, `export` and `crate` are tested on hand-made records only, there are no deposit tables yet, and the RO-Crate output is not checked with the official validator. See [outputs](docs/usage/outputs.md).
+Each run records them. `python scripts/pipeline.py methods --run RUN` writes a methods draft with software versions and citations; `audit` runs read-only checks over the product tables, `export` writes a submission package and `crate` writes RO-Crate metadata. Limits: `audit`, `export` and `crate` are tested on hand-made records only, there are no deposit tables yet, and the RO-Crate output passes the required checks of the official validator on a test record only (no real run yet). See [outputs](docs/usage/outputs.md).
 
 ### Can I add an analysis to a finished run?
 

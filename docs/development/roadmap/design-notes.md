@@ -230,8 +230,9 @@ checksums (inputs and outputs), attempt records and `status` (what happened).
 
 **Status (2026-11-16):** `pipeline.py crate --run RUN` writes `ro-crate-metadata.json` from the records
 below (workflow release, attempts as `CreateAction`, products with SHA-256, packages, database receipts).
-Not yet checked with the official validator; the Workflow Run Crate profile version in
-`workflow/scripts/control/crate.py` is unconfirmed.
+Since 2026-11-18 a crate of the test fixture passes the required checks of `rocrate-validator` 0.14.0
+(profiles RO-Crate 1.1, Workflow RO-Crate 1.0, Process Run Crate 0.5, Workflow Run Crate 0.5); no crate of
+a real run has been checked.
 
 Rules:
 

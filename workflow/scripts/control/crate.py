@@ -12,22 +12,34 @@ The crate is a directory with ``ro-crate-metadata.json`` (RO-Crate 1.1, JSON-LD)
 * databases: name, version and content identity of every database receipt (``Dataset``);
 * the run identity and effective configuration (``PropertyValue`` entries).
 
-Raw reads are named by their content identity only. The structure follows the Workflow Run RO-Crate
-profiles in spirit; it has **not** been checked with the official validator, and the profile URI below
-must be confirmed against the current profile release before a crate is published.
+Raw reads are named by their content identity only. A crate of the test fixture passes the required
+checks of the official validator (``rocrate-validator`` 0.14.0, profiles ``ro-crate-1.1`` and
+``workflow-run-crate-0.5``; CHANGELOG). No crate of a real run has been checked.
+The main workflow is the frozen release's ``workflow/Snakefile``, referenced in place like the products;
+when that file is not there the workflow is a contextual entity and the workflow profiles do not hold.
 """
 
 from __future__ import annotations
 
 import json
 import os
+from datetime import date
 from pathlib import Path
 
 from control.config import ConfigError
 
-CONTEXT = "https://w3id.org/ro/crate/1.1/context"
-# Unconfirmed: check the current Workflow Run Crate profile version before publishing.
-PROFILE = "https://w3id.org/ro/wfrun/workflow/0.5"
+# ``sha256`` is not a term of the RO-Crate 1.1 context; the Workflow Run Crate terms define it.
+CONTEXT = [
+    "https://w3id.org/ro/crate/1.1/context",
+    {"sha256": "https://w3id.org/ro/terms/workflow-run#sha256"},
+]
+# A Workflow Run Crate also conforms to the Process Run Crate and Workflow RO-Crate profiles.
+PROFILES = {
+    "https://w3id.org/ro/wfrun/process/0.5": ("Process Run Crate", "0.5"),
+    "https://w3id.org/ro/wfrun/workflow/0.5": ("Workflow Run Crate", "0.5"),
+    "https://w3id.org/workflowhub/workflow-ro-crate/1.0": ("Workflow RO-Crate", "1.0"),
+}
+NO_LICENCE = "Not stated. The depositor names the licence of these results before publication."
 
 
 def read_json(path: Path) -> dict | None:
@@ -57,14 +69,16 @@ def software_entities(identity: dict) -> list[dict]:
                     "@type": "SoftwareApplication",
                     "name": package["name"],
                     "softwareVersion": package.get("version", ""),
-                    "environment": [],
+                    "description": [],
                 },
             )
-            entity["environment"].append(environment)
+            entity["description"].append(environment)
+    for entity in entities.values():
+        entity["description"] = "Conda environments: " + ", ".join(sorted(set(entity["description"])))
     return list(entities.values())
 
 
-def build_crate(run: Path, crate_dir: Path) -> dict:
+def build_crate(run: Path, crate_dir: Path, licence: str | None = None) -> dict:
     run = Path(run).resolve()
     record = read_json(run / "provenance/run.json")
     if record is None:
@@ -100,11 +114,14 @@ def build_crate(run: Path, crate_dir: Path) -> dict:
         {"@id": f"#input/{content}", "@type": "File", "name": "input content", "identifier": content}
         for content in identity.get("input_contents") or []
     ]
+    snakefile = release / "workflow/Snakefile"
+    in_place = snakefile.is_file()
     workflow = {
-        "@id": f"#workflow/{release.name}",
-        "@type": ["File", "SoftwareSourceCode", "ComputationalWorkflow"],
+        "@id": os.path.relpath(snakefile, crate_dir) if in_place else f"#workflow/{release.name}",
+        "@type": [*(["File"] if in_place else []), "SoftwareSourceCode", "ComputationalWorkflow"],
         "name": "ViroStack frozen release",
         "identifier": release.name,
+        "version": release.name,
         "programmingLanguage": {"@id": "#snakemake"},
     }
     actions = [
@@ -114,9 +131,10 @@ def build_crate(run: Path, crate_dir: Path) -> dict:
             "name": f"attempt {item['id'][:12]}",
             "startTime": item.get("started", ""),
             **({"endTime": item["ended"]} if item.get("ended") else {}),
-            "actionStatus": "CompletedActionStatus"
-            if item.get("state") == "succeeded"
-            else "FailedActionStatus",
+            "actionStatus": {
+                "@id": "http://schema.org/"
+                + ("CompletedActionStatus" if item.get("state") == "succeeded" else "FailedActionStatus")
+            },
             "instrument": {"@id": workflow["@id"]},
         }
         for item in history
@@ -128,17 +146,26 @@ def build_crate(run: Path, crate_dir: Path) -> dict:
         "@id": "./",
         "@type": "Dataset",
         "name": f"ViroStack run {run.name}",
-        "conformsTo": {"@id": PROFILE},
+        "description": (
+            f"Records of ViroStack run {run.name} (release {release.name}): {len(history)} attempt(s), "
+            f"{len(files)} product file(s), {len(databases)} database(s), {len(software)} software package(s)."
+        ),
+        "license": licence or NO_LICENCE,
+        "datePublished": str(latest.get("ended") or latest.get("started") or date.today().isoformat()),
+        "conformsTo": [{"@id": profile} for profile in PROFILES],
         "mainEntity": {"@id": workflow["@id"]},
         "mentions": [{"@id": item["@id"]} for item in actions],
-        "hasPart": [{"@id": item["@id"]} for item in files],
+        "hasPart": [{"@id": item["@id"]} for item in ([workflow] if in_place else []) + files],
         "identifier": record.get("identity", ""),
     }
     graph = [
         {
             "@id": "ro-crate-metadata.json",
             "@type": "CreativeWork",
-            "conformsTo": {"@id": "https://w3id.org/ro/crate/1.1"},
+            "conformsTo": [
+                {"@id": "https://w3id.org/ro/crate/1.1"},
+                {"@id": "https://w3id.org/workflowhub/workflow-ro-crate/1.0"},
+            ],
             "about": {"@id": "./"},
         },
         root,
@@ -149,7 +176,10 @@ def build_crate(run: Path, crate_dir: Path) -> dict:
             "name": "Snakemake",
             "url": {"@id": "https://snakemake.github.io/"},
         },
-        {"@id": PROFILE, "@type": "CreativeWork", "name": "Workflow Run Crate (version unconfirmed)"},
+        *(
+            {"@id": profile, "@type": "CreativeWork", "name": name, "version": version}
+            for profile, (name, version) in PROFILES.items()
+        ),
         *actions,
         *files,
         *software,
@@ -159,9 +189,9 @@ def build_crate(run: Path, crate_dir: Path) -> dict:
     return {"@context": CONTEXT, "@graph": graph}
 
 
-def write_crate(run: Path, out: Path, repo: Path) -> list[Path]:
+def write_crate(run: Path, out: Path, repo: Path, licence: str | None = None) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
-    crate = build_crate(run, out.resolve())
+    crate = build_crate(run, out.resolve(), licence)
     path = out / "ro-crate-metadata.json"
     path.write_text(json.dumps(crate, indent=2) + "\n")
     return [path]

@@ -91,3 +91,69 @@ def test_crate_describes_workflow_attempts_products_and_databases(tmp_path):
     assert files and all((tmp_path / "crate" / item["@id"]).resolve() == product.resolve() for item in files)
     assert pipeline.main(["crate", "--run", str(run)]) == 0
     assert (run.parent.parent / "crate" / run.name / "ro-crate-metadata.json").is_file()
+
+
+def crate_of_a_recorded_run(tmp_path, licence=None):
+    run = methods_tests.fake_run(tmp_path, enable_all=False)
+    product = run / "results/qc/S1/fastp.json"
+    product.parent.mkdir(parents=True)
+    product.write_text("{}")
+    (run / "provenance/products.json").write_text(
+        json.dumps({"files": {"results/qc/S1/fastp.json": {"sha256": "a" * 64}}})
+    )
+    record = run / "provenance/attempts/a1/record.json"
+    data = json.loads(record.read_text())
+    data.update(release=str(ROOT), started="2026-11-18T01:00:00+00:00", state="succeeded")
+    record.write_text(json.dumps(data))
+    out = run.parent.parent / "crate" / run.name
+    arguments = ["crate", "--run", str(run), *(["--license", licence] if licence else [])]
+    assert pipeline.main(arguments) == 0
+    return out, json.loads((out / "ro-crate-metadata.json").read_text())
+
+
+def test_crate_meets_the_requirements_the_official_validator_reported(tmp_path):
+    # rocrate-validator refused the first crates: terms outside the context, a root without
+    # description, licence and date, and a main workflow that was no file of the crate.
+    out, crate = crate_of_a_recorded_run(tmp_path, licence="https://creativecommons.org/licenses/by/4.0/")
+    graph = {item["@id"]: item for item in crate["@graph"]}
+    root = graph["./"]
+    assert root["license"] == "https://creativecommons.org/licenses/by/4.0/"
+    assert root["description"] and root["datePublished"] == "2026-11-18T01:00:00+00:00"
+    assert {item["@id"] for item in root["conformsTo"]} == {
+        "https://w3id.org/ro/wfrun/process/0.5",
+        "https://w3id.org/ro/wfrun/workflow/0.5",
+        "https://w3id.org/workflowhub/workflow-ro-crate/1.0",
+    }
+    workflow = graph[root["mainEntity"]["@id"]]
+    assert "File" in workflow["@type"] and (out / workflow["@id"]).resolve() == ROOT / "workflow/Snakefile"
+    assert {"@id": workflow["@id"]} in root["hasPart"]
+    terms = {"sha256"}  # defined by the crate's own context
+    assert terms == set(crate["@context"][1])
+    assert not any("environment" in item for item in crate["@graph"])
+    assert graph["#attempt/a1"]["actionStatus"] == {"@id": "http://schema.org/CompletedActionStatus"}
+
+
+def test_crate_without_a_stated_licence_says_so(tmp_path):
+    _, crate = crate_of_a_recorded_run(tmp_path)
+    root = next(item for item in crate["@graph"] if item["@id"] == "./")
+    assert root["license"].startswith("Not stated")
+
+
+def test_crate_passes_the_official_validator_when_it_is_installed(tmp_path):
+    import shutil
+    import subprocess
+
+    validator = shutil.which("rocrate-validator")
+    if not validator:
+        pytest.skip("rocrate-validator is not installed (pip install roc-validator)")
+    out, _ = crate_of_a_recorded_run(tmp_path)
+    for profile in ("ro-crate-1.1", "workflow-run-crate-0.5"):
+        report = tmp_path / f"{profile}.json"
+        subprocess.run(
+            [validator, "-y", "validate", "-p", profile, "-l", "required", "--no-paging"]
+            + ["-f", "json", "-o", str(report), str(out)],
+            capture_output=True,
+            text=True,
+        )
+        result = json.loads(report.read_text())
+        assert result["passed"], [issue["message"] for issue in result["issues"]]

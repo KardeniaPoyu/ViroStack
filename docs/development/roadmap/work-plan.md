@@ -44,7 +44,7 @@ no package below has run on real data or on the HPC, and nothing raises a module
 | C4 | Thin plugin `plugins/virostack/` (pointer skills; Claude Code manifest and marketplace; Codex `plugin.json`) | `claude plugin validate` passes with warnings (author, icon); Codex not validated |
 | R1 | `resume --adopt-release` for unfinished runs; `[method]`/`[operational]` marks in `upgrade` | `tests/test_adopt.py`, `tests/test_lock.py` |
 | P1 | `adopt` for an existing folder; project git convention (`run/RUN_NAME` tags) | `tests/test_project_adopt.py` |
-| D3 | `crate --run`: RO-Crate 1.1 metadata from the run's records | `tests/test_reporting_tools.py`; **not** checked with the official validator; profile version unconfirmed |
+| D3 | `crate --run`: RO-Crate 1.1 metadata from the run's records | `tests/test_reporting_tools.py`; since 2026-11-18 a crate of the test fixture passes the required checks of `rocrate-validator` 0.14.0 for `ro-crate-1.1`, `workflow-ro-crate-1.0`, `process-run-crate-0.5` and `workflow-run-crate-0.5` (17 recommended checks remain: author, licence entity, README, URLs); no crate of a real run checked |
 | D4 | `sensitivity` (variant configuration) and `compare` (headline comparison of two runs) | Hand-made runs only |
 | D5 | `claims --text`: wording stronger than the claims, unknown claim citations | Phrase matching only |
 | E1 | Modules added as directories: discovery, defaults, stages, rules, releases; conformance check; example module | `tests/test_module_discovery.py` (copied example planned by a dry run) |
@@ -436,4 +436,5 @@ Then run the Z1 suite through each install path.
    plugin (C4, deferred).
 7. A module is added by creating a directory only, and the conformance check fails a module that lacks a log,
    benchmark, pinned environment, skill fragment or evidence row (E1).
-8. The run crate passes the official validator for its profile (D3).
+8. The run crate passes the official validator for its profile (D3). Met on the test fixture 2026-11-18
+   (required checks); repeat on the first real run.

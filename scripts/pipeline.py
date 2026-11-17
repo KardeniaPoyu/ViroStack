@@ -615,6 +615,9 @@ def main(argv=None):
     crate_cmd.add_argument(
         "--output", type=Path, help="Directory to write (default PROJECT/crate/RUN_NAME next to runs/)"
     )
+    crate_cmd.add_argument(
+        "--license", help="Licence of the run's results, a URL or a name (default: a 'not stated' note)"
+    )
     claims_cmd = sub.add_parser(
         "claims", help="Flag wording in a draft that is stronger than the claims allow"
     )
@@ -729,7 +732,8 @@ def main(argv=None):
                 "export": write_export,
                 "crate": write_crate,
             }
-            print("\n".join(map(str, write[args.command](run, out.resolve(), REPO))))
+            extra = {"licence": args.license} if args.command == "crate" else {}
+            print("\n".join(map(str, write[args.command](run, out.resolve(), REPO, **extra))))
             if args.command == "audit":
                 print("\n".join(render_audit(run_audit(run, REPO))), file=sys.stderr)
             return 0
