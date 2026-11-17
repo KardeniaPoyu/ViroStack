@@ -16,6 +16,11 @@ def normalize(source, table, manifest, hhm_dir=None):
     with path.open(encoding="utf-8", errors="replace") as handle:
         header = handle.readline().rstrip("\n").split("\t")
         phrog_index = 0
+        # PHROGs ships `phrog color annot category`: read columns by name when the header
+        # names them, so the colour code is never reported as the category.
+        names = [name.strip().lstrip("#").lower() for name in header]
+        category_index = names.index("category") if "category" in names else 1
+        annot_index = names.index("annot") if "annot" in names else None
         rows = 0
         with out.open("w", encoding="utf-8") as target:
             target.write("phrog_id\tcategory\tannotations\n")
@@ -26,8 +31,12 @@ def normalize(source, table, manifest, hhm_dir=None):
                 if len(fields) <= phrog_index:
                     continue
                 phrog = fields[phrog_index]
-                category = fields[1] if len(fields) > 1 else ""
-                annotations = " ".join(field for field in fields[2:] if field and field != "-")
+                category = fields[category_index] if len(fields) > category_index else ""
+                if annot_index is None:
+                    annotation_fields = fields[2:]
+                else:
+                    annotation_fields = fields[annot_index : annot_index + 1]
+                annotations = " ".join(field for field in annotation_fields if field and field != "-")
                 target.write(f"{phrog}\t{category}\t{annotations}\n")
                 rows += 1
     if not rows:
