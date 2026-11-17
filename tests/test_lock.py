@@ -51,6 +51,18 @@ def fake_release(project: Path, release_id: str) -> Path:
 # Small parts
 
 
+@pytest.fixture(autouse=True)
+def no_dispatch_guard(monkeypatch):
+    """Start without the dispatch guard and remove it afterwards.
+
+    dispatch() sets it in os.environ itself; monkeypatch only restores what it recorded, and deleting
+    an absent variable records nothing, so the guard leaked into later tests (their pipeline.py
+    subprocesses then refused with LCK005).
+    """
+    monkeypatch.setenv(lock.GUARD, "")
+    monkeypatch.delenv(lock.GUARD)
+
+
 def test_config_argument_forms():
     assert lock.config_argument(["plan", "--config", "a.yaml"]) == "a.yaml"
     assert lock.config_argument(["plan", "--config=b.yaml"]) == "b.yaml"
@@ -111,7 +123,6 @@ def locked_project(tmp_path):
 
 
 def test_checkout_hands_a_locked_command_to_the_locked_release(locked_project, tmp_path, monkeypatch, capsys):
-    monkeypatch.delenv(lock.GUARD, raising=False)
     checkout = tmp_path / "checkout"
     checkout.mkdir()
     calls = []
