@@ -73,9 +73,12 @@ if CTX.enabled("result_summary"):
             statuses=json.dumps(_summary_statuses),
             metadata=_summary_metadata,
             out=CTX.result("result_summary"),
+            identity=_summary_options["extensions"]["imgvr_identity_percent"],
+            coverage=_summary_options["extensions"]["imgvr_query_coverage_percent"],
         shell:
             "python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q} "
-            "--metadata {params.metadata:q} --out {params.out:q} > {log:q} 2>&1"
+            "--metadata {params.metadata:q} --out {params.out:q} "
+            "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage} > {log:q} 2>&1"
 
     _virome_ext = _summary_options["extensions"]
     _summary_annotation = CTX.result("result_summary", "annotation.tsv")
@@ -111,7 +114,7 @@ if CTX.enabled("result_summary"):
         not 0 < _virome_ext["imgvr_identity_percent"] <= 100
         or not 0 < _virome_ext["imgvr_query_coverage_percent"] <= 100
     ):
-        raise ValueError("IMG/VR comparison thresholds must be in (0,100]")
+        raise ValueError("IMG/VR thresholds (taxonomy rule and comparison) must be in (0,100]")
     if _virome_ext["amg_neighbor_window"] < 1:
         raise ValueError("AMG neighbor window must be positive")
     _ext_amg = None

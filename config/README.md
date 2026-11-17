@@ -76,8 +76,13 @@ Use a new analysis configuration/run when changing scientific inputs, selected t
 | `viral_abundance` | `coverm_strict/votu_tpm.tsv` | `viral_diversity.abundance` (policy `strict`) |
 | `viral_annotation` | `dramv/native.tsv` (if DRAM-v was selected) | the single DRAM-v import: `result_summary.imports.dramv`, `amg_evidence.annotations`, `functional_summary.mge.annotations` (flag-corrected again in the new run) |
 | `viral_annotation` | `genomad/taxonomy.tsv`, `phabox/native.tsv`, `eggnog/native.tsv` (selected tools) | `result_summary` `imports.genomad/phabox/eggnog` |
+| `viral_annotation` | `imgvr/native.tsv` (if IMG/VR was selected; BLAST hits only) | `result_summary.imports.imgvr`. `imports.imgvr_metadata` is a database table, not a run product: it stays what the new configuration names |
+| `catalog_quality` | `results/catalog_quality/quality_summary.tsv` (CheckV on representatives) | `result_summary.imports.checkv`, `amg_evidence.quality_summary`, `marker_tree.quality_summary` |
+| `host_prediction` | `results/host_prediction/prediction/native/Host_prediction_to_genus_m90.tsv` (iPHoP genus table) | `result_summary.imports.iphop` |
 | `mag_catalog` | `results/mag_catalog/genomes` (directory) | `inputs.mags` |
 
-Not bound (never reused automatically): `viral_quality`, IMG/VR annotation (its import needs a metadata companion), KEGG abundance inputs, MAG quality/taxonomy tables, mapping BAMs and every other product. A consumer in the new configuration that is not enabled receives nothing.
+`host_prediction` is compared together with the MAG catalog chain (mode `custom`/`both` reads MAGs), so enabling or changing MAG modules in the new configuration means iPHoP is not reused. Its `custom_prediction` (mode `both`), `virus_host_evidence.tsv` and `iphop_tool_evidence.tsv` are not bound: `mag_virus_integration` reads host evidence only while `host_prediction` is enabled.
+
+Not bound (never reused automatically): `viral_quality`, `gene_sharing`, `contamination_flags` and `crispr_host_prediction` (their consumers read them only from the same run; no import exists), KEGG abundance inputs, MAG quality/taxonomy tables, mapping BAMs and every other product. A consumer in the new configuration that is not enabled receives nothing.
 
 Step-by-step configuration help: [the use skill](../skills/virome-use/SKILL.md).

@@ -520,6 +520,8 @@ def test_binding_table_matches_the_code_base():
     entries = importlib.import_module("control.reuse_equiv").module_entries(str(ROOT))
     for name, entry in table.items():
         rules = " ".join((ROOT / path).read_text() for path in entries[name].rules)
+        # a file inside a directory output (iPHoP's native tables) is named by the module's script
+        rules += " ".join((ROOT / "workflow/scripts" / path).read_text() for path in entries[name].scripts)
         # abundance file names are owned by the resolver table in the control code
         rules += (ROOT / "workflow/scripts/control/config.py").read_text()
         for product in entry.products:

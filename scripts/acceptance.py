@@ -330,8 +330,8 @@ def tool_versions(run, module):
 
         settings = (run.effective.get("modules") or {}).get(module, {}).get("parameters") or {}
         tools = module_tools(module, settings, run.effective)
-    except Exception:  # noqa: BLE001 - a draft line, never a reason to fail the report
-        tools = []
+    except Exception as exc:  # noqa: BLE001 - a draft line, never a reason to fail the report
+        return [f"(tool list unavailable: {type(exc).__name__}: {exc})"]
     return [f"{tool} {versions.get(tool.lower()) or '(version not recorded)'}" for tool in tools]
 
 

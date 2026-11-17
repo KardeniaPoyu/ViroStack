@@ -297,6 +297,8 @@ def test_result_summary_states_the_taxonomy_order_and_selected_extensions():
     extensions |= {"host_evidence": True, "lifestyle_evidence": True, "taxonomy_composition": True}
     rendered = text("result_summary", settings("result_summary", extensions=extensions))
     assert "matching at 90% identity and 80% query coverage" in rendered and "not taken as" in rendered
+    # The taxonomy rule follows the same two settings.
+    assert "at least 90% identity over at least 80% of the vOTU length" in rendered
     assert "CrisprOpenDB predictions were listed alongside and not counted" in rendered
     assert "PhaBOX2 as a single source" in rendered and "TPM was summed per sample" in rendered
 

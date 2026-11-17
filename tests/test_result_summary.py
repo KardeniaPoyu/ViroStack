@@ -11,7 +11,7 @@ SUMMARY = ROOT / "workflow/scripts/summary/build.py"
 sys.path.insert(0, str(ROOT / "workflow/scripts/catalogs"))
 
 
-def run_summary(tmp_path, files, metadata=""):
+def run_summary(tmp_path, files, metadata="", extra=()):
     catalog = tmp_path / "catalog.fna"
     if not catalog.exists():
         catalog.write_text(">v1\nACGT\n>v2\nAAAA\n")
@@ -30,6 +30,7 @@ def run_summary(tmp_path, files, metadata=""):
             metadata,
             "--out",
             str(out),
+            *extra,
         ],
         capture_output=True,
         text=True,
@@ -218,6 +219,29 @@ def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path)
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert read(out / "annotation.tsv")[0]["consensus_source"] == "geNomAD"
+    # The cutoff is the configured imgvr_identity_percent / imgvr_query_coverage_percent, not a constant:
+    # the same 94% hit is taken once the identity setting is 90, and dropped again by a 100.5% coverage.
+    files = {
+        k: str(v) for k, v in [("phabox", phabox), ("genomad", genomad), ("imgvr", imgvr), ("imgvr_metadata", meta)]
+    }
+    (tmp_path / "lower").mkdir()
+    (tmp_path / "lower/catalog.fna").write_text(">v1\nACGT\n>v2\nAAAA\n")
+    result, out = run_summary(tmp_path / "lower", files, extra=["--imgvr-identity", "90"])
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert read(out / "annotation.tsv")[0]["consensus_source"] == "IMGVR_strict"
+    (tmp_path / "stricter").mkdir()
+    (tmp_path / "stricter/catalog.fna").write_text(">v1\nACGT\n>v2\nAAAA\n")
+    result, out = run_summary(
+        tmp_path / "stricter", files, extra=["--imgvr-identity", "90", "--imgvr-coverage", "100.5"]
+    )
+    assert read(out / "annotation.tsv")[0]["consensus_source"] == "geNomAD"
+
+
+def test_summary_rule_passes_the_configured_imgvr_thresholds():
+    rule = (ROOT / "modules/result_summary/rules.smk").read_text()
+    block = rule[rule.index("rule build_result_summary:") : rule.index("_virome_ext = ")]
+    assert '_summary_options["extensions"]["imgvr_identity_percent"]' in block
+    assert "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage}" in block
 
 
 def test_summary_dag_uses_only_selected_annotation_source(tmp_path):

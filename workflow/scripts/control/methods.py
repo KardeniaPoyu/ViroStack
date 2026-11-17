@@ -434,7 +434,8 @@ def result_summary(p, n, run):
         "A per-vOTU table joined the outputs of the annotation, host-prediction, quality, contamination-flag, "
         "clustering and abundance sources of the run without voting; a source that did not run was recorded as "
         "not run. One taxonomy per vOTU was chosen in a fixed order: the best IMG/VR BLASTn hit (highest bit "
-        "score among hits of at least 70% identity) when it had at least 95% identity over at least 85% of the "
+        f"score among hits of at least 70% identity) when it had at least {extensions['imgvr_identity_percent']:g}% "
+        f"identity over at least {extensions['imgvr_query_coverage_percent']:g}% of the "
         "vOTU length and a lineage in the IMG/VR metadata, otherwise geNomad when it assigned a class, "
         "otherwise PhaBOX2 when it assigned a family, otherwise unclassified."
     )

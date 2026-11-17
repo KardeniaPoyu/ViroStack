@@ -181,6 +181,8 @@ def main():
     p.add_argument("--statuses", default="{}")
     p.add_argument("--metadata", default="")
     p.add_argument("--out", required=True)
+    p.add_argument("--imgvr-identity", type=float, default=95.0)
+    p.add_argument("--imgvr-coverage", type=float, default=85.0)
     a = p.parse_args()
     inputs = json.loads(a.sources)
     statuses = json.loads(a.statuses)
@@ -257,7 +259,7 @@ def main():
                 if key != "contig_id":
                     rec["checkv_" + key if not key.startswith("checkv_") else key] = value
         if any(states[t] != "not_run" for t in ("genomad", "phabox", "imgvr")):
-            provenance, confidence, taxonomy = source.choose_consensus(rec)
+            provenance, confidence, taxonomy = source.choose_consensus(rec, a.imgvr_identity, a.imgvr_coverage)
             rec["consensus_source"] = provenance
             rec["consensus_confidence"] = confidence
             rec.update({f"consensus_{rank}": value for rank, value in taxonomy.items()})

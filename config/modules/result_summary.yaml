@@ -26,6 +26,8 @@ extensions:
   amg_host: false
   amg_genes: null
   dramv_annotations: null
+  # IMG/VR identity and query-coverage thresholds. They decide both when the consensus taxonomy is taken
+  # from the best IMG/VR hit (annotation.tsv, consensus_*) and the "matching" label of imgvr_comparison.
   imgvr_identity_percent: 95.0
   imgvr_query_coverage_percent: 85.0
   amg_neighbor_window: 2

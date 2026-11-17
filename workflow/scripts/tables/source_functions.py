@@ -516,9 +516,13 @@ def imgvr_metadata(path: Path, wanted):
     return found
 
 
-def choose_consensus(rec):
+def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
+    """One taxonomy per vOTU: IMG/VR above both thresholds, else geNomad, else PhaBOX2."""
     try:
-        strict_imgvr = float(rec.get("imgvr_pident") or 0) >= 95 and float(rec.get("imgvr_qcov") or 0) >= 0.85
+        strict_imgvr = (
+            float(rec.get("imgvr_pident") or 0) >= identity_percent
+            and float(rec.get("imgvr_qcov") or 0) * 100 >= query_coverage_percent
+        )
     except ValueError:
         strict_imgvr = False
     if strict_imgvr and rec.get("imgvr_lineage"):
