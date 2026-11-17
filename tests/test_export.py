@@ -30,3 +30,27 @@ def test_export_writes_methods_databases_audit_and_supplementary(tmp_path):
     assert (out / "supplementary" / manifest[0]["file"]).read_text() == table.read_text()
     assert json.loads((out / "audit/audit.json").read_text())["findings"]
     assert "[accessions]" in (out / "data-availability.md").read_text()
+
+
+def test_export_copies_paper_tables_and_names_no_local_path(tmp_path):
+    run = methods_tests.fake_run(tmp_path, enable_all=False)
+    for relative in (
+        "results/host_prediction/virus_host_evidence.tsv",
+        "results/amg_evidence/votu_summary.tsv",
+        "results/mag_catalog/mag_quality.tsv",
+    ):
+        table = run / relative
+        table.parent.mkdir(parents=True, exist_ok=True)
+        table.write_text("id\tvalue\nx\t1\n")
+    out = tmp_path / "export"
+    write_export(run, out, ROOT)
+    manifest = list(csv.DictReader((out / "supplementary/manifest.tsv").open(), delimiter="\t"))
+    assert {row["source"] for row in manifest} == {
+        "results/host_prediction/virus_host_evidence.tsv",
+        "results/amg_evidence/votu_summary.tsv",
+        "results/mag_catalog/mag_quality.tsv",
+    }
+    # A submission package must not publish the machine's directory layout.
+    for path in (out / "audit/audit.json", out / "audit/audit.md"):
+        assert str(tmp_path) not in path.read_text(), path
+    assert json.loads((out / "audit/audit.json").read_text())["run"] == run.name

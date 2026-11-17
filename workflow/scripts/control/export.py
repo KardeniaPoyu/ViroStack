@@ -39,6 +39,35 @@ SUPPLEMENTARY = (
     "results/contamination_flags/votu_flags.tsv",
     "results/result_summary/annotation.tsv",
     "results/viral_diversity/alpha.tsv",
+    # Per-sample processing summaries.
+    "results/sample_summary/qc.tsv",
+    "results/sample_summary/assembly.tsv",
+    "results/sample_summary/candidate_support.tsv",
+    "results/sample_summary/viral_quality.tsv",
+    "results/sample_summary/catalog.tsv",
+    # Community structure.
+    "results/viral_diversity/richness_estimates.tsv",
+    "results/viral_diversity/bray_curtis.tsv",
+    "results/viral_diversity/pcoa_scores.tsv",
+    # Taxonomy, lifestyle, host and gene sharing of the vOTUs.
+    "results/viral_annotation/genomad/taxonomy.tsv",
+    "results/result_summary/lifestyle_summary.tsv",
+    "results/result_summary/extensions/lifestyle_consensus.tsv",
+    "results/result_summary/extensions/host_consensus.tsv",
+    "results/host_prediction/virus_host_evidence.tsv",
+    "results/crispr_host_prediction/host_evidence.tsv",
+    "results/gene_sharing/summary/query_assignments.tsv",
+    # Auxiliary metabolic genes (carried genes, not expression).
+    "results/amg_evidence/votu_summary.tsv",
+    "results/amg_evidence/genes.tsv",
+    "results/result_summary/extensions/amg_ko_summary.tsv",
+    # Prokaryotic genomes and community profiles.
+    "results/mag_catalog/mag_quality.tsv",
+    "results/mag_catalog/taxonomy/mag_taxonomy.tsv",
+    "results/mag_abundance/mag_abundance.tsv",
+    "results/mag_virus_integration/virus_mag_by_sample.tsv",
+    "results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv",
+    "results/microbial_profiles/metaphlan/summary/merged_abundance_table.tsv",
 )
 
 

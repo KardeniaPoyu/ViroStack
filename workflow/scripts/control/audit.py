@@ -338,13 +338,22 @@ def render(findings: list[Finding]) -> list[str]:
 def write_audit(run: Path, out: Path, repo: Path) -> list[Path]:
     findings = audit(run, repo)
     out.mkdir(parents=True, exist_ok=True)
-    data = {"run": str(Path(run).resolve()), "findings": [asdict(item) for item in findings]}
+    # The run's directory name and identity, not its absolute path: the audit goes into submission
+    # packages, and a path would publish the machine's directory layout.
+    record = Path(run) / "provenance/run.json"
+    identity = json.loads(record.read_text()).get("identity", "") if record.is_file() else ""
+    data = {
+        "run": Path(run).resolve().name,
+        "run_identity": identity,
+        "findings": [asdict(item) for item in findings],
+    }
     report, text = out / "audit.json", out / "audit.md"
     report.write_text(json.dumps(data, indent=2) + "\n")
     lines = [
         "# Result audit",
         "",
-        f"Run `{data['run']}`. Read-only checks; see `config/claims/` for claim ids.",
+        f"Run `{data['run']}` (run identity `{identity[:12] or '?'}`). Read-only checks; see `config/claims/` "
+        "for claim ids.",
         "",
     ]
     for finding in findings:
