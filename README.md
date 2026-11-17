@@ -179,6 +179,7 @@ Every product, module by module: [outputs guide](docs/usage/outputs.md). File st
 | Need | Source |
 |---|---|
 | Step-by-step help (for you or your AI) | [`skills/virome-use`](skills/virome-use/SKILL.md) |
+| Getting started in Chinese (中文上手指南) | [Quick start (zh)](docs/usage/quickstart.zh.md) |
 | Edit settings | [Configuration](config/README.md) and its module files |
 | What each module does | [Module guide](docs/modules/README.md) |
 | Install or attach references | [Databases](docs/usage/databases.md) and [resource acquisition](docs/usage/resource-acquisition.md) |
