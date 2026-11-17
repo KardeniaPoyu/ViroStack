@@ -1,0 +1,151 @@
+# Recipe data for `pipeline.py init --recipe reads-to-virome-ecology`.
+# A recipe is only a generated project config: it sets module selections and the
+# few non-default values it needs. It never changes config/modules/*.yaml.
+# This one starts from the module selection of the soil virome study the workflow was migrated from
+# (viral line, annotation, host, gene sharing, AMG evidence, MAG line); every setting not written here
+# is the module template's default.
+name: reads-to-virome-ecology
+summary: Paired reads to vOTUs with abundance, diversity, taxonomy, lifestyle, hosts, gene sharing, AMG evidence and MAGs.
+assay: metagenome
+sample_columns: [sample, read1, read2]
+sample_hint: One row per sample; read1/read2 are paired FASTQ(.gz) files. Leave contigs and viral_candidates empty.
+modules:
+  - name: qc
+    enabled: true
+  - name: host_filter
+    enabled: false
+    comment: |
+      Optional host-read removal, off by default. To use it set enabled: true and
+      add `parameters: {reference: /path/to/host_genome.fna}` to this entry.
+  - name: assembly
+    enabled: true
+  - name: viral_detection
+    enabled: true
+    comment: |
+      Union of three detectors, matching the source study.
+      DeepVirFinder needs the dvf_models database (upstream models, USC-RL v1.0:
+      academic or non-commercial use only; see databases.yaml). Without it, change
+      `deepvirfinder: true` to `deepvirfinder: false` below; dvf_models is then not needed.
+    parameters:
+      tools:
+        vibrant: true
+        virsorter2: true
+        deepvirfinder: true
+  - name: viral_quality
+    enabled: true
+  - name: viral_catalog
+    enabled: true
+  - name: catalog_quality
+    enabled: true
+  - name: viral_abundance
+    enabled: true
+  - name: viral_diversity
+    enabled: true
+  - name: sample_summary
+    enabled: true
+  - name: viral_annotation
+    enabled: true
+    comment: |
+      Taxonomy (geNomAD, PhaBOX), comparison with IMG/VR, functions (eggNOG-mapper, DRAM-v).
+      Turn a tool off to skip it; its database is then not needed.
+    parameters:
+      tools:
+        genomad: true
+        phabox: true
+        imgvr: true
+        eggnog: true
+        dramv: true
+  - name: contamination_flags
+    enabled: true
+  - name: host_prediction
+    enabled: true
+  - name: gene_sharing
+    enabled: true
+    comment: |
+      vConTACT3 with the prokaryotic RefSeq v232 reference; databases.yaml must give vcontact3 version 232.
+  - name: amg_evidence
+    enabled: true
+  - name: result_summary
+    enabled: true
+    comment: |
+      Joins the annotation, host and AMG tables; each extension needs the module it summarises.
+    parameters:
+      extensions:
+        taxonomy_composition: true
+        imgvr_comparison: true
+        lifestyle_evidence: true
+        host_evidence: true
+        amg_context: true
+        amg_summary: true
+        amg_host: true
+  - name: mag_binning
+    enabled: true
+  - name: mag_quality
+    enabled: true
+  - name: mag_catalog
+    enabled: true
+  - name: mag_abundance
+    enabled: true
+  - name: mag_annotation
+    enabled: true
+  - name: microbial_profiles
+    enabled: false
+    comment: |
+      Read-based community profiles, off here because MetaPhlAn/HUMAnN need an index name that matches
+      your database. To use it: enabled: true and `parameters: {tools: {kraken2: true, metaphlan: true,
+      humann: true}, metaphlan_index: INDEX}`, then add kraken2, metaphlan, humann_nucleotide and
+      humann_protein to databases.yaml (check lists what is missing).
+  - name: functional_annotation
+    enabled: false
+    comment: |
+      Similarity panels against your own protein databases (ARG, metal resistance, nutrient cycling...).
+      Off here because each database is named in `parameters: {diamond_databases: [ID, ...]}`; see
+      config/modules/functional_annotation.yaml.
+  - name: report
+    enabled: true
+resources:
+  - id: vibrant
+    tool: vibrant
+    how: "Run VIBRANT's own setup (download-db.sh) in an isolated install, then register the HMM directory."
+  - id: vibrant_models
+    tool: vibrant
+    how: "Model directory (*.sav) from the same VIBRANT setup; register separately from vibrant."
+  - id: virsorter2
+    tool: virsorter2
+    how: "`manage.py tool-setup --resource virsorter2 --root REF_ROOT --write-config THIS_FILE` (Linux + conda); it runs the tool's own setup and fills this entry."
+  - id: dvf_models
+    tool: deepvirfinder
+    how: "models/ of https://github.com/secdio/DeepVirFinder_protocol at commit 6bc7895b9f0cb99c352ffa234caefd04b299dc61 (USC-RL v1.0, academic or non-commercial use only; the user confirms and records it in PLAN.md). Check with workflow/scripts/vendor/deepvirfinder/models.sha256, then `manage.py register --resource dvf_models` (docs/usage/resource-acquisition.md#dvf_models). Delete this entry if deepvirfinder is turned off."
+  - id: checkv
+    tool: checkv
+    how: "Automatic recipe: `manage.py build --resource checkv --root REF_ROOT --write-config THIS_FILE` downloads, checks and fills this entry (docs/usage/databases.md)."
+  - id: genomad
+    tool: genomad
+    how: "Automatic recipe: `manage.py build --resource genomad --root REF_ROOT --write-config THIS_FILE` (docs/usage/databases.md)."
+  - id: phabox
+    tool: phabox
+    how: "PhaBOX2 reference bundle matching the PhaBOX version; register its data root (docs/usage/resource-acquisition.md)."
+  - id: imgvr
+    tool: blast
+    how: "IMG/VR release from the JGI portal under its access terms, as a nucleotide BLAST index; register it and keep imgvr_index_prefix matching (docs/usage/resource-acquisition.md)."
+  - id: eggnog
+    tool: eggnog-mapper
+    how: "eggNOG-mapper data directory with its DIAMOND index; register it (docs/usage/resource-acquisition.md)."
+  - id: dramv
+    tool: dramv
+    how: "DRAM configuration and databases prepared in an isolated environment; register the directory with CONFIG and description_db.sqlite (docs/usage/resource-acquisition.md)."
+  - id: iphop
+    tool: iphop
+    how: "iPHoP database release; register it (docs/usage/resource-acquisition.md#iphop)."
+  - id: vcontact3
+    tool: vcontact3
+    how: "vConTACT3 reference v232 (`vcontact3 prepare_databases --get-version 232`); not in the registry, so fill path and version 232 by hand (docs/usage/resource-acquisition.md#additional-ids-used-by-optional-rules)."
+  - id: checkm2
+    tool: checkm2
+    how: "CheckM2 DIAMOND database; register it with --version (docs/usage/resource-acquisition.md)."
+  - id: gunc
+    tool: gunc
+    how: "GUNC DIAMOND database; register it (docs/usage/resource-acquisition.md)."
+  - id: gtdb
+    tool: gtdbtk
+    how: "GTDB-Tk reference data of the release in mag_catalog.gtdb_release; register it (docs/usage/resource-acquisition.md)."

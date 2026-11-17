@@ -128,8 +128,8 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `dramv`, `eggnog`, `genomad`, `imgvr`, `phabox`, `virsorter2`
 - results: `results/evidence.tsv`, `results/genomad`, `results/manifest.tsv`, `results/status.json`, `results/{tool}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `proteins`
-- tests (grep: scripts, rules or template): `tests/test_control_native.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_plan_fingerprint.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
-- tests quoting only the module name: `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_module_map.py`, `tests/test_snakemake_lint.py`
+- tests (grep: scripts, rules or template): `tests/test_control_native.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests quoting only the module name: `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_database_lastmile.py`, `tests/test_module_map.py`, `tests/test_snakemake_lint.py`
 - also gates shared rules: `workflow/rules/genes.smk: predict_viral_genes`
 - resolved from literals: `CTX.db(tool) -> dramv, eggnog, genomad, imgvr, phabox`, `CTX.env(_annotation_envs[_tool]) -> catalog, dramv, eggnog, genomad, phabox`, `CTX.env(_annotation_envs[wc.tool]) -> catalog, dramv, eggnog, genomad, phabox`
 - not statically resolved: `CTX.result('viral_annotation', <non-literal first path part>, ...)`
@@ -154,7 +154,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - environments: `workflow/envs/checkm2.yaml`, `workflow/envs/core-python.yaml`, `workflow/envs/gunc.yaml`
 - databases: none
 - results: `results/genomes`, `results/status.json`
-- tests (grep: scripts, rules or template): `tests/test_mag_collection.py`
+- tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_recipes.py`
 - tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`, `tests/test_module_map.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
@@ -218,7 +218,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `gtdb`, `iphop`
 - results: `results/custom`, `results/custom_prediction`, `results/prediction`, `results/virus_host_evidence.provenance.json`, `results/virus_host_evidence.tsv`, `results/{prediction}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `mags`
-- tests (grep: scripts, rules or template): `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_extensions_helpers.py`, `tests/test_host_clusters.py`, `tests/test_mag_delivery.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_control_config.py`, `tests/test_export.py`, `tests/test_extensions_dag.py`, `tests/test_extensions_helpers.py`, `tests/test_host_clusters.py`, `tests/test_mag_delivery.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`
 - not statically resolved: `CTX.result('host_prediction', <non-literal first path part>, ...)`
 
 ### `gene_sharing`
@@ -230,8 +230,8 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `vcontact3`
 - results: `results/summary`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_builtin_module_dirs.py`, `tests/test_host_clusters.py`, `tests/test_rule_structure.py`
-- tests quoting only the module name: `tests/test_control_config.py`
+- tests (grep: scripts, rules or template): `tests/test_builtin_module_dirs.py`, `tests/test_host_clusters.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`
+- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_database_lastmile.py`
 
 ### `functional_annotation`
 
@@ -377,7 +377,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: none
 - results: `results/genes.tsv`, `results/qc_summary.tsv`, `results/votu_summary.tsv`
 - reads results of other modules: `catalog_quality/quality_summary.tsv`
-- tests (grep: scripts, rules or template): `tests/test_contamination_flags.py`, `tests/test_dramv_flags.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_result_extensions.py`, `tests/test_rule_structure.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_contamination_flags.py`, `tests/test_dramv_flags.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_recipes.py`, `tests/test_result_extensions.py`, `tests/test_rule_structure.py`, `tests/test_viral_diversity.py`
 
 ### `functional_summary`
 
@@ -458,7 +458,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/accumulation.tsv`, `results/alpha.tsv`, `results/beta_multisite.tsv`, `results/beta_nestedness.tsv`, `results/beta_sorensen.tsv`, `results/beta_turnover.tsv`, `results/bray_curtis.tsv`, `results/core_summary.tsv`, `results/core_votus.tsv`, `results/pcoa_eigenvalues.tsv`, `results/pcoa_scores.tsv`, `results/prevalence.tsv`, `results/richness_estimates.tsv`, `results/status.json`
-- tests (grep: scripts, rules or template): `tests/test_adopt.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_lock.py`, `tests/test_reporting_tools.py`, `tests/test_rule_structure.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_adopt.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_lib.py`, `tests/test_lock.py`, `tests/test_recipes.py`, `tests/test_reporting_tools.py`, `tests/test_rule_structure.py`, `tests/test_viral_diversity.py`
 - not statically resolved: `CTX.result('viral_diversity', <non-literal first path part>, ...)`
 
 ### `crispr_host_prediction`
