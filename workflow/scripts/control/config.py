@@ -365,6 +365,8 @@ class Context:
                 code="CFG013",
             )
         self.databases = {}
+        # Names a selected tool asked for without a configured path, in the order asked (db()).
+        self.missing_databases = []
         if raw.get("databases"):
             file = resolve(raw["databases"], self.source.parent)
             self.config_sources.append(file)
@@ -454,9 +456,24 @@ class Context:
         return path
 
     def db(self, name):
+        # A missing database is collected rather than raised, so the Snakefile can name every one the
+        # selected modules need in a single RES001 (missing_database_error) once all modules are read.
         if name not in self.databases:
-            raise ConfigError(f"databases.{name}.path is required by a selected tool", code="RES001")
+            if name not in self.missing_databases:
+                self.missing_databases.append(name)
+            return f"<databases.{name}.path is not set>"
         return self._require("database", name, self.databases[name]["path"])
+
+    def missing_database_error(self):
+        """RES001 naming every database a selected tool asked for, or None."""
+        if not self.missing_databases:
+            return None
+        return ConfigError(
+            "\n".join(
+                f"databases.{name}.path is required by a selected tool" for name in self.missing_databases
+            ),
+            code="RES001",
+        )
 
     require_db = db
 
@@ -612,6 +629,49 @@ def input_functions(rule):
         if function is not None:
             found.append(function)
     return found
+
+
+def stop_reading_modules(problem, inspect_file=None):
+    """Raise a module file's ConfigError, handing its code to check/plan's inspection file.
+
+    Without the inspection record, check reports any Snakemake failure as RUN001.
+    """
+    if inspect_file:
+        from control.identity import atomic_json
+
+        atomic_json(inspect_file, {"error": {"code": problem.code, "message": str(problem)}})
+    raise problem
+
+
+def module_file_error(exc, rule_path, repo):
+    """The ConfigError for an exception raised while a module file is read, or None to re-raise it.
+
+    A module's own parameter check (``raise ValueError`` in its rules.smk) becomes CFG006 naming the file.
+    """
+    if isinstance(exc, ConfigError):
+        return exc
+    if isinstance(exc, ValueError):
+        return ConfigError(f"{exc} ({Path(rule_path).relative_to(repo)})", code="CFG006")
+    return None
+
+
+def database_inputs(ctx, rules):
+    """Fixed rule inputs inside a configured database directory (e.g. vConTACT3's reference parquet).
+
+    No rule makes them, so they must exist before the run; recording them in ctx.input_paths lets
+    check and plan list them as RES005 instead of Snakemake failing on a missing input. Input
+    functions and wildcard paths are left to the jobs.
+    """
+    roots = [Path(entry["path"]) for entry in ctx.databases.values()]
+    for rule in rules:
+        for item in rule.input:
+            if callable(item) or getattr(getattr(item, "_file", None), "callable", None) is not None:
+                continue
+            path = Path(str(item))
+            if "{" in str(item) or any(path == root for root in roots):
+                continue
+            if any(path.is_relative_to(root) for root in roots):
+                ctx.input_paths.add(path)
 
 
 def resolve_input_functions(ctx, rules):

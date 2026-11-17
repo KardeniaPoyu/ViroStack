@@ -58,7 +58,12 @@ def doc_anchor(repo: Path, name: str) -> str:
             section = heading.group(1)
             if f"`{name}`" in section:
                 return f"{ACQUISITION}#{_slug(section.replace('`', ''))}"
-        elif section and in_body is None and f"`{name}`" in line and "|" in line:
+        elif (
+            section
+            and in_body is None
+            and f"`{name}`" in line
+            and ("|" in line or line.lstrip().startswith(f"- `{name}`"))
+        ):
             in_body = section
     if in_body:
         return f"{ACQUISITION}#{_slug(in_body.replace('`', ''))}"
@@ -184,7 +189,24 @@ def build_guidance(
     for name, (reason, configured) in wanted.items():
         if name in registry:
             items.append(guidance_item(repo, name, registry[name], databases_file, configured, reason))
+        else:
+            items.append(unregistered_item(repo, name, databases_file, reason))
     return items
+
+
+def unregistered_item(repo: Path, name: str, databases_file: Path, reason: str) -> dict[str, Any]:
+    """A database a tool needs that the registry has no recipe for: say so instead of dropping it."""
+    return {
+        "resource": name,
+        "summary": "no entry in the database registry",
+        "reason": reason,
+        "access": "manual",
+        "access_text": "manual: prepare it as the guide says, then add path and version to databases.yaml",
+        "commands": [],
+        "notes": [],
+        "docs": doc_anchor(repo, name),
+        "databases_file": str(databases_file),
+    }
 
 
 def render_guidance(items: list[dict[str, Any]], repo: Path) -> list[str]:

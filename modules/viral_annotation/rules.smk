@@ -7,7 +7,11 @@ if CTX.enabled("viral_annotation"):
     _annotation_settings = CTX.module("viral_annotation")
     _annotation_tools = [name for name, value in _annotation_settings["tools"].items() if value]
     if not _annotation_tools or set(_annotation_tools) - {"genomad", "phabox", "imgvr", "eggnog", "dramv"}:
-        raise ValueError("viral_annotation.tools must select known annotation tools")
+        raise ValueError(
+            "viral_annotation is enabled but selects no known tool: set "
+            "modules.viral_annotation.parameters.tools.TOOL: true for one or more of "
+            "genomad, phabox, imgvr, eggnog, dramv"
+        )
     _annotation_envs = {
         "genomad": "genomad",
         "phabox": "phabox",

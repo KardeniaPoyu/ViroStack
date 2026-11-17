@@ -3,6 +3,7 @@
 import json
 import os
 import platform
+import re
 import shlex
 import sys
 from pathlib import Path
@@ -17,7 +18,9 @@ from control.config import (
     ConfigError,
     require_explicit_config,
     check_controller_version,
+    module_file_error,
     rule_files,
+    stop_reading_modules,
 )
 from control.identity import (
     begin_attempt,
@@ -40,6 +43,14 @@ require_explicit_config(dict(config), workflow.configfiles[0])
 CTX = Context(dict(config), workflow.configfiles[0], REPO)
 if not any(CTX.enabled(name) for name in CTX.config["modules"]):
     raise ConfigError("No modules enabled; choose capabilities in your project configuration")
+
+# {sample} stands only for a sample of the table, never for "shared", "summary/..." or another file
+# name that happens to sit in the same directory (otherwise Snakemake tries the per-sample rule first).
+if CTX.samples:
+
+    wildcard_constraints:
+        sample="|".join(re.escape(name) for name in CTX.samples),
+
 
 # Snakemake already runs shell commands with bash; the prefix adds strict mode, one thread per
 # numerical library unless a tool sets its own, and a per-run temporary directory.
@@ -93,16 +104,34 @@ RULE_FILES = (
     "crispr_host_prediction",
     "report",
 )
-for rule_path in rule_files(REPO, RULE_FILES):
 
-    include: str(rule_path)
+# Explicit CLI inspection (pipeline.py check/plan) writes only to its caller-owned temporary file. The
+# variable is optional, so it is read with get() rather than envvars:.
+INSPECT_FILE = os.environ.get("VIROME_INSPECT_FILE")
 
 
-# Modules added as directories (modules/<name>/rules.smk; workflow/scripts/control/modules.py).
-for discovered_module in DISCOVERED:
+# The RULE_FILES entries, then the modules added as directories (modules/<name>/rules.smk;
+# workflow/scripts/control/modules.py).
+for rule_path in [
+    *rule_files(REPO, RULE_FILES),
+    *(discovered_module["dir"] / "rules.smk" for discovered_module in DISCOVERED),
+]:
+    try:
+        # The include: directive in plain Python (snakefmt cannot format a directive inside try).
+        workflow.include(str(rule_path))
+    except Exception as exc:
+        # After a missing database, a module's later failure is most likely its consequence (for
+        # example a lookup of that database's version): keep reading, so the RES001 below names every
+        # database the selected modules need. Fixing them shows any error that remains.
+        if CTX.missing_databases:
+            continue
+        problem = module_file_error(exc, rule_path, REPO)
+        if problem is None:
+            raise
+        stop_reading_modules(problem, INSPECT_FILE)
 
-    include: str(discovered_module["dir"] / "rules.smk")
-
+if CTX.missing_databases:
+    stop_reading_modules(CTX.missing_database_error(), INSPECT_FILE)
 
 if not CTX.targets:
     raise ConfigError("Selected modules have no executable delivery targets")
@@ -128,17 +157,15 @@ for STAGE_NAME, _ in STAGES:
         localrule: True
 
 
-# Explicit CLI inspection writes only to its caller-owned temporary file. The variable is
-# optional (set by pipeline.py check/plan), so it is read with get() rather than envvars:.
-INSPECT_FILE = os.environ.get("VIROME_INSPECT_FILE")
 if INSPECT_FILE:
-    from control.config import resolve_input_functions
+    from control.config import database_inputs, resolve_input_functions
     from control.identity import atomic_json
 
     # --list-rules builds no jobs, so evaluate the lazy (per-sample) inputs here. A ConfigError
     # they raise is handed back with its own code instead of as a generic Snakemake failure.
     try:
         resolve_input_functions(CTX, workflow.rules)
+        database_inputs(CTX, workflow.rules)
     except ConfigError as exc:
         atomic_json(INSPECT_FILE, {"error": {"code": exc.code, "message": str(exc)}})
         raise
