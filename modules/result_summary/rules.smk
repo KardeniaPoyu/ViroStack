@@ -18,12 +18,13 @@ if CTX.enabled("result_summary"):
         _summary_sources["dramv"] = CTX.dramv_annotations()
     if CTX.enabled("host_prediction") and "iphop" not in _summary_sources:
         _summary_sources["iphop_record"] = CTX.result("host_prediction", "prediction", "predictions.json")
-    # CrisprOpenDB is parallel host evidence from the same run; there is no import for it.
-    if CTX.enabled("crispr_host_prediction"):
+    # CrisprOpenDB is parallel host evidence: imports.crispropendb, else the same run's module.
+    # An import has no status.json, so its state is `provided` (as for every other import).
+    if CTX.enabled("crispr_host_prediction") and "crispropendb" not in _summary_sources:
         _summary_sources["crispropendb"] = CTX.result("crispr_host_prediction", "host_evidence.tsv")
         _summary_statuses["crispropendb"] = CTX.result("crispr_host_prediction", "status.json")
     # Likely-bacterial / plasmid-like flags are appended as columns; nothing is filtered.
-    if CTX.enabled("contamination_flags"):
+    if CTX.enabled("contamination_flags") and "contamination_flags" not in _summary_sources:
         _summary_sources["contamination_flags"] = CTX.result("contamination_flags", "votu_flags.tsv")
         _summary_statuses["contamination_flags"] = CTX.result("contamination_flags", "status.json")
     if CTX.enabled("catalog_quality") and "checkv" not in _summary_sources:

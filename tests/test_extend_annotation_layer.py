@@ -155,3 +155,54 @@ def test_snakemake_dry_run_has_no_annotation_layer_rules(annotated):
     # the reused paths contain the module names, so look for rule headers
     for forbidden in ("host_prediction", "assess_catalog_quality", "viral_annotation_tool", "build_viral_catalog"):
         assert f"rule {forbidden}:" not in result.stdout, forbidden
+
+
+CRISPR_EVIDENCE = "results/crispr_host_prediction/host_evidence.tsv"
+VOTU_FLAGS = "results/contamination_flags/votu_flags.tsv"
+FLAG_HEADER = "votu\tlikely_bacterial\tplasmid_like\tflags\treason\n"
+
+
+@pytest.fixture
+def flagged(tmp_path, release, monkeypatch):  # noqa: F811
+    """The source run also finished crispr_host_prediction and contamination_flags."""
+    import test_extend_annotation_layer as layer
+
+    monkeypatch.setattr(layer, "PRODUCTS", PRODUCTS | {CRISPR_EVIDENCE: "votu\thost\n", VOTU_FLAGS: FLAG_HEADER})
+    monkeypatch.setattr(
+        layer,
+        "SOURCE_MODULES",
+        SOURCE_MODULES
+        | {
+            "crispr_host_prediction": {"enabled": True, "parameters": {"cli": "cli/CL_Interface.py"}},
+            "contamination_flags": {"enabled": True},
+        },
+    )
+    monkeypatch.setattr(layer, "STATUSES", STATUSES + ("crispr_host_prediction", "contamination_flags"))
+    world = layer.AnnotatedWorld(tmp_path, release)
+    (world.project / "cli").mkdir(exist_ok=True)
+    (world.project / "cli/CL_Interface.py").write_text("# fixture\n")
+    return world
+
+
+def test_summary_only_rerun_reuses_crispr_evidence_and_flags(flagged):
+    flagged.extend(config=flagged.summary_config())
+    ctx = extended(flagged)
+    imports = ctx.module("result_summary")["imports"]
+    assert imports["crispropendb"] == str(flagged.run / CRISPR_EVIDENCE)
+    assert imports["contamination_flags"] == str(flagged.run / VOTU_FLAGS)
+    for module in ("crispr_host_prediction", "contamination_flags", "host_prediction", "viral_annotation"):
+        assert not ctx.enabled(module), module
+    record = json.loads((flagged.project / "out/extended.reuse.json").read_text())
+    assert {"crispropendb_host_evidence", "votu_flags"} <= {item["product"] for item in record["entries"]}
+
+
+def test_flags_table_also_feeds_amg_evidence(flagged):
+    flagged.extend(config=flagged.summary_config({"amg_evidence": {"enabled": True}}))
+    assert extended(flagged).module("amg_evidence")["contamination_flags"] == str(flagged.run / VOTU_FLAGS)
+
+
+def test_changed_flags_table_is_refused(flagged):
+    table = flagged.run / VOTU_FLAGS
+    table.chmod(0o644)
+    table.write_text(FLAG_HEADER + "v1\tyes\tno\tx\tchanged\n")
+    refusal(flagged, "REU004", ["contamination_flags"], config=flagged.summary_config())
