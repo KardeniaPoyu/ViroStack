@@ -33,6 +33,23 @@ def rows(path):
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
+def check_depth_header(header, bams):
+    """Refuse a JGI depth table whose columns are not the given BAMs, in the given order.
+
+    The table is read by position (mean depth of sample i in column 3 + 2i), so a table written
+    for other BAMs or in another order would give every sample another sample's depth.
+    """
+    if len(header) != 3 + 2 * len(bams):
+        raise ValueError("Unexpected JGI depth schema/sample count")
+    for i, bam in enumerate(bams):
+        name = Path(str(bam)).name
+        mean, variance = header[3 + 2 * i], header[4 + 2 * i]
+        if Path(mean).name != name or Path(variance).name != name + "-var":
+            raise ValueError(
+                f"JGI depth columns {mean!r}, {variance!r} are not those of {name} (sample {i + 1})"
+            )
+
+
 def bins(directory, allow_empty=False):
     directory = Path(directory)
     if not directory.is_dir():
@@ -217,8 +234,7 @@ class Pipeline:
         with open(out / "metabat.tsv") as handle:
             data = csv.reader(handle, delimiter="\t")
             header = next(data)
-            if len(header) != 3 + 2 * len(self.samples):
-                raise ValueError("Unexpected JGI depth schema/sample count")
+            check_depth_header(header, bams)
             matrix = list(data)
         table(
             out / "contig_coverage_matrix.tsv",

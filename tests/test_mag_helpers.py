@@ -585,3 +585,17 @@ def test_repeated_gunc_genome_is_refused(tmp_path):
     (tmp_path / "gunc/gunc.tsv").write_text("genome\tpass.GUNC\ng\tFalse\ng\tTrue\n")
     with pytest.raises(ValueError, match="Duplicate GUNC genome: g"):
         pipeline.select(out)
+
+
+def test_jgi_depth_columns_must_be_the_samples_in_order():
+    # Risk R17: depth columns were taken by position without looking at their names.
+    head = ["contigName", "contigLen", "totalAvgDepth"]
+    bams = [Path("/work/bam_inputs/a.bam"), Path("/work/bam_inputs/b.bam")]
+    mag.check_depth_header([*head, "a.bam", "a.bam-var", "b.bam", "b.bam-var"], bams)
+    mag.check_depth_header([*head, "/x/a.bam", "/x/a.bam-var", "b.bam", "b.bam-var"], bams)
+    with pytest.raises(ValueError, match="not those of a.bam"):
+        mag.check_depth_header([*head, "b.bam", "b.bam-var", "a.bam", "a.bam-var"], bams)
+    with pytest.raises(ValueError, match="not those of b.bam"):
+        mag.check_depth_header([*head, "a.bam", "a.bam-var", "b.bam", "b.bam"], bams)
+    with pytest.raises(ValueError, match="sample count"):
+        mag.check_depth_header([*head, "a.bam", "a.bam-var"], bams)
