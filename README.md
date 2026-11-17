@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>A modular, pluggable Snakemake workflow from raw reads to an annotated, quantified virome, built to explain its runs and recover from failures.</strong>
+  <strong>A Snakemake workflow for virome and viral metagenomics analysis: from reads or assemblies to a vOTU catalog, vOTU abundance, phage host prediction and AMG annotation, with every run recorded and resumable.</strong>
 </p>
 
 <p align="center">
@@ -28,18 +28,32 @@
   <a href="#modules">Modules</a> ·
   <a href="#ask-your-ai">Ask your AI</a> ·
   <a href="#outputs">Outputs</a> ·
+  <a href="#faq">FAQ</a> ·
   <a href="#documentation">Documentation</a> ·
   <a href="#citation">Citation</a>
 </p>
 
-ViroStack is a configurable Snakemake workflow for viral discovery, catalog construction, annotation, abundance and optional microbial genome analysis. Start with paired reads, assemblies, viral sequences or supported existing genome products. Select the analyses you need in a project configuration; disabled modules never run and need no databases.
+ViroStack is a configurable Snakemake workflow for virome studies: viral metagenomics of phages and other viruses in shotgun metagenomes. It connects published tools to find viral contigs, check their quality, build a vOTU catalog, estimate vOTU abundance across samples, annotate viral genes and auxiliary metabolic genes (AMGs), and predict phage hosts, with an optional MAG track for the microbial side. Start with paired reads, assemblies, viral sequences or an existing vOTU catalog. Select the analyses you need in a project configuration; disabled modules never run and need no databases.
 
-**Status:** development candidate (0.1.0-dev); per-module verification levels are recorded in [evidence](docs/development/evidence.md).
+**What it does**
+
+- **Reads to contigs:** fastp trimming, optional host-read removal, per-sample MEGAHIT assembly.
+- **Viral discovery:** VIBRANT, VirSorter2 and DeepVirFinder; candidates are the union of the selected callers, with each tool's call kept.
+- **vOTU catalog:** CheckV quality tiers, then BLAST and ANI clustering into dereplicated vOTU representatives with full membership.
+- **vOTU abundance and diversity:** read mapping with a recorded coverage-breadth filter (90% by default); counts, TPM, RPKM, alpha diversity, Bray-Curtis, PCoA.
+- **Viral annotation and AMGs:** taxonomy, lifestyle and function from geNomad, PhaBOX, IMG/VR, eggNOG-mapper and DRAM-v, with AMG evidence.
+- **Phage host prediction:** iPHoP and CRISPR spacer matches (CrisprOpenDB) reported side by side; vConTACT3 gene-sharing networks.
+- **Microbial context (optional):** MAG binning, quality, dereplication and GTDB-Tk taxonomy; Kraken2, MetaPhlAn and HUMAnN read profiles.
+- **Run records:** each run keeps the frozen code release, configuration, Conda environments and database receipts it used; `status` explains a run, `resume` continues it, `extend` builds on it.
+
+**Who it is for:** researchers analysing viromes or the viral fraction of metagenomes on a Linux workstation or a Slurm cluster, who want to start from the data they already have and know which code, tools and databases produced each table. You can drive it yourself or through an AI coding assistant.
+
+**Status:** development candidate (0.1.0-dev); per-module verification levels are recorded in [evidence](docs/development/evidence.md). Real-tool runs so far cover the read, detection, quality, catalog and abundance steps on synthetic or small reference input; annotation, host prediction and the MAG track have no real-tool run yet (levels in the [Modules](#modules) table).
 
 ## Highlights
 
-- **Modular.** 35 modules, each with its own parameter file and an `if CTX.enabled(...)` guard: switch on what you need, plug in the assemblies, viral catalog, MAGs or tool outputs you already have. Disabled modules never run and need no database.
-- **Broad scope.** Raw reads to an annotated, quantified virome: fastp, MEGAHIT, three viral callers (VIBRANT, VirSorter2, DeepVirFinder), CheckV tiers, a dereplicated vOTU catalog, breadth-filtered abundance and diversity, geNomad, PhaBOX and DRAM-v annotation with AMG evidence, iPHoP and CrisprOpenDB hosts, vConTACT3 networks and a full MAG track (DAS Tool, CheckM2, GUNC, dRep, GTDB-Tk). Verification differs by module (levels in the [Modules](#modules) table): real-tool runs so far cover the read, detection, quality, catalog and abundance steps on synthetic or small reference input, and of the three callers only DeepVirFinder has run. Beyond that there is a DIAMOND resource-preparation run on a toy database and a vConTACT3 installation check; annotation, host prediction and the MAG track have no real-tool run yet.
+- **Pick what you need.** 35 modules, each with its own parameter file and an `if CTX.enabled(...)` guard: switch on what you need, plug in the assemblies, viral catalog, MAGs or tool outputs you already have. Disabled modules never run and need no database.
+- **Verification differs by module.** Real-tool runs so far cover the read, detection, quality, catalog and abundance steps on synthetic or small reference input; of the three callers only DeepVirFinder has run. Beyond that there is a DIAMOND resource-preparation run on a toy database and a vConTACT3 installation check; annotation, host prediction and the MAG track have no real-tool run yet.
 - **Easy to start.** `init --recipe` writes a ready project; `check` names every missing database and how to get it; `plan` previews every job before anything runs.
 - **Easy to steer.** `status` explains any run on one screen and prints the next safe command; every error carries a code, a `NEXT:` action and a documentation link.
 - **Fits your cluster.** A workstation or Slurm from one profile; `--stage` splits a run to fit wall-time limits, and `resume` picks up after a killed controller without submitting a job twice.
@@ -118,7 +132,7 @@ python scripts/pipeline.py run --config /data/study-a/configs/reads-to-votu-abun
 
 On Slurm, copy `profiles/slurm` into the project, set your account and partition, and add `--profile /data/study-a/profiles/slurm` to `plan` and `run` (see [profiles](profiles/README.md)).
 
-Verification so far ([evidence](docs/development/evidence.md#workflow-wide-records)): the only recorded Slurm submissions went through `profiles/slurm-generic` (two synthetic QC pilots on one site); the end-to-end HPC test ran the local executor inside a Slurm allocation. `profiles/slurm`, which uses the official Slurm executor plugin, has no recorded run yet, so start a new site with a one- or two-sample pilot.
+Verification so far ([evidence](docs/development/evidence.md#workflow-wide-records)): the only recorded Slurm submissions went through `profiles/slurm-generic` (two synthetic QC pilots on one site); the full-workflow HPC test (run 86599) ran the local executor inside a Slurm allocation. `profiles/slurm`, which uses the official Slurm executor plugin, has no recorded run yet, so start a new site with a one- or two-sample pilot.
 
 The recipe runs all three viral detectors (VIBRANT, VirSorter2, DeepVirFinder; union). To drop DeepVirFinder change `deepvirfinder: true` to `false` in the config, right next to the tools block. Where the results are: [outputs guide](docs/usage/outputs.md).
 
@@ -173,6 +187,58 @@ Each run directory holds `results/<module>/` (with a `status.json` per module), 
 | HTML overview of the run | `report/index.html` |
 
 Every product, module by module: [outputs guide](docs/usage/outputs.md). File states and evidence semantics: [results](docs/usage/results.md).
+
+## FAQ
+
+### Can I start from assemblies or an existing viral catalog?
+
+Yes. Fill the `contigs` column of `samples.tsv` and turn off `qc` and `assembly` to start from assemblies, or use `viral_candidates` for viral sequences you already called. For a dereplicated vOTU catalog from another pipeline, `init --recipe catalog-to-virome-ecology` skips QC, assembly, detection and clustering and starts from the catalog FASTA and the reads. Existing MAGs can be supplied too; see [Choose a starting point](#choose-a-starting-point) and [configuration](config/README.md).
+
+### Which databases do I need?
+
+Only those of the modules you enable. The `reads-to-votu-abundance` recipe needs five (VIBRANT databases and models, VirSorter2, DeepVirFinder models, CheckV), and `python scripts/pipeline.py check --config CONFIG` names every missing one with how to get it. DeepVirFinder's models are for academic or non-commercial use only; turn the caller off if that does not fit. Guides: [database install guide](skills/virome-use/references/database-install-guide.md), [databases](docs/usage/databases.md), [resource acquisition](docs/usage/resource-acquisition.md).
+
+### Does it run on Slurm?
+
+Yes, through the Slurm executor plugin (`profiles/slurm`) or a cluster-generic profile, and `--stage` splits a run to fit wall-time limits. Recorded Slurm submissions so far are two synthetic QC pilots through `profiles/slurm-generic`; `profiles/slurm` has no recorded run yet, so start a new site with a small pilot. See [running](docs/usage/running.md) and [profiles](profiles/README.md).
+
+### How verified is each module?
+
+Each module has a level in [evidence](docs/development/evidence.md), repeated in the [Modules](#modules) table. The highest reached is L4: a real tool run on small synthetic or toy input. No module has a representative complete run (L5) or a scientific comparison (L6), and modules at `<=L2` have no real-tool run at all. A run on a public mock phage community, with expected results recorded before any run, is [prepared](examples/mock15/README.md) but not yet run.
+
+### Can an AI assistant operate it?
+
+It is set up for that, but how well a given model does has not been measured. The repository ships [AGENTS.md](AGENTS.md) and two skills ([use](skills/virome-use/SKILL.md), [maintain](skills/virome-maintain/SKILL.md)) that `python scripts/pipeline.py skills install` makes available to Claude Code, Codex and other assistants. The tools print a `NEXT:` step for every error and `SUGGEST:` lines in `status`, `check` and `plan`, and `status --json` follows a [versioned schema](docs/usage/status-schema.md). An [agent task suite](docs/development/agent-tasks.md) is written; no model has been run on it yet.
+
+### Which tools, versions and databases produced my results?
+
+Each run records them. `python scripts/pipeline.py methods --run RUN` writes a methods draft with software versions and citations; `audit` runs read-only checks over the product tables, `export` writes a submission package and `crate` writes RO-Crate metadata. Limits: `audit`, `export` and `crate` are tested on hand-made records only, there are no deposit tables yet, and the RO-Crate output is not checked with the official validator. See [outputs](docs/usage/outputs.md).
+
+### Can I add an analysis to a finished run?
+
+Yes. With nothing else changed, enable the module and run `python scripts/pipeline.py add --config CONFIG`; with other changes, `extend --from-run OLD_RUN` starts a new run that reuses the products whose code, environments and databases are unchanged, checked against stored hashes. See [recovery](docs/usage/recovery.md).
+
+### How is ViroStack different from VirMake, ViWrap, What the Phage or Hecatomb?
+
+Their scopes overlap with ViroStack's, and several are the better choice for some studies. The table summarises what our [prior-art survey](docs/development/roadmap/prior-art.md#4-virome-pipelines) of 2026-11-16 read in each tool's README, paper or documentation (some only in part). It records what those documents say, not what the tools cannot do, and the tools change often; check their current pages.
+
+| Pipeline (engine) | Starts from | Paper or release | Suits best when |
+|---|---|---|---|
+| [VirMake](https://github.com/Rounge-lab/VirMake) (Snakemake) | Paired reads or contigs | bioRxiv preprint 2025; v1.1.0 released 2026-11-13 | You want a Snakemake workflow of similar scope (VirSorter2 or geNomad, CheckV, vOTUs, taxonomy, annotation, Bowtie2 abundance) with a preprint and recent releases. |
+| [ViWrap](https://github.com/AnantharamanLab/ViWrap) (Python wrapper) | A metagenome assembly (reads optional) | iMeta 2023 | You have assemblies and want identification with three tools, viral genome binning with vRhyme, taxonomy and host prediction from one command. ViroStack has no viral binning step. |
+| [What the Phage](https://github.com/replikation/What_the_Phage) (Nextflow) | Contigs | GigaScience 2022 | You want phages identified by a consensus of many tools (16), with a per-sample HTML report and versioned containers. ViroStack runs up to three callers. |
+| [Hecatomb](https://github.com/shandley/hecatomb) (Snakemake) | Reads | GigaScience 2024 | You want read-level viral profiling, with false-positive viral annotations removed by tiered database searches. ViroStack's viral analyses work on contigs and vOTUs. |
+| [ViroProfiler](https://github.com/deng-lab/viroprofiler) (Nextflow, nf-core based) | Reads | Gut Microbes 2023 | You prefer containers and Nextflow, with five identification tools, DRAM-v, iPHoP and BACPHLIP lifestyle prediction. Last release 2023-05. |
+| [VIRify](https://github.com/EBI-Metagenomics/emg-viral-pipeline) (Nextflow) | Contigs | bioRxiv 2022 | You want EBI MGnify's viral contig detection, annotation and taxonomy, with a GFF summary. |
+| [nf-core/phageannotator](https://nf-co.re/phageannotator/) (Nextflow) | nf-core/mag assemblies | Page says development version | You already run nf-core/mag and want geNomad, CheckV, vRhyme, abundance, host and lifestyle prediction on top. |
+| [nf-core/viralmetagenome](https://nf-co.re/viralmetagenome/) (Nextflow) | Reads of single-virus samples | Release 1.2.0 | A different task: whole-genome reconstruction and iSNV detection for one virus (epidemiology), not community viromes. |
+| ViroStack (Snakemake) | Reads, assemblies, viral sequences, a vOTU catalog or MAGs | Not yet; paper in preparation | You want to start from what you already have, keep each tool's call side by side, and build on finished runs. Of the pipelines we reviewed, none documents reusing checked products of an earlier run, which `extend --from-run` and `add` do. No module is above L4. |
+
+Of the pipelines we reviewed, VirMake, ViWrap, What the Phage, Hecatomb and ViroProfiler each have a paper or preprint, which ViroStack does not have yet. Projects that pair Snakemake with agent skills or MCP servers also exist (section 6 of the survey).
+
+### How do I cite it?
+
+The paper is not published yet; the [Citation](#citation) section and [CITATION.cff](CITATION.cff) will carry it. Please also cite the tools and databases your run used: `python scripts/pipeline.py methods --run RUN` lists them with versions, and the [references](docs/references/README.md) page has BibTeX records.
 
 ## Documentation
 
