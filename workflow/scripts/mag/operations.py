@@ -456,7 +456,11 @@ class Pipeline:
         shutil.copyfile(summary[0], out / "gunc.tsv")
 
     def select(self, out):
-        gunc = {r["genome"]: r for r in rows(self.root / "gunc/gunc.tsv")}
+        gunc = {}
+        for r in rows(self.root / "gunc/gunc.tsv"):
+            if r["genome"] in gunc:
+                raise ValueError("Duplicate GUNC genome: " + r["genome"])
+            gunc[r["genome"]] = r
         refinem_policy = "not_assessed"
         if self.mag["refinem_audit"]:
             require(self.root / "refinem/stats/scaffold_stats.tsv")

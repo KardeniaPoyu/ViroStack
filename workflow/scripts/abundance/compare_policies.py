@@ -11,7 +11,11 @@ def matrix(path):
         r = csv.DictReader(h, delimiter="\t")
         samples = r.fieldnames[1:]
         data = {s: {} for s in samples}
+        seen = set()
         for row in r:
+            if row["vOTU"] in seen:
+                raise ValueError(f"Duplicate vOTU in {path}: {row['vOTU']}")
+            seen.add(row["vOTU"])
             for s in samples:
                 data[s][row["vOTU"]] = float(row[s])
     return samples, data

@@ -1,6 +1,6 @@
 {
  "code": {
-  "workflow/scripts/integration/integrate_mag_virome.py": "daf988df74366fbbba09e0190d8067294b469e79d6708788492d8b35c5afda0c",
+  "workflow/scripts/integration/integrate_mag_virome.py": "186a941afda97346299cc4b5e0822cddb3dcad7726435cb3597cefea259ddbdf",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76"
  },
  "environments": {

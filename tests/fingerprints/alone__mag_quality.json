@@ -2,7 +2,7 @@
  "code": {
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/mag/operations.py": "0aeb9e203e482ade6a6e2623be398d0a6b9753ee41533d9eecfabae001b6a917"
+  "workflow/scripts/mag/operations.py": "5d836d6c2242329a00eacfcf89d49e96873538ac917d67889bee2aa578bca655"
  },
  "environments": {
   "workflow/envs/checkm2.linux-64.pin.txt": "16efc99784e2d6f85309d44d4b7bec0b11ef257b0d9eb6fdc606ba711a59ab43",

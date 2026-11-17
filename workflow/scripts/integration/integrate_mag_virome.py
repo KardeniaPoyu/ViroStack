@@ -85,7 +85,14 @@ def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, outp
             raise ValueError("Prediction virus missing from abundance")
         payload = json.loads(r["native_prediction"])
         # iPHoP genus calls cannot be converted into MAG-specific host edges.
-        host = payload.get("Host genome", "").removesuffix(".fa")
+        # iPHoP names a custom-database host by its genome file; the extension it keeps depends on
+        # how the database was built, so try the name as written before dropping one.
+        host = payload.get("Host genome", "")
+        if host not in mags:
+            for suffix in (".fa", ".fna", ".fasta"):
+                if host.endswith(suffix) and host.removesuffix(suffix) in mags:
+                    host = host.removesuffix(suffix)
+                    break
         if r["database_mode"] != "custom_MAG_genome" or host not in mags:
             unmatched.append(
                 dict(

@@ -577,3 +577,11 @@ def test_plan_refuses_out_of_range_drep_filters_and_keeps_defaults_out_of_effect
     rules = (ROOT / "workflow/rules/mag.smk").read_text()
     assert 'MAG_PARAMETERS.pop("dereplication", None)' in rules
     assert "modules.mag_catalog.dereplication.{_name} must be a percentage from 0 to 100" in rules
+
+
+def test_repeated_gunc_genome_is_refused(tmp_path):
+    # Risk R17: the last GUNC row for a genome used to decide whether it was kept.
+    pipeline, out = quality_inputs(tmp_path)
+    (tmp_path / "gunc/gunc.tsv").write_text("genome\tpass.GUNC\ng\tFalse\ng\tTrue\n")
+    with pytest.raises(ValueError, match="Duplicate GUNC genome: g"):
+        pipeline.select(out)

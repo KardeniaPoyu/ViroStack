@@ -29,21 +29,28 @@ def host_genus(value):
 
     iPHoP and IMG/VR write lineages (GTDB or NCBI names, which differ above genus); PhaBOX writes
     ``genus:X`` or ``species:X Y``. GTDB subdivision suffixes are dropped (``Pseudomonas_E`` is
-    ``Pseudomonas``). A string in no known format is compared as written.
+    ``Pseudomonas``), and so is NCBI's ``Candidatus`` prefix, which GTDB names do not carry
+    (``species:Candidatus Pelagibacter ubique`` is ``Pelagibacter``). A string in no known format
+    is compared as written.
     """
     value = (value or "").strip()
     if not is_host_prediction(value):
         return ""
+
+    def bare(name):
+        return re.sub(r"^Candidatus(\s+|$)", "", name.strip())
+
     if "g__" in value:
         for part in value.split(";"):
             part = part.strip()
             if part.startswith("g__"):
-                return re.sub(r"_[A-Z]+$", "", part[3:].strip())
+                return re.sub(r"_[A-Z]+$", "", bare(part[3:]))
         return ""
     if value.startswith("genus:"):
-        return value[len("genus:") :].strip()
+        return bare(value[len("genus:") :])
     if value.startswith("species:"):
-        return value[len("species:") :].strip().split(" ")[0]
+        words = bare(value[len("species:") :]).split()
+        return words[0] if words else ""
     # A host named at another rank (PhaBOX ``family:X``, a lineage that stops above genus) has no
     # genus to compare: it is listed as evidence but cannot agree or conflict at genus level.
     if re.match(r"^[A-Za-z_ ]+:", value) or re.search(r"(^|;)\s*[a-z]__", value):

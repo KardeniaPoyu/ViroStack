@@ -420,6 +420,8 @@ def read_genomad(path: Path):
             votu = row.get("seq_name", "")
             if not votu:
                 continue
+            if votu in out:
+                raise ValueError(f"Duplicate geNomad seq_name: {votu}")
             rec = {
                 "genomad_lineage": row.get("lineage", ""),
                 "genomad_agreement": row.get("agreement", ""),
@@ -438,6 +440,8 @@ def read_phabox(path: Path):
             votu = row.get("Accession", "")
             if not votu:
                 continue
+            if votu in out:
+                raise ValueError(f"Duplicate PhaBOX Accession: {votu}")
             rec = {
                 "phabox_lineage": row.get("Lineage", ""),
                 "phabox_genus": row.get("Genus", ""),
@@ -532,16 +536,3 @@ def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
     if rec.get("phabox_family", "Unclassified") != "Unclassified":
         return "PhaBOX2", "medium", {rank: rec.get(f"phabox_{rank}", "Unclassified") for rank in RANKS}
     return "unclassified", "low", {rank: "Unclassified" for rank in RANKS}
-
-
-def read_matrix(path: Path):
-    with path.open(newline="") as handle:
-        rows = list(csv.DictReader(handle, delimiter="\t"))
-    return {row["vOTU"]: row for row in rows}, [field for field in rows[0] if field != "vOTU"] if rows else []
-
-
-def read_iphop_tools(path: Path | None):
-    if path is None or not path.exists():
-        return {}
-    with path.open(newline="") as handle:
-        return {row["votu"]: row for row in csv.DictReader(handle, delimiter="\t") if row.get("votu")}
