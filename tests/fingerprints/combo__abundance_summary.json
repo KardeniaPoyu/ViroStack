@@ -4,9 +4,9 @@
   "workflow/scripts/abundance/map_reads.py": "8ac7788537af702d39c28b325374754cc3040955113ee1b4ecd6b7335b1816b8",
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
-  "workflow/scripts/summary/build.py": "2366e7ecb7e19d2d55199f7e3a61047f6e8b836e9b10b9cedaebd1734de95b0e",
+  "workflow/scripts/summary/build.py": "db9363c5a6f313379f562dbad1563e62d46441d9d5e0f17a9780ad756fa2f3e9",
   "workflow/scripts/summary/source_branches.py": "2ada872d6bb688ed84ba3913eb980ac20e6f68e5b7a2ac2ab109ce7d93356a23",
-  "workflow/scripts/tables/source_functions.py": "db58d16e78d3042fd855baa8acf6680691e0f7fdc28068b9a694a11d7483ae88"
+  "workflow/scripts/tables/source_functions.py": "5883756112da64f3e41de82e97e765b2ded821e06abfe4f15e4dc0213b6922db"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",

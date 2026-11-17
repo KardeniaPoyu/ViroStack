@@ -65,10 +65,10 @@
   "workflow/scripts/microbial/profile_merge.py": "2f1dd5348f8c179e87f98e2eb5a0f21a163acd1b28ff72b7a9e28511e6a7dd61",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
   "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
-  "workflow/scripts/summary/build.py": "2366e7ecb7e19d2d55199f7e3a61047f6e8b836e9b10b9cedaebd1734de95b0e",
+  "workflow/scripts/summary/build.py": "db9363c5a6f313379f562dbad1563e62d46441d9d5e0f17a9780ad756fa2f3e9",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
   "workflow/scripts/summary/source_branches.py": "2ada872d6bb688ed84ba3913eb980ac20e6f68e5b7a2ac2ab109ce7d93356a23",
-  "workflow/scripts/tables/source_functions.py": "db58d16e78d3042fd855baa8acf6680691e0f7fdc28068b9a694a11d7483ae88"
+  "workflow/scripts/tables/source_functions.py": "5883756112da64f3e41de82e97e765b2ded821e06abfe4f15e4dc0213b6922db"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",
