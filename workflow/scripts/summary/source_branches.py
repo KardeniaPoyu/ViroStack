@@ -10,6 +10,15 @@ from collections import Counter, defaultdict
 NO_HOST = {"", "-", "NA", "na", "nan", "None", "Not found", "Unclassified"}
 
 
+# Values PhaBOX writes in TYPE when it made no lifestyle call.
+NO_LIFESTYLE = {"", "-", "NA", "na", "nan", "None"}
+
+
+def lifestyle_or_unresolved(value):
+    value = (value or "").strip()
+    return "Unresolved" if value in NO_LIFESTYLE else value
+
+
 def is_host_prediction(value):
     value = (value or "").strip()
     return bool(value) and value not in NO_HOST and value.strip(";").strip() != ""
@@ -35,6 +44,10 @@ def host_genus(value):
         return value[len("genus:") :].strip()
     if value.startswith("species:"):
         return value[len("species:") :].strip().split(" ")[0]
+    # A host named at another rank (PhaBOX ``family:X``, a lineage that stops above genus) has no
+    # genus to compare: it is listed as evidence but cannot agree or conflict at genus level.
+    if re.match(r"^[A-Za-z_ ]+:", value) or re.search(r"(^|;)\s*[a-z]__", value):
+        return ""
     return value
 
 
@@ -126,7 +139,7 @@ def summarize_lifestyle(annotation, abundance, outdir):
     votus = check_votu_alignment(annotation_by_votu, tpm_by_sample_votu)
 
     lifestyle_by_votu = {
-        votu: (row.get("phabox_lifestyle") or "Unresolved").strip() or "Unresolved"
+        votu: lifestyle_or_unresolved(row.get("phabox_lifestyle"))
         for votu, row in annotation_by_votu.items()
     }
     lifestyle_set = set(lifestyle_by_votu.values())
@@ -417,19 +430,20 @@ def summarize_amg(amg, abundance, annotation, outdir):
         ],
     )
 
-    ko_agg = defaultdict(lambda: {"scaffolds": set(), "tiers": Counter(), "max_tpm": 0.0, "sample_count": 0})
+    ko_agg = defaultdict(lambda: {"scaffolds": set(), "tiers": Counter(), "max_tpm": 0.0, "samples": set()})
     for row in amg_rows:
         ko = (row.get("ko_id") or "").strip()
         if not ko:
             continue
         scaffold = row["scaffold"]
         sample_values = [tpm_by_sample_votu[sid].get(scaffold, 0.0) for sid in sorted(sample_ids)]
-        positive = sum(1 for value in sample_values if value > 0)
         info = ko_agg[ko]
         info["scaffolds"].add(scaffold)
         info["tiers"][row["evidence_tier"]] += 1
         info["max_tpm"] = max(info["max_tpm"], max(sample_values, default=0.0))
-        info["sample_count"] = max(info["sample_count"], positive)
+        info["samples"].update(
+            sid for sid in sample_ids if tpm_by_sample_votu[sid].get(scaffold, 0.0) > 0
+        )
     ko_rows = []
     for ko in sorted(ko_agg):
         info = ko_agg[ko]
@@ -441,7 +455,7 @@ def summarize_amg(amg, abundance, annotation, outdir):
                 "review_gene_count": info["tiers"]["review"],
                 "not_supported_gene_count": info["tiers"]["not_supported"],
                 "max_tpm_across_samples": fmt(info["max_tpm"]),
-                "positive_sample_count": info["sample_count"],
+                "positive_sample_count": len(info["samples"]),
                 "interpretation": "DNA annotation and coverage evidence; not expression or transfer proof",
             }
         )
@@ -516,7 +530,7 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
             {
                 "votu": v,
                 "consensus_label": label,
-                "consensus_rule": "single_source_phabox2" if raw else "no_supported_source",
+                "consensus_rule": "no_supported_source" if raw in NO_LIFESTYLE else "single_source_phabox2",
                 "conflict_status": "not_assessed_without_independent_source",
                 "checkv_quality": (r.get("checkv_quality") or r.get("quality") or ""),
             }
@@ -608,7 +622,7 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
     for row in consensus:
         v = row["votu"]
         tax = (ann_by.get(v, {}).get("consensus_family") or "Unclassified").strip() or "Unclassified"
-        life = (ann_by.get(v, {}).get("phabox_lifestyle") or "Unresolved").strip() or "Unresolved"
+        life = lifestyle_or_unresolved(ann_by.get(v, {}).get("phabox_lifestyle"))
         host = row["candidate_host_consensus"] or "Unresolved"
         sankey.append(
             {
