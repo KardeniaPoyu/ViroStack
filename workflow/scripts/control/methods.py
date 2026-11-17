@@ -508,12 +508,32 @@ def mag_quality(p, n, run):
 
 
 def mag_catalog(p, n, run):
+    # dRep's -comp/-con: mag_catalog.dereplication when set, otherwise mag_quality's thresholds.
     quality = run.parameters("mag_quality")
-    filters = (
-        f"completeness at least {quality['completeness']}% and contamination at most {quality['contamination']}%"
-        if quality
-        else "the completeness and contamination thresholds of mag_quality"
-    )
+    explicit = p.get("dereplication") or {}
+    parts, own = [], []
+    for label, bound, key in (
+        ("completeness", "at least", "min_completeness"),
+        ("contamination", "at most", "max_contamination"),
+    ):
+        if explicit.get(key) is not None:
+            parts.append(f"{label} {bound} {explicit[key]}%")
+            own.append(label)
+        elif quality:
+            parts.append(f"{label} {bound} {quality[label]}%")
+        else:
+            parts.append(f"the {label} threshold of mag_quality")
+    if not own and not quality:
+        filters = "the completeness and contamination thresholds of mag_quality"
+    else:
+        filters = " and ".join(parts)
+        if len(own) == 2:
+            filters += ", both set in mag_catalog.dereplication"
+        elif own:
+            other = "contamination" if own == ["completeness"] else "completeness"
+            filters += f", {own[0]} set in mag_catalog.dereplication and {other} taken from mag_quality"
+        else:
+            filters += ", both taken from the mag_quality thresholds"
     text = (
         f"Selected genomes were dereplicated with {n('drep')} (dereplicate; primary clustering at "
         f"{percent(p['primary_ani'])} ANI, secondary clustering at {percent(p['secondary_ani'])} ANI computed with "

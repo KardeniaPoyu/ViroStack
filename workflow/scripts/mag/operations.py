@@ -50,6 +50,23 @@ def require(path):
     return p
 
 
+def drep_quality_filters(parameters):
+    """dRep's -comp/-con: mag_catalog.dereplication when set, otherwise mag_quality's thresholds."""
+    explicit = parameters.get("dereplication") or {}
+    values = []
+    for name, fallback in (("min_completeness", "completeness"), ("max_contamination", "contamination")):
+        value = explicit.get(name)
+        if value is None:
+            value = parameters[fallback]
+        elif isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+            raise ValueError(
+                f"modules.mag_catalog.dereplication.{name} must be a percentage from 0 to 100, "
+                f"or null to use mag_quality's threshold (got {value!r})"
+            )
+        values.append(value)
+    return tuple(values)
+
+
 class Pipeline:
     def __init__(self, cfg, root, threads):
         self.cfg, self.root, self.threads = cfg, Path(root), int(threads)
@@ -515,6 +532,7 @@ class Pipeline:
             )
             write_status(out, "no_qualifying_genomes", genomes=0)
             return
+        completeness, contamination = drep_quality_filters(self.mag)
         self.run(
             "drep",
             [
@@ -538,9 +556,9 @@ class Pipeline:
                 "-l",
                 "50000",
                 "-comp",
-                self.mag["completeness"],
+                completeness,
                 "-con",
-                self.mag["contamination"],
+                contamination,
             ],
         )
         bins(out / "dereplicated_genomes")
