@@ -75,6 +75,11 @@ NEXT: Fill the column or `inputs:` entry named in the message with an existing f
 
 NEXT: Either enable DRAM-v in viral_annotation or import exactly one DRAM-v annotation table via the inputs named in CONFIG, then rerun `python scripts/pipeline.py check --config CONFIG`.
 
+<a id="cfg017"></a>
+## CFG017: A rule file is missing, or a built-in module's rules are in two places
+
+NEXT: This checkout is incomplete or a module move is unfinished. Keep each built-in module's rules in exactly one of workflow/rules/NAME.smk and modules/NAME/rules.smk, with NAME listed in the Snakefile's RULE_FILES; ask the user before restoring files. Then rerun `python scripts/module_conformance.py`.
+
 <a id="res001"></a>
 ## RES001: Database path or version is not configured
 
@@ -113,7 +118,7 @@ NEXT: Check the --run path; a run directory contains provenance/run.json. Use th
 <a id="idn002"></a>
 ## IDN002: Scientific identity changed since this run began
 
-NEXT: Do not resume this run with CONFIG (an upgrade that changed a module default also counts). Either set a new run.directory in CONFIG and run it, or reuse the finished products with `python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run NEW_RUN`. If the only change is newly enabled modules on a finished run, use `python scripts/pipeline.py add --config CONFIG`.
+NEXT: The run identity covers the workflow code and module defaults as well as CONFIG, inputs and databases, so updating this checkout is enough to change it. (1) Nothing was meant to change, only the checkout was updated: continue with the code this run started with by starting the run's own frozen release, `python RELEASE/scripts/pipeline.py resume --config CONFIG`, where RELEASE is `identity.release.path` in `python scripts/pipeline.py status --run RUN --json`. That release keeps its own code, defaults and known defects; if it also refuses with IDN002, CONFIG, an input or a database changed, so go to (2). (2) The new code, CONFIG, inputs or databases are wanted: do not resume this run. Either set a new run.directory in CONFIG and run it, or reuse the finished products with `python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run NEW_RUN`. If the only change is newly enabled modules on a finished run, use `python scripts/pipeline.py add --config CONFIG`.
 
 <a id="idn003"></a>
 ## IDN003: Run directory contains files this workflow did not create
@@ -185,6 +190,86 @@ NEXT: Do not edit the checkout during freezing. Restore the file named in the me
 
 NEXT: Never edit a release. Create a new one with `python scripts/pipeline.py release --output DIR` and start a new run from it; ask the user before replacing a release in use.
 
+<a id="adp001"></a>
+## ADP001: Adoption does not apply to this run
+
+NEXT: Adoption only continues an unfinished run whose recorded release is readable and differs from the code resume uses now. For a finished run use `python scripts/pipeline.py extend --from-run RUN ...`; with unchanged code use `resume` without --adopt-release.
+
+<a id="adp002"></a>
+## ADP002: Adoption refused: an environment or pin file changed
+
+NEXT: Environments are part of what a product means. Keep the run on its release (resume from `identity.release.path` in `status --json`) or start a new run with `extend --from-run`.
+
+<a id="adp003"></a>
+## ADP003: Adoption refused: shared code changed
+
+NEXT: The changed files belong to no single module (Snakefile, control code, shared helpers), so they can change any product. Keep the run on its release or start a new run with `extend --from-run`.
+
+<a id="adp004"></a>
+## ADP004: Adoption refused: changed modules already have products in this run
+
+NEXT: Their products would mix two code versions. Keep the run on its release or start a new run with `extend --from-run`, which reuses the products that still apply.
+
+<a id="adp005"></a>
+## ADP005: Adoption refused when the attempt started
+
+NEXT: Either the run changed after the request was written (run `resume --adopt-release` again) or more than the code differs (configuration, inputs, databases or environments). Run `status` and keep the run on its release or start a new run with `extend --from-run`.
+
+<a id="sen001"></a>
+## SEN001: Sensitivity variant cannot be written
+
+NEXT: Give `--set MODULE.KEY=VALUE` for a module enabled in the configuration, and a label whose file (CONFIG.LABEL.yaml) does not exist yet; an unknown key or a wrong type is reported with its own code.
+
+<a id="lck001"></a>
+## LCK001: Project lock is unreadable or malformed
+
+NEXT: Do not edit the lock by hand. If the project is under version control, restore it there (`git checkout -- virostack.lock` in the project); otherwise ask the user which release the project used before writing a new one with `python scripts/pipeline.py lock --config CONFIG`.
+
+<a id="lck002"></a>
+## LCK002: A lock can only be written from a clean git checkout
+
+NEXT: The message names the uncommitted files under the release roots. Ask the user whether to commit them (or set them aside); then rerun the same `lock` or `upgrade --accept` command from that checkout. A lock never names code that is not in a commit.
+
+<a id="lck003"></a>
+## LCK003: The locked release is missing and cannot be rebuilt here
+
+NEXT: Run the same command from a git checkout that contains the commit in the lock (ask the user before fetching it: `git fetch`), or copy PROJECT/.workflow/releases/ID from the machine that has it. Moving to this checkout instead is a method change: show the user `python scripts/pipeline.py upgrade --config CONFIG` and accept only with their agreement.
+
+<a id="lck004"></a>
+## LCK004: A rebuilt release differs from the lock
+
+NEXT: Keep the lock. Ask the user: the commit no longer freezes to the locked content (rewritten history, export attributes, or a different release format). Compare the two release.json files named in the message; do not delete either release.
+
+<a id="lck005"></a>
+## LCK005: The hand-over to the locked release looped
+
+NEXT: Run the locked release directly: `python PROJECT/.workflow/releases/ID/scripts/pipeline.py` with the same arguments, and report the loop with the message above.
+
+<a id="lck006"></a>
+## LCK006: The project already has a lock
+
+NEXT: Keep it. See what a move to this checkout would change with `python scripts/pipeline.py upgrade --config CONFIG`, and add `--accept` only with the user's agreement.
+
+<a id="lck007"></a>
+## LCK007: The project has no lock
+
+NEXT: Pin it first with `python scripts/pipeline.py lock --config CONFIG` (or `lock --from-run RUN` to keep the release an earlier run used).
+
+<a id="lck008"></a>
+## LCK008: The run's release cannot be pinned
+
+NEXT: Run `python scripts/pipeline.py status --run RUN`: it shows the release the run recorded. Pass `--project DIR` when the release is not under PROJECT/.workflow/releases, or lock the current checkout with `python scripts/pipeline.py lock --config CONFIG` instead.
+
+<a id="lck009"></a>
+## LCK009: The configuration is outside its project root
+
+NEXT: Move CONFIG under the directory named by project.root (for example PROJECT/configs/NAME/), or correct project.root, so the lock can be found from the configuration; then rerun.
+
+<a id="lck010"></a>
+## LCK010: These lock options do not go together
+
+NEXT: Use `lock --config CONFIG` alone, or `lock --from-run RUN [--project DIR] [--commit SHA]`.
+
 <a id="snp001"></a>
 ## SNP001: External source script or directory is missing
 
@@ -234,6 +319,11 @@ NEXT: Use one of the recipe names listed in the message with `init --project DIR
 ## PRJ004: Recipe file is malformed
 
 NEXT: Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if the recipe was edited on purpose.
+
+<a id="prj005"></a>
+## PRJ005: No folder to adopt
+
+NEXT: `adopt --project DIR` takes an existing analysis folder outside the checkout; for a new project use `init --project DIR`.
 
 <a id="app001"></a>
 ## APP001: The run cannot take appended modules now
@@ -394,3 +484,8 @@ NEXT: Lock environments built on the target platform (Linux x86_64) by Conda fro
 ## ENV002: A created environment cannot be located for the smoke test
 
 NEXT: Pass the same `--conda-prefix` used for environment creation, or rerun `python scripts/pipeline.py prepare --config CONFIG --execute` to create it again.
+
+<a id="env004"></a>
+## ENV004: An environment name is defined twice, or a module uses a reserved name
+
+NEXT: Environment names are unique across workflow/envs and modules/*/envs. Rename one of the two files named in the message (and its pin files and CTX.env calls), then rerun `python scripts/module_conformance.py`.

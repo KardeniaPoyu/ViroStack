@@ -1,0 +1,16 @@
+# Resources the Mock15 DeepVirFinder path needs: dvf_models and checkv only.
+# Do not hand-edit: the manage.py commands in examples/mock15/README.md fill path, version and
+# manifest (the receipt) themselves.
+
+# Needed by deepvirfinder. models/ of https://github.com/secdio/DeepVirFinder_protocol at commit
+# 6bc7895b9f0cb99c352ffa234caefd04b299dc61 (USC-RL v1.0, academic or non-commercial use only).
+dvf_models:
+  path: ''
+  version: ''
+  manifest: ''
+
+# Needed by checkv (viral_quality).
+checkv:
+  path: ''
+  version: ''
+  manifest: ''

@@ -146,27 +146,61 @@ def parse_iphop_lineage(lineage):
 
 
 def read_iphop(path):
+    """iPHoP genus predictions per vOTU: the highest-confidence one, plus every candidate.
+
+    iPHoP lists one row per candidate host genus (several per virus, best first). The host columns
+    take the highest confidence score (ties: iPHoP's order); ``iphop_candidates`` keeps every
+    candidate with its score and ``iphop_shared_lineage`` the ranks on which all candidates agree.
+    Before 2026-11-17 the last row was kept, which is iPHoP's lowest-scoring candidate.
+    """
     path = Path(path)
     if not path.exists():
         return {}
-    out = {}
+    candidates = {}
     with path.open(newline="") as fh:
         for row in csv.DictReader(fh, delimiter="\t"):
             votu = row.get("Virus", "")
-            if not votu:
-                continue
-            lineage = row.get("Host genus", "")
-            ranks = parse_iphop_lineage(lineage)
-            rec = {
-                "iphop_host_lineage": lineage,
-                "iphop_confidence_score": row.get("Confidence score", ""),
-                "iphop_methods": row.get("List of methods", ""),
-                "iphop_aai_closest_ref": row.get("AAI to closest RaFAH reference", ""),
-            }
-            for rank, value in ranks.items():
-                rec[f"iphop_host_{rank}"] = value
-            out[votu] = rec
+            if votu:
+                candidates.setdefault(votu, []).append(row)
+    out = {}
+    for votu, rows in candidates.items():
+        best = max(enumerate(rows), key=lambda item: (iphop_score(item[1]), -item[0]))[1]
+        lineage = best.get("Host genus", "")
+        rec = {
+            "iphop_host_lineage": lineage,
+            "iphop_confidence_score": best.get("Confidence score", ""),
+            "iphop_methods": best.get("List of methods", ""),
+            "iphop_aai_closest_ref": best.get("AAI to closest RaFAH reference", ""),
+            "iphop_candidate_count": str(len(rows)),
+            "iphop_candidates": " | ".join(
+                f"{row.get('Host genus', '')} ({row.get('Confidence score', '')})" for row in rows
+            ),
+            "iphop_shared_lineage": shared_lineage([row.get("Host genus", "") for row in rows]),
+        }
+        for rank, value in parse_iphop_lineage(lineage).items():
+            rec[f"iphop_host_{rank}"] = value
+        out[votu] = rec
     return out
+
+
+def iphop_score(row):
+    try:
+        return float(row.get("Confidence score", ""))
+    except ValueError:
+        return float("-inf")
+
+
+def shared_lineage(lineages):
+    """The leading ranks every lineage has in common (``d__X;p__Y``), or empty."""
+    parts = [[part.strip() for part in lineage.split(";")] for lineage in lineages if lineage]
+    if not parts:
+        return ""
+    shared = []
+    for ranks in zip(*parts):
+        if len(set(ranks)) != 1:
+            break
+        shared.append(ranks[0])
+    return ";".join(shared)
 
 
 CRISPROPENDB_STATUSES = (
@@ -423,37 +457,53 @@ def read_phabox(path: Path):
 
 
 def best_imgvr_hits(path: Path, min_pident=70.0):
-    best = {}
+    """Each vOTU's best IMG/VR subject, with coverage over all of its HSPs with that subject.
+
+    The best subject is the one with the highest-scoring HSP (ties: identity, then coverage, then
+    order). BLAST often splits one alignment into several HSPs, so query and subject coverage are the
+    merged (non-overlapping) span of that subject's HSPs and identity is their length-weighted mean.
+    Before 2026-11-17 the single best HSP's length was the coverage, which missed split alignments.
+    """
+    hsps = {}
     with path.open() as handle:
         for line in handle:
             fields = line.rstrip("\n").split("\t")
-            if len(fields) < 14:
+            if len(fields) < 14 or float(fields[2]) < min_pident:
                 continue
-            votu, subject = fields[0], fields[1]
-            pident = float(fields[2])
-            alignment_length = float(fields[3])
-            bitscore = float(fields[11])
-            qlen = float(fields[12])
-            slen = float(fields[13])
-            if pident < min_pident:
-                continue
-            hit = {
-                "imgvr_uvig": subject.split("|", 1)[0],
-                "imgvr_subject": subject,
-                "imgvr_pident": pident,
-                "imgvr_qcov": alignment_length / qlen if qlen else 0.0,
-                "imgvr_scov": alignment_length / slen if slen else 0.0,
-                "imgvr_evalue": fields[10],
-                "imgvr_bitscore": bitscore,
-            }
-            old = best.get(votu)
-            if old is None or (bitscore, pident, hit["imgvr_qcov"]) > (
-                old["imgvr_bitscore"],
-                old["imgvr_pident"],
-                old["imgvr_qcov"],
-            ):
-                best[votu] = hit
+            hsps.setdefault(fields[0], []).append(fields)
+    best = {}
+    for votu, rows in hsps.items():
+        top = max(
+            enumerate(rows),
+            key=lambda item: (float(item[1][11]), float(item[1][2]), float(item[1][3]), -item[0]),
+        )[1]
+        subject = top[1]
+        same = [row for row in rows if row[1] == subject]
+        qlen, slen = float(top[12]), float(top[13])
+        lengths = [float(row[3]) for row in same]
+        best[votu] = {
+            "imgvr_uvig": subject.split("|", 1)[0],
+            "imgvr_subject": subject,
+            "imgvr_pident": sum(float(row[2]) * n for row, n in zip(same, lengths)) / sum(lengths),
+            "imgvr_qcov": merged_span([(row[6], row[7]) for row in same]) / qlen if qlen else 0.0,
+            "imgvr_scov": merged_span([(row[8], row[9]) for row in same]) / slen if slen else 0.0,
+            "imgvr_evalue": top[10],
+            "imgvr_bitscore": float(top[11]),
+        }
     return best
+
+
+def merged_span(intervals):
+    """Positions covered by 1-based inclusive intervals (either orientation), overlaps counted once."""
+    spans = sorted((min(int(a), int(b)), max(int(a), int(b))) for a, b in intervals)
+    total, start, end = 0, None, None
+    for left, right in spans:
+        if start is None or left > end + 1:
+            total += 0 if start is None else end - start + 1
+            start, end = left, right
+        else:
+            end = max(end, right)
+    return total + (0 if start is None else end - start + 1)
 
 
 def imgvr_metadata(path: Path, wanted):

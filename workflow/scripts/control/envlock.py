@@ -1,8 +1,8 @@
 """Lock rule environments: write Snakemake pin files from environments known to work.
 
-An environment YAML in ``workflow/envs/`` states what a rule needs (tool and version). A pin file
-next to it, ``NAME.linux-64.pin.txt``, is the exact result: every package's download URL and MD5,
-as Conda installed it. When a pin file exists, Snakemake creates the environment from it with
+An environment YAML in ``workflow/envs/`` (or a module directory's ``envs/``) states what a rule
+needs (tool and version). A pin file next to it, ``NAME.linux-64.pin.txt``, is the exact result:
+every package's download URL and MD5, as Conda installed it. When a pin file exists, Snakemake creates the environment from it with
 ``conda create --file`` (no dependency solving, identical packages everywhere) and falls back to
 the YAML only if that fails. YAML plus pin file is the declarative record of an environment.
 
@@ -21,9 +21,10 @@ from pathlib import Path
 import yaml
 
 from control.config import ConfigError
+from control.modules import RESERVED_ENVS, environment_index
 from control.smoke import find_prefix
 
-NOT_RULE_ENVIRONMENTS = {"controller", "smoke"}
+NOT_RULE_ENVIRONMENTS = set(RESERVED_ENVS)
 
 
 @dataclass(frozen=True)
@@ -35,9 +36,11 @@ class Locked:
 
 
 def rule_environments(repo: Path) -> list[Path]:
-    return sorted(
-        path for path in (repo / "workflow/envs").glob("*.yaml") if path.stem not in NOT_RULE_ENVIRONMENTS
-    )
+    try:
+        index = environment_index(repo)
+    except ValueError as exc:
+        raise ConfigError(str(exc), code="ENV004") from exc
+    return sorted(path for name, path in index.items() if name not in NOT_RULE_ENVIRONMENTS)
 
 
 def pin_path(environment: Path, platform: str) -> Path:

@@ -1,0 +1,201 @@
+{
+ "code": {
+  "workflow/scripts/annotation/context.py": "582d8678bc0aafe972f08a61064ddfaba12ee15e41a3b5ea9e2e97ad5c191a34",
+  "workflow/scripts/annotation/dramv_context.py": "474d29e1eb3f82025cfbfe6cae66fdfccd9cf549e95156b82dfccc30fce40d73",
+  "workflow/scripts/annotation/dramv_flags.py": "a43a4fce38b1054ff05ee3ab5ef818cf7a23b8c0b3a10a5c7ea1423ab01ef8f0",
+  "workflow/scripts/annotation/run_tool.py": "11aa491a2b9cadb7220caee166de6e7b8be05bf698932d319cf49c0fa8b304a1",
+  "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
+  "workflow/scripts/annotation/summarize.py": "473529df4844e577f5056397697b52cbbe2200c4709aa2c9e73df493343b3e99",
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/dramv.linux-64.pin.txt": "3d5d2dd28ed4dfccdcdf770aae7db1092a0f1ba18e3710f87232357019f385a8",
+  "workflow/envs/dramv.yaml": "b6a8a310ccfa5957d894472eac2feae45445d76683574b5c128481c6b5572850",
+  "workflow/envs/eggnog.linux-64.pin.txt": "eef7478f1b4f5e57e81786f9b34a43d0dde5564e8d47d9dec3df398bc295adcf",
+  "workflow/envs/eggnog.yaml": "cd1667659e254bdc1778f4133d681ca90f7985c05daffeae008e9cae3156e612",
+  "workflow/envs/virsorter2.linux-64.pin.txt": "56f54c2597039f1554273720998e6fc376f9c01dd759b11f9b810bdaded1209e",
+  "workflow/envs/virsorter2.yaml": "9bd6461c3c1e35d1735915f1a74e62f69910afb14a76e05ba946f7f28dfca8b4"
+ },
+ "job_counts": {
+  "all": 1,
+  "annotation_viral_context": 1,
+  "dramv_flag_correction": 1,
+  "summarize_viral_annotation": 1,
+  "viral_annotation_tool": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv_context.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/context.py --input <PROJECT>/catalog.fna --database <PROJECT>/db --output <PROJECT>/runs/a/work/dramv_context --work <PROJECT>/runs/a/work/dramv_context/native --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv_context.log --threads 1 --min-length 1500",
+   "environments": [
+    "virsorter2"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv_context.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/dramv_context/affi.tab",
+    "<PROJECT>/runs/a/work/dramv_context/context.fna",
+    "<PROJECT>/runs/a/work/dramv_context/status.json"
+   ],
+   "resources": {
+    "mem": "128 GB",
+    "mem_mb": "128000",
+    "mem_mib": "122071",
+    "runtime": "1440"
+   },
+   "rule": "annotation_viral_context",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
+   "environments": [
+    "dramv"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "60"
+   },
+   "rule": "dramv_flag_correction",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/summarize.py --root <PROJECT>/runs/a/results/viral_annotation --selected eggnog dramv > <PROJECT>/runs/a/logs/viral_annotation/shared/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/manifest.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/status.json"
+   ],
+   "resources": {},
+   "rule": "summarize_viral_annotation",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool dramv --input <PROJECT>/catalog.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/dramv --work <PROJECT>/runs/a/work/viral_annotation/dramv --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}' --context-fasta <PROJECT>/runs/a/work/dramv_context/context.fna --affi <PROJECT>/runs/a/work/dramv_context/affi.tab",
+   "environments": [
+    "dramv"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/work/dramv_context/affi.tab",
+    "<PROJECT>/runs/a/work/dramv_context/context.fna",
+    "<PROJECT>/runs/a/work/dramv_context/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440"
+   },
+   "rule": "viral_annotation_tool",
+   "wildcards": {
+    "tool": "dramv"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool eggnog --input <PROJECT>/catalog.fna --proteins <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/eggnog --work <PROJECT>/runs/a/work/viral_annotation/eggnog --log <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "environments": [
+    "eggnog"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440"
+   },
+   "rule": "viral_annotation_tool",
+   "wildcards": {
+    "tool": "eggnog"
+   }
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "dramv",
+  "eggnog",
+  "virsorter2"
+ ],
+ "scenario": "alone/viral_annotation",
+ "status": "ok"
+}

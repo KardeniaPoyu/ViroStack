@@ -54,15 +54,17 @@ def test_incomplete_or_wrong_predictions_fail(tmp_path, rows, message):
         validate(table, query, 2000)
 
 
-def test_protocol_script_neither_hides_failures_nor_forks_a_threaded_parent():
-    text = (ROOT / "workflow/scripts/vendor/deepvirfinder/dvf.py").read_text()
-    assert "return head, 0, 0.0, 1.0" not in text
-    cpu_branch = text[text.index("ctx = multiprocessing.get_context('fork')") :]
-    assert (
-        cpu_branch.index("torch.set_num_threads(1)")
-        < cpu_branch.index("load_models_parent(")
-        < cpu_branch.index("ctx.Pool(")
+def test_protocol_patch_neither_hides_failures_nor_forks_a_threaded_parent():
+    # The upstream script is not bundled; the patch that the run applies carries both changes.
+    patch = (ROOT / "workflow/scripts/vendor/deepvirfinder/viro-stack.patch").read_text()
+    removed = [line[1:] for line in patch.splitlines() if line.startswith("-") and not line.startswith("---")]
+    added = "\n".join(
+        line[1:] for line in patch.splitlines() if line.startswith("+") and not line.startswith("+++")
     )
+    assert "        return head, 0, 0.0, 1.0" in removed
+    assert "raise RuntimeError" in added
+    assert added.index("torch.set_num_threads(1)") < added.index("torch.set_num_interop_threads(1)")
+    assert " " not in {line[:1] for line in patch.splitlines() if line}  # no upstream context lines
 
 
 def test_batch_smaller_than_threads_is_refused_before_running(tmp_path):

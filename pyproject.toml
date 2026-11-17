@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "modules/*/tests"]  # module directories carry their own tests
 addopts = "-ra"
 
 [tool.ruff]

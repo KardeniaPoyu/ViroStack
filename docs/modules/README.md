@@ -89,3 +89,31 @@ The collection retains the original quality-to-sequence evidence. If a quality t
 To dereplicate this collection, enable `mag_catalog` with `source: collection`. This explicitly selects the collected genomes and quality table; do not also select `mag_quality`, catalog external genomes/quality, or `inputs.mags` for that catalog. This is a selection of existing quality decisions, not a new quality threshold or a host-prediction request.
 
 Alternatively set `mag_collection.mode: candidates` and use a TSV with `focus_sample`, `genomes_dir`, and `contig_map`. An optional fourth column, `assembly_fasta`, supplies an assembly for a focus row; an empty value retains compatibility with a historical collection. The paths resolve against `project.root`. Each candidate contig sequence is compared by uppercase sequence SHA256 against the supplied assembly, without assuming that contig identifiers were preserved. `source_assembly_binding` is `sequence_membership_verified` only when all candidate sequences occur in that assembly; otherwise it is `not_verified` when no assembly was supplied, and a mismatch fails. This confirms sequence membership in the supplied file, not historical provenance, a unique source sample or an infection. `source_sample` remains a user-declared focus label; downstream sample-origin claims require independent evidence.  Each map must have `contig_id`, `mag_id`, and `dastool_bin` columns. The collected candidate FASTA IDs must exactly match the map; duplicate candidate or contig IDs across focus runs are rejected. This mode preserves the per-candidate source and the full candidate-to-contig mapping, without assigning quality results. Set `mag_quality.source: collection` to assess these candidates and enable `mag_catalog` to dereplicate selected genomes. The catalog additionally publishes a complete candidate audit with `QC_rejected`, `dRep_filtered`, `representative`, or `redundant` status and a copy of the candidate contig map. It also retains `candidate_quality.tsv` and writes `mag_quality.tsv` and `contig_to_bin.tsv` for representatives only, with candidate and focus provenance in the contig table. The `dRep_filtered` label follows the source workflow's existing 50,000 bp input cutoff, not an added quality threshold.
+
+## Adding a module as a directory
+
+A new module can be added without editing core files: create `modules/<name>/` with `module.yaml`
+(name, stage, summary, methods sentence, evidence level), `config.yaml` (the parameter template),
+`rules.smk` (rules under `if CTX.enabled("<name>"):`, each with a log, a benchmark and a pinned
+environment, from `workflow/envs/` or the module's own `envs/` (`NAME.yaml` with its
+`NAME.linux-64.pin.txt`, used as `CTX.env("NAME")`; an environment name is unique across the repository
+and `controller` and `smoke` are reserved); every output wrapped in `ensure()`, for example
+`ensure(CTX.result(...), non_empty=True)`, so Snakemake refuses an empty product; output, log and
+benchmark paths from `CTX.result`, `CTX.work` and `CTX.log`) and `skill.md`. Optional files sit in the
+same directory: `claims.yaml` (format of `config/claims/`, ids starting with `<name>.`; read by `claims`
+and `audit`), `databases.yaml` (preparation recipes in the format of `resources/databases/registry.yaml`,
+using the existing builders; joined to the shipped registry, never to a project's own registry copy;
+resource names are unique), `smoke.yaml` (smoke commands for the module's own environments) and
+`tests/` (files named `test_<name>*.py`, collected by `pytest`). The workflow discovers it (module list, defaults,
+stage, rules, frozen releases), and `python scripts/module_conformance.py` checks the directory (also
+part of `scripts/check.py`). A step that may run in chunks on many nodes declares `chunks: {STEP: 1}` in `config.yaml` and reads `CTX.chunk_count(module, step)` (kit and rules: `workflow/scripts/lib/chunks.py`; example `examples/modules/contig_gc/`). A worked example is `examples/modules/contig_stats/`; copy it to
+`modules/contig_stats/` to try it. New modules start without real-tool evidence (`<=L2`); the published
+configuration schema and the README module table list the built-in modules only.
+
+A built-in module may live in a directory too (`modules/<name>/` with `module.yaml` holding `name`,
+optionally `stage`, and `rules.smk`; the optional files above may join it). Its rules are included where
+its rule file was in the Snakefile's `RULE_FILES`, so the order of the module list and of the rules is
+unchanged. Its parameter template stays `config/modules/<name>.yaml`, its stage `config/stages.yaml`, its
+methods sentence `workflow/scripts/control/methods.py` and its level the evidence table, so a directory
+with `config.yaml`, `methods` or `evidence` does not conform. All 35 have moved (work plan E3, 2026-11-17). `workflow/rules/` keeps only shared code: `common.smk` and `genes.smk` (helpers and the shared gene calls), `databases.smk`, `annotation.smk` (the DRAM-v flag correction), `extensions.smk` (`EXT_SCRIPT`) and `mag.smk` (the MAG setup that every MAG stage reads).
+

@@ -1,0 +1,180 @@
+{
+ "code": {
+  "workflow/scripts/catalogs/call_viruses.py": "04f6750b6fcea6f5e9b7e2f4266f161a5abd6defce24c8a0e0e517631cf0cb0b",
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/catalogs/merge_candidates.py": "ebbbe01e6c653d62aeb67b3facdaf8b74090ea477490ad7f97af67fef48b5901",
+  "workflow/scripts/catalogs/prepare_dvf.py": "5ded46156bee14849241e59885ef46014b970c6eb0b2d1adca68da3f530f3ce1",
+  "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
+  "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
+  "workflow/scripts/vendor/deepvirfinder/dvf.sha256": "8505eb0bea84e3717a7b5cacff1c1f973b841d09c8753d68f923b418ca3ff4a1",
+  "workflow/scripts/vendor/deepvirfinder/viro-stack.patch": "2aaf0ca007d0cef28d01a641cb6f2448ea3bbe89d1db8dde12b4d1d362bc3c7e"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/dvf.linux-64.pin.txt": "0c59bed1771d54f7ce121809f376279ad5b12bb61a787e4b1bc3d06c8c420879",
+  "workflow/envs/dvf.yaml": "e7472736e3b32117bf42f3147c0384a815af9d550d92c171cfb5a83028668c3e"
+ },
+ "job_counts": {
+  "all": 1,
+  "merge_viral_candidates": 2,
+  "prepare_dvf_script": 1,
+  "viral_caller": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
+    "<PROJECT>/runs/a/results/viral_detection/S2/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/S1/merge.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/merge_candidates.py --dvf-predictions <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv --assembly <PROJECT>/S1_assembly.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S1/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S1/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S1/merge.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/S1_assembly.fna",
+    "<PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv",
+    "<PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/S1/merge.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_detection/S1/candidates.fna",
+    "<PROJECT>/runs/a/results/viral_detection/S1/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S1/status.json"
+   ],
+   "resources": {},
+   "rule": "merge_viral_candidates",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/S2/merge.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/merge_candidates.py --dvf-predictions <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv --assembly <PROJECT>/S2_assembly.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S2/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S2/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S2/merge.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/S2_assembly.fna",
+    "<PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv",
+    "<PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/S2/merge.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_detection/S2/candidates.fna",
+    "<PROJECT>/runs/a/results/viral_detection/S2/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S2/status.json"
+   ],
+   "resources": {},
+   "rule": "merge_viral_candidates",
+   "wildcards": {
+    "sample": "S2"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/prepare_dvf.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/prepare_dvf.py --upstream <PROJECT>/dvf.py --patch <REPO>/workflow/scripts/vendor/deepvirfinder/viro-stack.patch --checksums <REPO>/workflow/scripts/vendor/deepvirfinder/dvf.sha256 --output <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py > <PROJECT>/runs/a/logs/viral_detection/prepare_dvf.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/dvf.py"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/prepare_dvf.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py"
+   ],
+   "resources": {},
+   "rule": "prepare_dvf_script",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/S1/deepvirfinder.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool deepvirfinder --input <PROJECT>/S1_assembly.fna --database <PROJECT>/db --models <PROJECT>/db --script <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py --output <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/native --log <PROJECT>/runs/a/logs/viral_detection/S1/deepvirfinder.log --threads 1 --settings '{\"tools\": {\"vibrant\": false, \"virsorter2\": false, \"deepvirfinder\": true}, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "environments": [
+    "dvf"
+   ],
+   "input": [
+    "<PROJECT>/S1_assembly.fna",
+    "<PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/S1/deepvirfinder.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv",
+    "<PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/status.json"
+   ],
+   "resources": {
+    "mem": "128 GB",
+    "mem_mb": "128000",
+    "mem_mib": "122071",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "viral_caller",
+   "wildcards": {
+    "sample": "S1",
+    "tool": "deepvirfinder"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/S2/deepvirfinder.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool deepvirfinder --input <PROJECT>/S2_assembly.fna --database <PROJECT>/db --models <PROJECT>/db --script <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py --output <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/native --log <PROJECT>/runs/a/logs/viral_detection/S2/deepvirfinder.log --threads 1 --settings '{\"tools\": {\"vibrant\": false, \"virsorter2\": false, \"deepvirfinder\": true}, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "environments": [
+    "dvf"
+   ],
+   "input": [
+    "<PROJECT>/S2_assembly.fna",
+    "<PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/S2/deepvirfinder.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv",
+    "<PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/status.json"
+   ],
+   "resources": {
+    "mem": "128 GB",
+    "mem_mb": "128000",
+    "mem_mib": "122071",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "viral_caller",
+   "wildcards": {
+    "sample": "S2",
+    "tool": "deepvirfinder"
+   }
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "dvf"
+ ],
+ "scenario": "verified/viral_detection_dvf",
+ "status": "ok"
+}

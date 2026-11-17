@@ -1,8 +1,41 @@
 """Source-derived descriptive lifestyle and host summaries."""
 
 import csv, math
+import re
 from pathlib import Path
 from collections import Counter, defaultdict
+
+
+# Values the tools write when they made no host prediction (PhaBOX "-", IMG/VR ";;;;;;").
+NO_HOST = {"", "-", "NA", "na", "nan", "None", "Not found", "Unclassified"}
+
+
+def is_host_prediction(value):
+    value = (value or "").strip()
+    return bool(value) and value not in NO_HOST and value.strip(";").strip() != ""
+
+
+def host_genus(value):
+    """One comparable genus name for a host string of iPHoP, PhaBOX or IMG/VR, or "" for none.
+
+    iPHoP and IMG/VR write lineages (GTDB or NCBI names, which differ above genus); PhaBOX writes
+    ``genus:X`` or ``species:X Y``. GTDB subdivision suffixes are dropped (``Pseudomonas_E`` is
+    ``Pseudomonas``). A string in no known format is compared as written.
+    """
+    value = (value or "").strip()
+    if not is_host_prediction(value):
+        return ""
+    if "g__" in value:
+        for part in value.split(";"):
+            part = part.strip()
+            if part.startswith("g__"):
+                return re.sub(r"_[A-Z]+$", "", part[3:].strip())
+        return ""
+    if value.startswith("genus:"):
+        return value[len("genus:") :].strip()
+    if value.startswith("species:"):
+        return value[len("species:") :].strip().split(" ")[0]
+    return value
 
 
 def parse_float(value, *, label=""):
@@ -191,7 +224,7 @@ def summarize_host(annotation, abundance, outdir):
     for votu, row in annotation_by_votu.items():
         candidates = []
         iphop_lineage = (row.get("iphop_host_lineage") or "").strip()
-        if iphop_lineage:
+        if is_host_prediction(iphop_lineage):
             candidates.append(
                 (
                     "iphop",
@@ -201,7 +234,7 @@ def summarize_host(annotation, abundance, outdir):
                 )
             )
         phabox_host = (row.get("phabox_host") or "").strip()
-        if phabox_host:
+        if is_host_prediction(phabox_host):
             candidates.append(
                 (
                     "phabox2",
@@ -211,7 +244,7 @@ def summarize_host(annotation, abundance, outdir):
                 )
             )
         imgvr_host = (row.get("imgvr_host") or "").strip()
-        if imgvr_host:
+        if is_host_prediction(imgvr_host):
             candidates.append(("imgvr", imgvr_host, "", (row.get("imgvr_host_method") or "").strip()))
 
         crispr_host = (row.get("crispropendb_host") or "").strip()
@@ -508,16 +541,19 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
         seen_sources = set()
         for source, key, score_key in source_fields:
             x = (r.get(key) or "").strip()
-            if x and (source, x) not in seen_sources:
+            if is_host_prediction(x) and (source, x) not in seen_sources:
                 seen_sources.add((source, x))
-                vals.append((source, x))
+                genus = host_genus(x)
+                if genus:
+                    vals.append((source, genus))
                 hosts.append(
                     {
                         "votu": v,
                         "source": source,
                         "candidate_host": x,
+                        "candidate_genus": genus,
                         "score": (r.get(score_key) or "").strip(),
-                        "counted_in_consensus": "true",
+                        "counted_in_consensus": "true" if genus else "false",
                     }
                 )
         crispr_host = (r.get("crispropendb_host") or "").strip()
@@ -549,7 +585,16 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
     write_tsv(
         outdir / "host_evidence.tsv",
         hosts,
-        ["votu", "source", "candidate_host", "score", "counted_in_consensus", "native_level", "host_rank"],
+        [
+            "votu",
+            "source",
+            "candidate_host",
+            "candidate_genus",
+            "score",
+            "counted_in_consensus",
+            "native_level",
+            "host_rank",
+        ],
     )
     write_tsv(
         outdir / "host_consensus.tsv",

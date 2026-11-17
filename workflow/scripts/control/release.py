@@ -12,7 +12,7 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control.identity import IdentityError, atomic_json, digest, file_hash
 
-EXECUTION_ROOTS = ("workflow", "scripts", "config", "resources", "profiles")
+EXECUTION_ROOTS = ("workflow", "scripts", "config", "resources", "profiles", "modules")
 PUBLIC_ROOTS = EXECUTION_ROOTS + ("docs", "skills", "examples")
 PUBLIC_FILES = (
     "README.md",
@@ -22,6 +22,7 @@ PUBLIC_FILES = (
     "LICENSE",
     "CITATION.cff",
     "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md",
 )
 
 # User run state and raw data are never source. Model implementations in
@@ -29,6 +30,21 @@ PUBLIC_FILES = (
 USER_ARTIFACT_DIRS = {"runs", "results", "support", ".workflow"}
 ROOT_ARTIFACT_DIRS = USER_ARTIFACT_DIRS | {"raw_data", "reads", "models", "work", "logs"}
 READ_EXTENSIONS = (".fastq", ".fq", ".fasta", ".fa", ".fna", ".bam", ".cram", ".sam", ".pod5")
+
+
+def moved_files(old: dict[str, str], new: dict[str, str]) -> dict[str, str]:
+    """New path -> old path of files that only moved between two manifests (path -> SHA-256).
+
+    A file moved when its new path is not in ``old``, its old path is not in ``new`` and both have the
+    same content; files of equal content are paired one to one in path order. Same content at another
+    path is the same code only if nothing finds files relative to it: ``plan_fingerprint.py check``
+    proves each move of workflow code (same jobs, same commands) before it lands.
+    """
+    gone: dict[str, list[str]] = {}
+    for path, sha in sorted(old.items()):
+        if path not in new:
+            gone.setdefault(sha, []).append(path)
+    return {path: gone[sha].pop(0) for path, sha in sorted(new.items()) if path not in old and gone.get(sha)}
 
 
 def unsafe_source_path(path, repo):

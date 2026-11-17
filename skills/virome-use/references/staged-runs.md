@@ -12,12 +12,14 @@ A stage is a named stop. `config/stages.yaml` in the checkout lists them in orde
 modules:
 
 `reads` (qc, host_filter, assembly) -> `viruses` (detection, quality, catalog, catalog checks) ->
-`quantify` (abundance, diversity, per-sample summaries, profiles) -> `annotate` (annotation, hosts,
-gene sharing, AMGs, functions, references) -> `mags` (MAG track) -> `report` (summary, report).
+`quantify` (abundance, diversity, per-sample summaries, profiles) -> `annotate` (annotation,
+contamination flags, hosts, gene sharing, AMGs, functions, references) -> `mags` (MAG track) ->
+`report` (summary, report).
 
 `--stage NAME` runs everything enabled in `NAME` and in every stage before it, plus anything those
 need from later stages, then stops. Disabled modules are ignored, so a stage with nothing enabled
-finishes at once. The stage never changes results: it only decides when the controller stops.
+finishes at once. If a module needs output of a later stage, `plan --stage NAME` lists those jobs
+too: preview before you submit. The stage never changes results: it only decides when the controller stops.
 The run directory, its identity and its outputs are the same as for one uninterrupted run.
 
 ## Steps

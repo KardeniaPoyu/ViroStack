@@ -1,5 +1,5 @@
 # Protect Conda-resolved controller versions from pip dependency upgrades.
-snakemake==9.23.1
+snakemake==9.27.1
 PyYAML==6.0.2
 packaging==25.0
 snakemake-executor-plugin-slurm==2.6.1

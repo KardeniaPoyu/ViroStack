@@ -89,7 +89,7 @@ The `crispr_host_prediction` module needs two things. First, a complete [CrisprO
 
 | Resource ID | Acquisition and binding |
 |---|---|
-| `dvf_models` | Use a verified model/calibration bundle for the bundled PyTorch protocol; compatibility with the public [DeepVirFinder project](https://github.com/jessieren/DeepVirFinder) models is not confirmed. The registry requires four direct-child `.pth` checkpoints and their matching `Y_pred`/`Y_true` pairs. Models and calibration values are external. Exact compatible bundle source and licensing remain to be confirmed. |
+| `dvf_models` | The `models/` directory of the [DeepVirFinder PyTorch protocol](https://github.com/secdio/DeepVirFinder_protocol) at commit `6bc7895b9f0cb99c352ffa234caefd04b299dc61` (USC-RL v1.0, academic or non-commercial use only). The registry requires four direct-child `.pth` checkpoints and their matching `Y_pred`/`Y_true` pairs. Models in other formats, such as those of the original [DeepVirFinder project](https://github.com/jessieren/DeepVirFinder), are not confirmed to work with the PyTorch protocol's `dvf.py` (taken from the same clone, not bundled; see below). Steps: the `dvf_models` section below. |
 | `faprotax` | Acquire the selected [FAPROTAX](http://www.zoology.ubc.ca/louca/FAPROTAX/) database under its own terms; register the directory containing `FAPROTAX.txt`. The bundled script is 1.3.7, which does not identify the database release. The adapter accepts a taxonomy TSV. |
 | `phabox` | Obtain a reference bundle from the [PhaBOX project](https://github.com/KennthShang/PhaBOX) compatible with the chosen PhaBOX2 version, then register its data root. |
 | `dramv` | Prepare or attach a compatible [DRAM](https://github.com/WrightonLabCSU/DRAM) configuration and referenced channels in an isolated environment; register the directory containing `CONFIG` and `description_db.sqlite`. DRAM resource types are not interchangeable. |
@@ -101,6 +101,59 @@ The `crispr_host_prediction` module needs two things. First, a complete [CrisprO
 | `vogdb`, `refseq_viral`, `functional_proteins` | Select a documented source/release, prepare the requested HMM or DIAMOND index in a separate resource location and record its sequence and index identity. See [VOGDB](https://vogdb.org/) and [NCBI RefSeq viral](https://ftp.ncbi.nlm.nih.gov/refseq/release/viral/). A viral DIAMOND index is not automatically a DRAM MMseqs database. |
 
 `phrogs` appears in the registry as a resource description. Metadata normalization separately takes an explicit PHROGs annotation table and optional HHM directory; the PHROGs similarity search is not implemented and normalization does not produce hits. Bracken likewise has no migrated analysis rule.
+
+### `dvf_models`
+
+Needed when `viral_detection` runs DeepVirFinder (`deepvirfinder: true`, as in the
+`reads-to-votu-abundance` recipe, which reproduces the source study's union of VIBRANT,
+VirSorter2 and DeepVirFinder). Without the models, set `deepvirfinder: false`; `dvf_models` is
+then not needed.
+
+Source: the `models/` directory of <https://github.com/secdio/DeepVirFinder_protocol> at commit
+`6bc7895b9f0cb99c352ffa234caefd04b299dc61` (DeepVirFinder PyTorch protocol, version 1.2; Mo et al.,
+Current Protocols 2026, doi:10.1002/cpz1.70310). This source is recorded in the original project's
+source snapshot (2026-07-12); the snapshot's files and that upstream commit had identical git blob
+hashes when compared on 2026-11-11. The prediction script `dvf.py` of the same commit is not bundled
+with the workflow: the run takes it from the same clone (next to `models/`, or the path in
+`viral_detection.deepvirfinder_upstream`), checks its SHA-256, applies the workflow's two marked
+changes and checks the result ([vendor README](../../workflow/scripts/vendor/deepvirfinder/README.md)).
+
+Licence: USC-RL v1.0, academic or non-commercial use only
+([full text](https://github.com/secdio/DeepVirFinder_protocol/blob/6bc7895b9f0cb99c352ffa234caefd04b299dc61/licence.md), `licence.md` of the pinned commit).
+
+For an assistant helping a user:
+
+1. Tell the user the licence and ask them to confirm their use is academic or non-commercial.
+   Without that confirmation, stop and suggest `deepvirfinder: false`.
+2. Ask whether they already have this `models/` directory (for example a shared copy on their
+   group's cluster). If so, use that path and go to step 4.
+3. Otherwise, with the user's go-ahead for the download, clone the upstream repository at the
+   pinned commit into a directory outside this checkout (REF_ROOT). `models/` and `dvf.py` are used;
+   keep them together as cloned. The files are stored as ordinary git files (not Git LFS); each
+   `.pth` is 4,174,359 bytes. With a shared `models/` copy that has no `dvf.py` beside it, set
+   `deepvirfinder_upstream` in the project's `viral_detection` settings to the `dvf.py` of this commit.
+
+       git clone https://github.com/secdio/DeepVirFinder_protocol.git REF_ROOT/DeepVirFinder_protocol
+       git -C REF_ROOT/DeepVirFinder_protocol checkout 6bc7895b9f0cb99c352ffa234caefd04b299dc61
+
+   Use only this address and this commit. Do not guess other addresses, use another commit, or
+   substitute models in another format.
+4. Check the twelve files against the checksums shipped with the script (run from the
+   workflow checkout; on macOS use `shasum -a 256 -c` instead of `sha256sum -c`). Every line must
+   say `OK`; if not, stop and tell the user.
+
+       (cd MODELS_DIR && sha256sum -c WORKFLOW_CHECKOUT/workflow/scripts/vendor/deepvirfinder/models.sha256)
+
+5. Register the directory. `register` checks the four `.pth` checkpoints and their
+   `Y_pred`/`Y_true` calibration files and refuses an incomplete bundle; do not create, rename or
+   edit files to get past it.
+
+       python workflow/scripts/databases/manage.py register --resource dvf_models \
+         --source MODELS_DIR --receipt RECEIPT.json --write-config DATABASES_YAML
+
+6. Record in the project's `PLAN.md`: the source (repository and commit, or the shared copy and
+   where it came from), the licence (USC-RL v1.0) and the user's confirmation of non-commercial use.
+7. Rerun `pipeline.py check --config CONFIG`.
 
 ### `silva_ssu`
 

@@ -17,6 +17,21 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
+# The project lock goes first: a locked project's command is handed to its locked release here,
+# before the control modules below (some run code at import) are loaded from this checkout.
+# control.lock imports only the standard library and control.identity.
+from control import lock as project_lock
+
+if __name__ == "__main__":
+    try:
+        project_lock.dispatch(REPO, sys.argv[1:])
+    except project_lock.IdentityError as _problem:
+        from control.errors import render_error
+
+        _config = project_lock.config_argument(sys.argv[1:])
+        print("\n".join(render_error(_problem, config=_config)), file=sys.stderr)
+        raise SystemExit(2)
+
 from control.append import check_state, refuse_changed_resume, request_append
 from control.config import (
     ConfigError,
@@ -27,7 +42,7 @@ from control.config import (
 )
 from control.dbguide import REQUIRED_MARKER, build_guidance, render_guidance
 from control.detach import follow_instructions, start_detached
-from control.errors import render_error
+from control.errors import REGISTRY, render_error
 from control.identity import IdentityError
 from control.intake import intake_errors
 from control.preflight import disk_errors
@@ -38,6 +53,11 @@ from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration, source_assets
 from control import doctor, envlock, intake_scan, methods, skills_install
+from control.audit import render as render_audit, audit as run_audit, write_audit
+from control.export import write_export
+from control.crate import write_crate
+from control.status import render_suggestion
+from control.suggestions import project_suggestions
 from control.project_files import write_project_files
 from control.stages import load_stages, until_arguments
 from control.native import check_native, split_native
@@ -102,24 +122,21 @@ def inspect_configuration(source, args):
         env = dict(os.environ, VIROME_INSPECT_FILE=str(metadata))
         command = snakemake(REPO, source, tmp, args, native=False) + ["--list-rules"]
         result = subprocess.run(command, text=True, capture_output=True, env=env)
+        error = json.loads(metadata.read_text()).get("error") if metadata.exists() else None
+        if error:
+            # Relay the error an input function raised, with the registered code it was raised with.
+            problem = ConfigError(error["message"], code="RUN001")
+            problem.code = error["code"] if error["code"] in REGISTRY else "RUN001"
+            raise problem
         if result.returncode:
             raise ConfigError((result.stderr + result.stdout).strip(), code="RUN001")
         if not metadata.exists():
             raise ConfigError("Workflow did not produce inspection metadata", code="RUN001")
         data = json.loads(metadata.read_text())
-    # Resolve sample-dependent inputs that Snakemake normally evaluates lazily.
-    for sample in ctx.samples:
-        if ctx.enabled("qc"):
-            ctx.reads(sample, before="qc")
-        if ctx.enabled("host_filter"):
-            ctx.reads(sample, before="host_filter")
-        if ctx.enabled("assembly"):
-            ctx.reads(sample)
-        if ctx.enabled("viral_detection"):
-            ctx.contigs(sample)
-        if ctx.enabled("viral_quality"):
-            ctx.candidates(sample)
-    data["input_paths"] = sorted(set(data["input_paths"]) | {str(path) for path in ctx.input_paths})
+    # The workflow evaluated every enabled rule's input functions; adopt the paths it saw, so
+    # intake and disk checks look at the same reads the jobs would read.
+    ctx.input_paths |= {Path(path) for path in data["input_paths"]}
+    data["input_paths"] = sorted({str(path) for path in ctx.input_paths})
     missing = [path for path in data["input_paths"] if not Path(path).exists()]
     missing += [entry["path"] for entry in data["requirements"] if not Path(entry["path"]).exists()]
     data["missing_paths"] = sorted(set(missing))
@@ -161,6 +178,31 @@ def print_database_guidance(items):
         print("\n".join(text), file=sys.stderr)
 
 
+def unlocked_project(command, ctx, source):
+    """True when this `run` should write the project's first lock; otherwise a notice if unlocked.
+
+    resume and add continue a run that its identity already ties to its code (IDN002): no notice.
+    """
+    if command not in project_lock.DISPATCHED or command in ("resume", "add"):
+        return False
+    if project_lock.find_lock(source) is not None:
+        return False
+    reason = None
+    if command == "run":
+        project = getattr(ctx, "project", None)
+        if project is None or project_lock.has_history(project, getattr(ctx, "run", None)):
+            reason = None if project is None else "the project has earlier runs"
+        elif project not in source.parents:
+            reason = f"the configuration is outside the project root {project}"
+        else:
+            reason = project_lock.checkout_problem(REPO)
+            if reason is None:
+                return True
+    if getattr(ctx, "project", None) is not None:
+        print(project_lock.unlocked_notice(ctx.project, source, reason), file=sys.stderr)
+    return False
+
+
 def report_problems(problems, config):
     """Print every preflight problem with its NEXT line; the caller decides whether to stop."""
     for problem in problems:
@@ -183,6 +225,7 @@ def initialize(args):
         write_project_files(project)
         print(config_path)
         print(f"Read {project / 'NEXT-STEPS.md'} for the exact commands; no analysis was launched.")
+        print(project_lock.lock_line_for_new_project(REPO, project, config_path), file=sys.stderr)
         return
     config_dir = project / "configs/default"
     if (config_dir / "config.yaml").exists():
@@ -219,6 +262,40 @@ def initialize(args):
     write_project_files(project)
     print(config_dir / "config.yaml")
     print("Fill samples.tsv and explicitly enable desired modules; no analysis was launched.")
+    print(project_lock.lock_line_for_new_project(REPO, project, config_dir / "config.yaml"), file=sys.stderr)
+
+
+ADOPTED_FILES = ("samples.tsv", "site.yaml", "PLAN.md", ".gitignore", "NEXT-STEPS.md", "virostack.lock")
+
+
+def adopt_folder(args):
+    """`adopt`: write what an existing folder lacks (configuration, project files) and a report."""
+    from control.project_adopt import scan, write_report
+
+    project = args.project.resolve()
+    if not project.is_dir():
+        raise ConfigError(f"No such folder to adopt: {project}", code="PRJ005")
+    present = lambda: {  # noqa: E731
+        path
+        for path in [*project.glob("configs/*/*.yaml"), *(project / name for name in ADOPTED_FILES)]
+        if path.is_file()
+    }
+    before = present()
+    configs = sorted(project.glob("configs/*/config.yaml"))
+    if not configs:
+        initialize(args)
+        configs = sorted(project.glob("configs/*/config.yaml"))
+    else:
+        write_project_files(project)
+    found = scan(project)
+    report = write_report(project, found, configs[0] if configs else None, sorted(present() - before))
+    print(report)
+    print(
+        f"Read {report.name}: {len(found['reads'])} read files, {len(found['sequences'])} sequence files found; "
+        "nothing was moved or deleted.",
+        file=sys.stderr,
+    )
+    return 0
 
 
 def extend(args):
@@ -296,8 +373,54 @@ def manage_skills(args):
     return 0
 
 
+def write_lock(args):
+    """`lock --config C` freezes this clean checkout; `lock --from-run RUN` pins the run's release."""
+    if args.config is not None:
+        if args.project or args.commit:
+            raise ConfigError("--project and --commit go with --from-run, not --config", code="LCK010")
+        project = project_lock.project_of_config(args.config)
+        existing = project_lock.find_lock(args.config)
+        if existing is not None:
+            raise IdentityError(f"The project already has a lock: {existing}", code="LCK006")
+        path, data = project_lock.lock_checkout(REPO, project)
+        print(project_lock.describe(path, data))
+        return 0
+    path, data, note = project_lock.lock_from_run(REPO, args.from_run, args.project, args.commit)
+    print(project_lock.describe(path, data))
+    if note:
+        print(note, file=sys.stderr)
+    return 0
+
+
+def upgrade(args):
+    """Show what moving the project to this checkout's release changes; --accept rewrites the lock."""
+    path = project_lock.find_lock(args.config)
+    if path is None:
+        raise IdentityError(f"No project lock above {args.config.resolve()}", code="LCK007")
+    lock = project_lock.read_lock(path)
+    locked = project_lock.ensure_release(path.parent, lock, REPO)
+    print("\n".join(project_lock.upgrade_report(REPO, args.config, path, lock, locked)))
+    if args.accept and project_lock.release_id_of(REPO) != lock["release_id"]:
+        path, data = project_lock.accept_upgrade(REPO, path, lock)
+        print("Accepted: " + project_lock.describe(path, data))
+    return 0
+
+
+class Parser(argparse.ArgumentParser):
+    """After a hand-over to a locked release, an unknown flag may be newer than that release."""
+
+    def error(self, message):
+        locked = os.environ.get(project_lock.GUARD)
+        if locked:
+            message += (
+                f" (this project is locked to release {locked[:12]} in its virostack.lock; flags added "
+                "after that release need `python scripts/pipeline.py upgrade --config CONFIG` first)"
+            )
+        super().error(message)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = Parser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("init", help="Create an editable project configuration without overwriting files")
     init.add_argument("--project", required=True, type=Path)
@@ -306,6 +429,13 @@ def main(argv=None):
     init.add_argument(
         "--recipe", help="Start from a named recipe in config/recipes (for example reads-to-votu-abundance)"
     )
+    adopt_cmd = sub.add_parser(
+        "adopt", help="Bring an existing analysis folder under the project layout; moves and deletes nothing"
+    )
+    adopt_cmd.add_argument("--project", required=True, type=Path)
+    adopt_cmd.add_argument("--id")
+    adopt_cmd.add_argument("--assay", choices=["metagenome", "virome"], default="metagenome")
+    adopt_cmd.add_argument("--recipe", help="Configuration from this recipe when the folder has none")
     release = sub.add_parser("release", help="Freeze execution sources outside the source tree")
     release.add_argument("--output", type=Path, required=True)
     extension = sub.add_parser("extend", help="New run that reuses verified products of a finished run")
@@ -366,6 +496,12 @@ def main(argv=None):
                 action="store_true",
                 help="Remove a leftover Snakemake lock first; refused while a controller or its Slurm jobs are alive",
             )
+            cmd.add_argument(
+                "--adopt-release",
+                action="store_true",
+                help="Continue this unfinished run with the code resume uses now; refused unless the changed "
+                "files belong only to modules without products and no environment changed",
+            )
         if name == "run":
             cmd.add_argument(
                 "--rehearse",
@@ -400,6 +536,26 @@ def main(argv=None):
         default=60,
         help="Seconds between --watch refreshes (default 60, at least 5)",
     )
+    pin = sub.add_parser("lock", help="Pin a project to one frozen release (PROJECT/virostack.lock)")
+    pin_source = pin.add_mutually_exclusive_group(required=True)
+    pin_source.add_argument(
+        "--config", type=Path, help="Freeze this clean checkout and lock the configuration's project to it"
+    )
+    pin_source.add_argument("--from-run", type=Path, help="Lock the project to the release this run used")
+    pin.add_argument(
+        "--project", type=Path, help="With --from-run: project directory (default: from the run's release)"
+    )
+    pin.add_argument(
+        "--commit",
+        help="With --from-run: git commit the run's release was frozen from (checked by rebuilding)",
+    )
+    move = sub.add_parser(
+        "upgrade", help="Show what moving a locked project to this checkout's release changes"
+    )
+    move.add_argument("--config", type=Path, required=True)
+    move.add_argument(
+        "--accept", action="store_true", help="Rewrite the lock to this checkout's release and record it"
+    )
     intake = sub.add_parser("intake", help="Propose a sample table from a sequencing delivery, then build it")
     intake_actions = intake.add_subparsers(dest="action", required=True)
     scan_cmd = intake_actions.add_parser(
@@ -422,6 +578,42 @@ def main(argv=None):
     methods_cmd.add_argument(
         "--output", type=Path, help="Directory to write (default PROJECT/methods/RUN_NAME next to runs/)"
     )
+    audit_cmd = sub.add_parser(
+        "audit", help="Read-only checks over a finished run's product tables, with suggested wording"
+    )
+    audit_cmd.add_argument("--run", type=Path, required=True)
+    audit_cmd.add_argument(
+        "--output", type=Path, help="Directory to write (default PROJECT/audit/RUN_NAME next to runs/)"
+    )
+    export_cmd = sub.add_parser(
+        "export", help="Submission package: methods, databases, audit, product tables, data availability"
+    )
+    export_cmd.add_argument("--run", type=Path, required=True)
+    export_cmd.add_argument(
+        "--output", type=Path, help="Directory to write (default PROJECT/export/RUN_NAME next to runs/)"
+    )
+    crate_cmd = sub.add_parser("crate", help="RO-Crate metadata of a finished run, from its records")
+    crate_cmd.add_argument("--run", type=Path, required=True)
+    crate_cmd.add_argument(
+        "--output", type=Path, help="Directory to write (default PROJECT/crate/RUN_NAME next to runs/)"
+    )
+    claims_cmd = sub.add_parser(
+        "claims", help="Flag wording in a draft that is stronger than the claims allow"
+    )
+    claims_cmd.add_argument("--text", type=Path, required=True)
+    sensitivity_cmd = sub.add_parser(
+        "sensitivity",
+        help="Write a configuration variant with one module setting changed (new run directory)",
+    )
+    sensitivity_cmd.add_argument("--config", type=Path, required=True)
+    sensitivity_cmd.add_argument("--set", dest="setting", required=True, help="MODULE.KEY=VALUE (YAML value)")
+    sensitivity_cmd.add_argument("--run", dest="run_dir", required=True, help="run.directory of the variant")
+    sensitivity_cmd.add_argument(
+        "--label", default="variant", help="Suffix of the new file (CONFIG.LABEL.yaml)"
+    )
+    compare_cmd = sub.add_parser("compare", help="Compare the headline results of two finished runs")
+    compare_cmd.add_argument("--run", dest="runs", type=Path, action="append", required=True)
+    compare_cmd.add_argument("--output", type=Path, required=True)
     check_machine = sub.add_parser(
         "doctor", help="Read-only readiness check of this machine (and a project's site card)"
     )
@@ -471,14 +663,57 @@ def main(argv=None):
             return show_status(args)
         if args.command == "skills":
             return manage_skills(args)
-        if args.command == "methods":
+        if args.command == "lock":
+            return write_lock(args)
+        if args.command == "upgrade":
+            return upgrade(args)
+        if args.command == "claims":
+            from control.claims import check_text, load_claims, render as render_claims
+
+            findings = check_text(args.text.read_text(), load_claims(REPO))
+            print("\n".join(render_claims(findings, str(args.text))))
+            return 1 if findings else 0
+        if args.command == "sensitivity":
+            from control.sensitivity import vary
+
+            setting, _, value = args.setting.partition("=")
+            path = vary(args.config, setting, value, args.run_dir, args.label, REPO)
+            print(path)
+            print(
+                f"NEXT: reuse what the change does not affect: {project_lock.PIPELINE} extend --from-run "
+                f"FINISHED_RUN --config {path} --output EXTENDED.yaml --run {args.run_dir} --dry-run; after "
+                f"both runs finish: {project_lock.PIPELINE} compare --run FINISHED_RUN --run {args.run_dir} "
+                "--output DIR",
+                file=sys.stderr,
+            )
+            return 0
+        if args.command == "compare":
+            from control.sensitivity import write_comparison
+
+            if len(args.runs) != 2:
+                parser.error("compare takes exactly two --run")
+            print(
+                "\n".join(
+                    map(str, write_comparison(*[r.resolve() for r in args.runs], args.output.resolve()))
+                )
+            )
+            return 0
+        if args.command in ("methods", "audit", "export", "crate"):
             run = args.run.resolve()
             out = args.output or (
-                run.parent.parent / "methods" / run.name if run.parent.name == "runs" else None
+                run.parent.parent / args.command / run.name if run.parent.name == "runs" else None
             )
             if out is None:
-                parser.error("methods needs --output when the run is not under PROJECT/runs/")
-            print("\n".join(map(str, methods.write_methods(run, out.resolve(), REPO))))
+                parser.error(f"{args.command} needs --output when the run is not under PROJECT/runs/")
+            write = {
+                "methods": methods.write_methods,
+                "audit": write_audit,
+                "export": write_export,
+                "crate": write_crate,
+            }
+            print("\n".join(map(str, write[args.command](run, out.resolve(), REPO))))
+            if args.command == "audit":
+                print("\n".join(render_audit(run_audit(run, REPO))), file=sys.stderr)
             return 0
         if args.command == "intake":
             project = args.project.resolve()
@@ -511,6 +746,8 @@ def main(argv=None):
         if args.command == "init":
             initialize(args)
             return 0
+        if args.command == "adopt":
+            return adopt_folder(args)
         if args.command == "release":
             print(create_release(REPO, args.output))
             return 0
@@ -532,6 +769,7 @@ def main(argv=None):
         ctx, inspection = inspect_configuration(source, args)
         args.enabled = inspection.get("modules")
         known["run"] = getattr(ctx, "run", None)
+        first_lock = unlocked_project(args.command, ctx, source)
         if args.command == "snapshot":
             print(freeze_configuration(ctx))
             return 0
@@ -544,10 +782,15 @@ def main(argv=None):
             except IdentityError as exc:
                 problems.append(exc)
             inspection["intake_problems"] = [{"code": item.code, "message": str(item)} for item in problems]
+            ok = not (inspection["missing_paths"] or problems)
+            locked = project_lock.find_lock(source) is not None
+            inspection["suggestions"] = project_suggestions("check", source, ok, locked)
             print(json.dumps(inspection, indent=2))
             print_database_guidance(inspection["database_guidance"])
             report_problems(problems, source)
-            return 2 if inspection["missing_paths"] or problems else 0
+            for item in inspection["suggestions"]:
+                print(render_suggestion(item), file=sys.stderr)
+            return 0 if ok else 2
         if args.command == "prepare" and not args.execute:
             print(json.dumps(inspection, indent=2))
             print(
@@ -573,7 +816,12 @@ def main(argv=None):
                 command = snakemake(REPO, source, tmp, args) + ["--dry-run", "--printshellcmds"]
                 if args.profile:
                     command += ["--profile", str(args.profile.resolve())]
-                return subprocess.call(command)
+                status = subprocess.call(command)
+            locked = project_lock.find_lock(source) is not None
+            ok = status == 0 and not inspection["missing_paths"]
+            for item in project_suggestions("plan", source, ok, locked):
+                print(render_suggestion(item), file=sys.stderr)
+            return status
         if args.command in ("run", "resume") and (ctx.run / "provenance/run.json").is_file():
             refuse_changed_resume(ctx.run, ctx)
         if args.command == "add":
@@ -595,9 +843,26 @@ def main(argv=None):
             repo = REPO
         else:
             repo = create_release(REPO, ctx.project / ".workflow/releases")
+            if first_lock:
+                data = project_lock.new_lock(repo.name, project_lock.head_commit(REPO))
+                path = project_lock.write_lock(ctx.project, data)
+                print(project_lock.describe(path, data) + " (first run of this project)", file=sys.stderr)
         if args.command == "add":
             added = request_append(ctx, repo)
             print("Appending to " + str(ctx.run) + ": " + ", ".join(added), file=sys.stderr)
+        if args.command == "resume" and args.adopt_release:
+            from control.adopt import request_adoption
+
+            enabled = [name for name in ctx.config["modules"] if ctx.enabled(name)]
+            adoption = request_adoption(ctx.run, repo, enabled, repo)
+            moved = len(adoption.get("moved_files") or [])
+            print(
+                f"Adopting release {Path(adoption['to_release']).name[:12]} into {ctx.run} (changed: "
+                + (", ".join(adoption["affected_modules"]) or "none")
+                + (f"; {moved} files moved with the same content" if moved else "")
+                + "); the attempt records it",
+                file=sys.stderr,
+            )
         if args.command == "resume":
             event = recover_stale_guard(ctx.run)
             if event is not None:

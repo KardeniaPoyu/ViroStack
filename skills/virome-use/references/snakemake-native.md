@@ -35,6 +35,9 @@ recording it; the error names what to use instead (table at the end). Flags that
 | Remove a leftover Snakemake lock | `resume --config CONFIG --unlock` | `--unlock`, but only after the writer guard is gone and no Slurm job of the old attempt is alive |
 | Limit how fast jobs are submitted | `max-jobs-per-timespan: 10/1s` in the profile | Throttles submission |
 | Change memory or runtime of one rule | `set-resources:` in the profile ([slurm-and-profiles](slurm-and-profiles.md)) | `--set-resources RULE:mem_mb=...` |
+| Split one slow step over many nodes | `modules.NAME.parameters.chunks.STEP: N` in `CONFIG`, for a step that has `chunks:` in its template | Scatter-gather into N chunk jobs, merged in order; a new run, since it changes the configuration |
+| See how long each job took and how much memory it used | Read `RUN/logs/MODULE/...benchmark.tsv` next to the job's log | `benchmark:` on every rule |
+| Submit many tiny jobs as one cluster job | `groups:` and `group-components:` in a private profile | Job grouping; try it in a pilot first |
 | Preview any of the above | `plan --config CONFIG [same options and flags]` | `--dry-run` in a temporary directory |
 
 Rule names for `--until` and `set-resources` are the `rule NAME:` lines of a `plan`.
@@ -55,6 +58,7 @@ Rule names for `--until` and `set-resources` are the `rule NAME:` lines of a `pl
 | `--unlock` | Removes the lock without checking for a live controller | `resume --config CONFIG --unlock` |
 | `--config`, `--configfile`, `--snakefile`, `--directory` | Bypasses the frozen configuration, release or run directory | Edit `CONFIG`, then `check` |
 | `--software-deployment-method`, `--conda-prefix`, `--profile`, `--cores`, `--jobs` | Set by `pipeline.py` | The `pipeline.py` option of the same name, or the profile |
+| `--set-scatter` | Changes chunk counts outside the recorded configuration | `modules.NAME.parameters.chunks.STEP` in `CONFIG` |
 
 Calling `snakemake` directly on a frozen release is also possible; [running](../../../docs/usage/running.md#native-snakemake)
 shows the command. The same checks run inside the workflow, but the refusals above do not.

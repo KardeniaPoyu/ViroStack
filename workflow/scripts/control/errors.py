@@ -104,6 +104,13 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Either enable DRAM-v in viral_annotation or import exactly one DRAM-v annotation table via",
         f"the inputs named in CONFIG, then rerun `{CHECK}`.",
     ),
+    "CFG017": _info(
+        "A rule file is missing, or a built-in module's rules are in two places",
+        "This checkout is incomplete or a module move is unfinished. Keep each built-in module's rules in",
+        "exactly one of workflow/rules/NAME.smk and modules/NAME/rules.smk, with NAME listed in the",
+        "Snakefile's RULE_FILES; ask the user before restoring files. Then rerun",
+        "`python scripts/module_conformance.py`.",
+    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",
@@ -146,11 +153,17 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "IDN002": _info(
         "Scientific identity changed since this run began",
-        "Do not resume this run with CONFIG (an upgrade that changed a module default also counts).",
-        f"Either {NEW_RUN} and run it, or reuse the finished products with",
-        "`python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run",
-        "NEW_RUN`. If the only change is newly enabled modules on a finished run, use",
-        "`python scripts/pipeline.py add --config CONFIG`.",
+        "The run identity covers the workflow code and module defaults as well as CONFIG, inputs",
+        "and databases, so updating this checkout is enough to change it. (1) Nothing was meant to",
+        "change, only the checkout was updated: continue with the code this run started with by",
+        "starting the run's own frozen release, `python RELEASE/scripts/pipeline.py resume --config",
+        f"CONFIG`, where RELEASE is `identity.release.path` in `{STATUS} --json`. That release",
+        "keeps its own code, defaults and known defects; if it also refuses with IDN002, CONFIG, an",
+        "input or a database changed, so go to (2). (2) The new code, CONFIG, inputs or databases",
+        f"are wanted: do not resume this run. Either {NEW_RUN} and run it, or reuse the finished",
+        "products with `python scripts/pipeline.py extend --from-run RUN --config CONFIG --output",
+        "NEW.yaml --run NEW_RUN`. If the only change is newly enabled modules on a finished run,",
+        "use `python scripts/pipeline.py add --config CONFIG`.",
     ),
     "IDN003": _info(
         "Run directory contains files this workflow did not create",
@@ -224,6 +237,97 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Never edit a release. Create a new one with `python scripts/pipeline.py release --output",
         "DIR` and start a new run from it; ask the user before replacing a release in use.",
     ),
+    # Adopting a newer release into an unfinished run (pipeline.py resume --adopt-release)
+    "ADP001": _info(
+        "Adoption does not apply to this run",
+        "Adoption only continues an unfinished run whose recorded release is readable and differs from",
+        "the code resume uses now. For a finished run use `python scripts/pipeline.py extend --from-run",
+        "RUN ...`; with unchanged code use `resume` without --adopt-release.",
+    ),
+    "ADP002": _info(
+        "Adoption refused: an environment or pin file changed",
+        "Environments are part of what a product means. Keep the run on its release (resume from",
+        "`identity.release.path` in `status --json`) or start a new run with `extend --from-run`.",
+    ),
+    "ADP003": _info(
+        "Adoption refused: shared code changed",
+        "The changed files belong to no single module (Snakefile, control code, shared helpers), so they",
+        "can change any product. Keep the run on its release or start a new run with `extend --from-run`.",
+    ),
+    "ADP004": _info(
+        "Adoption refused: changed modules already have products in this run",
+        "Their products would mix two code versions. Keep the run on its release or start a new run with",
+        "`extend --from-run`, which reuses the products that still apply.",
+    ),
+    "ADP005": _info(
+        "Adoption refused when the attempt started",
+        "Either the run changed after the request was written (run `resume --adopt-release` again) or more",
+        "than the code differs (configuration, inputs, databases or environments). Run `status` and keep",
+        "the run on its release or start a new run with `extend --from-run`.",
+    ),
+    "SEN001": _info(
+        "Sensitivity variant cannot be written",
+        "Give `--set MODULE.KEY=VALUE` for a module enabled in the configuration, and a label whose file",
+        "(CONFIG.LABEL.yaml) does not exist yet; an unknown key or a wrong type is reported with its",
+        "own code.",
+    ),
+    # Project lock (PROJECT/virostack.lock)
+    "LCK001": _info(
+        "Project lock is unreadable or malformed",
+        "Do not edit the lock by hand. If the project is under version control, restore it there",
+        "(`git checkout -- virostack.lock` in the project); otherwise ask the user which release the",
+        "project used before writing a new one with `python scripts/pipeline.py lock --config CONFIG`.",
+    ),
+    "LCK002": _info(
+        "A lock can only be written from a clean git checkout",
+        "The message names the uncommitted files under the release roots. Ask the user whether to",
+        "commit them (or set them aside); then rerun the same `lock` or `upgrade --accept` command",
+        "from that checkout. A lock never names code that is not in a commit.",
+    ),
+    "LCK003": _info(
+        "The locked release is missing and cannot be rebuilt here",
+        "Run the same command from a git checkout that contains the commit in the lock (ask the user",
+        "before fetching it: `git fetch`), or copy PROJECT/.workflow/releases/ID from the machine",
+        "that has it. Moving to this checkout instead is a method change: show the user",
+        "`python scripts/pipeline.py upgrade --config CONFIG` and accept only with their agreement.",
+    ),
+    "LCK004": _info(
+        "A rebuilt release differs from the lock",
+        "Keep the lock. Ask the user: the commit no longer freezes to the locked content (rewritten",
+        "history, export attributes, or a different release format). Compare the two release.json",
+        "files named in the message; do not delete either release.",
+    ),
+    "LCK005": _info(
+        "The hand-over to the locked release looped",
+        "Run the locked release directly: `python PROJECT/.workflow/releases/ID/scripts/pipeline.py`",
+        "with the same arguments, and report the loop with the message above.",
+    ),
+    "LCK006": _info(
+        "The project already has a lock",
+        "Keep it. See what a move to this checkout would change with",
+        "`python scripts/pipeline.py upgrade --config CONFIG`, and add `--accept` only with the user's",
+        "agreement.",
+    ),
+    "LCK007": _info(
+        "The project has no lock",
+        "Pin it first with `python scripts/pipeline.py lock --config CONFIG` (or `lock --from-run RUN`",
+        "to keep the release an earlier run used).",
+    ),
+    "LCK008": _info(
+        "The run's release cannot be pinned",
+        f"Run `{STATUS}`: it shows the release the run recorded. Pass `--project DIR` when the release",
+        "is not under PROJECT/.workflow/releases, or lock the current checkout with",
+        "`python scripts/pipeline.py lock --config CONFIG` instead.",
+    ),
+    "LCK009": _info(
+        "The configuration is outside its project root",
+        "Move CONFIG under the directory named by project.root (for example PROJECT/configs/NAME/),",
+        "or correct project.root, so the lock can be found from the configuration; then rerun.",
+    ),
+    "LCK010": _info(
+        "These lock options do not go together",
+        "Use `lock --config CONFIG` alone, or `lock --from-run RUN [--project DIR] [--commit SHA]`.",
+    ),
     # Frozen configuration and external sources
     "SNP001": _info(
         "External source script or directory is missing",
@@ -272,6 +376,11 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Recipe file is malformed",
         "Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if",
         "the recipe was edited on purpose.",
+    ),
+    "PRJ005": _info(
+        "No folder to adopt",
+        "`adopt --project DIR` takes an existing analysis folder outside the checkout; for a new project",
+        "use `init --project DIR`.",
     ),
     # Appending modules to a finished run
     "APP001": _info(
@@ -447,6 +556,12 @@ REGISTRY: dict[str, ErrorInfo] = {
         "A created environment cannot be located for the smoke test",
         "Pass the same `--conda-prefix` used for environment creation, or rerun",
         "`python scripts/pipeline.py prepare --config CONFIG --execute` to create it again.",
+    ),
+    "ENV004": _info(
+        "An environment name is defined twice, or a module uses a reserved name",
+        "Environment names are unique across workflow/envs and modules/*/envs. Rename one of the two",
+        "files named in the message (and its pin files and CTX.env calls), then rerun",
+        "`python scripts/module_conformance.py`.",
     ),
 }
 

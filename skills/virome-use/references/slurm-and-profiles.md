@@ -15,12 +15,17 @@ Owner documents: [profiles](../../../profiles/README.md), [running](../../../doc
 
 ## Which profile
 
-| Profile in `profiles/` | Use when |
-|---|---|
-| `local/` | One machine, no scheduler |
-| `slurm/` | Normal Slurm site; uses the official Slurm executor plugin |
-| `slurm-generic/` | The site rejects the official plugin's submissions; needs `configure.py` (step 7) |
-| `site.example/` | A template showing every field to replace; never submit it unchanged |
+| Profile in `profiles/` | Use when | Verified so far |
+|---|---|---|
+| `local/` | One machine, no scheduler | The local executor ran the end-to-end HPC test inside a Slurm allocation |
+| `slurm/` | Normal Slurm site; uses the official Slurm executor plugin | No recorded run yet |
+| `slurm-generic/` | The site rejects the official plugin's submissions; needs `configure.py` (step 7) | Two synthetic QC pilots on one site; the only recorded Slurm submissions |
+| `site.example/` | A template showing every field to replace; never submit it unchanged | Template only |
+
+The third column comes from [evidence](../../../docs/development/evidence.md#workflow-wide-records).
+It is not a reason to pick a different profile: start with `slurm/` and fall back to
+`slurm-generic/` if the site rejects its submissions. On a new site, run a one- or two-sample
+pilot first, whichever profile you use.
 
 ## Steps
 
@@ -58,8 +63,11 @@ Owner documents: [profiles](../../../profiles/README.md), [running](../../../doc
    | `latency-wait` | Seconds to wait for files to appear on a shared filesystem |
 
    `pipeline.py` passes `--cores` only if you give `--cores N`; with a profile and no `--cores`,
-   the profile decides. You cannot pass other Snakemake flags through `pipeline.py`; put them in
-   the profile instead.
+   the profile decides. Other Snakemake flags go after `--` (for example
+   `run --config CONFIG --profile PROFILE -- --retries 2`); `pipeline.py` refuses a few of them
+   (`--jobs`, `--profile`, `--force` ...) with `RUN008` and names what to use instead
+   ([snakemake-native](snakemake-native.md)). Settings you want on every run, such as `jobs`,
+   `retries` or `latency-wait`, belong in the profile.
 
 4. Find rule names for `set-resources` in the `plan` output (`rule NAME:` lines) or in the
    [module map](../../../docs/development/module-map.md). Example with the mapping form:

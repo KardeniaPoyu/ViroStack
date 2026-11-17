@@ -580,6 +580,7 @@ def test_guidance_for_a_fresh_recipe_project(tmp_path):
     assert virsorter[1].endswith(f"--write-config {dbfile}") and "tool-setup" in virsorter[1]
     assert "--version LABEL" in by_name["vibrant_models"]["commands"][0]
     assert str(config_dir / "receipts" / "dvf_models.json") in by_name["dvf_models"]["commands"][0]
+    assert any("USC-RL v1.0" in note and "PLAN.md" in note for note in by_name["dvf_models"]["notes"])
     assert by_name["virsorter2"]["docs"] == "docs/usage/resource-acquisition.md#virsorter2"
     assert by_name["vibrant"]["docs"] == "docs/usage/resource-acquisition.md#vibrant-and-vibrant_models"
     assert all(item["summary"] for item in items)
@@ -594,11 +595,15 @@ def test_guidance_uses_the_configured_path_when_it_is_absent(tmp_path):
     assert "--source /nowhere/kraken" in item["commands"][0]
 
 
-def test_guidance_names_resources_from_an_error_and_ignores_unknown_ids(tmp_path):
+def test_guidance_names_resources_from_an_error_including_unregistered_ids(tmp_path):
     dbfile = databases_file(tmp_path, "{}\n")
-    text = "databases.checkv.path is required by a selected tool; databases.nope.path is required"
+    text = "databases.checkv.path is required by a selected tool\ndatabases.vcontact3.path is required"
     items = dbguide.build_guidance(ROOT, dbfile, error_text=text)
-    assert [item["resource"] for item in items] == ["checkv"]
+    assert [item["resource"] for item in items] == ["checkv", "vcontact3"]
+    # vcontact3 has no registry recipe: it is still named, with the guide section that covers it.
+    unregistered = items[1]
+    assert unregistered["access"] == "manual" and unregistered["commands"] == []
+    assert unregistered["docs"] == "docs/usage/resource-acquisition.md#additional-ids-used-by-optional-rules"
     assert dbguide.build_guidance(ROOT, None) == []
 
 
@@ -616,7 +621,7 @@ def test_check_prints_per_resource_blocks_for_nothing_registered(tmp_path):
     config_dir = init_recipe(tmp_path / "study")
     result = run_check(config_dir / "config.yaml")
     assert result.returncode == 2
-    assert "ERROR [RUN001]" in result.stderr
+    assert "ERROR [RES001]" in result.stderr
     assert "DATABASES: 5 resource(s)" in result.stderr
     assert "tool-setup --resource virsorter2 --root REF_ROOT" in result.stderr
     assert "build --resource checkv" in result.stderr
@@ -627,6 +632,7 @@ def test_check_json_gains_guidance_and_register_then_check_passes(tmp_path):
     config_dir = init_recipe(tmp_path / "study")
     project = config_dir.parents[1]
     (project / "db").mkdir()
+    (project / "dvf.py").write_text("# fixture: DeepVirFinder's upstream script, read next to the models\n")
     dbfile = config_dir / "databases.yaml"
     filled = {name: {"path": "db", "version": "x"} for name in yaml.safe_load(dbfile.read_text())}
     filled["virsorter2"] = {"path": str(tmp_path / "not-yet"), "version": "x"}
@@ -663,3 +669,63 @@ def test_next_steps_point_at_the_new_commands(tmp_path):
     steps = (config_dir.parents[1] / "NEXT-STEPS.md").read_text()
     for word in ("--write-config", "tool-setup", "build --resource checkv", "register", "--dry-run"):
         assert word in steps
+
+
+@needs_snakemake
+def test_check_names_every_missing_database_of_the_selected_modules_at_once(tmp_path):
+    # Before: the first missing database stopped the check, so a project found them one per check.
+    config_dir = init_recipe(tmp_path / "study")
+    config = config_dir / "config.yaml"
+    data = yaml.safe_load(config.read_text())
+    data["modules"]["viral_annotation"] = {"enabled": True, "parameters": {"tools": {"genomad": True}}}
+    data["modules"]["gene_sharing"] = {"enabled": True}
+    config.write_text(yaml.safe_dump(data))
+    result = run_check(config)
+    assert result.returncode == 2
+    assert "ERROR [RES001]" in result.stderr
+    for name in ("vibrant", "vibrant_models", "virsorter2", "dvf_models", "checkv", "genomad", "vcontact3"):
+        assert f"databases.{name}.path is required by a selected tool" in result.stderr, name
+    assert "DATABASES: 7 resource(s)" in result.stderr
+
+
+@needs_snakemake
+def test_a_module_parameter_error_keeps_its_own_code(tmp_path):
+    config_dir = init_recipe(tmp_path / "study")
+    project = config_dir.parents[1]
+    (project / "db").mkdir()
+    (project / "dvf.py").write_text("# fixture\n")
+    dbfile = config_dir / "databases.yaml"
+    dbfile.write_text(
+        yaml.safe_dump({name: {"path": "db", "version": "x"} for name in yaml.safe_load(dbfile.read_text())})
+    )
+    config = config_dir / "config.yaml"
+    data = yaml.safe_load(config.read_text())
+    data["modules"]["viral_annotation"] = {"enabled": True}  # every tool is off in the template
+    config.write_text(yaml.safe_dump(data))
+    result = run_check(config)
+    assert result.returncode == 2
+    assert "ERROR [CFG006]" in result.stderr
+    assert "modules.viral_annotation.parameters.tools" in result.stderr
+    assert "modules/viral_annotation/rules.smk" in result.stderr
+
+
+@needs_snakemake
+def test_check_lists_a_missing_file_inside_a_database_directory(tmp_path):
+    # Before: check passed and plan stopped with Snakemake's MissingInputException for the parquet.
+    config_dir = init_recipe(tmp_path / "study")
+    project = config_dir.parents[1]
+    (project / "db").mkdir()
+    (project / "vc3").mkdir()
+    (project / "dvf.py").write_text("# fixture\n")
+    dbfile = config_dir / "databases.yaml"
+    filled = {name: {"path": "db", "version": "x"} for name in yaml.safe_load(dbfile.read_text())}
+    filled["vcontact3"] = {"path": "vc3", "version": "232"}
+    dbfile.write_text(yaml.safe_dump(filled))
+    config = config_dir / "config.yaml"
+    data = yaml.safe_load(config.read_text())
+    data["modules"]["gene_sharing"] = {"enabled": True}
+    config.write_text(yaml.safe_dump(data))
+    result = run_check(config)
+    assert result.returncode == 2
+    missing = json.loads(result.stdout)["missing_paths"]
+    assert [Path(path).name for path in missing] == ["RefSeq.232.g2g.parquet"]

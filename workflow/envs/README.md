@@ -15,8 +15,9 @@ created; `prepare --execute` creates them and runs the smoke commands in `smoke.
 ## Controller
 
 The controller (Snakemake with executor plugins) is a separate environment. The workflow accepts
-any final Snakemake 9 release from 9.23.1 on; the files here install 9.23.1, the version every
-verification used, and CI also tests the newest 9.x on Python 3.12, 3.13 and 3.14 (with numpy 1 or 2
+any final Snakemake 9 release from 9.23.1 on; the files here install 9.27.1 (since 2026-11-16; the
+real-tool runs in the evidence table used 9.23.1, and the HPC end-to-end test has not been repeated
+on 9.27.1), and CI also tests the newest 9.x on Python 3.12, 3.13 and 3.14 (with numpy 1 or 2
 for the test suite). Snakemake 10 is refused until tested. The older
 Snakemake inside the VirSorter environment is a tool dependency. Create the Conda base from
 `controller.yaml` in a fresh prefix, then, from the repository root, install the plugins with the
@@ -31,7 +32,7 @@ controller=/path/to/new/controller-prefix
 ```
 
 The Conda step and the constrained pip step together are the controller specification; the
-constraints keep Snakemake 9.23.1, PyYAML 6.0.2 and packaging 25.0 from being upgraded by pip. Use a
+constraints keep Snakemake 9.27.1, PyYAML 6.0.2 and packaging 25.0 from being upgraded by pip. Use a
 new prefix on retries and keep failed ones for diagnosis. Rule deployment needs Conda 24.7.1 or newer
 (`conda --version`); if the cluster default is older, install a separate one under site policy rather
 than upgrading a shared installation.

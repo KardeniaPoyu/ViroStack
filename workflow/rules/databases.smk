@@ -6,13 +6,13 @@ rule prepare_database:
         str(OPERATION_ROOT / "{resource}" / "{version}" / "operation.json"),
     log:
         str(OPERATION_ROOT / "logs" / "{resource}-{version}.log"),
+    benchmark:
+        str(OPERATION_ROOT / "logs" / "{resource}-{version}.benchmark.tsv")
     wildcard_constraints:
         resource="|".join(SELECTED_RESOURCES),
         version="[A-Za-z0-9][A-Za-z0-9_.-]*",
     conda:
-        lambda wildcards: str(
-            REPO / "workflow/envs" / f"{builder_environment(RESOURCE_SPECS[wildcards.resource])}.yaml"
-        )
+        lambda wildcards: str(environment_path(REPO, builder_environment(RESOURCE_SPECS[wildcards.resource])))
     threads: 1
     resources:
         mem_mb=8000,

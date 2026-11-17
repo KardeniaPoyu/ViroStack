@@ -13,7 +13,13 @@ Everything is derived from the repository text, nothing is hand-listed:
   assignments of the same file count when the chunk mentions ``NAME``.
 * Scripts additionally pull in local helpers found by parsing their ``import`` statements
   (``ast``), searched in the script's directory, directories it adds to ``sys.path`` and
-  ``workflow/scripts``. Helpers are transitive.
+  ``workflow/scripts``. Helpers are transitive. A script in a module directory is named by its
+  literal repository path (``modules/<name>/scripts/x.py``) and listed as a module file.
+* A non-literal argument is resolved only in three forms, each listed under "Resolved from
+  literals": a subscript of a literal dict assigned in the same chunk (``CTX.env(_envs[wc.tool])``
+  -> every value); a ``CTX.db`` argument built from a loop over the module's tool selection
+  (``for tool in _call_tools``) -> its string literals and the template's ``tools`` keys that are
+  registry resources; an f-string ``CTX.script`` with a literal directory -> every script there.
 * Tests are matched by grep: the quoted module name, its config template, or a script path
   (``dir/file.py``, a quoted ``'dir'/'file.py'`` pair, or a repository-unique file stem).
 
@@ -32,9 +38,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import MODULES  # noqa: E402
+from control.modules import all_rule_files, environment_path  # noqa: E402
 
 TARGET = REPO / "docs/development/module-map.md"
 SCRIPTS = REPO / "workflow/scripts"
+MODULE_DIRS = REPO / "modules"
 LITERAL = r"""(['"])([^'"{}\n]+)\1"""
 ENABLED = re.compile(r"""enabled\(\s*['"](\w+)['"]\s*\)""")
 KNOWN_CTX = {"enabled", "module", "script", "env", "db", "require_db", "result", "work", "log", "data_path"}
@@ -58,6 +66,7 @@ class Entry:
 
     rules: dict[str, list[str]] = field(default_factory=dict)
     scripts: set[str] = field(default_factory=set)
+    local: set[str] = field(default_factory=set)  # repository-relative files of module directories
     envs: set[str] = field(default_factory=set)
     dbs: set[str] = field(default_factory=set)
     results: set[str] = field(default_factory=set)
@@ -65,20 +74,21 @@ class Entry:
     helpers: set[str] = field(default_factory=set)
     ctx_helpers: set[str] = field(default_factory=set)
     unresolved: set[str] = field(default_factory=set)
+    resolved: set[str] = field(default_factory=set)
     shared_gated: list[str] = field(default_factory=list)
 
 
 def rule_files() -> list[Path]:
-    paths = sorted((REPO / "workflow/rules").glob("*.smk"))
+    paths = all_rule_files(REPO)
     extra = [REPO / "workflow/Snakefile", REPO / "workflow/DatabaseSnakefile"]
     return paths + [p for p in extra if p.is_file()]
 
 
-def split_chunks(path: Path) -> tuple[list[Chunk], dict[str, str]]:
-    """Return top-level chunks and ``NAME = ...`` assignment texts of one rule file."""
+def split_chunks(path: Path, root: Path = REPO) -> tuple[list[Chunk], dict[str, str]]:
+    """Return top-level chunks and ``NAME = ...`` assignment texts of one rule file under ``root``."""
     chunks: list[Chunk] = []
     current: Chunk | None = None
-    relative = str(path.relative_to(REPO))
+    relative = str(path.relative_to(root))
     for line in path.read_text().splitlines():
         top = bool(line.strip()) and not line[0].isspace() and not line.startswith(("#", ")", "]", "}"))
         continuation = top and re.match(r"(elif|else)\b", line) is not None
@@ -113,6 +123,44 @@ def header_guards(chunk: Chunk, assigned: dict[str, str]) -> tuple[str | None, l
     return None, mentioned
 
 
+def chunk_code(chunk: Chunk) -> str:
+    """A chunk's text without its trailing blank and comment-only lines (they separate blocks)."""
+    lines = list(chunk.lines)
+    while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith("#")):
+        lines.pop()
+    return "\n".join(lines)
+
+
+def rule_code(root: Path, module: str) -> tuple[list[str], set[str], set[str]]:
+    """The rule code of ``module`` in the checkout or frozen release ``root``, for the reuse check.
+
+    Returns the texts of the chunks the module owns (single positive guard), in file order; the texts of
+    the other unowned chunks (docstring, imports, shared code) of the files that hold them; and the texts
+    of every unowned chunk of ``root``. Chunks owned by other modules are left out, so a module's code is
+    its own blocks and the shared code next to them, wherever the files are. A shared block whose guard
+    names the module (such as the MAG setup, guarded by ``any(...)`` over a tuple that lists it) counts as
+    the module's shared code in any file, together with the assignments its guard reads.
+    """
+    own: list[str] = []
+    beside: set[str] = set()
+    everywhere: set[str] = set()
+    for path in all_rule_files(root):
+        chunks, assigned = split_chunks(path, root)
+        guards = [header_guards(chunk, assigned) for chunk in chunks]
+        unowned = {chunk_code(chunk) for chunk, (owner, _) in zip(chunks, guards) if owner is None}
+        everywhere |= unowned
+        mine = [chunk_code(chunk) for chunk, (owner, _) in zip(chunks, guards) if owner == module]
+        if mine:
+            own += mine
+            beside |= unowned
+        for chunk, (owner, mentioned) in zip(chunks, guards):
+            if owner is None and module in mentioned:
+                beside.add(chunk_code(chunk))
+                for word in set(re.findall(r"[A-Za-z_]\w*", chunk.header)) & set(assigned):
+                    beside |= {chunk_code(c) for c in chunks if c.text == assigned[word]}
+    return own, beside, everywhere
+
+
 def rules_in(chunk: Chunk) -> list[tuple[str, list[str]]]:
     """``(rule name, body lines)`` for every rule/checkpoint, at any indentation."""
     found = []
@@ -131,6 +179,66 @@ def rules_in(chunk: Chunk) -> list[tuple[str, list[str]]]:
     return found
 
 
+def literal_mappings(text: str) -> dict[str, dict[str, str]]:
+    """``NAME = {...}`` assignments in ``text`` whose value is a literal dict of strings."""
+    found: dict[str, dict[str, str]] = {}
+    for match in re.finditer(r"^\s*([A-Za-z_]\w*)\s*=\s*\{", text, flags=re.M):
+        start = match.end() - 1
+        depth = 0
+        for index in range(start, len(text)):
+            depth += {"{": 1, "}": -1}.get(text[index], 0)
+            if depth == 0:
+                break
+        try:
+            value = ast.literal_eval(text[start : index + 1])
+        except (ValueError, SyntaxError):
+            continue
+        if isinstance(value, dict) and all(
+            isinstance(k, str) and isinstance(v, str) for k, v in value.items()
+        ):
+            found[match.group(1)] = value
+    return found
+
+
+SUBSCRIPT = re.compile(r"\s*([A-Za-z_]\w*)\[\s*([^\]]+?)\s*\]\s*")
+NOT_NAMES = {"if", "else", "and", "or", "not", "in", "is", "None", "True", "False"}
+
+
+def registry_names() -> set[str]:
+    from databases.manage import load_registry  # with the recipes of module directories
+
+    return set(load_registry(REPO / "resources/databases/registry.yaml"))
+
+
+def template_tools(owner: str | None) -> set[str]:
+    if owner is None:
+        return set()
+    import yaml
+
+    template = yaml.safe_load((REPO / config_templates()[owner]).read_text()) or {}
+    return set(template.get("tools") or {}) if isinstance(template.get("tools"), dict) else set()
+
+
+def resolve_call(kind: str, call: str, text: str, owner: str | None) -> set[str] | None:
+    """Candidate values of one non-literal CTX call, or None when it cannot be read from literals."""
+    subscript = SUBSCRIPT.fullmatch(call)
+    if kind == "env" and subscript and subscript.group(1) in literal_mappings(text):
+        return set(literal_mappings(text)[subscript.group(1)].values())
+    if kind == "db":
+        names = set(re.findall(r"[A-Za-z_]\w*", re.sub(LITERAL, "", call))) - NOT_NAMES
+        tool_loop = all(re.search(rf"\bfor\s+{name}\s+in\s+\w*tools\b", text) for name in names)
+        if names and tool_loop and '["tools"]' in text:
+            literals = {value for _, value in re.findall(LITERAL, call)}
+            candidates = (literals | template_tools(owner)) & registry_names()
+            return candidates or None
+    if kind == "script":
+        prefix = re.fullmatch(r"""\s*f(['"])([\w/]+)/\{.*\1\s*""", call)
+        if prefix and (SCRIPTS / prefix.group(2)).is_dir():
+            directory = SCRIPTS / prefix.group(2)
+            return {str(path.relative_to(SCRIPTS)) for path in directory.glob("*.py")} or None
+    return None
+
+
 def collect_refs(text: str, owner: str | None, entry: Entry) -> None:
     for _, name in re.findall(r"CTX\.script\(\s*" + LITERAL + r"\s*\)", text):
         entry.scripts.add(name)
@@ -138,11 +246,18 @@ def collect_refs(text: str, owner: str | None, entry: Entry) -> None:
         entry.envs.add(name)
     for _, name in re.findall(r"CTX\.(?:db|require_db)\(\s*" + LITERAL + r"\s*\)", text):
         entry.dbs.add(name)
+    targets = {"script": entry.scripts, "env": entry.envs, "db": entry.dbs}
     for kind, pattern in (("script", LITERAL), ("env", LITERAL), ("db", LITERAL)):
         method = "(?:db|require_db)" if kind == "db" else kind
-        for call in re.findall(r"CTX\." + method + r"\(\s*([^)]*)\)", text):
-            if not re.fullmatch(r"\s*" + pattern + r"\s*", call):
+        for call in re.findall(r"CTX\." + method + r"\(\s*((?:[^()]|\([^()]*\))*)\)", text):
+            if re.fullmatch(r"\s*" + pattern + r"\s*", call):
+                continue
+            candidates = resolve_call(kind, call, text, owner)
+            if candidates is None:
                 entry.unresolved.add(f"CTX.{kind}({call.strip()})")
+            else:
+                targets[kind].update(candidates)
+                entry.resolved.add(f"CTX.{kind}({call.strip()}) -> {', '.join(sorted(candidates))}")
     for module, rest in re.findall(r"""CTX\.result\(\s*['"](\w+)['"]\s*((?:,[^)]*)?)\)""", text):
         first = re.match(r"""\s*,\s*['"]([^'"]*)['"]""", rest)
         if not first:
@@ -155,11 +270,77 @@ def collect_refs(text: str, owner: str | None, entry: Entry) -> None:
     for name in re.findall(r"CTX\.(\w+)\(", text):
         if name not in KNOWN_CTX:
             entry.ctx_helpers.add(name)
+    for path in re.findall(r"(?<![\w/])(modules/\w+/[\w./-]+?\.py)\b", text):
+        if (REPO / path).is_file():
+            entry.local.add(path)
     for directory in re.findall(r"workflow/scripts/([\w/]+)(?![\w/.])", text):
         if (SCRIPTS / directory).is_dir():
             for module in re.findall(r"^\s*(?:from|import)\s+(\w+)", text, flags=re.M):
                 if (SCRIPTS / directory / f"{module}.py").is_file():
                     entry.scripts.add(f"{directory}/{module}.py")
+
+
+def conda_section(body: list[str]) -> str:
+    """Text of a rule's ``conda:`` directive (the lines indented under it)."""
+    for index, line in enumerate(body):
+        match = re.match(r"(\s*)conda:\s*(.*)$", line)
+        if not match:
+            continue
+        indent = len(match.group(1))
+        lines = [match.group(2)]
+        for follow in body[index + 1 :]:
+            if follow.strip() and len(follow) - len(follow.lstrip()) <= indent:
+                break
+            lines.append(follow)
+        return "\n".join(lines)
+    return ""
+
+
+def rule_environments() -> dict[str, dict]:
+    """Rule -> environments of its ``conda:`` directive, for rules of the analysis workflow.
+
+    ``names`` are literal ``CTX.env('x')`` arguments; ``mappings`` are ``CTX.env(D[key])`` with a
+    literal dict ``D``: ``wildcard`` names the job wildcard used as key (None: any value applies).
+    ``unresolved`` lists anything else, so a caller can refuse to guess.
+    """
+    found: dict[str, dict] = {}
+    for path in rule_files():
+        if path.name == "DatabaseSnakefile":
+            continue
+        chunks, _ = split_chunks(path)
+        for chunk in chunks:
+            mappings = literal_mappings(chunk.text)
+            for rule, body in rules_in(chunk):
+                directive = conda_section(body)
+                if not directive.strip():
+                    continue
+                entry: dict = {"names": [], "mappings": []}
+                unresolved: list[str] = []
+                entry["names"] = sorted(
+                    n for _, n in re.findall(r"CTX\.env\(\s*" + LITERAL + r"\s*\)", directive)
+                )
+                for call in re.findall(r"CTX\.env\(\s*([^)]*)\)", directive):
+                    if re.fullmatch(r"\s*" + LITERAL + r"\s*", call):
+                        continue
+                    subscript = SUBSCRIPT.fullmatch(call)
+                    if subscript and subscript.group(1) in mappings:
+                        key = re.fullmatch(r"(?:wc|wildcards)\.(\w+)", subscript.group(2))
+                        entry["mappings"].append(
+                            {
+                                "values": mappings[subscript.group(1)],
+                                "wildcard": key.group(1) if key else None,
+                            }
+                        )
+                    else:
+                        unresolved.append(call.strip())
+                if not entry["names"] and not entry["mappings"] and not unresolved:
+                    unresolved.append(directive.strip())
+                if unresolved:
+                    entry["unresolved"] = unresolved
+                if rule in found and found[rule] != entry:
+                    raise ValueError(f"rule {rule} is defined twice with different environments")
+                found[rule] = entry
+    return found
 
 
 def file_scripts(assigned: dict[str, str], text: str) -> set[str]:
@@ -180,8 +361,16 @@ def add_chunk(entry: Entry, chunk: Chunk, assigned: dict[str, str], owner: str |
     entry.scripts |= file_scripts(assigned, chunk.text)
 
 
+def is_local_code(path: Path) -> bool:
+    """A repository Python file whose imports are followed: under workflow/scripts or modules/."""
+    return SCRIPTS in path.parents or MODULE_DIRS in path.parents
+
+
 def import_targets(path: Path) -> set[Path]:
-    """Local ``workflow/scripts`` files imported by one script (best effort, see module doc)."""
+    """Local files (``workflow/scripts``, ``modules/``) imported by one script.
+
+    Best effort; see the module docstring.
+    """
     source = path.read_text()
     try:
         tree = ast.parse(source)
@@ -201,9 +390,25 @@ def import_targets(path: Path) -> set[Path]:
         parts = name.split(".")
         for root in roots:
             for candidate in (root.joinpath(*parts).with_suffix(".py"), root.joinpath(*parts, "__init__.py")):
-                if candidate.is_file() and SCRIPTS in candidate.parents and candidate != path:
+                if candidate.is_file() and is_local_code(candidate) and candidate != path:
                     found.add(candidate)
     return found
+
+
+def repo_helper_closure(paths: set[str]) -> set[str]:
+    """Local helpers imported, transitively, by repository-relative Python files.
+
+    Works wherever the scripts live (``workflow/scripts`` or a module directory), so a script that moves
+    keeps its helpers. Returns repository-relative paths, without the given ones.
+    """
+    seen: set[Path] = {REPO / p for p in paths if (REPO / p).is_file()}
+    frontier = list(seen)
+    while frontier:
+        for target in import_targets(frontier.pop()):
+            if target not in seen:
+                seen.add(target)
+                frontier.append(target)
+    return {str(p.relative_to(REPO)) for p in seen} - set(paths)
 
 
 def helper_closure(scripts: set[str]) -> set[str]:
@@ -250,7 +455,10 @@ def config_templates() -> dict[str, str]:
     import yaml
 
     modules = yaml.safe_load((REPO / "config/config.yaml").read_text())["modules"]
-    return {name: f"config/{modules[name]['config']}" for name in MODULES}
+    return {
+        name: f"config/{modules[name]['config']}" if name in modules else f"modules/{name}/config.yaml"
+        for name in MODULES
+    }
 
 
 def analyse() -> tuple[dict[str, Entry], list[tuple[Chunk, Entry, list[str]]], dict[str, Entry]]:
@@ -277,6 +485,11 @@ def code(items) -> str:
     return ", ".join(f"`{item}`" for item in sorted(items)) or "none"
 
 
+def environment_file(name: str) -> str:
+    """Repository path of an environment's YAML (``workflow/envs`` or a module's ``envs/``)."""
+    return str(environment_path(REPO, name).relative_to(REPO))
+
+
 def rule_text(rules: dict[str, list[str]]) -> str:
     return "; ".join(f"`{file}`: {code(names)}" for file, names in sorted(rules.items())) or "none found"
 
@@ -288,7 +501,11 @@ def render_entry(
     lines.append(f"- scripts: {code('workflow/scripts/' + s for s in entry.scripts)}")
     if entry.helpers:
         lines.append(f"- {helpers_label} (imported): {code('workflow/scripts/' + s for s in entry.helpers)}")
-    lines.append(f"- environments: {code('workflow/envs/' + e + '.yaml' for e in entry.envs)}")
+    if entry.local:
+        lines.append(
+            f"- module files (with their imports): {code(entry.local | repo_helper_closure(entry.local))}"
+        )
+    lines.append(f"- environments: {code(environment_file(e) for e in entry.envs)}")
     lines.append(f"- databases: {code(entry.dbs)}")
     lines.append(f"- results: {code('results/' + r for r in entry.results)}")
     if entry.foreign:
@@ -298,9 +515,9 @@ def render_entry(
             f"- inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): "
             f"{code(entry.ctx_helpers)}"
         )
-    lines.append(f"- tests (grep: scripts, rules or template): {code('tests/' + t for t in tests[0])}")
+    lines.append(f"- tests (grep: scripts, rules or template): {code(tests[0])}")
     if tests[1]:
-        lines.append(f"- tests quoting only the module name: {code('tests/' + t for t in tests[1])}")
+        lines.append(f"- tests quoting only the module name: {code(tests[1])}")
     return lines
 
 
@@ -319,7 +536,8 @@ helpers found from the scripts' `import` statements. "tests (grep)" lists test f
 of the module's rules, scripts or config template; a second line lists tests that only quote the
 module name (short names such as `qc` over-match). Tests that build paths dynamically are missed.
 Rules outside any single-module guard are in "Shared rules". Whatever cannot be read from
-literals is listed under "Not statically resolved".
+literals is listed under "Not statically resolved"; three non-literal forms are resolved to
+candidates and listed under "Resolved from literals" (see `scripts/module_map.py`).
 """
 
 
@@ -330,6 +548,8 @@ def module_section(name: str, entry: Entry, template: str, tests: dict[str, str]
     lines += render_entry(entry, hits)
     if entry.shared_gated:
         lines.append("- also gates shared rules: " + "; ".join(f"`{item}`" for item in entry.shared_gated))
+    if entry.resolved:
+        lines.append("- resolved from literals: " + code(entry.resolved))
     if entry.unresolved:
         lines.append("- not statically resolved: " + code(entry.unresolved))
     if not entry.rules:
@@ -349,6 +569,8 @@ def shared_section(chunk: Chunk, entry: Entry, mentioned: list[str], tests: dict
             tests, None, entry.scripts | entry.helpers, None, {n for ns in entry.rules.values() for n in ns}
         ),
     )
+    if entry.resolved:
+        lines.append("- resolved from literals: " + code(entry.resolved))
     if entry.unresolved:
         lines.append("- not statically resolved: " + code(entry.unresolved))
     return lines + [""]
@@ -356,8 +578,8 @@ def shared_section(chunk: Chunk, entry: Entry, mentioned: list[str], tests: dict
 
 def render() -> str:
     tests = {
-        str(p.relative_to(REPO / "tests")): p.read_text()
-        for p in sorted((REPO / "tests").glob("*.py"))
+        str(p.relative_to(REPO)): p.read_text()
+        for p in [*sorted((REPO / "tests").glob("*.py")), *sorted((REPO / "modules").glob("*/tests/*.py"))]
         if p.name != "test_style_ratchet.py"
     }
     modules, shared, _ = analyse()

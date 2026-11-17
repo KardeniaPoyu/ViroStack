@@ -1,89 +1,86 @@
 # Adding a module (or a module parameter)
 
-Read this when: you add a new module, or add, remove or change a key or default value in any
-`config/modules/*.yaml` template. Both change the defaults new runs get.
+Read this when: you add a new module, move code into a module's directory, or add, remove or change a key
+or default value in a module template. Both change the defaults new runs get.
 
-You need: a clear statement of the method (tool, inputs, outputs, states) from the user or an
-owner document; the conventions in [snakemake-rule-conventions](snakemake-rule-conventions.md);
-the test patterns in [testing](testing.md). Use `NAME` for the new module name (lowercase, `_`).
+You need: a clear statement of the method (tool, inputs, outputs, states) from the user or an owner
+document; the conventions in [snakemake-rule-conventions](snakemake-rule-conventions.md); the checks in
+[verification-toolbox](verification-toolbox.md); the test patterns in [testing](testing.md). Use `NAME` for
+the module name (lowercase, `_`).
 
-Recent example to imitate: the commits that added `viral_diversity`
-(`git log --oneline -- workflow/rules/diversity.smk`). Template registration was one commit; the
-rule, script and tests were a second commit.
+## Where a module lives
 
-## Steps
+Every module is a directory `modules/NAME/` (rules of `workflow/scripts/control/modules.py`):
 
-1. Template. Create `config/modules/NAME.yaml`. Every setting the code reads is a key here,
-   with its default and a comment that explains it. No other place holds defaults.
+| File | Holds | Required |
+|---|---|---|
+| `module.yaml` | `name`, `stage` (one of `config/stages.yaml`), `summary`, `methods` (one sentence for the methods draft), `evidence: {level, record, next_gate}` | yes (a built-in module holds only `name`, optionally `stage`) |
+| `config.yaml` | Parameter template: every setting the code reads, with its default and a comment | yes for an added module; a built-in module keeps `config/modules/NAME.yaml` |
+| `rules.smk` | Rules under `if CTX.enabled("NAME"):` | yes |
+| `skill.md` | What an assistant needs to know to use the module | yes for an added module |
+| `envs/NAME.yaml` + `envs/NAME.PLATFORM.pin.txt` | The module's own Conda environments (`CTX.env("NAME")`); names are unique across the repository | no |
+| `scripts/` | Its scripts, named by a literal path (`str(REPO / "modules/NAME/scripts/x.py")`) | no |
+| `claims.yaml` | What its products may and may not be taken to mean (ids start with `NAME.`) | no |
+| `databases.yaml` | Preparation recipes in the format of `resources/databases/registry.yaml` | no |
+| `smoke.yaml` | Smoke commands for its own environments | no |
+| `tests/test_NAME*.py` | Its tests, collected by `pytest` | no |
 
-2. Register the module in `workflow/scripts/control/config.py`:
-   - add `"NAME"` to `MODULES` (keep `"report"` last);
-   - add it to `SAMPLE_MODULES` only if it cannot work without samples.
+The 35 built-in modules all live in `modules/` (moved in 2026-11); their parameter templates stay in
+`config/modules/`, their stage in `config/stages.yaml`, their methods sentence in
+`workflow/scripts/control/methods.py` and their level in the evidence table. That methods paragraph restates
+the thresholds and choices of the module's rules and scripts, so a method change updates it and its test in
+`tests/test_methods.py` in the same change. `workflow/rules/` keeps only shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
+`examples/modules/contig_gc/` (a step that may run in chunks).
 
-3. Root configuration and schema:
-   - `config/config.yaml`: add `NAME: {enabled: false, config: modules/NAME.yaml}`. It must stay
-     disabled (`.test/check_documentation.py` checks this).
-   - `workflow/schemas/config.schema.yaml`: under `modules.properties` add `NAME: *id002`.
+## Add a new module
 
-4. Changed defaults. A new or changed template value applies to new runs only; each run records
-   its effective configuration, and `resume` of an older run refuses changed effective values.
-   Add a `CHANGELOG.md` line naming every changed default and its old value.
+1. Copy `examples/modules/contig_stats/` to `modules/NAME/` and rename everything. Nothing in the core
+   needs editing: discovery adds it after the built-in modules (`control.config.MODULES`).
+2. `config.yaml`: every setting with its default; code reads `settings["key"]`, never `.get`. A slow step
+   that may be split: `chunks: {STEP: 1}` ([chunking](chunking.md)).
+3. `rules.smk`: everything under the guard; every rule has `log:`, `benchmark:` (the log path with
+   `.benchmark.tsv`) and a pinned `conda:` environment; every output in `ensure()` (`directory()` outputs
+   are exempt), with `non_empty=True` only where a correct run can never leave the file empty; output, log
+   and benchmark paths from `CTX.result`, `CTX.work`, `CTX.log`; final outputs appended to `CTX.targets`.
+4. Scripts: shared helpers in `workflow/scripts/lib/` (`lib.tables`, `lib.fasta`, `lib.states`,
+   `lib.chunks`). Write `status.json` with a public state; a genuine empty result has its own state;
+   never write an empty file to hide a failure.
+5. Environment: reuse one in `workflow/envs/` when it has the tool; otherwise add `envs/` with pins.
+6. Databases: `CTX.db("id")`; a new resource goes in `databases.yaml` of the module.
+7. `module.yaml` with `evidence.level: <=L2` until a real run promotes it; `claims.yaml` for any product
+   a reader could over-interpret.
+8. Tests in `modules/NAME/tests/test_NAME*.py`: script unit tests on hand-computed fixtures, a DAG dry-run
+   with the module on and off, and `equal_when_split` for a chunked step.
+9. `python scripts/module_conformance.py`, `python scripts/module_map.py`, then `python scripts/check.py`.
+10. `CHANGELOG.md`: what was added, and any method difference from a source script.
 
-5. Rule file. Create `workflow/rules/NAME.smk` (or extend the related file), with everything under
-   `if CTX.enabled('NAME'):` and its final outputs appended to `CTX.targets`. If it is a new
-   file, add its stem to the `for rule_file in (...)` list in `workflow/Snakefile`, before `"report"`.
+## Move existing code into a module directory
 
-6. Script. Put it in `workflow/scripts/<area>/<script>.py`. Use the shared helpers in
-   `workflow/scripts/lib/`: `lib.tables` (`read_tsv`, `write_tsv`), `lib.fasta`
-   (`read_fasta`, `sequence_lengths`, `n50`), `lib.states` (`write_status` and the public states).
-   Import them with `sys.path.insert(0, str(Path(__file__).resolve().parents[1]))`.
-   Write `status.json` with a public state from `lib.states`. Missing upstream files are errors;
-   a genuine empty result has its own state; never write an empty file to hide a failure.
+A move is a refactor: no other edit in the same commit, proven unchanged.
 
-7. Environment. Reuse an existing `workflow/envs/*.yaml` when it has the tool. A new environment
-   needs pinned versions and is an environment change to report; see
-   [environment specs](../../../workflow/envs/README.md).
-
-8. Databases. Use `CTX.db('id')`; the ID must exist in `resources/databases/registry.yaml` with
-   acquisition notes in [resource acquisition](../../../docs/usage/resource-acquisition.md).
-
-9. Error codes. Rule-level checks raise `ValueError`/`ConfigError` with a clear message; they do
-   not need a code. Only new errors in `workflow/scripts/control/*.py` or `scripts/pipeline.py`
-   need a code in `workflow/scripts/control/errors.py`. After adding one, run
-   `python scripts/generate_error_docs.py` (rewrites `docs/usage/errors.md`).
-
-10. Reuse (only if later runs may reuse its products through `extend`): add an entry to
-    `config/reuse.yaml` following the comments at its top, and test it in `tests/test_extend.py`.
-
-11. Regenerate the module map and check it lists the new files:
-
-    ```bash
-    python scripts/module_map.py
-    ```
-
-12. Tests: add `tests/test_NAME.py` with script unit tests on hand-computed fixtures and a DAG
-    dry-run test (pattern in [testing](testing.md)). Add the new clean rule file, script and test
-    to `CLEAN` in `tests/test_style_ratchet.py`.
-
-13. Documentation (owners, not skills):
-    - `docs/modules/README.md`: a table row and a paragraph (inputs, outputs, states, boundary).
-    - `docs/usage/outputs.md`: where the user finds the new files, if users read them.
-    - `docs/development/evidence.md`: a row, normally `<=L2` with the next gate (a test requires it).
-    - `CHANGELOG.md`: what was added and any method difference from a source script.
-
-14. Run the full suite and `python .test/check_documentation.py`. Report any changed default as a
-    method change.
+1. A whole rule file: `git mv workflow/rules/FILE.smk modules/NAME/rules.smk`, add `module.yaml` with
+   `name`, rename the `RULE_FILES` entry in `workflow/Snakefile` to `NAME` (it is included at the same
+   place). Check: `python scripts/rule_text.py check` (byte-identical).
+2. A block of a shared file: cut the module's block, starting at its guard, into `modules/NAME/rules.smk`
+   behind a verbatim copy of the file's docstring and imports; take the first block and list `NAME` before
+   the file in `RULE_FILES`, or take the last block and list it right after, so the definition order is
+   kept. Check: `python scripts/rule_text.py check --ignore-headers`. Code that several modules read stays
+   in the shared file.
+3. Then `python scripts/plan_fingerprint.py check` (every scenario identical) and the targeted tests.
+   Finished runs stay reusable: reuse compares a module's own rule blocks wherever they live.
 
 ## Adding one parameter to an existing module
 
-Do steps 1 (edit the template), 4 (changelog line), the code change, tests, and the
-`docs/modules/README.md` note. Read the value with `settings['key']`, never `.get`.
+Edit the template, add a `CHANGELOG.md` line naming the new default (a method change unless it only splits
+work: then it belongs under `chunks:` or in `config/operational_parameters.yaml`), change the code, add
+tests, and note it in `docs/modules/README.md`. Read the value with `settings["key"]`.
 
 ## If you see
 
-- `CFG002`: a template named in `MODULES` is missing under `config/modules/`.
-- `CFG014` unknown module: the name is missing from `MODULES`, or misspelled in the rule guard.
+- `CFG002`: a built-in template is missing under `config/modules/`.
+- `CFG014` unknown module: misspelled in the guard, or the directory has no `module.yaml`.
+- `CFG017`: a built-in module's rules are in both `workflow/rules/` and `modules/NAME/`, or in neither.
+- `ENV004`: an environment name is defined twice, or a module used `controller` or `smoke`.
+- A conformance line naming `ensure()`, `benchmark:` or `CTX.result`: fix the rule as step 3 says.
 - `test_checked_in_map_is_current` fails: run `python scripts/module_map.py` and commit the result.
-- `test_evidence_table_lists_every_module` fails: add the row in `docs/development/evidence.md`.
-- `test_checked_in_docs_equal_generated` fails: run `python scripts/generate_error_docs.py`.
 - The DAG dry-run shows your rule while the module is disabled: something is outside the guard.

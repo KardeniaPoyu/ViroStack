@@ -1,0 +1,13 @@
+{
+  "name": "virostack",
+  "owner": {
+    "name": "ViroStack maintainers"
+  },
+  "plugins": [
+    {
+      "name": "virostack",
+      "source": "./plugins/virostack",
+      "description": "Pointer skills for the ViroStack virome workflow; the instructions are read from the project's locked release."
+    }
+  ]
+}

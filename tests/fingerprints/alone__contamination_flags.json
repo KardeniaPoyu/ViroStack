@@ -1,0 +1,60 @@
+{
+ "code": {
+  "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
+  "workflow/scripts/lib/fasta.py": "6b4fab71893173fd9e5f1827630ae83720284a65ddd9a291bfb1fa0753e096c3",
+  "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "contamination_flags": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/contamination_flags/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/contamination_flags/shared/flags.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/contamination/flags.py --catalog <PROJECT>/catalog.fna --genomad=<PROJECT>/table.tsv --dramv= --min-ribosomal-genes 3 --ribosomal-pattern 'ribosomal protein [LS][0-9]|Ribosomal_[LS]' --ribosomal-columns kegg_hit pfam_hits --outdir <PROJECT>/runs/a/results/contamination_flags > <PROJECT>/runs/a/logs/contamination_flags/shared/flags.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/table.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/contamination_flags/shared/flags.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/contamination_flags/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "60"
+   },
+   "rule": "contamination_flags",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/contamination_flags",
+ "status": "ok"
+}

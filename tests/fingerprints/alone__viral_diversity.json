@@ -1,0 +1,84 @@
+{
+ "code": {
+  "workflow/scripts/diversity/compute.py": "6682f853699be87ced995f8d604c0442e45a20a07cac089ff0e74a1b5029327f",
+  "workflow/scripts/diversity/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",
+  "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "viral_diversity": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/viral_diversity/accumulation.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/alpha.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_multisite.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_nestedness.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_sorensen.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_turnover.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/bray_curtis.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_votus.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_eigenvalues.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_scores.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/prevalence.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/richness_estimates.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_diversity/shared/diversity.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/diversity/compute.py --abundance <PROJECT>/table.tsv --policy explicit --pcoa-axes 2 --accumulation-permutations 999 --accumulation-seed 20240601 --core-thresholds 0.5,0.8,1.0 --outdir <PROJECT>/runs/a/results/viral_diversity > <PROJECT>/runs/a/logs/viral_diversity/shared/diversity.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/table.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_diversity/shared/diversity.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_diversity/accumulation.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/alpha.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_multisite.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_nestedness.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_sorensen.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/beta_turnover.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/bray_curtis.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/core_votus.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_eigenvalues.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/pcoa_scores.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/prevalence.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/richness_estimates.tsv",
+    "<PROJECT>/runs/a/results/viral_diversity/status.json"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "60",
+    "sample_slots": "1"
+   },
+   "rule": "viral_diversity",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/viral_diversity",
+ "status": "ok"
+}

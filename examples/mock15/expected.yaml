@@ -1,0 +1,247 @@
+# Expected results for the Mock15 validation run, recorded BEFORE any ViroStack run on these reads.
+# Differences from these values are reported as findings; they are not tuned away. Changing a value
+# after a run needs a dated entry under `amendments` saying what changed and why.
+#
+# Every number cites its source. "S1" etc. are the sheets of Supplementary material 2
+# (mgen-10-1198-s002.xlsx) of the paper below; "text" is the article body (Europe PMC PMC10926689).
+schema_version: 1
+recorded: '2026-11-16'
+recorded_before_run: true
+amendments: []
+
+source:
+  citation: >-
+    Cook R, et al. The long and short of it: benchmarking viromics
+    using Illumina, Nanopore and PacBio sequencing technologies. Microbial Genomics 2024;10(2):001198.
+  doi: 10.1099/mgen.0.001198
+  pmcid: PMC10926689
+  supplement: Supplementary material 2, mgen-10-1198-s002.xlsx (sheets Table_S1 ... Table_S9)
+  ena_study: PRJEB56639
+
+sample:
+  id: ERR10359658                 # sample column of template/samples.tsv
+  run_accession: ERR10359658
+  paper_library: 3                # S3: ENA_Run_Accession ERR10359658 = New_Library_Number 3 (Old_Library_Number 4)
+  platform: Illumina MiSeq, paired, NexteraXT without amplification (text; ENA filereport)
+  host_read_percent: 19.3         # S7, Library 3: reads mapping to representative host bacterial genomes
+  # Assumption: S4 "lib3_illumina" and S6 "ILL_3_spa" use the New_Library_Number of S3, because the
+  # text and figures number the libraries 1-3 plus pooled. The supplement does not say so explicitly.
+
+workflow_path:
+  detectors: [deepvirfinder]      # decision D4; VIBRANT and VirSorter2 are a later, separate run
+  differs_from_paper:
+    - >-
+      Assembler MEGAHIT (ViroStack) versus metaSPAdes 3.12.0 (text); per-genome values in S6 are from SPAdes.
+    - >-
+      Read trimming fastp (ViroStack) versus Trim Galore 0.4.3 defaults (text).
+    - >-
+      Abundance BWA-MEM + samtools with a 90% breadth floor on vOTU representatives (ViroStack) versus
+      minimap2 -ax sr + samtools coverage against the 15 reference genomes (text, used for S4).
+    - >-
+      DeepVirFinder score >= 0.7, p < 0.05, contigs >= 2000 bp, CheckV community tier >= 1000 bp (ViroStack)
+      versus DeepVirFinder 1.0 p <= 0.05 on contigs >= 10 kb (text). vOTU counts are therefore not comparable.
+    - >-
+      The paper did not run CheckV quality assessment (text: only its anicalc/aniclust scripts), so CheckV
+      classes below are our expectation derived from S6 genome fractions, not a paper result.
+
+# How compare.py decides that a vOTU representative belongs to a mock genome (our rule, fixed here).
+matching:
+  hits_format: blastn -outfmt "6 qseqid sseqid pident length qstart qend sstart send qlen slen evalue bitscore"
+  min_identity_percent: 95        # same ANI floor as the vOTU definition; S6 shows <= 0.31 mismatches+indels per 100 bp for SPAdes contigs
+  min_query_fraction: 0.8         # at least 80% of the representative aligns to one genome, else "unassigned"
+  near_complete_fraction: 0.97    # text, Fig. 3 legend: successful assembly = "a single contig covering 97 % of genome length"
+
+# Pass/fail rules for the scored checks (our tolerances, fixed before the run).
+tolerances:
+  near_complete_min: 3            # of the 4 near_complete genomes; text: Illumina-only assemblies gave 3-5 complete genomes per library
+  recovered_required: true        # every `recovered` genome has at least one assigned vOTU
+  absent_max_detected: 0          # no vOTU may be assigned to an `absent` genome
+  checkv_mismatch_max: 0          # among near_complete genomes that were recovered near-complete
+  rank_min_depth_ratio: 2.0       # only pairs whose S4 depth differs at least 2-fold are scored
+  rank_max_violations: 0
+
+# expect:
+#   near_complete  single SPAdes contig >= 97% of the genome in library 3 (S6 Longest_alignment / Reference_length)
+#   recovered      most of the genome assembled in library 3 but not in one contig >= 97% (S6)
+#   uncertain      reads present (S4) but fragmented in library 3 (S6); reported, not scored
+#   absent         no or almost no reads in library 3 (S4); any assigned vOTU is a finding
+# reference_ids are the FASTA headers of the owner's reference file (README, step 6). Accessions were
+# matched to S1 by phage name and exact genome length on NCBI nuccore on 2026-11-16; the paper itself
+# gives only OQ376857 (text, listed for both KUW1 and PARMAL1) and the S1 headers NC_001422 and NC_024144.
+genomes:
+  - name: vB_Vpa_sm033
+    reference_ids: [vB_Vpa_sm033]
+    accession: null               # not found in NCBI nuccore; obtain the sequence from the authors
+    length_bp: 320253             # S1
+    input_genome_copies: 82540671.33   # S1
+    lib3_read_coverage_percent: 100    # S4
+    lib3_read_depth: 210.966           # S4
+    lib3_spades_longest_alignment_bp: 320076   # S6 (99.94% of length)
+    lib3_spades_genome_fraction_percent: 99.945  # S6
+    expect: near_complete
+    checkv_quality: [Complete, High-quality]
+  - name: DSS3_PM1
+    reference_ids: [MN602267.1]
+    accession: MN602267.1
+    length_bp: 70044
+    input_genome_copies: 62567272.73
+    lib3_read_coverage_percent: 98.5138
+    lib3_read_depth: 531.888
+    lib3_spades_longest_alignment_bp: 68872    # S6 (98.33%)
+    lib3_spades_genome_fraction_percent: 98.297
+    expect: near_complete
+    checkv_quality: [Complete, High-quality]
+  - name: PARMAL1
+    reference_ids: [OQ376858.1]
+    accession: OQ376858.1         # NCBI title "Paracoccus phage ParMal1", 44565 bp; the text lists OQ376857 for it, which is KUW1
+    length_bp: 44565
+    input_genome_copies: 200736666.7
+    lib3_read_coverage_percent: 100
+    lib3_read_depth: 283.657
+    lib3_spades_longest_alignment_bp: 43433    # S6 (97.46%)
+    lib3_spades_genome_fraction_percent: 98.95
+    expect: near_complete
+    checkv_quality: [Complete, High-quality]
+  - name: KUW1
+    reference_ids: [OQ376857.1]
+    accession: OQ376857.1         # text; NCBI title "Paracoccus phage ParKuw1", 44509 bp
+    length_bp: 44509
+    input_genome_copies: 72995151.52
+    lib3_read_coverage_percent: 100
+    lib3_read_depth: 49.0308
+    lib3_spades_longest_alignment_bp: 44437    # S6 (99.84%); text: KUW1 was assembled from only one Illumina library
+    lib3_spades_genome_fraction_percent: 99.715
+    expect: near_complete
+    checkv_quality: [Complete, High-quality]
+  - name: vB_Eco_mar003J3
+    reference_ids: [NC_048203.1]
+    accession: NC_048203.1
+    length_bp: 115471
+    input_genome_copies: 79342555.99
+    lib3_read_coverage_percent: 100
+    lib3_read_depth: 422.613
+    lib3_spades_longest_alignment_bp: 96461    # S6 (83.5%, below the 97% bar)
+    lib3_spades_genome_fraction_percent: 99.818
+    expect: recovered
+  - name: vB_EcoS_swan01
+    reference_ids: [NC_048202.1]
+    accession: NC_048202.1
+    length_bp: 50865
+    input_genome_copies: 76036616.16
+    lib3_read_coverage_percent: 100
+    lib3_read_depth: 1548.88
+    lib3_spades_longest_alignment_bp: 7067     # S6
+    lib3_spades_genome_fraction_percent: 50.833
+    expect: uncertain             # S2: 81.8-87.0 similarity to SLUR29, J1 and J2 makes assembly break up
+  - name: vB_Eco_mar001J1/J2
+    # S2: J1 and J2 are 100 (identical) to each other, so reads and contigs cannot separate them;
+    # they are scored as one group. Depth is the sum of the two S4 rows (1406.65 + 1409.77), because
+    # the mapping in S4 split reads between two identical references.
+    reference_ids: [NC_048206.1, NC_048204.1]
+    accession: NC_048206.1 (J1); NC_048204.1 (J2)
+    length_bp: 50343              # S1, both
+    input_genome_copies: 196800653.6   # S1, 53672905.53 + 143127748.1
+    lib3_read_coverage_percent: 100
+    lib3_read_depth: 2816.42
+    lib3_spades_longest_alignment_bp: 4925     # S6, J1 row
+    lib3_spades_genome_fraction_percent: 56.916  # S6, J1 row (J2 row: 39.412)
+    expect: uncertain
+  - name: vB_Eco_SLUR29
+    reference_ids: [NC_054895.1]
+    accession: NC_054895.1        # 48466 bp, as S6 Reference_length; S1 gives 48593 bp (unexplained 127 bp difference)
+    length_bp: 48466
+    input_genome_copies: 684329545.5
+    lib3_read_coverage_percent: 90.369
+    lib3_read_depth: 78.8947
+    lib3_spades_longest_alignment_bp: 570      # S6
+    lib3_spades_genome_fraction_percent: 1.176
+    expect: uncertain
+  - name: vB_VpaS_sm032
+    reference_ids: [vB_VpaS_sm032]
+    accession: null               # not found in NCBI nuccore; obtain the sequence from the authors
+    length_bp: 79660
+    input_genome_copies: 52465265.15
+    lib3_read_coverage_percent: 80.3691
+    lib3_read_depth: 3.07074
+    lib3_spades_longest_alignment_bp: 2451     # S6; text: breaks coincide with coverage drops and GC changes
+    lib3_spades_genome_fraction_percent: 43.212
+    expect: uncertain
+  - name: S-RSM4
+    reference_ids: [NC_013085.1]
+    accession: NC_013085.1
+    length_bp: 194454
+    input_genome_copies: 465530.303
+    lib3_read_coverage_percent: 61.2587
+    lib3_read_depth: 2.15392
+    lib3_spades_longest_alignment_bp: 1660     # S6
+    lib3_spades_genome_fraction_percent: 19.39
+    expect: uncertain
+  - name: vB_Eco_mar005P1
+    reference_ids: [LR027390.1]
+    accession: LR027390.1
+    length_bp: 167773
+    input_genome_copies: 53450591.72
+    lib3_read_coverage_percent: 0.163316
+    lib3_read_depth: 0.0196158
+    lib3_spades_longest_alignment_bp: 175      # S6
+    lib3_spades_genome_fraction_percent: 0.104
+    expect: absent
+  - name: HP1
+    reference_ids: [NC_001697.1]
+    accession: NC_001697.1        # Haemophilus phage HP1, 32355 bp
+    length_bp: 32355
+    input_genome_copies: 119757670.5
+    lib3_read_coverage_percent: 0
+    lib3_read_depth: 0
+    expect: absent                # text: not detected by any technology despite its input amount
+  - name: phiX174
+    reference_ids: [NC_001422.1]
+    accession: NC_001422.1        # S1 header
+    length_bp: 5386
+    input_genome_copies: 5164751.286
+    lib3_read_coverage_percent: 0
+    lib3_read_depth: 0
+    expect: absent
+  - name: CDMH1
+    reference_ids: [NC_024144.1]
+    accession: NC_024144.1        # S1 header
+    length_bp: 54279
+    input_genome_copies: 169000
+    lib3_read_coverage_percent: 0
+    lib3_read_depth: 0
+    expect: absent
+
+# Abundance: vOTU TPM (reads per kb, normalised) should order the scored genomes like the read depth
+# the authors measured in the same library (S4 Depth), not like the input copies of S1: the text says
+# host DNA made the phage input lower than calculated, and S1 ranks SLUR29 first while S4 ranks it low.
+# Scored genomes: near_complete and recovered. Depth order, high to low (S4, library 3):
+#   DSS3_PM1 531.888 > vB_Eco_mar003J3 422.613 > PARMAL1 283.657 > vB_Vpa_sm033 210.966 > KUW1 49.0308
+# Pairs at least 2-fold apart: DSS3_PM1>vB_Vpa_sm033, DSS3_PM1>KUW1, vB_Eco_mar003J3>vB_Vpa_sm033 (2.003),
+# vB_Eco_mar003J3>KUW1, PARMAL1>KUW1, vB_Vpa_sm033>KUW1. compare.py derives the pairs from lib3_read_depth.
+abundance_rank:
+  measure: votu_tpm.tsv summed over the vOTUs assigned to each genome
+  truth: lib3_read_depth
+  scored_expect: [near_complete, recovered]
+
+# Reported, not scored (not comparable or not determinable before the run).
+report_only:
+  paper_dvf_predictions_lib3: 7          # S8/S9 ILL_3_spa DeepVirFinder Predicted (>= 10 kb, SPAdes)
+  paper_dvf_mapped_lib3: 6               # S8 Mapped; the mapping rule is not stated in the text
+  paper_genomes_detected_by_reads_lib3: 11  # S4: coverage > 1% (J1 and J2 counted separately)
+
+could_not_determine:
+  - >-
+    Reference sequences of vB_Vpa_sm033 and vB_VpaS_sm032 are not in NCBI nuccore under these names; the
+    FigShare record (doi 10.25392/leicester.data.21346935.v2) holds assemblies, not the references.
+  - >-
+    Whether S4/S6 library numbers are the old or new numbering of S3 (assumed new; see sample).
+  - >-
+    S3 lists 463563 reads for library 3; ENA lists read_count 2537368 with the same base_count 540787645.
+    What S3 "Number_Reads" counts is not stated.
+  - >-
+    The 127 bp difference between S1 (48593 bp) and S6/NCBI (48466 bp) for vB_Eco_SLUR29.
+  - >-
+    Expected CheckV classes from the paper (it did not run CheckV quality); ours are derived from S6.
+  - >-
+    Expected vOTU count and number of non-mock vOTUs for MEGAHIT + DeepVirFinder >= 2 kb; the paper's
+    numbers use SPAdes and a 10 kb floor.

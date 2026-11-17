@@ -1,0 +1,187 @@
+{
+ "code": {
+  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274"
+ },
+ "environments": {
+  "workflow/envs/bowtie2.linux-64.pin.txt": "ecf0fe9361b4d6cef19fb4b6555b61e2ff8318812ed5e7bbedf1e52d151bae6f",
+  "workflow/envs/bowtie2.yaml": "31197e6171b852ca517714ea085eeadbadc38379f467b0a4bbbc084127e01ed4",
+  "workflow/envs/instrain.linux-64.pin.txt": "f19b697e01b76b87d08ea4a50604b9dfb077448d2c8224e843e451ce22395cbd",
+  "workflow/envs/instrain.yaml": "03470a5b614d9d3b66f9c16418bbd328e7cac06029fddcbd739aeec6c536cb37"
+ },
+ "job_counts": {
+  "all": 1,
+  "microdiversity_index": 1,
+  "microdiversity_mapping": 2,
+  "microdiversity_profile": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/microdiversity/S1/profile/output/profile_scaffold_info.tsv",
+    "<PROJECT>/runs/a/results/microdiversity/S2/profile/output/profile_scaffold_info.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/shared/index.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py bowtie-index --input <PROJECT>/catalog.fna --out <PROJECT>/runs/a/work/microdiversity/index --threads 1 > <PROJECT>/runs/a/logs/microdiversity/shared/index.log 2>&1",
+   "environments": [
+    "bowtie2"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microdiversity/shared/index.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/microdiversity/index"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "240",
+    "sample_slots": "1"
+   },
+   "rule": "microdiversity_index",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/S1/mapping.benchmark.tsv"
+   ],
+   "command": "bowtie2 -p 1 -x <PROJECT>/runs/a/work/microdiversity/index/catalog -1 <PROJECT>/S1_r1.fq -2 <PROJECT>/S1_r2.fq --no-unal 2> <PROJECT>/runs/a/logs/microdiversity/S1/mapping.log | samtools sort -@ 2 -m 2G -o <PROJECT>/runs/a/results/microdiversity/S1/reads.bam - 2>> <PROJECT>/runs/a/logs/microdiversity/S1/mapping.log; samtools index <PROJECT>/runs/a/results/microdiversity/S1/reads.bam 2>> <PROJECT>/runs/a/logs/microdiversity/S1/mapping.log",
+   "environments": [
+    "bowtie2"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq",
+    "<PROJECT>/runs/a/work/microdiversity/index"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microdiversity/S1/mapping.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microdiversity/S1/reads.bam",
+    "<PROJECT>/runs/a/results/microdiversity/S1/reads.bam.bai"
+   ],
+   "resources": {
+    "mem": "24 GB",
+    "mem_mb": "24000",
+    "mem_mib": "22889",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "microdiversity_mapping",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/S2/mapping.benchmark.tsv"
+   ],
+   "command": "bowtie2 -p 1 -x <PROJECT>/runs/a/work/microdiversity/index/catalog -1 <PROJECT>/S2_r1.fq -2 <PROJECT>/S2_r2.fq --no-unal 2> <PROJECT>/runs/a/logs/microdiversity/S2/mapping.log | samtools sort -@ 2 -m 2G -o <PROJECT>/runs/a/results/microdiversity/S2/reads.bam - 2>> <PROJECT>/runs/a/logs/microdiversity/S2/mapping.log; samtools index <PROJECT>/runs/a/results/microdiversity/S2/reads.bam 2>> <PROJECT>/runs/a/logs/microdiversity/S2/mapping.log",
+   "environments": [
+    "bowtie2"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq",
+    "<PROJECT>/runs/a/work/microdiversity/index"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microdiversity/S2/mapping.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microdiversity/S2/reads.bam",
+    "<PROJECT>/runs/a/results/microdiversity/S2/reads.bam.bai"
+   ],
+   "resources": {
+    "mem": "24 GB",
+    "mem_mb": "24000",
+    "mem_mib": "22889",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "microdiversity_mapping",
+   "wildcards": {
+    "sample": "S2"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/S1/instrain.benchmark.tsv"
+   ],
+   "command": "inStrain profile <PROJECT>/runs/a/results/microdiversity/S1/reads.bam <PROJECT>/catalog.fna -o <PROJECT>/runs/a/results/microdiversity/S1/profile -p 1 --min_cov 5 --skip_plot_generation > <PROJECT>/runs/a/logs/microdiversity/S1/instrain.log 2>&1",
+   "environments": [
+    "instrain"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/microdiversity/S1/reads.bam",
+    "<PROJECT>/runs/a/results/microdiversity/S1/reads.bam.bai"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microdiversity/S1/instrain.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microdiversity/S1/profile/output/profile_scaffold_info.tsv"
+   ],
+   "resources": {
+    "mem": "48 GB",
+    "mem_mb": "48000",
+    "mem_mib": "45777",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "microdiversity_profile",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microdiversity/S2/instrain.benchmark.tsv"
+   ],
+   "command": "inStrain profile <PROJECT>/runs/a/results/microdiversity/S2/reads.bam <PROJECT>/catalog.fna -o <PROJECT>/runs/a/results/microdiversity/S2/profile -p 1 --min_cov 5 --skip_plot_generation > <PROJECT>/runs/a/logs/microdiversity/S2/instrain.log 2>&1",
+   "environments": [
+    "instrain"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/microdiversity/S2/reads.bam",
+    "<PROJECT>/runs/a/results/microdiversity/S2/reads.bam.bai"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microdiversity/S2/instrain.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/microdiversity/S2/profile/output/profile_scaffold_info.tsv"
+   ],
+   "resources": {
+    "mem": "48 GB",
+    "mem_mb": "48000",
+    "mem_mib": "45777",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "microdiversity_profile",
+   "wildcards": {
+    "sample": "S2"
+   }
+  }
+ ],
+ "requested_environments": [
+  "bowtie2",
+  "instrain"
+ ],
+ "scenario": "alone/microdiversity",
+ "status": "ok"
+}

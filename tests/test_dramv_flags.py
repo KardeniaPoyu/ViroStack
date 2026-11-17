@@ -11,6 +11,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
 SCRIPT = ROOT / "workflow/scripts/annotation/dramv_flags.py"
 sys.path.insert(0, str(ROOT / "workflow/scripts/annotation"))
 from dramv_flags import NATIVE_FLAG_COLUMN, cazy_family, correct_flags, delta_rows, pfam_description_form  # noqa: E402
@@ -182,16 +185,15 @@ def test_amg_consumer_excludes_cell_entry_gene_after_correction(tmp_path):
 
 def test_every_dramv_consumer_reads_the_corrected_table():
     """Single source of truth: rules may name the native DRAM-v table only as the correction input."""
-    rules = ROOT / "workflow/rules"
     offenders = []
-    for path in rules.glob("*.smk"):
+    for path in all_rule_files(ROOT):
         for number, line in enumerate(path.read_text().splitlines(), start=1):
             if (
                 re.search(r"""['"]dramv['"]\s*,\s*['"]native\.tsv['"]""", line)
                 and "DRAMV_NATIVE ==" not in line
             ):
-                offenders.append(f"{path.name}:{number}")
+                offenders.append(f"{path.relative_to(ROOT)}:{number}")
     assert offenders == []
     for name in ("annotations", "dramv_annotations"):
-        for path in rules.glob("*.smk"):
+        for path in all_rule_files(ROOT):
             assert f"CTX.data_path(_virome_ext['{name}'])" not in path.read_text()

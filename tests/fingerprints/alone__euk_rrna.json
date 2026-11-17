@@ -1,0 +1,91 @@
+{
+ "code": {
+  "workflow/scripts/euk_rrna/barrnap_check.py": "c46c258074e1a204d70f65cbefd176b1bf663d0440e86ed4341562e586707b2f"
+ },
+ "environments": {
+  "workflow/envs/barrnap.linux-64.pin.txt": "e457598e27898aba2a97483217666ea2340e92267f744d3c873c4fab9f4c3ba6",
+  "workflow/envs/barrnap.yaml": "e121a65079c9187c11fc36d8e4e564c3be0f12ee7825ddc6f582c01070aba2ea"
+ },
+ "job_counts": {
+  "all": 1,
+  "euk_rrna_extract": 2
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.fa",
+    "<PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.gff",
+    "<PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.fa",
+    "<PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.gff"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.benchmark.tsv"
+   ],
+   "command": "\n            barrnap --kingdom fun --threads 1 --quiet --outseq <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.fa <PROJECT>/S1_assembly.fna \\\n              > <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.gff 2> <PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.log\n            test -s <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.gff\n            python <REPO>/workflow/scripts/euk_rrna/barrnap_check.py --gff <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.gff --fasta <PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.fa 2>> <PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.log \\\n              || { cat <PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.log >&2; exit 1; }",
+   "environments": [
+    "barrnap"
+   ],
+   "input": [
+    "<PROJECT>/S1_assembly.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/euk_rrna/S1/barrnap.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.fa",
+    "<PROJECT>/runs/a/results/euk_rrna/S1.euk_rrna.gff"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "240",
+    "sample_slots": "1"
+   },
+   "rule": "euk_rrna_extract",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.benchmark.tsv"
+   ],
+   "command": "\n            barrnap --kingdom fun --threads 1 --quiet --outseq <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.fa <PROJECT>/S2_assembly.fna \\\n              > <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.gff 2> <PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.log\n            test -s <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.gff\n            python <REPO>/workflow/scripts/euk_rrna/barrnap_check.py --gff <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.gff --fasta <PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.fa 2>> <PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.log \\\n              || { cat <PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.log >&2; exit 1; }",
+   "environments": [
+    "barrnap"
+   ],
+   "input": [
+    "<PROJECT>/S2_assembly.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/euk_rrna/S2/barrnap.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.fa",
+    "<PROJECT>/runs/a/results/euk_rrna/S2.euk_rrna.gff"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "240",
+    "sample_slots": "1"
+   },
+   "rule": "euk_rrna_extract",
+   "wildcards": {
+    "sample": "S2"
+   }
+  }
+ ],
+ "requested_environments": [
+  "barrnap"
+ ],
+ "scenario": "alone/euk_rrna",
+ "status": "ok"
+}

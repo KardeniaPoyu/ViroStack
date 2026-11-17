@@ -15,8 +15,10 @@ from pathlib import Path
 import yaml
 
 from control.errors import ControlError
+from control.modules import discover as _discover
+from control.modules import environment_index, environment_path, rule_paths
 
-MODULES = (
+BUILTIN_MODULES = (
     "qc",
     "host_filter",
     "assembly",
@@ -53,6 +55,9 @@ MODULES = (
     "crispr_host_prediction",
     "report",
 )
+# Modules added as directories under modules/ (control/modules.py), after the built-in ones.
+DISCOVERED = _discover(Path(__file__).resolve().parents[3], BUILTIN_MODULES)
+MODULES = BUILTIN_MODULES + tuple(module["name"] for module in DISCOVERED)
 INPUTS = {"viral_catalog", "viral_candidates", "proteins", "gff", "mags"}
 SAMPLE_MODULES = {
     "qc",
@@ -96,6 +101,14 @@ class ConfigError(ControlError):
     """An actionable configuration or input-contract error."""
 
 
+def rule_files(repo, entries):
+    """The Snakefile's rule files in order (control.modules.rule_paths), or CFG017."""
+    try:
+        return rule_paths(Path(repo), tuple(entries), BUILTIN_MODULES)
+    except ValueError as exc:
+        raise ConfigError(str(exc), code="CFG017") from exc
+
+
 def read_yaml(path):
     path = Path(path)
     try:
@@ -113,13 +126,16 @@ def load_module_defaults(repo):
     defaults = {}
     for name in MODULES:
         template = repo / "config/modules" / f"{name}.yaml"
+        if name not in BUILTIN_MODULES:
+            template = repo / "modules" / name / "config.yaml"
         if not template.is_file():
             raise ConfigError(f"Missing module defaults template: {template}", code="CFG002")
         defaults[name] = read_yaml(template)
     return defaults
 
 
-# Tested with 9.23.1 (workflow/envs/controller.yaml); CI also runs the newest 9.x release.
+# Accepted from 9.23.1 (the version of the recorded real-tool runs); workflow/envs/controller.yaml installs
+# 9.27.1 and CI also runs the newest 9.x release.
 MIN_SNAKEMAKE = (9, 23, 1)
 
 
@@ -349,6 +365,8 @@ class Context:
                 code="CFG013",
             )
         self.databases = {}
+        # Names a selected tool asked for without a configured path, in the order asked (db()).
+        self.missing_databases = []
         if raw.get("databases"):
             file = resolve(raw["databases"], self.source.parent)
             self.config_sources.append(file)
@@ -390,6 +408,21 @@ class Context:
     def module(self, name):
         return copy.deepcopy(self._modules[name]["parameters"])
 
+    def chunk_count(self, module, step):
+        """How many chunks ``step`` of ``module`` is split into: ``chunks.STEP`` of its template (default 1,
+        operational). 1 means the module's unsplit rule; see ``workflow/scripts/lib/chunks.py``."""
+        chunks = self._modules[module]["parameters"].get("chunks")
+        if not isinstance(chunks, dict) or step not in chunks:
+            raise ConfigError(
+                f"modules.{module}.parameters.chunks.{step} is not in the module template", code="CFG005"
+            )
+        count = chunks[step]
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise ConfigError(
+                f"modules.{module}.parameters.chunks.{step} must be a positive integer", code="CFG006"
+            )
+        return count
+
     def result(self, module, *parts):
         return str(self.run.joinpath("results", module, *parts))
 
@@ -409,7 +442,13 @@ class Context:
         return str(path)
 
     def env(self, name):
-        return self._require("environment", name, self.repo / "workflow/envs" / f"{name}.yaml")
+        # workflow/envs or a module directory's envs/ (control.modules); read once per context.
+        if getattr(self, "_environments", None) is None:
+            try:
+                self._environments = environment_index(self.repo)
+            except ValueError as exc:
+                raise ConfigError(str(exc), code="ENV004") from exc
+        return self._require("environment", name, environment_path(self.repo, name, self._environments))
 
     def data_path(self, value):
         path = self._external(value)
@@ -417,9 +456,24 @@ class Context:
         return path
 
     def db(self, name):
+        # A missing database is collected rather than raised, so the Snakefile can name every one the
+        # selected modules need in a single RES001 (missing_database_error) once all modules are read.
         if name not in self.databases:
-            raise ConfigError(f"databases.{name}.path is required by a selected tool", code="RES001")
+            if name not in self.missing_databases:
+                self.missing_databases.append(name)
+            return f"<databases.{name}.path is not set>"
         return self._require("database", name, self.databases[name]["path"])
+
+    def missing_database_error(self):
+        """RES001 naming every database a selected tool asked for, or None."""
+        if not self.missing_databases:
+            return None
+        return ConfigError(
+            "\n".join(
+                f"databases.{name}.path is required by a selected tool" for name in self.missing_databases
+            ),
+            code="RES001",
+        )
 
     require_db = db
 
@@ -546,3 +600,96 @@ class Context:
 
 def load_context(source, repo):
     return Context(read_yaml(source), source, repo)
+
+
+class OtherWildcard(Exception):
+    """An input function needs a wildcard other than `sample`; inspection cannot resolve it."""
+
+
+class SampleWildcards:
+    """Wildcards for inspection: `sample` (when the rule has one) and nothing else."""
+
+    def __init__(self, sample=None):
+        self._sample = sample
+
+    def __getattr__(self, name):
+        if name == "sample" and self._sample is not None:
+            return self._sample
+        raise OtherWildcard(name)
+
+    def __getitem__(self, name):
+        return self.__getattr__(name)
+
+
+def input_functions(rule):
+    """The callables among a rule's inputs, including ones wrapped by ancient(), directory() etc."""
+    found = []
+    for item in rule.input:
+        function = item if callable(item) else getattr(getattr(item, "_file", None), "callable", None)
+        if function is not None:
+            found.append(function)
+    return found
+
+
+def stop_reading_modules(problem, inspect_file=None):
+    """Raise a module file's ConfigError, handing its code to check/plan's inspection file.
+
+    Without the inspection record, check reports any Snakemake failure as RUN001.
+    """
+    if inspect_file:
+        from control.identity import atomic_json
+
+        atomic_json(inspect_file, {"error": {"code": problem.code, "message": str(problem)}})
+    raise problem
+
+
+def module_file_error(exc, rule_path, repo):
+    """The ConfigError for an exception raised while a module file is read, or None to re-raise it.
+
+    A module's own parameter check (``raise ValueError`` in its rules.smk) becomes CFG006 naming the file.
+    """
+    if isinstance(exc, ConfigError):
+        return exc
+    if isinstance(exc, ValueError):
+        return ConfigError(f"{exc} ({Path(rule_path).relative_to(repo)})", code="CFG006")
+    return None
+
+
+def database_inputs(ctx, rules):
+    """Fixed rule inputs inside a configured database directory (e.g. vConTACT3's reference parquet).
+
+    No rule makes them, so they must exist before the run; recording them in ctx.input_paths lets
+    check and plan list them as RES005 instead of Snakemake failing on a missing input. Input
+    functions and wildcard paths are left to the jobs.
+    """
+    roots = [Path(entry["path"]) for entry in ctx.databases.values()]
+    for rule in rules:
+        for item in rule.input:
+            if callable(item) or getattr(getattr(item, "_file", None), "callable", None) is not None:
+                continue
+            path = Path(str(item))
+            if "{" in str(item) or any(path == root for root in roots):
+                continue
+            if any(path.is_relative_to(root) for root in roots):
+                ctx.input_paths.add(path)
+
+
+def resolve_input_functions(ctx, rules):
+    """Call every rule's input functions once per sample, as a job would.
+
+    Snakemake evaluates input functions only when it builds jobs, so `--list-rules` alone never
+    registers the reads, contigs or candidates they ask for. Calling them here records those paths
+    in ctx.input_paths (and raises the same ConfigError a job would), for every rule of every
+    enabled module, without a hand-kept list of modules. A function that needs another wildcard
+    (tool, policy, ...) is skipped: sample inputs are only reached through `wc.sample`. Any other
+    exception propagates, as it would when Snakemake builds that job.
+    """
+    for rule in rules:
+        functions = input_functions(rule)
+        samples = ctx.samples if "sample" in rule.wildcard_names else [None]
+        for sample in samples if functions else []:
+            for function in functions:
+                try:
+                    function(SampleWildcards(sample))
+                except OtherWildcard:
+                    continue

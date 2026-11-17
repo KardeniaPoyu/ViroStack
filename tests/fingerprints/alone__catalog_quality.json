@@ -1,0 +1,59 @@
+{
+ "code": {
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad"
+ },
+ "environments": {
+  "workflow/envs/checkv.linux-64.pin.txt": "7b2ae4e7aed461033727b3ccb55778d328ba3d210e1e4b3c8bfb5dff5e07c28b",
+  "workflow/envs/checkv.yaml": "527a539f69d0f93df616fb197711154a0a67aa3f731beb0a6ddf0b9efd374d60"
+ },
+ "job_counts": {
+  "all": 1,
+  "assess_catalog_quality": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/catalog_quality/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/checkv.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/summary/catalog_quality.py --input <PROJECT>/catalog.fna --database <PROJECT>/db --output <PROJECT>/runs/a/results/catalog_quality --work <PROJECT>/runs/a/work/catalog_quality --log <PROJECT>/runs/a/logs/catalog_quality/shared/checkv.log --threads 1",
+   "environments": [
+    "checkv"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/checkv.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/catalog_quality/complete_genomes.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/contamination.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/status.json"
+   ],
+   "resources": {
+    "mem": "96 GB",
+    "mem_mb": "96000",
+    "mem_mib": "91553",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "assess_catalog_quality",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "checkv"
+ ],
+ "scenario": "alone/catalog_quality",
+ "status": "ok"
+}

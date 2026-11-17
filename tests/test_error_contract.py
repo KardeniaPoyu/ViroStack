@@ -47,6 +47,9 @@ NAMES = (
     "envlock",
     "intake_scan",
     "methods",
+    "lock",
+    "adopt",
+    "sensitivity",
 )
 SCOPE = [CONTROL / f"{name}.py" for name in NAMES]
 SCOPE.append(ROOT / "scripts/pipeline.py")

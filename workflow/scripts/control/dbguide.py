@@ -27,6 +27,17 @@ ACCESS_TEXT = {
     "tool-setup": "tool setup (the tool downloads its own data)",
     "manual": "manual (obtain it yourself, then register it)",
 }
+# Extra guidance for resources whose licence the user must accept before acquisition.
+LICENCE_NOTES = {
+    "dvf_models": (
+        "Source: models/ of https://github.com/secdio/DeepVirFinder_protocol at commit "
+        "6bc7895b9f0cb99c352ffa234caefd04b299dc61; no other address or model format. "
+        "Licence USC-RL v1.0 (academic or non-commercial only): the user confirms before any download "
+        "and it is recorded in PLAN.md. Check workflow/scripts/vendor/deepvirfinder/models.sha256. "
+        "Keep dvf.py of the same clone next to models/ (it is not bundled; the run checks and patches it). "
+        "Not needed with deepvirfinder: false."
+    ),
+}
 
 
 def _slug(heading: str) -> str:
@@ -47,7 +58,12 @@ def doc_anchor(repo: Path, name: str) -> str:
             section = heading.group(1)
             if f"`{name}`" in section:
                 return f"{ACQUISITION}#{_slug(section.replace('`', ''))}"
-        elif section and in_body is None and f"`{name}`" in line and "|" in line:
+        elif (
+            section
+            and in_body is None
+            and f"`{name}`" in line
+            and ("|" in line or line.lstrip().startswith(f"- `{name}`"))
+        ):
             in_body = section
     if in_body:
         return f"{ACQUISITION}#{_slug(in_body.replace('`', ''))}"
@@ -88,7 +104,7 @@ def _commands(
 
 
 def _notes(name: str, route: str, spec: dict[str, Any]) -> list[str]:
-    notes = []
+    notes = [LICENCE_NOTES[name]] if name in LICENCE_NOTES else []
     if route == "tool-setup":
         setup = tool_setup.TOOL_SETUPS[name]
         notes.append(setup.summary)
@@ -173,7 +189,24 @@ def build_guidance(
     for name, (reason, configured) in wanted.items():
         if name in registry:
             items.append(guidance_item(repo, name, registry[name], databases_file, configured, reason))
+        else:
+            items.append(unregistered_item(repo, name, databases_file, reason))
     return items
+
+
+def unregistered_item(repo: Path, name: str, databases_file: Path, reason: str) -> dict[str, Any]:
+    """A database a tool needs that the registry has no recipe for: say so instead of dropping it."""
+    return {
+        "resource": name,
+        "summary": "no entry in the database registry",
+        "reason": reason,
+        "access": "manual",
+        "access_text": "manual: prepare it as the guide says, then add path and version to databases.yaml",
+        "commands": [],
+        "notes": [],
+        "docs": doc_anchor(repo, name),
+        "databases_file": str(databases_file),
+    }
 
 
 def render_guidance(items: list[dict[str, Any]], repo: Path) -> list[str]:

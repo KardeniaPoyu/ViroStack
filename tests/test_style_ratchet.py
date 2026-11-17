@@ -3,12 +3,16 @@
 import ast
 import io
 import re
+import sys
 import tokenize
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
 CLEAN = [
     "workflow/scripts/lib/__init__.py",
     "workflow/scripts/abundance/breadth_filtered.py",
@@ -16,14 +20,16 @@ CLEAN = [
     "workflow/scripts/lib/fasta.py",
     "workflow/scripts/lib/states.py",
     "workflow/scripts/lib/tables.py",
+    "workflow/scripts/lib/chunks.py",
+    "tests/test_chunks.py",
     "workflow/scripts/annotation/dramv_flags.py",
     "workflow/scripts/sample_summary/build.py",
     "workflow/scripts/diversity/compute.py",
     "workflow/scripts/diversity/incidence.py",
     "workflow/scripts/host/crispropendb.py",
-    "workflow/rules/sample_summary.smk",
-    "workflow/rules/diversity.smk",
-    "workflow/rules/crispr_host.smk",
+    "modules/sample_summary/rules.smk",
+    "modules/viral_diversity/rules.smk",
+    "modules/crispr_host_prediction/rules.smk",
     "workflow/scripts/control/status.py",
     "workflow/scripts/control/failures.py",
     "workflow/scripts/control/recipes.py",
@@ -66,9 +72,9 @@ CLEAN = [
     "tests/test_append.py",
     "workflow/scripts/euk_rrna/silva.py",
     "workflow/scripts/euk_rrna/barrnap_check.py",
-    "workflow/rules/euk_rrna.smk",
+    "modules/euk_rrna/rules.smk",
     "tests/test_euk_rrna_silva.py",
-    "workflow/rules/contamination.smk",
+    "modules/contamination_flags/rules.smk",
     "workflow/scripts/contamination/flags.py",
     "workflow/scripts/evidence/amg_context.py",
     "tests/test_contamination_flags.py",
@@ -123,7 +129,7 @@ def default_scan_files():
         for path in (ROOT / "workflow/scripts").rglob("*.py")
         if not SKIPPED_DIRS & set(path.relative_to(ROOT / "workflow/scripts").parts)
     )
-    return sorted([*scripts, *(ROOT / "workflow/rules").glob("*.smk")])
+    return sorted([*scripts, *all_rule_files(ROOT)])
 
 
 def python_default_reads(source: str) -> list[int]:

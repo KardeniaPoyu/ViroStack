@@ -54,5 +54,10 @@ nav:
       - Evidence: development/evidence.md
       - Migration coverage: development/migration-coverage.md
       - Resource review: development/resource-review.md
+      - Roadmap:
+          - Decision record: development/roadmap/README.md
+          - Snakemake features: development/roadmap/snakemake-features.md
+          - Design notes: development/roadmap/design-notes.md
+          - Prior art: development/roadmap/prior-art.md
   - References: references/README.md
   - Assets: assets/README.md

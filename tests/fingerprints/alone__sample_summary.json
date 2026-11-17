@@ -1,0 +1,59 @@
+{
+ "code": {
+  "workflow/scripts/lib/fasta.py": "6b4fab71893173fd9e5f1827630ae83720284a65ddd9a291bfb1fa0753e096c3",
+  "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
+  "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "sample_summary_tables": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/sample_summary/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/sample_summary/shared/build.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/sample_summary/build.py --samples '[\"S1\", \"S2\"]' --results <PROJECT>/runs/a/results --output <PROJECT>/runs/a/results/sample_summary --tables assembly --skipped '{\"qc\": \"disabled\", \"candidate_support\": \"disabled\", \"viral_quality\": \"disabled\", \"catalog\": \"disabled\"}' --contigs '{\"S1\": \"<PROJECT>/S1_assembly.fna\", \"S2\": \"<PROJECT>/S2_assembly.fna\"}' --assembly-origin supplied --catalog  > <PROJECT>/runs/a/logs/sample_summary/shared/build.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/S1_assembly.fna",
+    "<PROJECT>/S2_assembly.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/sample_summary/shared/build.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/sample_summary/assembly.tsv",
+    "<PROJECT>/runs/a/results/sample_summary/status.json"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "30"
+   },
+   "rule": "sample_summary_tables",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/sample_summary",
+ "status": "ok"
+}

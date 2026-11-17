@@ -1,0 +1,167 @@
+{
+ "code": {
+  "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
+  "workflow/scripts/integration/mag_deliver.py": "322bc6de380ffbc4a953b49a3cb140fd3db57355068bc1c7e852aff14c32da1a",
+  "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
+  "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
+  "workflow/scripts/mag/operations.py": "d9313e7303d6482805c38f4fca735821a5ceaa8eba96fc397451abd4e89d4215"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/eggnog.linux-64.pin.txt": "eef7478f1b4f5e57e81786f9b34a43d0dde5564e8d47d9dec3df398bc295adcf",
+  "workflow/envs/eggnog.yaml": "cd1667659e254bdc1778f4133d681ca90f7985c05daffeae008e9cae3156e612",
+  "workflow/envs/prodigal.linux-64.pin.txt": "462074e01b857fadd450c77ad53c3b1350cca9063f80d1523e70afa2d15e000a",
+  "workflow/envs/prodigal.yaml": "9ddcf1bca0da6c1f993558985d555f1d4f75fbddaed903a3e7fbf94801817827"
+ },
+ "job_counts": {
+  "all": 1,
+  "mag_effective_configuration": 1,
+  "mag_eggnog": 1,
+  "mag_function_long": 1,
+  "mag_gene_delivery": 1,
+  "mag_genes": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/orf_status.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/protein_to_mag.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/proteins.faa"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.benchmark.tsv"
+   ],
+   "command": "printf '%s\\n' '{\n  \"parameters\": {\n    \"quality_table\": \"quality.tsv\",\n    \"tools\": {\n      \"eggnog\": true,\n      \"kofam\": false\n    },\n    \"databases\": [],\n    \"id_prefix\": \"MAG\",\n    \"min_contig_bp\": 2500,\n    \"completeness\": 50,\n    \"contamination\": 10,\n    \"hq_completeness\": 90,\n    \"hq_contamination\": 5,\n    \"primary_ani\": 0.9,\n    \"secondary_ani\": 0.95,\n    \"aligned_fraction\": 0.3,\n    \"gtdb_release\": \"r232\",\n    \"refinem_audit\": false,\n    \"eggnog_database\": \"<PROJECT>/db\",\n    \"functional_databases\": []\n  },\n  \"samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"reads\": {},\n  \"assemblies\": {},\n  \"focus_sample\": null,\n  \"coverage_samples\": [],\n  \"candidates_genomes\": null,\n  \"selected_genomes\": null,\n  \"representatives_genomes\": \"<PROJECT>/mags\",\n  \"quality_table\": \"<PROJECT>/quality.tsv\",\n  \"genome_info\": \"<PROJECT>/runs/a/work/mag/genomeInfo.csv\"\n}' > <PROJECT>/runs/a/work/mag/effective.json 2> <PROJECT>/runs/a/logs/mag/shared/effective_configuration.log",
+   "environments": [
+    "core-python"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "resources": {},
+   "rule": "mag_effective_configuration",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/eggnog.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/mag/operations.py eggnog --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_annotation/eggnog --threads 1 --expected <PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations > <PROJECT>/runs/a/logs/mag_annotation/shared/eggnog.log 2>&1",
+   "environments": [
+    "eggnog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/effective.json",
+    "<PROJECT>/runs/a/work/mag/orfs/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/eggnog.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "mag_eggnog",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/function-long.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py functions --inputs '{\"mapping\": \"<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv\", \"sources\": {\"panels\": {}, \"eggnog\": \"<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations\"}}' --output <PROJECT>/runs/a/results/mag_annotation/mag_function.tsv --provenance <PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json > <PROJECT>/runs/a/logs/mag_annotation/shared/function-long.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations",
+    "<PROJECT>/runs/a/work/mag/orfs/orf_status.tsv",
+    "<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/function-long.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function.tsv"
+   ],
+   "resources": {},
+   "rule": "mag_function_long",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/gene-delivery.benchmark.tsv"
+   ],
+   "command": "cp <PROJECT>/runs/a/work/mag/orfs/proteins.faa <PROJECT>/runs/a/results/mag_annotation/proteins.faa; cp <PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv <PROJECT>/runs/a/results/mag_annotation/protein_to_mag.tsv; cp <PROJECT>/runs/a/work/mag/orfs/orf_status.tsv <PROJECT>/runs/a/results/mag_annotation/orf_status.tsv; echo completed > <PROJECT>/runs/a/logs/mag_annotation/shared/gene-delivery.log",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/orfs/orf_status.tsv",
+    "<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv",
+    "<PROJECT>/runs/a/work/mag/orfs/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/gene-delivery.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_annotation/orf_status.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/protein_to_mag.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/proteins.faa"
+   ],
+   "resources": {},
+   "rule": "mag_gene_delivery",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/mag/operations.py orfs --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/orfs --expected <PROJECT>/runs/a/work/mag/orfs/proteins.faa <PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv <PROJECT>/runs/a/work/mag/orfs/orf_status.tsv > <PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.log 2>&1",
+   "environments": [
+    "prodigal"
+   ],
+   "input": [
+    "<PROJECT>/mags",
+    "<PROJECT>/quality.tsv",
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/orfs/orf_status.tsv",
+    "<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv",
+    "<PROJECT>/runs/a/work/mag/orfs/proteins.faa"
+   ],
+   "resources": {},
+   "rule": "mag_genes",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "eggnog",
+  "prodigal"
+ ],
+ "scenario": "alone/mag_annotation",
+ "status": "ok"
+}

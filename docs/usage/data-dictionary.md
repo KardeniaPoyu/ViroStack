@@ -77,7 +77,8 @@ run leaves its columns empty and says so in `TOOL_state`.
 | `cluster_source_sample_count` | samples contributing members |
 | `genomad_lineage` | geNomad taxonomy (also split per rank as `genomad_RANK`) |
 | `phabox_lifestyle` | PhaBOX lifestyle call, with `phabox_lifestyle_score` |
-| `iphop_host_lineage` | iPHoP host, with `iphop_confidence_score` and `iphop_methods` |
+| `iphop_host_lineage` | iPHoP host with the highest confidence score, with `iphop_confidence_score` and `iphop_methods` |
+| `iphop_candidates` | every iPHoP candidate host genus with its score (`iphop_candidate_count` of them); `iphop_shared_lineage` is the ranks all candidates agree on |
 | `imgvr_uvig` | best IMG/VR hit, with its identity, coverage, e-value and lineage columns |
 | `checkv_quality` | CheckV quality of the representative, with completeness and contamination |
 | `consensus_source` | which tool the consensus taxonomy came from, with `consensus_confidence` |

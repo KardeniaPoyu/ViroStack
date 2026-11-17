@@ -89,10 +89,23 @@ To report progress or a failure to the user, use the fixed format in [monitoring
 
 ## If you see
 
-- `IDN002`: the effective configuration or identity changed since the run began (an upgrade
-  that changed a module default counts). Do not resume. Set a new `run.directory`, or reuse the
-  finished products with `extend --from-run`. If only new modules were enabled on a finished run,
-  use `add` ([adding-analyses](adding-analyses.md)).
+- `IDN002`: the scientific identity changed since the run began. It covers the workflow code and
+  module defaults as well as `CONFIG`, inputs and databases, so updating the checkout alone (even
+  a change to an unrelated module) is enough. Inside Snakemake it shows as
+  `IdentityError ... [IDN002] Scientific identity changed`. Ask the user which case applies:
+  - Only the checkout was updated and the user wants to continue with the original code: start
+    the run's own frozen release. Its path is `identity.release.path` in
+    `python scripts/pipeline.py status --run RUN --json`; then
+    `python RELEASE/scripts/pipeline.py resume --config CONFIG` (same options as before, for
+    example `--profile`). It runs the release's code and defaults, including defects fixed later.
+    If it also refuses with `IDN002`, `CONFIG`, an input or a database changed: next case.
+  - The new code is wanted for an unfinished run and `CONFIG`, inputs and databases are unchanged:
+    ask the user, then `python scripts/pipeline.py resume --config CONFIG --adopt-release`. It is
+    refused (`ADP002`-`ADP004`) when an environment, shared code or a module that already has
+    products changed; then use the next case. In a locked project, `upgrade --accept` comes first.
+  - The new code, `CONFIG`, inputs or databases are wanted: do not resume. Set a new
+    `run.directory`, or reuse the finished products with `extend --from-run`. If only new modules
+    were enabled on a finished run, use `add` ([adding-analyses](adding-analyses.md)).
 - `IDN003`: the run directory holds files the workflow did not create. Choose a new empty
   `run.directory`; do not delete the old one.
 - `IDN004`: a writer guard is held. Go to step 1. Never delete `.writer` by hand.

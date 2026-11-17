@@ -50,6 +50,8 @@ def fill_project(project: Path) -> Path:
         "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\n"
     )
     (project / "db").mkdir()
+    # DeepVirFinder's upstream dvf.py is not bundled; the run reads it next to the models directory.
+    (project / "dvf.py").write_text("# structural fixture only\n")
     config_dir = project / "configs" / RECIPE
     databases = yaml.safe_load((config_dir / "databases.yaml").read_text())
     filled = {name: {"path": "db", "version": "fixture-not-a-real-db"} for name in databases}
@@ -221,3 +223,64 @@ def test_readme_module_count_matches_registry():
     pairs = re.findall(r"\b(\d+) (?:independent )?modules\b|modules-(\d+)-", text)
     counts = {int(number) for pair in pairs for number in pair if number}
     assert counts == {len(MODULES)}
+
+
+ECOLOGY = "reads-to-virome-ecology"
+
+
+def test_every_recipe_lists_exactly_the_databases_its_modules_ask_for(tmp_path):
+    # A recipe's databases.yaml is the user's checklist: no database the selected tools need may be
+    # missing from it, and none the selection does not need may be listed.
+    for recipe in ("reads-to-votu-abundance", ECOLOGY):
+        project = tmp_path / recipe
+        assert init_project(project, "--recipe", recipe).returncode == 0
+        config_dir = project / "configs" / recipe
+        listed = set(yaml.safe_load((config_dir / "databases.yaml").read_text()))
+        (config_dir / "databases.yaml").write_text("{}\n")
+        (project / "samples.tsv").write_text(
+            "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\n"
+        )
+        # With an empty databases.yaml, check names every database the selected tools ask for (RES001).
+        result = subprocess.run(
+            [sys.executable, str(PIPELINE), "check", "--config", str(config_dir / "config.yaml")],
+            capture_output=True,
+            text=True,
+        )
+        assert "ERROR [RES001]" in result.stderr, result.stderr
+        needed = set(
+            re.findall(r"databases\.([a-z0-9_]+)\.path is required by a selected tool", result.stderr)
+        )
+        assert listed == needed, recipe
+
+
+def test_ecology_recipe_plans_the_viral_host_amg_and_mag_lines(tmp_path):
+    project = tmp_path / "study"
+    assert init_project(project, "--recipe", ECOLOGY).returncode == 0
+    for name in ("r1.fq", "r2.fq"):
+        (project / name).write_text("@read\nACGT\n+\nIIII\n")
+    (project / "samples.tsv").write_text(
+        "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\nS2\tr1.fq\tr2.fq\t\t\n"
+    )
+    (project / "db/v232").mkdir(parents=True)
+    (project / "db/v232/RefSeq.232.g2g.parquet").write_text("fixture")
+    (project / "dvf.py").write_text("# structural fixture only\n")
+    config_dir = project / "configs" / ECOLOGY
+    databases = yaml.safe_load((config_dir / "databases.yaml").read_text())
+    (config_dir / "databases.yaml").write_text(
+        yaml.safe_dump(
+            {name: {"path": "db", "version": "232" if name == "vcontact3" else "x"} for name in databases}
+        )
+    )
+    result = dry_run(project, config_dir / "config.yaml")
+    assert result.returncode == 0, result.stdout + result.stderr
+    for rule in (
+        "rule viral_caller",
+        "rule viral_annotation_tool",
+        "rule host_prediction",
+        "rule gene_sharing_run",
+        "rule evidence_amg",
+        "rule mag_checkm2",
+        "rule viral_diversity",
+        "rule report",
+    ):
+        assert rule in result.stdout, rule

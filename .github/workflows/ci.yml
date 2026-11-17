@@ -9,7 +9,7 @@ jobs:
         include:
           # The controller as specified in workflow/envs/controller.yaml.
           - python: "3.11"
-            snakemake: "==9.23.1"
+            snakemake: "==9.27.1"
           # Newer Python and the newest Snakemake 9 release.
           - python: "3.12"
             snakemake: ">=9.23.1,<10"

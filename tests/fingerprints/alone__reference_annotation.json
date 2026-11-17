@@ -1,0 +1,85 @@
+{
+ "code": {
+  "workflow/scripts/extensions/run_diamond_panel.py": "2a846f66a2500b24af57c319ce90cc953b9d406f0f8707d68f0cfbd26a704b9f",
+  "workflow/scripts/functional_summary/summarize.py": "8b19be4edf8566c2e6d11c2ede577d7de2151170f148926b8ea328ff353e64b1"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/diamond.linux-64.pin.txt": "b575b3847a897a84f807225f6c784c1b8d4d11fdea4e1d48487903d5f29eb643",
+  "workflow/envs/diamond.yaml": "0254a5444a5daa42a50b5263133ae5a96898a8ed301369b94e221aab58f666b7"
+ },
+ "job_counts": {
+  "all": 1,
+  "reference_refseq": 1,
+  "reference_refseq_summary": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv",
+    "<PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv",
+    "<PROJECT>/runs/a/results/reference_annotation/refseq_viral/summary.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/reference_annotation/refseq_viral.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/extensions/run_diamond_panel.py --query <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv --status <PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv --database-id refseq_viral --threads 1 --evalue 1e-05 --min-id 30 --query-cover 50 --subject-cover 50 > <PROJECT>/runs/a/logs/reference_annotation/refseq_viral.log 2>&1",
+   "environments": [
+    "diamond"
+   ],
+   "input": [
+    "<PROJECT>/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/reference_annotation/refseq_viral.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv",
+    "<PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "720",
+    "sample_slots": "1"
+   },
+   "rule": "reference_refseq",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/reference_annotation/refseq_viral_summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/functional_summary/summarize.py refseq --hits <PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv --status <PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/reference_annotation/refseq_viral/summary.tsv > <PROJECT>/runs/a/logs/reference_annotation/refseq_viral_summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv",
+    "<PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/reference_annotation/refseq_viral_summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/reference_annotation/refseq_viral/summary.tsv"
+   ],
+   "resources": {},
+   "rule": "reference_refseq_summary",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "diamond"
+ ],
+ "scenario": "alone/reference_annotation",
+ "status": "ok"
+}

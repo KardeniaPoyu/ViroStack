@@ -121,3 +121,26 @@ def test_brief_line_of_a_stage_stop_counts_the_stage_as_done():
         "next": {"command": "python scripts/pipeline.py resume --config CONFIG --stage viruses"},
     }
     assert "| 4/4 steps (100.0%) |" in brief_line(report)
+
+
+@pytest.mark.skipif(shutil.which("snakemake") is None, reason="Snakemake controller unavailable")
+def test_viruses_stage_does_not_pull_annotation_for_contamination_flags(tmp_path):
+    """contamination_flags reads geNomAD/DRAM-v tables, so it sits in `annotate`, not `viruses`."""
+    modules = {name: {"enabled": True} for name in [*CHAIN, "viral_annotation", "contamination_flags"]}
+    modules["viral_detection"]["parameters"] = {"tools": {"virsorter2": True}}
+    modules["viral_catalog"]["parameters"] = {
+        "anicalc_script": "anicalc.py",
+        "aniclust_script": "aniclust.py",
+    }
+    modules["viral_annotation"]["parameters"] = {"tools": {"genomad": True, "dramv": True}}
+    for name in ["viruses", "annotate"]:
+        (tmp_path / name).mkdir()
+    viruses = run_dag(tmp_path / "viruses", modules, reads=True, extra=("--until", "stage_viruses"))
+    assert viruses.returncode == 0, viruses.stdout + viruses.stderr
+    for rule in ["build_viral_catalog", "stage_viruses"]:
+        assert f"rule {rule}:" in viruses.stdout, rule
+    for rule in ["contamination_flags", "viral_annotation_genomad", "viral_annotation_tool"]:
+        assert f"rule {rule}:" not in viruses.stdout, rule
+    annotate = run_dag(tmp_path / "annotate", modules, reads=True, extra=("--until", "stage_annotate"))
+    assert annotate.returncode == 0, annotate.stdout + annotate.stderr
+    assert "rule contamination_flags:" in annotate.stdout

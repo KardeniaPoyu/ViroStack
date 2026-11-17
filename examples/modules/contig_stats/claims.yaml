@@ -1,0 +1,13 @@
+# What the contig length summary may and may not be taken to mean. Joined to config/claims/ when this
+# directory is a module (modules/contig_stats/); claim ids start with the module name.
+product: contig_stats
+claims:
+  - id: contig_stats.lengths
+    may: >-
+      The count, total length and N50 describe the assembled contigs of each sample that are at least
+      min_length_bp long.
+    may_not: >-
+      The N50 measures genome completeness or the quality of viral genomes; it describes all contigs
+      above the length cutoff, viral or not.
+    flags:  # wording stronger than this claim allows (regular expressions, case ignored)
+      - 'N50 (shows|proves|indicates) (complete|high[- ]quality) (viral )?genomes'

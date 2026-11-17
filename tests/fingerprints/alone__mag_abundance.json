@@ -1,0 +1,145 @@
+{
+ "code": {
+  "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
+  "workflow/scripts/integration/mag_deliver.py": "322bc6de380ffbc4a953b49a3cb140fd3db57355068bc1c7e852aff14c32da1a",
+  "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
+  "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
+  "workflow/scripts/mag/operations.py": "d9313e7303d6482805c38f4fca735821a5ceaa8eba96fc397451abd4e89d4215"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/coverm.linux-64.pin.txt": "956a393aa68fc0ea4e646abdd32d21caa091dcbf9403423d0c8a034171cc3dc7",
+  "workflow/envs/coverm.yaml": "51fcd18d46987fceea5a4f14150aaa5c81ff26aa98c4a7f480c697186435c133"
+ },
+ "job_counts": {
+  "all": 1,
+  "mag_abundance_long": 1,
+  "mag_abundance_sample": 2,
+  "mag_effective_configuration": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
+    "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv",
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.provenance.json",
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_abundance/shared/long.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py abundance --inputs '{\"paths\": [\"<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv\", \"<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv\"]}' --output <PROJECT>/runs/a/results/mag_abundance/mag_abundance.tsv --provenance <PROJECT>/runs/a/results/mag_abundance/mag_abundance.provenance.json > <PROJECT>/runs/a/logs/mag_abundance/shared/long.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
+    "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_abundance/shared/long.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.provenance.json",
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.tsv"
+   ],
+   "resources": {},
+   "rule": "mag_abundance_long",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_abundance/S1/coverm.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/mag/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S1/coverm.log 2>&1",
+   "environments": [
+    "coverm"
+   ],
+   "input": [
+    "<PROJECT>/S1_r1.fq",
+    "<PROJECT>/S1_r2.fq",
+    "<PROJECT>/mags",
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_abundance/S1/coverm.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "mag_abundance_sample",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_abundance/S2/coverm.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/mag/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S2/coverm.log 2>&1",
+   "environments": [
+    "coverm"
+   ],
+   "input": [
+    "<PROJECT>/S2_r1.fq",
+    "<PROJECT>/S2_r2.fq",
+    "<PROJECT>/mags",
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_abundance/S2/coverm.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "mag_abundance_sample",
+   "wildcards": {
+    "sample": "S2"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.benchmark.tsv"
+   ],
+   "command": "printf '%s\\n' '{\n  \"parameters\": {\n    \"methods\": [\n      \"relative_abundance\",\n      \"mean\",\n      \"covered_fraction\"\n    ],\n    \"id_prefix\": \"MAG\",\n    \"min_contig_bp\": 2500,\n    \"completeness\": 50,\n    \"contamination\": 10,\n    \"hq_completeness\": 90,\n    \"hq_contamination\": 5,\n    \"primary_ani\": 0.9,\n    \"secondary_ani\": 0.95,\n    \"aligned_fraction\": 0.3,\n    \"gtdb_release\": \"r232\",\n    \"refinem_audit\": false,\n    \"functional_databases\": []\n  },\n  \"samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"reads\": {\n    \"S1\": [\n      \"<PROJECT>/S1_r1.fq\",\n      \"<PROJECT>/S1_r2.fq\"\n    ],\n    \"S2\": [\n      \"<PROJECT>/S2_r1.fq\",\n      \"<PROJECT>/S2_r2.fq\"\n    ]\n  },\n  \"assemblies\": {},\n  \"focus_sample\": null,\n  \"coverage_samples\": [],\n  \"candidates_genomes\": null,\n  \"selected_genomes\": null,\n  \"representatives_genomes\": \"<PROJECT>/mags\",\n  \"quality_table\": null,\n  \"genome_info\": \"<PROJECT>/runs/a/work/mag/genomeInfo.csv\"\n}' > <PROJECT>/runs/a/work/mag/effective.json 2> <PROJECT>/runs/a/logs/mag/shared/effective_configuration.log",
+   "environments": [
+    "core-python"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "resources": {},
+   "rule": "mag_effective_configuration",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python",
+  "coverm"
+ ],
+ "scenario": "alone/mag_abundance",
+ "status": "ok"
+}

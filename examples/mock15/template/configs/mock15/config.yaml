@@ -1,0 +1,42 @@
+# Mock15 validation, DeepVirFinder path (work plan B1, decision D4).
+# Derived from `pipeline.py init --recipe reads-to-votu-abundance`; the only scientific change is
+# the detector selection below. Copy the whole template/ directory to a project directory outside
+# the checkout (examples/mock15/README.md); do not run it from inside the checkout.
+# Expected results were recorded before any run in examples/mock15/expected.yaml.
+schema_version: 1
+project:
+  id: mock15
+  root: ../..
+assay: virome
+samples: samples.tsv
+run:
+  directory: runs/mock15-dvf-001
+databases: databases.yaml
+inputs: {}
+modules:
+  qc:
+    enabled: true
+  # Mock15 has no host genome to remove; the paper estimated 19.3% host-bacterial reads in this
+  # library (Table S7) and did not remove them before assembly.
+  host_filter:
+    enabled: false
+  assembly:
+    enabled: true
+  # D4: DeepVirFinder only. VIBRANT and VirSorter2 join later as a separate run with its own
+  # run.directory, after the VIBRANT database issue is described. dvf_models is USC-RL v1.0
+  # (academic or non-commercial use only).
+  viral_detection:
+    enabled: true
+    parameters:
+      tools:
+        vibrant: false
+        virsorter2: false
+        deepvirfinder: true
+  viral_quality:
+    enabled: true
+  viral_catalog:
+    enabled: true
+  viral_abundance:
+    enabled: true
+  report:
+    enabled: true

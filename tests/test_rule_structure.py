@@ -13,11 +13,14 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
 SNAKEMAKE = shutil.which("snakemake")
 RULE_HEADER = re.compile(r"^(\s*)rule (\w+):")
 SECTION = re.compile(r"^(\s*)(input|output|log|conda|shell|run|script|localrule|wrapper):")
 ACTIONS = {"shell", "run", "script", "wrapper"}
-RULE_FILES = sorted((ROOT / "workflow/rules").glob("*.smk"))
+RULE_FILES = all_rule_files(ROOT)
 # Rules no dry-run configuration of this suite reaches yet. A rule leaves this set when a fixture
 # reaches it; the set may only shrink (test_unreached_list_is_current fails on stale entries).
 NOT_YET_EXERCISED = {
@@ -110,7 +113,11 @@ def parse_rules(path: Path) -> dict[str, dict]:
             match = SECTION.match(line)
             if match and len(match.group(1)) == base:
                 sections.add(match.group(2))
-        rules[header.group(2)] = {"file": path.name, "sections": sections, "text": "\n".join(body)}
+        rules[header.group(2)] = {
+            "file": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else path.name,
+            "sections": sections,
+            "text": "\n".join(body),
+        }
     return rules
 
 
@@ -228,6 +235,8 @@ def viral_cases() -> list[tuple[dict, dict]]:
     return [
         (chain, {"reads": True}),
         ({"viral_quality": {"enabled": True}}, {"candidates": True}),
+        # DeepVirFinder without a user script: the pinned upstream dvf.py is checked and patched.
+        ({"viral_detection": {"enabled": True, "parameters": {"tools": {"deepvirfinder": True}}}}, {}),
         ({"viral_abundance": {"enabled": True}}, {"reads": True}),
         (
             {"viral_abundance": {"enabled": True, "parameters": {"coverm_policies": ["primary", "strict"]}}},
@@ -238,7 +247,7 @@ def viral_cases() -> list[tuple[dict, dict]]:
 
 def workflow_rules() -> set[str]:
     """Rules of the analysis DAG; databases.smk belongs to the separate DatabaseSnakefile."""
-    return {name for name, rule in all_rules().items() if rule["file"] != "databases.smk"}
+    return {name for name, rule in all_rules().items() if rule["file"] != "workflow/rules/databases.smk"}
 
 
 def test_every_rule_is_reached_or_listed(reached):

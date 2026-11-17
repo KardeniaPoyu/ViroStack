@@ -6,11 +6,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control import doctor  # noqa: E402
-from control.project_files import PLAN, SITE, SITE_TEMPLATE, write_project_files  # noqa: E402
+from control.project_files import GITIGNORE, PLAN, SITE, SITE_TEMPLATE, write_project_files  # noqa: E402
 
 
 def test_project_files_are_written_once_and_never_overwritten(tmp_path):
-    assert {path.name for path in write_project_files(tmp_path)} == {SITE, PLAN}
+    assert {path.name for path in write_project_files(tmp_path)} == {SITE, PLAN, GITIGNORE}
+    assert "virostack.lock" not in (tmp_path / GITIGNORE).read_text().split("\n", 2)[-1]
     (tmp_path / PLAN).write_text("my plan\n")
     assert write_project_files(tmp_path) == []
     assert (tmp_path / PLAN).read_text() == "my plan\n"

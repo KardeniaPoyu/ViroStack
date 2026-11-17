@@ -1,0 +1,2 @@
+# Defaults of the contig_stats example module; a project overrides keys of this file.
+min_length_bp: 1000

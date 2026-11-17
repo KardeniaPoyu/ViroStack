@@ -1,0 +1,643 @@
+{
+ "code": {
+  "workflow/scripts/catalogs/build_catalog.py": "32571eaffe99bd997e5e802425d3eb10d9b0a0e48dae3708049d71fabb1d4277",
+  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/catalogs/split_fasta_balanced.py": "699743719cfae8461e98ab90cdf3c7e8c779d72ff6ff5fc2e97b4847b472be38"
+ },
+ "environments": {
+  "workflow/envs/catalog.linux-64.pin.txt": "c5df359e9dc389c7da9301c22d9fd581e2b6c4b1bc8b88b70c9c2d8398a58850",
+  "workflow/envs/catalog.yaml": "94984e0c4497ec8f60916b3a5457aadf2e81674365d204bdbcdadfc64da042e1"
+ },
+ "job_counts": {
+  "all": 1,
+  "build_viral_catalog": 1,
+  "catalog_blast_database": 1,
+  "catalog_blast_shard": 16,
+  "collect_viral_catalog": 1,
+  "split_viral_catalog": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/viral_catalog/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/catalog.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step finish --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --shards <PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv --output <PROJECT>/runs/a/results/viral_catalog --work <PROJECT>/runs/a/work/viral_catalog/clustering --log <PROJECT>/runs/a/logs/viral_catalog/shared/catalog.log --settings '{\"query_shards\": 16, \"ani_percent\": 95, \"shorter_sequence_coverage_percent\": 85, \"anicalc_script\": \"<PROJECT>/anicalc.py\", \"aniclust_script\": \"<PROJECT>/aniclust.py\"}'",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/anicalc.py",
+    "<PROJECT>/aniclust.py",
+    "<PROJECT>/runs/a/results/viral_catalog/members.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/catalog.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_catalog/clusters.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/membership.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<PROJECT>/runs/a/results/viral_catalog/status.json"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "build_viral_catalog",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/makeblastdb.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step database --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --output <PROJECT>/runs/a/work/viral_catalog/blastdb --log <PROJECT>/runs/a/logs/viral_catalog/shared/makeblastdb.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/makeblastdb.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb"
+   ],
+   "resources": {},
+   "rule": "catalog_blast_database",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_000.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_000.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_000.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_000.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_000.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "000"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_001.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_001.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_001.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_001.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_001.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "001"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_002.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_002.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_002.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_002.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_002.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "002"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_003.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_003.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_003.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_003.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_003.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "003"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_004.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_004.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_004.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_004.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_004.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "004"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_005.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_005.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_005.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_005.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_005.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "005"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_006.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_006.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_006.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_006.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_006.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "006"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_007.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_007.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_007.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_007.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_007.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "007"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_008.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_008.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_008.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_008.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_008.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "008"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_009.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_009.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_009.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_009.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_009.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "009"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_010.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_010.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_010.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_010.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_010.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "010"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_011.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_011.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_011.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_011.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_011.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "011"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_012.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_012.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_012.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_012.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_012.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "012"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_013.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_013.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_013.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_013.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_013.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "013"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_014.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_014.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_014.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_014.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_014.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "014"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_015.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_015.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_015.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/blastdb",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_015.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_015.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880"
+   },
+   "rule": "catalog_blast_shard",
+   "wildcards": {
+    "shard": "015"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/collect.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step collect --samples '{\"S1\": \"<PROJECT>/S1_candidates.fna\", \"S2\": \"<PROJECT>/S2_candidates.fna\"}' --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --log <PROJECT>/runs/a/logs/viral_catalog/shared/collect.log",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/S1_candidates.fna",
+    "<PROJECT>/S2_candidates.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/collect.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_catalog/members.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna"
+   ],
+   "resources": {},
+   "rule": "collect_viral_catalog",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/split.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/catalogs/split_fasta_balanced.py --input <PROJECT>/runs/a/work/viral_catalog/candidates.fna --output-dir <PROJECT>/runs/a/work/viral_catalog/queries --shards 16 --prefix query --manifest <PROJECT>/runs/a/work/viral_catalog/queries/manifest.tsv > <PROJECT>/runs/a/logs/viral_catalog/shared/split.log 2>&1",
+   "environments": [
+    "catalog"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/viral_catalog/candidates.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/split.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_catalog/queries/manifest.tsv",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_000.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_001.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_002.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_003.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_004.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_005.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_006.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_007.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_008.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_009.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_010.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_011.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_012.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_013.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_014.fa",
+    "<PROJECT>/runs/a/work/viral_catalog/queries/query_015.fa"
+   ],
+   "resources": {},
+   "rule": "split_viral_catalog",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "catalog"
+ ],
+ "scenario": "alone/viral_catalog",
+ "status": "ok"
+}

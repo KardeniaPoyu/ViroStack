@@ -6,6 +6,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
+from control.modules import all_rule_files  # noqa: E402
+
 spec = importlib.util.spec_from_file_location("module_map", ROOT / "scripts/module_map.py")
 module_map = importlib.util.module_from_spec(spec)
 sys.modules["module_map"] = module_map
@@ -28,7 +31,7 @@ def test_every_module_has_template_and_section() -> None:
 def test_every_guarded_module_has_rules_in_the_map() -> None:
     modules, _, _ = module_map.analyse()
     guarded = set()
-    for path in (ROOT / "workflow/rules").glob("*.smk"):
+    for path in all_rule_files(ROOT):
         guarded |= set(re.findall(r"^if CTX\.enabled\(['\"](\w+)['\"]\)\s*:", path.read_text(), flags=re.M))
     assert guarded
     for name in guarded:
@@ -50,3 +53,56 @@ def test_evidence_table_lists_every_module() -> None:
     text = (ROOT / "docs/development/evidence.md").read_text()
     for name in module_map.MODULES:
         assert f"| `{name}` |" in text, f"{name} missing from docs/development/evidence.md"
+
+
+def test_mapping_subscripts_resolve_to_every_value() -> None:
+    # CTX.env(_call_envs[wc.tool]) names an environment through a literal dict: every value counts.
+    modules, _, _ = module_map.analyse()
+    assert {"vibrant", "virsorter2", "dvf"} <= modules["viral_detection"].envs
+    assert {"genomad", "phabox", "catalog", "eggnog", "dramv"} <= modules["viral_annotation"].envs
+    for name in ("viral_detection", "viral_annotation"):
+        assert not [item for item in modules[name].unresolved if item.startswith("CTX.env(")], name
+
+
+def test_databases_chosen_by_tool_selection_resolve_to_registry_names() -> None:
+    modules, _, _ = module_map.analyse()
+    assert {"dvf_models", "vibrant", "virsorter2"} <= modules["viral_detection"].dbs
+    assert "deepvirfinder" not in modules["viral_detection"].dbs  # not a registry resource
+    assert {"genomad", "phabox", "imgvr", "eggnog", "dramv"} <= modules["viral_annotation"].dbs
+    # User-named database IDs cannot be read from the code and stay unresolved.
+    assert "CTX.db(name)" in modules["functional_annotation"].unresolved
+
+
+def test_checkv_script_family_resolves_to_its_directory() -> None:
+    modules, _, _ = module_map.analyse()
+    assert {"vendor/checkv/anicalc.py", "vendor/checkv/aniclust.py"} <= modules["viral_catalog"].scripts
+    assert not [item for item in modules["viral_catalog"].unresolved if item.startswith("CTX.script(")]
+
+
+def test_rule_environments_follow_the_conda_directive() -> None:
+    envs = module_map.rule_environments()
+    assert envs["qc_reads"] == {"names": ["fastp"], "mappings": []}
+    caller = envs["viral_caller"]
+    assert caller["names"] == []
+    assert caller["mappings"] == [
+        {
+            "values": {"vibrant": "vibrant", "virsorter2": "virsorter2", "deepvirfinder": "dvf"},
+            "wildcard": "tool",
+        }
+    ]
+    assert "all" not in envs  # no conda directive
+
+
+def test_a_shared_block_whose_guard_names_a_module_is_its_code_in_any_file(tmp_path) -> None:
+    # The MAG setup stays in a shared file when the MAG modules move out; reuse must still compare it.
+    (tmp_path / "workflow/rules").mkdir(parents=True)
+    (tmp_path / "workflow/rules/shared.smk").write_text(
+        'MODS = ("mag_catalog", "mag_quality")\nif any(CTX.enabled(m) for m in MODS):\n    SETUP = 1\n'
+    )
+    (tmp_path / "modules/mag_catalog").mkdir(parents=True)
+    (tmp_path / "modules/mag_catalog/rules.smk").write_text('if CTX.enabled("mag_catalog"):\n    OWN = 2\n')
+    own, beside, _ = module_map.rule_code(tmp_path, "mag_catalog")
+    assert own == ['if CTX.enabled("mag_catalog"):\n    OWN = 2']
+    assert "if any(CTX.enabled(m) for m in MODS):\n    SETUP = 1" in beside
+    assert 'MODS = ("mag_catalog", "mag_quality")' in beside
+    assert module_map.rule_code(tmp_path, "report")[1] == set()

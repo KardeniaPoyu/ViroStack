@@ -1,0 +1,91 @@
+{
+ "code": {
+  "workflow/scripts/integration/integrate_mag_virome.py": "daf988df74366fbbba09e0190d8067294b469e79d6708788492d8b35c5afda0c",
+  "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "mag_virus_join": 1,
+  "mag_virus_matrix": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/mag_virus_integration/deliverables.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/host_predictions_not_MAG_specific.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/join.provenance.json",
+    "<PROJECT>/runs/a/results/mag_virus_integration/mag_function_evidence.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/matrix.provenance.json",
+    "<PROJECT>/runs/a/results/mag_virus_integration/unmapped.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/virus_mag_by_sample.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_virus_integration/shared/join.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/integration/integrate_mag_virome.py hosts --evidence <PROJECT>/table.tsv --mag-abundance <PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv --virus-abundance <PROJECT>/table.tsv --taxonomy <PROJECT>/table.tsv --function <PROJECT>/table.tsv --output <PROJECT>/runs/a/results/mag_virus_integration --provenance <PROJECT>/runs/a/results/mag_virus_integration/join.provenance.json > <PROJECT>/runs/a/logs/mag_virus_integration/shared/join.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv",
+    "<PROJECT>/table.tsv",
+    "<PROJECT>/table.tsv",
+    "<PROJECT>/table.tsv",
+    "<PROJECT>/table.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_virus_integration/shared/join.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_virus_integration/deliverables.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/host_predictions_not_MAG_specific.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/join.provenance.json",
+    "<PROJECT>/runs/a/results/mag_virus_integration/mag_function_evidence.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/virus_mag_by_sample.tsv"
+   ],
+   "resources": {},
+   "rule": "mag_virus_join",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_virus_integration/shared/matrix.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/integration/integrate_mag_virome.py matrix --metadata <PROJECT>/table.tsv --taxonomy <PROJECT>/table.tsv --abundance <PROJECT>/table.tsv --output <PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv --provenance <PROJECT>/runs/a/results/mag_virus_integration/matrix.provenance.json > <PROJECT>/runs/a/logs/mag_virus_integration/shared/matrix.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/table.tsv",
+    "<PROJECT>/table.tsv",
+    "<PROJECT>/table.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_virus_integration/shared/matrix.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/matrix.provenance.json",
+    "<PROJECT>/runs/a/results/mag_virus_integration/unmapped.tsv"
+   ],
+   "resources": {},
+   "rule": "mag_virus_matrix",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/mag_virus_integration",
+ "status": "ok"
+}

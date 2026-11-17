@@ -1,18 +1,20 @@
 # Snakemake rule conventions in this repository
 
-Read this when: you write or edit any rule in `workflow/rules/*.smk`, or you are unsure how
-Snakemake syntax is used here.
+Read this when: you write or edit any rule (`modules/NAME/rules.smk` or the shared `workflow/rules/*.smk`),
+or you are unsure how Snakemake syntax is used here.
 
 You need: the module's entry in the [module map](../../../docs/development/module-map.md), its
-template `config/modules/NAME.yaml`, and the CTX code in `workflow/scripts/control/config.py`.
-Clean examples to copy from: `workflow/rules/diversity.smk`, `sample_summary.smk`, `crispr_host.smk`.
-All rule files are formatted with `snakefmt workflow/` (settings in `pyproject.toml`: 110 columns, shell
-commands left untouched); CI runs `snakefmt --check workflow/`.
+template (`config/modules/NAME.yaml` for a built-in module, `modules/NAME/config.yaml` for an added one),
+and the CTX code in `workflow/scripts/control/config.py`. Features: [snakemake-features](snakemake-features.md).
+Clean examples to copy from: `modules/viral_diversity/rules.smk`, `modules/sample_summary/rules.smk`,
+`modules/crispr_host_prediction/rules.smk`. All rule files are formatted with `snakefmt workflow/ modules/`
+(settings in `pyproject.toml`: 110 columns, shell commands left untouched); `scripts/check.py` checks both.
 
 ## How a rule file is loaded
 
 1. `workflow/Snakefile` builds `CTX` from the one configuration file, sets `shell.prefix`, then
-   includes the rule files named in its `for rule_file in (...)` list. A new file must be added there.
+   includes the rule files named in `RULE_FILES` (from `workflow/rules/` or a built-in module's directory),
+   then each added module's `rules.smk`. A new shared file must be listed there.
    `common.smk` comes first: it holds every helper function, so rule files contain only rules
    (Snakemake's linter flags files that mix `def` and `rule`).
 2. `shell.prefix` runs before every `shell:` command: `set -euo pipefail`, thread caps
@@ -21,7 +23,7 @@ commands left untouched); CI runs `snakefmt --check workflow/`.
 3. After all includes, `rule all` asks for `CTX.targets`. A module's final files reach the DAG
    only by being appended to `CTX.targets`.
 
-## Annotated example (shortened from `workflow/rules/diversity.smk`; read the real file too)
+## Annotated example (shortened from `modules/viral_diversity/rules.smk`; read the real file too)
 
 The helpers live in `workflow/rules/common.smk` under a `# viral_diversity` heading:
 
@@ -83,7 +85,7 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
 | `CTX.work('m', *parts)` | `RUN/work/m/...` (intermediate files) |
 | `CTX.log('m', *parts)` | `RUN/logs/m/...` |
 | `CTX.script('dir/file.py')` | Absolute path under `workflow/scripts/` |
-| `CTX.env('name')` | Path of `workflow/envs/name.yaml`; records it as a requirement |
+| `CTX.env('NAME')` | Path of `workflow/envs/NAME.yaml` or `modules/MODULE/envs/NAME.yaml`; records it as a requirement |
 | `CTX.db('name')` | Database path from `databases.yaml`; missing entry raises `RES001` |
 | `CTX.data_path(value)` | Resolves a user-supplied path and records it so `check` can report it missing |
 | `CTX.reads(s)`, `CTX.contigs(s)`, `CTX.candidates(s)` | Per-sample input from the enabled producer, else from the sample table |
@@ -115,7 +117,7 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
 1. Rule outside the guard. Wrong: `rule my_tool:` at indent 0. Right: indent it under
    `if CTX.enabled('my_module'):`, together with the `CTX.targets` line.
 2. In-code default. Wrong: `CTX.module('m').get('cutoff', 0.5)`. Right: `CTX.module('m')['cutoff']`,
-   with the default written once in `config/modules/m.yaml`.
+   with the default written once in `config/modules/NAME.yaml`.
 3. Hard-coded path. Wrong: `'results/m/out.tsv'` or `config['run']['directory']`.
    Right: `CTX.result('m', 'out.tsv')`.
 4. Unquoted path. Wrong: `'tool {input.fa} > {output.tsv}'`. Right: `'tool {input.fa:q} > {output.tsv:q}'`.

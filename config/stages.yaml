@@ -13,7 +13,6 @@ stages:
     - viral_quality
     - viral_catalog
     - catalog_quality
-    - contamination_flags
   quantify:
     - viral_abundance
     - viral_diversity
@@ -24,6 +23,8 @@ stages:
     - crispr
   annotate:
     - viral_annotation
+    # Reads viral_annotation's geNomAD and DRAM-v tables, so it belongs after them.
+    - contamination_flags
     - host_prediction
     - crispr_host_prediction
     - gene_sharing

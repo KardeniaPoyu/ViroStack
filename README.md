@@ -38,12 +38,14 @@ ViroStack is a configurable Snakemake workflow for viral discovery, catalog cons
 
 ## Highlights
 
-- **Modular and pluggable.** 35 independent modules, each with its own parameter file: switch on what you need, plug in the assemblies, viral catalog, MAGs or tool outputs you already have. Disabled modules never run and need no database.
-- **Complete.** Raw reads to an annotated, quantified virome: fastp, MEGAHIT, three viral callers (VIBRANT, VirSorter2, DeepVirFinder), CheckV tiers, a dereplicated vOTU catalog, breadth-filtered abundance and diversity, geNomad, PhaBOX and DRAM-v annotation with AMG evidence, iPHoP and CrisprOpenDB hosts, vConTACT3 networks and a full MAG track (DAS Tool, CheckM2, GUNC, dRep, GTDB-Tk).
+- **Modular.** 35 modules, each with its own parameter file and an `if CTX.enabled(...)` guard: switch on what you need, plug in the assemblies, viral catalog, MAGs or tool outputs you already have. Disabled modules never run and need no database.
+- **Broad scope.** Raw reads to an annotated, quantified virome: fastp, MEGAHIT, three viral callers (VIBRANT, VirSorter2, DeepVirFinder), CheckV tiers, a dereplicated vOTU catalog, breadth-filtered abundance and diversity, geNomad, PhaBOX and DRAM-v annotation with AMG evidence, iPHoP and CrisprOpenDB hosts, vConTACT3 networks and a full MAG track (DAS Tool, CheckM2, GUNC, dRep, GTDB-Tk). Verification differs by module (levels in the [Modules](#modules) table): real-tool runs so far cover the read, detection, quality, catalog and abundance steps on synthetic or small reference input, and of the three callers only DeepVirFinder has run. Beyond that there is a DIAMOND resource-preparation run on a toy database and a vConTACT3 installation check; annotation, host prediction and the MAG track have no real-tool run yet.
 - **Easy to start.** `init --recipe` writes a ready project; `check` names every missing database and how to get it; `plan` previews every job before anything runs.
 - **Easy to steer.** `status` explains any run on one screen and prints the next safe command; every error carries a code, a `NEXT:` action and a documentation link.
 - **Fits your cluster.** A workstation or Slurm from one profile; `--stage` splits a run to fit wall-time limits, and `resume` picks up after a killed controller without submitting a job twice.
-- **Reproducible.** Frozen code releases, read-only databases with content receipts, and Conda environments recorded package by package; `add` and `extend --from-run` build on finished work by reusing hash-verified results.
+- **Recorded runs.** Each run records the frozen code release, read-only databases with content receipts, and Conda environments package by package; `add` and `extend --from-run` build on finished work by reusing hash-verified results.
+- **Safe updates.** A project lock keeps a project on one frozen release, so pulling new code changes nothing until you accept it. `upgrade` lists the modules a fix touches before you do; then `resume --adopt-release` brings it into an unfinished run when only modules without products changed, and `extend --from-run` starts a new run beside a finished one. Old and new code never mix in one result.
+- **Evidence kept side by side.** Summaries keep each tool's call rather than one merged answer: the highest-confidence iPHoP host with every candidate and its score, host agreement compared at genus level with "no prediction" left out, IMG/VR identity and coverage over all alignment pieces of the best reference, and CrisprOpenDB as separate evidence.
 - **Assistant-ready.** `skills install` gives Claude Code, Codex and other coding assistants the bundled skills; they open only the page a task needs.
 
 <p align="center"><img src="docs/assets/lifecycle.svg" alt="Run lifecycle: init --recipe, check and plan, prepare and run, status, then resume or extend --from-run, with the safety checks at each stage" width="900"></p>
@@ -58,22 +60,26 @@ Numbered panels follow the data: reads are assembled per sample (1), three calle
 
 Every module is off unless your configuration enables it. Parameters live in [`config/modules/`](config/modules/); inputs, outputs and interpretation limits in the [module guide](docs/modules/README.md).
 
-| Stage | Modules | What it does | Key tools |
-|---|---|---|---|
-| Reads | `qc`, `host_filter`, `assembly` | Trimming and filtering, host-read removal, per-sample assembly | fastp, BWA, MEGAHIT |
-| Viral discovery | `viral_detection` | Viral candidates with per-tool evidence (union of selected callers) | VIBRANT, VirSorter2, DeepVirFinder (PyTorch) |
-| Quality | `viral_quality`, `catalog_quality`, `contamination_flags` | CheckV evidence tiers per sample; separate assessment of representatives; likely-bacterial / plasmid-like vOTU flags (not a filter) | CheckV, geNomad scores, DRAM-v ribosomal proteins |
-| Catalog | `viral_catalog` | Dereplicated vOTU representatives with full membership and provenance | BLAST, ANI clustering |
-| Abundance and diversity | `viral_abundance`, `viral_diversity` | Breadth-filtered counts, TPM, RPKM, depth; alpha, Bray-Curtis, PCoA | BWA-MEM, samtools, optional CoverM |
-| Viral annotation | `viral_annotation`, `amg_evidence` | Taxonomy, lifestyle, function and AMG evidence (with corrected DRAM-v flags) | geNomad, PhaBOX, IMG/VR, eggNOG-mapper, DRAM-v |
-| Host prediction | `host_prediction`, `crispr_host_prediction` | Virus-host links from the default or a custom MAG-based database; public-spacer evidence | iPHoP (WiSH, RaFAH), GTDB-Tk, CrisprOpenDB |
-| Gene sharing | `gene_sharing` | Gene-sharing networks and clusters against RefSeq prokaryotic viruses | vConTACT3 |
-| MAGs | `mag_binning`, `mag_quality`, `mag_collection`, `mag_catalog`, `mag_abundance`, `mag_annotation` | Binning, quality, multi-run collection, dereplication, taxonomy, abundance, function | MetaBAT2, CONCOCT, MaxBin2, DAS Tool, CheckM2, GUNC, dRep, GTDB-Tk, CoverM, eggNOG, KOfam |
-| Functional panels | `functional_annotation`, `reference_annotation`, `functional_summary` | Protein panels, HMM profiles, resistance genes, reference viral databases, KEGG/MGE summaries | DIAMOND, HMMER, AMRFinderPlus, ResFinder, MMseqs2, PHROGs, envHOGDB, FAPROTAX |
-| CRISPR, defense, microdiversity | `crispr`, `defense`, `microdiversity` | Spacer arrays and matches, defense and anti-defense systems, strain-level variation | MinCED, BLAST, DefenseFinder, Bowtie 2, inStrain |
-| Community context | `microbial_profiles`, `euk_rrna` | Taxonomic and functional read profiles; eukaryotic rRNA extraction and 18S similarity | Kraken2, MetaPhlAn, HUMAnN, barrnap, SILVA |
-| Comparison and trees | `reference_comparison`, `marker_tree`, `mag_virus_integration` | Catalog comparison with reference catalogs, marker phylogenies, virus-MAG integration tables | BLAST, MAFFT, IQ-TREE |
-| Summaries and report | `sample_summary`, `result_summary`, `report` | Per-sample QC/assembly/detection tables, cross-tool evidence summaries, HTML report | Python |
+The last column is each module's verification level from [evidence](docs/development/evidence.md#verification-levels): L2 means synthetic tests of configuration and job graph only, L3 an installed and invoked tool, L4 a real-tool run on small synthetic or toy input. No module has reached L5 (representative complete runs) or L6 (scientific comparison). Modules at `<=L2` are implemented but have no real-tool run yet; do not treat them as production-supported.
+
+<!-- module-levels:start (generated by scripts/module_levels.py; edit the evidence table) -->
+| Stage | Modules | What it does | Key tools | Verification ([levels](docs/development/evidence.md#by-module)) |
+|---|---|---|---|---|
+| Reads | `qc`, `host_filter`, `assembly` | Trimming and filtering, host-read removal, per-sample assembly | fastp, BWA, MEGAHIT | L4 (synthetic) |
+| Viral discovery | `viral_detection` | Viral candidates with per-tool evidence (union of selected callers) | VIBRANT, VirSorter2, DeepVirFinder (PyTorch) | L4 (synthetic, DeepVirFinder only) |
+| Quality | `viral_quality`, `catalog_quality`, `contamination_flags` | CheckV evidence tiers per sample; separate assessment of representatives; likely-bacterial / plasmid-like vOTU flags (not a filter) | CheckV, geNomad scores, DRAM-v ribosomal proteins | L4 (real resource): `viral_quality`; <=L2: `catalog_quality`, `contamination_flags` |
+| Catalog | `viral_catalog` | Dereplicated vOTU representatives with full membership and provenance | BLAST, ANI clustering | L4 (synthetic) |
+| Abundance and diversity | `viral_abundance`, `viral_diversity` | Breadth-filtered counts, TPM, RPKM, depth; alpha, Bray-Curtis, PCoA | BWA-MEM, samtools, optional CoverM | L4 (synthetic): `viral_abundance`; <=L2: `viral_diversity` |
+| Viral annotation | `viral_annotation`, `amg_evidence` | Taxonomy, lifestyle, function and AMG evidence (with corrected DRAM-v flags) | geNomad, PhaBOX, IMG/VR, eggNOG-mapper, DRAM-v | <=L2 |
+| Host prediction | `host_prediction`, `crispr_host_prediction` | Virus-host links from the default or a custom MAG-based database; public-spacer evidence | iPHoP (WiSH, RaFAH), GTDB-Tk, CrisprOpenDB | <=L2 |
+| Gene sharing | `gene_sharing` | Gene-sharing networks and clusters against RefSeq prokaryotic viruses | vConTACT3 | L3 (installation) |
+| MAGs | `mag_binning`, `mag_quality`, `mag_collection`, `mag_catalog`, `mag_abundance`, `mag_annotation` | Binning, quality, multi-run collection, dereplication, taxonomy, abundance, function | MetaBAT2, CONCOCT, MaxBin2, DAS Tool, CheckM2, GUNC, dRep, GTDB-Tk, CoverM, eggNOG, KOfam | <=L2 |
+| Functional panels | `functional_annotation`, `reference_annotation`, `functional_summary` | Protein panels, HMM profiles, resistance genes, reference viral databases, KEGG/MGE summaries | DIAMOND, HMMER, AMRFinderPlus, ResFinder, MMseqs2, PHROGs, envHOGDB, FAPROTAX | L4 (resource preparation, toy): `functional_annotation`; <=L2: `reference_annotation`, `functional_summary` |
+| CRISPR, defense, microdiversity | `crispr`, `defense`, `microdiversity` | Spacer arrays and matches, defense and anti-defense systems, strain-level variation | MinCED, BLAST, DefenseFinder, Bowtie 2, inStrain | <=L2 |
+| Community context | `microbial_profiles`, `euk_rrna` | Taxonomic and functional read profiles; eukaryotic rRNA extraction and 18S similarity | Kraken2, MetaPhlAn, HUMAnN, barrnap, SILVA | <=L2 |
+| Comparison and trees | `reference_comparison`, `marker_tree`, `mag_virus_integration` | Catalog comparison with reference catalogs, marker phylogenies, virus-MAG integration tables | BLAST, MAFFT, IQ-TREE | <=L2: `reference_comparison`, `marker_tree`; L3 (Linux, synthetic tables): `mag_virus_integration` |
+| Summaries and report | `sample_summary`, `result_summary`, `report` | Per-sample QC/assembly/detection tables, cross-tool evidence summaries, HTML report | Python | <=L2 |
+<!-- module-levels:end -->
 
 ### Module details
 
@@ -111,6 +117,8 @@ python scripts/pipeline.py run --config /data/study-a/configs/reads-to-votu-abun
 ```
 
 On Slurm, copy `profiles/slurm` into the project, set your account and partition, and add `--profile /data/study-a/profiles/slurm` to `plan` and `run` (see [profiles](profiles/README.md)).
+
+Verification so far ([evidence](docs/development/evidence.md#workflow-wide-records)): the only recorded Slurm submissions went through `profiles/slurm-generic` (two synthetic QC pilots on one site); the end-to-end HPC test ran the local executor inside a Slurm allocation. `profiles/slurm`, which uses the official Slurm executor plugin, has no recorded run yet, so start a new site with a one- or two-sample pilot.
 
 The recipe runs all three viral detectors (VIBRANT, VirSorter2, DeepVirFinder; union). To drop DeepVirFinder change `deepvirfinder: true` to `false` in the config, right next to the tools block. Where the results are: [outputs guide](docs/usage/outputs.md).
 

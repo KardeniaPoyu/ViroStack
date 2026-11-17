@@ -16,6 +16,8 @@ from control.identity import IdentityError
 from control.reuse_equiv import (
     code_files,
     code_reasons,
+    is_rule_file,
+    rule_reasons,
     database_reasons,
     global_reasons,
     input_reasons,
@@ -51,6 +53,8 @@ class Decision:
     assignments: list[Assignment] = field(default_factory=list)
     reasons: list[Reason] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # (old path, new path) of code files that only moved since the source run's release
+    moved: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def accepted(self) -> bool:
@@ -156,7 +160,7 @@ def drop_incomplete_groups(entry: ModuleEntry, decision: Decision) -> None:
 
 
 def equivalence_reasons(
-    ctx: Context, source: Source, repo: Path, entry: ModuleEntry, shared: Shared
+    ctx: Context, source: Source, repo: Path, entry: ModuleEntry, shared: Shared, moved: list | None = None
 ) -> list[Reason]:
     chain = [entry.name, *entry.upstream]
     enabled = [name for name in chain if name in source.enabled_modules()]
@@ -165,7 +169,9 @@ def equivalence_reasons(
     texts += settings_reasons(source, ctx, chain)
     texts += input_reasons(source, ctx, helpers)
     texts += database_reasons(source, ctx, databases)
-    texts += code_reasons(source, repo, files)
+    # Rule files are compared block by block per module (rule_reasons), the rest file by file.
+    texts += code_reasons(source, repo, {f for f in files if not is_rule_file(f)}, moved)
+    texts += rule_reasons(source, repo, enabled)
     return [("REU007", text) for text in texts]
 
 
@@ -175,7 +181,7 @@ def decide(ctx: Context, source: Source, repo: Path, entry: ModuleEntry, shared:
     if problem:
         decision.reasons.append(("REU003", problem))
         return decision
-    decision.reasons += equivalence_reasons(ctx, source, repo, entry, shared)
+    decision.reasons += equivalence_reasons(ctx, source, repo, entry, shared, decision.moved)
     if decision.reasons:
         return decision
     for product in entry.products:
