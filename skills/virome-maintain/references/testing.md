@@ -23,8 +23,21 @@ Verification levels and the per-module record: [evidence](../../../docs/developm
    (module map, error codes, status schema), documentation links, the test suite and the demo
    project. CI calls the same script on several Python and Snakemake versions, so a local pass is
    the CI result for your versions. Expected last line: `All checks passed.`
-2. While working: `python scripts/check.py --quick` (seconds), or one test file:
+2. While working: `python scripts/check.py --quick`, or one test file:
    `python -m pytest -q -p no:cacheprovider tests/test_viral_diversity.py`.
+
+   Quick mode runs the static steps and then only the test files related to what changed since the
+   merge-base with `origin/main` (`--base REF` for another point), uncommitted files included: a
+   changed test runs itself, a changed code file runs the tests the module map ties to its module
+   plus every test that mentions its file name. It prints the selected files and ends with
+   `quick: N of M test files; run scripts/check.py without --quick before committing`. Use it between
+   edits inside one module. It is not evidence for a commit, a pull request or a report: it skips
+   the fingerprint, evidence-digest and demo steps and every test it did not select, and a relation
+   the module map cannot see (a shared helper, a changed column another module reads) is only caught
+   by the full run. A change to shared code (Snakefile, `common.smk`, `workflow/scripts/control/`,
+   `scripts/pipeline.py`, `config/*.yaml`) or to a file nothing maps makes `--quick` run everything
+   and say why. `--jobs N` (or `auto`) runs the tests in parallel when pytest-xdist is installed;
+   without it the flag says so and the run stays serial.
 3. A generated file is stale: run the script the failure names (for example
    `python scripts/module_map.py`) and commit the result.
 4. Read the pytest summary line (`N passed, M skipped`). Compare with the count before your change.
