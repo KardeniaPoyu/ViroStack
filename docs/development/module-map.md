@@ -421,7 +421,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: none
 - results: `results/novelty_by_votu.tsv`, `results/provenance.json`, `results/public_catalog_overlap.tsv`, `results/public_catalog_pair_audit.tsv`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_public_comparison_trees.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_public_catalog_search_evalue.py`, `tests/test_public_comparison_trees.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_methods.py`
 - not statically resolved: `CTX.result('reference_comparison', <non-literal first path part>, ...)`
 

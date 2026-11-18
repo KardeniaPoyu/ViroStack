@@ -23,7 +23,7 @@
   "workflow/scripts/comparison/comparison_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/comparison/marker_tree.py": "04f19fa09f31022c7a06d6f4b85fcf678526444b452d896e8cf1dceea93ae483",
   "workflow/scripts/comparison/merge_receipts.py": "a03a6ee75f94927c32d3bbc759045faa001cb5ee8908dd4254e841538f369725",
-  "workflow/scripts/comparison/public_catalog.py": "e335311cdaaea69efc1ecd8a1f6e9687050878decfb0c7b406ed10d5fb9a6cf0",
+  "workflow/scripts/comparison/public_catalog.py": "b5df1a7341d0e22018f2d5dfe8ebb74974aaff013701ac883ad2ad9d68d84d0c",
   "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
   "workflow/scripts/control/config.py": "ef85dcc680565353a7c4ef8b7add2b17baaa2b0b73075e0e09c49ae5b1b5bacb",
   "workflow/scripts/control/errors.py": "6b3c1bdf796fea33cb83e7b4cb901c693371aea2d0b19bb2d69bacc47b81873e",
