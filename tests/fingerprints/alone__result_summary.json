@@ -1,7 +1,7 @@
 {
  "code": {
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
-  "workflow/scripts/summary/build.py": "ad6bddfbb280c1819722d17e6e29872bd2ab011004daf5187dc3f4c73666c825",
+  "workflow/scripts/summary/build.py": "f404abfc648dd079e65a83a1763748b3adef40e7a2f6dd6c9c94965ea9a2920b",
   "workflow/scripts/summary/source_branches.py": "454820fdf2dbe90447e68d44a61c0440e1f1d7b7f38816cc607ef552b556736b",
   "workflow/scripts/tables/source_functions.py": "1723a61da1cdca92bb367d27f761c15acbdaa22440f3e84ec08daeac82bb9b72"
  },

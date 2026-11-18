@@ -64,6 +64,16 @@ ANNOTATION_FIELDS += [
     "crispropendb_host_rank",
     "crispropendb_status",
 ]
+# Audit V13: whether the designated best IMG/VR target and any target meet the thresholds, and how
+# deep the chosen taxonomy reaches against the other sources (before the flag columns, which stay last).
+ANNOTATION_FIELDS += [
+    "imgvr_best_target_qualifies",
+    "imgvr_any_target_qualifies",
+    "imgvr_qualifying_target_count",
+    "imgvr_qualifying_uvig",
+    "consensus_rank",
+    "consensus_finer_rank_sources",
+]
 # vOTU flags from the contamination_flags module; appended after every earlier column.
 FLAG_SOURCE = "contamination_flags"
 FLAG_COLUMNS = {
@@ -73,16 +83,6 @@ FLAG_COLUMNS = {
     "reason": "contamination_flag_reason",
 }
 ANNOTATION_FIELDS += list(FLAG_COLUMNS.values()) + [f"{FLAG_SOURCE}_state"]
-# Audit V13, appended after every earlier column: whether the designated best IMG/VR target and any
-# target meet the thresholds, and how deep the chosen taxonomy reaches against the other sources.
-ANNOTATION_FIELDS += [
-    "imgvr_best_target_qualifies",
-    "imgvr_any_target_qualifies",
-    "imgvr_qualifying_target_count",
-    "imgvr_qualifying_uvig",
-    "consensus_rank",
-    "consensus_finer_rank_sources",
-]
 LIFESTYLE_FIELDS = [
     "sample_id",
     "lifestyle",

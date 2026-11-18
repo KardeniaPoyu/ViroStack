@@ -38,7 +38,7 @@
   "workflow/scripts/mag/operations.py": "24a3af69467540ddd4025758aa36d5bf0fe63db82b004963666a561f12dbc25e",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
   "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
-  "workflow/scripts/summary/build.py": "ad6bddfbb280c1819722d17e6e29872bd2ab011004daf5187dc3f4c73666c825",
+  "workflow/scripts/summary/build.py": "f404abfc648dd079e65a83a1763748b3adef40e7a2f6dd6c9c94965ea9a2920b",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
   "workflow/scripts/summary/extensions.py": "f9c495f2bfb8d4ef6806dfde535f573fae7a11abc325e4df5d078de8e7b18329",
   "workflow/scripts/summary/source_branches.py": "454820fdf2dbe90447e68d44a61c0440e1f1d7b7f38816cc607ef552b556736b",
