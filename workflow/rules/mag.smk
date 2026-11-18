@@ -23,19 +23,9 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
             MAG_PARAMETERS[_name] = CTX.module(_owner)[_name]
     # dRep's -comp/-con: mag_catalog.dereplication when set, otherwise mag_quality's thresholds
     # (null, the default). Only explicit values enter effective.json, so default plans are unchanged.
+    # The values are checked in control (CFG006; CFG018 for 0, which dRep skips).
     MAG_PARAMETERS.pop("dereplication", None)
-    _drep = CTX.module("mag_catalog").get("dereplication") or {}
-    if not isinstance(_drep, dict) or set(_drep) - {"min_completeness", "max_contamination"}:
-        raise ValueError(
-            "modules.mag_catalog.dereplication accepts only min_completeness and max_contamination"
-        )
-    _drep = {k: v for k, v in _drep.items() if v is not None}
-    for _name, _value in _drep.items():
-        if isinstance(_value, bool) or not isinstance(_value, (int, float)) or not 0 <= _value <= 100:
-            raise ValueError(
-                f"modules.mag_catalog.dereplication.{_name} must be a percentage from 0 to 100, "
-                f"or null to use mag_quality's threshold (got {_value!r})"
-            )
+    _drep = CTX.drep_quality_filters()
     if _drep:
         MAG_PARAMETERS["dereplication"] = _drep
     MAG_PARAMETERS["refinem_audit"] = (

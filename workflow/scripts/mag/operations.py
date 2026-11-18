@@ -78,16 +78,21 @@ ORF_MAG_SET_FIELDS = ["mag_id", "hq_marker_candidate", "annotated", "proteins"]
 
 
 def drep_quality_filters(parameters):
-    """dRep's -comp/-con: mag_catalog.dereplication when set, otherwise mag_quality's thresholds."""
+    """dRep's -comp/-con: mag_catalog.dereplication when set, otherwise mag_quality's thresholds.
+
+    An explicit 0 is refused: dRep 3.7.1 skips a -comp/-con of 0 and keeps every genome (``check``
+    refuses it first, as CFG018; this guards an effective configuration written without it).
+    """
     explicit = parameters.get("dereplication") or {}
     values = []
     for name, fallback in (("min_completeness", "completeness"), ("max_contamination", "contamination")):
         value = explicit.get(name)
         if value is None:
             value = parameters[fallback]
-        elif isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+        elif isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= 100:
             raise ValueError(
-                f"modules.mag_catalog.dereplication.{name} must be a percentage from 0 to 100, "
+                f"modules.mag_catalog.dereplication.{name} must be a percentage above 0 and at most 100 "
+                "(dRep skips a filter of 0; max_contamination: 100 switches the contamination filter off), "
                 f"or null to use mag_quality's threshold (got {value!r})"
             )
         values.append(value)

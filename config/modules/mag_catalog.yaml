@@ -7,6 +7,7 @@ secondary_ani: 0.95
 aligned_fraction: 0.30
 # dRep's quality filters (-comp / -con, percent). null uses mag_quality's completeness /
 # contamination thresholds, also when mag_quality is disabled (then its template values, 50 / 10).
+# 0 is refused (CFG018): dRep skips a filter of 0; max_contamination: 100 switches it off.
 dereplication:
   min_completeness: null
   max_contamination: null
