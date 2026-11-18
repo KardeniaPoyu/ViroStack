@@ -220,6 +220,11 @@ NEXT: Either the run changed after the request was written (run `resume --adopt-
 
 NEXT: Give `--set MODULE.KEY=VALUE` for a module enabled in the configuration, and a label whose file (CONFIG.LABEL.yaml) does not exist yet; an unknown key or a wrong type is reported with its own code.
 
+<a id="sen002"></a>
+## SEN002: A run's result table holds a value `compare` cannot read
+
+NEXT: The message names the table and cell. Values are numbers, or `NA` for a missing value; check that the run finished (`status --run RUN`) and that its tables were not edited by hand.
+
 <a id="lck001"></a>
 ## LCK001: Project lock is unreadable or malformed
 

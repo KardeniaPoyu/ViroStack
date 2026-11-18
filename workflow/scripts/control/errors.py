@@ -271,6 +271,11 @@ REGISTRY: dict[str, ErrorInfo] = {
         "(CONFIG.LABEL.yaml) does not exist yet; an unknown key or a wrong type is reported with its",
         "own code.",
     ),
+    "SEN002": _info(
+        "A run's result table holds a value `compare` cannot read",
+        "The message names the table and cell. Values are numbers, or `NA` for a missing value; check",
+        "that the run finished (`status --run RUN`) and that its tables were not edited by hand.",
+    ),
     # Project lock (PROJECT/virostack.lock)
     "LCK001": _info(
         "Project lock is unreadable or malformed",
