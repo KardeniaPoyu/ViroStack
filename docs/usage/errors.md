@@ -330,25 +330,35 @@ NEXT: `adopt --project DIR` takes an existing analysis folder outside the checko
 
 NEXT: Check the path given to `--recipe`: it names an existing .yaml file (a relative path is read from the current directory), or use a recipe name from config/recipes/. Nothing was written.
 
-<a id="mpi001"></a>
-## MPI001: The mp75 run has not finished the requested stage
+<a id="imp001"></a>
+## IMP001: The earlier run has not finished the requested stage
 
-NEXT: Check that --from-mp75 names the mp75 run directory (it holds samples/ and stages/) and that the stage finished there: stages/stage1_per_sample.done.tsv (or stage2_catalog.done.tsv) with status PASS. Finish the stage in mp75, or import Stage 1 with `--from-stage stage1`; never write a marker by hand. Nothing was written.
+NEXT: Check that --from-run names the run directory the layout describes and that the stage finished there: its marker file (the message names it) records the pass value. Finish the stage in the earlier workflow, or import a stage that finished (the message may name one); never write a marker by hand. Nothing was written.
 
-<a id="mpi002"></a>
-## MPI002: An mp75 file is missing or empty
+<a id="imp002"></a>
+## IMP002: A file of the earlier run is missing or empty
 
-NEXT: The message names each file. Ask the user whether the mp75 run is complete and still in its original place (a moved run breaks the analysis_*.fq.gz links mp75 makes without host filtering). Do not create, touch or copy files in the mp75 run. Nothing was written.
+NEXT: The message names each file. Ask the user whether the run is complete and still in its original place (a moved run breaks links inside it), and whether the layout's path templates fit this run. Do not create, touch or copy files in the run. Nothing was written.
 
-<a id="mpi003"></a>
-## MPI003: mp75 samples or tables do not agree
+<a id="imp003"></a>
+## IMP003: Samples or tables of the earlier run do not agree
 
-NEXT: The mp75 run is inconsistent: the message names the samples, ids or files that differ (a partial rerun, a removed sample or a table from another run). Ask the user which run is the finished one; do not edit mp75 files to make them agree. Nothing was written.
+NEXT: The run is inconsistent: the message names the samples, ids or files that differ (a partial rerun, a removed sample or a table from another run). Ask the user which run is the finished one; do not edit files of the run to make them agree. Nothing was written.
 
-<a id="mpi004"></a>
-## MPI004: These mp75 import options do not go together
+<a id="imp004"></a>
+## IMP004: These import options do not go together
 
-NEXT: Use `init --project DIR --from-mp75 MP75_RUN --from-stage stage1|stage2` with optional `--recipe NAME`, `--pilot-samples K`, `--pilot-votus N` (stage2 only) and `--no-mags`; keep --project outside the mp75 run and leave out --catalog and the matrix flags.
+NEXT: Use `init --project DIR --import-layout LAYOUT.yaml --from-run DIR --from-stage NAME` with optional `--recipe NAME|PATH`, `--pilot-samples K`, `--pilot-votus N` (a stage that imports the catalog) and `--no-mags`; keep --project outside the run and leave out --catalog and the matrix flags.
+
+<a id="imp005"></a>
+## IMP005: The import layout file is invalid
+
+NEXT: Fix the key the message names in the layout file (schema: docs/usage/import-layouts.md): unknown keys, a missing key, a path template that is not relative or uses a placeholder other than {sample}, or an unknown module or stage. Nothing was written.
+
+<a id="imp006"></a>
+## IMP006: The configuration the import would write does not load
+
+NEXT: The message gives the problem and its code (often a recipe module that needs an input the stage does not import, CFG015). Choose another --recipe or --from-stage, or correct the layout's sample_products or replaces; nothing was written.
 
 <a id="app001"></a>
 ## APP001: The run cannot take appended modules now
