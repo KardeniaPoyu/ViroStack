@@ -80,6 +80,11 @@ NEXT: Either enable DRAM-v in viral_annotation or import exactly one DRAM-v anno
 
 NEXT: This checkout is incomplete or a module move is unfinished. Keep each built-in module's rules in exactly one of workflow/rules/NAME.smk and modules/NAME/rules.smk, with NAME listed in the Snakefile's RULE_FILES; ask the user before restoring files. Then rerun `python scripts/module_conformance.py`.
 
+<a id="cfg018"></a>
+## CFG018: A dRep quality filter in mag_catalog.dereplication is 0
+
+NEXT: dRep skips a filter of 0 (it keeps every genome), so 0 cannot mean 'no contamination'. Edit CONFIG: give modules.mag_catalog.dereplication.min_completeness or max_contamination a percentage above 0, or null to use mag_quality's threshold; to switch the contamination filter off use max_contamination: 100. Then rerun `python scripts/pipeline.py check --config CONFIG`.
+
 <a id="res001"></a>
 ## RES001: Database path or version is not configured
 

@@ -70,18 +70,29 @@ def require(path):
 # dRep's -l: the source workflow's minimum genome length (bp) for dereplication.
 DREP_MIN_LENGTH = 50000
 
+# The MAGs whose proteins are predicted and annotated: representatives that mag_quality labelled
+# hq_marker_candidate (marker-gene quality, not MIMAG HQ). Abundance covers every representative.
+ANNOTATED_MAG_SET = "representatives_hq_marker_candidate"
+# orf_mag_set.tsv: one row per representative; `annotated` says whether it is in that set.
+ORF_MAG_SET_FIELDS = ["mag_id", "hq_marker_candidate", "annotated", "proteins"]
+
 
 def drep_quality_filters(parameters):
-    """dRep's -comp/-con: mag_catalog.dereplication when set, otherwise mag_quality's thresholds."""
+    """dRep's -comp/-con: mag_catalog.dereplication when set, otherwise mag_quality's thresholds.
+
+    An explicit 0 is refused: dRep 3.7.1 skips a -comp/-con of 0 and keeps every genome (``check``
+    refuses it first, as CFG018; this guards an effective configuration written without it).
+    """
     explicit = parameters.get("dereplication") or {}
     values = []
     for name, fallback in (("min_completeness", "completeness"), ("max_contamination", "contamination")):
         value = explicit.get(name)
         if value is None:
             value = parameters[fallback]
-        elif isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+        elif isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= 100:
             raise ValueError(
-                f"modules.mag_catalog.dereplication.{name} must be a percentage from 0 to 100, "
+                f"modules.mag_catalog.dereplication.{name} must be a percentage above 0 and at most 100 "
+                "(dRep skips a filter of 0; max_contamination: 100 switches the contamination filter off), "
                 f"or null to use mag_quality's threshold (got {value!r})"
             )
         values.append(value)
@@ -667,10 +678,17 @@ class Pipeline:
         require(out / "abundance.tsv")
 
     def orfs(self, out):
+        """Predict proteins of the representatives labelled hq_marker_candidate (the annotated set).
+
+        Abundance covers every representative; annotation covers only this subset, so the set is
+        written out (``orf_mag_set.tsv``: one row per representative) for the function tables to
+        state which MAGs they cover and to take proportions over that set.
+        """
         q = {r["mag_id"]: r for r in rows(Path(self.cfg["quality_table"]))}
         mapping = []
         representatives = bins(self.genomes("representatives"), allow_empty=True)
         hq_count = 0
+        mag_set = []
         with open(out / "proteins.faa", "w") as merged:
             for genome in representatives:
                 if genome.stem not in q:
@@ -682,9 +700,12 @@ class Pipeline:
                     )
                 if q[genome.stem].get("genome_sha256") != hashlib.sha256(genome.read_bytes()).hexdigest():
                     raise ValueError("Quality table belongs to a different genome sequence: " + genome.stem)
-                if q[genome.stem]["hq_marker_candidate"].lower() != "true":
+                hq = q[genome.stem]["hq_marker_candidate"]
+                if hq.lower() != "true":
+                    mag_set.append([genome.stem, hq, "false", 0])
                     continue
                 hq_count += 1
+                before = len(mapping)
                 faa = out / (genome.stem + ".faa")
                 self.run(
                     "core",
@@ -708,7 +729,9 @@ class Pipeline:
                     protein = genome.stem + "__" + name
                     merged.write(f">{protein}\n{seq}\n")
                     mapping.append([protein, genome.stem, name.rsplit("_", 1)[0]])
+                mag_set.append([genome.stem, hq, "true", len(mapping) - before])
         table(out / "protein_to_mag.tsv", ["protein_id", "mag_id", "contig_id"], mapping)
+        table(out / "orf_mag_set.tsv", ORF_MAG_SET_FIELDS, mag_set)
         state = (
             "computed"
             if mapping
@@ -720,8 +743,17 @@ class Pipeline:
         )
         table(
             out / "orf_status.tsv",
-            ["status", "proteins", "interpretation"],
-            [[state, len(mapping), "marker_quality_candidates_only;not_MIMAG_HQ"]],
+            ["status", "proteins", "interpretation", "mag_set", "mags_in_set", "representatives"],
+            [
+                [
+                    state,
+                    len(mapping),
+                    "marker_quality_candidates_only;not_MIMAG_HQ",
+                    ANNOTATED_MAG_SET,
+                    hq_count,
+                    len(representatives),
+                ]
+            ],
         )
 
     def eggnog(self, out):

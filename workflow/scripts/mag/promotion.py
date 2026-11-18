@@ -34,6 +34,11 @@ def unique(rows, key):
     return result
 
 
+# filter_reason of a dRep_filtered genome in dRep's membership table (operations.drep_filter_reasons):
+# dRep's -l, or its -comp/-con judged on the quality dRep recorded; empty for every other status.
+FILTER_REASONS = {"length", "completeness", "contamination", "completeness;contamination"}
+
+
 def write(path, fields, records):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as h:
@@ -57,7 +62,8 @@ def promote(
     src = unique(read(sources, ["source_sample", "new_mag_id"]), "new_mag_id")
     q = unique(read(quality, ["mag_id", "selected"]), "mag_id")
     members = unique(
-        read(membership, ["candidate_id", "cluster_id", "representative_id", "status"]), "candidate_id"
+        read(membership, ["candidate_id", "cluster_id", "representative_id", "status", "filter_reason"]),
+        "candidate_id",
     )
     if set(src) != set(q):
         raise ValueError("Candidate source and QC IDs differ")
@@ -79,10 +85,13 @@ def promote(
             status = "QC_rejected"
             cluster = ""
             rep = ""
+            reason = ""
         else:
             record = members[name]
             cluster = record["cluster_id"]
             rep = record["representative_id"]
+            # Why dRep's own filter removed the genome, as operations.drep_filter_reasons names it.
+            reason = record["filter_reason"]
             status = {
                 "member": "redundant",
                 "representative": "representative",
@@ -92,6 +101,8 @@ def promote(
                 status is None
                 or (status == "dRep_filtered" and (cluster or rep))
                 or (status != "dRep_filtered" and (not cluster or not rep))
+                or (status == "dRep_filtered" and reason not in FILTER_REASONS)
+                or (status != "dRep_filtered" and reason)
             ):
                 raise ValueError("Invalid dRep membership for " + name)
             if status != "dRep_filtered":
@@ -113,6 +124,7 @@ def promote(
                 "secondary_cluster": cluster,
                 "representative_mag_id": rep,
                 "status": status,
+                "filter_reason": reason,
             }
         )
     contig_rows = read(contigs, ["contig_id", "mag_id", "dastool_bin", "source_sample"])
@@ -140,6 +152,7 @@ def promote(
             "secondary_cluster",
             "representative_mag_id",
             "status",
+            "filter_reason",
         ],
         result,
     )

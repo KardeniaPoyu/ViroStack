@@ -199,3 +199,88 @@ One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with e
 | `likely_bacterial` | the `contamination_flags` value: `true`, `false`, `unresolved`, or `not_run` without contamination flags |
 | `carrier_set` | `included`; `excluded` (flag `true` and `likely_bacterial_carriers: exclude`; its genes are in no AMG table); `unknown` (flag `unresolved` or `not_run`; kept) |
 | `candidate_gene_count` | AMG candidate genes on the vOTU, counted before any exclusion |
+
+## MAG catalog (`results/mag_catalog/`)
+
+`candidate_to_representative.tsv`: dRep's membership, one row per selected MAG (key `candidate_id`).
+<!-- columns: workflow/scripts/mag/operations.py -->
+
+| Column | Meaning |
+|---|---|
+| `candidate_id` | selected MAG given to dRep |
+| `cluster_id` | dRep secondary cluster; empty when dRep filtered the MAG |
+| `representative_id` | representative of that cluster |
+| `status` | `representative`, `member` or `dRep_filtered` |
+| `filter_reason` | for `dRep_filtered`: `length` (shorter than dRep's `-l` 50,000 bp), `completeness`, `contamination` or `completeness;contamination` (dRep's `-comp`/`-con` on the quality dRep recorded); empty otherwise |
+
+`candidate_to_representative_all.tsv` (candidates collected with `mag_collection` in candidates mode):
+one row per candidate, including those quality selection rejected (key `candidate_mag_id`).
+<!-- columns: workflow/scripts/mag/promotion.py -->
+
+| Column | Meaning |
+|---|---|
+| `candidate_mag_id` | candidate MAG |
+| `source_sample` | focus run it came from, with `source_assembly_binding` |
+| `secondary_cluster` | dRep secondary cluster, with `representative_mag_id` |
+| `status` | `representative`, `redundant` (dRep `member`), `dRep_filtered` or `QC_rejected` |
+| `filter_reason` | as in `candidate_to_representative.tsv`; empty for `QC_rejected` |
+
+## MAG abundance (`results/mag_abundance/mag_abundance.tsv`)
+
+CoverM genome per sample on the MAG reference set (`mag_catalog`'s representatives, or `inputs.mags`
+without it), at CoverM's default thresholds: no read identity or aligned-fraction filter, and a MAG
+with less than 10% of its length covered gets 0. Long form, one row per sample, MAG and metric
+(key `sample_id` + `mag_id` + `native_metric`); per-sample native tables are in `{sample}/abundance.tsv`.
+<!-- columns: workflow/scripts/integration/mag_deliver.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample_id` | sample |
+| `mag_id` | MAG (CoverM's `Genome`), or `unmapped`: CoverM's row for the percentage of the sample's reads not counted as mapped to the reference set |
+| `native_metric` | CoverM's column name: `Relative Abundance (%)`, `Mean` or `Covered Fraction`, as selected in `mag_abundance.methods` |
+| `value` | relative abundance, percent: the MAG's mean coverage / the sum of the mean coverages of the reference set x the percentage of reads mapped to the set, so MAGs plus `unmapped` sum to 100 per sample (a coverage share, not a share of reads or cells); mean: aligned reads per position, averaged over the genome; covered fraction: 0 to 1 |
+
+## MAG function (`results/mag_annotation/`)
+
+Proteins are predicted and annotated only for the representative MAGs that `mag_quality` labelled
+`hq_marker_candidate` (marker-gene quality, not MIMAG HQ), the set `representatives_hq_marker_candidate`
+named in `mag_set`; `orf_status.tsv` gives `mags_in_set` and `representatives`. MAG abundance covers
+every representative, so a proportion of annotated MAGs is taken over `mags_in_set`.
+
+`mag_function.tsv`: one row per protein and function identifier (key `protein_id` + `database` + `annotation`).
+<!-- columns: workflow/scripts/integration/mag_deliver.py -->
+
+| Column | Meaning |
+|---|---|
+| `mag_id` | representative MAG |
+| `protein_id` | predicted protein, `MAG__PRODIGAL_ID` |
+| `database` | `eggNOG`, `KOfam` or a DIAMOND panel ID |
+| `annotation` | the identifier that `annotation_type` names |
+| `annotation_type` | `KEGG_KO` (from eggNOG-mapper's `KEGG_ko` column, one row per KO, or a KOfam hit above its profile threshold); `eggNOG_seed_ortholog` (an eggNOG hit without a KO; not a KO); `subject_id` (panel hit) |
+| `native_scores` | the tool's other fields as JSON (for eggNOG an object keyed by its column names) |
+| `evidence` | `orthology_annotation`, `seed_ortholog_only`, `above_profile_threshold` or `protein_similarity` |
+| `mag_set` | the MAG set that was annotated |
+
+`mag_function_status.tsv`: one row per representative MAG and database (key `mag_id` + `database`).
+<!-- columns: workflow/scripts/integration/mag_deliver.py -->
+
+| Column | Meaning |
+|---|---|
+| `mag_id` | representative MAG (every representative, annotated or not) |
+| `database` | `eggNOG` and `KOfam` (always listed) and each selected panel |
+| `in_mag_set` | `true` when the MAG is in the annotated set |
+| `state` | `not_run`, `run_no_hit`, `seed_ortholog_only` (eggNOG hits, none with a KO), `ko_evidence` (at least one KO) or `similarity_hit` (panel hit) |
+| `not_run_reason` | `outside_annotated_set`, `tool_not_enabled` or `no_predicted_proteins`; empty when the tool ran |
+| `proteins` | proteins predicted for the MAG (0 outside the set) |
+| `proteins_with_hit` | proteins with any hit; with `proteins_with_ko`, `proteins_seed_ortholog_only` (eggNOG) and `ko_count` (distinct KOs); `NA` when not run or not applicable |
+
+`mag_function_summary.tsv`: one row per database.
+<!-- columns: workflow/scripts/integration/mag_deliver.py -->
+
+| Column | Meaning |
+|---|---|
+| `database` | as above; `enabled` says whether it ran |
+| `mags_in_set` | MAGs in the annotated set, the denominator; `representatives` counts all |
+| `ko_evidence` | MAGs of the set in this state; likewise `not_run`, `run_no_hit`, `seed_ortholog_only`, `similarity_hit` |
+| `fraction_with_hit` | MAGs of the set with any hit / `mags_in_set`; `NA` when the database did not run |
+| `fraction_with_ko` | MAGs of the set with a KO / `mags_in_set` (eggNOG and KOfam; `NA` for panels) |

@@ -574,9 +574,10 @@ def test_drep_quality_filter_out_of_range_is_refused(value):
 
 
 def test_plan_refuses_out_of_range_drep_filters_and_keeps_defaults_out_of_effective_config():
+    # The values are checked by control (CFG006, CFG018 for 0): tests/test_mag_drep_zero_threshold.py.
     rules = (ROOT / "workflow/rules/mag.smk").read_text()
     assert 'MAG_PARAMETERS.pop("dereplication", None)' in rules
-    assert "modules.mag_catalog.dereplication.{_name} must be a percentage from 0 to 100" in rules
+    assert "_drep = CTX.drep_quality_filters()" in rules
 
 
 def test_repeated_gunc_genome_is_refused(tmp_path):

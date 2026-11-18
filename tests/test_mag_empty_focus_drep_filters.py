@@ -366,10 +366,10 @@ def test_promotion_keeps_a_quality_filtered_mag_as_drep_filtered(tmp_path):
             dereplication={"min_completeness": 75},
             genome_info_rows=None,
         ),
-        # -con 0: dRep 3.7.1 skips a zero threshold (`if max_con != False`), so it removes nothing
-        dict(quality={"rep": (LONG, 95, 0), "lost": (LONG, 95, 3)}, dereplication={"max_contamination": 0}),
+        # A threshold of 0 (which dRep 3.7.1 skips) no longer reaches dRep: owner decision B3-D6,
+        # tests/test_mag_drep_zero_threshold.py.
     ],
-    ids=["passes_all_filters", "not_in_genome_info", "no_genome_info", "zero_threshold_is_skipped"],
+    ids=["passes_all_filters", "not_in_genome_info", "no_genome_info"],
 )
 def test_mag_vanishing_without_a_recorded_drep_reason_is_rejected(tmp_path, case):
     run, out, _ = drep_case(

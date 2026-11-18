@@ -14,6 +14,7 @@ if CTX.enabled("mag_annotation"):
             proteins=CTX.work("mag", "orfs", "proteins.faa"),
             mapping=CTX.work("mag", "orfs", "protein_to_mag.tsv"),
             status=CTX.work("mag", "orfs", "orf_status.tsv"),
+            mags=CTX.work("mag", "orfs", "orf_mag_set.tsv"),
         log:
             CTX.log("mag_annotation", "shared", "prodigal.log"),
         benchmark:
@@ -145,13 +146,18 @@ if CTX.enabled("mag_annotation"):
         _mag_function_sources[k] for k in ("eggnog", "kofam") if k in _mag_function_sources
     ]
 
+    # The function tables state the MAG set they cover (orf_mag_set.tsv: the representatives
+    # whose proteins were predicted) and take proportions over it (audit V11).
     rule mag_function_long:
         input:
             mapping=rules.mag_genes.output.mapping,
             status=rules.mag_genes.output.status,
+            mags=rules.mag_genes.output.mags,
             annotations=_mag_function_inputs,
         output:
             table=CTX.result("mag_annotation", "mag_function.tsv"),
+            status=CTX.result("mag_annotation", "mag_function_status.tsv"),
+            summary=CTX.result("mag_annotation", "mag_function_summary.tsv"),
             provenance=CTX.result("mag_annotation", "mag_function.provenance.json"),
         log:
             CTX.log("mag_annotation", "shared", "function-long.log"),
@@ -162,9 +168,14 @@ if CTX.enabled("mag_annotation"):
         params:
             script=CTX.script("integration/mag_deliver.py"),
             inputs=json.dumps(
-                {"mapping": CTX.work("mag", "orfs", "protein_to_mag.tsv"), "sources": _mag_function_sources}
+                {
+                    "mapping": CTX.work("mag", "orfs", "protein_to_mag.tsv"),
+                    "mag_set": CTX.work("mag", "orfs", "orf_mag_set.tsv"),
+                    "orf_status": CTX.work("mag", "orfs", "orf_status.tsv"),
+                    "sources": _mag_function_sources,
+                }
             ),
         shell:
-            "python {params.script:q} functions --inputs {params.inputs:q} --output {output.table:q} --provenance {output.provenance:q} > {log:q} 2>&1"
+            "python {params.script:q} functions --inputs {params.inputs:q} --output {output.table:q} --status-output {output.status:q} --summary-output {output.summary:q} --provenance {output.provenance:q} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.mag_function_long.output))

@@ -111,6 +111,13 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Snakefile's RULE_FILES; ask the user before restoring files. Then rerun",
         "`python scripts/module_conformance.py`.",
     ),
+    "CFG018": _info(
+        "A dRep quality filter in mag_catalog.dereplication is 0",
+        "dRep skips a filter of 0 (it keeps every genome), so 0 cannot mean 'no contamination'. Edit CONFIG:",
+        "give modules.mag_catalog.dereplication.min_completeness or max_contamination a percentage above 0,",
+        "or null to use mag_quality's threshold; to switch the contamination filter off use",
+        f"max_contamination: 100. Then rerun `{CHECK}`.",
+    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",
