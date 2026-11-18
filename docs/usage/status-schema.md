@@ -181,3 +181,9 @@ element of array `x`; `x.*` is any value of the map `x`.
 | `config_drift` | object | Differences between `--config` and the run (`checked: false` without it). `added_modules` lists newly enabled modules only when nothing else changed (then `add` applies); `newly_enabled` lists them regardless. |
 | `reuse` | object|null | Products reused from another run (`extend`), or null. |
 | `controller` | object|null | The last detached controller (`run --detach`), or null. |
+| `accepted_stages` | array | Stage acceptance records under `RUN/stages/` (`scripts/acceptance.py --run RUN --stage NAME`), oldest first; empty when none. A record says a person checked the stage's module states and files; the workflow never reads it. |
+| `accepted_stages[]` | object |  |
+| `accepted_stages[].stage` | string | Stage name (config/stages.yaml). |
+| `accepted_stages[].accepted_at` | string|null | When it was accepted (ISO 8601); null if unreadable. |
+| `accepted_stages[].accepted_by` | string|null | User who accepted it; null if unreadable. |
+| `accepted_stages[].record` | string | Path of the record file. |

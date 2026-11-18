@@ -51,4 +51,10 @@ python scripts/acceptance.py --run RUN --evidence-row MODULE
 
 prints one Markdown table row in the layout of the "By module" table of `docs/development/evidence.md` (Module, Level, Record, Next gate, Execution content), filled from the run's records with the level left as `L? (to decide)`. It is a draft to paste and edit by hand; the script never edits `evidence.md`.
 
+```bash
+python scripts/acceptance.py --run RUN --stage NAME [--note TEXT] [--dry-run] [--json FILE.json]
+```
+
+accepts a stage of a staged run (`config/stages.yaml`). Every enabled module of `NAME` and of the stages before it must have finished: each `status.json` holds `completed` or a valid empty state (a module without one is listed as `no status.json`, not assumed), and each declared output of the module (the targets the attempt recorded in `provenance/attempts/ID/stage-targets.json`) exists and, under `results/`, is a completed product in `provenance/products.json` with the same size. Then it writes `RUN/stages/NAME.accepted.json` with who accepted it and when, the run identity, the release, the SHA-256 of the effective configuration, every module's state and every checked file with its size. This is the only file the script writes inside a run; no rule reads it, so it reruns nothing, and it is never overwritten. `--dry-run` checks and prints without writing. Refusals have codes: `STG001` (the run is running or was interrupted), `STG002` (not complete; exit 1, problems listed), `STG003` (already accepted), `STG004` (the run's release did not record stage targets). `status` lists accepted stages (`accepted_stages` in `--json`). Like the checks above, acceptance means the workflow delivered the stage, not that the results are scientifically accepted.
+
 A pass means these invariants hold, not that the results are scientifically accepted. The report ends with an "Evidence draft" per enabled module (tool versions, input size, database identities, runtime per rule from `logs/MODULE/**/*.benchmark.tsv`, result counts, and an empty "remaining limits" line). It is a draft to hand to a maintainer; only a person updates `docs/development/evidence.md`.
