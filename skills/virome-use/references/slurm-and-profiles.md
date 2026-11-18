@@ -106,9 +106,10 @@ pilot first, whichever profile you use.
 `pipeline.py run` is the controller. It must keep running until all jobs finish, which can take
 days. If it dies, no new jobs are submitted and the run stops in an unclear state.
 
-- Option A (preferred when the site allows long processes on login nodes): add `--detach` to
-  `run` or `resume`. The controller then runs in its own session, so closing the terminal or
-  losing the SSH connection does not stop it. Its log is
+- Option A (standard, the model the Slurm plugin documents; use it when the site allows long
+  processes on login nodes): add `--detach` to `run` or `resume`. It is like `nohup`, plus run
+  bookkeeping. The controller runs in its own session, so closing the terminal or losing the
+  SSH connection does not stop it. Its log is
   `RUN/.snakemake/controller/controller.log`; `status` shows the pid and log path. Write down
   that node's hostname (`hostname`). `tmux` or `screen` on a login node work too.
   Some sites kill background processes on login nodes; then use option B.
@@ -129,6 +130,8 @@ days. If it dies, no new jobs are submitted and the run stops in an unclear stat
 
   Activate the controller environment inside the script the way the site requires.
 
+- Option C: one allocation with a local profile, for sites with small per-user job limits.
+  See [fewer-submissions](fewer-submissions.md). Ask the user first.
 - If the controller died anyway, `status` reports it (`failed`, attempt `interrupted`) and
   `resume` continues. Do not start a second controller while `status` says `running`.
 - `--keep-going` (flag or profile) keeps unrelated jobs running after a failure, so a failure
@@ -153,5 +156,5 @@ Slurm job ids from Snakemake's log and asks `sacct`, including for a controller 
   node, so the guard may only be cleared from that node. Whether submitted jobs keep running
   after the controller exits depends on the site; ask the user or administrator.
 
+For few allowed jobs, job groups or arrays: [fewer-submissions](fewer-submissions.md).
 The QC pilot is the only Slurm run so far ([evidence](../../../docs/development/evidence.md)).
-Start a new site with a one- or two-sample pilot.

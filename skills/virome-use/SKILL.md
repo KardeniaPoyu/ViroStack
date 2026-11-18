@@ -51,6 +51,7 @@ terminal or SSH access, give the user the exact commands and say you did not run
 | `check` lists missing databases, or the user asks how to get a database | [databases](references/databases.md) |
 | First database install, an install that failed or looks wrong, slow database downloads | [database-install-guide](references/database-install-guide.md) |
 | Run on Slurm/HPC, edit a profile, memory/runtime/threads, keep the controller alive | [slurm-and-profiles](references/slurm-and-profiles.md) |
+| Few jobs allowed per user, thousands of short jobs: one allocation, job groups, job arrays | [fewer-submissions](references/fewer-submissions.md) |
 | "How is my run going?", progress updates, is it finished, a problem report for help | [monitoring](references/monitoring.md) |
 | Starting a session on an existing project; before or after changing a run | [tracking-a-project](references/tracking-a-project.md) |
 | Wall-time limit, check results between phases, submit in pieces | [staged-runs](references/staged-runs.md) |

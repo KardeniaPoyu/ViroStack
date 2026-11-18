@@ -21,3 +21,14 @@ default-resources:
 #     runtime: 1440
 # set-threads:
 #   assemble_reads: 16
+# Fewer, bigger submissions (see skills/virome-use/references/slurm-and-profiles.md).
+# Not exercised by the test suite: pilot on one or two samples first.
+# Bundle 25 jobs of one rule into one Slurm job (rule names come from `plan`):
+# groups:
+#   qc_reads: qc_group
+# group-components:
+#   qc_group: 25
+# Or submit one rule's jobs as Slurm arrays (not with slurm-generic; ask the site
+# whether an array counts as one job):
+# slurm-array-jobs: qc_reads
+# slurm-array-limit: 100

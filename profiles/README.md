@@ -10,6 +10,10 @@ The workflow caps OpenMP, OpenBLAS, MKL, NumExpr and Go library threads to avoid
 
 Start a new site with a one- or two-sample pilot: a dry-run cannot exercise submission, shared-filesystem locking, node environment visibility or logs.
 
+Sites that limit jobs per user, or runs with very many short jobs: see [Fewer, bigger submissions](../skills/virome-use/references/slurm-and-profiles.md#fewer-bigger-submissions) (one allocation, job groups, job arrays) and the commented lines in `site.example/config.yaml`.
+
+Sites that limit jobs per user, or runs with very many short jobs: see [fewer, bigger submissions](../skills/virome-use/references/fewer-submissions.md) (one allocation, job groups, job arrays) and the commented lines in `site.example/config.yaml`.
+
 ## Cluster-generic Slurm adapter
 
 This adapter uses the cluster-generic executor with ordinary job completion monitoring; it does not implement scheduling or immediate submission. It is intended for sites whose scheduler policy rejects the official plugin's submission flags. Install the controller and both pinned plugins as described in [environment setup](../workflow/envs/README.md). Freeze the code, then generate a private profile using the controller's Python and the adapter directory **inside that same fixed release**. Invoke the helper from the frozen release so it does not create a different release or use adapters from another path:

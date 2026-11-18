@@ -21,7 +21,7 @@ User-facing commands for the same features: [snakemake-native](../../virome-use/
 | `--until` and stage target rules | Stops a run after a phase | `config/stages.yaml`, `pipeline.py run --stage NAME` | Wall-time limits, checking results between phases |
 | `localrule: True` | Runs a tiny rule on the controller | e.g. `mag_effective_configuration` | Rules that write a small file in milliseconds |
 | `--retries`, `--keep-going`, `--rerun-incomplete` | Retry flaky jobs, keep independent branches going, redo cut-off jobs | profile or after `--` (`--rerun-incomplete` always on) | Transient failures |
-| Job groups (`--groups RULE=G --group-components G=N`) | Submits several small jobs as one cluster job | profile (`groups:`, `group-components:`), not set by default | Many jobs of seconds each; try in a pilot first, it is not exercised by the test suite |
+| Job groups (`--groups RULE=G --group-components G=N`) | Submits several small jobs as one cluster job | profile (`groups:`, `group-components:`), not set by default | Many jobs of seconds each; try in a pilot first, it is not exercised by the test suite. Job arrays (`slurm-array-jobs`, `slurm-array-limit`; official Slurm plugin only, not `slurm-generic`) are the alternative for independent jobs of one rule; same caveat |
 | `conda:` with pinned environments | Each rule's tools from a pinned environment | `workflow/envs/`, `modules/NAME/envs/` | Every rule that runs a tool |
 | `shell.prefix` | Strict bash, thread caps, per-run `TMPDIR`, release checks | `workflow/Snakefile` | Never repeat these in a rule |
 | `onstart`/`onsuccess`/`onerror` hooks | Writer guard, identity, attempt records | `workflow/Snakefile` | Do not bypass (`--no-hooks` is refused) |
