@@ -248,6 +248,10 @@ def render_databases(recipe: dict[str, Any]) -> str:
         lines.append("  path: ''")
         lines.append("  version: ''")
         lines.append("  manifest: ''")
+    if not recipe["resources"]:
+        # Comments alone parse as null, which `check` refuses (CFG001); a recipe without resources
+        # needs an empty mapping.
+        lines.extend(["", "# This recipe needs no resource.", "{}"])
     return "\n".join(lines) + "\n"
 
 

@@ -43,7 +43,9 @@ catalog defects reach real results soon.
       the summary's (1e-4 search serves a 1e-5 summary; 1e-10 does not; equal values do).
 - [x] C1 V28/R18: merge `claude/distracted-cartwright-121593` (RefineM audit planned under `--stage`);
       its change to the removed mp75 recipe moves to the private kit.
-- [ ] Z1 Full `scripts/check.py`, CHANGELOG, risks, work plan; delivery records with commits, tests
+- [x] B3 V29 (added 2026-11-18, found by the independent re-test): a recipe with `resources: []`
+      gets a `databases.yaml` that parses as an empty mapping, so `check` and `plan` pass.
+- [x] Z1 Full `scripts/check.py`, CHANGELOG, risks, work plan; delivery records with commits, tests
       (on the parent and on the fix) and changed definitions written to `10_ViroStack审计进度.md`.
 
 ## Limits

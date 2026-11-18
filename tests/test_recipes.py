@@ -547,3 +547,34 @@ def test_a_value_without_a_directory_or_yaml_suffix_is_still_a_recipe_name(tmp_p
     assert "ERROR [PRJ003]" in result.stderr and "path to a recipe .yaml file" in result.stderr
     result = init_project(tmp_path / "study", "--recipe", str(tmp_path / "notes.txt"))
     assert "ERROR [PRJ006]" in result.stderr
+
+
+def test_recipe_without_resources_writes_an_empty_mapping_and_checks(tmp_path):
+    """`resources: []` is valid; init must still write a databases.yaml that parses (audit V29)."""
+    modules = [
+        {"name": name, "enabled": name in {"qc", "assembly", "report"}}
+        for name in ("qc", "host_filter", "assembly", "viral_detection", "viral_quality")
+    ] + [
+        {"name": name, "enabled": name == "report"} for name in ("viral_catalog", "viral_abundance", "report")
+    ]
+    recipe = recipe_copy(tmp_path / "elsewhere", name="no-databases", resources=[], modules=modules)
+    project = tmp_path / "study"
+    result = init_project(project, "--recipe", str(recipe))
+    assert result.returncode == 0, result.stderr
+    config_dir = project / "configs/no-databases"
+    assert yaml.safe_load((config_dir / "databases.yaml").read_text()) == {}
+    for name in ("r1.fq", "r2.fq"):
+        (project / name).write_text("@read\nACGT\n+\nIIII\n")
+    (project / "samples.tsv").write_text(
+        "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\n"
+    )
+    if not shutil.which("snakemake"):
+        pytest.skip("Snakemake is not installed")
+    for command in ("check", "plan"):
+        done = subprocess.run(
+            [sys.executable, str(PIPELINE), command, "--config", str(config_dir / "config.yaml")],
+            capture_output=True,
+            text=True,
+        )
+        assert done.returncode == 0, (command, done.stdout + done.stderr)
+    assert "results/assembly/S1/status.json" in done.stdout, done.stdout[-2000:]
