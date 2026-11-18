@@ -180,8 +180,8 @@ modules:
       assemblies, three binners, DAS Tool. id_prefix MP75 gives mp75's contig and MAG identifiers
       (MP75_c000000001, MP75_MAG_000001); use your own prefix for a new study if you like.
       Difference: mp75 always ran RefineM as an audit (it removes nothing). refinem_audit stays false
-      here because `refinem_audit: true` currently fails `check` (its output lies outside results/);
-      MAG selection does not depend on it (docs/usage/mp75-compatible.md).
+      here until the owner decides; it was off because `refinem_audit: true` failed `check` (risk R18,
+      fixed 2026-11-18). MAG selection does not depend on it (docs/usage/mp75-compatible.md).
     parameters:
       method: exact_union # mp75 rule: run_mag.py reference (all assemblies, SHA-256 union)
       id_prefix: MP75 # mp75 rule: run_mag.py identifiers MP75_c..., MP75_MAG_...

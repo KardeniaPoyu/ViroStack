@@ -49,7 +49,7 @@ named by their release.
 - **not available**: ViroStack has no such step or setting.
 
 Summary: 143 rows; 128 same, 11 different, 4 not available. Of the 11 differences, two are the
-controller's Snakemake and Python, one is the VIBRANT version, one RefineM (a ViroStack defect), and
+controller's Snakemake and Python, one is the VIBRANT version, one RefineM (kept off; the defect that forced it, R18, is fixed), and
 seven are steps ViroStack computes differently: clustering CheckV-trimmed proviruses, the DRAM-v flag
 correction, vConTACT3 instead of vConTACT2 (which mp75 also adopted later) and four method changes of
 the summary tables recorded in the CHANGELOG. The scheduling and bookkeeping keys at the end are not method
@@ -182,7 +182,7 @@ settings and are not counted.
 | `rule mag_reference / mag_dastool (identifiers)` | MP75_c..., MP75_MAG_... | `mag_binning.id_prefix` | MP75 | same | gives mp75's identifiers; change it for a new study if you like |
 | `mag.min_contig_bp` | 2500 | `mag_binning.min_contig_bp` | 2500 | same | reference filter, MetaBAT2 `-m`, MaxBin2 `-min_contig_length` |
 | `rule mag_dastool -l` | metabat2,concoct,maxbin2 | `mag_binning.binners` | metabat2, concoct, maxbin2 | same | DAS Tool with DIAMOND; CONCOCT on 10 kb pieces with its default clusters and iterations |
-| `rule mag_refinem` | RefineM audit, always run | `mag_binning.refinem_audit` | false | different | `refinem_audit: true` fails `check` today (RUN001: its output lies under `work/`, outside `results/`), a ViroStack defect left for a separate fix. RefineM removes nothing in either workflow, so MAG selection is the same; only the audit tables are missing |
+| `rule mag_refinem` | RefineM audit, always run | `mag_binning.refinem_audit` | false | different | Kept off until the owner decides. It was off because `refinem_audit: true` failed `check` (RUN001, risk R18); fixed 2026-11-18, the audit tables are now delivered to `results/mag_binning/refinem/`. RefineM removes nothing in either workflow, so MAG selection is the same; only the audit tables are missing |
 | `mag.completeness` | 50 | `mag_quality.completeness` | 50 | same | CheckM2 and GUNC in both |
 | `mag.contamination` | 10 | `mag_quality.contamination` | 10 | same | |
 | `mag.hq_completeness` | 90 | `mag_quality.hq_completeness` | 90 | same | |

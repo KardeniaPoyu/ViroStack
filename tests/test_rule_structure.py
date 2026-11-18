@@ -54,7 +54,6 @@ NOT_YET_EXERCISED = {
     "mag_collect_existing",
     "mag_functional_panel",
     "mag_kofam",
-    "mag_refinem",
     "mag_virus_join",
     "mag_virus_matrix",
     "microdiversity_compare",
@@ -86,6 +85,8 @@ SIMPLE_MODULES = {
     "report": {},
     "contamination_flags": {"genomad_classification": "quality.tsv"},
 }
+# Optional rules that the parameters above leave off: (module, parameters) dry-run as well.
+OPTIONAL_RULE_CASES = [("mag_binning", {"refinem_audit": True})]
 
 
 def parse_rules(path: Path) -> dict[str, dict]:
@@ -207,6 +208,9 @@ def reached(tmp_path_factory) -> set[str]:
         directory = tmp_path_factory.mktemp(module)
         config = extensions.make_config(directory, module, parameters)
         found |= dry_run_rules(directory, config)
+    for number, (module, parameters) in enumerate(OPTIONAL_RULE_CASES):
+        directory = tmp_path_factory.mktemp(f"optional{number}")
+        found |= dry_run_rules(directory, extensions.make_config(directory, module, parameters))
     for number, (modules, options) in enumerate(viral_cases()):
         directory = tmp_path_factory.mktemp(f"viral{number}")
         result = viral.run_dag(directory, modules, **options)

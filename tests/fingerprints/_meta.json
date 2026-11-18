@@ -41,6 +41,7 @@
   "combo/abundance_summary",
   "combo/all_modules",
   "combo/core_viral",
+  "combo/mag_refinem_audit",
   "paper/mock15",
   "recipe/catalog-to-virome-ecology",
   "recipe/mp75-compatible",

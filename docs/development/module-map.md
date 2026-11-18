@@ -137,13 +137,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_binning`
 
 - config template: `config/modules/mag_binning.yaml`
-- rules: `modules/mag_binning/rules.smk`: `mag_binner`, `mag_binning_delivery`, `mag_coverage`, `mag_ensemble`, `mag_mapping`, `mag_reference`, `mag_refinem`
+- rules: `modules/mag_binning/rules.smk`: `mag_binner`, `mag_binning_delivery`, `mag_coverage`, `mag_ensemble`, `mag_mapping`, `mag_reference`, `mag_refinem`, `mag_refinem_delivery`
 - scripts: none
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/mag-binning.yaml`, `workflow/envs/refinem.yaml`
 - databases: none
-- results: `results/contig_to_bin.tsv`, `results/genomes`
-- tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_recipe_mp75_compatible.py`, `tests/test_rule_structure.py`
-- tests quoting only the module name: `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`, `tests/test_methods.py`, `tests/test_mp75_import.py`, `tests/test_stages.py`
+- results: `results/contig_to_bin.tsv`, `results/genomes`, `results/refinem`
+- tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_mag_refinem_audit.py`, `tests/test_recipe_mp75_compatible.py`
+- tests quoting only the module name: `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`, `tests/test_methods.py`, `tests/test_mp75_import.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
 ### `mag_quality`
@@ -154,7 +154,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - environments: `workflow/envs/checkm2.yaml`, `workflow/envs/core-python.yaml`, `workflow/envs/gunc.yaml`
 - databases: none
 - results: `results/genomes`, `results/status.json`
-- tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_mp75_import.py`, `tests/test_recipe_mp75_compatible.py`, `tests/test_recipes.py`
+- tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_mag_refinem_audit.py`, `tests/test_mp75_import.py`, `tests/test_recipe_mp75_compatible.py`, `tests/test_recipes.py`
 - tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_helpers.py`, `tests/test_methods.py`, `tests/test_module_map.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
@@ -478,7 +478,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `crispropendb`
 - results: `results/host_evidence.tsv`, `results/native`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_adopt.py`, `tests/test_append.py`, `tests/test_assembly_memory.py`, `tests/test_builtin_module_dirs.py`, `tests/test_check_lazy_inputs.py`, `tests/test_chunks.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_detach_and_keep_going.py`, `tests/test_dramv_flags.py`, `tests/test_env_smoke.py`, `tests/test_envlock.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_imgvr_hits.py`, `tests/test_intake_preflight.py`, `tests/test_intake_scan.py`, `tests/test_iphop_reader.py`, `tests/test_lib.py`, `tests/test_lock.py`, `tests/test_mag_collection.py`, `tests/test_methods.py`, `tests/test_module_discovery.py`, `tests/test_module_map.py`, `tests/test_mp75_import.py`, `tests/test_native_flags.py`, `tests/test_recipe_mp75_compatible.py`, `tests/test_recipes.py`, `tests/test_reporting_tools.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_arguments.py`, `tests/test_rule_structure.py`, `tests/test_rule_text.py`, `tests/test_skills.py`, `tests/test_stage_acceptance.py`, `tests/test_stage_gates.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_status_suggestions.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_adopt.py`, `tests/test_append.py`, `tests/test_assembly_memory.py`, `tests/test_builtin_module_dirs.py`, `tests/test_check_lazy_inputs.py`, `tests/test_chunks.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_detach_and_keep_going.py`, `tests/test_dramv_flags.py`, `tests/test_env_smoke.py`, `tests/test_envlock.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_imgvr_hits.py`, `tests/test_intake_preflight.py`, `tests/test_intake_scan.py`, `tests/test_iphop_reader.py`, `tests/test_lib.py`, `tests/test_lock.py`, `tests/test_mag_collection.py`, `tests/test_mag_refinem_audit.py`, `tests/test_methods.py`, `tests/test_module_discovery.py`, `tests/test_module_map.py`, `tests/test_mp75_import.py`, `tests/test_native_flags.py`, `tests/test_recipe_mp75_compatible.py`, `tests/test_recipes.py`, `tests/test_reporting_tools.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_arguments.py`, `tests/test_rule_structure.py`, `tests/test_rule_text.py`, `tests/test_skills.py`, `tests/test_stage_acceptance.py`, `tests/test_stage_gates.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_status_suggestions.py`, `tests/test_viral_diversity.py`
 
 ### `report`
 
