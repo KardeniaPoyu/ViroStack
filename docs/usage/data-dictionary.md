@@ -82,9 +82,12 @@ run leaves its columns empty and says so in `TOOL_state`.
 | `phabox_lifestyle` | PhaBOX lifestyle call, with `phabox_lifestyle_score` |
 | `iphop_host_lineage` | iPHoP host with the highest confidence score, with `iphop_confidence_score` and `iphop_methods` |
 | `iphop_candidates` | every iPHoP candidate host genus with its score (`iphop_candidate_count` of them); `iphop_shared_lineage` is the ranks all candidates agree on |
-| `imgvr_uvig` | best IMG/VR hit, with its identity, coverage, e-value and lineage columns |
+| `imgvr_uvig` | designated best IMG/VR target (the subject of the highest-scoring single HSP), with its identity, coverage, e-value and lineage columns; `imgvr_qcov`/`imgvr_scov` are the merged spans of all HSPs with that subject, `imgvr_pident` weights each HSP's identity by the query bases it adds (each query base once; HSPs by bitscore, length, qstart, sstart). The hit table has no alignment strings, so identity within an HSP is taken as even |
+| `imgvr_best_target_qualifies` | `true` when the designated best target reaches `imgvr_identity_percent` and `imgvr_query_coverage_percent` (defaults 95 and 85), else `false`; empty without an IMG/VR hit |
+| `imgvr_any_target_qualifies` | `true` when any IMG/VR target reaches both thresholds, measured like the designated one; `imgvr_qualifying_target_count` of them, `imgvr_qualifying_uvig` the one with the highest single HSP |
 | `checkv_quality` | CheckV quality of the representative, with completeness and contamination |
-| `consensus_source` | which tool the consensus taxonomy came from, with `consensus_confidence`: `IMGVR_strict` when the best IMG/VR hit reaches `imgvr_identity_percent` and `imgvr_query_coverage_percent` (defaults 95 and 85), else `geNomAD`, else `PhaBOX2`, else `unclassified` |
+| `consensus_source` | which tool the consensus taxonomy came from, with `consensus_confidence`: `IMGVR_strict` when the designated best IMG/VR target reaches both thresholds and has a lineage, else `geNomAD` when geNomad names a class, else `PhaBOX2` when PhaBOX names a family, else `unclassified`. A priority, not a depth comparison: geNomad's class wins over a PhaBOX family (the consensus family is then `CLASS_Unclassified`) |
+| `consensus_rank` | lowest rank the consensus taxonomy names (`X_Unclassified` names nothing); `consensus_finer_rank_sources` lists the other usable sources that name a lower rank, as `SOURCE:rank` |
 | `crispropendb_host` | CrisprOpenDB host (parallel evidence; never part of the consensus) |
 
 `abundance.tsv`: the abundance matrices in long form, every vOTU x sample pair including zeros

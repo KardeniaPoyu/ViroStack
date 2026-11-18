@@ -460,13 +460,60 @@ def read_phabox(path: Path):
     return out
 
 
-def best_imgvr_hits(path: Path, min_pident=70.0):
-    """Each vOTU's best IMG/VR subject, with coverage over all of its HSPs with that subject.
+def imgvr_passes(pident, qcov, identity_percent, query_coverage_percent):
+    """The IMG/VR rule of the taxonomy priority: identity and query coverage both at their thresholds."""
+    return pident >= identity_percent and qcov * 100 >= query_coverage_percent
 
-    The best subject is the one with the highest-scoring HSP (ties: identity, then coverage, then
-    order). BLAST often splits one alignment into several HSPs, so query and subject coverage are the
-    merged (non-overlapping) span of that subject's HSPs and identity is their length-weighted mean.
-    Before 2026-11-17 the single best HSP's length was the coverage, which missed split alignments.
+
+def imgvr_pair(rows):
+    """Identity and coverage of one vOTU/subject pair over all of its HSPs, each query base used once.
+
+    HSPs are taken in a fixed order (bitscore descending, then length descending, then qstart, sstart);
+    an HSP adds only the query positions no earlier HSP of the pair covered, and its identity is
+    weighted by those positions, so a duplicated or overlapping HSP never counts its bases twice.
+    The table has no alignment strings (BLAST ``btop``), so an HSP's identity is applied evenly over
+    the query positions it adds, and only query positions are made unique: two query regions aligned
+    to one subject region both count (the subject span is merged for ``scov`` only).
+    """
+    ordered = sorted(
+        rows,
+        key=lambda row: (-float(row[11]), -float(row[3]), min(int(row[6]), int(row[7])), int(row[8])),
+    )
+    used, weighted, weight = [], 0.0, 0
+    for row in ordered:
+        left, right = sorted((int(row[6]), int(row[7])))
+        new = (right - left + 1) - overlap(used, left, right)
+        used.append((left, right))
+        weighted += float(row[2]) * new
+        weight += new
+    qlen, slen = float(rows[0][12]), float(rows[0][13])
+    return {
+        "pident": weighted / weight if weight else 0.0,
+        "qcov": merged_span([(row[6], row[7]) for row in rows]) / qlen if qlen else 0.0,
+        "scov": merged_span([(row[8], row[9]) for row in rows]) / slen if slen else 0.0,
+        "top": max(float(row[11]) for row in rows),
+    }
+
+
+def overlap(intervals, left, right):
+    """Positions of [left, right] already inside the union of ``intervals``."""
+    clipped = [(max(a, left), min(b, right)) for a, b in intervals if a <= right and b >= left]
+    return merged_span(clipped) if clipped else 0
+
+
+def best_imgvr_hits(path: Path, min_pident=70.0, identity_percent=95.0, query_coverage_percent=85.0):
+    """Each vOTU's designated best IMG/VR subject, and whether any subject meets the thresholds.
+
+    The designated best subject is the one with the highest-scoring single HSP (ties: identity, then
+    length, then order); its columns (``imgvr_uvig`` ... ``imgvr_bitscore``) are what the taxonomy
+    priority reads. BLAST often splits one alignment into several HSPs, so query and subject coverage
+    are the merged span of the pair's HSPs and identity is weighted by the query bases each HSP adds
+    (``imgvr_pair``). Every subject is measured the same way: ``imgvr_best_target_qualifies`` says
+    whether the designated subject meets ``identity_percent`` and ``query_coverage_percent``,
+    ``imgvr_any_target_qualifies`` whether any subject does (``imgvr_qualifying_target_count`` of
+    them; ``imgvr_qualifying_uvig`` the one with the highest single HSP). Before 2026-11-17 the
+    best HSP's length was the coverage; before 2026-11-19 overlapping HSPs counted their shared
+    query bases twice in the identity (audit V13).
     """
     hsps = {}
     with path.open() as handle:
@@ -482,17 +529,31 @@ def best_imgvr_hits(path: Path, min_pident=70.0):
             key=lambda item: (float(item[1][11]), float(item[1][2]), float(item[1][3]), -item[0]),
         )[1]
         subject = top[1]
-        same = [row for row in rows if row[1] == subject]
-        qlen, slen = float(top[12]), float(top[13])
-        lengths = [float(row[3]) for row in same]
+        by_subject = {}
+        for row in rows:
+            by_subject.setdefault(row[1], []).append(row)
+        pairs = {name: imgvr_pair(same) for name, same in by_subject.items()}
+        passing = [
+            name
+            for name, pair in pairs.items()
+            if imgvr_passes(pair["pident"], pair["qcov"], identity_percent, query_coverage_percent)
+        ]
+        # The qualifying subject named is the one with the highest single HSP (ties: first listed).
+        order = list(by_subject)
+        first = max(passing, key=lambda name: (pairs[name]["top"], -order.index(name)), default="")
+        chosen = pairs[subject]
         best[votu] = {
             "imgvr_uvig": subject.split("|", 1)[0],
             "imgvr_subject": subject,
-            "imgvr_pident": sum(float(row[2]) * n for row, n in zip(same, lengths)) / sum(lengths),
-            "imgvr_qcov": merged_span([(row[6], row[7]) for row in same]) / qlen if qlen else 0.0,
-            "imgvr_scov": merged_span([(row[8], row[9]) for row in same]) / slen if slen else 0.0,
+            "imgvr_pident": chosen["pident"],
+            "imgvr_qcov": chosen["qcov"],
+            "imgvr_scov": chosen["scov"],
             "imgvr_evalue": top[10],
             "imgvr_bitscore": float(top[11]),
+            "imgvr_best_target_qualifies": "true" if subject in passing else "false",
+            "imgvr_any_target_qualifies": "true" if passing else "false",
+            "imgvr_qualifying_target_count": len(passing),
+            "imgvr_qualifying_uvig": first.split("|", 1)[0],
         }
     return best
 
@@ -521,11 +582,18 @@ def imgvr_metadata(path: Path, wanted):
 
 
 def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
-    """One taxonomy per vOTU: IMG/VR above both thresholds, else geNomad, else PhaBOX2."""
+    """One taxonomy per vOTU: IMG/VR above both thresholds, else geNomad, else PhaBOX2.
+
+    The order is a priority, not a comparison of depth: geNomad wins whenever it names a class, even
+    when its family is ``CLASS_Unclassified`` and PhaBOX names a family. ``consensus_rank_evidence``
+    reports that case; the priority itself is the owner's to change (audit V13).
+    """
     try:
-        strict_imgvr = (
-            float(rec.get("imgvr_pident") or 0) >= identity_percent
-            and float(rec.get("imgvr_qcov") or 0) * 100 >= query_coverage_percent
+        strict_imgvr = imgvr_passes(
+            float(rec.get("imgvr_pident") or 0),
+            float(rec.get("imgvr_qcov") or 0),
+            identity_percent,
+            query_coverage_percent,
         )
     except ValueError:
         strict_imgvr = False
@@ -536,3 +604,48 @@ def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
     if rec.get("phabox_family", "Unclassified") != "Unclassified":
         return "PhaBOX2", "medium", {rank: rec.get(f"phabox_{rank}", "Unclassified") for rank in RANKS}
     return "unclassified", "low", {rank: "Unclassified" for rank in RANKS}
+
+
+def finest_rank(taxonomy):
+    """The lowest rank a taxonomy names (``Unclassified`` and ``X_Unclassified`` name nothing), or ""."""
+    named = [
+        rank
+        for rank in RANKS
+        if (taxonomy.get(rank) or "Unclassified") != "Unclassified"
+        and not str(taxonomy.get(rank)).endswith("_Unclassified")
+    ]
+    return named[-1] if named else ""
+
+
+def consensus_rank_evidence(rec, chosen, identity_percent=95.0, query_coverage_percent=85.0):
+    """The rank the chosen taxonomy reaches, and the other usable sources that reach a lower rank.
+
+    A source is usable when the priority could pick it: IMG/VR above both thresholds with a lineage,
+    geNomad with a class, PhaBOX with a family. Example: geNomad ``Caudoviricetes`` with an
+    unclassified family is chosen over a PhaBOX family; ``consensus_rank`` is then ``class`` and
+    ``consensus_finer_rank_sources`` ``PhaBOX2:family``. Nothing here changes the chosen taxonomy.
+    """
+    candidates = {}
+    try:
+        strict = imgvr_passes(
+            float(rec.get("imgvr_pident") or 0),
+            float(rec.get("imgvr_qcov") or 0),
+            identity_percent,
+            query_coverage_percent,
+        )
+    except ValueError:
+        strict = False
+    if strict and rec.get("imgvr_lineage"):
+        candidates["IMGVR_strict"] = parse_imgvr_taxonomy(rec["imgvr_lineage"])
+    if rec.get("genomad_class", "Unclassified") != "Unclassified":
+        candidates["geNomAD"] = {rank: rec.get(f"genomad_{rank}", "Unclassified") for rank in RANKS}
+    if rec.get("phabox_family", "Unclassified") != "Unclassified":
+        candidates["PhaBOX2"] = {rank: rec.get(f"phabox_{rank}", "Unclassified") for rank in RANKS}
+    reached = finest_rank(candidates.get(chosen, {}))
+    depth = RANKS.index(reached) if reached else -1
+    finer = [
+        f"{source}:{finest_rank(taxonomy)}"
+        for source, taxonomy in candidates.items()
+        if source != chosen and finest_rank(taxonomy) and RANKS.index(finest_rank(taxonomy)) > depth
+    ]
+    return {"consensus_rank": reached, "consensus_finer_rank_sources": ";".join(finer)}
