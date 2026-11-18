@@ -47,11 +47,11 @@ covered; otherwise every matrix holds 0 for that pair.
 
 | File | Value per vOTU and sample |
 |---|---|
-| `votu_counts_breadth_filtered.tsv` | mapped reads (samtools idxstats; each mate counts) |
+| `votu_counts_breadth_filtered.tsv` | mapped reads, one per read: the primary alignment only (samtools idxstats of the records `samtools view -F UNMAP,SECONDARY,QCFAIL,DUP,SUPPLEMENTARY` keeps; each mate counts) |
 | `votu_tpm.tsv` | (count / length in kb) / sum of that ratio over the sample's vOTUs x 10^6 |
 | `votu_rpkm.tsv` | count x 10^9 / (sample's retained mapped reads x length in bp); the denominator is reads retained after the breadth filter, not the sequenced library |
-| `votu_mean_depth.tsv` | mean depth over the representative (samtools coverage) |
-| `votu_reference_breadth_percent.tsv` | percent of the representative covered, before the filter |
+| `votu_mean_depth.tsv` | mean depth over the representative (samtools coverage of the same primary records) |
+| `votu_reference_breadth_percent.tsv` | percent of the representative covered by the same primary records, before the filter |
 | `unfiltered/votu_raw_mapped_reads.tsv` | mapped reads before the filter (audit only) |
 
 `sample_mapping_summary.tsv`: one row per sample (key `sample_id`).

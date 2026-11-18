@@ -1,15 +1,18 @@
-"""Breadth-filtered vOTU abundance from samtools idxstats and coverage (the original study's method).
+"""Breadth-filtered vOTU abundance from samtools idxstats and coverage (policy breadth_filtered).
 
 A sample-vOTU pair keeps its mapped reads only when the samtools coverage percent of the
 reference is at least the floor. TPM, RPKM and mean depth are computed on the kept reads and are
-zero where breadth fails. The numerical core is a faithful port of the migration-source
-aggregator; only validation against the catalog and the status record are new.
+zero where breadth fails. The numerical core is a port of the migration-source workflow's template
+aggregator; the record set is not: `map_reads.py` writes idxstats and coverage from the primary
+alignment of each mapped read only (secondary and supplementary records excluded), and this script
+refuses a mapping folder that does not record that (`counted_records: primary`).
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import json
 import sys
 from pathlib import Path
 
@@ -20,6 +23,8 @@ from lib.states import EMPTY_CANDIDATES, read_state
 
 POLICY = "breadth_filtered"
 PROTOCOL = "bwa_samtools_breadth_filtered"
+# What map_reads.py records in a mapping folder's status.json (its PRIMARY_EXCLUDED_FLAGS).
+COUNTED_RECORDS = "primary"
 KEYS = ("raw_counts", "filtered_counts", "tpm", "rpkm", "mean_depth", "breadth_percent")
 MATRIX_FILES = {
     "filtered_counts": "votu_counts_breadth_filtered.tsv",
@@ -120,6 +125,16 @@ def write_matrix(path: Path, features: list[str], samples: list[str], values: di
             writer.writerow([feature] + [f"{values[sample].get(feature, 0.0):.6f}" for sample in samples])
 
 
+def check_counted_records(folder: Path, sample: str) -> None:
+    """The summaries must count primary alignments only; older mapping folders counted every record."""
+    record = json.loads((folder / "status.json").read_text(encoding="utf-8"))
+    if record.get("counted_records") != COUNTED_RECORDS:
+        raise ValueError(
+            f"mapping of {sample} does not record counted_records: {COUNTED_RECORDS} (written before "
+            "secondary and supplementary records were excluded); map the reads again with this release"
+        )
+
+
 def check_sample(catalog: dict[str, int], sample: str, stats: dict, coverage: dict) -> None:
     """The mapping must describe exactly the catalog; a missing reference is never read as zero."""
     observed = {feature: length for feature, (length, _) in stats.items()}
@@ -172,6 +187,7 @@ def aggregate(samples_file: str, catalog_file: str, mapping_dir: Path, output: P
             if read_state(folder / "status.json") != EMPTY_CANDIDATES:
                 raise ValueError(f"empty catalog but mapping state is not no_candidates: {sample}")
             continue
+        check_counted_records(folder, sample)
         stats = read_idxstats(folder / "idxstats.tsv")
         coverage = read_coverage(folder / "coverage.tsv")
         check_sample(catalog, sample, stats, coverage)
@@ -193,6 +209,7 @@ def aggregate(samples_file: str, catalog_file: str, mapping_dir: Path, output: P
         protocol=PROTOCOL,
         policy=POLICY,
         min_reference_coverage_percent=floor,
+        counted_records=COUNTED_RECORDS,
         breadth_filtered=True,
         interpretation="DNA abundance metrics; not expression",
     )

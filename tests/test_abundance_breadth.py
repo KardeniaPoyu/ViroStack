@@ -47,7 +47,7 @@ def write_fixture(root: Path) -> tuple[Path, Path, Path]:
             reads, breadth, depth = rows[name]
             cov.append(f"{name}\t1\t{LENGTHS[name]}\t{reads}\t0\t{breadth}\t{depth}\t30\t60")
         (folder / "coverage.tsv").write_text("\n".join(cov) + "\n")
-        (folder / "status.json").write_text(json.dumps({"state": "succeeded"}))
+        (folder / "status.json").write_text(json.dumps({"state": "succeeded", "counted_records": "primary"}))
     return samples, catalog, mapping
 
 
