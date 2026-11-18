@@ -178,7 +178,24 @@ if CTX.enabled("mag_binning"):
             shell:
                 "python {params.script:q} refinem --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1"
 
-    CTX.targets.extend(selected_outputs({"mag_refinem": CTX.module("mag_binning")["refinem_audit"]}))
+        # mag_select reads the work tables; the run delivers copies under results/, where a stage owns them.
+        rule mag_refinem_delivery:
+            input:
+                stats=rules.mag_refinem.output.stats,
+                outliers=rules.mag_refinem.output.outliers,
+            output:
+                stats=CTX.result("mag_binning", "refinem", "scaffold_stats.tsv"),
+                outliers=CTX.result("mag_binning", "refinem", "outliers.tsv"),
+            log:
+                CTX.log("mag_binning", "shared", "refinem_delivery.log"),
+            benchmark:
+                CTX.log("mag_binning", "shared", "refinem_delivery.benchmark.tsv")
+            conda:
+                CTX.env("core-python")
+            shell:
+                "(cp {input.stats:q} {output.stats:q} && cp {input.outliers:q} {output.outliers:q}) > {log:q} 2>&1"
+
+    CTX.targets.extend(selected_outputs({"mag_refinem_delivery": CTX.module("mag_binning")["refinem_audit"]}))
 
     rule mag_binning_delivery:
         input:

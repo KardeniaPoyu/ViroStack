@@ -41,7 +41,7 @@ catalog defects reach real results soon.
 - [ ] B2 V16: public catalog comparison uses a valid `-max_hsps` (omit it or a positive value); a
       stored search can be reused for a summary when its search E-value is at least as permissive as
       the summary's (1e-4 search serves a 1e-5 summary; 1e-10 does not; equal values do).
-- [ ] C1 V28/R18: merge `claude/distracted-cartwright-121593` (RefineM audit planned under `--stage`);
+- [x] C1 V28/R18: merge `claude/distracted-cartwright-121593` (RefineM audit planned under `--stage`);
       its change to the removed mp75 recipe moves to the private kit.
 - [ ] Z1 Full `scripts/check.py`, CHANGELOG, risks, work plan; delivery records with commits, tests
       (on the parent and on the fix) and changed definitions written to `10_ViroStack审计进度.md`.

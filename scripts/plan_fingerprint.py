@@ -142,6 +142,11 @@ def scenarios() -> dict[str, dict]:
         "viral_abundance": {"enabled": True},
         "result_summary": {"enabled": True},
     }
+    # mag_binning's optional RefineM audit, which mag_quality's selection waits for (risk R18).
+    result["combo/mag_refinem_audit"] = {
+        "mag_binning": {"enabled": True, "parameters": {"refinem_audit": True}},
+        "mag_quality": {"enabled": True},
+    }
     # The configuration of the real-tool record in docs/development/evidence.md: of the three callers,
     # only DeepVirFinder has run on data.
     result["verified/viral_detection_dvf"] = {
