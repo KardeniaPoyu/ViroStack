@@ -89,7 +89,7 @@ entry per audit ID saying which outputs change, plan fingerprints updated only w
       `control/sensitivity.py`, `scripts/acceptance.py` and `examples/mock15/compare.py` read the run's
       default abundance policy (B3-D3) instead of the unprefixed breadth_filtered matrices; diagrams
       that still name `anicalc` as the clustering method.
-- [ ] Z1 Merge, full `scripts/check.py`, risks (R21-R23 closed or narrowed), work plan, delivery
+- [x] Z1 Merge, full `scripts/check.py`, risks (R21-R23 closed or narrowed), work plan, delivery
       records with commits, tests and changed definitions in `10_ViroStack审计进度.md`.
 
 ## Limits
