@@ -21,7 +21,7 @@ default-resources:
 #     runtime: 1440
 # set-threads:
 #   assemble_reads: 16
-# Fewer, bigger submissions (see skills/virome-use/references/slurm-and-profiles.md).
+# Fewer, bigger submissions (see skills/virome-use/references/fewer-submissions.md).
 # Not exercised by the test suite: pilot on one or two samples first.
 # Bundle 25 jobs of one rule into one Slurm job (rule names come from `plan`):
 # groups:
