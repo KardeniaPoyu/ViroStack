@@ -175,7 +175,7 @@ element of array `x`; `x.*` is any value of the map `x`.
 | `attempts.latest` | object|null | The newest attempt (same keys as an entry of `all`). |
 | `attempts.all` | array | Oldest first. |
 | `attempts.all[]` | object | attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt). |
-| `modules` | object | Module name -> recorded state of its `status.json` (`unknown` if none). |
+| `modules` | object | Module name -> public state of its `status.json` (`unknown` if none, `unreadable` if it has no known word): its `state`, or `status` for producers that write that key (crispr, mag_quality). |
 | `modules.*` | string |  |
 | `identity` | object | Project, creation time, release and frozen configuration checks. |
 | `config_drift` | object | Differences between `--config` and the run (`checked: false` without it). `added_modules` lists newly enabled modules only when nothing else changed (then `add` applies); `newly_enabled` lists them regardless. |
