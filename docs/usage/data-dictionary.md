@@ -159,6 +159,21 @@ One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with e
 | `carrier_set` | `included`; `excluded` (flag `true` and `likely_bacterial_carriers: exclude`; its genes are in no AMG table); `unknown` (flag `unresolved` or `not_run`; kept) |
 | `candidate_gene_count` | AMG candidate genes on the vOTU, counted before any exclusion |
 
+## MAG abundance (`results/mag_abundance/mag_abundance.tsv`)
+
+CoverM genome per sample on the MAG reference set (`mag_catalog`'s representatives, or `inputs.mags`
+without it), at CoverM's default thresholds: no read identity or aligned-fraction filter, and a MAG
+with less than 10% of its length covered gets 0. Long form, one row per sample, MAG and metric
+(key `sample_id` + `mag_id` + `native_metric`); per-sample native tables are in `{sample}/abundance.tsv`.
+<!-- columns: workflow/scripts/integration/mag_deliver.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample_id` | sample |
+| `mag_id` | MAG (CoverM's `Genome`), or `unmapped`: CoverM's row for the percentage of the sample's reads not counted as mapped to the reference set |
+| `native_metric` | CoverM's column name: `Relative Abundance (%)`, `Mean` or `Covered Fraction`, as selected in `mag_abundance.methods` |
+| `value` | relative abundance, percent: the MAG's mean coverage / the sum of the mean coverages of the reference set x the percentage of reads mapped to the set, so MAGs plus `unmapped` sum to 100 per sample (a coverage share, not a share of reads or cells); mean: aligned reads per position, averaged over the genome; covered fraction: 0 to 1 |
+
 ## MAG function (`results/mag_annotation/`)
 
 Proteins are predicted and annotated only for the representative MAGs that `mag_quality` labelled
