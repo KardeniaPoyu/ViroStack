@@ -873,7 +873,9 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
         return (
             "Viral contigs were predicted with "
             + "; ".join(parts)
-            + ". Candidates of all selected tools were combined (union by sequence)."
+            + ". Candidates of all selected tools were combined (union by sequence) and tool support was "
+            "counted per identical sequence; tools whose calls overlapped on the same contig were recorded "
+            "separately."
         )
     if module == "viral_quality":
         evidence = (
@@ -886,7 +888,11 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
             f"{p['community_min_length']} bp long with contamination at most {p['community_max_contamination']}%{evidence}; "
             f"genome-quality candidates were at least {p['genome_min_length']} bp"
             + (" (or complete)" if p["allow_complete_below_length"] else "")
-            + f", with contamination at most {p['genome_max_contamination']}% and CheckV quality {p['genome_min_quality']} or better."
+            + f", with contamination at most {p['genome_max_contamination']}% and CheckV quality {p['genome_min_quality']} or better. "
+            "Proviruses were represented by their CheckV viral regions: a single region kept CheckV's estimates "
+            "for its sequence, while the regions of a sequence with several were each assessed again with "
+            "CheckV and selected on their own estimates. A candidate for which CheckV gave no contamination "
+            "estimate was treated as having none."
         )
     if module == "viral_catalog":
         return (

@@ -20,6 +20,7 @@ if CTX.enabled("viral_quality"):
             genome=CTX.result("viral_quality", "{sample}", "genome_quality.fna"),
             uncertain=CTX.result("viral_quality", "{sample}", "uncertain.fna"),
             quality=CTX.result("viral_quality", "{sample}", "quality_summary.tsv"),
+            region_quality=CTX.result("viral_quality", "{sample}", "region_quality_summary.tsv"),
             decisions=CTX.result("viral_quality", "{sample}", "decisions.tsv"),
             viruses=CTX.result("viral_quality", "{sample}", "viruses.fna"),
             proviruses=CTX.result("viral_quality", "{sample}", "proviruses.fna"),

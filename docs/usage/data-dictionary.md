@@ -14,6 +14,40 @@ One identifier names a vOTU everywhere: `representative_id` (catalog) = row labe
 (abundance matrices) = `votu` (summary tables, flags) = `scaffold` (AMG genes). Samples are the
 `sample` IDs of `samples.tsv`: column headers of the matrices, `sample_id` or `sample` elsewhere.
 
+## Viral candidates (`results/viral_detection/<sample>/`, `results/viral_quality/<sample>/`)
+
+Coordinates are 1-based and inclusive, as in CheckV's `START-END/LENGTH`; a whole sequence is 1 to its
+length.
+
+`viral_detection/<sample>/sources.tsv`: one row per distinct candidate sequence (key `candidate_id`, the
+FASTA ID in `candidates.fna`).
+<!-- columns: workflow/scripts/catalogs/merge_candidates.py -->
+
+| Column | Meaning |
+|---|---|
+| `candidate_id` | `viral_candidate_N_` plus the first 16 hex digits of the sequence's SHA-256 |
+| `source_tools` | tools that called this exact sequence (comma-separated); the selection's `multi_tool` reads it |
+| `source_ids` | each call as `TOOL:ID` (`;`-separated), with `source_descriptions` the rest of its header |
+| `parent_id` | assembly contig the sequence lies on, with `region_start` and `region_end`; `NA` when no call could be placed (status `call_locations`); `;`-separated if identical calls lie on different contigs |
+| `exact_tool_count` | number of tools in `source_tools` |
+| `overlap_tool_count` | tools with a call overlapping this sequence by at least 1 bp on the same contig, its own tools included (a whole-contig call and a trimmed region of that contig share support); listed in `overlap_tools`; reported only, the selection does not read it; `NA` when not placed |
+
+`viral_quality/<sample>/decisions.tsv`: one row per sequence CheckV returned (key `contig_id`, the ID in
+`community.fna`, `genome_quality.fna` or `uncertain.fna`).
+<!-- columns: workflow/scripts/catalogs/quality.py -->
+
+| Column | Meaning |
+|---|---|
+| `contig_id` | the candidate, or a CheckV viral region `PARENT_N` of it |
+| `parent_contig_id` | the candidate CheckV read, with `region_start`, `region_end` and `coordinates` (`START-END/LENGTH`, empty for a whole sequence) |
+| `quality_evidence_scope` | whose CheckV row the decision read: `contig`, `parent_single_region` (the parent's row; one viral region) or `region_checkv_rerun` (the region's own row from a second CheckV pass, `region_quality_summary.tsv`; a parent with several viral regions) |
+| `checkv_file` | the CheckV `quality_summary.tsv` that row comes from |
+| `contamination` | CheckV contamination, % (`NA` when CheckV gave none) |
+| `contamination_known` | `false` when `contamination` is `NA`; the thresholds then read 0, so such a row passes the contamination limits (counted in `status.json` `contamination_unknown`) |
+| `multi_tool` | `true` when `source_tools` holds more than one tool; with `min_viral_genes: 0` (default) it does not change any decision |
+| `exact_tool_count` | tools in `source_tools`; `overlap_tool_count` copies `viral_detection`'s column (`NA` without it) |
+| `community_decision` | `keep` or `exclude` for `community.fna`, with `genome_quality_decision` and `reason` |
+
 ## vOTU catalog (`results/viral_catalog/`)
 
 `representatives.fna` holds one sequence per vOTU; its FASTA ID is the vOTU identifier.

@@ -97,7 +97,7 @@ if CTX.enabled("viral_detection"):
             statuses=lambda wc: [
                 CTX.work("viral_detection", wc.sample, t, "status.json") for t in _call_tools
             ],
-            assembly=lambda wc: [CTX.contigs(wc.sample)] if "deepvirfinder" in _call_tools else [],
+            assembly=lambda wc: CTX.contigs(wc.sample),
         output:
             fasta=CTX.result("viral_detection", "{sample}", "candidates.fna"),
             provenance=CTX.result("viral_detection", "{sample}", "sources.tsv"),
@@ -115,6 +115,6 @@ if CTX.enabled("viral_detection"):
             score=_call_settings["deepvirfinder_score"],
             pvalue=_call_settings["deepvirfinder_pvalue"],
         shell:
-            "python {params.script:q} {params.callers} --output-fasta {output.fasta:q} "
-            "--provenance {output.provenance:q} --status {output.status:q} "
+            "python {params.script:q} {params.callers} --assembly {input.assembly:q} "
+            "--output-fasta {output.fasta:q} --provenance {output.provenance:q} --status {output.status:q} "
             "--min-length {params.minimum} --min-score {params.score} --max-pvalue {params.pvalue} > {log:q} 2>&1"

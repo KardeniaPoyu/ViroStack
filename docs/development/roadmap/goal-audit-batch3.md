@@ -54,7 +54,7 @@ entry per audit ID saying which outputs change, plan fingerprints updated only w
       `aniclust` unchanged; tests for duplicate HSPs, adjacent slight overlap, reverse strand, gaps,
       95.00/85.00 boundaries, the audit toy case (94.00 vs 96.67) and an order-sensitive pair;
       methods text, `licensing.md`, evidence row for `viral_catalog` handled honestly.
-- [ ] Q1 V22 (B3-D4): multi-region CheckV parents split and re-run through CheckV per region; NA
+- [x] Q1 V22 (B3-D4): multi-region CheckV parents split and re-run through CheckV per region; NA
       contamination written as unknown; overlap support column; tests for one region, two regions,
       caller-trimmed regions and NA.
 - [ ] Q2 V04, R14 (B3-D3): default policy CoverM `primary` in config and every consumer that reads

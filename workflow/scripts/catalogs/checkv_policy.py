@@ -51,15 +51,20 @@ def fasta(path):
 def checkv_records(directory, quality, sources):
     """Join both CheckV FASTAs to parent evidence; never silently drop a parent.
 
-    CheckV emits non-proviruses unchanged and single viral regions with a
-    numbered suffix plus 1-based inclusive coordinates. Parent quality is not
-    duplicated across multi-region parents: those require a separate policy.
+    CheckV (1.1.1, ``modules/contamination.py``) writes a sequence without host regions unchanged to
+    viruses.fna and each viral region of a provirus to proviruses.fna as ``PARENT_N`` (N counts the
+    viral regions from 1) with the description ``START-END/LENGTH`` (1-based, inclusive). Every record
+    carries ``parent_id``, ``region_start`` and ``region_end`` (1 to the length for a whole sequence)
+    and ``region_count``, the number of viral regions of its parent. CheckV's quality row describes the
+    parent, so it stands for a single region only; the regions of a parent with two or more need a
+    quality row of their own (``region_quality``).
     """
     import re
 
     records = []
     seen_ids = set()
     represented = set()
+    totals = {}
     for filename in ("viruses.fna", "proviruses.fna"):
         path = directory / filename
         if not path.is_file():
@@ -75,6 +80,7 @@ def checkv_records(directory, quality, sources):
         for name, seq in fasta(path):
             parent = name
             coords = ""
+            start, end = 1, len(seq)
             if filename == "proviruses.fna":
                 match = re.fullmatch(r"(.+)_(\d+)", name)
                 if match is None:
@@ -87,10 +93,8 @@ def checkv_records(directory, quality, sources):
                 start, end, total = map(int, span.groups())
                 if not (1 <= start <= end <= total) or len(seq) != end - start + 1:
                     raise ValueError(f"CheckV provirus coordinate/length mismatch: {name}")
-                if parent in represented:
-                    raise ValueError(
-                        f"multiple proviral regions require region-level quality policy: {parent}"
-                    )
+                if totals.setdefault(parent, total) != total:
+                    raise ValueError(f"CheckV regions of one parent give different lengths: {name}")
             if name in seen_ids or not seq:
                 raise ValueError(f"duplicate or empty CheckV sequence: {name}")
             if parent not in quality:
@@ -108,13 +112,31 @@ def checkv_records(directory, quality, sources):
                     "parent_id": parent,
                     "sequence": seq,
                     "coordinates": coords,
+                    "region_start": start,
+                    "region_end": end,
                     "sequence_file": str(path),
                 }
             )
     missing = set(quality) - represented
     if missing:
         raise ValueError(f"unrepresented CheckV parents: {sorted(missing)[:10]}")
+    counts = {}
+    for record in records:
+        if record["coordinates"]:
+            counts[record["parent_id"]] = counts.get(record["parent_id"], 0) + 1
+    for record in records:
+        record["region_count"] = counts.get(record["parent_id"], 0)
     return records
+
+
+def region_quality(path, names):
+    """Rows of the second CheckV pass, keyed by region ID; exactly one row per region it was given."""
+    with Path(path).open(encoding="utf-8", newline="") as handle:
+        raw = list(csv.DictReader(handle, delimiter="\t"))
+    rows = {row["contig_id"]: row for row in raw}
+    if len(rows) != len(raw) or set(rows) != set(names):
+        raise ValueError(f"CheckV region quality rows do not match the regions it was given: {path}")
+    return rows
 
 
 def write_fasta(path, records):
