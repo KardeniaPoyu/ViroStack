@@ -109,6 +109,7 @@ def main():
     abund = ext.abundance_index(abundance_rows, ann)
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
+    extra = {}
     if a.mode == "taxonomy":
         ext.build_taxonomy(ann, abund, out)
     elif a.mode == "imgvr":
@@ -139,7 +140,8 @@ def main():
                 shutil.copyfile(work / name, out / name)
         if a.mode == "host":
             # Source labels one agreeing candidate as supported; expose how many
-            # sources were available without implying independent agreement.
+            # sources (tools, not records: audit V14) were available without implying
+            # independent agreement.
             path = out / "host_consensus.tsv"
             records = rows(path)
             with path.open(newline="") as handle:
@@ -147,7 +149,7 @@ def main():
             for record in records:
                 count = int(record["source_count"])
                 record["support_scope"] = (
-                    "single_source" if count == 1 else "multiple_candidates" if count > 1 else "no_candidate"
+                    "single_source" if count == 1 else "multiple_sources" if count > 1 else "no_candidate"
                 )
             ext.write_tsv(path, records, columns + ["support_scope"])
             path = out / "host_sankey.tsv"
@@ -197,7 +199,7 @@ def main():
             raise ValueError("AMG scaffold absent from catalog annotation")
         with tempfile.TemporaryDirectory(dir=out) as temp:
             work = Path(temp)
-            branch.summarize_amg(amg, abundance_rows, annotation, work)
+            extra = branch.summarize_amg(amg, abundance_rows, annotation, work)
             shutil.copyfile(work / "amg_risk.tsv", out / "amg_tier_summary.tsv")
             shutil.copyfile(work / "amg_ko_summary.tsv", out / "amg_ko_summary.tsv")
     (out / (a.mode + "_status.json")).write_text(
@@ -206,6 +208,7 @@ def main():
                 "state": "no_candidates" if state.get("state") == "no_candidates" else "succeeded",
                 "source_states": sources,
                 "interpretation": "descriptive computational evidence; no infection, expression or activity established",
+                **extra,
             },
             indent=2,
         )

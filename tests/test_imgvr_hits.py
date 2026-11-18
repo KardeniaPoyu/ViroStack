@@ -34,5 +34,6 @@ def test_a_split_alignment_counts_all_its_hsps_once(tmp_path):
     assert hit["imgvr_uvig"] == "UVIG_A"
     assert hit["imgvr_qcov"] == 0.9  # 1..900 merged
     assert hit["imgvr_scov"] == 950 / 2000
-    assert round(hit["imgvr_pident"], 3) == round((98 * 500 + 96 * 450) / 950, 3)
+    # Each query base once (audit V13): the second HSP adds 501..900; before, (98*500 + 96*450) / 950.
+    assert round(hit["imgvr_pident"], 3) == round((98 * 500 + 96 * 400) / 900, 3)
     assert hit["imgvr_bitscore"] == 900

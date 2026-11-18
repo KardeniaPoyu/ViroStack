@@ -109,6 +109,7 @@ if CTX.enabled("functional_summary"):
                 module_reads=CTX.result("functional_summary", "kegg", "kegg_module_mapped_reads.tsv"),
                 brite_tpm=CTX.result("functional_summary", "kegg", "kegg_brite_tpm.tsv"),
                 brite_reads=CTX.result("functional_summary", "kegg", "kegg_brite_mapped_reads.tsv"),
+                layer_totals=CTX.result("functional_summary", "kegg", "kegg_layer_totals.tsv"),
                 carriers=CTX.result("functional_summary", "kegg", "kegg_carrier_selection.tsv"),
                 manifest=CTX.result("functional_summary", "kegg", "kegg_aggregation_manifest.json"),
             log:

@@ -31,31 +31,66 @@ def host_genus(value):
     ``genus:X`` or ``species:X Y``. GTDB subdivision suffixes are dropped (``Pseudomonas_E`` is
     ``Pseudomonas``), and so is NCBI's ``Candidatus`` prefix, which GTDB names do not carry
     (``species:Candidatus Pelagibacter ubique`` is ``Pelagibacter``). A string in no known format
-    is compared as written.
+    is compared as written. ``host_genus_names`` also gives the name as the tool wrote it.
+    """
+    return host_genus_names(value)[1]
+
+
+CANDIDATUS = re.compile(r"^Candidatus(\s+|$)")
+GTDB_SUFFIX = re.compile(r"_[A-Z]+$")
+
+
+def host_genus_names(value):
+    """(native genus, compared genus) of a host string, or ("", "") when it names no genus.
+
+    The native genus is the genus as the tool wrote it (``Pseudomonas_E``, ``Candidatus Pelagibacter``);
+    the compared genus drops the GTDB suffix and ``Candidatus`` (``host_genus``). Two different GTDB
+    genera such as ``Pseudomonas_E`` and ``Pseudomonas`` therefore agree only after this step, which
+    the host tables state (audit V14).
     """
     value = (value or "").strip()
     if not is_host_prediction(value):
-        return ""
+        return "", ""
 
     def bare(name):
-        return re.sub(r"^Candidatus(\s+|$)", "", name.strip())
+        return CANDIDATUS.sub("", name.strip())
+
+    def named(native, genus):
+        return (native, genus) if genus else ("", "")
 
     if "g__" in value:
         for part in value.split(";"):
             part = part.strip()
             if part.startswith("g__"):
-                return re.sub(r"_[A-Z]+$", "", bare(part[3:]))
-        return ""
+                native = part[3:].strip()
+                return named(native, GTDB_SUFFIX.sub("", bare(native)))
+        return "", ""
     if value.startswith("genus:"):
-        return bare(value[len("genus:") :])
+        native = value[len("genus:") :].strip()
+        return named(native, bare(native))
     if value.startswith("species:"):
-        words = bare(value[len("species:") :]).split()
-        return words[0] if words else ""
+        name = value[len("species:") :].strip()
+        words = bare(name).split()
+        if not words:
+            return "", ""
+        return ("Candidatus " if CANDIDATUS.match(name) else "") + words[0], words[0]
     # A host named at another rank (PhaBOX ``family:X``, a lineage that stops above genus) has no
     # genus to compare: it is listed as evidence but cannot agree or conflict at genus level.
     if re.match(r"^[A-Za-z_ ]+:", value) or re.search(r"(^|;)\s*[a-z]__", value):
+        return "", ""
+    return value, value
+
+
+def genus_normalisation(native):
+    """What turned a native genus into the compared one: ``none``, or the steps taken."""
+    if not native:
         return ""
-    return value
+    steps = [
+        step
+        for step, pattern in (("candidatus_removed", CANDIDATUS), ("gtdb_suffix_removed", GTDB_SUFFIX))
+        if pattern.search(native)
+    ]
+    return ";".join(steps) or "none"
 
 
 def parse_float(value, *, label=""):
@@ -348,6 +383,16 @@ def counted_as_amg(flags):
     return "M" in flags and not set(flags) & set("AVPT")
 
 
+def gene_counted_as_amg(row):
+    """The gene table's ``counted_as_amg_gene`` (true/false); the same flag rule for a table without it."""
+    if "counted_as_amg_gene" not in row:
+        return counted_as_amg(row.get("amg_flags"))
+    value = (row.get("counted_as_amg_gene") or "").strip().lower()
+    if value not in {"true", "false"}:
+        raise ValueError(f"counted_as_amg_gene must be true or false, not {value!r}")
+    return value == "true"
+
+
 def summarize_amg(amg, abundance, annotation, outdir):
     """AMG tier/KO carrier-vOTU abundance summaries.
 
@@ -362,7 +407,11 @@ def summarize_amg(amg, abundance, annotation, outdir):
     stay in the gene table. The KO table has one row per single KO and
     evidence tier: its genes, carriers, positive samples and maximum TPM all
     come from the genes of that tier, so review carriers never enter a
-    high-confidence row.
+    high-confidence row. In both tiers only genes counted as AMG genes
+    (``counted_as_amg_gene``) enter the KO table (decision B3-D5); a candidate
+    with a non-metabolic flag stays in the gene table and in no KO row.
+
+    Returns the number of genes with a KO that entered the KO table and that were left out.
     """
     amg_rows = list(amg)
     scaffold_tiers = defaultdict(list)
@@ -379,7 +428,7 @@ def summarize_amg(amg, abundance, annotation, outdir):
         parse_float(row.get("mean_tpm"), label=f"AMG mean_tpm {scaffold}")
         parse_float(row.get("sample_count"), label=f"AMG sample_count {scaffold}")
         scaffold_tiers[scaffold].append(tier)
-        scaffold_counted[scaffold] += counted_as_amg(row.get("amg_flags"))
+        scaffold_counted[scaffold] += gene_counted_as_amg(row)
         scaffold_kos[scaffold].update(split_kos(row.get("ko_id")))
 
     tpm_by_sample_votu, sample_ids = read_abundance_index(abundance)
@@ -459,17 +508,22 @@ def summarize_amg(amg, abundance, annotation, outdir):
         ],
     )
 
-    # One aggregate per (single KO, tier): every number of a row comes from the same genes.
-    ko_agg = defaultdict(
-        lambda: {"genes": 0, "counted": 0, "scaffolds": set(), "max_tpm": 0.0, "samples": set()}
-    )
+    # One aggregate per (single KO, tier) over the genes counted as AMG genes (B3-D5): every number of
+    # a row comes from the same genes, and a gene with a non-metabolic flag is in no row.
+    ko_agg = defaultdict(lambda: {"genes": 0, "scaffolds": set(), "max_tpm": 0.0, "samples": set()})
+    ko_genes = Counter()
     for row in amg_rows:
         scaffold = row["scaffold"].strip()
+        kos = split_kos(row.get("ko_id"))
+        counted = gene_counted_as_amg(row)
+        if kos:
+            ko_genes["counted" if counted else "not_counted"] += 1
+        if not counted:
+            continue
         sample_values = [tpm_by_sample_votu[sid].get(scaffold, 0.0) for sid in sorted(sample_ids)]
-        for ko in split_kos(row.get("ko_id")):
+        for ko in kos:
             info = ko_agg[ko, row["evidence_tier"].strip()]
             info["genes"] += 1
-            info["counted"] += counted_as_amg(row.get("amg_flags"))
             info["scaffolds"].add(scaffold)
             info["max_tpm"] = max(info["max_tpm"], max(sample_values, default=0.0))
             info["samples"].update(
@@ -482,12 +536,14 @@ def summarize_amg(amg, abundance, annotation, outdir):
             {
                 "ko_id": ko,
                 "evidence_tier": tier,
+                # Both columns count the same genes since B3-D5; gene_count is kept for its readers.
                 "gene_count": info["genes"],
-                "amg_gene_count": info["counted"],
+                "amg_gene_count": info["genes"],
                 "scaffold_count": len(info["scaffolds"]),
                 "max_tpm_across_samples": fmt(info["max_tpm"]),
                 "positive_sample_count": len(info["samples"]),
-                "interpretation": "DNA annotation and coverage evidence; not expression or transfer proof",
+                "interpretation": "AMG genes only (counted_as_amg_gene); other candidates are in genes.tsv; "
+                "DNA annotation and coverage evidence; not expression or transfer proof",
             }
         )
     if not ko_rows:
@@ -517,6 +573,11 @@ def summarize_amg(amg, abundance, annotation, outdir):
             "interpretation",
         ],
     )
+    return {
+        "ko_summary_scope": "genes with counted_as_amg_gene true, both tiers",
+        "ko_genes_in_summary": ko_genes["counted"],
+        "ko_genes_not_counted_as_amg": ko_genes["not_counted"],
+    }
 
 
 def write_evidence_tables(annotation, abundance, outdir, amg=()):
@@ -588,15 +649,17 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
             x = (r.get(key) or "").strip()
             if is_host_prediction(x) and (source, x) not in seen_sources:
                 seen_sources.add((source, x))
-                genus = host_genus(x)
+                native, genus = host_genus_names(x)
                 if genus:
-                    vals.append((source, genus))
+                    vals.append((source, native, genus))
                 hosts.append(
                     {
                         "votu": v,
                         "source": source,
                         "candidate_host": x,
                         "candidate_genus": genus,
+                        "native_genus": native,
+                        "genus_normalisation": genus_normalisation(native),
                         "score": (r.get(score_key) or "").strip(),
                         "counted_in_consensus": "true" if genus else "false",
                     }
@@ -614,7 +677,8 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
                     "host_rank": (r.get("crispropendb_host_rank") or "").strip(),
                 }
             )
-        uniq = {x for _, x in vals}
+        uniq = {genus for _, _, genus in vals}
+        natives = {native for _, native, _ in vals}
         consensus.append(
             {
                 "votu": v,
@@ -624,7 +688,15 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
                 else "conflicting"
                 if len(uniq) > 1
                 else "insufficient_evidence",
-                "source_count": len(vals),
+                # Tools, not records: one tool's two representations of a host count once (V14).
+                "source_count": len({source for source, _, _ in vals}),
+                "candidate_count": len(vals),
+                "native_genera": ";".join(sorted({f"{source}:{native}" for source, native, _ in vals})),
+                "native_genus_agreement": ""
+                if len(uniq) != 1
+                else "identical"
+                if natives == uniq
+                else "after_normalisation",
             }
         )
     write_tsv(
@@ -639,12 +711,22 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
             "counted_in_consensus",
             "native_level",
             "host_rank",
+            "native_genus",
+            "genus_normalisation",
         ],
     )
     write_tsv(
         outdir / "host_consensus.tsv",
         consensus,
-        ["votu", "candidate_host_consensus", "consensus_status", "source_count"],
+        [
+            "votu",
+            "candidate_host_consensus",
+            "consensus_status",
+            "source_count",
+            "candidate_count",
+            "native_genera",
+            "native_genus_agreement",
+        ],
     )
     # Sankey-ready long data keeps each evidence path explicit; it is not a
     # causal host or infection assertion.

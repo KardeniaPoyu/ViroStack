@@ -62,6 +62,7 @@ if CTX.enabled("mag_virus_integration"):
             function=_mvi_func,
         output:
             joined=CTX.result("mag_virus_integration", "virus_mag_by_sample.tsv"),
+            edges=CTX.result("mag_virus_integration", "virus_mag_edges.tsv"),
             unmatched=CTX.result("mag_virus_integration", "host_predictions_not_MAG_specific.tsv"),
             function=CTX.result("mag_virus_integration", "mag_function_evidence.tsv"),
             manifest=CTX.result("mag_virus_integration", "deliverables.tsv"),

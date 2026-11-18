@@ -61,7 +61,7 @@ entry per audit ID saying which outputs change, plan fingerprints updated only w
       the default; `breadth_filtered` counts primary alignments only (test with a small BAM holding
       secondary and supplementary records: counts, breadth, depth and TPM); data dictionary states
       denominators; V05's note on from-reads vs production methods updated.
-- [ ] S1 V09/R21 follow-up (B3-D5): KO summary counts only `counted_as_amg_gene` genes. V10 KEGG
+- [x] S1 V09/R21 follow-up (B3-D5): KO summary counts only `counted_as_amg_gene` genes. V10 KEGG
       category sums deduplicate carriers and the detail table's repeated fields are explained. V13
       IMG/VR reports the designated best target and any qualifying target, and overlapping HSPs no
       longer double-weight identity (priority values unchanged). V14 host consensus reports source

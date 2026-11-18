@@ -25,12 +25,12 @@
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/summary/build.py": "f096dbb9b29d6dd002b01dc5af3374eb71bad29dcafb203e461e06cb733ebfcc",
+  "workflow/scripts/summary/build.py": "f404abfc648dd079e65a83a1763748b3adef40e7a2f6dd6c9c94965ea9a2920b",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
-  "workflow/scripts/summary/extensions.py": "ca965bf674c81908d15faa22e6593812118af060c46c1b7f3e6234dbe9e28789",
-  "workflow/scripts/summary/source_branches.py": "c33209b104127b63c2a3af0f509476638099fdf3e1d9b780db896872b84966ee",
+  "workflow/scripts/summary/extensions.py": "f9c495f2bfb8d4ef6806dfde535f573fae7a11abc325e4df5d078de8e7b18329",
+  "workflow/scripts/summary/source_branches.py": "454820fdf2dbe90447e68d44a61c0440e1f1d7b7f38816cc607ef552b556736b",
   "workflow/scripts/summary/source_extensions.py": "a1ffdccaf8e389e944ffe791ab6b9b47786dca0d0a569c75871cdf139c2d2d68",
-  "workflow/scripts/tables/source_functions.py": "1c9beea404339198b83d8f230fb46f534339346b1032f12eb438dee80dff0767"
+  "workflow/scripts/tables/source_functions.py": "1723a61da1cdca92bb367d27f761c15acbdaa22440f3e84ec08daeac82bb9b72"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",

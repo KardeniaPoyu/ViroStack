@@ -3,9 +3,13 @@
 
 Both annotation sources contribute KO evidence. A vOTU contributes its abundance
 once per target and sample, regardless of the number of KOs or annotators.
-Targets overlap: neither category matrices nor KO evidence-detail rows can be
-summed into a catalog total. Gene identities are not reconstructed from this
-vOTU-level annotation table.
+Targets overlap: a vOTU in several targets is in each of their rows, so the rows of
+a category matrix are not summed into a total. kegg_layer_totals.tsv gives the
+total per layer and sample with each carrier vOTU once (audit V10). The detail
+table repeats the vOTU's value on every KO/target row (columns
+votu_tpm_repeated, votu_mapped_reads_repeated) and is never summed. Gene
+identities are not reconstructed from this vOTU-level annotation table; one KO
+places its carrier in a module, which says nothing about module completeness.
 
 --likely-bacterial-carriers exclude: a vOTU whose likely_bacterial flag (the
 master table's contamination_flags column) is true contributes no KO. Every vOTU
@@ -25,6 +29,14 @@ import re
 
 
 CARRIER_FIELDS = ["votu", "likely_bacterial", "carrier_set", "ko_count"]
+LAYER_TOTAL_FIELDS = [
+    "layer",
+    "sample",
+    "carrier_votu_count",
+    "multi_target_carrier_count",
+    "unique_carrier_tpm",
+    "unique_carrier_mapped_reads",
+]
 CARRIER_SETS = ("included", "excluded", "unknown")
 FLAG_VALUES = {"true", "false", "unresolved"}
 
@@ -159,8 +171,20 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
     missing = {layer: set() for layer in mappings}
     catalog_tpm = defaultdict(list)
     overlapping = {layer: set() for layer in mappings}
+    # Per layer and sample: each carrier vOTU with at least one target once, with its values (V10).
+    layer_carriers = {layer: defaultdict(dict) for layer in mappings}
     detail = outdir / "kegg_ko_pathway_module_brite_detail.tsv"
-    fields = ["sample", "votu", "ko", "source", "layer", "target", "target_name", "tpm", "mapped_reads"]
+    fields = [
+        "sample",
+        "votu",
+        "ko",
+        "source",
+        "layer",
+        "target",
+        "target_name",
+        "votu_tpm_repeated",
+        "votu_mapped_reads_repeated",
+    ]
     with Path(abundance).open(newline="") as incoming, detail.open("w", newline="") as outgoing:
         writer = csv.DictWriter(outgoing, fieldnames=fields, delimiter="\t")
         writer.writeheader()
@@ -193,7 +217,7 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
                                 target=target,
                                 target_name=names[layer].get(target, ""),
                                 **{
-                                    metric: value if value is not None else "NA"
+                                    f"votu_{metric}_repeated": value if value is not None else "NA"
                                     for metric, value in values.items()
                                 },
                             )
@@ -201,6 +225,8 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
                         detail_count += 1
                 if len(targets) > 1:
                     overlapping[layer].add(vid)
+                if targets:
+                    layer_carriers[layer][sample][vid] = (values, len(targets))
                 for target in targets:
                     for metric, value in values.items():
                         key = (target, sample, metric)
@@ -239,6 +265,30 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
                             ],
                         ]
                     )
+    # One total per layer and sample in which a carrier vOTU counts once, however many KOs it carries
+    # and however many targets of the layer it is in (summing a matrix's rows counts it per target).
+    with (outdir / "kegg_layer_totals.tsv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=LAYER_TOTAL_FIELDS, delimiter="\t")
+        writer.writeheader()
+        for layer in mappings:
+            for sample in sorted(samples):
+                present = layer_carriers[layer][sample]
+                row = dict(
+                    layer=layer,
+                    sample=sample,
+                    carrier_votu_count=len(present),
+                    multi_target_carrier_count=sum(count > 1 for _, count in present.values()),
+                )
+                for metric in ("tpm", "mapped_reads"):
+                    observed = [present[vid][0][metric] for vid in sorted(present)]
+                    unknown = any(value is None for value in observed) or (
+                        metric == "tpm" and sample in excluded_tpm
+                    )
+                    total = None if unknown else sum(observed, 0.0)
+                    row["unique_carrier_" + metric] = (
+                        total if total is not None and math.isfinite(total) else "NA"
+                    )
+                writer.writerow(row)
     paths = [
         Path(master),
         Path(abundance),
@@ -261,8 +311,13 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
         missing_policy="NA for unknown carrier values; whole-sample TPM excluded for missing or zero catalog total; observed read zeros retained",
         category_totals_additive=False,
         detail_rows_additive=False,
-        category_overlap="A carrier may contribute once to several targets; sums across categories are not catalog totals",
-        detail_scope="KO-source/target evidence rows repeat carrier abundance; use deduplicated category matrices",
+        category_overlap="A carrier contributes once to each target it has a KO for; summing a matrix's rows "
+        "counts it once per target, so a row sum is not a total",
+        layer_totals="kegg_layer_totals.tsv: per layer and sample, every carrier vOTU with a target in the "
+        "layer counted once (unique_carrier_tpm, unique_carrier_mapped_reads)",
+        detail_scope="One row per sample, vOTU, KO and target; votu_tpm_repeated and votu_mapped_reads_repeated "
+        "repeat the vOTU's value on each of its rows and are never summed; use the category matrices or "
+        "kegg_layer_totals.tsv",
         mapping_snapshot_path=str(kofam.resolve()),
         annotation_scope="vOTU KO union across DRAM-v/eggNOG; not gene counts or inferred gene identity",
         multi_target_carriers={layer: len(votus) for layer, votus in overlapping.items()},

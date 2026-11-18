@@ -438,11 +438,14 @@ def result_summary(p, n, run):
     text = (
         "A per-vOTU table joined the outputs of the annotation, host-prediction, quality, contamination-flag, "
         "clustering and abundance sources of the run without voting; a source that did not run was recorded as "
-        "not run. One taxonomy per vOTU was chosen in a fixed order: the best IMG/VR BLASTn hit (highest bit "
-        f"score among hits of at least 70% identity) when it had at least {extensions['imgvr_identity_percent']:g}% "
-        f"identity over at least {extensions['imgvr_query_coverage_percent']:g}% of the "
-        "vOTU length and a lineage in the IMG/VR metadata, otherwise geNomad when it assigned a class, "
-        "otherwise PhaBOX2 when it assigned a family, otherwise unclassified."
+        "not run. One taxonomy per vOTU was chosen in a fixed order: the best IMG/VR BLASTn target (the subject "
+        "of the highest-scoring HSP among HSPs of at least 70% identity) when, over all its HSPs with the vOTU, "
+        f"it had at least {extensions['imgvr_identity_percent']:g}% identity over at least "
+        f"{extensions['imgvr_query_coverage_percent']:g}% of the vOTU length and a lineage in the IMG/VR "
+        "metadata, otherwise geNomad when it assigned a class, otherwise PhaBOX2 when it assigned a family, "
+        "otherwise unclassified. Identity over several HSPs weighted each HSP by the query bases it added, so "
+        "overlapping HSPs counted shared bases once; whether any other IMG/VR target met both thresholds was "
+        "reported separately."
     )
     if extensions["taxonomy_composition"]:
         text += " TPM was summed per sample for each taxon of this taxonomy at every rank."
@@ -461,8 +464,10 @@ def result_summary(p, n, run):
     if extensions["host_evidence"]:
         text += (
             " Host candidates of iPHoP, PhaBOX2 and IMG/VR were listed per source; a consensus host was reported "
-            "only when all sources that named a host gave the same label, otherwise the vOTU was conflicting. "
-            "CrisprOpenDB predictions were listed alongside and not counted."
+            "only when all sources that named a host genus gave the same genus, compared after GTDB subdivision "
+            "suffixes and the Candidatus prefix were dropped, otherwise the vOTU was conflicting. The number of "
+            "tools, the number of candidate records and the genus names as each tool wrote them were reported "
+            "with each consensus. CrisprOpenDB predictions were listed alongside and not counted."
         )
     if extensions["amg_context"]:
         text += (
@@ -474,7 +479,7 @@ def result_summary(p, n, run):
             " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog, each ortholog of "
             "a gene with several counted on its own and the carriers, positive samples and highest TPM of an "
             "ortholog taken from the genes of one tier; AMG genes were counted only with the metabolic flag M "
-            "and none of A, V, P or T."
+            "and none of A, V, P or T, and only these genes entered the ortholog summary in either tier."
         )
     if extensions["amg_host"]:
         text += " The consensus host candidate of each AMG-carrying vOTU was listed."
@@ -673,8 +678,9 @@ def functional_summary(p, n, run):
         texts.append(
             "KEGG orthologs assigned to each vOTU by DRAM-v and eggNOG-mapper were mapped to KEGG pathways, "
             "modules and BRITE categories; per sample, each vOTU contributed its TPM and mapped reads once per "
-            "category however many orthologs it carried. Categories overlap and do not measure module "
-            "completeness or activity."
+            "category however many orthologs it carried. Categories overlap, so a vOTU in several categories "
+            "was counted once in each; per-sample totals over all categories of a layer counted it once. "
+            "Categories do not measure module completeness or activity."
             + (
                 " vOTUs flagged as likely bacterial contributed no orthologs."
                 if p["kegg"]["likely_bacterial_carriers"] == "exclude"
@@ -712,7 +718,11 @@ def mag_virus_integration(p, n, run):
         "A MAG-by-sample matrix of CoverM relative abundance was built for the representative MAGs with their "
         "GTDB taxonomy. Virus-MAG pairs were listed only for genome-level iPHoP predictions to this study's MAGs, "
         "with the vOTU TPM and MAG relative abundance in each sample; genus-level predictions were not converted "
-        "into MAG links. The pairs are computational host associations, not evidence of infection."
+        "into MAG links. Each pair was counted once, with the number of samples in which the vOTU, the MAG or "
+        "both were detected; the per-sample rows include samples in which neither was detected. The pairs are "
+        "computational host associations, not evidence of infection; detection in the same sample is not "
+        "host support, and whether a prediction depends on a prophage in the MAG or on a shared assembly was "
+        "not assessed."
     )
 
 

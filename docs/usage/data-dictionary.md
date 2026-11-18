@@ -123,9 +123,12 @@ run leaves its columns empty and says so in `TOOL_state`.
 | `phabox_lifestyle` | PhaBOX lifestyle call, with `phabox_lifestyle_score` |
 | `iphop_host_lineage` | iPHoP host with the highest confidence score, with `iphop_confidence_score` and `iphop_methods` |
 | `iphop_candidates` | every iPHoP candidate host genus with its score (`iphop_candidate_count` of them); `iphop_shared_lineage` is the ranks all candidates agree on |
-| `imgvr_uvig` | best IMG/VR hit, with its identity, coverage, e-value and lineage columns |
+| `imgvr_uvig` | designated best IMG/VR target (the subject of the highest-scoring single HSP), with its identity, coverage, e-value and lineage columns; `imgvr_qcov`/`imgvr_scov` are the merged spans of all HSPs with that subject, `imgvr_pident` weights each HSP's identity by the query bases it adds (each query base once; HSPs by bitscore, length, qstart, sstart). The hit table has no alignment strings, so identity within an HSP is taken as even |
+| `imgvr_best_target_qualifies` | `true` when the designated best target reaches `imgvr_identity_percent` and `imgvr_query_coverage_percent` (defaults 95 and 85), else `false`; empty without an IMG/VR hit |
+| `imgvr_any_target_qualifies` | `true` when any IMG/VR target reaches both thresholds, measured like the designated one; `imgvr_qualifying_target_count` of them, `imgvr_qualifying_uvig` the one with the highest single HSP |
 | `checkv_quality` | CheckV quality of the representative, with completeness and contamination |
-| `consensus_source` | which tool the consensus taxonomy came from, with `consensus_confidence`: `IMGVR_strict` when the best IMG/VR hit reaches `imgvr_identity_percent` and `imgvr_query_coverage_percent` (defaults 95 and 85), else `geNomAD`, else `PhaBOX2`, else `unclassified` |
+| `consensus_source` | which tool the consensus taxonomy came from, with `consensus_confidence`: `IMGVR_strict` when the designated best IMG/VR target reaches both thresholds and has a lineage, else `geNomAD` when geNomad names a class, else `PhaBOX2` when PhaBOX names a family, else `unclassified`. A priority, not a depth comparison: geNomad's class wins over a PhaBOX family (the consensus family is then `CLASS_Unclassified`) |
+| `consensus_rank` | lowest rank the consensus taxonomy names (`X_Unclassified` names nothing); `consensus_finer_rank_sources` lists the other usable sources that name a lower rank, as `SOURCE:rank` |
 | `crispropendb_host` | CrisprOpenDB host (parallel evidence; never part of the consensus) |
 
 `abundance.tsv`: the abundance matrices in long form, every vOTU x sample pair including zeros
@@ -284,3 +287,122 @@ every representative, so a proportion of annotated MAGs is taken over `mags_in_s
 | `ko_evidence` | MAGs of the set in this state; likewise `not_run`, `run_no_hit`, `seed_ortholog_only`, `similarity_hit` |
 | `fraction_with_hit` | MAGs of the set with any hit / `mags_in_set`; `NA` when the database did not run |
 | `fraction_with_ko` | MAGs of the set with a KO / `mags_in_set` (eggNOG and KOfam; `NA` for panels) |
+
+## AMG KO summary (`results/result_summary/extensions/amg_ko_summary.tsv`)
+
+One row per single KO and evidence tier (key `ko_id` + `evidence_tier`). In both tiers only genes of
+`genes.tsv` with `counted_as_amg_gene` `true` count; a candidate with a non-metabolic flag is in no
+row and stays listed in `genes.tsv`. `amg-summary_status.json` gives `ko_genes_in_summary` and
+`ko_genes_not_counted_as_amg` (genes with a KO on either side).
+<!-- columns: workflow/scripts/summary/source_branches.py -->
+
+| Column | Meaning |
+|---|---|
+| `ko_id` | one KEGG ortholog; a gene with several KOs (`K00001,K00002`) counts for each |
+| `evidence_tier` | `high_confidence` or `review`; every number of the row comes from this tier's AMG genes |
+| `amg_gene_count` | AMG genes with this KO in this tier (`gene_count` holds the same number) |
+| `scaffold_count` | distinct carrier vOTUs of those genes |
+| `max_tpm_across_samples` | highest TPM of those carriers in any sample |
+| `positive_sample_count` | samples in which at least one of those carriers has TPM above 0 |
+
+## KEGG categories (`results/functional_summary/kegg/`)
+
+vOTU-level KO evidence (DRAM-v and eggNOG KOs united per vOTU) mapped to KEGG pathways, modules and
+BRITE entries. Values are carrier vOTU DNA abundance, not gene abundance, expression or module
+completeness: one KO places its carrier in a module.
+
+`kegg_LAYER_tpm.tsv` and `kegg_LAYER_mapped_reads.tsv` (LAYER `pathway`, `module`, `brite`): one row
+per target (first column the target ID, then `name`), one column per sample. A cell is the sum over
+the vOTUs with at least one KO in the target, each vOTU once however many of its KOs map there. A vOTU
+in several targets is in each of their rows, so summing a column of the matrix counts it once per
+target and is not a total; `NA` marks an unknown carrier value or, for TPM, a sample whose catalog
+TPM is missing or zero.
+
+`kegg_layer_totals.tsv`: one row per layer and sample (key `layer` + `sample`); each carrier vOTU
+counts once.
+<!-- columns: workflow/scripts/evidence/aggregate_kegg_modules.py -->
+
+| Column | Meaning |
+|---|---|
+| `layer` | `pathway`, `module` or `brite` |
+| `sample` | sample |
+| `carrier_votu_count` | vOTUs with a KO in at least one target of the layer (detected in the sample or not) |
+| `multi_target_carrier_count` | of these, vOTUs in two or more targets of the layer |
+| `unique_carrier_tpm` | sum of these vOTUs' TPM in the sample, each once (`NA` as in the matrices) |
+| `unique_carrier_mapped_reads` | the same for mapped reads |
+
+`kegg_ko_pathway_module_brite_detail.tsv`: one row per sample, vOTU, KO and target (key all four plus
+`layer`); the evidence behind the matrices, never summed.
+<!-- columns: workflow/scripts/evidence/aggregate_kegg_modules.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample` | sample |
+| `votu` | carrier vOTU |
+| `ko` | one KO of the vOTU |
+| `source` | annotation source(s) of the KO: `DRAM-v`, `eggNOG` or both |
+| `layer` | `pathway`, `module` or `brite` |
+| `target` | target the KO maps to (pathway `ko` IDs written as `map`) |
+| `target_name` | name of the target in the mapping snapshot |
+| `votu_tpm_repeated` | the vOTU's TPM in the sample, repeated on every KO and target row of the vOTU |
+| `votu_mapped_reads_repeated` | the vOTU's mapped reads in the sample, repeated likewise |
+
+## Host evidence (`results/result_summary/extensions/`)
+
+`host_evidence.tsv`: one row per vOTU, source and host string (key `votu` + `source` +
+`candidate_host`); iPHoP, PhaBOX2 and IMG/VR rows can enter the consensus, CrisprOpenDB rows never do.
+<!-- columns: workflow/scripts/summary/source_branches.py -->
+
+| Column | Meaning |
+|---|---|
+| `source` | `iphop`, `phabox2`, `imgvr` or `crispropendb` |
+| `candidate_host` | the host string as the tool wrote it |
+| `native_genus` | the genus in that string as written (`Pseudomonas_E`, `Candidatus Pelagibacter`); empty when the string names no genus |
+| `candidate_genus` | the genus compared across tools: `native_genus` without a GTDB suffix (`_A`, `_E`) or `Candidatus` |
+| `genus_normalisation` | `none`, `gtdb_suffix_removed` and/or `candidatus_removed` |
+| `counted_in_consensus` | `true` when the row has a genus and is not CrisprOpenDB |
+
+`host_consensus.tsv`: one row per vOTU (key `votu`); the last column, `support_scope`, is
+`single_source`, `multiple_sources` or `no_candidate` from `source_count`.
+<!-- columns: workflow/scripts/summary/source_branches.py -->
+
+| Column | Meaning |
+|---|---|
+| `candidate_host_consensus` | the compared genus when every counted candidate gives the same one |
+| `consensus_status` | `supported` (one genus), `conflicting` (two or more), `insufficient_evidence` (no genus) |
+| `source_count` | tools with a counted candidate; one tool's host written two ways counts once |
+| `candidate_count` | counted candidate records (IMG/VR `imgvr_host` and `imgvr_host_taxonomy` are two) |
+| `native_genera` | `source:native_genus` of every counted candidate |
+| `native_genus_agreement` | for one compared genus: `identical` when the native names are that genus, `after_normalisation` when they agree only once suffixes or `Candidatus` are dropped (`Pseudomonas_E` and `Pseudomonas`, two GTDB genera); empty otherwise |
+
+## Virus-MAG links (`results/mag_virus_integration/`)
+
+A link (edge) is a genome-level iPHoP prediction of a vOTU to one of this study's MAGs: a sequence
+association made once for the whole study, not detection in a sample and not evidence of infection.
+A prophage of the MAG, or a vOTU assembled from the MAG's own reads, can make a prediction depend on
+the MAG itself; this is not assessed. `deliverables.tsv` gives each table's row count (`rows`).
+
+`virus_mag_edges.tsv`: one row per unique link (key `virus_id` + `mag_id`); count links here.
+<!-- columns: workflow/scripts/integration/integrate_mag_virome.py -->
+
+| Column | Meaning |
+|---|---|
+| `virus_id` | vOTU |
+| `mag_id` | representative MAG |
+| `taxonomy` | the MAG's taxonomy |
+| `prediction_records` | iPHoP rows that gave this link |
+| `sample_rows` | rows of this link in `virus_mag_by_sample.tsv` (records x samples) |
+| `samples_virus_detected` | samples with vOTU TPM above 0 |
+| `samples_mag_detected` | samples with MAG relative abundance above 0 |
+| `samples_co_detected` | samples with both; co-detection is not host support |
+
+`virus_mag_by_sample.tsv`: every link in every sample (key `virus_id` + `mag_id` + `sample_id`),
+including samples where neither side was detected; for comparing abundances, not for counting links.
+<!-- columns: workflow/scripts/integration/integrate_mag_virome.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample_id` | sample |
+| `virus_tpm` | the vOTU's TPM in the sample |
+| `mag_relative_percent` | the MAG's CoverM relative abundance in the sample, percent |
+| `sample_detection` | `both_detected`, `virus_only`, `mag_only` or `neither_detected` (above 0) |

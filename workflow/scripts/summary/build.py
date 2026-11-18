@@ -64,6 +64,16 @@ ANNOTATION_FIELDS += [
     "crispropendb_host_rank",
     "crispropendb_status",
 ]
+# Audit V13: whether the designated best IMG/VR target and any target meet the thresholds, and how
+# deep the chosen taxonomy reaches against the other sources (before the flag columns, which stay last).
+ANNOTATION_FIELDS += [
+    "imgvr_best_target_qualifies",
+    "imgvr_any_target_qualifies",
+    "imgvr_qualifying_target_count",
+    "imgvr_qualifying_uvig",
+    "consensus_rank",
+    "consensus_finer_rank_sources",
+]
 # vOTU flags from the contamination_flags module; appended after every earlier column.
 FLAG_SOURCE = "contamination_flags"
 FLAG_COLUMNS = {
@@ -215,7 +225,11 @@ def main():
     if "eggnog" in inputs and states["eggnog"] != "no_candidates":
         loaded["eggnog"] = source.read_eggnog(Path(inputs["eggnog"]), {name: name for name in expected})
     if "imgvr" in inputs and states["imgvr"] != "no_candidates":
-        loaded["imgvr"] = source.best_imgvr_hits(Path(inputs["imgvr"]))
+        loaded["imgvr"] = source.best_imgvr_hits(
+            Path(inputs["imgvr"]),
+            identity_percent=a.imgvr_identity,
+            query_coverage_percent=a.imgvr_coverage,
+        )
     flags = {}
     if FLAG_SOURCE in inputs and states[FLAG_SOURCE] != "no_candidates":
         flags = read_flags(inputs[FLAG_SOURCE], expected)
@@ -265,6 +279,7 @@ def main():
             rec["consensus_source"] = provenance
             rec["consensus_confidence"] = confidence
             rec.update({f"consensus_{rank}": value for rank, value in taxonomy.items()})
+            rec.update(source.consensus_rank_evidence(rec, provenance, a.imgvr_identity, a.imgvr_coverage))
         else:
             rec["consensus_source"] = ""
             rec["consensus_confidence"] = ""
