@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only acceptance report and evidence DRAFT for a finished run.
+"""Read-only acceptance report and evidence DRAFT for a finished run; stage acceptance records.
 
     python scripts/acceptance.py --run RUN [--output FILE.md] [--json FILE.json]
     python scripts/acceptance.py --run RUN --evidence-row MODULE
+    python scripts/acceptance.py --run RUN --stage NAME [--note TEXT] [--dry-run] [--json FILE.json]
 
 Reads the run's own records (latest attempt's effective configuration, module states, products
 receipt, result tables) and checks invariants of the enabled modules. Each check is PASS, FAIL or
@@ -11,6 +12,13 @@ given. Exit code 0 when no check failed, 1 otherwise, 2 when RUN is not a run di
 
 The "Evidence draft" section collects what docs/development/evidence.md asks a promotion to
 record. It is a draft for a person to complete; this script never edits evidence.md.
+
+--stage NAME accepts a stage between pieces of a staged run (control/stage_acceptance.py): every
+enabled module of NAME and of the earlier stages must have finished (accepted status.json states,
+declared outputs present and recorded as completed products). Then it writes the one file it ever
+writes inside a run, RUN/stages/NAME.accepted.json, which no rule reads, so nothing reruns. Refusals
+carry an STG code: exit 1 when the stage is not complete, 2 for the others (running or interrupted,
+accepted before, no stage targets recorded). --dry-run checks and prints the record without writing.
 """
 
 import argparse
@@ -22,7 +30,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
+from control.config import MODULES  # noqa: E402
+from control.errors import render_error  # noqa: E402
 from control.identity import IdentityError, file_hash, identify_path  # noqa: E402
+from control.stage_acceptance import ACCEPTED_STATES, accept_stage  # noqa: E402
+from control.stages import load_stages  # noqa: E402
 from control.status import (  # noqa: E402
     effective_config,
     inspect_guard,
@@ -32,10 +44,8 @@ from control.status import (  # noqa: E402
     recorded_samples,
     selected_modules,
 )
-from lib.states import COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE  # noqa: E402
+from lib.states import COMPLETED  # noqa: E402
 from summary.source_branches import is_host_prediction  # noqa: E402
-
-ACCEPTED_STATES = {COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE}
 
 SCHEMA = "virostack.acceptance/1"
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
@@ -656,9 +666,47 @@ def render(report):
     return "\n".join(lines) + "\n"
 
 
+def render_stage(record, path, written):
+    lines = [
+        f"Stage {record['stage']} (with {', '.join(record['stages'][:-1]) or 'no earlier stage'}): complete",
+        f"Latest attempt: {record['attempt']['attempt']} ({record['attempt']['state']})",
+        "Modules:",
+    ]
+    for name, item in record["modules"].items():
+        outputs = f"{item['declared_outputs']} declared output(s)"
+        lines.append(f"  {name} [{item['stage']}]: status {item['status']}, {outputs}")
+    lines.append(f"Files checked: {len(record['files'])}")
+    if written:
+        lines.append(f"Accepted: {path}")
+    else:
+        lines.append(f"Dry run: nothing written; the record would be {path}")
+    lines.append(SCOPE_NOTE)
+    return "\n".join(lines) + "\n"
+
+
+SCOPE_NOTE = "This records workflow completeness, not scientific acceptance of the results."
+
+
+def stage_main(run, args):
+    """--stage: check the stage, then write its record unless --dry-run (exit 0, 1 incomplete, 2 refused)."""
+    try:
+        path, record = accept_stage(run, args.stage, note=args.note, write=not args.dry_run)
+    except IdentityError as exc:
+        for problem in getattr(exc, "problems", []):
+            print(f"PROBLEM: {problem}", file=sys.stderr)
+        print("\n".join(render_error(exc, run=run)), file=sys.stderr)
+        return 1 if exc.code == "STG002" else 2
+    sys.stdout.write(render_stage(record, path, written=not args.dry_run))
+    if args.json:
+        args.json.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--run", required=True, type=Path, help="run directory (only read)")
+    parser.add_argument(
+        "--run", required=True, type=Path, help="run directory (only read, except the --stage record)"
+    )
     parser.add_argument("--output", type=Path, help="write the Markdown report here instead of stdout")
     parser.add_argument("--json", type=Path, help="also write the report as JSON")
     parser.add_argument(
@@ -666,20 +714,38 @@ def main(argv=None):
         metavar="MODULE",
         help="print only one DRAFT row for the By module table of docs/development/evidence.md",
     )
+    parser.add_argument(
+        "--stage",
+        metavar="NAME",
+        choices=[name for name, _ in load_stages(ROOT, MODULES)],
+        help="accept this stage (config/stages.yaml) and the earlier ones: check, then write "
+        "RUN/stages/NAME.accepted.json, a record no rule reads",
+    )
+    parser.add_argument("--note", help="with --stage: what the person checked, kept in the record")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="with --stage: check and print the record, write nothing"
+    )
     args = parser.parse_args(argv)
+    if args.stage is None and (args.note is not None or args.dry_run):
+        parser.error("--note and --dry-run go with --stage")
+    if args.stage is not None and (args.output or args.evidence_row):
+        parser.error("--stage does not take --output or --evidence-row")
     run = args.run.resolve()
-    if not (run / "provenance").is_dir():
+    if args.stage is None and not (run / "provenance").is_dir():
         print(f"ERROR IDN001: Not a run directory: {run}", file=sys.stderr)
         print("NEXT: pass the run.directory of a run", file=sys.stderr)
         return 2
     for target in (args.output, args.json):
         if target is not None and inside(run, target):
             print(
-                f"ERROR: {target} is inside the run; acceptance never writes into a run.\n"
+                f"ERROR: {target} is inside the run; acceptance never writes into a run except its "
+                "--stage record.\n"
                 "NEXT: choose a path outside RUN",
                 file=sys.stderr,
             )
             return 2
+    if args.stage is not None:
+        return stage_main(run, args)
     report = build_report(run)
     if args.evidence_row:
         row = evidence_row(report, args.evidence_row)

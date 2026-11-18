@@ -559,6 +559,7 @@ def build_report(
         "config_drift": config_drift(run, latest, config, repo or REPO),
         "reuse": reuse_summary(run, latest),
         "controller": controller_summary(run),
+        "accepted_stages": accepted_stage_records(run),
     }
     report["next"] = decide_next(report, situation, str(config) if config else "CONFIG")
     report["brief"] = brief_line(report)
@@ -576,6 +577,13 @@ def controller_summary(run: Path) -> dict | None:
     from control.detach import read_controller
 
     return read_controller(run)
+
+
+def accepted_stage_records(run: Path) -> list[dict]:
+    """Stage acceptance records under ``RUN/stages`` (``scripts/acceptance.py --stage``)."""
+    from control.stage_acceptance import accepted_stages
+
+    return accepted_stages(run)
 
 
 def recover_stale_guard(
@@ -691,6 +699,7 @@ def render_text(report: dict) -> str:
     lines += render_guard(report["guard"])
     lines += render_failures(report["failed_jobs"])
     lines += ["Modules:"] + [f"  {name}: {state}" for name, state in report["modules"].items()]
+    lines += render_accepted(report.get("accepted_stages") or [])
     lines += render_reuse(report.get("reuse"))
     lines += render_controller(report.get("controller"))
     lines += [f"Config check: {report['config_drift']}"]
@@ -740,6 +749,15 @@ def render_controller(controller: dict | None) -> list[str]:
     return [
         f"Detached controller: pid {controller.get('pid')} on {controller.get('host')}, "
         f"log {controller.get('log')}"
+    ]
+
+
+def render_accepted(records: list[dict]) -> list[str]:
+    if not records:
+        return []
+    return ["Accepted stages:"] + [
+        f"  {item['stage']}: {item['accepted_at'] or '?'} by {item['accepted_by'] or '?'}  {item['record']}"
+        for item in records
     ]
 
 

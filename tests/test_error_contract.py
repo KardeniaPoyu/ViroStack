@@ -43,6 +43,7 @@ NAMES = (
     "append",
     "native",
     "stages",
+    "stage_acceptance",
     "skills_install",
     "envlock",
     "intake_scan",

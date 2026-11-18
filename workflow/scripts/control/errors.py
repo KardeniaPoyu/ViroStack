@@ -412,6 +412,34 @@ REGISTRY: dict[str, ErrorInfo] = {
         "CONFIG enables no module the run lacks. Enable the module to add in CONFIG, or use",
         f"`{STATUS}` to see what the run already has.",
     ),
+    # Stage acceptance (scripts/acceptance.py --run RUN --stage STAGE)
+    "STG001": _info(
+        "The run is running or did not finish its latest attempt",
+        f"A stage is accepted only when nothing runs. Run `{STATUS}`: wait while it says running or",
+        "failing; if it says interrupted, offer the user its `resume` command and accept once status",
+        "says stage_complete, succeeded or failed. Never remove the writer guard by hand.",
+    ),
+    "STG002": _info(
+        "The stage is not complete, or has nothing to check",
+        "Read the problems printed above: a module of this stage or an earlier one has a status.json",
+        "state that is not a finished one, or a declared output is missing, changed or not recorded as",
+        f"a completed product. Continue or repair the run as `{STATUS}` says, then rerun",
+        "`python scripts/acceptance.py --run RUN --stage STAGE`. Never write or edit outputs by hand.",
+        "When the stage and those before it have no enabled module, accept a later stage instead.",
+    ),
+    "STG003": _info(
+        "The stage was already accepted",
+        "The record RUN/stages/STAGE.accepted.json is kept; records are never overwritten. `status`",
+        "lists accepted stages, and `python scripts/acceptance.py --run RUN --stage STAGE --dry-run`",
+        "checks the stage again without writing anything.",
+    ),
+    "STG004": _info(
+        "The run did not record what its stages deliver",
+        "Its latest attempt was started by a release older than stage acceptance, so the declared",
+        "outputs of its modules are unknown and no record can be written. Check the run read-only with",
+        "`python scripts/acceptance.py --run RUN` and `status`; runs started by this release or later",
+        "record their stage targets.",
+    ),
     # Extending a finished run (explicit reuse of completed products)
     "REU001": _info(
         "Unknown module, or a module whose products cannot be reused",

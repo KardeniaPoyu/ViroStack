@@ -32,6 +32,7 @@ from control.identity import (
 from control.release import verify_release
 from control.snapshot import verify_configuration
 from control.products import record_products, invalidate_products
+from control.stage_acceptance import record_targets
 from control.append import append_requested, is_append, protect_products, verify_protected
 from control.adopt import accept_any, is_adoption
 from control.profile import verify_effective_adapters
@@ -235,6 +236,14 @@ onstart:
         until=sorted(workflow.dag_settings.until),
     )
     try:
+        # What each stage delivers, for `scripts/acceptance.py --stage`; a record, never a rule input.
+        record_targets(
+            CTX.run,
+            ATTEMPT["id"],
+            STAGES,
+            CTX.targets,
+            [name for name in CTX.config["modules"] if CTX.enabled(name)],
+        )
         pending = [output for job in workflow.dag.needrun_jobs() for output in job.output]
         if is_append(CTX.run, ATTEMPT["id"]) or is_adoption(CTX.run, ATTEMPT["id"]):
             protect_products(CTX.run, ATTEMPT["id"], pending)

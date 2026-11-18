@@ -350,6 +350,26 @@ NEXT: Do not reuse this run's products as they are. Ask the user; start a new ru
 
 NEXT: CONFIG enables no module the run lacks. Enable the module to add in CONFIG, or use `python scripts/pipeline.py status --run RUN` to see what the run already has.
 
+<a id="stg001"></a>
+## STG001: The run is running or did not finish its latest attempt
+
+NEXT: A stage is accepted only when nothing runs. Run `python scripts/pipeline.py status --run RUN`: wait while it says running or failing; if it says interrupted, offer the user its `resume` command and accept once status says stage_complete, succeeded or failed. Never remove the writer guard by hand.
+
+<a id="stg002"></a>
+## STG002: The stage is not complete, or has nothing to check
+
+NEXT: Read the problems printed above: a module of this stage or an earlier one has a status.json state that is not a finished one, or a declared output is missing, changed or not recorded as a completed product. Continue or repair the run as `python scripts/pipeline.py status --run RUN` says, then rerun `python scripts/acceptance.py --run RUN --stage STAGE`. Never write or edit outputs by hand. When the stage and those before it have no enabled module, accept a later stage instead.
+
+<a id="stg003"></a>
+## STG003: The stage was already accepted
+
+NEXT: The record RUN/stages/STAGE.accepted.json is kept; records are never overwritten. `status` lists accepted stages, and `python scripts/acceptance.py --run RUN --stage STAGE --dry-run` checks the stage again without writing anything.
+
+<a id="stg004"></a>
+## STG004: The run did not record what its stages deliver
+
+NEXT: Its latest attempt was started by a release older than stage acceptance, so the declared outputs of its modules are unknown and no record can be written. Check the run read-only with `python scripts/acceptance.py --run RUN` and `status`; runs started by this release or later record their stage targets.
+
 <a id="reu001"></a>
 ## REU001: Unknown module, or a module whose products cannot be reused
 

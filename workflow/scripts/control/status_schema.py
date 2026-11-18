@@ -236,6 +236,24 @@ FIELDS: list[tuple[str, str, bool, str]] = [
     ),
     ("reuse", "object|null", R, "Products reused from another run (`extend`), or null."),
     ("controller", "object|null", R, "The last detached controller (`run --detach`), or null."),
+    (
+        "accepted_stages",
+        "array",
+        R,
+        "Stage acceptance records under `RUN/stages/` (`scripts/acceptance.py --run RUN --stage NAME`), "
+        "oldest first; empty when none. A record says a person checked the stage's module states and "
+        "files; the workflow never reads it.",
+    ),
+    ("accepted_stages[]", "object", R, ""),
+    ("accepted_stages[].stage", "string", R, "Stage name (config/stages.yaml)."),
+    (
+        "accepted_stages[].accepted_at",
+        "string|null",
+        R,
+        "When it was accepted (ISO 8601); null if unreadable.",
+    ),
+    ("accepted_stages[].accepted_by", "string|null", R, "User who accepted it; null if unreadable."),
+    ("accepted_stages[].record", "string", R, "Path of the record file."),
 ]
 
 TYPES = {path: kind for path, kind, _, _ in FIELDS}
