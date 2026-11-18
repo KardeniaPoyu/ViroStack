@@ -70,7 +70,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `dvf_models`, `vibrant`, `vibrant_models`, `virsorter2`
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
-- tests (grep: scripts, rules or template): `tests/test_dvf_acceptance.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_prepare_dvf.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_checkv_regions_and_support.py`, `tests/test_dvf_acceptance.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_prepare_dvf.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_lock.py`, `tests/test_methods.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stage_acceptance.py`, `tests/test_status_suggestions.py`
 - resolved from literals: `CTX.db("dvf_models" if tool == "deepvirfinder" else tool) -> dvf_models, vibrant, virsorter2`, `CTX.env(_call_envs[_tool]) -> dvf, vibrant, virsorter2`, `CTX.env(_call_envs[wc.tool]) -> dvf, vibrant, virsorter2`
 - not statically resolved: `CTX.result('viral_detection', <non-literal first path part>, ...)`
@@ -85,7 +85,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `checkv`
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `candidates`
-- tests (grep: scripts, rules or template): `tests/test_audit_evidence.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_audit_evidence.py`, `tests/test_checkv_regions_and_support.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_crispr_host.py`, `tests/test_mock15_compare.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`
 - not statically resolved: `CTX.result('viral_detection', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`
 

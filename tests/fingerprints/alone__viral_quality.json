@@ -1,8 +1,8 @@
 {
  "code": {
-  "workflow/scripts/catalogs/checkv_policy.py": "108469c0249a82dc82326f4afebd738dbf0ee5cb3ef3aa302a3495775a6ad8e5",
+  "workflow/scripts/catalogs/checkv_policy.py": "f10798687073e536b623593998a3bf828a63f29101e637dc3bedd6eeadbcd37f",
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
-  "workflow/scripts/catalogs/quality.py": "6ee8b9641ebb776dc230bee366b0e40ce066e5744bdef88b8cf708975335d2da"
+  "workflow/scripts/catalogs/quality.py": "8590ee993ce15c98dea0cb7b21ae77b9a6da71d6c78ca855610663e6abb3bfd4"
  },
  "environments": {
   "workflow/envs/checkv.linux-64.pin.txt": "7b2ae4e7aed461033727b3ccb55778d328ba3d210e1e4b3c8bfb5dff5e07c28b",
@@ -42,6 +42,7 @@
     "<PROJECT>/runs/a/results/viral_quality/S1/genome_quality.fna",
     "<PROJECT>/runs/a/results/viral_quality/S1/proviruses.fna",
     "<PROJECT>/runs/a/results/viral_quality/S1/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S1/region_quality_summary.tsv",
     "<PROJECT>/runs/a/results/viral_quality/S1/status.json",
     "<PROJECT>/runs/a/results/viral_quality/S1/uncertain.fna",
     "<PROJECT>/runs/a/results/viral_quality/S1/viruses.fna"
@@ -78,6 +79,7 @@
     "<PROJECT>/runs/a/results/viral_quality/S2/genome_quality.fna",
     "<PROJECT>/runs/a/results/viral_quality/S2/proviruses.fna",
     "<PROJECT>/runs/a/results/viral_quality/S2/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S2/region_quality_summary.tsv",
     "<PROJECT>/runs/a/results/viral_quality/S2/status.json",
     "<PROJECT>/runs/a/results/viral_quality/S2/uncertain.fna",
     "<PROJECT>/runs/a/results/viral_quality/S2/viruses.fna"

@@ -22,13 +22,12 @@ def selected_outputs(selection):
 
 
 def caller_merge_args(sample, tools):
-    """Command-line arguments that hand each caller's candidates to merge_candidates.py."""
+    """Command-line arguments that hand each caller's candidates to merge_candidates.py (the rule adds
+    the contigs, which every caller read: DeepVirFinder's sequences and the parents of all calls)."""
     args = []
     for tool in tools:
         flag = "--dvf-predictions" if tool == "deepvirfinder" else f"--{tool}"
         args.extend([flag, CTX.work("viral_detection", sample, tool, "candidates.tsv")])
-    if "deepvirfinder" in tools:
-        args.extend(["--assembly", CTX.contigs(sample)])
     return shlex.join(args)
 
 

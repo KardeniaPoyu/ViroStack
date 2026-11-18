@@ -23,7 +23,7 @@ Columns, keys, units and denominators of the main tables, and how they join: [da
 
 | I want | File | Produced by module | More |
 |---|---|---|---|
-| CheckV quality of each sample's candidates | `results/viral_quality/<sample>/quality_summary.tsv` | `viral_quality` | [modules](../modules/README.md) |
+| CheckV quality of each sample's candidates; of the viral regions of candidates with several (second CheckV pass, header-only without such candidates) | `results/viral_quality/<sample>/quality_summary.tsv`; `region_quality_summary.tsv` | `viral_quality` | [modules](../modules/README.md) |
 | CheckV quality of the final representatives (separate assessment) | `results/catalog_quality/quality_summary.tsv`, `complete_genomes.tsv`, `contamination.tsv` | `catalog_quality` (optional, not in the recipe) | [modules](../modules/README.md) |
 | Assembly, QC, detection and quality counts per sample | `results/sample_summary/qc.tsv`, `assembly.tsv`, `candidate_support.tsv`, `viral_quality.tsv`, `catalog.tsv` | `sample_summary` (optional) | [results](results.md) |
 | QC read statistics of one sample | `results/qc/<sample>/fastp.json`, `fastp.html` | `qc` | [results](results.md) |
