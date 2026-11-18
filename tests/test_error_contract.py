@@ -50,6 +50,7 @@ NAMES = (
     "lock",
     "adopt",
     "sensitivity",
+    "mp75_import",
 )
 SCOPE = [CONTROL / f"{name}.py" for name in NAMES]
 SCOPE.append(ROOT / "scripts/pipeline.py")
