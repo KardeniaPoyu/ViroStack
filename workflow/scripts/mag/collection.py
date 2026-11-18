@@ -221,8 +221,10 @@ def collect_candidates(manifest, project_root, genomes_out, mapping_out, contig_
     all_contigs = set()
     provenance = []
     for sample, directory, contig_map, files, assembly in inputs:
+        # A focus run whose DAS Tool step kept no bin is a result, not a failure: its map has a
+        # header and no rows, it adds nothing to the pool and is reported in the provenance.
         if not files:
-            raise ValueError("No DAS Tool candidates: " + sample)
+            print("No DAS Tool candidates for focus sample " + sample + "; it adds none to the pool")
         binding = "not_verified"
         assembly_hash = ""
         assembly_sequences = None
@@ -286,6 +288,7 @@ def collect_candidates(manifest, project_root, genomes_out, mapping_out, contig_
             "contig_map": str(contig_map),
             "contig_map_sha256": sha256(contig_map),
             "source_assembly_binding": binding,
+            "candidates": len(files),
         }
         if assembly is not None:
             item.update(assembly_fasta=str(assembly), assembly_fasta_sha256=assembly_hash)
@@ -317,6 +320,13 @@ def collect_candidates(manifest, project_root, genomes_out, mapping_out, contig_
         json.dumps(
             {
                 "mode": "candidates",
+                # no_candidates: no focus sample had a DAS Tool bin; the pool is empty, as
+                # mag_binning's dastool step states it for a single run.
+                "status": "completed" if pooled else "no_candidates",
+                "candidates": len(pooled),
+                "focus_samples_without_candidates": [
+                    i["focus_sample"] for i in provenance if not i["candidates"]
+                ],
                 "manifest": str(Path(manifest).resolve()),
                 "manifest_sha256": sha256(manifest),
                 "project_root": str(Path(project_root).resolve()),

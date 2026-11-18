@@ -60,7 +60,7 @@
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/mag/operations.py": "152eb5097a25e715e1a74c2ed17813fa631130000f032afa7e41edcf72c1e811",
+  "workflow/scripts/mag/operations.py": "24a3af69467540ddd4025758aa36d5bf0fe63db82b004963666a561f12dbc25e",
   "workflow/scripts/microbial/kraken_summary.py": "d99f1c520c1a421073e281b5436ba2d6dab0521b311687a089eefa80dd5fa0a3",
   "workflow/scripts/microbial/profile_merge.py": "2f1dd5348f8c179e87f98e2eb5a0f21a163acd1b28ff72b7a9e28511e6a7dd61",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",

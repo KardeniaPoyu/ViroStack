@@ -35,7 +35,7 @@ catalog defects reach real results soon.
 - [ ] A4 V09: `amg_gene_count` counts only genes without a non-metabolic flag (the flags stay for
       review); composite KO strings are split into single KOs; per KO, genes, distinct carriers,
       positive samples and maximum TPM come from the same evidence tier.
-- [ ] B1 V17: `mag_collection` continues when a focus sample has 0 bins (the sample is reported);
+- [x] B1 V17: `mag_collection` continues when a focus sample has 0 bins (the sample is reported);
       the dRep membership check accepts a MAG removed by dRep's stricter quality filter (60 kb case)
       and still rejects a MAG that vanishes without a recorded reason.
 - [ ] B2 V16: public catalog comparison uses a valid `-max_hsps` (omit it or a positive value); a
