@@ -27,17 +27,17 @@ it without asking again inside the limits below and reports once at the end.
 
 ## Tasks
 
-- [ ] I1 `init --recipe PATH` (G-D1) with tests (path recipe works, hash recorded, bad file refused).
-- [ ] I2 Generic layout import (G-D2, G-D3): code, layout schema documented in `docs/usage/`, tests
+- [x] I1 `init --recipe PATH` (G-D1) with tests (path recipe works, hash recorded, bad file refused).
+- [x] I2 Generic layout import (G-D2, G-D3): code, layout schema documented in `docs/usage/`, tests
       with a fictional earlier workflow (two stages, a fallback with a condition, an empty-candidates
       rule, pilot subsets), the DRAM-v-context case for virsorter2, overwrite refusal, unchanged
       source files. Every check of `tests/test_mp75_import.py` keeps an equivalent.
-- [ ] I3 Remove the mp75-specific parts (G-D4); `staged-runs.md` keeps a generic "coming from
+- [x] I3 Remove the mp75-specific parts (G-D4); `staged-runs.md` keeps a generic "coming from
       another staged workflow" note without mp75 names.
-- [ ] I4 Kit (G-D5): `mp75-layout.yaml`, `mp75-compatible.yaml`, the comparison table, a mock mp75
+- [x] I4 Kit (G-D5): `mp75-layout.yaml`, `mp75-compatible.yaml`, the comparison table, a mock mp75
       run builder and a self-test that runs `init --import-layout ... --recipe ...`, `check` and
       `plan` for stage1 and stage2; the kit README uses the new commands.
-- [ ] I5 Full `scripts/check.py`, CHANGELOG, work plan, risks; one report.
+- [x] I5 Full `scripts/check.py`, CHANGELOG, work plan, risks; one report.
 
 ## Limits
 

@@ -49,6 +49,7 @@ no package below has run on real data or on the HPC, and nothing raises a module
 | D5 | `claims --text`: wording stronger than the claims, unknown claim citations | Phrase matching only |
 | E1 | Modules added as directories: discovery, defaults, stages, rules, releases; conformance check; example module | `tests/test_module_discovery.py` (copied example planned by a dry run) |
 | H1 | mp75 hand-over ([goal](goal-mp75-handoff.md)): `init --from-mp75 --from-stage stage1/stage2`, recipe `mp75-compatible`, stage acceptance records with a gate guard, Slurm guidance (one allocation, groups, arrays) | `tests/test_mp75_import.py`, `tests/test_recipe_mp75_compatible.py`, `tests/test_stage_acceptance.py`, `tests/test_stage_gates.py`; mock mp75 runs only, open points in risks R18–R20 |
+| H2 | Generic import ([goal](goal-generic-import.md)): `init --import-layout`, `init --recipe PATH`, databases derived the way `check` finds them; source-workflow layouts and recipes stay outside the repository | `tests/test_layout_import.py`, `tests/test_recipes.py`; fictional layout only |
 
 **Every package of the current plan is done.** What remains is outside it by the owner's own decisions or
 needs the owner in person:
