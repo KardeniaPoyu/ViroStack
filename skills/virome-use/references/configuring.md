@@ -16,6 +16,7 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
    |---|---|
    | Paired reads to vOTU catalog and abundance | `python scripts/pipeline.py init --project DIR --recipe reads-to-votu-abundance` |
    | Paired reads to the full virome analysis: diversity, taxonomy, lifestyle, hosts, gene sharing, AMG evidence and MAGs | `python scripts/pipeline.py init --project DIR --recipe reads-to-virome-ecology`; read-based profiles and similarity panels are off, with comments saying how to turn them on |
+   | The same with the mp75 workflow's settings (continuing an mp75 project, or results comparable with it) | `python scripts/pipeline.py init --project DIR --recipe mp75-compatible`; what differs from mp75 is listed in [mp75-compatible](../../../docs/usage/mp75-compatible.md) |
    | Same, without DeepVirFinder | The recipe; then set `deepvirfinder: false` in the generated config |
    | Host reads present | The recipe; then enable `host_filter` with a host FASTA (comment in the config) |
    | Existing assemblies | The recipe with `qc` and `assembly` set to `enabled: false`; fill the `contigs` column |

@@ -48,6 +48,7 @@ nav:
   - Modules: modules/README.md
   - Usage:
       - Quick start (中文): usage/quickstart.zh.md
+      - mp75-compatible recipe: usage/mp75-compatible.md
       - Running: usage/running.md
       - Databases: usage/databases.md
       - Resource acquisition: usage/resource-acquisition.md
