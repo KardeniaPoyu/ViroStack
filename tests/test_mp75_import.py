@@ -431,3 +431,31 @@ def test_project_inside_the_mp75_run_is_refused(tmp_path):
     project = run / "virostack"
     assert_refused(init(project, run, "stage1"), "MPI004", project, "inside the mp75 run")
     assert not project.exists()
+
+
+@pytest.mark.parametrize("stage", ["stage1", "stage2"])
+def test_mp75_compatible_recipe_imports_and_keeps_the_dramv_context_database(tmp_path, stage):
+    # mp75-compatible runs DRAM-v with VirSorter2 context, so viral_annotation needs the virsorter2
+    # database although viral_detection (the detectors mp75 ran) is off after the import.
+    needs_snakemake()
+    project = tmp_path / "study"
+    result = init(project, mp75_run(tmp_path, stage), stage, "--recipe", "mp75-compatible")
+    assert result.returncode == 0, result.stderr
+    config = project / "configs/from-mp75/config.yaml"
+    databases = project / "configs/from-mp75/databases.yaml"
+    listed = set(yaml.safe_load(databases.read_text()))
+    assert "virsorter2" in listed
+    assert not listed & {"vibrant", "vibrant_models", "dvf_models"}
+    saved = databases.read_text()
+    databases.write_text("{}\n")
+    missing = pipeline("check", config)
+    needed = set(re.findall(r"databases\.([a-z0-9_]+)\.path is required by a selected tool", missing.stderr))
+    assert listed == needed, (listed ^ needed, missing.stderr[-2000:])
+    databases.write_text(saved)
+    fill_databases(project)
+    check = pipeline("check", config)
+    assert check.returncode == 0, check.stdout + check.stderr
+    plan = pipeline("plan", config)
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    assert not planned_rules(plan) & set(UPSTREAM_RULES), planned_rules(plan) & set(UPSTREAM_RULES)
+    assert "rule annotation_viral_context" in planned_rules(plan)

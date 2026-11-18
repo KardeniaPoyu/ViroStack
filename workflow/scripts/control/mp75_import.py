@@ -62,7 +62,7 @@ STAGE2_OFF = ("viral_quality", "viral_catalog", "viral_abundance", "sample_summa
 RESOURCE_OWNERS = {
     "vibrant": "viral_detection",
     "vibrant_models": "viral_detection",
-    "virsorter2": "viral_detection",
+    "virsorter2": "viral_detection",  # also viral_annotation with DRAM-v context: _dramv_context
     "dvf_models": "viral_detection",
     "checkm2": "mag_quality",
     "gunc": "mag_quality",
@@ -447,9 +447,23 @@ def _configure(recipe: dict[str, Any], found: Found, products: dict | None, no_m
     resources = [
         item
         for item in recipe["resources"]
-        if item["id"] not in RESOURCE_OWNERS or RESOURCE_OWNERS[item["id"]] in enabled
+        if item["id"] not in RESOURCE_OWNERS
+        or RESOURCE_OWNERS[item["id"]] in enabled
+        or (item["id"] == "virsorter2" and _dramv_context(modules))
     ]
     return dict(recipe, modules=modules, resources=resources)
+
+
+def _dramv_context(modules: list[dict[str, Any]]) -> bool:
+    """viral_annotation runs VirSorter2 itself to give DRAM-v its context (modules/viral_annotation).
+
+    Both settings default to false in config/modules/viral_annotation.yaml, so an absent key is off.
+    """
+    for entry in modules:
+        if entry["name"] == "viral_annotation" and entry["enabled"]:
+            parameters = entry.get("parameters") or {}
+            return bool((parameters.get("tools") or {}).get("dramv") and parameters.get("dramv_context"))
+    return False
 
 
 def _ran(stage: str) -> tuple[str, ...]:
