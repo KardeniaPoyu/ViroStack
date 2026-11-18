@@ -10,12 +10,20 @@ if CTX.enabled("amg_evidence"):
         AMG_QUALITY = CTX.result("catalog_quality", "quality_summary.tsv")
     else:
         raise ValueError("AMG evidence requires representative-sequence CheckV quality_summary")
+    # Host-region coordinates come from the same CheckV run as the quality table, or are named.
+    if AMG_SETTINGS["checkv_contamination"]:
+        AMG_REGIONS = CTX.data_path(AMG_SETTINGS["checkv_contamination"])
+    elif not AMG_SETTINGS["quality_summary"] and CTX.enabled("catalog_quality"):
+        AMG_REGIONS = CTX.result("catalog_quality", "contamination.tsv")
+    else:
+        AMG_REGIONS = None
     AMG_CATALOG, AMG_FLAGS, AMG_CONTEXT = amg_context_settings(AMG_SETTINGS)
 
     rule evidence_amg:
         input:
             annotations=AMG_ANNOTATIONS,
             quality=AMG_QUALITY,
+            regions=[AMG_REGIONS] if AMG_REGIONS else [],
             abundance=AMG_ABUNDANCE,
             catalog=[AMG_CATALOG] if AMG_CATALOG else [],
             flags=[AMG_FLAGS] if AMG_FLAGS else [],
@@ -39,6 +47,7 @@ if CTX.enabled("amg_evidence"):
             helper=CTX.script("evidence/build_joint_amg_evidence.py"),
             contamination=AMG_SETTINGS["max_contamination"],
             catalog=AMG_CATALOG or "",
+            regions=AMG_REGIONS or "",
             flags=AMG_FLAGS or "",
             end_window=AMG_CONTEXT[0],
             mobile_window=AMG_CONTEXT[1],
@@ -46,7 +55,7 @@ if CTX.enabled("amg_evidence"):
             demote=AMG_CONTEXT[3],
         shell:
             "python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --status {output.status:q} --max-contamination {params.contamination} "
-            "--catalog={params.catalog:q} --flags={params.flags:q} --end-window {params.end_window} --mobile-window {params.mobile_window} --mobile-pattern {params.mobile_pattern:q} "
+            "--catalog={params.catalog:q} --checkv-regions={params.regions:q} --flags={params.flags:q} --end-window {params.end_window} --mobile-window {params.mobile_window} --mobile-pattern {params.mobile_pattern:q} "
             "--demote-likely-bacterial {params.demote} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.evidence_amg.output))

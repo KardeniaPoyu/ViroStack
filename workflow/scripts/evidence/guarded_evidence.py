@@ -17,7 +17,7 @@ from lib.tables import read_tsv  # noqa: E402
 CONTEXT_VERIFIED = "exact_sequence_verified"
 
 
-def amg_status(path, annotations, checkv, abundance, genes):
+def amg_status(path, annotations, checkv, abundance, genes, regions):
     """Record why genes.tsv has the rows it has; the tiers themselves are not recomputed."""
     annotation_fields, annotation_rows = read_tsv(annotations)
     catalog_rows = {
@@ -47,6 +47,11 @@ def amg_status(path, annotations, checkv, abundance, genes):
         # Ordinary DRAM-v annotation has no auxiliary score, so it supports review tiers only.
         auxiliary_score_column="present" if "auxiliary_score" in annotation_fields else "absent",
         context_verified_genes=sum(row.get("context_status") == CONTEXT_VERIFIED for row in annotation_rows),
+        # CheckV host regions: a gene overlapping one cannot be high confidence (not_checked: no table).
+        checkv_regions="checked" if regions else "not_checked",
+        genes_in_checkv_host_region=sum(row["checkv_region"] == "host" for row in candidates),
+        # Detection is reported next to the tier and does not change it.
+        genes_detected_in_samples=sum(row["detected_in_samples"] == "true" for row in candidates),
     )
 
 
@@ -66,6 +71,7 @@ def amg(args):
             listed = temp / "demote.txt"
             listed.write_text("".join(f"{name}\n" for name in sorted(likely_bacterial(Path(args.flags)))))
             demote = ["--demote-scaffolds", str(listed)]
+        regions = ["--checkv-regions", args.checkv_regions] if args.checkv_regions else []
         subprocess.run(
             [
                 sys.executable,
@@ -85,6 +91,7 @@ def amg(args):
                 "--max-contamination",
                 str(args.max_contamination),
                 *demote,
+                *regions,
             ],
             check=True,
         )
@@ -111,7 +118,9 @@ def amg(args):
             args.mobile_pattern,
         )
         state = temp / "status.json"
-        amg_status(state, Path(args.annotations), Path(args.checkv), Path(args.abundance), genes)
+        amg_status(
+            state, Path(args.annotations), Path(args.checkv), Path(args.abundance), genes, args.checkv_regions
+        )
         for src, dest in (
             (genes, args.output),
             (votu, args.votu_summary),
@@ -201,6 +210,9 @@ def main():
         p.add_argument("--" + name, required=True)
     p.add_argument("--max-contamination", type=float, required=True)
     p.add_argument("--catalog", required=True, help="catalog FASTA for contig lengths; empty: not_applicable")
+    p.add_argument(
+        "--checkv-regions", required=True, help="CheckV contamination.tsv of the same run; empty: not_checked"
+    )
     p.add_argument("--flags", required=True, help="contamination_flags votu_flags.tsv; empty: not_run")
     p.add_argument("--end-window", type=int, required=True)
     p.add_argument("--mobile-window", type=int, required=True)

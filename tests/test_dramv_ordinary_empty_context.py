@@ -202,6 +202,7 @@ def amg(tmp_path, annotations, quality, abundance, catalog):
             "--max-contamination",
             AMG["max_contamination"],
             f"--catalog={catalog}",
+            "--checkv-regions=",
             "--flags=",
             "--end-window",
             AMG["contig_end_window_bp"],

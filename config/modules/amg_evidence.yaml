@@ -1,6 +1,12 @@
 # Null selects an enabled compatible producer; explicit external paths take precedence.
 annotations: null
 quality_summary: null
+# CheckV contamination.tsv of the same CheckV run (host and viral region coordinates). A gene
+# that overlaps a CheckV host region cannot be high_confidence (reason gene_in_checkv_host_region),
+# whatever the whole-sequence contamination. Null reads catalog_quality's table when
+# quality_summary is null too; with an explicit quality_summary and no table here the check is
+# not_checked (column checkv_region, status checkv_regions).
+checkv_contamination: null
 abundance: null
 max_contamination: 5.0
 # Report-only genome-context columns appended to genes.tsv; evidence tiers are not changed.

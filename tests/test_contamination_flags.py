@@ -355,6 +355,8 @@ def run_amg(tmp_path, catalog="", flag_table="", end_window=None, mobile_window=
         "5",
         "--catalog",
         str(catalog),
+        "--checkv-regions",
+        "",
         "--flags",
         str(flag_table),
         "--end-window",

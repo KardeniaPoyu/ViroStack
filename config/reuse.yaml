@@ -138,10 +138,17 @@ modules:
     products:
       - id: quality_summary
         path: results/catalog_quality/quality_summary.tsv
+        group: checkv
         binds:
           - {kind: module_param, module: result_summary, path: [imports, checkv]}
           - {kind: module_param, module: amg_evidence, path: [quality_summary]}
           - {kind: module_param, module: marker_tree, path: [quality_summary]}
+      # Host-region coordinates of the same CheckV run; amg_evidence takes both tables or neither.
+      - id: contamination
+        path: results/catalog_quality/contamination.tsv
+        group: checkv
+        binds:
+          - {kind: module_param, module: amg_evidence, path: [checkv_contamination]}
   host_prediction:
     upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog,
                mag_binning, mag_quality, mag_collection, mag_catalog]
