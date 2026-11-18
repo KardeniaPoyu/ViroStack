@@ -370,43 +370,65 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "PRJ003": _info(
         "Unknown recipe",
-        "Use one of the recipe names listed in the message with `init --project DIR --recipe NAME`.",
+        "Use one of the recipe names listed in the message with `init --project DIR --recipe NAME`, or",
+        "give the path to a recipe file (`--recipe PATH.yaml`).",
     ),
     "PRJ004": _info(
         "Recipe file is malformed",
-        "Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if",
-        "the recipe was edited on purpose.",
+        "For a built-in recipe, restore config/recipes/ from the checkout (`git checkout --",
+        "config/recipes`); ask the user if it was edited on purpose. For a recipe file given by path,",
+        "fix the field the message names (the files in config/recipes/ show the format). Nothing was",
+        "written.",
     ),
     "PRJ005": _info(
         "No folder to adopt",
         "`adopt --project DIR` takes an existing analysis folder outside the checkout; for a new project",
         "use `init --project DIR`.",
     ),
-    # Continuing an mp75 run (init --from-mp75 RUN --from-stage STAGE); nothing is written on error
-    "MPI001": _info(
-        "The mp75 run has not finished the requested stage",
-        "Check that --from-mp75 names the mp75 run directory (it holds samples/ and stages/) and that",
-        "the stage finished there: stages/stage1_per_sample.done.tsv (or stage2_catalog.done.tsv) with",
-        "status PASS. Finish the stage in mp75, or import Stage 1 with `--from-stage stage1`; never",
-        "write a marker by hand. Nothing was written.",
+    "PRJ006": _info(
+        "Recipe file not found",
+        "Check the path given to `--recipe`: it names an existing .yaml file (a relative path is read",
+        "from the current directory), or use a recipe name from config/recipes/. Nothing was written.",
     ),
-    "MPI002": _info(
-        "An mp75 file is missing or empty",
-        "The message names each file. Ask the user whether the mp75 run is complete and still in its",
-        "original place (a moved run breaks the analysis_*.fq.gz links mp75 makes without host",
-        "filtering). Do not create, touch or copy files in the mp75 run. Nothing was written.",
+    # Continuing an earlier workflow's run (init --import-layout LAYOUT --from-run DIR --from-stage NAME);
+    # nothing is written on error
+    "IMP001": _info(
+        "The earlier run has not finished the requested stage",
+        "Check that --from-run names the run directory the layout describes and that the stage finished",
+        "there: its marker file (the message names it) records the pass value. Finish the stage in the",
+        "earlier workflow, or import a stage that finished (the message may name one); never write a",
+        "marker by hand. Nothing was written.",
     ),
-    "MPI003": _info(
-        "mp75 samples or tables do not agree",
-        "The mp75 run is inconsistent: the message names the samples, ids or files that differ (a",
-        "partial rerun, a removed sample or a table from another run). Ask the user which run is the",
-        "finished one; do not edit mp75 files to make them agree. Nothing was written.",
+    "IMP002": _info(
+        "A file of the earlier run is missing or empty",
+        "The message names each file. Ask the user whether the run is complete and still in its original",
+        "place (a moved run breaks links inside it), and whether the layout's path templates fit this",
+        "run. Do not create, touch or copy files in the run. Nothing was written.",
     ),
-    "MPI004": _info(
-        "These mp75 import options do not go together",
-        "Use `init --project DIR --from-mp75 MP75_RUN --from-stage stage1|stage2` with optional",
-        "`--recipe NAME`, `--pilot-samples K`, `--pilot-votus N` (stage2 only) and `--no-mags`; keep",
-        "--project outside the mp75 run and leave out --catalog and the matrix flags.",
+    "IMP003": _info(
+        "Samples or tables of the earlier run do not agree",
+        "The run is inconsistent: the message names the samples, ids or files that differ (a partial",
+        "rerun, a removed sample or a table from another run). Ask the user which run is the finished one;",
+        "do not edit files of the run to make them agree. Nothing was written.",
+    ),
+    "IMP004": _info(
+        "These import options do not go together",
+        "Use `init --project DIR --import-layout LAYOUT.yaml --from-run DIR --from-stage NAME` with",
+        "optional `--recipe NAME|PATH`, `--pilot-samples K`, `--pilot-votus N` (a stage that imports the",
+        "catalog) and `--no-mags`; keep --project outside the run and leave out --catalog and the matrix",
+        "flags.",
+    ),
+    "IMP005": _info(
+        "The import layout file is invalid",
+        "Fix the key the message names in the layout file (schema: docs/usage/import-layouts.md): unknown",
+        "keys, a missing key, a path template that is not relative or uses a placeholder other than",
+        "{sample}, or an unknown module or stage. Nothing was written.",
+    ),
+    "IMP006": _info(
+        "The configuration the import would write does not load",
+        "The message gives the problem and its code (often a recipe module that needs an input the stage",
+        "does not import, CFG015). Choose another --recipe or --from-stage, or correct the layout's",
+        "sample_products or replaces; nothing was written.",
     ),
     # Appending modules to a finished run
     "APP001": _info(

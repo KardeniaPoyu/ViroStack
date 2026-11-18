@@ -84,6 +84,9 @@ CLEAN = [
     "workflow/scripts/control/diagnostics.py",
     "scripts/generate_status_schema.py",
     "tests/test_status_monitoring.py",
+    "workflow/scripts/control/layout_import.py",
+    "workflow/scripts/control/inspection.py",
+    "tests/test_layout_import.py",
 ]
 MAX_LINE = 110
 

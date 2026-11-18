@@ -66,15 +66,18 @@ imports:
 
 矩阵是制表符分隔，第一列列名为 `vOTU`，每个样本一列，行名要和目录里的序列 ID 一致。改完再跑 `check` 和 `plan`。
 
-**路线 D：沿用 mp75 的方法**（接着做 mp75 起头的项目，或者新项目想和 mp75 结果可比）
+**路线 D：接着做别的流程已经跑完前几步的项目**
+
+如果项目的前几步（读段质控、组装、病毒候选，也可能连 vOTU 目录和丰度矩阵）已经用别的流程跑完，不用重跑：
+写一个小的布局文件（layout），说明那个流程把每样产物放在哪、怎么标记一个阶段跑完，然后
 
 ```bash
-python scripts/pipeline.py init --project /data/study-a --recipe mp75-compatible
+python scripts/pipeline.py init --project /data/study-a --import-layout LAYOUT.yaml \
+  --from-run /data/old-run --from-stage NAME
 ```
 
-模块和 B 差不多，但每个参数都照抄 mp75 在 2026-09-08 冻结的配置（fastp、MEGAHIT、三个识别工具的长度和打分阈值、vOTU 的 95 % ANI 和 85 % 覆盖、丰度的 90 % 覆盖度门槛、CheckV 数据库 v1.5、MAG 阈值等），配置注释里写着每个值来自 mp75 的哪个键。
-有少数几处 ViroStack 的做法和 mp75 不一样、靠改参数也对不上，比如 CheckV 截掉宿主片段后的原病毒序列才进聚类、DRAM-v 的 AMG 标记会先校正、汇总表的几处方法修正，还有 RefineM 审计暂时关着。逐项对照表和这些差异见 [mp75-compatible](mp75-compatible.md)。
-`samples.tsv` 同样只填 `sample`、`read1`、`read2`；数据库清单比 B 多两个 KOfam 库，每一项的注释写了 mp75 用的版本。
+它先检查那次运行（阶段标记、文件齐不齐、样本对不对得上），再生成配置和 `samples.tsv`，原文件只读不改。
+布局文件的写法和完整例子见 [import-layouts](import-layouts.md)。`--recipe` 也可以给自己的配方文件路径（`--recipe PATH.yaml`）。
 
 `init` 之后先看一眼机器和站点设置：
 

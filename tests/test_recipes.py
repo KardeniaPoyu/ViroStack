@@ -1,5 +1,6 @@
 """Recipes generate a plain project config; these tests exercise init, loading and planning."""
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -453,3 +454,96 @@ def test_catalog_flag_needs_a_recipe_that_declares_the_input(tmp_path):
     assert result.returncode == 2
     assert "inputs.viral_catalog" in result.stderr
     assert not (tmp_path / "study").exists()
+
+
+def recipe_copy(folder: Path, source: str = RECIPE, name: str = "my-variant", **changes) -> Path:
+    """A built-in recipe saved outside the checkout under another name (the file stem differs too)."""
+    data = yaml.safe_load((ROOT / "config/recipes" / f"{source}.yaml").read_text())
+    data.update(name=name, **changes)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "lab-recipe.yaml"
+    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    return path
+
+
+def test_recipe_file_outside_the_checkout_inits_checks_and_plans(tmp_path):
+    recipe = recipe_copy(tmp_path / "elsewhere")
+    project = tmp_path / "study"
+    result = init_project(project, "--recipe", str(recipe))
+    assert result.returncode == 0, result.stderr
+    config_dir = project / "configs/my-variant"
+    text = (config_dir / "config.yaml").read_text()
+    digest = hashlib.sha256(recipe.read_bytes()).hexdigest()
+    head = text.split("schema_version:", 1)[0]
+    assert f"from the recipe file {recipe}" in head and f"SHA-256 {digest}" in head, head
+    assert "# Next steps for study (my-variant)" in (project / "NEXT-STEPS.md").read_text()
+    for name in ("r1.fq", "r2.fq"):
+        (project / name).write_text("@read\nACGT\n+\nIIII\n")
+    (project / "samples.tsv").write_text(
+        "sample\tread1\tread2\tcontigs\tviral_candidates\nS1\tr1.fq\tr2.fq\t\t\n"
+    )
+    (project / "db").mkdir()
+    (project / "dvf.py").write_text("# structural fixture only\n")
+    databases = yaml.safe_load((config_dir / "databases.yaml").read_text())
+    (config_dir / "databases.yaml").write_text(
+        yaml.safe_dump({name: {"path": "db", "version": "fixture-not-a-real-db"} for name in databases})
+    )
+    if not shutil.which("snakemake"):
+        pytest.skip("Snakemake is not installed")
+    for command in ("check", "plan"):
+        done = subprocess.run(
+            [sys.executable, str(PIPELINE), command, "--config", str(config_dir / "config.yaml")],
+            capture_output=True,
+            text=True,
+        )
+        assert done.returncode == 0, (command, done.stdout + done.stderr)
+    assert "rule build_viral_catalog" in done.stdout
+
+
+def test_relative_recipe_path_is_read_from_the_current_directory(tmp_path):
+    recipe_copy(tmp_path / "recipes", name="relative-one")
+    project = tmp_path / "study"
+    command = [sys.executable, str(PIPELINE), "init", "--project", str(project)]
+    result = subprocess.run(
+        [*command, "--recipe", "recipes/lab-recipe.yaml"], capture_output=True, text=True, cwd=tmp_path
+    )
+    assert result.returncode == 0, result.stderr
+    text = (project / "configs/relative-one/config.yaml").read_text()
+    assert f"from the recipe file {(tmp_path / 'recipes/lab-recipe.yaml').resolve()}" in text
+
+
+@pytest.mark.parametrize(
+    "content, code, words",
+    [
+        (None, "PRJ006", "no recipe file"),
+        ("name: [unclosed\n", "PRJ004", "is malformed"),
+        ("- just\n- a list\n", "PRJ004", "not a mapping"),
+        ({"name": None}, "PRJ004", "lower-case"),
+        ({"flavour": "sweet"}, "PRJ004", "unknown field 'flavour'"),
+        ({"assay": "soil"}, "PRJ004", "metagenome or virome"),
+        ({"modules": [{"name": "not_a_module", "enabled": True}]}, "PRJ004", "unknown modules not_a_module"),
+        ({"modules": [{"name": "qc", "enabled": "yes"}]}, "PRJ004", "enabled must be true or false"),
+        ({"resources": [{"id": "checkv"}]}, "PRJ004", "no 'tool'"),
+    ],
+)
+def test_bad_recipe_file_is_refused_with_a_coded_error(tmp_path, content, code, words):
+    path = tmp_path / "recipes/bad.yaml"
+    if isinstance(content, dict):
+        path = recipe_copy(tmp_path / "recipes", **content)
+    elif isinstance(content, str):
+        path.parent.mkdir(parents=True)
+        path.write_text(content)
+    project = tmp_path / "study"
+    result = init_project(project, "--recipe", str(path))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert f"ERROR [{code}]" in result.stderr and words in result.stderr, result.stderr
+    assert f"errors.md#{code.lower()}" in result.stderr
+    assert not project.exists()
+
+
+def test_a_value_without_a_directory_or_yaml_suffix_is_still_a_recipe_name(tmp_path):
+    result = init_project(tmp_path / "study", "--recipe", "lab-recipe")
+    assert result.returncode == 2
+    assert "ERROR [PRJ003]" in result.stderr and "path to a recipe .yaml file" in result.stderr
+    result = init_project(tmp_path / "study", "--recipe", str(tmp_path / "notes.txt"))
+    assert "ERROR [PRJ006]" in result.stderr

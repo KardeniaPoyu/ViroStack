@@ -1,7 +1,9 @@
-"""Recipes: named, data-only starting points that generate a plain project configuration.
+"""Recipes: data-only starting points that generate a plain project configuration.
 
-A recipe lives in config/recipes/NAME.yaml. It selects modules and sets the few values it needs;
-the generated config is an ordinary editable file and the workflow never reads the recipe again.
+A recipe lives in config/recipes/NAME.yaml, or anywhere as a .yaml file given by path
+(`init --recipe PATH`). It selects modules and sets the few values it needs; the generated config
+is an ordinary editable file and the workflow never reads the recipe again. A recipe given by path
+is validated like a built-in one, and the generated config records its path and SHA-256.
 """
 
 from __future__ import annotations
@@ -13,10 +15,18 @@ from typing import Any
 
 import yaml
 
-from control.config import ConfigError
+from control.config import MODULES, ConfigError
+from control.identity import file_hash
 
 SAMPLE_HEADER = ["sample", "read1", "read2", "contigs", "viral_candidates"]
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]*")
+SUFFIXES = (".yaml", ".yml")
+# Top-level fields of a recipe file; `origin` and `input_values` are added by the code, never read.
+REQUIRED_FIELDS = ("name", "summary", "assay", "sample_hint", "modules", "resources")
+OPTIONAL_FIELDS = ("sample_columns", "inputs")
+MODULE_FIELDS = {"name", "enabled", "comment", "parameters"}
+RESOURCE_FIELDS = ("id", "tool", "how")
+INPUT_FIELDS = {"name", "comment"}
 
 
 def recipe_dir(repo: Path) -> Path:
@@ -27,15 +37,103 @@ def available_recipes(repo: Path) -> list[str]:
     return sorted(path.stem for path in recipe_dir(repo).glob("*.yaml"))
 
 
-def load_recipe(repo: Path, name: str) -> dict[str, Any]:
-    """Return the recipe data, or raise an error that lists the available names."""
+def is_recipe_path(value: str) -> bool:
+    """`--recipe` names a file (it ends in .yaml/.yml or contains a directory part), not a recipe name."""
+    return str(value).endswith(SUFFIXES) or "/" in str(value)
+
+
+def load_recipe(repo: Path, value: str) -> dict[str, Any]:
+    """The recipe data for a name in config/recipes or a path to a recipe file; raises a coded error.
+
+    A recipe file given by path gets `origin` (its absolute path and SHA-256); its `name` names the
+    generated configs/NAME/ directory and need not equal the file name.
+    """
+    value = str(value)
+    if is_recipe_path(value):
+        path = Path(value).expanduser().resolve()
+        if not path.is_file():
+            raise ConfigError(f"--recipe: no recipe file {path}", code="PRJ006")
+        if path.suffix not in SUFFIXES:
+            raise ConfigError(f"--recipe: a recipe file ends in .yaml, not {path.name}", code="PRJ006")
+        data = validate_recipe(_read(path), path)
+        return dict(data, origin={"path": str(path), "sha256": file_hash(path)})
     names = available_recipes(repo)
-    if not NAME_PATTERN.fullmatch(name) or name not in names:
+    if not NAME_PATTERN.fullmatch(value) or value not in names:
         listing = ", ".join(names) or "none"
-        raise ConfigError(f"Unknown recipe {name!r}. Available recipes: {listing}", code="PRJ003")
-    data = yaml.safe_load((recipe_dir(repo) / f"{name}.yaml").read_text())
-    if not isinstance(data, dict) or data.get("name") != name:
-        raise ConfigError(f"Recipe file {name}.yaml is malformed", code="PRJ004")
+        raise ConfigError(
+            f"Unknown recipe {value!r}. Available recipes: {listing}; "
+            "or give the path to a recipe .yaml file",
+            code="PRJ003",
+        )
+    path = recipe_dir(repo) / f"{value}.yaml"
+    data = validate_recipe(_read(path), path)
+    if data["name"] != value:
+        raise ConfigError(
+            f"Recipe file {path.name} is malformed: its name is {data['name']!r}", code="PRJ004"
+        )
+    return data
+
+
+def _read(path: Path) -> Any:
+    try:
+        return yaml.safe_load(path.read_text())
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        raise ConfigError(f"Recipe file {path} is malformed: {exc}", code="PRJ004") from exc
+
+
+def _items(data: Any, field: str, allowed: set[str], required: tuple[str, ...], path: Path) -> list[dict]:
+    if not isinstance(data, list) or (field == "modules" and not data):
+        raise ConfigError(f"Recipe file {path} is malformed: `{field}` must be a list", code="PRJ004")
+    for index, item in enumerate(data):
+        where = f"{field}[{index}]"
+        if not isinstance(item, dict):
+            raise ConfigError(f"Recipe file {path} is malformed: {where} must be a mapping", code="PRJ004")
+        unknown = sorted(set(item) - allowed)
+        absent = [key for key in required if key not in item]
+        if unknown or absent:
+            detail = ", ".join([*(f"unknown field {k!r}" for k in unknown), *(f"no {k!r}" for k in absent)])
+            raise ConfigError(f"Recipe file {path} is malformed: {where}: {detail}", code="PRJ004")
+    return data
+
+
+def validate_recipe(data: Any, path: Path) -> dict[str, Any]:
+    """The structure every recipe has (the fields render_config and render_next_steps read)."""
+
+    def fail(detail: str) -> None:
+        raise ConfigError(f"Recipe file {path} is malformed: {detail}", code="PRJ004")
+
+    if not isinstance(data, dict):
+        fail("it is not a mapping")
+    unknown = sorted(set(data) - set(REQUIRED_FIELDS) - set(OPTIONAL_FIELDS))
+    absent = [key for key in REQUIRED_FIELDS if key not in data]
+    if unknown or absent:
+        fail(", ".join([*(f"unknown field {k!r}" for k in unknown), *(f"no {k!r} field" for k in absent)]))
+    if not isinstance(data["name"], str) or not NAME_PATTERN.fullmatch(data["name"]):
+        fail(f"name {data['name']!r} must be lower-case letters, digits and hyphens")
+    for key in ("summary", "sample_hint"):
+        if not isinstance(data[key], str) or not data[key].strip():
+            fail(f"`{key}` must be a non-empty text")
+    if data["assay"] not in ("metagenome", "virome"):
+        fail(f"assay must be metagenome or virome, not {data['assay']!r}")
+    modules = _items(data["modules"], "modules", MODULE_FIELDS, ("name", "enabled"), path)
+    names = [entry["name"] for entry in modules]
+    strange = sorted({str(name) for name in names if name not in MODULES})
+    if strange:
+        fail(f"unknown modules {', '.join(strange)}")
+    if len(set(names)) != len(names):
+        fail("a module is listed twice")
+    for entry in modules:
+        if not isinstance(entry["enabled"], bool):
+            fail(f"modules {entry['name']}: enabled must be true or false")
+        if "parameters" in entry and not isinstance(entry["parameters"], dict):
+            fail(f"modules {entry['name']}: parameters must be a mapping")
+    for item in _items(data["resources"], "resources", set(RESOURCE_FIELDS), RESOURCE_FIELDS, path):
+        if not all(isinstance(item[key], str) and item[key] for key in RESOURCE_FIELDS):
+            fail("each resource needs id, tool and how as texts")
+    _items(data.get("inputs") or [], "inputs", INPUT_FIELDS, ("name",), path)
+    columns = data.get("sample_columns")
+    if columns is not None and (not isinstance(columns, list) or not set(columns) <= set(SAMPLE_HEADER)):
+        fail(f"sample_columns must be a list of {', '.join(SAMPLE_HEADER)}")
     return data
 
 
@@ -107,8 +205,18 @@ def render_config(
 ) -> str:
     """The editable config; `preamble` comment lines (an import's origin) come first."""
     header = [*(preamble or [])]
+    origin = recipe.get("origin")
+    if origin:
+        header += [
+            f"# Generated by `pipeline.py init --recipe PATH` from the recipe file {origin['path']}",
+            f"# (recipe {recipe['name']}, SHA-256 {origin['sha256']}). This is an ordinary editable config.",
+        ]
+    else:
+        header.append(
+            f"# Generated by `pipeline.py init --recipe {recipe['name']}`. "
+            "This is an ordinary editable config."
+        )
     header += [
-        f"# Generated by `pipeline.py init --recipe {recipe['name']}`. This is an ordinary editable config.",
         f"# {recipe['summary']}",
         "schema_version: 1",
         "project:",
@@ -195,13 +303,14 @@ Where the products land: docs/usage/outputs.md.
 
 
 def write_recipe_project(
-    repo: Path, project: Path, name: str, project_id: str, products: dict[str, Any] | None = None
+    repo: Path, project: Path, value: str, project_id: str, products: dict[str, Any] | None = None
 ) -> Path:
-    """Write the skeleton for a recipe; refuses to overwrite anything. Returns the config path.
+    """Write the skeleton for a recipe (name or path); refuses to overwrite anything. Returns the config path.
 
     `products` (from control.adopt_products.collect) fills in an existing catalog and matrices.
     """
-    recipe = load_recipe(repo, name)
+    recipe = load_recipe(repo, value)
+    name = recipe["name"]
     sample_rows = ""
     if products:
         from control import adopt_products

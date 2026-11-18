@@ -53,6 +53,7 @@ from control.profile import verify_profile
 from control.smoke import smoke_environments
 from control.snapshot import freeze_configuration, source_assets
 from control import doctor, envlock, intake_scan, methods, skills_install
+from control.inspection import inspect_workflow, snakemake_base
 from control.audit import render as render_audit, audit as run_audit, write_audit
 from control.export import write_export
 from control.crate import write_crate
@@ -77,21 +78,8 @@ STAGES = load_stages(REPO, MODULES)
 
 def snakemake(repo, source, directory, args, native=True):
     """The Snakemake command; ``native=False`` leaves out --stage and the flags given after --."""
-    executable = shutil.which("snakemake")
-    if not executable:
-        raise ConfigError(
-            "Install the pinned controller environment; snakemake is not on PATH", code="CFG003"
-        )
     return [
-        executable,
-        "--snakefile",
-        str(repo / "workflow/Snakefile"),
-        "--configfile",
-        str(source),
-        "--directory",
-        str(directory),
-        "--runtime-source-cache-path",
-        str(Path(directory) / ".snakemake/source-cache"),
+        *snakemake_base(repo, source, directory),
         *cores_option(args),
         *(
             until_arguments(STAGES, getattr(args, "stage", None), getattr(args, "enabled", None))
@@ -117,22 +105,17 @@ def print_notices(ctx):
 def inspect_configuration(source, args):
     ctx = load_context(source, REPO)
     print_notices(ctx)
-    with tempfile.TemporaryDirectory(prefix="virome-inspect-") as tmp:
-        metadata = Path(tmp) / "inspection.json"
-        env = dict(os.environ, VIROME_INSPECT_FILE=str(metadata))
-        command = snakemake(REPO, source, tmp, args, native=False) + ["--list-rules"]
-        result = subprocess.run(command, text=True, capture_output=True, env=env)
-        error = json.loads(metadata.read_text()).get("error") if metadata.exists() else None
-        if error:
-            # Relay the error an input function raised, with the registered code it was raised with.
-            problem = ConfigError(error["message"], code="RUN001")
-            problem.code = error["code"] if error["code"] in REGISTRY else "RUN001"
-            raise problem
-        if result.returncode:
-            raise ConfigError((result.stderr + result.stdout).strip(), code="RUN001")
-        if not metadata.exists():
-            raise ConfigError("Workflow did not produce inspection metadata", code="RUN001")
-        data = json.loads(metadata.read_text())
+    result, data = inspect_workflow(lambda tmp: snakemake(REPO, source, tmp, args, native=False))
+    error = (data or {}).get("error")
+    if error:
+        # Relay the error an input function raised, with the registered code it was raised with.
+        problem = ConfigError(error["message"], code="RUN001")
+        problem.code = error["code"] if error["code"] in REGISTRY else "RUN001"
+        raise problem
+    if result.returncode:
+        raise ConfigError((result.stderr + result.stdout).strip(), code="RUN001")
+    if data is None:
+        raise ConfigError("Workflow did not produce inspection metadata", code="RUN001")
     # The workflow evaluated every enabled rule's input functions; adopt the paths it saw, so
     # intake and disk checks look at the same reads the jobs would read.
     ctx.input_paths |= {Path(path) for path in data["input_paths"]}
@@ -216,18 +199,18 @@ def project_id_of(args, project):
     return args.id or (project.name if valid_name else "study")
 
 
-def import_mp75(args, project):
-    """`init --from-mp75 RUN --from-stage STAGE`: a project that continues an mp75 run."""
-    from control import mp75_import
+def import_layout(args, project):
+    """`init --import-layout LAYOUT --from-run DIR --from-stage NAME`: continue an earlier workflow's run."""
+    from control import layout_import
 
-    mp75_import.check_options(args, project)
-    found = mp75_import.scan(args.from_mp75, args.from_stage)
+    layout = layout_import.check_options(args, project)
+    found = layout_import.scan(layout, args.from_run, args.from_stage)
     lock_existed = (project / project_lock.LOCK_NAME).exists()
-    result = mp75_import.write_project(
+    result = layout_import.write_project(
         REPO,
         project,
         found,
-        args.recipe or mp75_import.DEFAULT_RECIPE,
+        args.recipe or layout_import.DEFAULT_RECIPE,
         project_id_of(args, project),
         pilot_samples=args.pilot_samples,
         pilot_votus=args.pilot_votus,
@@ -239,8 +222,8 @@ def import_mp75(args, project):
     votus = f", {result['votus']} vOTUs" if result["votus"] else ""
     print(config)
     print(
-        f"Imported {result['samples']} samples{votus} from mp75 {args.from_stage} ({found.run}), read in place; "
-        f"record: {result['record']}. No analysis was launched."
+        f"Imported {result['samples']} samples{votus} from stage {args.from_stage} of {layout.name} "
+        f"({found.run}), read in place; record: {result['record']}. No analysis was launched."
     )
     if result["next_steps"]:
         print(f"Read {result['next_steps']} for the exact commands.")
@@ -255,10 +238,10 @@ def initialize(args):
     repo = REPO.resolve()
     if project == repo or repo in project.parents or project in repo.parents:
         raise ConfigError(f"Project must be separate from the source repository: {project}", code="PRJ002")
-    from control import adopt_products, mp75_import
+    from control import adopt_products, layout_import
 
-    if mp75_import.requested(args):
-        return import_mp75(args, project)
+    if layout_import.requested(args):
+        return import_layout(args, project)
     product_flags = [name for name in adopt_products.FLAGS if getattr(args, name, None)]
     if product_flags and not getattr(args, "recipe", None):
         raise ConfigError(
@@ -476,7 +459,9 @@ def main(argv=None):
     init.add_argument("--id")
     init.add_argument("--assay", choices=["metagenome", "virome"], default="metagenome")
     init.add_argument(
-        "--recipe", help="Start from a named recipe in config/recipes (for example reads-to-votu-abundance)"
+        "--recipe",
+        help="Start from a recipe: a name in config/recipes (for example reads-to-votu-abundance) "
+        "or the path to a recipe .yaml file",
     )
     init.add_argument("--catalog", type=Path, help="Existing vOTU representatives FASTA (catalog recipes)")
     init.add_argument("--abundance-dir", type=Path, help="Directory with the four votu_*.tsv matrices")
@@ -485,19 +470,23 @@ def main(argv=None):
     init.add_argument("--members", type=Path, help="Existing cluster members table (with --clusters)")
     init.add_argument("--clusters", type=Path, help="Existing clusters table: representative<TAB>members")
     init.add_argument(
-        "--from-mp75",
+        "--import-layout",
         type=Path,
-        metavar="MP75_RUN",
-        help="Continue this mp75 run directory (with samples/ and stages/); its files are read in place",
+        metavar="LAYOUT",
+        help="Continue a run of an earlier workflow described by this layout file "
+        "(docs/usage/import-layouts.md); its files are read in place",
+    )
+    init.add_argument("--from-run", type=Path, metavar="DIR", help="With --import-layout: the earlier run")
+    init.add_argument(
+        "--from-stage", metavar="NAME", help="With --import-layout: the layout's stage to continue from"
+    )
+    init.add_argument("--pilot-samples", type=int, help="With --import-layout: pilot on the first K samples")
+    init.add_argument(
+        "--pilot-votus", type=int, help="With --import-layout: pilot on the first N vOTUs of the catalog"
     )
     init.add_argument(
-        "--from-stage",
-        choices=["stage1", "stage2"],
-        help="With --from-mp75: the last finished mp75 stage to continue from",
+        "--no-mags", action="store_true", help="With --import-layout: leave the MAG modules off"
     )
-    init.add_argument("--pilot-samples", type=int, help="With --from-mp75: pilot on the first K samples")
-    init.add_argument("--pilot-votus", type=int, help="With --from-mp75 stage2: pilot on the first N vOTUs")
-    init.add_argument("--no-mags", action="store_true", help="With --from-mp75: leave the MAG modules off")
     adopt_cmd = sub.add_parser(
         "adopt", help="Bring an existing analysis folder under the project layout; moves and deletes nothing"
     )

@@ -16,32 +16,41 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
    |---|---|
    | Paired reads to vOTU catalog and abundance | `python scripts/pipeline.py init --project DIR --recipe reads-to-votu-abundance` |
    | Paired reads to the full virome analysis: diversity, taxonomy, lifestyle, hosts, gene sharing, AMG evidence and MAGs | `python scripts/pipeline.py init --project DIR --recipe reads-to-virome-ecology`; read-based profiles and similarity panels are off, with comments saying how to turn them on |
-   | The same with the mp75 workflow's settings (continuing an mp75 project, or results comparable with it) | `python scripts/pipeline.py init --project DIR --recipe mp75-compatible`; what differs from mp75 is listed in [mp75-compatible](../../../docs/usage/mp75-compatible.md) |
    | Same, without DeepVirFinder | The recipe; then set `deepvirfinder: false` in the generated config |
    | Host reads present | The recipe; then enable `host_filter` with a host FASTA (comment in the config) |
    | Existing assemblies | The recipe with `qc` and `assembly` set to `enabled: false`; fill the `contigs` column |
    | Existing viral candidates | Plain init; enable `viral_quality`/`viral_catalog`; fill `viral_candidates` |
    | Existing viral catalog (+ reads for abundance) | Plain init; set `inputs.viral_catalog`; enable only downstream modules |
-   | An mp75 (microplastic_75) run finished Stage 1 or Stage 2; continue it here | `python scripts/pipeline.py init --project DIR --from-mp75 MP75_RUN --from-stage stage1` (or `stage2`); see below |
+   | A recipe file of the user's own or a colleague's (outside the checkout) | `python scripts/pipeline.py init --project DIR --recipe PATH.yaml`; the config's top comment records the file's path and SHA-256 |
+   | Another workflow finished some stages of this project (reads, assembly, candidates, maybe a catalog) | `python scripts/pipeline.py init --project DIR --import-layout LAYOUT.yaml --from-run RUN_DIR --from-stage NAME`; see below |
    | Something extra on a finished run | Not a new config by hand: read [adding-analyses](adding-analyses.md) |
 
-   **Continuing an mp75 run.** `MP75_RUN` is the mp75 run directory (it holds `samples/` and
-   `stages/`). `--from-stage stage1` fills `read1`, `read2`, `contigs` and `viral_candidates` from
-   mp75's per-sample products and turns off qc, host_filter, assembly and viral_detection; ViroStack
-   then runs its own CheckV and clustering. `--from-stage stage2` also imports the vOTU catalog,
-   clusters, members and the four abundance matrices and turns off viral_quality, viral_catalog,
-   viral_abundance and sample_summary. The recipe defaults to `reads-to-virome-ecology`
-   (`--recipe NAME` for another); `--no-mags` leaves the MAG modules off. It writes
-   `DIR/configs/from-mp75/config.yaml` (its top comment says what came from where), `samples.tsv`
-   and `DIR/inputs/imported-from-mp75.json` (paths, sizes, times, checksums of the small tables).
-   mp75 files are read in place, never copied or changed. Everything is checked first; a failure
-   writes nothing and prints `MPI001` (stage not finished), `MPI002` (file missing or empty),
-   `MPI003` (samples or tables disagree), `MPI004` (options) or `PRJ001` (file exists). Do what its
-   `NEXT:` says; never create, touch or edit a file in the mp75 run to get past a check.
-   An empty `viral_candidates.fa` is accepted only when mp75's provenance table lists no candidate.
-   Pilot first: add `--pilot-samples 3` (and `--pilot-votus 200` for stage2) to the same command; it
-   writes `DIR/configs/from-mp75-pilot/config.yaml` with its own samples table and run directory
-   under `DIR/inputs/mp75-pilot/`, sharing `configs/from-mp75/databases.yaml`.
+   **Continuing a run of an earlier workflow.** A layout file says where that workflow writes each
+   product and how it marks a finished stage ([import layouts](../../../docs/usage/import-layouts.md):
+   schema and a full example). `--from-stage NAME` imports what that stage finished: per-sample
+   reads, contigs and viral candidates fill `samples.tsv`; a catalog, clusters, members and abundance
+   matrices are bound like `--catalog`; the modules the stage `replaces` are switched off. The recipe
+   defaults to `reads-to-virome-ecology` (`--recipe NAME` or `--recipe PATH.yaml`); `--no-mags` leaves
+   the MAG modules off. It writes `DIR/configs/from-NAME/config.yaml` (its top comment says what came
+   from where), `samples.tsv`, a `databases.yaml` listing exactly what that configuration needs, and
+   `DIR/inputs/imported-from-NAME.json` (paths, sizes, times, checksums, the layout's SHA-256). Files
+   of the earlier run are read in place, never copied or changed. Everything is checked first; a
+   failure writes nothing and prints `IMP001` (stage not finished), `IMP002` (file missing or empty),
+   `IMP003` (samples or tables disagree), `IMP004` (options), `IMP005` (layout file), `IMP006` (the
+   configuration would not load) or `PRJ001` (file exists). Do what its `NEXT:` says; never create,
+   touch or edit a file in the earlier run to get past a check. Pilot first: add `--pilot-samples 3`
+   (and `--pilot-votus 200` for a stage that imports the catalog); it writes
+   `DIR/configs/from-NAME-pilot/config.yaml` with its own samples table and run directory.
+
+   **Writing a layout** for a workflow that has none. Ask the user for the workflow's version and a
+   listing of one finished run (directories, file names, the marker tables), never the data. For each
+   `samples.tsv` column find the per-sample file it writes; note any stand-in file it uses and the
+   per-sample table that says when (a `fallback`), the provenance table of a candidate FASTA, the
+   run-level catalog and matrix files (already in ViroStack's formats), and each stage's marker table.
+   Map each of its stages to the ViroStack modules whose work it did (`replaces`); when unsure, leave
+   a module on and tell the user. Test the layout on a mock run as the page describes (two samples,
+   tiny files, every marker; `init`, then `check` and `plan`) before the real import, and show the
+   user the layout and the plan. Keep the layout with the project's records, outside the checkout.
 
    Plain init is `python scripts/pipeline.py init --project DIR`. It writes
    `DIR/configs/default/config.yaml`, `databases.yaml`, a `modules/` folder and an empty
