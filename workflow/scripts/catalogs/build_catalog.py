@@ -1,9 +1,18 @@
 """Construct a candidate catalog and run the recorded BLAST/ANI clustering protocol."""
 
 from __future__ import annotations
-import argparse, hashlib, json, sys
+import argparse, hashlib, json, shutil, sys
 from pathlib import Path
 from common import fasta, table, write_fasta, run, attempt, status, copy
+import pair_ani
+
+# BLAST tabular fields of the catalog search, in output order: BLAST's `std` twelve, the two sequence
+# lengths and the alignment trace-back (btop). The merged table carries these names as its header,
+# and every reader finds its columns by name.
+BLAST_FIELDS = (*pair_ani.STD_FIELDS, "qlen", "slen", "btop")
+# The vendored CheckV anicalc reads `6 std qlen slen` by position; it gets exactly these columns.
+CHECKV_ANICALC_FIELDS = (*pair_ani.STD_FIELDS, "qlen", "slen")
+ANI_METHODS = ("unique_columns", "checkv_anicalc")
 
 
 def collect(sample_files):
@@ -87,7 +96,7 @@ def shard_stage(query, allseq, database, output, threads, log):
             "-db",
             Path(database) / "database",
             "-outfmt",
-            "6 std qlen slen",
+            "6 " + " ".join(BLAST_FIELDS),
             "-max_target_seqs",
             count,
             "-out",
@@ -99,6 +108,22 @@ def shard_stage(query, allseq, database, output, threads, log):
     )
     if not output.is_file():
         raise ValueError("BLAST did not produce its output")
+
+
+def select_columns(source, destination, names):
+    """Copy the named columns of a table with a header line, in the order given, without the header."""
+    with Path(source).open() as handle, Path(destination).open("w") as out:
+        header = handle.readline().rstrip("\n").split("\t")
+        index = [header.index(name) for name in names]
+        for number, line in enumerate(handle, start=2):
+            fields = line.rstrip("\n").split("\t")
+            if fields == [""]:
+                continue
+            if len(fields) != len(header):
+                raise ValueError(
+                    f"{source} line {number}: {len(fields)} columns, the header names {len(header)}"
+                )
+            out.write("\t".join(fields[i] for i in index) + "\n")
 
 
 def main():
@@ -128,6 +153,9 @@ def main():
     if a.step == "shard":
         shard_stage(a.query, a.allseq, a.database, a.output, a.threads, a.log)
         return
+    method = settings.get("ani_method")
+    if method not in ANI_METHODS:
+        raise ValueError(f"viral_catalog.ani_method must be one of {', '.join(ANI_METHODS)}, not {method!r}")
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
     work = attempt(a.work)
@@ -139,27 +167,46 @@ def main():
         write_fasta(out / "representatives.fna", [])
         (out / "clusters.tsv").write_text("")
         table(out / "membership.tsv", ["representative_id", "member_id"], [])
-        status(out / "status.json", "no_candidates", candidate_count=0, representative_count=0)
-        return
-    scripts = [Path(settings.get(k, "")) for k in ("anicalc_script", "aniclust_script")]
-    if not all(x.is_file() for x in scripts):
-        raise ValueError(
-            "Provide verified anicalc_script and aniclust_script from the selected CheckV release"
+        status(
+            out / "status.json", "no_candidates", candidate_count=0, representative_count=0, ani_method=method
         )
+        return
+    names = ("anicalc_script", "aniclust_script") if method == "checkv_anicalc" else ("aniclust_script",)
+    scripts = [Path(settings.get(k) or "") for k in names]
+    if not all(x.is_file() for x in scripts):
+        raise ValueError(f"Provide verified {' and '.join(names)} from the selected CheckV release")
+    aniclust = scripts[-1]
     blast = work / "alignments.tsv"
     ani = work / "ani.tsv"
     clusters = out / "clusters.tsv"
     with blast.open("wb") as merged:
+        merged.write(("\t".join(BLAST_FIELDS) + "\n").encode())
         for shard in a.shards:
             with Path(shard).open("rb") as source:
-                import shutil
-
                 shutil.copyfileobj(source, merged)
-    run([sys.executable, scripts[0], "-i", blast, "-o", ani], a.log)
+    pair_summary = None
+    if method == "unique_columns":
+        audit = work / "pair_ani_audit.tsv"
+        pair_summary = pair_ani.compute(
+            blast,
+            ani,
+            audit,
+            min_ani=settings["ani_percent"],
+            min_qcov=0,
+            min_tcov=settings["shorter_sequence_coverage_percent"],
+        )
+        pair_summary["audit"] = str(audit)
+        scripts.insert(0, Path(pair_ani.__file__).resolve())
+        with Path(a.log).open("a") as handle:
+            handle.write("\npair_ani: " + json.dumps(pair_summary, sort_keys=True) + "\n")
+    else:
+        projected = work / "alignments.checkv_anicalc.tsv"
+        select_columns(blast, projected, CHECKV_ANICALC_FIELDS)
+        run([sys.executable, scripts[0], "-i", projected, "-o", ani], a.log)
     run(
         [
             sys.executable,
-            scripts[1],
+            aniclust,
             "--fna",
             allseq,
             "--ani",
@@ -208,7 +255,12 @@ def main():
         "succeeded",
         candidate_count=len(records),
         representative_count=len(representatives),
-        method="blast_megablast_checkv_ani",
+        method="blast_megablast_checkv_ani"
+        if method == "checkv_anicalc"
+        else "blast_megablast_unique_columns_ani",
+        ani_method=method,
+        blast_fields=list(BLAST_FIELDS),
+        **({"pair_ani": pair_summary} if pair_summary is not None else {}),
         parameters=settings,
         script_sha256={str(s): hashlib.sha256(s.read_bytes()).hexdigest() for s in scripts},
         native_work=str(work),

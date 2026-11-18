@@ -1,9 +1,21 @@
 # The input sample table explicitly defines this catalog's population.
-# Uses the existing megablast -> CheckV anicalc -> aniclust protocol.
+# Protocol: all-versus-all megablast (tabular output with btop), pair ANI and coverage, then CheckV
+# aniclust (centroid clustering at the two thresholds below).
 query_shards: 16
 ani_percent: 95
 shorter_sequence_coverage_percent: 85
+# How pair ANI and coverage are computed from the BLAST alignments.
+# unique_columns (default): ViroStack's workflow/scripts/catalogs/pair_ani.py. HSPs (E-value <= 1e-3)
+#   are taken by bitscore, then length, qstart, sstart; each is expanded into alignment columns from
+#   btop, and a column counts only when neither its query nor its target base was used before.
+#   ANI = identical / accepted columns (gap columns included); coverage = distinct bases of accepted
+#   columns / length. A per-pair audit table (accepted and trimmed columns, order sensitivity) is
+#   written next to ani.tsv in the clustering work directory.
+# checkv_anicalc: the vendored CheckV anicalc.py (HSP-length-weighted identity, union of HSP
+#   intervals), the method of catalogs built before this setting existed; use it to reproduce them.
+ani_method: unique_columns
 # Null uses the scripts bundled with the execution release.
 # An explicit override is resolved relative to project.root and independently snapshotted.
+# anicalc_script is used only with ani_method: checkv_anicalc; aniclust_script with both methods.
 anicalc_script: null
 aniclust_script: null

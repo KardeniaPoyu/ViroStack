@@ -895,10 +895,26 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
             "estimate was treated as having none."
         )
     if module == "viral_catalog":
-        return (
+        clustered = (
             f"Sequences were clustered into vOTUs at {p['ani_percent']}% average nucleotide identity over at least "
-            f"{p['shorter_sequence_coverage_percent']}% of the shorter sequence, from an all-versus-all {n('blast')} "
-            "search and the anicalc and aniclust scripts of CheckV; the aniclust centroid represents each vOTU."
+            f"{p['shorter_sequence_coverage_percent']}% of the shorter sequence"
+        )
+        if p["ani_method"] == "checkv_anicalc":
+            return (
+                f"{clustered}, from an all-versus-all {n('blast')} megablast search and the anicalc and aniclust "
+                "scripts of CheckV: per sequence pair, identity was the mean percent identity of the HSPs with an "
+                "E-value of at most 1e-3, weighted by HSP length, and coverage the union of their intervals; the "
+                "aniclust centroid represents each vOTU."
+            )
+        return (
+            f"{clustered}. Identity and coverage came from an all-versus-all {n('blast')} megablast search: per "
+            "sequence pair, the HSPs with an E-value of at most 1e-3 were taken by bitscore (then alignment length "
+            "and start coordinates) and expanded into alignment columns from their BLAST btop strings, and a column "
+            "was counted only if neither its query nor its target base had been counted before, so every base "
+            "counted at most once. Identity was the share of identical columns among the counted columns, gap "
+            "columns included (BLAST's percent identity convention), and coverage the share of each sequence's "
+            "bases in them (ViroStack pair_ani). Sequences were then clustered from the longest with the aniclust "
+            "script of CheckV; the cluster centroid represents each vOTU."
         )
     if module == "viral_abundance":
         floor = p["breadth_filtered"]["min_reference_coverage_percent"]

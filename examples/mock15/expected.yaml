@@ -43,6 +43,10 @@ workflow_path:
     - >-
       The paper did not run CheckV quality assessment (text: only its anicalc/aniclust scripts), so CheckV
       classes below are our expectation derived from S6 genome fractions, not a paper result.
+    - >-
+      Pair ANI for vOTU clustering counts every aligned base at most once (ViroStack `ani_method:
+      unique_columns`, since 2026-11-19) versus CheckV anicalc's HSP-length-weighted identity (text);
+      `ani_method: checkv_anicalc` reproduces the paper's computation.
 
 # How compare.py decides that a vOTU representative belongs to a mock genome (our rule, fixed here).
 matching:

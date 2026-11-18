@@ -31,7 +31,7 @@ still says that public release clearance is pending; nothing here clears the rep
 
 | Question | Answer |
 |---|---|
-| Third-party files held in the repository | Four groups: DeepVirFinder (`dvf.py` and its licence), CheckV ANI helpers (2 scripts), FAPROTAX (script and README), and one Slurm status script ([section 2](#2-held-in-the-repository)) |
+| Third-party files held in the repository | Four groups: DeepVirFinder (`dvf.py` and its licence), CheckV ANI helpers (2 scripts; since 2026-11-19 `anicalc.py` runs only in the non-default historical mode, see [below](#the-checkv-helpers-are-not-unchanged-copies)), FAPROTAX (script and README), and one Slurm status script ([section 2](#2-held-in-the-repository)) |
 | May we redistribute them? | FAPROTAX: allowed with the notice kept (BSD-style text in the files). CheckV helpers: allowed with the notice kept (BSD-style `LICENSE` of the CheckV repository), **but the files carry no notice and are not unchanged copies**. Slurm script: allowed (CC0 1.0). DeepVirFinder: **no grant found**; USC-RL v1.0 names no right to redistribute or modify |
 | Models and databases | 29 registry resources, none held. Restrictions that matter to users: DeepVirFinder models (non-commercial), geNomAD (code licensed for academic non-commercial use only), KEGG-derived material (VIBRANT profiles, KOfam `ko_list`, DRAM's KEGG), plus a number of resources whose terms could not be confirmed, marked "unconfirmed" in the tables ([section 3](#3-models-and-databases-in-the-resource-registry)) |
 | Does D3 hold? | For what is held: yes for CheckV, FAPROTAX and the Slurm script; DeepVirFinder is fetched (F2). Three points need the owner's attention ([section 4](#4-where-d3-needs-a-closer-look)) |
@@ -77,6 +77,14 @@ upstream, as far as it can be checked:
 - Consequences for the owner's decisions: the BSD-style text allows modified copies, but the copy is a
   modified work and should say so; the differences are method-relevant (they change which alignments are
   counted), so they belong in the methods description rather than being called "unchanged".
+- Since 2026-11-19 (audit V03, owner decision B3-D1) `anicalc.py` is the non-default historical mode
+  `viral_catalog.ani_method: checkv_anicalc`, kept to reproduce catalogs built before; new runs compute
+  pair ANI with `workflow/scripts/catalogs/pair_ani.py` (`ani_method: unique_columns`). That script is
+  the repository's own code, written for this change and not copied from CheckV; it is covered by
+  the repository's licence (D8), not by CheckV's. For comparison its audit table also reports what anicalc
+  would give for each pair, re-implementing anicalc's two formulas (HSP-length-weighted mean identity,
+  union of HSP intervals) in a few lines; no CheckV text is copied. `aniclust.py` still clusters in both
+  modes, so the CheckV notice stays required.
 - CheckV `1.1.1`, the version this repository pins, was released after the commit that adds the two
   commands. Whether the Conda package provides `anicalc` and `aniclust` is **unconfirmed**. If it does,
   the vendored copies could be dropped; that would change method (see above), so it is a decision for
