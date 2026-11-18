@@ -67,6 +67,10 @@ def require(path):
     return p
 
 
+# dRep's -l: the source workflow's minimum genome length (bp) for dereplication.
+DREP_MIN_LENGTH = 50000
+
+
 def drep_quality_filters(parameters):
     """dRep's -comp/-con: mag_catalog.dereplication when set, otherwise mag_quality's thresholds."""
     explicit = parameters.get("dereplication") or {}
@@ -545,11 +549,7 @@ class Pipeline:
     def drep(self, out):
         if not bins(self.genomes("selected"), allow_empty=True):
             (out / "dereplicated_genomes").mkdir(exist_ok=True)
-            table(
-                out / "candidate_to_representative.tsv",
-                ["candidate_id", "cluster_id", "representative_id", "status"],
-                [],
-            )
+            table(out / "candidate_to_representative.tsv", MEMBERSHIP_FIELDS, [])
             write_status(out, "no_qualifying_genomes", genomes=0)
             return
         completeness, contamination = drep_quality_filters(self.mag)
@@ -574,7 +574,7 @@ class Pipeline:
                 "--S_algorithm",
                 "fastANI",
                 "-l",
-                "50000",
+                DREP_MIN_LENGTH,
                 "-comp",
                 completeness,
                 "-con",
@@ -582,8 +582,26 @@ class Pipeline:
             ],
         )
         bins(out / "dereplicated_genomes")
-        representative_map(out, self.genomes("selected"))
-        write_status(out, "completed", genomes=len(bins(out / "dereplicated_genomes")))
+        filtered = representative_map(
+            out,
+            self.genomes("selected"),
+            min_length=DREP_MIN_LENGTH,
+            min_completeness=completeness,
+            max_contamination=contamination,
+        )
+        write_status(
+            out,
+            "completed",
+            genomes=len(bins(out / "dereplicated_genomes")),
+            filters={
+                "min_length": DREP_MIN_LENGTH,
+                "min_completeness": completeness,
+                "max_contamination": contamination,
+            },
+            filtered={
+                reason: list(filtered.values()).count(reason) for reason in sorted(set(filtered.values()))
+            },
+        )
 
     def taxonomy(self, out):
         if not bins(self.genomes("representatives"), allow_empty=True):
@@ -830,8 +848,74 @@ def import_genomes(source, destination):
     table(destination.parent / "input_genomes.tsv", ["genome_id", "source", "sha256"], audit)
 
 
-def representative_map(directory, candidates):
-    """Publish dRep's native candidate/cluster/representative relation strictly."""
+MEMBERSHIP_FIELDS = ["candidate_id", "cluster_id", "representative_id", "status", "filter_reason"]
+
+
+def drep_genome_info(directory):
+    """dRep's own record of the genomes it filtered on: data_tables/genomeInfo.csv, by file name."""
+    path = Path(directory) / "data_tables/genomeInfo.csv"
+    if not path.is_file():
+        return {}
+    with path.open() as handle:
+        reader = csv.DictReader(handle)
+        if not {"genome", "completeness", "contamination"} <= set(reader.fieldnames or []):
+            raise ValueError("dRep genomeInfo.csv lacks genome/completeness/contamination: " + str(path))
+        info = {}
+        for row in reader:
+            genome = Path(row["genome"]).name
+            if genome in info:
+                raise ValueError("Duplicate dRep genomeInfo genome: " + genome)
+            info[genome] = row
+    return info
+
+
+def drep_filter_reasons(directory, candidates, missing, min_length, min_completeness, max_contamination):
+    """Name the dRep filter that removed each selected genome absent from dRep's clustering.
+
+    Mirrors dRep 3.7.1 (drep/d_filter.py): genomes shorter than -l (total FASTA length; applied when
+    -l > 1) are dropped first; of the rest, those whose completeness as dRep recorded it in
+    data_tables/genomeInfo.csv is below -comp, or whose contamination is above -con, are dropped.
+    dRep skips a -comp or -con of 0, so such a threshold explains nothing. A genome no filter
+    explains vanished without a recorded reason, which is an error.
+    """
+    reasons = {}
+    info = None
+    for genome in sorted(missing):
+        length = sum(len(seq) for _, seq in fasta(candidates / genome))
+        if min_length > 1 and length < min_length:
+            reasons[genome] = "length"
+            continue
+        if info is None:
+            info = drep_genome_info(directory)
+        row = info.get(genome)
+        failed = []
+        if row is not None:
+            try:
+                completeness, contamination = float(row["completeness"]), float(row["contamination"])
+            except ValueError:
+                completeness = contamination = float("nan")
+            if min_completeness and completeness < min_completeness:
+                failed.append("completeness")
+            if max_contamination and contamination > max_contamination:
+                failed.append("contamination")
+        if not failed:
+            raise ValueError(
+                f"Unexplained selected genome missing from dRep membership: {genome} ({length} bp; "
+                "neither dRep's length filter nor its recorded completeness/contamination explains it)"
+            )
+        reasons[genome] = ";".join(failed)
+    return reasons
+
+
+def representative_map(
+    directory, candidates, min_length=DREP_MIN_LENGTH, min_completeness=None, max_contamination=None
+):
+    """Publish dRep's native candidate/cluster/representative relation strictly.
+
+    A selected genome absent from dRep's clustering is `dRep_filtered`, with the dRep filter that
+    removed it in `filter_reason` (judged against the -l/-comp/-con passed to dRep; None = not
+    passed). Returns those reasons by genome file name.
+    """
     directory, candidates = Path(directory), Path(candidates)
     with (directory / "data_tables/Cdb.csv").open() as handle:
         clusters = list(csv.DictReader(handle))
@@ -846,11 +930,14 @@ def representative_map(directory, candidates):
     expected = {p.name for p in bins(candidates)}
     if not set(cluster_by_genome) <= expected:
         raise ValueError("dRep membership does not match the selected genome set")
-    filtered = expected - set(cluster_by_genome)
-    for genome in filtered:
-        length = sum(len(seq) for _, seq in fasta(candidates / genome))
-        if length >= 50000:
-            raise ValueError("Unexplained selected genome missing from dRep membership: " + genome)
+    filtered = drep_filter_reasons(
+        directory,
+        candidates,
+        expected - set(cluster_by_genome),
+        min_length,
+        min_completeness,
+        max_contamination,
+    )
     representative_by_cluster = {}
     for row in winners:
         genome = Path(row["genome"]).name
@@ -867,7 +954,7 @@ def representative_map(directory, candidates):
         raise ValueError("dRep cluster has no representative")
     table(
         directory / "candidate_to_representative.tsv",
-        ["candidate_id", "cluster_id", "representative_id", "status"],
+        MEMBERSHIP_FIELDS,
         [
             [
                 Path(g).stem,
@@ -876,10 +963,12 @@ def representative_map(directory, candidates):
                 ("representative" if g == representative_by_cluster[cluster_by_genome[g]] else "member")
                 if g in cluster_by_genome
                 else "dRep_filtered",
+                filtered.get(g, ""),
             ]
             for g in sorted(expected)
         ],
     )
+    return filtered
 
 
 def genome_info(genomes, quality_table, output):

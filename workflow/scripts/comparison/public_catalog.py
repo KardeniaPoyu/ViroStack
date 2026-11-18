@@ -145,8 +145,14 @@ def compare(a):
             or digest(ref) != r["reference_sha256"]
         ):
             raise ValueError("search receipt/hash mismatch")
-        if number(r["search_evalue"], "search_evalue", 0) > a.evalue:
-            raise ValueError("search more restrictive than requested audit evalue")
+        # A search at E-value S holds every hit with E <= S, so it serves a summary at a.evalue
+        # exactly when S >= a.evalue (pairs() then drops the hits above a.evalue).
+        search_evalue = number(r["search_evalue"], "search_evalue", 0)
+        if search_evalue < a.evalue:
+            raise ValueError(
+                f"search E-value {search_evalue:g} of catalog {cat} is more restrictive than the summary "
+                f"E-value {a.evalue:g}: the stored search lacks hits the summary needs; search again"
+            )
         ps = pairs(blast, queries, fasta(ref), a.evalue)
         inputs.extend([ref, blast])
         perq = defaultdict(list)
@@ -250,6 +256,8 @@ def search(a):
         ["makeblastdb", "-in", str(a.reference.resolve()), "-dbtype", "nucl", "-out", str(db.resolve())],
         check=True,
     )
+    # -max_hsps is left unset: BLAST+ accepts only values >= 1 for it, and without it blastn keeps
+    # every HSP of a query/subject pair, which the all-HSP comparison needs.
     cmd = [
         a.executable,
         "-query",
@@ -266,8 +274,6 @@ def search(a):
         str(blast.resolve()),
         "-max_target_seqs",
         str(max(1, len(fasta(a.reference)))),
-        "-max_hsps",
-        "0",
     ]
     version = subprocess.run([a.executable, "-version"], capture_output=True, text=True, check=True).stdout
     with (a.outdir / "blast.log").open("w") as log:

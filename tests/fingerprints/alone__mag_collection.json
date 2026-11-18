@@ -1,6 +1,6 @@
 {
  "code": {
-  "workflow/scripts/mag/collection.py": "21cb04ffab59ea8fee11393b7bae311bca861a9d16de8268600cbc75b807182a",
+  "workflow/scripts/mag/collection.py": "f6ba5747f5c120d2075211a78dde5d6ebc47e2a88f3856ee7850b61c58ae3f34",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee"
  },
  "environments": {
