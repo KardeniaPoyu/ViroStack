@@ -474,7 +474,7 @@ def result_summary(p, n, run):
             " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog, each ortholog of "
             "a gene with several counted on its own and the carriers, positive samples and highest TPM of an "
             "ortholog taken from the genes of one tier; AMG genes were counted only with the metabolic flag M "
-            "and none of A, V, P or T."
+            "and none of A, V, P or T, and only these genes entered the ortholog summary in either tier."
         )
     if extensions["amg_host"]:
         text += " The consensus host candidate of each AMG-carrying vOTU was listed."
@@ -644,8 +644,9 @@ def functional_summary(p, n, run):
         texts.append(
             "KEGG orthologs assigned to each vOTU by DRAM-v and eggNOG-mapper were mapped to KEGG pathways, "
             "modules and BRITE categories; per sample, each vOTU contributed its TPM and mapped reads once per "
-            "category however many orthologs it carried. Categories overlap and do not measure module "
-            "completeness or activity."
+            "category however many orthologs it carried. Categories overlap, so a vOTU in several categories "
+            "was counted once in each; per-sample totals over all categories of a layer counted it once. "
+            "Categories do not measure module completeness or activity."
             + (
                 " vOTUs flagged as likely bacterial contributed no orthologs."
                 if p["kegg"]["likely_bacterial_carriers"] == "exclude"
