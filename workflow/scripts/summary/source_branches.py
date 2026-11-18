@@ -31,31 +31,66 @@ def host_genus(value):
     ``genus:X`` or ``species:X Y``. GTDB subdivision suffixes are dropped (``Pseudomonas_E`` is
     ``Pseudomonas``), and so is NCBI's ``Candidatus`` prefix, which GTDB names do not carry
     (``species:Candidatus Pelagibacter ubique`` is ``Pelagibacter``). A string in no known format
-    is compared as written.
+    is compared as written. ``host_genus_names`` also gives the name as the tool wrote it.
+    """
+    return host_genus_names(value)[1]
+
+
+CANDIDATUS = re.compile(r"^Candidatus(\s+|$)")
+GTDB_SUFFIX = re.compile(r"_[A-Z]+$")
+
+
+def host_genus_names(value):
+    """(native genus, compared genus) of a host string, or ("", "") when it names no genus.
+
+    The native genus is the genus as the tool wrote it (``Pseudomonas_E``, ``Candidatus Pelagibacter``);
+    the compared genus drops the GTDB suffix and ``Candidatus`` (``host_genus``). Two different GTDB
+    genera such as ``Pseudomonas_E`` and ``Pseudomonas`` therefore agree only after this step, which
+    the host tables state (audit V14).
     """
     value = (value or "").strip()
     if not is_host_prediction(value):
-        return ""
+        return "", ""
 
     def bare(name):
-        return re.sub(r"^Candidatus(\s+|$)", "", name.strip())
+        return CANDIDATUS.sub("", name.strip())
+
+    def named(native, genus):
+        return (native, genus) if genus else ("", "")
 
     if "g__" in value:
         for part in value.split(";"):
             part = part.strip()
             if part.startswith("g__"):
-                return re.sub(r"_[A-Z]+$", "", bare(part[3:]))
-        return ""
+                native = part[3:].strip()
+                return named(native, GTDB_SUFFIX.sub("", bare(native)))
+        return "", ""
     if value.startswith("genus:"):
-        return bare(value[len("genus:") :])
+        native = value[len("genus:") :].strip()
+        return named(native, bare(native))
     if value.startswith("species:"):
-        words = bare(value[len("species:") :]).split()
-        return words[0] if words else ""
+        name = value[len("species:") :].strip()
+        words = bare(name).split()
+        if not words:
+            return "", ""
+        return ("Candidatus " if CANDIDATUS.match(name) else "") + words[0], words[0]
     # A host named at another rank (PhaBOX ``family:X``, a lineage that stops above genus) has no
     # genus to compare: it is listed as evidence but cannot agree or conflict at genus level.
     if re.match(r"^[A-Za-z_ ]+:", value) or re.search(r"(^|;)\s*[a-z]__", value):
+        return "", ""
+    return value, value
+
+
+def genus_normalisation(native):
+    """What turned a native genus into the compared one: ``none``, or the steps taken."""
+    if not native:
         return ""
-    return value
+    steps = [
+        step
+        for step, pattern in (("candidatus_removed", CANDIDATUS), ("gtdb_suffix_removed", GTDB_SUFFIX))
+        if pattern.search(native)
+    ]
+    return ";".join(steps) or "none"
 
 
 def parse_float(value, *, label=""):
@@ -614,15 +649,17 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
             x = (r.get(key) or "").strip()
             if is_host_prediction(x) and (source, x) not in seen_sources:
                 seen_sources.add((source, x))
-                genus = host_genus(x)
+                native, genus = host_genus_names(x)
                 if genus:
-                    vals.append((source, genus))
+                    vals.append((source, native, genus))
                 hosts.append(
                     {
                         "votu": v,
                         "source": source,
                         "candidate_host": x,
                         "candidate_genus": genus,
+                        "native_genus": native,
+                        "genus_normalisation": genus_normalisation(native),
                         "score": (r.get(score_key) or "").strip(),
                         "counted_in_consensus": "true" if genus else "false",
                     }
@@ -640,7 +677,8 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
                     "host_rank": (r.get("crispropendb_host_rank") or "").strip(),
                 }
             )
-        uniq = {x for _, x in vals}
+        uniq = {genus for _, _, genus in vals}
+        natives = {native for _, native, _ in vals}
         consensus.append(
             {
                 "votu": v,
@@ -650,7 +688,15 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
                 else "conflicting"
                 if len(uniq) > 1
                 else "insufficient_evidence",
-                "source_count": len(vals),
+                # Tools, not records: one tool's two representations of a host count once (V14).
+                "source_count": len({source for source, _, _ in vals}),
+                "candidate_count": len(vals),
+                "native_genera": ";".join(sorted({f"{source}:{native}" for source, native, _ in vals})),
+                "native_genus_agreement": ""
+                if len(uniq) != 1
+                else "identical"
+                if natives == uniq
+                else "after_normalisation",
             }
         )
     write_tsv(
@@ -665,12 +711,22 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
             "counted_in_consensus",
             "native_level",
             "host_rank",
+            "native_genus",
+            "genus_normalisation",
         ],
     )
     write_tsv(
         outdir / "host_consensus.tsv",
         consensus,
-        ["votu", "candidate_host_consensus", "consensus_status", "source_count"],
+        [
+            "votu",
+            "candidate_host_consensus",
+            "consensus_status",
+            "source_count",
+            "candidate_count",
+            "native_genera",
+            "native_genus_agreement",
+        ],
     )
     # Sankey-ready long data keeps each evidence path explicit; it is not a
     # causal host or infection assertion.

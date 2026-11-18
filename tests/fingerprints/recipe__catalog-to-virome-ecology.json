@@ -27,8 +27,8 @@
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
   "workflow/scripts/summary/build.py": "ad6bddfbb280c1819722d17e6e29872bd2ab011004daf5187dc3f4c73666c825",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
-  "workflow/scripts/summary/extensions.py": "4ab782a331b6cfda34662a93e0fef1fef6e25b98f0dbedc310aa56f3c105f8bc",
-  "workflow/scripts/summary/source_branches.py": "925515279fc9364999fef01324431db7f7db36e206c9d681fb1a695e2abcddf1",
+  "workflow/scripts/summary/extensions.py": "f9c495f2bfb8d4ef6806dfde535f573fae7a11abc325e4df5d078de8e7b18329",
+  "workflow/scripts/summary/source_branches.py": "454820fdf2dbe90447e68d44a61c0440e1f1d7b7f38816cc607ef552b556736b",
   "workflow/scripts/summary/source_extensions.py": "a1ffdccaf8e389e944ffe791ab6b9b47786dca0d0a569c75871cdf139c2d2d68",
   "workflow/scripts/tables/source_functions.py": "1723a61da1cdca92bb367d27f761c15acbdaa22440f3e84ec08daeac82bb9b72"
  },

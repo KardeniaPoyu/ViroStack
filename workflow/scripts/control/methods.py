@@ -464,8 +464,10 @@ def result_summary(p, n, run):
     if extensions["host_evidence"]:
         text += (
             " Host candidates of iPHoP, PhaBOX2 and IMG/VR were listed per source; a consensus host was reported "
-            "only when all sources that named a host gave the same label, otherwise the vOTU was conflicting. "
-            "CrisprOpenDB predictions were listed alongside and not counted."
+            "only when all sources that named a host genus gave the same genus, compared after GTDB subdivision "
+            "suffixes and the Candidatus prefix were dropped, otherwise the vOTU was conflicting. The number of "
+            "tools, the number of candidate records and the genus names as each tool wrote them were reported "
+            "with each consensus. CrisprOpenDB predictions were listed alongside and not counted."
         )
     if extensions["amg_context"]:
         text += (

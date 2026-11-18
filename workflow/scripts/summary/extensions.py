@@ -140,7 +140,8 @@ def main():
                 shutil.copyfile(work / name, out / name)
         if a.mode == "host":
             # Source labels one agreeing candidate as supported; expose how many
-            # sources were available without implying independent agreement.
+            # sources (tools, not records: audit V14) were available without implying
+            # independent agreement.
             path = out / "host_consensus.tsv"
             records = rows(path)
             with path.open(newline="") as handle:
@@ -148,7 +149,7 @@ def main():
             for record in records:
                 count = int(record["source_count"])
                 record["support_scope"] = (
-                    "single_source" if count == 1 else "multiple_candidates" if count > 1 else "no_candidate"
+                    "single_source" if count == 1 else "multiple_sources" if count > 1 else "no_candidate"
                 )
             ext.write_tsv(path, records, columns + ["support_scope"])
             path = out / "host_sankey.tsv"

@@ -220,3 +220,31 @@ counts once.
 | `target_name` | name of the target in the mapping snapshot |
 | `votu_tpm_repeated` | the vOTU's TPM in the sample, repeated on every KO and target row of the vOTU |
 | `votu_mapped_reads_repeated` | the vOTU's mapped reads in the sample, repeated likewise |
+
+## Host evidence (`results/result_summary/extensions/`)
+
+`host_evidence.tsv`: one row per vOTU, source and host string (key `votu` + `source` +
+`candidate_host`); iPHoP, PhaBOX2 and IMG/VR rows can enter the consensus, CrisprOpenDB rows never do.
+<!-- columns: workflow/scripts/summary/source_branches.py -->
+
+| Column | Meaning |
+|---|---|
+| `source` | `iphop`, `phabox2`, `imgvr` or `crispropendb` |
+| `candidate_host` | the host string as the tool wrote it |
+| `native_genus` | the genus in that string as written (`Pseudomonas_E`, `Candidatus Pelagibacter`); empty when the string names no genus |
+| `candidate_genus` | the genus compared across tools: `native_genus` without a GTDB suffix (`_A`, `_E`) or `Candidatus` |
+| `genus_normalisation` | `none`, `gtdb_suffix_removed` and/or `candidatus_removed` |
+| `counted_in_consensus` | `true` when the row has a genus and is not CrisprOpenDB |
+
+`host_consensus.tsv`: one row per vOTU (key `votu`); the last column, `support_scope`, is
+`single_source`, `multiple_sources` or `no_candidate` from `source_count`.
+<!-- columns: workflow/scripts/summary/source_branches.py -->
+
+| Column | Meaning |
+|---|---|
+| `candidate_host_consensus` | the compared genus when every counted candidate gives the same one |
+| `consensus_status` | `supported` (one genus), `conflicting` (two or more), `insufficient_evidence` (no genus) |
+| `source_count` | tools with a counted candidate; one tool's host written two ways counts once |
+| `candidate_count` | counted candidate records (IMG/VR `imgvr_host` and `imgvr_host_taxonomy` are two) |
+| `native_genera` | `source:native_genus` of every counted candidate |
+| `native_genus_agreement` | for one compared genus: `identical` when the native names are that genus, `after_normalisation` when they agree only once suffixes or `Candidatus` are dropped (`Pseudomonas_E` and `Pseudomonas`, two GTDB genera); empty otherwise |
