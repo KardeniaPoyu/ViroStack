@@ -14,6 +14,7 @@ PIPELINE = ROOT / "scripts/pipeline.py"
 RECIPE = "reads-to-votu-abundance"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import load_context  # noqa: E402
+from control.recipes import available_recipes  # noqa: E402
 
 SUBCOMMANDS = {
     "init",
@@ -231,7 +232,7 @@ ECOLOGY = "reads-to-virome-ecology"
 def test_every_recipe_lists_exactly_the_databases_its_modules_ask_for(tmp_path):
     # A recipe's databases.yaml is the user's checklist: no database the selected tools need may be
     # missing from it, and none the selection does not need may be listed.
-    for recipe in ("reads-to-votu-abundance", ECOLOGY, "catalog-to-virome-ecology"):
+    for recipe in available_recipes(ROOT):
         project = tmp_path / recipe
         assert init_project(project, "--recipe", recipe).returncode == 0
         config_dir = project / "configs" / recipe
