@@ -152,6 +152,7 @@ MP75 = [
         "mag_binning.binners",
         ["metabat2", "concoct", "maxbin2"],
     ),
+    ("rule mag_refinem", True, "mag_binning.refinem_audit", True),
     ("mag.completeness", 50, "mag_quality.completeness", 50),
     ("mag.contamination", 10, "mag_quality.contamination", 10),
     ("mag.hq_completeness", 90, "mag_quality.hq_completeness", 90),
@@ -302,6 +303,8 @@ def test_init_check_and_plan_pass_with_a_mock_samples_table(project):
         "rule gene_sharing_run",
         "rule evidence_amg",
         "rule build_result_summary",
+        "rule mag_refinem",
+        "rule mag_refinem_delivery",
         "rule mag_checkm2",
         "rule mag_dereplicate",
         "rule mag_taxonomy",
@@ -311,7 +314,7 @@ def test_init_check_and_plan_pass_with_a_mock_samples_table(project):
         assert rule in plan.stdout, rule
     for tool in ("vibrant", "virsorter2", "deepvirfinder"):
         assert f"tool={tool}" in plan.stdout
-    for absent in ("host_filter_reads", "rule mag_refinem", "rule crispr", "rule functional_"):
+    for absent in ("host_filter_reads", "rule crispr", "rule functional_"):
         assert absent not in plan.stdout, absent
 
 

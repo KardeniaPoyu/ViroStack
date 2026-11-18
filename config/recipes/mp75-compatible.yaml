@@ -179,15 +179,14 @@ modules:
       MAG line as mp75's 13_metagenome_mag.smk with its MAG overlay (mag.*): exact-sequence union of all
       assemblies, three binners, DAS Tool. id_prefix MP75 gives mp75's contig and MAG identifiers
       (MP75_c000000001, MP75_MAG_000001); use your own prefix for a new study if you like.
-      Difference: mp75 always ran RefineM as an audit (it removes nothing). refinem_audit stays false
-      here until the owner decides; it was off because `refinem_audit: true` failed `check` (risk R18,
-      fixed 2026-11-18). MAG selection does not depend on it (docs/usage/mp75-compatible.md).
+      RefineM runs as an audit, as in mp75 (it removes nothing, so MAG selection does not depend on it);
+      its tables are in results/mag_binning/refinem/.
     parameters:
       method: exact_union # mp75 rule: run_mag.py reference (all assemblies, SHA-256 union)
       id_prefix: MP75 # mp75 rule: run_mag.py identifiers MP75_c..., MP75_MAG_...
       min_contig_bp: 2500 # mp75 MAG overlay: mag.min_contig_bp
       binners: [metabat2, concoct, maxbin2] # mp75 rule: run_mag.py dastool -l metabat2,concoct,maxbin2
-      refinem_audit: false # mp75 rule: run_mag.py refinem always ran (audit only); see the comment above
+      refinem_audit: true # mp75 rule: run_mag.py refinem always ran (audit only)
   - name: mag_quality
     enabled: true
     comment: |
