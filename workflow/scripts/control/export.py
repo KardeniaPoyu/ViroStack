@@ -57,17 +57,33 @@ SUPPLEMENTARY = (
     "results/host_prediction/virus_host_evidence.tsv",
     "results/crispr_host_prediction/host_evidence.tsv",
     "results/gene_sharing/summary/query_assignments.tsv",
-    # Auxiliary metabolic genes (carried genes, not expression).
+    # Auxiliary metabolic genes (carried genes, not expression) and the carriers each summary used.
     "results/amg_evidence/votu_summary.tsv",
     "results/amg_evidence/genes.tsv",
+    "results/amg_evidence/carrier_selection.tsv",
     "results/result_summary/extensions/amg_ko_summary.tsv",
+    # KEGG categories of the vOTUs (carrier DNA abundance per category, not module completeness).
+    "results/functional_summary/kegg/kegg_pathway_tpm.tsv",
+    "results/functional_summary/kegg/kegg_pathway_mapped_reads.tsv",
+    "results/functional_summary/kegg/kegg_module_tpm.tsv",
+    "results/functional_summary/kegg/kegg_module_mapped_reads.tsv",
+    "results/functional_summary/kegg/kegg_brite_tpm.tsv",
+    "results/functional_summary/kegg/kegg_brite_mapped_reads.tsv",
+    "results/functional_summary/kegg/kegg_ko_pathway_module_brite_detail.tsv",
+    "results/functional_summary/kegg/kegg_carrier_selection.tsv",
     # Prokaryotic genomes and community profiles.
     "results/mag_catalog/mag_quality.tsv",
     "results/mag_catalog/taxonomy/mag_taxonomy.tsv",
     "results/mag_abundance/mag_abundance.tsv",
+    "results/mag_annotation/mag_function.tsv",
     "results/mag_virus_integration/virus_mag_by_sample.tsv",
     "results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv",
+    "results/microbial_profiles/kraken2/kraken2_sample_totals.tsv",
     "results/microbial_profiles/metaphlan/summary/merged_abundance_table.tsv",
+    "results/microbial_profiles/humann/genefamilies_joined.tsv",
+    "results/microbial_profiles/humann/pathabundance_joined.tsv",
+    "results/microbial_profiles/humann/pathcoverage_joined.tsv",
+    "results/microbial_profiles/humann/table_structure.tsv",
 )
 
 

@@ -12,7 +12,7 @@
   "workflow/scripts/catalogs/split_fasta_balanced.py": "699743719cfae8461e98ab90cdf3c7e8c779d72ff6ff5fc2e97b4847b472be38",
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
-  "workflow/scripts/control/report.py": "4bc56b28e624172bdfad898f2b6fd80453c3a1ea35b8454f4beb243a9b4ae574",
+  "workflow/scripts/control/report.py": "b6754fedb9dddd914709c0cc80a4a998693f7b573fd01785209af5f026008e76",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
   "workflow/scripts/vendor/checkv/anicalc.py": "8735864e4fc2cd901e81d02f499f9cbf456db955ed657e0268b4179dfb9adf7e",

@@ -264,7 +264,15 @@ def spacer_match(args):
     )
 
 
+def protein_records(path):
+    """Number of FASTA records in an existing protein file (0 for an empty file)."""
+    with open(path, "rb") as handle:
+        return sum(1 for line in handle if line.startswith(b">"))
+
+
 def defense(args):
+    """DefenseFinder per protein input; an input without protein records is not run and is listed as
+    ``no_proteins``. With no protein at all, tables.json states ``no_candidates`` and lists no table."""
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     if args.target == "viruses":
@@ -283,8 +291,16 @@ def defense(args):
         # Resolve relative manifest input paths against an explicit project root.
         inputs = [(name, path if path.is_absolute() else Path(args.project) / path) for name, path in inputs]
     tables = []
+    records = []
     for name, proteins in inputs:
-        require(proteins)
+        if not proteins.is_file():
+            raise ValueError("Missing protein input: " + str(proteins))
+        count = protein_records(proteins)
+        records.append({"input_id": name, "proteins": str(proteins), "protein_records": count})
+        if not count:
+            records[-1]["state"] = "no_proteins"
+            continue
+        records[-1]["state"] = "completed"
         native = out / name
         argv = ["defense-finder", "run", "-o", native, "-w", args.threads, "--models-dir", args.database]
         if args.target == "viruses":
@@ -301,8 +317,9 @@ def defense(args):
         )
     state(
         out / "tables.json",
-        "completed",
+        "completed" if any(record["state"] == "completed" for record in records) else "no_candidates",
         tables=tables,
+        inputs=records,
         evidence="predicted_defense_system;not_experimental_activity",
     )
 

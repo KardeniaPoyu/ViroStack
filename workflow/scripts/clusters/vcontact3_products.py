@@ -23,11 +23,68 @@ def digest(path):
     return h.hexdigest()
 
 
-def catalog_ids(path):
-    ids = [line[1:].split()[0] for line in Path(path).open() if line.startswith(">")]
-    if not ids or len(ids) != len(set(ids)):
+ASSIGNMENT_FIELDS = ["Genome", "Reference", *[rank + "_prediction" for rank in RANKS]]
+EVIDENCE_FIELDS = [
+    "votu_id",
+    "rank",
+    "prediction",
+    "status",
+    "network_support",
+    "vog_support",
+    "native_evidence",
+    "method",
+    "limitation",
+]
+
+
+def catalog_records(path):
+    """Catalog sequence IDs; an empty catalog has none, a duplicate or blank ID is an error."""
+    ids = []
+    for line in Path(path).open():
+        if line.startswith(">"):
+            fields = line[1:].split()
+            if not fields:
+                raise ValueError("Blank catalog ID")
+            ids.append(fields[0])
+    if len(ids) != len(set(ids)):
         raise ValueError("Empty/duplicate catalog IDs")
     return set(ids)
+
+
+def catalog_ids(path):
+    ids = catalog_records(path)
+    if not ids:
+        raise ValueError("Empty/duplicate catalog IDs")
+    return ids
+
+
+def accept_empty(catalog, reference_ids_file, input_receipt, output):
+    """Record an empty catalog: vConTACT3 is not run and the gene-sharing result is ``no_candidates``."""
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    input_record = json.loads(Path(input_receipt).read_text())
+    sha = digest(catalog)
+    if catalog_records(catalog) or input_record.get("sha256") != sha or input_record.get("sequences") != 0:
+        raise ValueError("Empty-catalog receipt mismatch")
+    manifest = {
+        "schema_version": 1,
+        "status": "no_candidates",
+        "method": "vConTACT3",
+        "tool_version": "3.2.4",
+        "database_version": "232",
+        "domain": "prokaryotes",
+        "catalog_sha256": sha,
+        "catalog_sequences": 0,
+        "query_rows": 0,
+        "reference_rows": 0,
+        "reference_ids_sha256": digest(reference_ids_file),
+        "files": {},
+        "interpretation": "empty viral catalog: vConTACT3 was not run; no gene-sharing evidence",
+    }
+    if Path(reference_ids_file).resolve() != (output / "reference_ids.txt").resolve():
+        shutil.copyfile(reference_ids_file, output / "reference_ids.txt")
+    (output / "vcontact3_accepted.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
 
 
 def assignments(path, inputs, reference_ids):
@@ -155,10 +212,33 @@ def import_native(catalog, source, receipt, reference_ids_file, output):
     (output.parent / "vcontact3_manifest.json").write_text(json.dumps(result, indent=2) + "\n")
 
 
+def summarize_empty(catalog, record, manifest, output):
+    """Header-only tables and summary.json ``no_candidates`` for an accepted empty catalog."""
+    if catalog_records(catalog) or digest(catalog) != record["catalog_sha256"]:
+        raise ValueError("Summary input changed")
+    write(output / "query_assignments.tsv", ASSIGNMENT_FIELDS, [])
+    write(output / "reference_assignments.tsv", ASSIGNMENT_FIELDS, [])
+    write(output / "prediction_evidence.tsv", EVIDENCE_FIELDS, [])
+    summary = {
+        "status": "no_candidates",
+        "method": "vConTACT3",
+        "query_count": 0,
+        "reference_count": 0,
+        "native_graphs": [],
+        "manifest_sha256": digest(manifest),
+        "meaning": "empty viral catalog: vConTACT3 was not run; no gene-sharing evidence",
+    }
+    (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+
+
 def summarize(catalog, native, reference_ids_file, manifest, output):
     native = Path(native)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
+    record = json.loads(Path(manifest).read_text())
+    if record.get("status") == "no_candidates":
+        summarize_empty(catalog, record, manifest, output)
+        return
     fields, queries, references = assignments(
         native / "exports/final_assignments.csv",
         catalog_ids(catalog),
@@ -190,7 +270,7 @@ def summarize(catalog, native, reference_ids_file, manifest, output):
                     "limitation": "computational_prediction;not_primary_abundance_taxonomy",
                 }
             )
-    write(output / "prediction_evidence.tsv", list(evidence[0]), evidence)
+    write(output / "prediction_evidence.tsv", EVIDENCE_FIELDS, evidence)
     (output / "summary.json").write_text(
         json.dumps(
             {

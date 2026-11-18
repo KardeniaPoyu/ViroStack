@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
-from vcontact3_products import accept, catalog_ids, digest
+from vcontact3_products import accept, accept_empty, catalog_records, digest
 
 
 def run(a):
@@ -15,7 +15,7 @@ def run(a):
     ):
         raise ValueError("vConTACT3 3.2.4 is required")
     catalog = Path(a.catalog)
-    ids = catalog_ids(catalog)
+    ids = catalog_records(catalog)
     receipt = Path(a.input_receipt)
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text(
@@ -24,6 +24,12 @@ def run(a):
     )
     log = Path(a.log)
     log.parent.mkdir(parents=True, exist_ok=True)
+    if not ids:
+        # An empty catalog is a result, not a tool input: vConTACT3 is not run.
+        Path(a.native).mkdir(parents=True, exist_ok=True)
+        log.write_text("empty viral catalog: vConTACT3 not run\n")
+        accept_empty(catalog, a.references, receipt, a.accepted)
+        return
     with log.open("w") as f:
         subprocess.run(
             [

@@ -22,7 +22,7 @@ Classification, host prediction, lifestyle and gene-function fields retain evide
 
 Results depend on the selected tools, filters and reference catalog. Comparing different configurations requires acknowledging changes to candidate sets, representative selection and denominators. Existing sequence IDs are kept.
 
-The offline preview is a lightweight file index with bounded TSV excerpts. It reads the latest attempt journal, available module `status.json` files and the completed-product receipt when present. It shows recorded states as written; an absent status is `unknown`. Receipt-listed files missing on disk and present files without a receipt entry are shown separately. It does not recheck product hashes.
+The offline preview is a lightweight file index with bounded TSV excerpts. It reads the latest attempt journal, the producers' status records and the completed-product receipt when present. A record's state is its `state` field, or `status` for producers that write that key (extensions, MAG steps); a module without `results/MODULE/status.json` shows the states of its per-sample or per-step records (`status.json`, `*.status.json`, `*_status.json` under `results/MODULE/`) with their counts, for example `completed (2), no_spacers_detected (1)`. It shows recorded states as written; an absent status is `unknown`. Receipt-listed files missing on disk and present files without a receipt entry are shown separately. It does not recheck product hashes.
 
 The normal `report` rule still waits for every selected scientific target and writes `run/report/index.html`. For a failed or partly completed run, generate a **separate, read-only-source** preview with the existing renderer and a new absolute output directory outside the run and code tree:
 

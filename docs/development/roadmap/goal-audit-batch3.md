@@ -72,7 +72,7 @@ entry per audit ID saying which outputs change, plan fingerprints updated only w
       ortholog; not run / run without hit / KO / seed-only kept apart), V12 (methods text for MAG
       CoverM relative abundance), B3-D6 (dRep 0 refused), `filter_reason` in
       `candidate_to_representative_all.tsv`.
-- [ ] O1 Other branches: V18 (spacer coverage from query coordinates, thresholds unchanged), V19
+- [x] O1 Other branches: V18 (spacer coverage from query coordinates, thresholds unchanged), V19
       (SILVA coverage from coordinates; ties beyond the target cap reported), V20 (inStrain
       `min_coverage` reaches `compare` or is disclosed), V21 (paired FASTQ mate check from `/1` `/2`
       and other mate markers), V23 (sensitivity accepts NA diversity values), V24 (ICTV accession
