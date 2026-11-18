@@ -118,6 +118,16 @@ def test_end_to_end_outputs(tmp_path):
     assert read_tsv(out / "pcoa_scores.tsv")[0] == ["sample", "PCoA1", "PCoA2", "state"]
 
 
+@pytest.mark.parametrize("policy", ["breadth_filtered", "primary", "strict", "explicit"])
+def test_every_policy_the_rule_passes_is_accepted_and_recorded(tmp_path, policy):
+    # The rule passes the viral_abundance policy whose matrix it read (or "explicit"); the script
+    # refused breadth_filtered, the default policy of earlier releases, with an argparse error.
+    matrix = write_matrix(tmp_path / "m.tsv", ["A", "B"], [("v1", [1, 2]), ("v2", [3, 0])])
+    result = execute(matrix, tmp_path / "out", policy=policy)
+    assert result.returncode == 0, result.stderr
+    assert json.loads((tmp_path / "out/status.json").read_text())["policy"] == policy
+
+
 def test_zero_total_sample_is_not_applicable_and_does_not_perturb_others(tmp_path):
     rows = [("v1", [3, 1, 2]), ("v2", [1, 4, 2]), ("v3", [0, 2, 6])]
     with_zero = write_matrix(

@@ -33,7 +33,7 @@ from lib.states import COMPLETED, EMPTY_CANDIDATES, NOT_APPLICABLE, write_status
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 
 AXIS_TOLERANCE = 1e-12
-POLICIES = ("primary", "strict", "explicit")
+POLICIES = ("breadth_filtered", "primary", "strict", "explicit")
 ALPHA_FIELDS = ["sample", "observed_votus", "shannon", "simpson", "total_abundance", "state"]
 EIGEN_FIELDS = ["axis", "eigenvalue", "explained_fraction"]
 ACCUMULATION_FIELDS = ["n_samples", "votu_mean", "votu_sd", "permutations", "seed"]

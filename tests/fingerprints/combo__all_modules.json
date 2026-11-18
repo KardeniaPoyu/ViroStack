@@ -39,7 +39,7 @@
   "workflow/scripts/databases/manage.py": "33534e7bf26c28b266ea62db2edb96f507f0b9c4fed3684a8c972384685fdfe2",
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
-  "workflow/scripts/diversity/compute.py": "6682f853699be87ced995f8d604c0442e45a20a07cac089ff0e74a1b5029327f",
+  "workflow/scripts/diversity/compute.py": "eb01e8001e76fdade04c498fe4c120d4d4c7e547c43aa2576db9570f2fdf7121",
   "workflow/scripts/diversity/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",
   "workflow/scripts/euk_rrna/barrnap_check.py": "c46c258074e1a204d70f65cbefd176b1bf663d0440e86ed4341562e586707b2f",
   "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
