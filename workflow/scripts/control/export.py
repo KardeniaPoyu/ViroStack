@@ -77,11 +77,19 @@ SUPPLEMENTARY = (
     "results/functional_summary/kegg/kegg_brite_mapped_reads.tsv",
     "results/functional_summary/kegg/kegg_ko_pathway_module_brite_detail.tsv",
     "results/functional_summary/kegg/kegg_carrier_selection.tsv",
+    # Per layer and sample, each carrier vOTU once (a matrix column sum counts multi-target carriers again).
+    "results/functional_summary/kegg/kegg_layer_totals.tsv",
     # Prokaryotic genomes and community profiles.
     "results/mag_catalog/mag_quality.tsv",
     "results/mag_catalog/taxonomy/mag_taxonomy.tsv",
     "results/mag_abundance/mag_abundance.tsv",
     "results/mag_annotation/mag_function.tsv",
+    # The annotated MAG set: state per MAG and database (not run, no hit, KO, seed ortholog only), and
+    # proportions over the set.
+    "results/mag_annotation/mag_function_status.tsv",
+    "results/mag_annotation/mag_function_summary.tsv",
+    # Virus-MAG links: one row per unique link (count links here), then every link in every sample.
+    "results/mag_virus_integration/virus_mag_edges.tsv",
     "results/mag_virus_integration/virus_mag_by_sample.tsv",
     "results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv",
     "results/microbial_profiles/kraken2/kraken2_sample_totals.tsv",
