@@ -81,6 +81,14 @@ entry per audit ID saying which outputs change, plan fingerprints updated only w
       checked), V27 (`export` lists the missing tables, including the batch-2 carrier tables; report
       status from producers; DefenseFinder empty proteins, gene-sharing and public comparison on an
       empty catalog end in a stated empty result).
+- [ ] I1 Integration follow-ups found while merging K1-O1 (added 2026-11-19): `mag_virus_integration`
+      counts eggNOG/KOfam KOs apart from seed-ortholog-only annotations (M1 changed the MAG function
+      table); `export` lists `virus_mag_edges.tsv`, `kegg_layer_totals.tsv`,
+      `mag_function_status.tsv`, `mag_function_summary.tsv`; `status` and stage acceptance read a
+      producer `status.json` that writes `status` instead of `state`; `control/audit.py`,
+      `control/sensitivity.py`, `scripts/acceptance.py` and `examples/mock15/compare.py` read the run's
+      default abundance policy (B3-D3) instead of the unprefixed breadth_filtered matrices; diagrams
+      that still name `anicalc` as the clustering method.
 - [ ] Z1 Merge, full `scripts/check.py`, risks (R21-R23 closed or narrowed), work plan, delivery
       records with commits, tests and changed definitions in `10_ViroStack审计进度.md`.
 
