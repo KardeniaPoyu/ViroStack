@@ -36,6 +36,7 @@ def stub_blast(records):
         for rank in range(1 + len(sequence) % 3):
             rows.append(
                 f"{name}\ts{rank + 1}\t99.0\t{len(sequence)}\t{len(sequence)}\t1500\t1e-50\t{900 - rank}"
+                f"\t1\t{len(sequence)}"
             )
     return rows
 
@@ -82,11 +83,12 @@ def hit(query, subject, bitscore, length=1000, qlen=1000, pident=99.0):
         "length": length,
         "qlen": qlen,
         "bitscore": bitscore,
+        "query_span": length,
     }
 
 
 def lca_rows(hits, queries_, **thresholds):
-    options = {"bitscore_fraction": 0.98, "min_query_coverage": 0.5, **thresholds}
+    options = {"bitscore_fraction": 0.98, "min_query_coverage": 0.5, "max_target_seqs": 10, **thresholds}
     return {row["query_id"]: row for row in silva.classify(queries_, hits, TAXONOMY, **options)}
 
 
@@ -153,14 +155,14 @@ def test_lca_thresholds_come_from_the_arguments():
 
 def test_lca_errors_are_not_silent():
     with pytest.raises(ValueError, match="unknown query"):
-        silva.classify({"a|q": 10}, [hit("a|x", "s1", 5.0)], TAXONOMY, 0.98, 0.5)
+        silva.classify({"a|q": 10}, [hit("a|x", "s1", 5.0)], TAXONOMY, 0.98, 0.5, 10)
     with pytest.raises(ValueError, match="missing from the SILVA taxonomy"):
-        silva.classify({"a|q": 10}, [hit("a|q", "s99", 5.0)], TAXONOMY, 0.98, 0.5)
+        silva.classify({"a|q": 10}, [hit("a|q", "s99", 5.0)], TAXONOMY, 0.98, 0.5, 10)
 
 
 def test_lca_command_line_writes_one_row_per_sequence(tmp_path):
     write_fasta(tmp_path / "query.fa", [("a|q1", "A" * 1000), ("a|q2", "C" * 800)])
-    (tmp_path / "hits.tsv").write_text("a|q1\ts3\t99.0\t990\t1000\t1500\t1e-50\t1000\n")
+    (tmp_path / "hits.tsv").write_text("a|q1\ts3\t99.0\t990\t1000\t1500\t1e-50\t1000\t1\t990\n")
     with gzip.open(tmp_path / "tax.tsv.gz", "wt") as handle:
         handle.write("".join(f"{key}\tACC{key}\t{value}\n" for key, value in TAXONOMY.items()))
     command = [
@@ -177,6 +179,8 @@ def test_lca_command_line_writes_one_row_per_sequence(tmp_path):
         "0.98",
         "--min-query-coverage",
         "0.5",
+        "--max-target-seqs",
+        "10",
         "--output",
         str(tmp_path / "lca.tsv"),
     ]

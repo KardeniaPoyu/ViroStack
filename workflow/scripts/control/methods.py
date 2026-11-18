@@ -791,10 +791,11 @@ def euk_rrna(p, n, run):
     if p["classify"]:
         text += (
             f" The 18S rRNA sequences were extracted with {n('seqkit')} and searched against SILVA SSU with "
-            f"{n('blast')} megablast (E-value at most 1e-20, at most 10 targets). Per sequence, hits covering at "
-            f"least {percent(p['lca_min_query_coverage'])} of the query and with a bit score of at least "
-            f"{percent(p['lca_bitscore_fraction'])} of the best such hit were kept, and their lowest common SILVA "
-            "lineage was reported."
+            f"{n('blast')} megablast (E-value at most 1e-20, at most 10 targets). Per sequence, hits whose query "
+            f"coordinates covered at least {percent(p['lca_min_query_coverage'])} of the query and with a bit score "
+            f"of at least {percent(p['lca_bitscore_fraction'])} of the best such hit were kept, and their lowest "
+            "common SILVA lineage was reported; a sequence with 10 targets whose weakest target still reached "
+            "the bit-score cut-off was flagged, because targets beyond the cap could have changed its lineage."
         )
     return text
 

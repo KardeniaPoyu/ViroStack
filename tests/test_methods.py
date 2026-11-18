@@ -464,4 +464,5 @@ def test_further_module_paragraphs_state_their_settings():
     )
     rendered = text("euk_rrna", settings("euk_rrna", classify=True, lca_min_query_coverage=0.6))
     assert "--kingdom fun" in rendered and "at least 60% of the query" in rendered and "98%" in rendered
+    assert "query coordinates covered" in rendered and "targets beyond the cap" in rendered
     assert "SILVA" not in text("euk_rrna", settings("euk_rrna"))
