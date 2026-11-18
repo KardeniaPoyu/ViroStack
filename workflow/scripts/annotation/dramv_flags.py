@@ -7,11 +7,18 @@ DRAM 1.4.6 has two defects in its viral auxiliary flags:
   flag never fires.
 * ``T`` (transposon): ``is_transposon`` only matches bracketed PFAM
   descriptions. Without a description database the table holds bare
-  accessions, so the flag is lost.
+  accessions, so the gene is not called a transposon and the flag is lost.
+
+DRAM's ``get_metabolic_flags`` gives ``T`` to every gene of a scaffold on which any
+gene ``is_transposon``; the correction does the same. A gene is a transposon gene
+when DRAM said so or when one of its PFAM accessions, bracketed or bare, is in
+``TRANSPOSON_PFAMS``; its ``is_transposon`` is then ``True``, so that column keeps
+naming the transposon genes themselves and every gene with ``T`` lies on a scaffold
+with one. Gained flags are appended to the existing ones (``F`` stays: ``F`` -> ``FT``).
 
 The correction adds a flag only when DRAM's own constants support it and never
 removes one; M/K/E are not re-derived. DRAM is not re-run. The DRAM-written
-value stays in ``amg_flags_native`` on every row. The step is idempotent and
+values stay in ``amg_flags_native`` and ``is_transposon_native`` on every row. The step is idempotent and
 changes nothing for a DRAM release that sets these flags itself, so it always
 runs. ``pfam_description_form: bare`` in the status record warns that DRAM ran
 without PFAM descriptions, which also weakens M/K/E and is not fixed here.
@@ -30,7 +37,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Mapping
@@ -40,6 +47,8 @@ from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, read_state, write_s
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 
 NATIVE_FLAG_COLUMN = "amg_flags_native"
+TRANSPOSON_COLUMN = "is_transposon"
+NATIVE_TRANSPOSON_COLUMN = "is_transposon_native"
 REQUIRED = ("scaffold", "amg_flags")
 # Header of the corrected table when the catalog had no candidates: the columns that the
 # DRAM-v consumers require (AMG evidence and context, contamination flags' default
@@ -55,14 +64,16 @@ EMPTY_FIELDS = (
     "kegg_hit",
     "pfam_hits",
     "cazy_best_hit",
-    "is_transposon",
+    TRANSPOSON_COLUMN,
     "amg_flags",
     NATIVE_FLAG_COLUMN,
+    NATIVE_TRANSPOSON_COLUMN,
 )
 CONTEXT_VERIFIED = "exact_sequence_verified"
 PFAM_ACCESSION = re.compile(r"PF\d{5}")
 BRACKETED_PFAM = re.compile(r"\[PF\d{5}(?:\.\d+)?\]")
-NO_FLAG = frozenset({"", "F", "nan"})
+# An empty cell. F (gene within 5 kb of a contig end) is a flag like any other: kept and counted.
+NO_FLAG = frozenset({"", "nan"})
 
 
 @dataclass(frozen=True)
@@ -87,18 +98,29 @@ def flag_set(value: str) -> set[str]:
     return set() if value in NO_FLAG else set(value)
 
 
+def is_true(value: str | None) -> bool:
+    return (value or "").strip().lower() == "true"
+
+
+def transposon_gene(row: Mapping[str, str], checks: dict[str, str], transposon: set[str]) -> bool:
+    """DRAM's own ``is_transposon``, or a PFAM accession of the gene (bare too) is a transposon PFAM."""
+    if is_true(row.get(NATIVE_TRANSPOSON_COLUMN, row.get(TRANSPOSON_COLUMN))):
+        return True
+    return checks["T"] == "rederived" and bool(set(PFAM_ACCESSION.findall(row["pfam_hits"])) & transposon)
+
+
 def added_flags(
     row: Mapping[str, str],
     checks: dict[str, str],
     cell_entry: set[str],
-    transposon: set[str],
+    transposon_scaffold: bool,
 ) -> list[str]:
-    """Flags DRAM should have set for this gene but did not."""
+    """Flags DRAM should have set for this gene but did not; T belongs to the whole scaffold."""
     present = flag_set(row["amg_flags"])
     gained = set()
     if checks["A"] == "rederived" and cazy_family(row["cazy_best_hit"]) in cell_entry:
         gained.add("A")
-    if checks["T"] == "rederived" and set(PFAM_ACCESSION.findall(row["pfam_hits"])) & transposon:
+    if checks["T"] == "rederived" and transposon_scaffold:
         gained.add("T")
     return sorted(gained - present)
 
@@ -116,28 +138,41 @@ def correct_flags(
         "A": "rederived" if "cazy_best_hit" in fields else "not_applicable_no_cazy_column",
         "T": "rederived" if "pfam_hits" in fields else "not_applicable_no_pfam_column",
     }
+    rows = list(rows)
+    # DRAM's get_metabolic_flags: T for every gene of a scaffold on which any gene is a transposon.
+    transposon_genes: defaultdict[str, list[str]] = defaultdict(list)
+    for row in rows:
+        if transposon_gene(row, checks, transposon):
+            transposon_genes[row["scaffold"]].append(row[fields[0]])
     native_counts: Counter[str] = Counter()
     corrected_counts: Counter[str] = Counter()
     corrected_rows: list[dict[str, str]] = []
     gained_rows: list[dict[str, str]] = []
     for row in rows:
         native = row.get(NATIVE_FLAG_COLUMN, row["amg_flags"])
-        gained = added_flags(row, checks, cell_entry, transposon)
+        scaffold_transposons = transposon_genes.get(row["scaffold"], [])
+        gained = added_flags(row, checks, cell_entry, bool(scaffold_transposons))
         current = row["amg_flags"]
         # Keep DRAM's own order and append, so unchanged rows stay byte-identical.
-        corrected = current + "".join(gained) if current not in NO_FLAG else ("".join(gained) or current)
+        corrected = (current if current not in NO_FLAG else "") + "".join(gained) or current
         native_counts.update(flag_set(native))
         corrected_counts.update(flag_set(corrected))
-        corrected_rows.append({**row, "amg_flags": corrected, NATIVE_FLAG_COLUMN: native})
+        record = {**row, "amg_flags": corrected, NATIVE_FLAG_COLUMN: native}
+        if TRANSPOSON_COLUMN in fields:
+            record[NATIVE_TRANSPOSON_COLUMN] = row.get(NATIVE_TRANSPOSON_COLUMN, row[TRANSPOSON_COLUMN])
+            if row[fields[0]] in scaffold_transposons and not is_true(row[TRANSPOSON_COLUMN]):
+                record[TRANSPOSON_COLUMN] = "True"
+        corrected_rows.append(record)
         if gained:
             gained_rows.append(
                 {
                     "gene": row[fields[0]],
-                    "scaffold": row.get("scaffold", ""),
+                    "scaffold": row["scaffold"],
                     "native_flags": native,
                     "gained_flags": "".join(gained),
                     "cazy_best_hit": row.get("cazy_best_hit", ""),
                     "pfam_hits": row.get("pfam_hits", ""),
+                    "scaffold_transposon_genes": ";".join(scaffold_transposons) if "T" in gained else "",
                 }
             )
     return FlagCorrection(corrected_rows, native_counts, corrected_counts, gained_rows, checks)
@@ -185,7 +220,15 @@ def installed_constants() -> tuple[set[str], set[str], str]:
 
 
 DELTA_FIELDS = ["flag", "native_count", "corrected_count", "gained", "check"]
-GAINED_FIELDS = ["gene", "scaffold", "native_flags", "gained_flags", "cazy_best_hit", "pfam_hits"]
+GAINED_FIELDS = [
+    "gene",
+    "scaffold",
+    "native_flags",
+    "gained_flags",
+    "cazy_best_hit",
+    "pfam_hits",
+    "scaffold_transposon_genes",
+]
 
 
 def write_empty_candidates(native: Path, output: Path, audit: Path, producer_status: Path) -> None:
@@ -214,7 +257,10 @@ def run(native: Path, output: Path, audit: Path, producer_status: Path | None = 
     fields, rows = read_tsv(native, required=REQUIRED)
     cell_entry, transposon, dram_version = installed_constants()
     result = correct_flags(rows, fields, cell_entry, transposon)
-    out_fields = fields if NATIVE_FLAG_COLUMN in fields else [*fields, NATIVE_FLAG_COLUMN]
+    native_columns = [NATIVE_FLAG_COLUMN]
+    if TRANSPOSON_COLUMN in fields:
+        native_columns.append(NATIVE_TRANSPOSON_COLUMN)
+    out_fields = [*fields, *(column for column in native_columns if column not in fields)]
     write_tsv(output, result.rows, out_fields)
     write_tsv(audit / "flag_delta.tsv", delta_rows(result), DELTA_FIELDS)
     write_tsv(audit / "gained_genes.tsv", result.gained, GAINED_FIELDS)
@@ -225,6 +271,11 @@ def run(native: Path, output: Path, audit: Path, producer_status: Path | None = 
         checks=result.checks,
         genes=len(rows),
         genes_gained=len(result.gained),
+        # Scaffolds whose genes carry T, and genes whose is_transposon the correction set to True.
+        transposon_scaffolds=len({row["scaffold"] for row in result.rows if "T" in row["amg_flags"]}),
+        is_transposon_set=sum(
+            row.get(TRANSPOSON_COLUMN) != row.get(NATIVE_TRANSPOSON_COLUMN) for row in result.rows
+        ),
         pfam_description_form=pfam_description_form(rows, fields),
         # Ordinary DRAM-v has no auxiliary score; such genes cannot be high-confidence AMGs.
         auxiliary_score_column="present" if "auxiliary_score" in fields else "absent",

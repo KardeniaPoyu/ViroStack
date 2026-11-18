@@ -3,11 +3,19 @@
 
 This script deliberately separates DRAM-v candidate flags from a final AMG
 claim. A high-confidence row requires DRAM-v M with no A/V/P/T flags,
-auxiliary_score in 1..3, a CheckV
-Complete/High-quality scaffold with low contamination, and detectable joint
-vOTU abundance. All other flagged genes remain visible with a review reason.
+auxiliary_score in 1..3 from exact-sequence VirSorter2 context
+(context_status exact_sequence_verified), a CheckV Complete/High-quality scaffold
+with low contamination, and, when CheckV region coordinates are given
+(--checkv-regions, CheckV contamination.tsv), a gene that does not overlap a CheckV
+host region. Every other flagged gene is review, with the reasons. The tier is
+evidence about the gene and does not depend on the samples: whether the carrying
+vOTU has TPM > 0 in at least one sample is the separate column detected_in_samples.
 Opt-in (--demote-scaffolds): a gene on a listed scaffold (a vOTU flagged likely bacterial)
 cannot be high_confidence; it is reported as review with reason carrier_votu_likely_bacterial.
+A candidate is counted as an AMG gene (counted_as_amg_gene, amg_gene_count) only with M and
+none of the non-metabolic flags A/V/P/T; the other candidates stay listed with their flags for review.
+Opt-in (--exclude-scaffolds): genes on a listed scaffold (likely-bacterial carriers the study
+excludes) are left out of every output; the wrapper reports the excluded carriers.
 """
 
 from __future__ import annotations
@@ -20,7 +28,9 @@ from pathlib import Path
 
 
 QUALITY_HIGH = {"Complete", "High-quality"}
-QUALITY_MEDIUM = {"Medium-quality"}
+CONTEXT_VERIFIED = "exact_sequence_verified"
+# CheckV contamination.tsv writes NA region columns for a sequence without a host region.
+NO_REGIONS = {"", "NA"}
 
 
 def read_tsv(path: Path):
@@ -43,6 +53,49 @@ def parse_float(value: str | None) -> float | None:
         return parsed if math.isfinite(parsed) else None
     except ValueError:
         return None
+
+
+def is_candidate(flag: str) -> bool:
+    """A DRAM-v gene with an auxiliary flag other than F alone is an AMG candidate."""
+    return bool(flag) and flag != "F"
+
+
+def counted_as_amg(flag: str) -> bool:
+    """M and none of the non-metabolic flags A (cell entry), V (viral), P (peptidase), T (transposon)."""
+    return "M" in flag and not set(flag) & set("AVPT")
+
+
+def read_host_regions(path: Path) -> dict[str, list[tuple[int, int]]]:
+    """CheckV contamination.tsv: contig -> its host regions (1-based inclusive bp; [] for none)."""
+    regions = {}
+    for row in read_tsv(path):
+        contig = row.get("contig_id", "")
+        if not contig or contig in regions or not {"region_types", "region_coords_bp"} <= set(row):
+            raise ValueError("duplicate/blank CheckV contamination contig or missing region columns")
+        if row["region_types"] in NO_REGIONS and row["region_coords_bp"] in NO_REGIONS:
+            regions[contig] = []
+            continue
+        types, spans = row["region_types"].split(","), row["region_coords_bp"].split(",")
+        if len(types) != len(spans) or not set(types) <= {"host", "viral"}:
+            raise ValueError(f"invalid CheckV region types or coordinates for {contig}")
+        host = []
+        for kind, span in zip(types, spans):
+            start, _, end = span.partition("-")
+            if not (start.isdigit() and end.isdigit()) or not 1 <= int(start) <= int(end):
+                raise ValueError(f"invalid CheckV region coordinates for {contig}: {span}")
+            if kind == "host":
+                host.append((int(start), int(end)))
+        regions[contig] = host
+    return regions
+
+
+def checkv_region(regions, scaffold: str, start: int, end: int) -> str:
+    """host: the gene overlaps a CheckV host region; viral: it does not; not_checked: no regions given."""
+    if regions is None:
+        return "not_checked"
+    if scaffold not in regions:
+        raise ValueError(f"AMG scaffold {scaffold} is missing from the CheckV contamination table")
+    return "host" if any(low <= end and start <= high for low, high in regions[scaffold]) else "viral"
 
 
 def read_abundance(path: Path):
@@ -110,10 +163,23 @@ def main() -> None:
         type=Path,
         help="optional file of scaffold IDs (one per line) whose genes cannot be high_confidence",
     )
+    parser.add_argument(
+        "--exclude-scaffolds",
+        type=Path,
+        help="optional file of scaffold IDs (one per line) whose genes are left out of the outputs",
+    )
+    parser.add_argument(
+        "--checkv-regions",
+        type=Path,
+        help="optional CheckV contamination.tsv; a gene overlapping a host region cannot be high_confidence",
+    )
     args = parser.parse_args()
     demoted = set()
     if args.demote_scaffolds:
         demoted = {line.strip() for line in args.demote_scaffolds.read_text().splitlines() if line.strip()}
+    excluded = set()
+    if args.exclude_scaffolds:
+        excluded = {line.strip() for line in args.exclude_scaffolds.read_text().splitlines() if line.strip()}
 
     for path in (args.annotations, args.checkv, args.abundance):
         if not path.is_file() or path.stat().st_size == 0:
@@ -125,6 +191,8 @@ def main() -> None:
         if not contig or contig in checkv or "checkv_quality" not in row:
             raise ValueError("duplicate/blank CheckV contig or missing quality header")
         checkv[contig] = row
+
+    regions = read_host_regions(args.checkv_regions) if args.checkv_regions else None
 
     # An empty abundance table is accepted only together with an empty annotation table:
     # every annotated scaffold must have an abundance row (checked per gene below).
@@ -148,7 +216,7 @@ def main() -> None:
         if scaffold not in checkv or scaffold not in abundance:
             raise ValueError("DRAM scaffold missing from CheckV/abundance")
         flag = row.get("amg_flags", "")
-        if not scaffold or not flag or flag == "F":
+        if not scaffold or not is_candidate(flag) or scaffold in excluded:
             continue
         candidate_scaffolds.add(scaffold)
         quality = checkv.get(scaffold, {})
@@ -165,14 +233,15 @@ def main() -> None:
         else:
             quality_ok = False
             reasons.append("checkv_not_high_quality")
-        if abundance_row["max_tpm"] <= 0:
-            reasons.append("no_detectable_tpm")
         if scaffold not in abundance:
             reasons.append("abundance_missing")
         if not quality:
             reasons.append("checkv_missing")
         aux = parse_float(row.get("auxiliary_score"))
-        context_ok = "M" in flag and not (set(flag) & set("AVPT")) and aux in (1, 2, 3)
+        context_status = row.get("context_status", "not_supplied")
+        context_verified = context_status == CONTEXT_VERIFIED
+        context_ok = counted_as_amg(flag) and aux in (1, 2, 3) and context_verified
+        region = checkv_region(regions, scaffold, int(start), int(end))
         if "M" not in flag:
             reasons.append("no_metabolic_flag")
         if set(flag) & set("AVPT"):
@@ -181,16 +250,18 @@ def main() -> None:
             reasons.append("auxiliary_context_missing")
         elif aux not in (1, 2, 3):
             reasons.append("auxiliary_score_not_high_confidence")
+        if aux is not None and not context_verified:
+            # An auxiliary score that is not from exact-sequence VS2 context does not describe this gene.
+            reasons.append("context_not_exact_sequence_verified")
+        if region == "host":
+            reasons.append("gene_in_checkv_host_region")
         if scaffold in demoted:
             reasons.append("carrier_votu_likely_bacterial")
+        # Gene evidence only; detection in the samples of this run is detected_in_samples.
         tier = (
             "high_confidence"
-            if context_ok and quality_ok and abundance_row["max_tpm"] > 0 and scaffold not in demoted
-            else (
-                "review"
-                if quality_label in QUALITY_MEDIUM or abundance_row["max_tpm"] > 0
-                else "not_supported"
-            )
+            if context_ok and quality_ok and region != "host" and scaffold not in demoted
+            else "review"
         )
         candidate = {
             "scaffold": scaffold,
@@ -201,7 +272,7 @@ def main() -> None:
             "rank": row.get("rank", ""),
             "amg_flags": flag,
             "auxiliary_score": row.get("auxiliary_score", ""),
-            "context_status": row.get("context_status", "not_supplied"),
+            "context_status": context_status,
             "ko_id": row.get("ko_id", ""),
             "kegg_hit": row.get("kegg_hit", ""),
             "pfam_hits": row.get("pfam_hits", ""),
@@ -216,6 +287,9 @@ def main() -> None:
             "sample_count": abundance_row["sample_count"],
             "evidence_tier": tier,
             "review_reason": ";".join(dict.fromkeys(reasons)),
+            "checkv_region": region,
+            "detected_in_samples": str(abundance_row["max_tpm"] > 0).lower(),
+            "counted_as_amg_gene": str(counted_as_amg(flag)).lower(),
         }
         candidate_rows.append(candidate)
         by_votu[scaffold].append(candidate)
@@ -268,6 +342,9 @@ def main() -> None:
             "sample_count",
             "evidence_tier",
             "review_reason",
+            "checkv_region",
+            "detected_in_samples",
+            "counted_as_amg_gene",
         ]
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -281,10 +358,11 @@ def main() -> None:
         tiers = Counter(row["evidence_tier"] for row in rows)
         flags = sorted({row["amg_flags"] for row in rows})
         first = rows[0]
+        counted = sum(row["counted_as_amg_gene"] == "true" for row in rows)
         votu_rows.append(
             {
                 "scaffold": scaffold,
-                "amg_gene_count": len(rows),
+                "amg_gene_count": counted,
                 "amg_flags": ";".join(flags),
                 "high_confidence_gene_count": tiers["high_confidence"],
                 "review_gene_count": tiers["review"],
@@ -302,6 +380,9 @@ def main() -> None:
                     if tiers["review"]
                     else "not_supported"
                 ),
+                "detected_in_samples": first["detected_in_samples"],
+                "candidate_gene_count": len(rows),
+                "non_metabolic_flag_gene_count": len(rows) - counted,
             }
         )
     args.votu_summary.parent.mkdir(parents=True, exist_ok=True)
@@ -323,6 +404,9 @@ def main() -> None:
                 "mean_tpm",
                 "sample_count",
                 "votu_evidence_tier",
+                "detected_in_samples",
+                "candidate_gene_count",
+                "non_metabolic_flag_gene_count",
             ]
         )
         writer = csv.DictWriter(handle, delimiter="\t", fieldnames=fields)

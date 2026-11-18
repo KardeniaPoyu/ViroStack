@@ -190,7 +190,9 @@ def main():
     else:
         if not a.amg:
             raise ValueError("AMG summary requires gene evidence")
-        amg = rows(a.amg, ("scaffold", "evidence_tier", "ko_id", "max_tpm", "mean_tpm", "sample_count"))
+        amg = rows(
+            a.amg, ("scaffold", "amg_flags", "evidence_tier", "ko_id", "max_tpm", "mean_tpm", "sample_count")
+        )
         if any((r.get("scaffold") or "") not in ann for r in amg):
             raise ValueError("AMG scaffold absent from catalog annotation")
         with tempfile.TemporaryDirectory(dir=out) as temp:

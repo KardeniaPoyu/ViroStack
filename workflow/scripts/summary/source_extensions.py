@@ -249,6 +249,7 @@ def build_amg_context(amg_rows, dram_rows, abundance, outdir, window):
     indexed = {(scaffold, row["_position"]): row for scaffold, rows in dram.items() for row in rows}
     contexts = []
     carrier = defaultdict(lambda: Counter())
+    counted = Counter()
     for amg in amg_rows:
         scaffold = (amg.get("scaffold") or "").strip()
         position = parse_number(amg.get("gene_position"), f"AMG gene_position {scaffold}", allow_blank=False)
@@ -279,6 +280,9 @@ def build_amg_context(amg_rows, dram_rows, abundance, outdir, window):
         }
         contexts.append(context)
         carrier[scaffold][amg.get("evidence_tier", "unspecified") or "unspecified"] += 1
+        # AMG genes: M and none of the non-metabolic flags A/V/P/T (as in the AMG evidence helper).
+        flags = amg.get("amg_flags") or ""
+        counted[scaffold] += "M" in flags and not set(flags) & set("AVPT")
     write_tsv(
         outdir / "amg_context.tsv",
         contexts,
@@ -308,11 +312,12 @@ def build_amg_context(amg_rows, dram_rows, abundance, outdir, window):
                 "sample_id": sample_id,
                 "votu": votu,
                 "tpm": f"{tpm:.8g}",
-                "amg_gene_count": sum(tiers.values()),
+                "amg_gene_count": counted[votu],
                 "high_confidence_gene_count": tiers["high_confidence"],
                 "review_gene_count": tiers["review"],
                 "not_supported_gene_count": tiers["not_supported"],
                 "interpretation": "carrier-vOTU DNA abundance, not individual gene abundance, expression, transfer, or activity",
+                "candidate_gene_count": sum(tiers.values()),
             }
         )
     write_tsv(
@@ -327,5 +332,6 @@ def build_amg_context(amg_rows, dram_rows, abundance, outdir, window):
             "review_gene_count",
             "not_supported_gene_count",
             "interpretation",
+            "candidate_gene_count",
         ],
     )

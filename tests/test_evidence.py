@@ -25,8 +25,9 @@ def write(path, data):
 def fixture(tmp):
     annotation = write(
         tmp / "annotation.tsv",
-        "scaffold\tstart_position\tend_position\tamg_flags\tauxiliary_score\tko_id\tkegg_hit\tis_transposon\n"
-        + "v1\t1\t30\tM\t2\tK00001\tintegrase\ttrue\n",
+        "scaffold\tstart_position\tend_position\tamg_flags\tauxiliary_score\tko_id\tkegg_hit\tis_transposon"
+        + "\tcontext_status\n"
+        + "v1\t1\t30\tM\t2\tK00001\tintegrase\ttrue\texact_sequence_verified\n",
     )
     quality = write(
         tmp / "quality.tsv", "contig_id\tcheckv_quality\tcontamination\n" + "v1\tHigh-quality\t1\n"
@@ -403,7 +404,8 @@ def test_disabled_evidence_modules_do_not_declare_rules(tmp_path):
     )
 
 
-def test_amg_guard_rejects_ordinary_or_unknown_context_and_preserves_zero_hit(tmp_path):
+def test_amg_helper_puts_ordinary_or_unknown_context_in_review_and_preserves_zero_hit(tmp_path):
+    """The helper itself keeps a non-exact context out of high confidence (audit V07); the guard stays."""
     annotation, quality, wide, *_ = fixture(tmp_path)
     out = tmp_path / "guarded"
     command = [
@@ -424,11 +426,15 @@ def test_amg_guard_rejects_ordinary_or_unknown_context_and_preserves_zero_hit(tm
         str(out / "votu.tsv"),
         "--qc-summary",
         str(out / "qc.tsv"),
+        "--carriers",
+        str(out / "carriers.tsv"),
         "--status",
         str(out / "status.json"),
         "--max-contamination",
         "5",
         "--catalog",
+        "",
+        "--checkv-regions",
         "",
         "--flags",
         "",
@@ -440,20 +446,23 @@ def test_amg_guard_rejects_ordinary_or_unknown_context_and_preserves_zero_hit(tm
         "transpos|integrase",
         "--demote-likely-bacterial",
         "false",
+        "--likely-bacterial-carriers",
+        "keep",
     ]
     header = annotation.read_text().splitlines()[0]
-    row = annotation.read_text().splitlines()[1]
+    row = annotation.read_text().splitlines()[1].rsplit("\t", 1)[0]
     for state in ("ordinary_annotation_only", "not_supplied", ""):
-        annotation.write_text(header + "\tcontext_status\n" + row + "\t" + state + "\n")
+        annotation.write_text(header + "\n" + row + "\t" + state + "\n")
         r = subprocess.run(command, capture_output=True, text=True)
-        assert r.returncode != 0 and "requires exact_sequence_verified" in r.stderr
-        assert not (out / "genes.tsv").exists()
-    annotation.write_text(header + "\tcontext_status\n" + row + "\texact_sequence_verified\n")
+        assert r.returncode == 0, r.stderr
+        gene = (out / "genes.tsv").read_text().splitlines()[1]
+        assert "\treview\t" in gene and "context_not_exact_sequence_verified" in gene
+    annotation.write_text(header + "\n" + row + "\texact_sequence_verified\n")
     r = subprocess.run(command, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert "\thigh_confidence\t" in (out / "genes.tsv").read_text()
     annotation.write_text(
-        header + "\tcontext_status\n" + row.replace("\tM\t2\t", "\tF\t2\t") + "\tordinary_annotation_only\n"
+        header + "\n" + row.replace("\tM\t2\t", "\tF\t2\t") + "\tordinary_annotation_only\n"
     )
     r = subprocess.run(command, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
@@ -479,6 +488,8 @@ def test_kegg_guard_distinguishes_not_run_from_real_zero_hits(tmp_path):
         str(kegg),
         "--outdir",
         str(out),
+        "--likely-bacterial-carriers",
+        "keep",
     ]
     for data in (
         "votu\tdramv_state\teggnog_state\nv1\tnot_run\tnot_run\n",

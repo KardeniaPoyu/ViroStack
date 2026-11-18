@@ -50,9 +50,10 @@ def test_a_and_t_flags_are_added_from_dram_constants():
         gene("g4", "MK", cazy="GT2.hmm", pfam="PF00001"),
     ]
     result = correct_flags(rows, FIELDS, CELL_ENTRY, TRANSPOSON)
-    assert [row["amg_flags"] for row in result.rows] == ["MA", "T", "T", "MK"]
+    # All four genes share scaffold v1, which carries transposon genes: DRAM gives T to each (V06).
+    assert [row["amg_flags"] for row in result.rows] == ["MAT", "T", "FT", "MKT"]
     assert [row[NATIVE_FLAG_COLUMN] for row in result.rows] == ["M", "", "F", "MK"]
-    assert [row["gained_flags"] for row in result.gained] == ["A", "T", "T"]
+    assert [row["gained_flags"] for row in result.gained] == ["AT", "T", "T", "T"]
     assert rows[0]["amg_flags"] == "M"  # input rows untouched
 
 

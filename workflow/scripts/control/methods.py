@@ -317,7 +317,8 @@ def viral_annotation(p, n, run):
     if "dramv" in tools:
         text += (
             " The DRAM-v auxiliary flags for cell-entry CAZymes (A) and transposons (T), which DRAM 1.4.6 does "
-            "not set, were re-derived from DRAM's own rules; flags were only added, never removed."
+            "not set, were re-derived from DRAM's own rules (T on every gene of a sequence that carries a "
+            "transposon gene); flags were only added, never removed."
         )
     return text
 
@@ -364,18 +365,22 @@ def gene_sharing(p, n, run):
 def amg_evidence(p, n, run):
     flags = run.enabled("contamination_flags") or p["contamination_flags"]
     checkv = "a supplied CheckV quality summary" if p["quality_summary"] else "CheckV of catalog_quality"
+    regions = p["checkv_contamination"] or (not p["quality_summary"] and run.enabled("catalog_quality"))
     text = (
         "Auxiliary metabolic gene (AMG) candidates were the genes with DRAM-v AMG flags (other than F alone) in "
         "the flag-corrected DRAM-v annotations of the vOTU representatives. A candidate was high confidence when "
         "DRAM-v assigned the metabolic flag M and none of the flags A, V, P or T, its auxiliary score was 1 to 3 "
-        "and came from the exact-sequence VirSorter2 context, its vOTU was CheckV Complete or High-quality "
-        f"({checkv}) with contamination at most {p['max_contamination']:g}%, and the vOTU had a TPM above "
-        f"zero in at least one sample ({tpm_source(p['abundance'], run)}). Other candidates were labelled "
-        "review (CheckV Medium-quality, or detected in at least one sample) or not supported, with the reasons "
-        "recorded."
+        "and came from the exact-sequence VirSorter2 context, and its vOTU was CheckV Complete or High-quality "
+        f"({checkv}) with contamination at most {p['max_contamination']:g}%"
+        + (", the gene not overlapping a host region that CheckV delimited on it" if regions else "")
+        + ". All other candidates were labelled review, with the reasons recorded. Whether the vOTU had a TPM "
+        f"above zero in at least one sample ({tpm_source(p['abundance'], run)}) was reported for each gene "
+        "and did not change its tier."
     )
     if p["demote_likely_bacterial"]:
         text += " Genes on vOTUs flagged as likely bacterial could not be high confidence."
+    if p["likely_bacterial_carriers"] == "exclude":
+        text += " Genes on vOTUs flagged as likely bacterial were excluded from the AMG tables."
     text += (
         f" Genome context was reported without changing the tiers: whether a gene lies within "
         f"{p['contig_end_window_bp']} bp of a contig end, and whether one of the {p['mobile_gene_window']} "
@@ -465,7 +470,12 @@ def result_summary(p, n, run):
             "and with the abundance of their carrier vOTUs."
         )
     if extensions["amg_summary"]:
-        text += " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog."
+        text += (
+            " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog, each ortholog of "
+            "a gene with several counted on its own and the carriers, positive samples and highest TPM of an "
+            "ortholog taken from the genes of one tier; AMG genes were counted only with the metabolic flag M "
+            "and none of A, V, P or T."
+        )
     if extensions["amg_host"]:
         text += " The consensus host candidate of each AMG-carrying vOTU was listed."
     return text
@@ -636,6 +646,11 @@ def functional_summary(p, n, run):
             "modules and BRITE categories; per sample, each vOTU contributed its TPM and mapped reads once per "
             "category however many orthologs it carried. Categories overlap and do not measure module "
             "completeness or activity."
+            + (
+                " vOTUs flagged as likely bacterial contributed no orthologs."
+                if p["kegg"]["likely_bacterial_carriers"] == "exclude"
+                else ""
+            )
         )
     return " ".join(texts) or NOTHING_SELECTED
 

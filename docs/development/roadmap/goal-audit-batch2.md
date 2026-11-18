@@ -23,16 +23,16 @@ catalog defects reach real results soon.
 
 ## Tasks
 
-- [ ] A1 V06: DRAM-v T flag on the whole scaffold that carries a transposon gene; an existing F is
+- [x] A1 V06: DRAM-v T flag on the whole scaffold that carries a transposon gene; an existing F is
       kept; `is_transposon` agrees with the flags; the CAZy-suffix fix for A stays. Audit case:
       two genes `F`, `M` on a scaffold with one transposon ORF give `FT`, `MT`.
-- [ ] A2 V07: a legitimate gene with ordinary DRAM-v context lands in the review tier from the helper
+- [x] A2 V07: a legitimate gene with ordinary DRAM-v context lands in the review tier from the helper
       itself (the outer guard no longer has to stop it); a gene whose coordinates fall in a CheckV
       host flank is not high confidence; the gene's evidence tier and its detection in samples are
       separate columns, so adding or removing samples does not change a gene's tier.
-- [ ] A3 V08: setting to keep or exclude suspected bacterial carriers in AMG and KEGG summaries
+- [x] A3 V08: setting to keep or exclude suspected bacterial carriers in AMG and KEGG summaries
       (default: today's behaviour); the outputs report included, excluded and unknown carriers.
-- [ ] A4 V09: `amg_gene_count` counts only genes without a non-metabolic flag (the flags stay for
+- [x] A4 V09: `amg_gene_count` counts only genes without a non-metabolic flag (the flags stay for
       review); composite KO strings are split into single KOs; per KO, genes, distinct carriers,
       positive samples and maximum TPM come from the same evidence tier.
 - [x] B1 V17: `mag_collection` continues when a focus sample has 0 bins (the sample is reported);

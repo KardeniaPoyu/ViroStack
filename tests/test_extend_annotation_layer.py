@@ -103,6 +103,9 @@ def test_checkv_table_also_feeds_amg_evidence_and_marker_tree(annotated):
     quality = str(annotated.run / "results/catalog_quality/quality_summary.tsv")
     assert ctx.module("amg_evidence")["quality_summary"] == quality
     assert ctx.module("marker_tree")["quality_summary"] == quality
+    # the host-region coordinates of the same CheckV run go with it (audit V07)
+    regions = str(annotated.run / "results/catalog_quality/contamination.tsv")
+    assert ctx.module("amg_evidence")["checkv_contamination"] == regions
 
 
 def test_without_a_consumer_the_annotation_layer_is_not_reused(annotated):
