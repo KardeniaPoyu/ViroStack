@@ -1,6 +1,6 @@
 {
  "code": {
-  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274"
+  "workflow/scripts/extensions/operations.py": "de2f0b126702ebb0af057afa530173c142f2ad4da7b2f71f293681915f6fedcd"
  },
  "environments": {
   "workflow/envs/defensefinder.linux-64.pin.txt": "9d3fb79fb7f787dbc9ee1ce05811e263cfcf6ad8893e1d42c1034c7355861c84",

@@ -42,7 +42,7 @@ def test_spacer_thresholds_preserve_protocol(tmp_path):
         "c\tv\t99\t18\t0\t0\t20\t1\t18\t1\t18\t1e-9\t50\n"
     )
     assert ext.filter_spacer_hits(source, output) == 1
-    assert output.read_text().startswith("a\t")
+    assert output.read_text().splitlines()[1].startswith("a\t")
 
 
 def test_spacer_schema_mismatch_rejected(tmp_path):

@@ -1,5 +1,7 @@
 min_repeats: 3
 # Detection can run independently; matching requires a viral catalog.
 match_viruses: true
+# A spacer match needs this identity, at most one spacer base outside the alignment (spacer
+# coordinates) and at most max_mismatch differences: mismatches and gap columns together.
 min_identity: 95.0
 max_mismatch: 1

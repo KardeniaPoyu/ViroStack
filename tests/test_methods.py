@@ -439,7 +439,10 @@ def test_further_module_paragraphs_state_their_settings():
         "mag_virus_integration", settings("mag_virus_integration")
     )
     rendered = text("crispr", settings("crispr"))
-    assert "at least 3 repeats" in rendered and "at least 95% identity, at most 1 mismatch " in rendered
+    assert "at least 3 repeats" in rendered and "at least 95% identity, at most 1 difference " in rendered
+    assert (
+        "mismatches and gap columns counted together" in rendered and "all but at most one base" in rendered
+    )
     assert "Spacers" not in text("crispr", settings("crispr", match_viruses=False))
     assert module_tools("crispr", settings("crispr", match_viruses=False)) == ["minced"]
     rendered = text("defense", settings("defense"))

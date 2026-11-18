@@ -46,7 +46,7 @@
   "workflow/scripts/evidence/build_joint_amg_evidence.py": "52b627b55a6cfd37e330eb4b104713fce07877a944063b7c1c87437eb280040a",
   "workflow/scripts/evidence/build_mge_evidence.py": "705f187faee3b348238179622b9b2d9c8b057c766292ed7e7028ff2c986e566b",
   "workflow/scripts/evidence/guarded_evidence.py": "0bbc859d0b7aeab4ca5d1580b9f6f24f79589920b48cbfd51a6cde5f37d8b5f7",
-  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274",
+  "workflow/scripts/extensions/operations.py": "de2f0b126702ebb0af057afa530173c142f2ad4da7b2f71f293681915f6fedcd",
   "workflow/scripts/extensions/run_diamond_panel.py": "2a846f66a2500b24af57c319ce90cc953b9d406f0f8707d68f0cfbd26a704b9f",
   "workflow/scripts/extensions/run_hmm_profile.py": "f9a53bd04a4ce2f7bc40e46630cf8071c0713f856fa4a587975eee2a8baa543a",
   "workflow/scripts/functional_summary/summarize.py": "8b19be4edf8566c2e6d11c2ede577d7de2151170f148926b8ea328ff353e64b1",

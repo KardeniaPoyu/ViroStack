@@ -1,6 +1,6 @@
 {
  "code": {
-  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274"
+  "workflow/scripts/extensions/operations.py": "de2f0b126702ebb0af057afa530173c142f2ad4da7b2f71f293681915f6fedcd"
  },
  "environments": {
   "workflow/envs/blast.linux-64.pin.txt": "a10ea08e63cd2a834949190633bf03d7c1b03a0f6c9d967977c0bc982ebb68ab",

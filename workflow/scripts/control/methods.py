@@ -693,8 +693,9 @@ def crispr(p, n, run):
         text += (
             f" Spacers were matched to the vOTU representatives with {n('blast')} blastn-short (E-value at most "
             f"1e-3); a match needed at least {p['min_identity']:g}% identity, at most {p['max_mismatch']} "
-            + ("mismatch" if p["max_mismatch"] == 1 else "mismatches")
-            + " and an alignment covering the spacer length less one base."
+            + ("difference" if p["max_mismatch"] == 1 else "differences")
+            + " (mismatches and gap columns counted together) and an alignment whose spacer coordinates "
+            "cover all but at most one base of the spacer."
         )
     return text
 
