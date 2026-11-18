@@ -209,15 +209,56 @@ def report_problems(problems, config):
         print("\n".join(render_error(problem, config=config)), file=sys.stderr)
 
 
-def initialize(args):
+def project_id_of(args, project):
     import re
 
+    valid_name = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name)
+    return args.id or (project.name if valid_name else "study")
+
+
+def import_mp75(args, project):
+    """`init --from-mp75 RUN --from-stage STAGE`: a project that continues an mp75 run."""
+    from control import mp75_import
+
+    mp75_import.check_options(args, project)
+    found = mp75_import.scan(args.from_mp75, args.from_stage)
+    lock_existed = (project / project_lock.LOCK_NAME).exists()
+    result = mp75_import.write_project(
+        REPO,
+        project,
+        found,
+        args.recipe or mp75_import.DEFAULT_RECIPE,
+        project_id_of(args, project),
+        pilot_samples=args.pilot_samples,
+        pilot_votus=args.pilot_votus,
+        no_mags=args.no_mags,
+        command=["python", "scripts/pipeline.py", *getattr(args, "argv", [])],
+    )
+    write_project_files(project)
+    config = result["config"]
+    votus = f", {result['votus']} vOTUs" if result["votus"] else ""
+    print(config)
+    print(
+        f"Imported {result['samples']} samples{votus} from mp75 {args.from_stage} ({found.run}), read in place; "
+        f"record: {result['record']}. No analysis was launched."
+    )
+    if result["next_steps"]:
+        print(f"Read {result['next_steps']} for the exact commands.")
+    else:
+        print(f"NEXT: python scripts/pipeline.py check --config {config}")
+    if not lock_existed:
+        print(project_lock.lock_line_for_new_project(REPO, project, config), file=sys.stderr)
+
+
+def initialize(args):
     project = args.project.resolve()
     repo = REPO.resolve()
     if project == repo or repo in project.parents or project in repo.parents:
         raise ConfigError(f"Project must be separate from the source repository: {project}", code="PRJ002")
-    from control import adopt_products
+    from control import adopt_products, mp75_import
 
+    if mp75_import.requested(args):
+        return import_mp75(args, project)
     product_flags = [name for name in adopt_products.FLAGS if getattr(args, name, None)]
     if product_flags and not getattr(args, "recipe", None):
         raise ConfigError(
@@ -231,9 +272,7 @@ def initialize(args):
             adopt_products.check_recipe(load_recipe(REPO, args.recipe))
             products = adopt_products.collect(args)
 
-        valid_name = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name)
-        recipe_id = args.id or (project.name if valid_name else "study")
-        config_path = write_recipe_project(REPO, project, args.recipe, recipe_id, products)
+        config_path = write_recipe_project(REPO, project, args.recipe, project_id_of(args, project), products)
         write_project_files(project)
         print(config_path)
         print(f"Read {project / 'NEXT-STEPS.md'} for the exact commands; no analysis was launched.")
@@ -249,9 +288,7 @@ def initialize(args):
         if target.exists():
             raise ConfigError(f"Refusing overwrite: {target}", code="PRJ001")
         shutil.copyfile(path, target)
-    project_id = args.id or (
-        project.name if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.name) else "study"
-    )
+    project_id = project_id_of(args, project)
     config = {
         "schema_version": 1,
         "project": {"id": project_id, "root": "../.."},
@@ -447,6 +484,20 @@ def main(argv=None):
         init.add_argument(flag, type=Path, help="Existing abundance matrix (all four or none)")
     init.add_argument("--members", type=Path, help="Existing cluster members table (with --clusters)")
     init.add_argument("--clusters", type=Path, help="Existing clusters table: representative<TAB>members")
+    init.add_argument(
+        "--from-mp75",
+        type=Path,
+        metavar="MP75_RUN",
+        help="Continue this mp75 run directory (with samples/ and stages/); its files are read in place",
+    )
+    init.add_argument(
+        "--from-stage",
+        choices=["stage1", "stage2"],
+        help="With --from-mp75: the last finished mp75 stage to continue from",
+    )
+    init.add_argument("--pilot-samples", type=int, help="With --from-mp75: pilot on the first K samples")
+    init.add_argument("--pilot-votus", type=int, help="With --from-mp75 stage2: pilot on the first N vOTUs")
+    init.add_argument("--no-mags", action="store_true", help="With --from-mp75: leave the MAG modules off")
     adopt_cmd = sub.add_parser(
         "adopt", help="Bring an existing analysis folder under the project layout; moves and deletes nothing"
     )
@@ -670,6 +721,7 @@ def main(argv=None):
         return 2
     words, native = split_native(list(words))
     args = parser.parse_args(words)
+    args.argv = list(words)
     args.native = []
     if native and args.command not in ("plan", "run", "resume", "add"):
         parser.error("native Snakemake flags after -- work only with plan, run, resume and add")

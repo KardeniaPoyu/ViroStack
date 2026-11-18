@@ -382,6 +382,32 @@ REGISTRY: dict[str, ErrorInfo] = {
         "`adopt --project DIR` takes an existing analysis folder outside the checkout; for a new project",
         "use `init --project DIR`.",
     ),
+    # Continuing an mp75 run (init --from-mp75 RUN --from-stage STAGE); nothing is written on error
+    "MPI001": _info(
+        "The mp75 run has not finished the requested stage",
+        "Check that --from-mp75 names the mp75 run directory (it holds samples/ and stages/) and that",
+        "the stage finished there: stages/stage1_per_sample.done.tsv (or stage2_catalog.done.tsv) with",
+        "status PASS. Finish the stage in mp75, or import Stage 1 with `--from-stage stage1`; never",
+        "write a marker by hand. Nothing was written.",
+    ),
+    "MPI002": _info(
+        "An mp75 file is missing or empty",
+        "The message names each file. Ask the user whether the mp75 run is complete and still in its",
+        "original place (a moved run breaks the analysis_*.fq.gz links mp75 makes without host",
+        "filtering). Do not create, touch or copy files in the mp75 run. Nothing was written.",
+    ),
+    "MPI003": _info(
+        "mp75 samples or tables do not agree",
+        "The mp75 run is inconsistent: the message names the samples, ids or files that differ (a",
+        "partial rerun, a removed sample or a table from another run). Ask the user which run is the",
+        "finished one; do not edit mp75 files to make them agree. Nothing was written.",
+    ),
+    "MPI004": _info(
+        "These mp75 import options do not go together",
+        "Use `init --project DIR --from-mp75 MP75_RUN --from-stage stage1|stage2` with optional",
+        "`--recipe NAME`, `--pilot-samples K`, `--pilot-votus N` (stage2 only) and `--no-mags`; keep",
+        "--project outside the mp75 run and leave out --catalog and the matrix flags.",
+    ),
     # Appending modules to a finished run
     "APP001": _info(
         "The run cannot take appended modules now",
