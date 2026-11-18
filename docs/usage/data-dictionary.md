@@ -159,6 +159,31 @@ One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with e
 | `carrier_set` | `included`; `excluded` (flag `true` and `likely_bacterial_carriers: exclude`; its genes are in no AMG table); `unknown` (flag `unresolved` or `not_run`; kept) |
 | `candidate_gene_count` | AMG candidate genes on the vOTU, counted before any exclusion |
 
+## MAG catalog (`results/mag_catalog/`)
+
+`candidate_to_representative.tsv`: dRep's membership, one row per selected MAG (key `candidate_id`).
+<!-- columns: workflow/scripts/mag/operations.py -->
+
+| Column | Meaning |
+|---|---|
+| `candidate_id` | selected MAG given to dRep |
+| `cluster_id` | dRep secondary cluster; empty when dRep filtered the MAG |
+| `representative_id` | representative of that cluster |
+| `status` | `representative`, `member` or `dRep_filtered` |
+| `filter_reason` | for `dRep_filtered`: `length` (shorter than dRep's `-l` 50,000 bp), `completeness`, `contamination` or `completeness;contamination` (dRep's `-comp`/`-con` on the quality dRep recorded); empty otherwise |
+
+`candidate_to_representative_all.tsv` (candidates collected with `mag_collection` in candidates mode):
+one row per candidate, including those quality selection rejected (key `candidate_mag_id`).
+<!-- columns: workflow/scripts/mag/promotion.py -->
+
+| Column | Meaning |
+|---|---|
+| `candidate_mag_id` | candidate MAG |
+| `source_sample` | focus run it came from, with `source_assembly_binding` |
+| `secondary_cluster` | dRep secondary cluster, with `representative_mag_id` |
+| `status` | `representative`, `redundant` (dRep `member`), `dRep_filtered` or `QC_rejected` |
+| `filter_reason` | as in `candidate_to_representative.tsv`; empty for `QC_rejected` |
+
 ## MAG abundance (`results/mag_abundance/mag_abundance.tsv`)
 
 CoverM genome per sample on the MAG reference set (`mag_catalog`'s representatives, or `inputs.mags`

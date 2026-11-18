@@ -68,7 +68,7 @@ entry per audit ID saying which outputs change, plan fingerprints updated only w
       count, candidate count and native taxon names separately. V15 virus-MAG summary counts unique
       edges apart from sample rows. Retire or narrow the optional source-comparison tests in
       `tests/test_evidence.py` that the batch-2 fixes made obsolete.
-- [ ] M1 MAG: V11 (ORF/function denominators per MAG set; KO from eggNOG `KEGG_ko`, not the seed
+- [x] M1 MAG: V11 (ORF/function denominators per MAG set; KO from eggNOG `KEGG_ko`, not the seed
       ortholog; not run / run without hit / KO / seed-only kept apart), V12 (methods text for MAG
       CoverM relative abundance), B3-D6 (dRep 0 refused), `filter_reason` in
       `candidate_to_representative_all.tsv`.

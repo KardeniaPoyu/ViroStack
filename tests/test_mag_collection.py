@@ -311,11 +311,17 @@ def test_candidates_and_qc_drep_promotion_cover_all_states(tmp_path):
     drep = tmp_path / "drep.tsv"
     table(
         drep,
-        ["candidate_id", "cluster_id", "representative_id", "status"],
+        ["candidate_id", "cluster_id", "representative_id", "status", "filter_reason"],
         [
             {"candidate_id": "a", "cluster_id": "1_1", "representative_id": "a", "status": "representative"},
             {"candidate_id": "b", "cluster_id": "1_1", "representative_id": "a", "status": "member"},
-            {"candidate_id": "c", "cluster_id": "", "representative_id": "", "status": "dRep_filtered"},
+            {
+                "candidate_id": "c",
+                "cluster_id": "",
+                "representative_id": "",
+                "status": "dRep_filtered",
+                "filter_reason": "length",
+            },
         ],
     )
     spec = importlib.util.spec_from_file_location("mag_promotion", ROOT / "workflow/scripts/mag/promotion.py")
@@ -352,7 +358,7 @@ def test_candidates_and_qc_drep_promotion_cover_all_states(tmp_path):
         "QC_rejected",
     ]
     assert result["c"]["source_sample"] == "focus_b" and len(rows(tmp_path / "all_contigs.tsv")) == 4
-    table(drep, ["candidate_id", "cluster_id", "representative_id", "status"], [])
+    table(drep, ["candidate_id", "cluster_id", "representative_id", "status", "filter_reason"], [])
     with pytest.raises(ValueError, match="dRep membership and selected"):
         promotion.promote(
             out / "sources.tsv",
@@ -394,7 +400,7 @@ def test_all_qc_rejected_still_have_candidate_provenance(tmp_path):
     q = tmp_path / "q.tsv"
     table(q, ["mag_id", "selected"], [{"mag_id": x, "selected": "False"} for x in "ab"])
     d = tmp_path / "d.tsv"
-    table(d, ["candidate_id", "cluster_id", "representative_id", "status"], [])
+    table(d, ["candidate_id", "cluster_id", "representative_id", "status", "filter_reason"], [])
     spec = importlib.util.spec_from_file_location(
         "mag_promotion_empty", ROOT / "workflow/scripts/mag/promotion.py"
     )
@@ -528,7 +534,7 @@ def test_candidate_assembly_membership_verified_or_explicitly_unknown(tmp_path):
     membership = tmp_path / "membership.tsv"
     table(
         membership,
-        ["candidate_id", "cluster_id", "representative_id", "status"],
+        ["candidate_id", "cluster_id", "representative_id", "status", "filter_reason"],
         [
             {"candidate_id": "a", "cluster_id": "x", "representative_id": "a", "status": "representative"},
             {"candidate_id": "b", "cluster_id": "y", "representative_id": "b", "status": "representative"},
@@ -618,7 +624,7 @@ def test_legacy_promotion_does_not_upgrade_assembly_claim(tmp_path):
     membership = tmp_path / "membership.tsv"
     table(
         membership,
-        ["candidate_id", "cluster_id", "representative_id", "status"],
+        ["candidate_id", "cluster_id", "representative_id", "status", "filter_reason"],
         [{"candidate_id": "m", "cluster_id": "1", "representative_id": "m", "status": "representative"}],
     )
     promotion.promote(

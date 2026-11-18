@@ -178,7 +178,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/drep.yaml`, `workflow/envs/gtdbtk.yaml`
 - databases: none
 - results: `results/candidate_contig_to_bin.tsv`, `results/candidate_promotion.provenance.json`, `results/candidate_quality.tsv`, `results/candidate_to_representative.tsv`, `results/candidate_to_representative_all.tsv`, `results/contig_to_bin.tsv`, `results/mag_quality.tsv`, `results/taxonomy`
-- tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_mag_promotion_filter_reason.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_coverm_methods.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_function_sets.py`, `tests/test_mag_helpers.py`, `tests/test_methods.py`, `tests/test_module_map.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
