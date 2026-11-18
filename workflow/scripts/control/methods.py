@@ -587,8 +587,9 @@ def microbial_profiles(p, n, run):
     parts = []
     if "kraken2" in tools:
         parts.append(
-            f"{n('kraken2')} (paired reads, confidence {p['kraken_confidence']}), with clade read counts at rank "
-            f"{p['kraken_taxonomy_rank']} combined across samples"
+            f"{n('kraken2')} (paired reads, confidence {p['kraken_confidence']}), with clade counts of read pairs at "
+            f"rank {p['kraken_taxonomy_rank']} combined across samples and each sample's total of read pairs as "
+            "the denominator"
         )
     if "metaphlan" in tools:
         # The rules refuse MetaPhlAn or HUMAnN without metaphlan_index, so a finished run names one.
@@ -597,7 +598,7 @@ def microbial_profiles(p, n, run):
     if "humann" in tools:
         parts.append(
             f"{n('humann')} (mates concatenated into one input, with MetaPhlAn on the same index), giving gene "
-            "families, pathway abundance and pathway coverage"
+            "families (RPK), pathway abundance and pathway coverage with their per-taxon strata"
         )
     return f"Microbial community profiles were computed from {run.reads()} with " + "; ".join(parts) + "."
 

@@ -387,6 +387,7 @@ def test_microbial_profiles_states_each_selected_profiler():
     rendered = text("microbial_profiles", kraken, run_config(enabled=["qc"]))
     assert "confidence 0.2" in rendered and "rank G" in rendered and "quality-filtered reads" in rendered
     assert "MetaPhlAn" not in rendered
+    assert "clade counts of read pairs" in rendered and "total of read pairs as the denominator" in rendered
     humann = settings(
         "microbial_profiles",
         tools={"kraken2": False, "metaphlan": False, "humann": True},

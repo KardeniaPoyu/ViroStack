@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Join selected MetaPhlAn/HUMAnN outputs without renormalizing their values."""
+"""Join selected MetaPhlAn/HUMAnN outputs without renormalizing their values.
+
+Units are those of the tools. MetaPhlAn: relative abundance in percent per taxonomic level; rows of
+different levels overlap (``k__A`` contains ``k__A|p__B``), so only rows of one level may be summed.
+HUMAnN: gene families in RPK (reads per kilobase), pathway abundance on the same RPK-based scale,
+pathway coverage as a fraction from 0 to 1; a stratified row ``FEATURE|taxon`` splits the unstratified
+row ``FEATURE``, so community totals use unstratified rows only. ``table_structure.tsv`` records, per
+joined HUMAnN table, its unit and how many rows are unstratified and stratified.
+"""
 
 import argparse
 import json
@@ -54,15 +62,22 @@ def humann(samples, statuses, genes, abundance, coverage, outdir):
         "pathcoverage": inputs(samples, coverage, "HUMAnN pathcoverage"),
     }
     features = {"genefamilies": "# Gene Family", "pathabundance": "# Pathway", "pathcoverage": "# Pathway"}
+    units = {
+        "genefamilies": "RPK",
+        "pathabundance": "RPK-based pathway abundance",
+        "pathcoverage": "coverage fraction (0 to 1)",
+    }
     suffixes = {"genefamilies": "_Abundance-RPKs", "pathabundance": "_Abundance", "pathcoverage": "_Coverage"}
     ordered = sorted(samples)
     output = Path(outdir)
     output.mkdir(parents=True, exist_ok=True)
-    existing = [output / f"{kind}_joined.tsv" for kind in sources if (output / f"{kind}_joined.tsv").exists()]
+    names = [f"{kind}_joined.tsv" for kind in sources] + ["table_structure.tsv"]
+    existing = [output / name for name in names if (output / name).exists()]
     if existing:
         raise FileExistsError(
             "Refusing to overwrite existing HUMAnN joined tables: " + ", ".join(map(str, existing))
         )
+    structure = []
     with (
         tempfile.TemporaryDirectory(prefix="humann-join-inputs-", dir=output) as incoming,
         tempfile.TemporaryDirectory(prefix="humann-join-outputs-", dir=output) as outgoing,
@@ -103,14 +118,31 @@ def humann(samples, statuses, genes, abundance, coverage, outdir):
                 header = handle.readline().rstrip("\r\n").split("\t")
                 if header != [features[kind], *(sample + suffixes[kind] for sample in ordered)]:
                     raise ValueError(f"HUMAnN joined {kind} columns differ from selected samples")
-                count = 0
+                count = stratified = 0
                 for count, line in enumerate(handle, 1):
-                    if len(line.rstrip("\r\n").split("\t")) != len(ordered) + 1:
+                    fields = line.rstrip("\r\n").split("\t")
+                    if len(fields) != len(ordered) + 1:
                         raise ValueError(f"Malformed HUMAnN joined {kind} row {count + 1}")
+                    stratified += "|" in fields[0]
                 if not count:
                     raise ValueError(f"HUMAnN joined {kind} table contains no feature rows")
-        for kind in sources:
-            (outgoing / f"{kind}_joined.tsv").replace(output / f"{kind}_joined.tsv")
+            structure.append(
+                {
+                    "table": f"{kind}_joined.tsv",
+                    "value_unit": units[kind],
+                    "samples": len(ordered),
+                    "unstratified_rows": count - stratified,
+                    "stratified_rows": stratified,
+                    "sum_rule": "community totals: unstratified rows only; FEATURE|taxon rows split FEATURE",
+                }
+            )
+        fields = ["table", "value_unit", "samples", "unstratified_rows", "stratified_rows", "sum_rule"]
+        with (outgoing / "table_structure.tsv").open("w", encoding="utf-8") as handle:
+            handle.write("\t".join(fields) + "\n")
+            for row in structure:
+                handle.write("\t".join(str(row[field]) for field in fields) + "\n")
+        for name in names:
+            (outgoing / name).replace(output / name)
 
 
 def main():
