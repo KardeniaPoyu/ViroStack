@@ -554,9 +554,9 @@ REGISTRY: dict[str, ErrorInfo] = {
         "provider delivered them unequal, ask the user before repairing pairs with a pairing tool.",
     ),
     "INT003": _info(
-        "Read names of read 1 and read 2 do not pair up",
-        "Check the read1/read2 columns of the samples table for swapped or mismatched files of",
-        f"different samples, then rerun `{CHECK}`.",
+        "Read names or mate markers of read 1 and read 2 do not pair up",
+        "Check the read1/read2 columns of the samples table for swapped, repeated or mismatched files",
+        f"of different samples, then rerun `{CHECK}`.",
     ),
     "INT005": _info(
         "The intake proposal or units table cannot be used as given",

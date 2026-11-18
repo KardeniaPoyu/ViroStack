@@ -466,9 +466,9 @@ NEXT: Re-copy or re-download the file named in the message from the original sou
 NEXT: One file lost reads. Re-copy both files from the original source (compare their md5); if the provider delivered them unequal, ask the user before repairing pairs with a pairing tool.
 
 <a id="int003"></a>
-## INT003: Read names of read 1 and read 2 do not pair up
+## INT003: Read names or mate markers of read 1 and read 2 do not pair up
 
-NEXT: Check the read1/read2 columns of the samples table for swapped or mismatched files of different samples, then rerun `python scripts/pipeline.py check --config CONFIG`.
+NEXT: Check the read1/read2 columns of the samples table for swapped, repeated or mismatched files of different samples, then rerun `python scripts/pipeline.py check --config CONFIG`.
 
 <a id="int005"></a>
 ## INT005: The intake proposal or units table cannot be used as given
