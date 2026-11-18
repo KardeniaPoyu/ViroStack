@@ -349,6 +349,8 @@ def run_amg(tmp_path, catalog="", flag_table="", end_window=None, mobile_window=
         str(out / "votu.tsv"),
         "--qc-summary",
         str(out / "qc.tsv"),
+        "--status",
+        str(out / "status.json"),
         "--max-contamination",
         "5",
         "--catalog",

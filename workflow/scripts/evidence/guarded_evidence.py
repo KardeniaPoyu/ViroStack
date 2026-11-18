@@ -11,6 +11,43 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evidence.amg_context import add_context, likely_bacterial  # noqa: E402
+from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, write_status  # noqa: E402
+from lib.tables import read_tsv  # noqa: E402
+
+CONTEXT_VERIFIED = "exact_sequence_verified"
+
+
+def amg_status(path, annotations, checkv, abundance, genes):
+    """Record why genes.tsv has the rows it has; the tiers themselves are not recomputed."""
+    annotation_fields, annotation_rows = read_tsv(annotations)
+    catalog_rows = {
+        name: len(read_tsv(table)[1]) for name, table in (("checkv", checkv), ("abundance", abundance))
+    }
+    _, candidates = read_tsv(genes)
+    if not annotation_rows and not any(catalog_rows.values()):
+        state = EMPTY_CANDIDATES
+        reason = "empty catalog: no DRAM-v genes, CheckV rows or abundance rows"
+    elif not candidates:
+        state = NO_HITS
+        reason = "no DRAM-v gene carries an AMG flag other than F"
+    else:
+        state, reason = COMPLETED, "AMG candidate genes tiered"
+    tiers = {tier: 0 for tier in ("high_confidence", "review", "not_supported")}
+    for row in candidates:
+        tiers[row["evidence_tier"]] += 1
+    write_status(
+        path,
+        state,
+        reason=reason,
+        dramv_genes=len(annotation_rows),
+        checkv_rows=catalog_rows["checkv"],
+        abundance_rows=catalog_rows["abundance"],
+        candidate_genes=len(candidates),
+        tiers=tiers,
+        # Ordinary DRAM-v annotation has no auxiliary score, so it supports review tiers only.
+        auxiliary_score_column="present" if "auxiliary_score" in annotation_fields else "absent",
+        context_verified_genes=sum(row.get("context_status") == CONTEXT_VERIFIED for row in annotation_rows),
+    )
 
 
 def amg(args):
@@ -73,7 +110,14 @@ def amg(args):
             args.mobile_window,
             args.mobile_pattern,
         )
-        for src, dest in ((genes, args.output), (votu, args.votu_summary), (qc, args.qc_summary)):
+        state = temp / "status.json"
+        amg_status(state, Path(args.annotations), Path(args.checkv), Path(args.abundance), genes)
+        for src, dest in (
+            (genes, args.output),
+            (votu, args.votu_summary),
+            (qc, args.qc_summary),
+            (state, args.status),
+        ):
             Path(dest).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dest)
 
@@ -144,7 +188,16 @@ def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="mode", required=True)
     p = sub.add_parser("amg")
-    for name in ("script", "annotations", "checkv", "abundance", "output", "votu-summary", "qc-summary"):
+    for name in (
+        "script",
+        "annotations",
+        "checkv",
+        "abundance",
+        "output",
+        "votu-summary",
+        "qc-summary",
+        "status",
+    ):
         p.add_argument("--" + name, required=True)
     p.add_argument("--max-contamination", type=float, required=True)
     p.add_argument("--catalog", required=True, help="catalog FASTA for contig lengths; empty: not_applicable")

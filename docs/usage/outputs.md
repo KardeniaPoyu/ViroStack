@@ -53,7 +53,7 @@ Matrices are vOTU rows by sample columns. The default policy `breadth_filtered` 
 | Normalized evidence across tools | `results/viral_annotation/evidence.tsv`, `manifest.tsv` | `viral_annotation` (optional) | [modules](../modules/README.md) |
 | One annotation table per vOTU joined with abundance | `results/result_summary/annotation.tsv`, `abundance.tsv`, `sources.tsv` | `result_summary` (optional) | [results](results.md) |
 | Which vOTUs look like bacterial chromosome or plasmid fragments, and why (a flag, not a filter) | `results/contamination_flags/votu_flags.tsv`; columns also appended to `results/result_summary/annotation.tsv` | `contamination_flags` (optional) | [modules](../modules/README.md) |
-| AMG candidate genes with tiers and genome context (contig-end distance, nearby transposase/integrase, carrier flags) | `results/amg_evidence/genes.tsv`, `votu_summary.tsv` | `amg_evidence` (optional) | [modules](../modules/README.md) |
+| AMG candidate genes with tiers and genome context (contig-end distance, nearby transposase/integrase, carrier flags) | `results/amg_evidence/genes.tsv`, `votu_summary.tsv`, `status.json` | `amg_evidence` (optional) | [modules](../modules/README.md) |
 
 ## Report and run state
 

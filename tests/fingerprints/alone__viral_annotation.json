@@ -2,10 +2,10 @@
  "code": {
   "workflow/scripts/annotation/context.py": "582d8678bc0aafe972f08a61064ddfaba12ee15e41a3b5ea9e2e97ad5c191a34",
   "workflow/scripts/annotation/dramv_context.py": "474d29e1eb3f82025cfbfe6cae66fdfccd9cf549e95156b82dfccc30fce40d73",
-  "workflow/scripts/annotation/dramv_flags.py": "a43a4fce38b1054ff05ee3ab5ef818cf7a23b8c0b3a10a5c7ea1423ab01ef8f0",
-  "workflow/scripts/annotation/run_tool.py": "11aa491a2b9cadb7220caee166de6e7b8be05bf698932d319cf49c0fa8b304a1",
+  "workflow/scripts/annotation/dramv_flags.py": "bdab515708c88b2fc68e6df344f027805881ca6746f7e4cbb540412d113695c2",
+  "workflow/scripts/annotation/run_tool.py": "c004728d1f8b18a60a3b7b9455ff7e707d3a9cbb9929f7d43973ee506a04a246",
   "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
-  "workflow/scripts/annotation/summarize.py": "473529df4844e577f5056397697b52cbbe2200c4709aa2c9e73df493343b3e99",
+  "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
@@ -72,12 +72,13 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction --producer-status <PROJECT>/runs/a/results/viral_annotation/dramv/status.json > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
    "environments": [
     "dramv"
    ],
    "input": [
-    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv"
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json"
    ],
    "log": [
     "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log"

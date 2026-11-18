@@ -424,6 +424,8 @@ def test_amg_guard_rejects_ordinary_or_unknown_context_and_preserves_zero_hit(tm
         str(out / "votu.tsv"),
         "--qc-summary",
         str(out / "qc.tsv"),
+        "--status",
+        str(out / "status.json"),
         "--max-contamination",
         "5",
         "--catalog",

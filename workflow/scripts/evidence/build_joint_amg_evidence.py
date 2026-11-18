@@ -46,17 +46,14 @@ def parse_float(value: str | None) -> float | None:
 
 
 def read_abundance(path: Path):
+    """vOTU -> TPM summary; a table with a vOTU column and no rows (empty catalog) gives {}."""
     abundance = {}
+    with path.open(newline="") as handle:
+        fields = set(next(csv.reader(handle, delimiter="\t"), []))
     rows = read_tsv(path)
-    try:
-        first = next(rows)
-    except StopIteration:
-        return abundance
-    fields = set(first)
-    rows = iter([first, *rows])
     id_key = next((key for key in ("votu", "vOTU", "feature", "ContigID") if key in fields), None)
     if id_key is None:
-        return abundance
+        raise SystemExit(f"abundance table has no recognizable vOTU column: {path}")
     sample_key = "sample_id" if "sample_id" in fields else ("sample" if "sample" in fields else "")
     if sample_key and "tpm" in fields:
         long_values = defaultdict(dict)
@@ -129,9 +126,9 @@ def main() -> None:
             raise ValueError("duplicate/blank CheckV contig or missing quality header")
         checkv[contig] = row
 
+    # An empty abundance table is accepted only together with an empty annotation table:
+    # every annotated scaffold must have an abundance row (checked per gene below).
     abundance = read_abundance(args.abundance)
-    if not abundance:
-        raise SystemExit(f"abundance table has no recognizable vOTU rows: {args.abundance}")
     by_votu = defaultdict(list)
     candidate_rows = []
     candidate_scaffolds = set()

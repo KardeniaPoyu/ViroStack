@@ -56,6 +56,41 @@ def imgvr_prefix(directory, relative):
 
 
 GENOMAD_CLASSIFICATION = ("seq_name", "chromosome_score", "plasmid_score", "virus_score")
+# parent_id/region_start/region_end: the input record an evidence row belongs to and the
+# 1-based inclusive range of that record it describes (1..length for a whole record).
+EVIDENCE_FIELDS = [
+    "entity_id",
+    "entity_type",
+    "tool",
+    "evidence_json",
+    "parent_id",
+    "region_start",
+    "region_end",
+]
+# geNomad names a provirus it cut out of an input sequence PARENT|provirus_START_END.
+GENOMAD_PROVIRUS = re.compile(r"(?P<parent>.+)\|provirus_(?P<start>\d+)_(?P<end>\d+)")
+
+
+def genomad_identity(row, lengths):
+    """(entity_type, parent_id, start, end) of a geNomad virus-summary row; unknown IDs are errors.
+
+    A whole input sequence keeps its own ID. A provirus sub-region keeps geNomad's ID and is
+    tied to its parent with the coordinates from that ID, which must lie inside the parent and
+    agree with geNomad's ``coordinates`` column when the table has it.
+    """
+    name = row["seq_name"]
+    if name in lengths:
+        return "sequence", name, 1, lengths[name]
+    match = GENOMAD_PROVIRUS.fullmatch(name)
+    if not match or match["parent"] not in lengths:
+        raise ValueError(f"genomad references unknown input ID: {name}")
+    parent, start, end = match["parent"], int(match["start"]), int(match["end"])
+    if not 1 <= start <= end <= lengths[parent]:
+        raise ValueError(f"geNomad provirus {name} lies outside its parent ({lengths[parent]} bp)")
+    coordinates = row.get("coordinates", "NA")
+    if coordinates not in ("", "NA") and coordinates != f"{start}-{end}":
+        raise ValueError(f"geNomad provirus {name} disagrees with its coordinates column {coordinates}")
+    return "provirus_region", parent, start, end
 
 
 def genomad_classification(path, allowed, destination):
@@ -132,12 +167,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     catalog = fasta(a.input)
     protein_records = fasta(a.proteins) if a.tool == "eggnog" else []
-    allowed = {r[0] for r in (protein_records if a.tool == "eggnog" else catalog)}
+    lengths = {r[0]: len(r[2]) for r in (protein_records if a.tool == "eggnog" else catalog)}
+    allowed = set(lengths)
     if not allowed:
         if a.tool == "genomad":
             table(out / "taxonomy.tsv", ["seq_name", "lineage", "agreement", "taxid"], [])
             table(out / "classification.tsv", list(GENOMAD_CLASSIFICATION), [])
-        table(out / "evidence.tsv", ["entity_id", "entity_type", "tool", "evidence_json"], [])
+        table(out / "evidence.tsv", EVIDENCE_FIELDS, [])
         table(out / "native.tsv", ["status"], [])
         status(out / "status.json", "no_candidates", tool=a.tool, records=0)
         return
@@ -311,17 +347,33 @@ def main():
     evidence = []
     for row in rows:
         identifier = row[key]
-        if identifier not in allowed:
+        if a.tool == "genomad":
+            entity_type, parent, start, end = genomad_identity(row, lengths)
+        elif identifier in allowed:
+            entity_type = "protein" if a.tool == "eggnog" else "sequence"
+            parent, start, end = identifier, 1, lengths[identifier]
+        else:
             raise ValueError(f"{a.tool} references unknown input ID: {identifier}")
         evidence.append(
             dict(
                 entity_id=identifier,
-                entity_type="protein" if a.tool == "eggnog" else "sequence",
+                entity_type=entity_type,
                 tool=a.tool,
                 evidence_json=json.dumps(row, sort_keys=True),
+                parent_id=parent,
+                region_start=start,
+                region_end=end,
             )
         )
-    table(out / "evidence.tsv", ["entity_id", "entity_type", "tool", "evidence_json"], evidence)
+    details = {}
+    if a.tool == "genomad":
+        if len({row["entity_id"] for row in evidence}) != len(evidence):
+            raise ValueError("geNomad virus summary lists a sequence or provirus twice")
+        kinds = ("sequence", "provirus_region")
+        details["virus_records"] = {
+            kind: sum(row["entity_type"] == kind for row in evidence) for kind in kinds
+        }
+    table(out / "evidence.tsv", EVIDENCE_FIELDS, evidence)
     status(
         out / "status.json",
         "succeeded" if rows else "no_hits",
@@ -330,6 +382,7 @@ def main():
         input_records=len(allowed),
         context_supported=bool(a.tool == "dramv" and settings["dramv_context"]),
         native_work=str(work),
+        **details,
     )
 
 

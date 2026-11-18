@@ -23,6 +23,7 @@ if CTX.enabled("amg_evidence"):
             genes=CTX.result("amg_evidence", "genes.tsv"),
             votu=CTX.result("amg_evidence", "votu_summary.tsv"),
             qc=CTX.result("amg_evidence", "qc_summary.tsv"),
+            status=CTX.result("amg_evidence", "status.json"),
         log:
             CTX.log("amg_evidence", "shared", "evidence.log"),
         benchmark:
@@ -44,7 +45,7 @@ if CTX.enabled("amg_evidence"):
             mobile_pattern=AMG_CONTEXT[2],
             demote=AMG_CONTEXT[3],
         shell:
-            "python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --max-contamination {params.contamination} "
+            "python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --status {output.status:q} --max-contamination {params.contamination} "
             "--catalog={params.catalog:q} --flags={params.flags:q} --end-window {params.end_window} --mobile-window {params.mobile_window} --mobile-pattern {params.mobile_pattern:q} "
             "--demote-likely-bacterial {params.demote} > {log:q} 2>&1"
 

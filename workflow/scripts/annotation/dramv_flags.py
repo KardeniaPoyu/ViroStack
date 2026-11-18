@@ -15,6 +15,14 @@ value stays in ``amg_flags_native`` on every row. The step is idempotent and
 changes nothing for a DRAM release that sets these flags itself, so it always
 runs. ``pfam_description_form: bare`` in the status record warns that DRAM ran
 without PFAM descriptions, which also weakens M/K/E and is not fixed here.
+
+Ordinary ``DRAM-v.py annotate`` (no VirSorter2 affi input) writes no
+``auxiliary_score`` column; this step never reads it, so the column is not
+required, and the status records whether it is present (``auxiliary_score_column``).
+When the viral_annotation producer recorded ``no_candidates`` (an empty catalog,
+DRAM-v not run), ``--producer-status`` says so: the placeholder table must be
+empty and the corrected table is header-only with ``EMPTY_FIELDS`` and the state
+``empty_candidates``.
 """
 
 from __future__ import annotations
@@ -28,11 +36,30 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from lib.states import COMPLETED, NO_HITS, write_status  # noqa: E402
+from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, read_state, write_status  # noqa: E402
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 
 NATIVE_FLAG_COLUMN = "amg_flags_native"
-REQUIRED = ("scaffold", "amg_flags", "auxiliary_score")
+REQUIRED = ("scaffold", "amg_flags")
+# Header of the corrected table when the catalog had no candidates: the columns that the
+# DRAM-v consumers require (AMG evidence and context, contamination flags' default
+# ribosomal columns, the result-summary AMG context), in DRAM-v's order.
+EMPTY_FIELDS = (
+    "",
+    "scaffold",
+    "gene_position",
+    "start_position",
+    "end_position",
+    "strandedness",
+    "rank",
+    "kegg_hit",
+    "pfam_hits",
+    "cazy_best_hit",
+    "is_transposon",
+    "amg_flags",
+    NATIVE_FLAG_COLUMN,
+)
+CONTEXT_VERIFIED = "exact_sequence_verified"
 PFAM_ACCESSION = re.compile(r"PF\d{5}")
 BRACKETED_PFAM = re.compile(r"\[PF\d{5}(?:\.\d+)?\]")
 NO_FLAG = frozenset({"", "F", "nan"})
@@ -157,16 +184,40 @@ def installed_constants() -> tuple[set[str], set[str], str]:
     return set(CELL_ENTRY_CAZYS), set(TRANSPOSON_PFAMS), dram_version
 
 
-def run(native: Path, output: Path, audit: Path) -> None:
+DELTA_FIELDS = ["flag", "native_count", "corrected_count", "gained", "check"]
+GAINED_FIELDS = ["gene", "scaffold", "native_flags", "gained_flags", "cazy_best_hit", "pfam_hits"]
+
+
+def write_empty_candidates(native: Path, output: Path, audit: Path, producer_status: Path) -> None:
+    """The producer saw an empty catalog and did not run DRAM-v: zero genes, stated as such."""
+    _, rows = read_tsv(native)
+    if rows:
+        raise ValueError(f"{producer_status} records no_candidates but {native} has {len(rows)} rows")
+    write_tsv(output, [], EMPTY_FIELDS)
+    write_tsv(audit / "flag_delta.tsv", [], DELTA_FIELDS)
+    write_tsv(audit / "gained_genes.tsv", [], GAINED_FIELDS)
+    write_status(
+        audit / "status.json",
+        EMPTY_CANDIDATES,
+        reason="the DRAM-v producer had no candidate sequences (empty catalog); DRAM-v was not run",
+        genes=0,
+        genes_gained=0,
+        native_table=str(native),
+        producer_status=str(producer_status),
+    )
+
+
+def run(native: Path, output: Path, audit: Path, producer_status: Path | None = None) -> None:
+    if producer_status is not None and read_state(producer_status) == EMPTY_CANDIDATES:
+        write_empty_candidates(native, output, audit, producer_status)
+        return
     fields, rows = read_tsv(native, required=REQUIRED)
     cell_entry, transposon, dram_version = installed_constants()
     result = correct_flags(rows, fields, cell_entry, transposon)
     out_fields = fields if NATIVE_FLAG_COLUMN in fields else [*fields, NATIVE_FLAG_COLUMN]
     write_tsv(output, result.rows, out_fields)
-    delta_fields = ["flag", "native_count", "corrected_count", "gained", "check"]
-    write_tsv(audit / "flag_delta.tsv", delta_rows(result), delta_fields)
-    gained_fields = ["gene", "scaffold", "native_flags", "gained_flags", "cazy_best_hit", "pfam_hits"]
-    write_tsv(audit / "gained_genes.tsv", result.gained, gained_fields)
+    write_tsv(audit / "flag_delta.tsv", delta_rows(result), DELTA_FIELDS)
+    write_tsv(audit / "gained_genes.tsv", result.gained, GAINED_FIELDS)
     write_status(
         audit / "status.json",
         COMPLETED if rows else NO_HITS,
@@ -175,6 +226,9 @@ def run(native: Path, output: Path, audit: Path) -> None:
         genes=len(rows),
         genes_gained=len(result.gained),
         pfam_description_form=pfam_description_form(rows, fields),
+        # Ordinary DRAM-v has no auxiliary score; such genes cannot be high-confidence AMGs.
+        auxiliary_score_column="present" if "auxiliary_score" in fields else "absent",
+        context_verified_genes=sum(row.get("context_status") == CONTEXT_VERIFIED for row in rows),
         native_table=str(native),
     )
 
@@ -187,8 +241,13 @@ def main() -> int:
     parser.add_argument("--native", type=Path, required=True, help="annotations.tsv as written by DRAM")
     parser.add_argument("--output", type=Path, required=True, help="corrected annotations table")
     parser.add_argument("--audit", type=Path, required=True, help="directory for the correction audit")
+    parser.add_argument(
+        "--producer-status",
+        type=Path,
+        help="status.json of the viral_annotation DRAM-v producer (absent for an imported table)",
+    )
     args = parser.parse_args()
-    run(args.native, args.output, args.audit)
+    run(args.native, args.output, args.audit, args.producer_status)
     return 0
 
 

@@ -4,7 +4,9 @@ import argparse, csv, json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import table, status
+from run_tool import EVIDENCE_FIELDS
 
 TOOLS = ("genomad", "phabox", "imgvr", "eggnog", "dramv")
 
@@ -39,7 +41,7 @@ def main():
     a = p.parse_args()
     rows, evidence = summarize(a.root, set(a.selected))
     table(a.root / "manifest.tsv", ["tool", "state", "records", "native_table"], rows)
-    table(a.root / "evidence.tsv", ["entity_id", "entity_type", "tool", "evidence_json"], evidence)
+    table(a.root / "evidence.tsv", EVIDENCE_FIELDS, evidence)
     status(a.root / "status.json", "succeeded", selected_tools=a.selected, evidence_rows=len(evidence))
 
 

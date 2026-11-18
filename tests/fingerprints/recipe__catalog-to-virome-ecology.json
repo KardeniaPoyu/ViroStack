@@ -3,10 +3,10 @@
   "workflow/scripts/abundance/breadth_filtered.py": "41cf3351b910f63b1291b1ef797c850ea6b577f0a0fc34041eafd907a3380339",
   "workflow/scripts/abundance/map_reads.py": "8ac7788537af702d39c28b325374754cc3040955113ee1b4ecd6b7335b1816b8",
   "workflow/scripts/annotation/dramv_context.py": "474d29e1eb3f82025cfbfe6cae66fdfccd9cf549e95156b82dfccc30fce40d73",
-  "workflow/scripts/annotation/dramv_flags.py": "a43a4fce38b1054ff05ee3ab5ef818cf7a23b8c0b3a10a5c7ea1423ab01ef8f0",
-  "workflow/scripts/annotation/run_tool.py": "11aa491a2b9cadb7220caee166de6e7b8be05bf698932d319cf49c0fa8b304a1",
+  "workflow/scripts/annotation/dramv_flags.py": "bdab515708c88b2fc68e6df344f027805881ca6746f7e4cbb540412d113695c2",
+  "workflow/scripts/annotation/run_tool.py": "c004728d1f8b18a60a3b7b9455ff7e707d3a9cbb9929f7d43973ee506a04a246",
   "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
-  "workflow/scripts/annotation/summarize.py": "473529df4844e577f5056397697b52cbbe2200c4709aa2c9e73df493343b3e99",
+  "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
   "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
   "workflow/scripts/clusters/run_vcontact3.py": "0542128e60dab36e83644a354e919ba842e365ac581d52c67dae15083d63a3d0",
@@ -16,8 +16,8 @@
   "workflow/scripts/diversity/compute.py": "6682f853699be87ced995f8d604c0442e45a20a07cac089ff0e74a1b5029327f",
   "workflow/scripts/diversity/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",
   "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
-  "workflow/scripts/evidence/build_joint_amg_evidence.py": "b9aefa3fbd0d6de35ab7c0353e8df1b0bd21df6dada682b207ade2466ecfe38e",
-  "workflow/scripts/evidence/guarded_evidence.py": "8fa8edb97ae5acf901145148aeb701e19151283c5c074ab64f45c921cd7d320e",
+  "workflow/scripts/evidence/build_joint_amg_evidence.py": "ffbec9d43b3863f41787a8d014c76a6264acb5c8e6474905306f7eb84d9ef437",
+  "workflow/scripts/evidence/guarded_evidence.py": "dedce2e0f4645ce43baf6b5919105d61b9a53602cd1d124cad838099ed3bfb34",
   "workflow/scripts/host/iphop.py": "32dcc52b3426dc23defbd279dd24ca9350778aaf31bbc7bee3f47fc319db683a",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "322bc6de380ffbc4a953b49a3cb140fd3db57355068bc1c7e852aff14c32da1a",
@@ -88,6 +88,7 @@
     "<PROJECT>/runs/a/report/index.html",
     "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
     "<PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/status.json",
     "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/status.json",
     "<PROJECT>/runs/a/results/contamination_flags/status.json",
@@ -258,12 +259,13 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction --producer-status <PROJECT>/runs/a/results/viral_annotation/dramv/status.json > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
    "environments": [
     "dramv"
    ],
    "input": [
-    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv"
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json"
    ],
    "log": [
     "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log"
@@ -287,7 +289,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/amg_evidence/shared/evidence.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/evidence/guarded_evidence.py amg --script <REPO>/workflow/scripts/evidence/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --checkv <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --abundance <PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --max-contamination 5.0 --catalog=<PROJECT>/catalog.fna --flags=<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/evidence/guarded_evidence.py amg --script <REPO>/workflow/scripts/evidence/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --checkv <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --abundance <PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --status <PROJECT>/runs/a/results/amg_evidence/status.json --max-contamination 5.0 --catalog=<PROJECT>/catalog.fna --flags=<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -304,6 +306,7 @@
    "output": [
     "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
     "<PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/status.json",
     "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv"
    ],
    "resources": {
@@ -456,6 +459,7 @@
    "input": [
     "<PROJECT>/runs/a/results/amg_evidence/genes.tsv",
     "<PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv",
+    "<PROJECT>/runs/a/results/amg_evidence/status.json",
     "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/status.json",
     "<PROJECT>/runs/a/results/contamination_flags/status.json",
