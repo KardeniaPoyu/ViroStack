@@ -476,7 +476,9 @@ def main(argv=None):
     init.add_argument("--id")
     init.add_argument("--assay", choices=["metagenome", "virome"], default="metagenome")
     init.add_argument(
-        "--recipe", help="Start from a named recipe in config/recipes (for example reads-to-votu-abundance)"
+        "--recipe",
+        help="Start from a recipe: a name in config/recipes (for example reads-to-votu-abundance) "
+        "or the path to a recipe .yaml file",
     )
     init.add_argument("--catalog", type=Path, help="Existing vOTU representatives FASTA (catalog recipes)")
     init.add_argument("--abundance-dir", type=Path, help="Directory with the four votu_*.tsv matrices")

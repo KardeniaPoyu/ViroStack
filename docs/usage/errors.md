@@ -313,17 +313,22 @@ NEXT: Choose a `--project DIR` outside the checkout, for example a sibling direc
 <a id="prj003"></a>
 ## PRJ003: Unknown recipe
 
-NEXT: Use one of the recipe names listed in the message with `init --project DIR --recipe NAME`.
+NEXT: Use one of the recipe names listed in the message with `init --project DIR --recipe NAME`, or give the path to a recipe file (`--recipe PATH.yaml`).
 
 <a id="prj004"></a>
 ## PRJ004: Recipe file is malformed
 
-NEXT: Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if the recipe was edited on purpose.
+NEXT: For a built-in recipe, restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if it was edited on purpose. For a recipe file given by path, fix the field the message names (the files in config/recipes/ show the format). Nothing was written.
 
 <a id="prj005"></a>
 ## PRJ005: No folder to adopt
 
 NEXT: `adopt --project DIR` takes an existing analysis folder outside the checkout; for a new project use `init --project DIR`.
+
+<a id="prj006"></a>
+## PRJ006: Recipe file not found
+
+NEXT: Check the path given to `--recipe`: it names an existing .yaml file (a relative path is read from the current directory), or use a recipe name from config/recipes/. Nothing was written.
 
 <a id="mpi001"></a>
 ## MPI001: The mp75 run has not finished the requested stage

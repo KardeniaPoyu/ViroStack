@@ -370,17 +370,25 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "PRJ003": _info(
         "Unknown recipe",
-        "Use one of the recipe names listed in the message with `init --project DIR --recipe NAME`.",
+        "Use one of the recipe names listed in the message with `init --project DIR --recipe NAME`, or",
+        "give the path to a recipe file (`--recipe PATH.yaml`).",
     ),
     "PRJ004": _info(
         "Recipe file is malformed",
-        "Restore config/recipes/ from the checkout (`git checkout -- config/recipes`); ask the user if",
-        "the recipe was edited on purpose.",
+        "For a built-in recipe, restore config/recipes/ from the checkout (`git checkout --",
+        "config/recipes`); ask the user if it was edited on purpose. For a recipe file given by path,",
+        "fix the field the message names (the files in config/recipes/ show the format). Nothing was",
+        "written.",
     ),
     "PRJ005": _info(
         "No folder to adopt",
         "`adopt --project DIR` takes an existing analysis folder outside the checkout; for a new project",
         "use `init --project DIR`.",
+    ),
+    "PRJ006": _info(
+        "Recipe file not found",
+        "Check the path given to `--recipe`: it names an existing .yaml file (a relative path is read",
+        "from the current directory), or use a recipe name from config/recipes/. Nothing was written.",
     ),
     # Continuing an mp75 run (init --from-mp75 RUN --from-stage STAGE); nothing is written on error
     "MPI001": _info(
