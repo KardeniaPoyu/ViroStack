@@ -62,8 +62,8 @@ def test_lifestyle_placeholder_is_unresolved_not_a_lifestyle(tmp_path):
 
 def test_ko_positive_samples_are_the_union_over_carriers(tmp_path):
     amg = [
-        {"scaffold": "vA", "evidence_tier": "review", "ko_id": "K00001"},
-        {"scaffold": "vB", "evidence_tier": "review", "ko_id": "K00001"},
+        {"scaffold": "vA", "evidence_tier": "review", "ko_id": "K00001", "amg_flags": "M"},
+        {"scaffold": "vB", "evidence_tier": "review", "ko_id": "K00001", "amg_flags": "M"},
     ]
     abundance = [
         {"sample_id": "S1", "votu": "vA", "tpm": "5"},

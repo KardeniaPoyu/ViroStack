@@ -158,3 +158,20 @@ One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with e
 | `likely_bacterial` | the `contamination_flags` value: `true`, `false`, `unresolved`, or `not_run` without contamination flags |
 | `carrier_set` | `included`; `excluded` (flag `true` and `likely_bacterial_carriers: exclude`; its genes are in no AMG table); `unknown` (flag `unresolved` or `not_run`; kept) |
 | `candidate_gene_count` | AMG candidate genes on the vOTU, counted before any exclusion |
+
+## AMG KO summary (`results/result_summary/extensions/amg_ko_summary.tsv`)
+
+One row per single KO and evidence tier (key `ko_id` + `evidence_tier`). In both tiers only genes of
+`genes.tsv` with `counted_as_amg_gene` `true` count; a candidate with a non-metabolic flag is in no
+row and stays listed in `genes.tsv`. `amg-summary_status.json` gives `ko_genes_in_summary` and
+`ko_genes_not_counted_as_amg` (genes with a KO on either side).
+<!-- columns: workflow/scripts/summary/source_branches.py -->
+
+| Column | Meaning |
+|---|---|
+| `ko_id` | one KEGG ortholog; a gene with several KOs (`K00001,K00002`) counts for each |
+| `evidence_tier` | `high_confidence` or `review`; every number of the row comes from this tier's AMG genes |
+| `amg_gene_count` | AMG genes with this KO in this tier (`gene_count` holds the same number) |
+| `scaffold_count` | distinct carrier vOTUs of those genes |
+| `max_tpm_across_samples` | highest TPM of those carriers in any sample |
+| `positive_sample_count` | samples in which at least one of those carriers has TPM above 0 |

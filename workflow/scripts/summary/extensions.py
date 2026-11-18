@@ -109,6 +109,7 @@ def main():
     abund = ext.abundance_index(abundance_rows, ann)
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
+    extra = {}
     if a.mode == "taxonomy":
         ext.build_taxonomy(ann, abund, out)
     elif a.mode == "imgvr":
@@ -197,7 +198,7 @@ def main():
             raise ValueError("AMG scaffold absent from catalog annotation")
         with tempfile.TemporaryDirectory(dir=out) as temp:
             work = Path(temp)
-            branch.summarize_amg(amg, abundance_rows, annotation, work)
+            extra = branch.summarize_amg(amg, abundance_rows, annotation, work)
             shutil.copyfile(work / "amg_risk.tsv", out / "amg_tier_summary.tsv")
             shutil.copyfile(work / "amg_ko_summary.tsv", out / "amg_ko_summary.tsv")
     (out / (a.mode + "_status.json")).write_text(
@@ -206,6 +207,7 @@ def main():
                 "state": "no_candidates" if state.get("state") == "no_candidates" else "succeeded",
                 "source_states": sources,
                 "interpretation": "descriptive computational evidence; no infection, expression or activity established",
+                **extra,
             },
             indent=2,
         )

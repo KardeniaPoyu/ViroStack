@@ -348,6 +348,16 @@ def counted_as_amg(flags):
     return "M" in flags and not set(flags) & set("AVPT")
 
 
+def gene_counted_as_amg(row):
+    """The gene table's ``counted_as_amg_gene`` (true/false); the same flag rule for a table without it."""
+    if "counted_as_amg_gene" not in row:
+        return counted_as_amg(row.get("amg_flags"))
+    value = (row.get("counted_as_amg_gene") or "").strip().lower()
+    if value not in {"true", "false"}:
+        raise ValueError(f"counted_as_amg_gene must be true or false, not {value!r}")
+    return value == "true"
+
+
 def summarize_amg(amg, abundance, annotation, outdir):
     """AMG tier/KO carrier-vOTU abundance summaries.
 
@@ -362,7 +372,11 @@ def summarize_amg(amg, abundance, annotation, outdir):
     stay in the gene table. The KO table has one row per single KO and
     evidence tier: its genes, carriers, positive samples and maximum TPM all
     come from the genes of that tier, so review carriers never enter a
-    high-confidence row.
+    high-confidence row. In both tiers only genes counted as AMG genes
+    (``counted_as_amg_gene``) enter the KO table (decision B3-D5); a candidate
+    with a non-metabolic flag stays in the gene table and in no KO row.
+
+    Returns the number of genes with a KO that entered the KO table and that were left out.
     """
     amg_rows = list(amg)
     scaffold_tiers = defaultdict(list)
@@ -379,7 +393,7 @@ def summarize_amg(amg, abundance, annotation, outdir):
         parse_float(row.get("mean_tpm"), label=f"AMG mean_tpm {scaffold}")
         parse_float(row.get("sample_count"), label=f"AMG sample_count {scaffold}")
         scaffold_tiers[scaffold].append(tier)
-        scaffold_counted[scaffold] += counted_as_amg(row.get("amg_flags"))
+        scaffold_counted[scaffold] += gene_counted_as_amg(row)
         scaffold_kos[scaffold].update(split_kos(row.get("ko_id")))
 
     tpm_by_sample_votu, sample_ids = read_abundance_index(abundance)
@@ -459,17 +473,22 @@ def summarize_amg(amg, abundance, annotation, outdir):
         ],
     )
 
-    # One aggregate per (single KO, tier): every number of a row comes from the same genes.
-    ko_agg = defaultdict(
-        lambda: {"genes": 0, "counted": 0, "scaffolds": set(), "max_tpm": 0.0, "samples": set()}
-    )
+    # One aggregate per (single KO, tier) over the genes counted as AMG genes (B3-D5): every number of
+    # a row comes from the same genes, and a gene with a non-metabolic flag is in no row.
+    ko_agg = defaultdict(lambda: {"genes": 0, "scaffolds": set(), "max_tpm": 0.0, "samples": set()})
+    ko_genes = Counter()
     for row in amg_rows:
         scaffold = row["scaffold"].strip()
+        kos = split_kos(row.get("ko_id"))
+        counted = gene_counted_as_amg(row)
+        if kos:
+            ko_genes["counted" if counted else "not_counted"] += 1
+        if not counted:
+            continue
         sample_values = [tpm_by_sample_votu[sid].get(scaffold, 0.0) for sid in sorted(sample_ids)]
-        for ko in split_kos(row.get("ko_id")):
+        for ko in kos:
             info = ko_agg[ko, row["evidence_tier"].strip()]
             info["genes"] += 1
-            info["counted"] += counted_as_amg(row.get("amg_flags"))
             info["scaffolds"].add(scaffold)
             info["max_tpm"] = max(info["max_tpm"], max(sample_values, default=0.0))
             info["samples"].update(
@@ -482,12 +501,14 @@ def summarize_amg(amg, abundance, annotation, outdir):
             {
                 "ko_id": ko,
                 "evidence_tier": tier,
+                # Both columns count the same genes since B3-D5; gene_count is kept for its readers.
                 "gene_count": info["genes"],
-                "amg_gene_count": info["counted"],
+                "amg_gene_count": info["genes"],
                 "scaffold_count": len(info["scaffolds"]),
                 "max_tpm_across_samples": fmt(info["max_tpm"]),
                 "positive_sample_count": len(info["samples"]),
-                "interpretation": "DNA annotation and coverage evidence; not expression or transfer proof",
+                "interpretation": "AMG genes only (counted_as_amg_gene); other candidates are in genes.tsv; "
+                "DNA annotation and coverage evidence; not expression or transfer proof",
             }
         )
     if not ko_rows:
@@ -517,6 +538,11 @@ def summarize_amg(amg, abundance, annotation, outdir):
             "interpretation",
         ],
     )
+    return {
+        "ko_summary_scope": "genes with counted_as_amg_gene true, both tiers",
+        "ko_genes_in_summary": ko_genes["counted"],
+        "ko_genes_not_counted_as_amg": ko_genes["not_counted"],
+    }
 
 
 def write_evidence_tables(annotation, abundance, outdir, amg=()):

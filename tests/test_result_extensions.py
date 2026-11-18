@@ -91,6 +91,7 @@ def fixture(tmp_path):
                 "gene_position": "2",
                 "start_position": "21",
                 "end_position": "30",
+                "amg_flags": "M",
                 "evidence_tier": "review",
                 "ko_id": "K00001",
                 "max_tpm": "4",

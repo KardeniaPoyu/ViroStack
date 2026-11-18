@@ -102,8 +102,9 @@ def test_ko_numbers_come_from_one_tier_and_composite_kos_are_split(tmp_path):
         # high confidence: vA alone, positive only in S1, maximum 5 (not vB's 50)
         ("K00001", "high_confidence"): ("1", "1", "1", "1", "5"),
         ("K00001", "review"): ("2", "2", "2", "2", "50"),
-        # the composite string counts for K00002; the MT gene is listed but not an AMG gene
-        ("K00002", "review"): ("2", "1", "1", "1", "2"),
+        # the composite string counts for K00002; the MT gene is not an AMG gene, so it is in no KO row
+        # (B3-D5; before, gene_count was 2)
+        ("K00002", "review"): ("1", "1", "1", "1", "2"),
     }
 
 
