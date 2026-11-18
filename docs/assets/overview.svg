@@ -53,18 +53,18 @@
 <path d="M1260.0,87.0 L1290.0,87.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <rect x="1442.0" y="68.0" width="150.0" height="38.0" rx="8" fill="#fff1cc" fill-opacity="1.0" stroke="#c48a00" stroke-width="1.6" stroke-dasharray="7 4"/>
 <text x="1517.0" y="94.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Viral FASTA</text>
-<polygon points="1145.5,128.0 1233.5,128.0 1243.5,147.0 1233.5,166.0 1145.5,166.0 1135.5,147.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="1189.5" y="154.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">BLAST</text>
-<polygon points="1283.5,128.0 1469.5,128.0 1479.5,147.0 1469.5,166.0 1283.5,166.0 1273.5,147.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="1376.5" y="154.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">anicalc · aniclust</text>
-<path d="M1243.5,147.0 L1273.5,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="1509.5" y="128.0" width="93.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
-<text x="1556.0" y="154.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">vOTUs</text>
-<path d="M1479.5,147.0 L1509.5,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="1139.5,128.0 1227.5,128.0 1237.5,147.0 1227.5,166.0 1139.5,166.0 1129.5,147.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="1183.5" y="154.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">BLAST</text>
+<polygon points="1277.5,128.0 1475.5,128.0 1485.5,147.0 1475.5,166.0 1277.5,166.0 1267.5,147.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="1376.5" y="154.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">pair ANI · aniclust</text>
+<path d="M1237.5,147.0 L1267.5,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="1515.5" y="128.0" width="93.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
+<text x="1562.0" y="154.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">vOTUs</text>
+<path d="M1485.5,147.0 L1515.5,147.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <path d="M1361.0,106.0 L1361.0,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M1517.0,106.0 L1517.0,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
-<path d="M1189.5,116.0 L1517.0,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
-<path d="M1189.5,116.0 L1189.5,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1183.5,116.0 L1517.0,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M1183.5,116.0 L1183.5,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <text x="1128.0" y="194.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="start" font-style="italic">clusters at ANI ≥ 95 %, AF ≥ 85 %</text>
 <rect x="38.0" y="264.0" width="510.0" height="342.0" rx="14" fill="#c27a00" fill-opacity="0.06" stroke="#c27a00" stroke-width="1.4"/>
 <rect x="38.0" y="264.0" width="510.0" height="342.0" rx="14" fill="none" fill-opacity="1.0" stroke="#c27a00" stroke-width="1.6"/>
@@ -264,8 +264,8 @@
 <path d="M548.0,44.0 L576.0,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
 <path d="M1086.0,44.0 L1114.0,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
 <path d="M1086.0,682.0 L1114.0,682.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
-<path d="M1556.0,166.0 L1556.0,239.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round"/>
-<path d="M353.0,239.0 L1556.0,239.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round"/>
+<path d="M1562.0,166.0 L1562.0,239.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round"/>
+<path d="M353.0,239.0 L1562.0,239.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round"/>
 <path d="M353.0,239.0 L353.0,264.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
 <path d="M831.0,239.0 L831.0,264.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
 <path d="M1369.0,239.0 L1369.0,264.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>

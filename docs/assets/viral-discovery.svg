@@ -84,11 +84,11 @@
 <text x="1455.7" y="94.7" font-size="22" font-weight="normal" fill="#3d2c00" text-anchor="middle">Viral FASTA</text>
 <polygon points="1270.7,128.0 1454.7,128.0 1464.7,147.0 1454.7,166.0 1270.7,166.0 1260.7,147.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
 <text x="1362.7" y="154.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">BLAST all-vs-all</text>
-<polygon points="1252.2,188.0 1334.2,188.0 1344.2,207.0 1334.2,226.0 1252.2,226.0 1242.2,207.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="1293.2" y="214.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">anicalc</text>
-<polygon points="1384.2,188.0 1473.2,188.0 1483.2,207.0 1473.2,226.0 1384.2,226.0 1374.2,207.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="1428.7" y="214.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">aniclust</text>
-<path d="M1344.2,207.0 L1374.2,207.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="1186.2,188.0 1400.2,188.0 1410.2,207.0 1400.2,226.0 1186.2,226.0 1176.2,207.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="1293.2" y="214.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">unique-column ANI</text>
+<polygon points="1450.2,188.0 1539.2,188.0 1549.2,207.0 1539.2,226.0 1450.2,226.0 1440.2,207.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="1494.7" y="214.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">aniclust</text>
+<path d="M1410.2,207.0 L1440.2,207.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <rect x="1232.2" y="248.0" width="261.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
 <text x="1362.7" y="274.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">ANI ≥ 95 %, AF ≥ 85 %</text>
 <rect x="1157.7" y="308.0" width="217.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
@@ -99,8 +99,8 @@
 <path d="M1455.7,106.0 L1455.7,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M1282.7,116.0 L1455.7,116.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M1362.7,116.0 L1362.7,128.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M1302.4,166.0 L1302.4,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M1428.7,226.0 L1428.7,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1335.4,166.0 L1335.4,188.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M1466.7,226.0 L1466.7,248.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <path d="M1362.7,286.0 L1362.7,296.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M1266.2,296.0 L1476.2,296.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M1266.2,296.0 L1266.2,308.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>

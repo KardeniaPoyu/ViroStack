@@ -123,11 +123,13 @@ def clustering(fig: Figure, area: Box) -> None:
     ys = rows_y(area, 5)
     fig.row([seq("comm2", "Community tier"), given("vfasta", "Viral FASTA", True)], area.x, ys[0], area.w)
     fig.row([tool("blast", "BLAST all-vs-all")], area.x, ys[1], area.w)
-    fig.row([tool("anicalc", "anicalc"), "->", tool("aniclust", "aniclust")], area.x, ys[2], area.w)
+    fig.row(
+        [tool("pair_ani", "unique-column ANI"), "->", tool("aniclust", "aniclust")], area.x, ys[2], area.w
+    )
     fig.row([param("p_ani", "ANI ≥ 95 %, AF ≥ 85 %")], area.x, ys[3], area.w)
     fig.row([seq("reps", "representatives.fna"), out("members", "membership.tsv")], area.x, ys[4], area.w)
     fig.merge(["comm2", "vfasta"], "blast")
-    fig.down("blast", "anicalc")
+    fig.down("blast", "pair_ani")
     fig.down("aniclust", "p_ani")
     fig.split("p_ani", ["reps", "members"])
     fig.caption(area, "optional: CheckV of representatives")

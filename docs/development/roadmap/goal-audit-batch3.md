@@ -81,7 +81,7 @@ entry per audit ID saying which outputs change, plan fingerprints updated only w
       checked), V27 (`export` lists the missing tables, including the batch-2 carrier tables; report
       status from producers; DefenseFinder empty proteins, gene-sharing and public comparison on an
       empty catalog end in a stated empty result).
-- [ ] I1 Integration follow-ups found while merging K1-O1 (added 2026-11-19): `mag_virus_integration`
+- [x] I1 Integration follow-ups found while merging K1-O1 (added 2026-11-19): `mag_virus_integration`
       counts eggNOG/KOfam KOs apart from seed-ortholog-only annotations (M1 changed the MAG function
       table); `export` lists `virus_mag_edges.tsv`, `kegg_layer_totals.tsv`,
       `mag_function_status.tsv`, `mag_function_summary.tsv`; `status` and stage acceptance read a
