@@ -450,6 +450,7 @@ def test_further_module_paragraphs_state_their_settings():
     assert "MAG protein files" in text("defense", settings("defense", target="mags", antidefense=False))
     rendered = text("microdiversity", settings("microdiversity", min_coverage=10, compare=True))
     assert "minimum coverage of 10" in rendered and "inStrain compare" in rendered
+    assert "inStrain compare at the same minimum coverage of 10" in rendered
     refseq = settings("reference_annotation", refseq_viral={"enabled": True, "min_identity": 35})
     rendered = text("reference_annotation", refseq)
     assert "RefSeq viral" in rendered and "identity at least 35%" in rendered and "EnVhogDB" not in rendered

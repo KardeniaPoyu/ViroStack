@@ -720,8 +720,9 @@ def microdiversity(p, n, run):
         f"population microdiversity with a minimum coverage of {p['min_coverage']}."
     )
     if p["compare"]:
-        text += " Profiles were compared between samples with inStrain compare" + (
-            " on the listed scaffolds." if p["compare_scaffolds"] else "."
+        text += (
+            f" Profiles were compared between samples with inStrain compare at the same minimum coverage of "
+            f"{p['min_coverage']}" + (" on the listed scaffolds." if p["compare_scaffolds"] else ".")
         )
     return text
 

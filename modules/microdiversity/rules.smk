@@ -123,8 +123,10 @@ if CTX.enabled("microdiversity"):
             params:
                 profiles=[CTX.result("microdiversity", s, "profile") for s in CTX.samples],
                 out=CTX.result("microdiversity", "comparison"),
+                # inStrain 1.12.0 compare takes -c/--min_cov (default 5) from its variant-calling options.
+                coverage=MICRO_SETTINGS["min_coverage"],
                 extra=f"--scaffolds {shlex.quote(MICRO_COMPARE_SCAFFOLDS)}" if MICRO_COMPARE_SCAFFOLDS else "",
             shell:
-                "inStrain compare -i {params.profiles:q} -o {params.out:q} -p {threads} {params.extra} > {log:q} 2>&1"
+                "inStrain compare -i {params.profiles:q} -o {params.out:q} -p {threads} --min_cov {params.coverage} {params.extra} > {log:q} 2>&1"
 
         CTX.targets.extend(list(rules.microdiversity_compare.output))
