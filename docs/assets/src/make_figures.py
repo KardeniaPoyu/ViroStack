@@ -125,7 +125,7 @@ def catalog_panel(fig: Figure, area: Box) -> None:
         [
             tool("blast", "BLAST"),
             "->",
-            tool("ani", "anicalc · aniclust"),
+            tool("ani", "pair ANI · aniclust"),
             "->",
             Node("votus", "vOTUs", "virus"),
         ],

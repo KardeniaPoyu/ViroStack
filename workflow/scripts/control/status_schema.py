@@ -223,7 +223,13 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         "attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, "
         "ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt).",
     ),
-    ("modules", "object", R, "Module name -> recorded state of its `status.json` (`unknown` if none)."),
+    (
+        "modules",
+        "object",
+        R,
+        "Module name -> public state of its `status.json` (`unknown` if none, `unreadable` if it has no "
+        "known word): its `state`, or `status` for producers that write that key (crispr, mag_quality).",
+    ),
     ("modules.*", "string", R, ""),
     ("identity", "object", R, "Project, creation time, release and frozen configuration checks."),
     (

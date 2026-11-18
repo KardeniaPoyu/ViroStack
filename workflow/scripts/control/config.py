@@ -101,6 +101,75 @@ class ConfigError(ControlError):
     """An actionable configuration or input-contract error."""
 
 
+def abundance_policies(settings):
+    """Policies a viral_abundance configuration computes; breadth_filtered is always one."""
+    extra = settings["coverm_policies"]
+    if not isinstance(extra, list) or any(name not in COVERM_POLICIES for name in extra):
+        raise ConfigError(
+            f"viral_abundance.coverm_policies may only list {list(COVERM_POLICIES)}", code="CFG015"
+        )
+    if len(set(extra)) != len(extra):
+        raise ConfigError("viral_abundance.coverm_policies lists a policy twice", code="CFG015")
+    return [BREADTH_POLICY] + extra
+
+
+def abundance_default(settings):
+    """The policy consumers read when they name none; it must be one the configuration computes."""
+    policies = abundance_policies(settings)
+    default = settings["default_policy"]
+    if default not in policies:
+        raise ConfigError(
+            f"viral_abundance.default_policy {default!r} is not computed (computed: {policies}); "
+            f"list it in viral_abundance.coverm_policies or choose a computed default_policy",
+            code="CFG015",
+        )
+    return default
+
+
+def abundance_file(settings, metric, policy=None):
+    """A matrix's path relative to results/viral_abundance/; policy None means default_policy.
+
+    The only rule that maps a policy to its files: breadth_filtered at the unprefixed names, a CoverM
+    policy under coverm_<policy>/. The workflow's consumers (Context.viral_abundance) and the tools that
+    read a finished run (recorded_abundance) both use it."""
+    policies = abundance_policies(settings)
+    policy = policy or abundance_default(settings)
+    if policy not in policies:
+        raise ConfigError(
+            f"viral_abundance policy {policy!r} is not computed; computed: {policies}", code="CFG015"
+        )
+    if metric not in ABUNDANCE_FILES[policy]:
+        raise ConfigError(f"Unknown abundance product {metric!r} for policy {policy}", code="CFG015")
+    folder = "" if policy == BREADTH_POLICY else f"coverm_{policy}/"
+    return folder + ABUNDANCE_FILES[policy][metric]
+
+
+def recorded_abundance(effective, run, metric):
+    """(policy, path) of the matrix a finished run's consumers read for ``metric``.
+
+    ``effective`` is the run's recorded effective configuration (``provenance/attempts/ID/
+    effective-config.json``), so the answer is the run's own default policy, not today's template.
+    ValueError with the reason when the record does not say: no configuration, viral_abundance not
+    enabled, or no ``default_policy`` (a release before abundance policies, whose unprefixed matrices
+    are not the breadth_filtered method)."""
+    if not isinstance(effective, dict):
+        raise ValueError("the run records no effective configuration")
+    module = (effective.get("modules") or {}).get("viral_abundance") or {}
+    if not module.get("enabled"):
+        raise ValueError("viral_abundance is not enabled in the run's recorded configuration")
+    settings = module.get("parameters") or {}
+    if "default_policy" not in settings or "coverm_policies" not in settings:
+        raise ValueError(
+            "the run's recorded configuration names no viral_abundance.default_policy "
+            "(a release before abundance policies)"
+        )
+    try:
+        relative = abundance_file(settings, metric)
+    except ConfigError as exc:
+        raise ValueError(str(exc)) from None
+    return settings["default_policy"], Path(run) / "results/viral_abundance" / relative
+
+
 def rule_files(repo, entries):
     """The Snakefile's rule files in order (control.modules.rule_paths), or CFG017."""
     try:
@@ -556,42 +625,19 @@ class Context:
 
     def viral_abundance_policies(self):
         """Policies the enabled viral_abundance module computes; breadth_filtered is always one."""
-        settings = self.module("viral_abundance")
-        extra = settings["coverm_policies"]
-        if not isinstance(extra, list) or any(name not in COVERM_POLICIES for name in extra):
-            raise ConfigError(
-                f"viral_abundance.coverm_policies may only list {list(COVERM_POLICIES)}", code="CFG015"
-            )
-        if len(set(extra)) != len(extra):
-            raise ConfigError("viral_abundance.coverm_policies lists a policy twice", code="CFG015")
-        return [BREADTH_POLICY] + extra
+        return abundance_policies(self.module("viral_abundance"))
 
     def viral_abundance_default(self):
         """The policy consumers read when they name none; it must be one the module computes."""
-        policies = self.viral_abundance_policies()
-        default = self.module("viral_abundance")["default_policy"]
-        if default not in policies:
-            raise ConfigError(
-                f"viral_abundance.default_policy {default!r} is not computed (computed: {policies}); "
-                f"list it in viral_abundance.coverm_policies or choose a computed default_policy",
-                code="CFG015",
-            )
-        return default
+        return abundance_default(self.module("viral_abundance"))
 
     def viral_abundance(self, metric, policy=None):
         """The only way a consumer finds an abundance matrix; policy None means default_policy."""
         if not self.enabled("viral_abundance"):
             raise ConfigError("viral_abundance is not enabled; provide the matrix explicitly", code="CFG015")
-        policies = self.viral_abundance_policies()
-        policy = policy or self.viral_abundance_default()
-        if policy not in policies:
-            raise ConfigError(
-                f"viral_abundance policy {policy!r} is not computed; computed: {policies}", code="CFG015"
-            )
-        if metric not in ABUNDANCE_FILES[policy]:
-            raise ConfigError(f"Unknown abundance product {metric!r} for policy {policy}", code="CFG015")
-        folder = () if policy == BREADTH_POLICY else (f"coverm_{policy}",)
-        return self.result("viral_abundance", *folder, ABUNDANCE_FILES[policy][metric])
+        return self.result(
+            "viral_abundance", *abundance_file(self.module("viral_abundance"), metric, policy).split("/")
+        )
 
     def viral_coverm_pattern(self, metric):
         """Rule-output pattern with a {policy} wildcard for the optional CoverM policies."""

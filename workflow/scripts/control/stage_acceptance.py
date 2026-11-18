@@ -12,7 +12,8 @@ Two records, neither of them an input of any rule (a conformance test checks the
   overwritten and never read by the workflow, so writing it reruns nothing.
 
 A module counts as finished when each of its status.json files (``RUN/results/MODULE/status.json``
-or one level below, as ``status`` reads them) holds an accepted state and every declared target
+or one level below, as ``status`` reads them, with its ``state`` or ``status`` key:
+``control.status.recorded_state``) holds an accepted state and every declared target
 exists; a target under ``results/`` must also be a completed product in
 ``provenance/products.json`` with the same size. A module without status.json is reported as such
 (its state is not assumed). The check refuses while a controller holds the run or after an
@@ -28,8 +29,15 @@ from pathlib import Path
 
 from control.identity import IdentityError, atomic_json, file_hash, now
 from control.stages import module_of_target
-from control.status import host_name, inspect_guard, list_attempts, read_json, summarize_states
-from lib.states import COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE, public_state
+from control.status import (
+    host_name,
+    inspect_guard,
+    list_attempts,
+    read_json,
+    recorded_state,
+    summarize_states,
+)
+from lib.states import COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE
 
 TARGETS_FILE = "stage-targets.json"
 TARGETS_SCHEMA = "virostack.stage-targets/1"
@@ -118,12 +126,9 @@ def status_files(run: Path, module: str) -> list[Path]:
 
 
 def status_problems(path: Path) -> list[str]:
-    record = read_json(path)
     try:
-        state = public_state(record["state"]) if record else None
-    except (KeyError, ValueError):
-        state = None
-    if state is None:
+        state = recorded_state(read_json(path))
+    except ValueError:
         return [f"{path.name} has no readable state"]
     return [] if state in ACCEPTED_STATES else [f"state is {state}"]
 

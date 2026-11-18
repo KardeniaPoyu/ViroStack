@@ -283,6 +283,12 @@ REGISTRY: dict[str, ErrorInfo] = {
         "The message names the table and cell. Values are numbers, or `NA` for a missing value; check",
         "that the run finished (`status --run RUN`) and that its tables were not edited by hand.",
     ),
+    "SEN003": _info(
+        "A run does not record which abundance policy its consumers read",
+        "`compare` reads each run's TPM from its own `viral_abundance.default_policy`, taken from the",
+        "effective configuration its latest attempt recorded. The message says what is missing: give",
+        "runs that recorded one (started by a release with abundance policies), with viral_abundance on.",
+    ),
     # Project lock (PROJECT/virostack.lock)
     "LCK001": _info(
         "Project lock is unreadable or malformed",

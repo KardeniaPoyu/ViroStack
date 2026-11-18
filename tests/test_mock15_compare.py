@@ -55,11 +55,27 @@ def good_run() -> dict:
     return {"reps": reps, "hits": hits, "tpm": tpm, "checkv": checkv}
 
 
-def write_run(root: Path, data: dict) -> tuple[Path, Path]:
+def record_policy(run: Path, policy: str) -> None:
+    """The effective configuration a run records, with its viral_abundance.default_policy."""
+    attempt = run / "provenance" / "attempts" / "a1"
+    attempt.mkdir(parents=True, exist_ok=True)
+    (run / "provenance" / "latest-attempt.json").write_text(json.dumps({"attempt": "a1"}))
+    parameters = {
+        "default_policy": policy,
+        "coverm_policies": [] if policy == "breadth_filtered" else [policy],
+    }
+    modules = {"viral_abundance": {"enabled": True, "parameters": parameters}}
+    (attempt / "effective-config.json").write_text(json.dumps({"modules": modules}))
+
+
+def write_run(root: Path, data: dict, policy: str = "primary") -> tuple[Path, Path]:
     run = root / "run"
+    record_policy(run, policy)
     catalog = run / "results" / "viral_catalog"
     quality = run / "results" / "viral_quality" / SAMPLE
     abundance = run / "results" / "viral_abundance"
+    if policy != "breadth_filtered":
+        abundance = abundance / f"coverm_{policy}"
     for d in (catalog, quality, abundance):
         d.mkdir(parents=True, exist_ok=True)
     (catalog / "representatives.fna").write_text(
@@ -105,7 +121,7 @@ def test_cli_exit_codes_and_json(tmp_path):
     out = tmp_path / "report.json"
     assert compare.main(["--run", str(run), "--hits", str(hits), "--json", str(out)]) == 0
     assert json.loads(out.read_text())["passed"] is True
-    (run / "results" / "viral_abundance" / "votu_tpm.tsv").unlink()
+    (run / "results" / "viral_abundance" / "coverm_primary" / "votu_tpm.tsv").unlink()
     assert compare.main(["--run", str(run), "--hits", str(hits)]) == 2
 
 

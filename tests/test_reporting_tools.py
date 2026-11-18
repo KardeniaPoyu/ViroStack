@@ -54,12 +54,23 @@ def test_sensitivity_variant_changes_one_setting_and_validates_it(tmp_path):
 
 
 def tables(run, tpm, alpha):
+    record_breadth_filtered(run)
     (run / "results/viral_abundance").mkdir(parents=True)
     (run / "results/viral_diversity").mkdir(parents=True)
     (run / "results/viral_abundance/votu_tpm.tsv").write_text(
         "vOTU\tS1\tS2\n" + "".join(f"{name}\t{a}\t{b}\n" for name, (a, b) in tpm.items())
     )
     (run / "results/viral_diversity/alpha.tsv").write_text("sample\tshannon\nS1\t" + alpha + "\n")
+
+
+def record_breadth_filtered(run):
+    """The latest attempt's effective configuration: viral_abundance with breadth_filtered as default."""
+    attempt = run / "provenance/attempts/a1"
+    attempt.mkdir(parents=True)
+    (attempt / "record.json").write_text(json.dumps({"attempt": "a1", "state": "succeeded", "started": "t"}))
+    parameters = {"default_policy": "breadth_filtered", "coverm_policies": []}
+    config = {"modules": {"viral_abundance": {"enabled": True, "parameters": parameters}}}
+    (attempt / "effective-config.json").write_text(json.dumps(config))
 
 
 def test_compare_reports_overlap_and_rank_agreement(tmp_path):

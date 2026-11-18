@@ -27,7 +27,7 @@ from control.identity import IdentityError, atomic_json, finish_attempt, now
 from control.monitor import brief_line, format_duration
 from control.progress import read_log, timing
 from control.status_schema import ACTIVE_PHASES, QUIET_NEXT_RULES, SCHEMA, SUGGESTION_LIMIT
-from lib.states import public_state
+from lib.states import COMPLETED, FILTERED_ALL, NO_HITS, public_state
 
 SCHEMA_VERSION = 1  # of guard-release records; the report itself carries SCHEMA
 ALIVE = "alive"
@@ -120,13 +120,39 @@ def latest_failed_jobs(run: Path) -> list[dict]:
     return failed_jobs(Path(run), attempts[-1] if attempts else None)
 
 
+# Producers that do not write through lib/states.py record their own word under ``status``: the
+# extensions (workflow/scripts/extensions/operations.py: crispr) and the MAG steps
+# (workflow/scripts/mag/operations.py: mag_quality). The public state each word means:
+PRODUCER_WORDS = {
+    "selected": COMPLETED,  # mag_quality: genomes passed the selection
+    "no_qualifying_genomes": FILTERED_ALL,  # mag_quality: candidates were assessed, none passed
+    # crispr: MinCED found no array in the sample; in the shared step, no sample had a spacer to search
+    "no_spacers_detected": NO_HITS,
+    "no_matches": NO_HITS,  # crispr: no spacer hit met the identity, coverage and difference rules
+}
+
+
+def recorded_state(record: dict | None) -> str:
+    """Public state of a producer's status record; ValueError when it has none that can be read.
+
+    The word is ``state`` (lib/states.py and its older words) or, without one, ``status`` (extensions,
+    MAG steps, read through PRODUCER_WORDS); ``state`` wins when a record has both. ``status``,
+    ``acceptance.py --stage`` and the reuse check read module states only through this function."""
+    if not isinstance(record, dict):
+        raise ValueError("status record is not a JSON object")
+    for key, words in (("state", {}), ("status", PRODUCER_WORDS)):
+        word = record.get(key)
+        if isinstance(word, str) and word:
+            return public_state(words.get(word, word))
+    raise ValueError("status record has neither a state nor a status")
+
+
 def summarize_states(records: list[Path]) -> str:
     seen: dict[str, int] = {}
     for path in records:
-        data = read_json(path)
         try:
-            state = public_state(data["state"]) if data else UNREADABLE
-        except (KeyError, ValueError):
+            state = recorded_state(read_json(path))
+        except ValueError:
             state = UNREADABLE
         seen[state] = seen.get(state, 0) + 1
     if not seen:
@@ -151,6 +177,12 @@ def effective_config(run: Path, attempt: dict | None) -> dict | None:
         return None
     directory = Path(run) / "provenance/attempts" / str(attempt["attempt"])
     return read_json(directory / "effective-config.json")
+
+
+def latest_effective_config(run: Path) -> dict | None:
+    """The effective configuration the run's latest attempt recorded; None when there is none."""
+    attempts = list_attempts(run, inspect_guard(run))
+    return effective_config(run, attempts[-1] if attempts else None)
 
 
 def selected_modules(run: Path, attempt: dict | None) -> list[str]:

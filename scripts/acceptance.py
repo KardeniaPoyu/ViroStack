@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from control.config import MODULES  # noqa: E402
+from control.config import BREADTH_POLICY, MODULES, recorded_abundance  # noqa: E402
 from control.errors import render_error  # noqa: E402
 from control.identity import IdentityError, file_hash, identify_path  # noqa: E402
 from control.stage_acceptance import ACCEPTED_STATES, accept_stage  # noqa: E402
@@ -100,6 +100,11 @@ class Run:
 
     def enabled(self, name):
         return name in self.modules
+
+    def abundance(self, metric):
+        """(policy, path) of the run's own default-policy matrix (its recorded configuration), the one its
+        consumers read; ValueError with the reason when the configuration does not name it."""
+        return recorded_abundance(self.effective, self.run, metric)
 
     def catalog_path(self):
         if self.enabled("viral_catalog"):
@@ -243,28 +248,38 @@ def check_host_consensus(run):
 
 
 def abundance_tables(run):
-    """[(relative path, vOTU set, sample set)] for the abundance tables this run has."""
-    found = []
+    """([(module, path, vOTU set, sample set)] for the abundance tables this run has, [SKIP results]).
+
+    The viral_abundance matrix is the TPM of the run's own default policy (coverm_primary/ for runs
+    of the current default; the unprefixed breadth_filtered names for runs configured that way)."""
+    found, skipped = [], []
     long_table = run.results / "result_summary/abundance.tsv"
     if run.enabled("result_summary") and long_table.is_file():
         rows, fields = rows_of(long_table)
         key = "sample" if "sample" in fields else "sample_id"
         found.append(("result_summary", long_table, {r["votu"] for r in rows}, {r[key] for r in rows}))
-    matrix = run.results / "viral_abundance/votu_tpm.tsv"
-    if run.enabled("viral_abundance") and matrix.is_file():
-        rows, fields = rows_of(matrix)
-        found.append(("viral_abundance", matrix, {r[fields[0]] for r in rows}, set(fields[1:])))
-    return found
+    if run.enabled("viral_abundance"):
+        try:
+            _, matrix = run.abundance("tpm")
+        except ValueError as exc:
+            skipped.append(result("abundance_votus_and_samples", "viral_abundance", SKIP, str(exc)))
+            matrix = None
+        if matrix is not None and matrix.is_file():
+            rows, fields = rows_of(matrix)
+            found.append(("viral_abundance", matrix, {r[fields[0]] for r in rows}, set(fields[1:])))
+    return found, skipped
 
 
 def check_abundance(run):
     name = "abundance_votus_and_samples"
-    tables = abundance_tables(run)
+    tables, skipped = abundance_tables(run)
     if not tables:
-        return [result(name, "viral_abundance", SKIP, "no abundance.tsv or viral_abundance/votu_tpm.tsv")]
+        return skipped or [
+            result(name, "viral_abundance", SKIP, "no abundance.tsv or default-policy votu_tpm.tsv")
+        ]
     catalog, why = run.catalog()
     samples = set(run.samples())
-    out = []
+    out = list(skipped)
     for module, path, votus, columns in tables:
         relative = path.relative_to(run.run)
         problems, notes = [], []
@@ -406,13 +421,25 @@ def matrix(path):
 
 
 def check_tpm(run):
+    """TPM sums and zero counts of the run's default-policy matrices.
+
+    breadth_filtered renormalises TPM over the retained vOTU-sample pairs, so each sample sums to 1e6
+    (0 without any). A CoverM policy takes CoverM's TPM over all vOTUs and sets it to 0 below the
+    breadth rule without renormalising (risk R14), so a sample sums to at most 1e6: checked are no
+    negative value and no sum above 1e6. In both, a zero count must have zero TPM and RPKM."""
     name, module = "tpm_sums_and_zero_counts", "viral_abundance"
     if not run.enabled(module):
         return [result(name, module, SKIP, f"{module} is not enabled")]
-    directory = run.results / module
-    if not (directory / "votu_tpm.tsv").is_file():
-        return [result(name, module, FAIL, "missing results/viral_abundance/votu_tpm.tsv")]
-    tpm, samples = matrix(directory / "votu_tpm.tsv")
+    try:
+        policy, tpm_path = run.abundance("tpm")
+        _, counts_path = run.abundance("counts")
+        _, rpkm_path = run.abundance("rpkm")
+    except ValueError as exc:
+        return [result(name, module, SKIP, f"default abundance policy unknown: {exc}")]
+    if not tpm_path.is_file():
+        return [result(name, module, FAIL, f"missing {tpm_path.relative_to(run.run)}")]
+    tpm, samples = matrix(tpm_path)
+    renormalised = policy == BREADTH_POLICY
     problems = []
     for sample in samples:
         values = [row[sample] for row in tpm.values()]
@@ -420,16 +447,17 @@ def check_tpm(run):
             problems.append(f"{sample}: unreadable TPM value")
             continue
         total = sum(values)
-        if abs(total - 1e6) > 1 and abs(total) > 1e-9:
+        if renormalised and abs(total - 1e6) > 1 and abs(total) > 1e-9:
             problems.append(f"{sample}: TPM sums to {total:.10g}, expected 1e6 or 0")
-    counts_path = directory / "votu_counts_breadth_filtered.tsv"
-    note = "; zero counts not checked (no votu_counts_breadth_filtered.tsv)"
+        if not renormalised and (total > 1e6 + 1 or min(values, default=0) < 0):
+            problems.append(f"{sample}: TPM sums to {total:.10g}, expected 0 to 1e6 with no negative value")
+    note = f"; zero counts not checked (no {counts_path.name})"
     if counts_path.is_file():
         note = ""
         counts, _ = matrix(counts_path)
         others = {"TPM": tpm}
-        if (directory / "votu_rpkm.tsv").is_file():
-            others["RPKM"] = matrix(directory / "votu_rpkm.tsv")[0]
+        if rpkm_path.is_file():
+            others["RPKM"] = matrix(rpkm_path)[0]
         for votu, row in sorted(counts.items()):
             for sample, count in sorted(row.items()):
                 if count != 0:
@@ -438,7 +466,8 @@ def check_tpm(run):
                     value = table.get(votu, {}).get(sample)
                     if value:
                         problems.append(f"{votu} in {sample}: count 0 but {label} {value:g}")
-    detail = f"{len(tpm)} vOTUs, {len(samples)} samples{note}"
+    rule = "each sample 1e6 or 0" if renormalised else "each sample at most 1e6, not renormalised (R14)"
+    detail = f"{tpm_path.relative_to(run.run)} (policy {policy}; {rule}): {len(tpm)} vOTUs, {len(samples)} samples{note}"
     return [result(name, module, FAIL if problems else PASS, detail, problems)]
 
 

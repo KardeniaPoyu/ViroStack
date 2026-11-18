@@ -37,7 +37,7 @@ def inputs(tmp_path):
         "mag_abundance": "feature_id\ts1\ts2\ng1\t12\t3\ng2\t0\t0\n",
         "taxonomy": "mag_id\ttaxonomy\ng1\td__Bacteria;g__A\ng2\td__Bacteria;g__B\n",
         "virus_abundance": "sample_id\tvotu\ttpm\ns1\tv1\t8\ns2\tv1\t0\ns1\tv2\t0\ns2\tv2\t0\n",
-        "function": "mag_id\tdatabase\tannotation\n",
+        "function": "mag_id\tdatabase\tannotation\tannotation_type\n",
         "evidence": "virus_id\tdatabase_mode\tnative_prediction\n"
         'v1\tcustom_MAG_genome\t{"Host genome": "g1.fa"}\n'
         'v2\tcustom_MAG_genome\t{"Host genome": "g2.fa"}\n',

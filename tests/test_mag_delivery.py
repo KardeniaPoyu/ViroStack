@@ -258,7 +258,9 @@ def test_integration_native_dag_executes_with_external_fixture(tmp_path):
     (tmp_path / "host.tsv").write_text(
         'virus_id\tdatabase_mode\tnative_prediction\nv1\tcustom_MAG_genome\t{"Host genome":"g1"}\n'
     )
-    (tmp_path / "function.tsv").write_text("mag_id\tdatabase\tannotation\ng1\teggNOG\tK1\n")
+    (tmp_path / "function.tsv").write_text(
+        "mag_id\tdatabase\tannotation\tannotation_type\ng1\teggNOG\tK00001\tKEGG_KO\n"
+    )
     params = {
         "metadata": "metadata.tsv",
         "taxonomy": "taxonomy.tsv",

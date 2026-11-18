@@ -9,6 +9,12 @@ results hold: vOTU count, overlap of the most abundant vOTUs, rank correlation o
 vOTUs, vOTUs retained per sample and mean Shannon diversity. vOTUs are matched by the SHA-256 of their
 representative sequence when the catalogs record it, else by identifier. Nothing in either run changes.
 
+Each run's TPM matrix and retained vOTUs come from that run's own default abundance policy, as its
+recorded configuration names it (``control.config.recorded_abundance``, the rule the workflow's
+consumers use): CoverM ``primary`` under ``coverm_primary/`` for runs of the current default,
+breadth_filtered at the unprefixed names for runs configured that way. ``abundance_policy`` in
+compare.json says which; a run that does not record one is refused (SEN003).
+
 A value written ``NA`` (or left blank) is missing, never zero: a sample with zero total abundance has
 ``NA`` Shannon in ``alpha.tsv`` and is left out of the mean. Each statistic reports how many samples it
 used (``samples`` in compare.json).
@@ -23,10 +29,18 @@ from pathlib import Path
 
 import yaml
 
-from control.config import ConfigError, load_context, read_yaml, resolve
+from control.config import BREADTH_POLICY, ConfigError, load_context, read_yaml, recorded_abundance, resolve
+from control.status import latest_effective_config
 
 TOP = 10
 MISSING = {"", "NA"}
+# vOTUs kept per sample in each policy's sample_mapping_summary.tsv (abundance/breadth_filtered.py,
+# abundance/aggregate_coverm.py).
+RETAINED_COLUMN = {
+    BREADTH_POLICY: "retained_votu",
+    "primary": "breadth_retained_votu",
+    "strict": "breadth_retained_votu",
+}
 
 
 def value(text: str | None, where: str) -> float | None:
@@ -93,10 +107,18 @@ def sequence_keys(run: Path) -> dict[str, str]:
     }
 
 
+def abundance(run: Path, metric: str) -> tuple[str, Path]:
+    """(policy, path) of the run's own default-policy matrix for ``metric``; SEN003 when not recorded."""
+    try:
+        return recorded_abundance(latest_effective_config(run), run, metric)
+    except ValueError as exc:
+        raise ConfigError(f"{run}: {exc}", code="SEN003") from None
+
+
 def mean_tpm(run: Path) -> tuple[dict[str, float], int]:
     """Mean TPM per vOTU over the samples with a value, and the number of sample columns."""
     keys = sequence_keys(run)
-    path = run / "results/viral_abundance/votu_tpm.tsv"
+    _, path = abundance(run, "tpm")
     means = {}
     columns = 0
     for row in read_tsv(path):
@@ -136,11 +158,10 @@ def headline(run: Path) -> dict:
     alpha_path = run / "results/viral_diversity/alpha.tsv"
     shannon = [value(row.get("shannon"), f"{alpha_path} {row.get('sample')}") for row in read_tsv(alpha_path)]
     alpha = [item for item in shannon if item is not None]
-    retained = {
-        row["sample_id"]: int(row["retained_votu"])
-        for row in read_tsv(run / "results/viral_abundance/sample_mapping_summary.tsv")
-    }
+    policy, summary = abundance(run, "summary")
+    retained = {row["sample_id"]: int(row[RETAINED_COLUMN[policy]]) for row in read_tsv(summary)}
     return {
+        "abundance_policy": policy,
         "votus": len(tpm),
         "top": sorted(tpm, key=lambda key: -tpm[key])[:TOP],
         "retained_votu_by_sample": retained,
@@ -161,6 +182,7 @@ def compare_runs(run_a: Path, run_b: Path) -> dict:
     top_a, top_b = set(a["top"]), set(b["top"])
     return {
         "runs": [str(run_a), str(run_b)],
+        "abundance_policy": [a["abundance_policy"], b["abundance_policy"]],
         "votus": [a["votus"], b["votus"]],
         "shared_votus": len(shared),
         "top_overlap_jaccard": round(len(top_a & top_b) / len(top_a | top_b), 4) if top_a | top_b else None,
@@ -185,6 +207,7 @@ def write_comparison(run_a: Path, run_b: Path, out: Path) -> list[Path]:
         "",
         "| Measure | Value |",
         "|---|---|",
+        f"| Abundance policy read (A, B) | {data['abundance_policy'][0]}, {data['abundance_policy'][1]} |",
         f"| vOTUs (A, B) | {data['votus'][0]}, {data['votus'][1]} |",
         f"| vOTUs in both | {data['shared_votus']} |",
         f"| Overlap of the {TOP} most abundant (Jaccard) | {data['top_overlap_jaccard']} |",

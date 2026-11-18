@@ -442,6 +442,18 @@ including samples where neither side was detected; for comparing abundances, not
 | `virus_tpm` | the vOTU's TPM in the sample |
 | `mag_relative_percent` | the MAG's CoverM relative abundance in the sample, percent |
 | `sample_detection` | `both_detected`, `virus_only`, `mag_only` or `neither_detected` (above 0) |
+| `mag_ko_count` | distinct KO IDs of the MAG in `mag_function.tsv` (`annotation_type` `KEGG_KO`: eggNOG-mapper `KEGG_ko` or KOfam above threshold; a KO found by both counts once) |
+| `mag_other_annotation_count` | distinct (`database`, `annotation`) pairs of the other types: eggNOG seed orthologs of hits without a KO, panel subjects; never KOs |
+| `mag_function_count` | distinct (`database`, `annotation`) pairs of every type (a KO from eggNOG and from KOfam counts twice); use `mag_ko_count` for KOs |
+| `function_status` | `ko_evidence` (at least one KO); `seed_ortholog_or_similarity_only` (annotations, none a KO); `run_no_hit` or `not_run` (no annotation; from `mag_function_status.tsv`: a database ran for the MAG without a hit, or none ran for it); `no_annotations_or_not_assessed` when the function table was supplied without that status table |
+
+`mag_function_evidence.tsv`: the MAG function identifiers the join read (key `mag_id` + `database` + `annotation`).
+<!-- columns: workflow/scripts/integration/integrate_mag_virome.py -->
+
+| Column | Meaning |
+|---|---|
+| `mag_id` | representative MAG |
+| `annotation_type` | as in `mag_function.tsv`: `KEGG_KO`, `eggNOG_seed_ortholog` or `subject_id` |
 
 ## Functional panels (`results/functional_annotation/summary/functional_database_summary.tsv`)
 

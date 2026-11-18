@@ -12,6 +12,7 @@ acceptance = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(acceptance)
 
 MODULES = ("result_summary", "viral_abundance", "viral_catalog")
+BREADTH_FILTERED = {"default_policy": "breadth_filtered", "coverm_policies": []}
 ANNOTATION = [
     "votu",
     "iphop_host_lineage",
@@ -42,6 +43,8 @@ def fake_run(tmp_path, bad=False):
         "samples": str(samples),
         "inputs": {"proteins": str(external)},
     }
+    # A run configured with breadth_filtered (before B3-D3): its consumers read the unprefixed matrices.
+    effective["modules"]["viral_abundance"]["parameters"] = BREADTH_FILTERED
     (attempt / "effective-config.json").write_text(json.dumps(effective))
     (attempt / "record.json").write_text(
         json.dumps({"attempt": "a1", "state": "succeeded", "started": "2026-01-01T00:00:00Z"})
