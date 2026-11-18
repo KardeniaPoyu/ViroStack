@@ -317,7 +317,8 @@ def viral_annotation(p, n, run):
     if "dramv" in tools:
         text += (
             " The DRAM-v auxiliary flags for cell-entry CAZymes (A) and transposons (T), which DRAM 1.4.6 does "
-            "not set, were re-derived from DRAM's own rules; flags were only added, never removed."
+            "not set, were re-derived from DRAM's own rules (T on every gene of a sequence that carries a "
+            "transposon gene); flags were only added, never removed."
         )
     return text
 

@@ -23,7 +23,7 @@ catalog defects reach real results soon.
 
 ## Tasks
 
-- [ ] A1 V06: DRAM-v T flag on the whole scaffold that carries a transposon gene; an existing F is
+- [x] A1 V06: DRAM-v T flag on the whole scaffold that carries a transposon gene; an existing F is
       kept; `is_transposon` agrees with the flags; the CAZy-suffix fix for A stays. Audit case:
       two genes `F`, `M` on a scaffold with one transposon ORF give `FT`, `MT`.
 - [ ] A2 V07: a legitimate gene with ordinary DRAM-v context lands in the review tier from the helper
