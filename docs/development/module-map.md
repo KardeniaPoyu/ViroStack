@@ -192,7 +192,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: none
 - results: `results/mag_abundance.provenance.json`, `results/mag_abundance.tsv`, `results/{sample}`
 - tests (grep: scripts, rules or template): `tests/test_mag_delivery.py`, `tests/test_mag_function_sets.py`
-- tests quoting only the module name: `tests/test_extensions_dag.py`, `tests/test_mag_coverm_methods.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_mag_helpers.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_methods.py`
+- tests quoting only the module name: `tests/test_extensions_dag.py`, `tests/test_mag_coverm_methods.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_mag_helpers.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_methods.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 - not statically resolved: `CTX.result('mag_abundance', <non-literal first path part>, ...)`
 
@@ -206,7 +206,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: none
 - results: `results/eggnog`, `results/kofam`, `results/mag_function.provenance.json`, `results/mag_function.tsv`, `results/mag_function_status.tsv`, `results/mag_function_summary.tsv`, `results/orf_status.tsv`, `results/panels`, `results/protein_to_mag.tsv`, `results/proteins.faa`
 - tests (grep: scripts, rules or template): `tests/test_mag_collection.py`, `tests/test_mag_delivery.py`, `tests/test_mag_function_sets.py`, `tests/test_rule_structure.py`
-- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_mag_helpers.py`, `tests/test_methods.py`
+- tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_mag_helpers.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_methods.py`
 - also gates shared rules: `workflow/rules/mag.smk: mag_effective_configuration`
 
 ### `host_prediction`
@@ -406,8 +406,8 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/deliverables.tsv`, `results/host_predictions_not_MAG_specific.tsv`, `results/join.provenance.json`, `results/mag_function_evidence.tsv`, `results/mag_matrix.tsv`, `results/matrix.provenance.json`, `results/unmapped.tsv`, `results/virus_mag_by_sample.tsv`, `results/virus_mag_edges.tsv`
-- reads results of other modules: `host_prediction/virus_host_evidence.tsv`, `mag_abundance/{sample}`, `mag_annotation/mag_function.tsv`, `mag_catalog/taxonomy`, `result_summary/abundance.tsv`
-- tests (grep: scripts, rules or template): `tests/test_audit_duplicates.py`, `tests/test_mag_delivery.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_rule_structure.py`
+- reads results of other modules: `host_prediction/virus_host_evidence.tsv`, `mag_abundance/{sample}`, `mag_annotation/mag_function.tsv`, `mag_annotation/mag_function_status.tsv`, `mag_catalog/taxonomy`, `result_summary/abundance.tsv`
+- tests (grep: scripts, rules or template): `tests/test_audit_duplicates.py`, `tests/test_mag_delivery.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_methods.py`
 - not statically resolved: `CTX.result('mag_virus_integration', <non-literal first path part>, ...)`
 

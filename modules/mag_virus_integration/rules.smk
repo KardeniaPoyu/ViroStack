@@ -27,6 +27,13 @@ if CTX.enabled("mag_virus_integration"):
         "mag_function",
         CTX.result("mag_annotation", "mag_function.tsv") if CTX.enabled("mag_annotation") else None,
     )
+    # mag_annotation's state per MAG and database tells "annotated without a hit" from "not annotated";
+    # an explicit function table has no such record, so its MAGs without a row stay not assessed.
+    _mvi_func_status = (
+        CTX.result("mag_annotation", "mag_function_status.tsv")
+        if not _mvi["mag_function"] and CTX.enabled("mag_annotation")
+        else None
+    )
     _mvi_ab = [CTX.data_path(p) for p in _mvi["mag_abundance"]]
     if not _mvi_ab and CTX.enabled("mag_abundance"):
         _mvi_ab = expand(CTX.result("mag_abundance", "{sample}", "abundance.tsv"), sample=CTX.samples)
@@ -60,6 +67,7 @@ if CTX.enabled("mag_virus_integration"):
             virus=_mvi_virus,
             taxonomy=_mvi_tax,
             function=_mvi_func,
+            function_status=[_mvi_func_status] if _mvi_func_status else [],
         output:
             joined=CTX.result("mag_virus_integration", "virus_mag_by_sample.tsv"),
             edges=CTX.result("mag_virus_integration", "virus_mag_edges.tsv"),
@@ -76,7 +84,11 @@ if CTX.enabled("mag_virus_integration"):
         params:
             script=CTX.script("integration/integrate_mag_virome.py"),
             out=CTX.result("mag_virus_integration"),
+            # Leading space so the command with an explicit function table stays as it was.
+            function_status=(
+                f" {shlex.join(['--function-status', _mvi_func_status])}" if _mvi_func_status else ""
+            ),
         shell:
-            "python {params.script:q} hosts --evidence {input.evidence:q} --mag-abundance {input.mag:q} --virus-abundance {input.virus:q} --taxonomy {input.taxonomy:q} --function {input.function:q} --output {params.out:q} --provenance {output.provenance:q} > {log:q} 2>&1"
+            "python {params.script:q} hosts --evidence {input.evidence:q} --mag-abundance {input.mag:q} --virus-abundance {input.virus:q} --taxonomy {input.taxonomy:q} --function {input.function:q}{params.function_status} --output {params.out:q} --provenance {output.provenance:q} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.mag_virus_matrix.output) + list(rules.mag_virus_join.output))

@@ -91,7 +91,7 @@ def test_custom_database_host_matches_a_mag_whatever_its_extension(tmp_path):
     virus = tmp_path / "virus.tsv"
     virus.write_text("sample_id\tvotu\ttpm\ns1\tv1\t8\n")
     function = tmp_path / "function.tsv"
-    function.write_text("mag_id\tdatabase\tannotation\n")
+    function.write_text("mag_id\tdatabase\tannotation\tannotation_type\n")
     evidence = tmp_path / "host.tsv"
     with evidence.open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t")
