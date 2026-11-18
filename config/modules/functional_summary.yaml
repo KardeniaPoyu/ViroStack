@@ -7,3 +7,8 @@ kegg:
   master: null
   abundance: null
   metadata: null
+  # Study choice for vOTUs flagged likely bacterial (the master table's likely_bacterial column,
+  # from contamination_flags): keep (default, as before) or exclude (they contribute no KO).
+  # kegg_carrier_selection.tsv lists every vOTU with a KO as included, excluded or unknown (flag
+  # unresolved or not run; unknown vOTUs are kept). exclude requires contamination flags.
+  likely_bacterial_carriers: keep

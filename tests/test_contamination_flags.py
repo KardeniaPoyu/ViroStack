@@ -349,6 +349,8 @@ def run_amg(tmp_path, catalog="", flag_table="", end_window=None, mobile_window=
         str(out / "votu.tsv"),
         "--qc-summary",
         str(out / "qc.tsv"),
+        "--carriers",
+        str(out / "carriers.tsv"),
         "--status",
         str(out / "status.json"),
         "--max-contamination",
@@ -367,6 +369,8 @@ def run_amg(tmp_path, catalog="", flag_table="", end_window=None, mobile_window=
         AMG_TEMPLATE["mobile_gene_pattern"],
         "--demote-likely-bacterial",
         str(demote).lower(),
+        "--likely-bacterial-carriers",
+        "keep",
     ]
     result = subprocess.run(command, capture_output=True, text=True)
     return result, out

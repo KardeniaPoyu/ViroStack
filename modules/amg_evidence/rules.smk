@@ -31,6 +31,7 @@ if CTX.enabled("amg_evidence"):
             genes=CTX.result("amg_evidence", "genes.tsv"),
             votu=CTX.result("amg_evidence", "votu_summary.tsv"),
             qc=CTX.result("amg_evidence", "qc_summary.tsv"),
+            carriers=CTX.result("amg_evidence", "carrier_selection.tsv"),
             status=CTX.result("amg_evidence", "status.json"),
         log:
             CTX.log("amg_evidence", "shared", "evidence.log"),
@@ -53,9 +54,10 @@ if CTX.enabled("amg_evidence"):
             mobile_window=AMG_CONTEXT[1],
             mobile_pattern=AMG_CONTEXT[2],
             demote=AMG_CONTEXT[3],
+            carriers=AMG_CONTEXT[4],
         shell:
-            "python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --status {output.status:q} --max-contamination {params.contamination} "
+            "python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --carriers {output.carriers:q} --status {output.status:q} --max-contamination {params.contamination} "
             "--catalog={params.catalog:q} --checkv-regions={params.regions:q} --flags={params.flags:q} --end-window {params.end_window} --mobile-window {params.mobile_window} --mobile-pattern {params.mobile_pattern:q} "
-            "--demote-likely-bacterial {params.demote} > {log:q} 2>&1"
+            "--demote-likely-bacterial {params.demote} --likely-bacterial-carriers {params.carriers} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.evidence_amg.output))

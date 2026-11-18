@@ -145,3 +145,15 @@ One row per DRAM-v auxiliary gene candidate (key `scaffold` + `gene_position`).
 | `review_reason` | why a gene is not high confidence |
 | `checkv_region` | `host` (overlaps a CheckV host region), `viral` or `not_checked` (no CheckV region table) |
 | `detected_in_samples` | `true` when the vOTU has TPM above zero in a sample of this run; does not change the tier |
+
+## AMG carriers (`results/amg_evidence/carrier_selection.tsv`)
+
+One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with either `likely_bacterial_carriers` choice; the KEGG summary writes the same sets per vOTU with a KO in `results/functional_summary/kegg/kegg_carrier_selection.tsv` (key `votu`, with `ko_count`).
+<!-- columns: workflow/scripts/evidence/guarded_evidence.py -->
+
+| Column | Meaning |
+|---|---|
+| `scaffold` | vOTU |
+| `likely_bacterial` | the `contamination_flags` value: `true`, `false`, `unresolved`, or `not_run` without contamination flags |
+| `carrier_set` | `included`; `excluded` (flag `true` and `likely_bacterial_carriers: exclude`; its genes are in no AMG table); `unknown` (flag `unresolved` or `not_run`; kept) |
+| `candidate_gene_count` | AMG candidate genes on the vOTU, counted before any exclusion |

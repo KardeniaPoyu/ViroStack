@@ -12,6 +12,8 @@ evidence about the gene and does not depend on the samples: whether the carrying
 vOTU has TPM > 0 in at least one sample is the separate column detected_in_samples.
 Opt-in (--demote-scaffolds): a gene on a listed scaffold (a vOTU flagged likely bacterial)
 cannot be high_confidence; it is reported as review with reason carrier_votu_likely_bacterial.
+Opt-in (--exclude-scaffolds): genes on a listed scaffold (likely-bacterial carriers the study
+excludes) are left out of every output; the wrapper reports the excluded carriers.
 """
 
 from __future__ import annotations
@@ -49,6 +51,11 @@ def parse_float(value: str | None) -> float | None:
         return parsed if math.isfinite(parsed) else None
     except ValueError:
         return None
+
+
+def is_candidate(flag: str) -> bool:
+    """A DRAM-v gene with an auxiliary flag other than F alone is an AMG candidate."""
+    return bool(flag) and flag != "F"
 
 
 def read_host_regions(path: Path) -> dict[str, list[tuple[int, int]]]:
@@ -150,6 +157,11 @@ def main() -> None:
         help="optional file of scaffold IDs (one per line) whose genes cannot be high_confidence",
     )
     parser.add_argument(
+        "--exclude-scaffolds",
+        type=Path,
+        help="optional file of scaffold IDs (one per line) whose genes are left out of the outputs",
+    )
+    parser.add_argument(
         "--checkv-regions",
         type=Path,
         help="optional CheckV contamination.tsv; a gene overlapping a host region cannot be high_confidence",
@@ -158,6 +170,9 @@ def main() -> None:
     demoted = set()
     if args.demote_scaffolds:
         demoted = {line.strip() for line in args.demote_scaffolds.read_text().splitlines() if line.strip()}
+    excluded = set()
+    if args.exclude_scaffolds:
+        excluded = {line.strip() for line in args.exclude_scaffolds.read_text().splitlines() if line.strip()}
 
     for path in (args.annotations, args.checkv, args.abundance):
         if not path.is_file() or path.stat().st_size == 0:
@@ -194,7 +209,7 @@ def main() -> None:
         if scaffold not in checkv or scaffold not in abundance:
             raise ValueError("DRAM scaffold missing from CheckV/abundance")
         flag = row.get("amg_flags", "")
-        if not scaffold or not flag or flag == "F":
+        if not scaffold or not is_candidate(flag) or scaffold in excluded:
             continue
         candidate_scaffolds.add(scaffold)
         quality = checkv.get(scaffold, {})

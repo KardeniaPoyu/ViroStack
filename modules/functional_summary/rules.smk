@@ -36,10 +36,22 @@ if CTX.enabled("functional_summary"):
     CTX.targets.extend(selected_outputs({"evidence_mge": FS_SETTINGS["mge"]["enabled"]}))
     if FS_SETTINGS["kegg"]["enabled"]:
         KEGG_SETTINGS = FS_SETTINGS["kegg"]
+        KEGG_CARRIERS = KEGG_SETTINGS["likely_bacterial_carriers"]
+        if KEGG_CARRIERS not in ("keep", "exclude"):
+            raise ValueError("functional_summary.kegg.likely_bacterial_carriers must be keep or exclude")
         if KEGG_SETTINGS.get("master"):
             KEGG_MASTER = CTX.data_path(KEGG_SETTINGS["master"])
         elif CTX.enabled("result_summary"):
             KEGG_MASTER = CTX.result("result_summary", "annotation.tsv")
+            _kegg_flags = (
+                CTX.enabled("contamination_flags")
+                or CTX.module("result_summary")["imports"]["contamination_flags"]
+            )
+            if KEGG_CARRIERS == "exclude" and not _kegg_flags:
+                raise ValueError(
+                    "functional_summary.kegg.likely_bacterial_carriers: exclude needs contamination flags: "
+                    "enable contamination_flags or set result_summary.imports.contamination_flags"
+                )
         else:
             raise ValueError(
                 "KEGG summary requires an explicit master annotation table or result_summary"
@@ -97,6 +109,7 @@ if CTX.enabled("functional_summary"):
                 module_reads=CTX.result("functional_summary", "kegg", "kegg_module_mapped_reads.tsv"),
                 brite_tpm=CTX.result("functional_summary", "kegg", "kegg_brite_tpm.tsv"),
                 brite_reads=CTX.result("functional_summary", "kegg", "kegg_brite_mapped_reads.tsv"),
+                carriers=CTX.result("functional_summary", "kegg", "kegg_carrier_selection.tsv"),
                 manifest=CTX.result("functional_summary", "kegg", "kegg_aggregation_manifest.json"),
             log:
                 CTX.log("functional_summary", "shared", "kegg.log"),
@@ -113,7 +126,8 @@ if CTX.enabled("functional_summary"):
                 helper=CTX.script("evidence/aggregate_kegg_modules.py"),
                 database=KEGG_DB,
                 out=CTX.result("functional_summary", "kegg"),
+                carriers=KEGG_CARRIERS,
             shell:
-                "python {params.script:q} kegg --script {params.helper:q} --master {input.master:q} --abundance {input.abundance:q} --metadata {input.metadata:q} --kofam-dir {params.database:q} --outdir {params.out:q} > {log:q} 2>&1"
+                "python {params.script:q} kegg --script {params.helper:q} --master {input.master:q} --abundance {input.abundance:q} --metadata {input.metadata:q} --kofam-dir {params.database:q} --outdir {params.out:q} --likely-bacterial-carriers {params.carriers} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"evidence_kegg": FS_SETTINGS["kegg"]["enabled"]}))

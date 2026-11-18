@@ -379,6 +379,8 @@ def amg_evidence(p, n, run):
     )
     if p["demote_likely_bacterial"]:
         text += " Genes on vOTUs flagged as likely bacterial could not be high confidence."
+    if p["likely_bacterial_carriers"] == "exclude":
+        text += " Genes on vOTUs flagged as likely bacterial were excluded from the AMG tables."
     text += (
         f" Genome context was reported without changing the tiers: whether a gene lies within "
         f"{p['contig_end_window_bp']} bp of a contig end, and whether one of the {p['mobile_gene_window']} "
@@ -639,6 +641,11 @@ def functional_summary(p, n, run):
             "modules and BRITE categories; per sample, each vOTU contributed its TPM and mapped reads once per "
             "category however many orthologs it carried. Categories overlap and do not measure module "
             "completeness or activity."
+            + (
+                " vOTUs flagged as likely bacterial contributed no orthologs."
+                if p["kegg"]["likely_bacterial_carriers"] == "exclude"
+                else ""
+            )
         )
     return " ".join(texts) or NOTHING_SELECTED
 

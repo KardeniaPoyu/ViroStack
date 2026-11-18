@@ -6,6 +6,12 @@ once per target and sample, regardless of the number of KOs or annotators.
 Targets overlap: neither category matrices nor KO evidence-detail rows can be
 summed into a catalog total. Gene identities are not reconstructed from this
 vOTU-level annotation table.
+
+--likely-bacterial-carriers exclude: a vOTU whose likely_bacterial flag (the
+master table's contamination_flags column) is true contributes no KO. Every vOTU
+with a KO is listed in kegg_carrier_selection.tsv as included, excluded or
+unknown (flag unresolved or not run; such carriers are kept). keep (the default)
+reports the same sets and changes nothing.
 """
 
 import argparse
@@ -16,6 +22,18 @@ import math
 from collections import defaultdict
 from pathlib import Path
 import re
+
+
+CARRIER_FIELDS = ["votu", "likely_bacterial", "carrier_set", "ko_count"]
+CARRIER_SETS = ("included", "excluded", "unknown")
+FLAG_VALUES = {"true", "false", "unresolved"}
+
+
+def carrier_set(likely, policy):
+    """included / excluded (likely_bacterial true and the study excludes such carriers) / unknown."""
+    if likely == "true":
+        return "excluded" if policy == "exclude" else "included"
+    return "included" if likely == "false" else "unknown"
 
 
 def split_items(value):
@@ -88,7 +106,7 @@ def mapped_reads(row):
     return observed[0] if observed else None
 
 
-def aggregate(master, abundance, kofam, outdir, metadata):
+def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
     kofam, outdir = Path(kofam), Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     mappings = {
@@ -97,6 +115,8 @@ def aggregate(master, abundance, kofam, outdir, metadata):
     }
     names = {layer: load_names(kofam / (layer + "_list.tsv"), layer) for layer in mappings}
     annotations = {}
+    selection = []
+    flag_values = set()
     with Path(master).open(newline="") as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
             vid = row.get("votu", "")
@@ -106,9 +126,29 @@ def aggregate(master, abundance, kofam, outdir, metadata):
             for field, source in [("dramv_ko_ids", "DRAM-v"), ("eggnog_ko", "eggNOG")]:
                 for ko in split_items(row.get(field)):
                     ko_sources[ko].add(source)
+            likely = (row.get("likely_bacterial") or "").strip()
+            flag_values.add(likely)
+            if ko_sources:
+                chosen = carrier_set(likely, carriers)
+                selection.append(
+                    dict(
+                        votu=vid,
+                        likely_bacterial=likely if likely in FLAG_VALUES else "not_run",
+                        carrier_set=chosen,
+                        ko_count=len(ko_sources),
+                    )
+                )
+                if chosen == "excluded":
+                    ko_sources = defaultdict(set)
             annotations[vid] = ko_sources
     if not annotations:
         raise ValueError("Empty annotation catalog")
+    if carriers == "exclude" and not flag_values & FLAG_VALUES:
+        raise ValueError("likely_bacterial_carriers exclude needs likely_bacterial flags in the master table")
+    with (outdir / "kegg_carrier_selection.tsv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=CARRIER_FIELDS, delimiter="\t")
+        writer.writeheader()
+        writer.writerows(selection)
     with Path(metadata).open(newline="") as stream:
         meta = list(csv.DictReader(stream, delimiter="\t"))
     expected_samples = {r.get("sample_id", "") for r in meta}
@@ -225,7 +265,9 @@ def aggregate(master, abundance, kofam, outdir, metadata):
         detail_scope="KO-source/target evidence rows repeat carrier abundance; use deduplicated category matrices",
         mapping_snapshot_path=str(kofam.resolve()),
         annotation_scope="vOTU KO union across DRAM-v/eggNOG; not gene counts or inferred gene identity",
-        multi_target_carriers={layer: len(carriers) for layer, carriers in overlapping.items()},
+        multi_target_carriers={layer: len(votus) for layer, votus in overlapping.items()},
+        likely_bacterial_carriers=carriers,
+        carriers={name: sum(row["carrier_set"] == name for row in selection) for name in CARRIER_SETS},
         input_sha256={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
     )
     report["output_sha256"] = {
@@ -242,8 +284,9 @@ def main():
     p.add_argument("--metadata", required=True)
     p.add_argument("--kofam-dir", required=True)
     p.add_argument("--outdir", required=True)
+    p.add_argument("--likely-bacterial-carriers", choices=("keep", "exclude"), default="keep")
     a = p.parse_args()
-    r = aggregate(a.master, a.abundance, a.kofam_dir, a.outdir, a.metadata)
+    r = aggregate(a.master, a.abundance, a.kofam_dir, a.outdir, a.metadata, a.likely_bacterial_carriers)
     print("DONE", a.outdir, r["detail_rows"])
 
 

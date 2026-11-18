@@ -197,6 +197,8 @@ def amg(tmp_path, annotations, quality, abundance, catalog):
             out / "votu_summary.tsv",
             "--qc-summary",
             out / "qc_summary.tsv",
+            "--carriers",
+            out / "carrier_selection.tsv",
             "--status",
             out / "status.json",
             "--max-contamination",
@@ -212,6 +214,8 @@ def amg(tmp_path, annotations, quality, abundance, catalog):
             AMG["mobile_gene_pattern"],
             "--demote-likely-bacterial",
             "false",
+            "--likely-bacterial-carriers",
+            "keep",
         ]
     )
     return out, json.loads((out / "status.json").read_text())

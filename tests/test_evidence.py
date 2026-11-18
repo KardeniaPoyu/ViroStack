@@ -426,6 +426,8 @@ def test_amg_helper_puts_ordinary_or_unknown_context_in_review_and_preserves_zer
         str(out / "votu.tsv"),
         "--qc-summary",
         str(out / "qc.tsv"),
+        "--carriers",
+        str(out / "carriers.tsv"),
         "--status",
         str(out / "status.json"),
         "--max-contamination",
@@ -444,6 +446,8 @@ def test_amg_helper_puts_ordinary_or_unknown_context_in_review_and_preserves_zer
         "transpos|integrase",
         "--demote-likely-bacterial",
         "false",
+        "--likely-bacterial-carriers",
+        "keep",
     ]
     header = annotation.read_text().splitlines()[0]
     row = annotation.read_text().splitlines()[1].rsplit("\t", 1)[0]
@@ -484,6 +488,8 @@ def test_kegg_guard_distinguishes_not_run_from_real_zero_hits(tmp_path):
         str(kegg),
         "--outdir",
         str(out),
+        "--likely-bacterial-carriers",
+        "keep",
     ]
     for data in (
         "votu\tdramv_state\teggnog_state\nv1\tnot_run\tnot_run\n",

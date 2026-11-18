@@ -94,6 +94,8 @@ def wrapper(tmp_path, annotations, checkv, abundance, regions=""):
         str(out / "votu_summary.tsv"),
         "--qc-summary",
         str(out / "qc_summary.tsv"),
+        "--carriers",
+        str(out / "carrier_selection.tsv"),
         "--status",
         str(out / "status.json"),
         "--max-contamination",
@@ -109,6 +111,8 @@ def wrapper(tmp_path, annotations, checkv, abundance, regions=""):
         AMG["mobile_gene_pattern"],
         "--demote-likely-bacterial",
         "false",
+        "--likely-bacterial-carriers",
+        "keep",
     ]
     return subprocess.run(command, capture_output=True, text=True), out
 

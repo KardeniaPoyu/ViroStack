@@ -29,3 +29,10 @@ contamination_flags: null
 # flagged then has no high-confidence gene, as in the source study's "only on bacterial
 # fragments" verdict. Requires contamination flags.
 demote_likely_bacterial: false
+# Study choice for carriers flagged likely bacterial (contamination_flags likely_bacterial = true):
+# keep (default, as before) leaves their genes in every AMG table; exclude removes those genes from
+# genes.tsv, votu_summary.tsv and qc_summary.tsv, so the result_summary AMG tables follow.
+# carrier_selection.tsv lists every carrier of a candidate gene as included, excluded or unknown
+# (flag unresolved, or no contamination flags; unknown carriers are kept). exclude requires
+# contamination flags.
+likely_bacterial_carriers: keep

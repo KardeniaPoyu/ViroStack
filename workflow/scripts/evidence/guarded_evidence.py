@@ -7,17 +7,49 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evidence.amg_context import add_context, likely_bacterial  # noqa: E402
+from evidence.amg_context import add_context, likely_bacterial, read_flags  # noqa: E402
+from evidence.build_joint_amg_evidence import is_candidate  # noqa: E402
 from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, write_status  # noqa: E402
-from lib.tables import read_tsv  # noqa: E402
+from lib.tables import read_tsv, write_tsv  # noqa: E402
 
 CONTEXT_VERIFIED = "exact_sequence_verified"
+CARRIER_FIELDS = ["scaffold", "likely_bacterial", "carrier_set", "candidate_gene_count"]
+CARRIER_SETS = ("included", "excluded", "unknown")
 
 
-def amg_status(path, annotations, checkv, abundance, genes, regions):
+def carrier_set(likely: str, policy: str) -> str:
+    """included / excluded (likely_bacterial true and the study excludes such carriers) / unknown."""
+    if likely == "true":
+        return "excluded" if policy == "exclude" else "included"
+    return "included" if likely == "false" else "unknown"
+
+
+def carrier_selection(annotations: Path, flags: Path | None, policy: str) -> list[dict]:
+    """One row per vOTU carrying an AMG candidate gene: its likely_bacterial flag and its set."""
+    _, rows = read_tsv(annotations, required=("scaffold", "amg_flags"))
+    counts = Counter(row["scaffold"] for row in rows if row["scaffold"] and is_candidate(row["amg_flags"]))
+    table = read_flags(flags) if flags else None
+    carriers = []
+    for scaffold in sorted(counts):
+        if table is not None and scaffold not in table:
+            raise ValueError(f"AMG carrier {scaffold} is absent from the contamination flags")
+        likely = table[scaffold]["likely_bacterial"] if table is not None else "not_run"
+        carriers.append(
+            {
+                "scaffold": scaffold,
+                "likely_bacterial": likely,
+                "carrier_set": carrier_set(likely, policy),
+                "candidate_gene_count": counts[scaffold],
+            }
+        )
+    return carriers
+
+
+def amg_status(path, annotations, checkv, abundance, genes, regions, carriers, policy):
     """Record why genes.tsv has the rows it has; the tiers themselves are not recomputed."""
     annotation_fields, annotation_rows = read_tsv(annotations)
     catalog_rows = {
@@ -27,6 +59,9 @@ def amg_status(path, annotations, checkv, abundance, genes, regions):
     if not annotation_rows and not any(catalog_rows.values()):
         state = EMPTY_CANDIDATES
         reason = "empty catalog: no DRAM-v genes, CheckV rows or abundance rows"
+    elif not candidates and any(row["carrier_set"] == "excluded" for row in carriers):
+        state = NO_HITS
+        reason = "every AMG candidate gene is on an excluded likely-bacterial carrier"
     elif not candidates:
         state = NO_HITS
         reason = "no DRAM-v gene carries an AMG flag other than F"
@@ -52,6 +87,9 @@ def amg_status(path, annotations, checkv, abundance, genes, regions):
         genes_in_checkv_host_region=sum(row["checkv_region"] == "host" for row in candidates),
         # Detection is reported next to the tier and does not change it.
         genes_detected_in_samples=sum(row["detected_in_samples"] == "true" for row in candidates),
+        # Carriers of candidate genes: kept (included, unknown = flag unresolved or not run) or excluded.
+        likely_bacterial_carriers=policy,
+        carriers={name: sum(row["carrier_set"] == name for row in carriers) for name in CARRIER_SETS},
     )
 
 
@@ -72,6 +110,19 @@ def amg(args):
             listed.write_text("".join(f"{name}\n" for name in sorted(likely_bacterial(Path(args.flags)))))
             demote = ["--demote-scaffolds", str(listed)]
         regions = ["--checkv-regions", args.checkv_regions] if args.checkv_regions else []
+        if args.likely_bacterial_carriers == "exclude" and not args.flags:
+            raise ValueError("likely_bacterial_carriers exclude requires contamination flags")
+        flags = Path(args.flags) if args.flags else None
+        carriers = carrier_selection(Path(args.annotations), flags, args.likely_bacterial_carriers)
+        excluded = [row["scaffold"] for row in carriers if row["carrier_set"] == "excluded"]
+        exclude = []
+        if args.likely_bacterial_carriers == "exclude":
+            # Opt-in: genes on likely-bacterial carriers leave every AMG table; carriers.tsv lists them.
+            listed = temp / "exclude.txt"
+            listed.write_text("".join(f"{name}\n" for name in excluded))
+            exclude = ["--exclude-scaffolds", str(listed)]
+        selection = temp / "carriers.tsv"
+        write_tsv(selection, carriers, CARRIER_FIELDS)
         subprocess.run(
             [
                 sys.executable,
@@ -91,6 +142,7 @@ def amg(args):
                 "--max-contamination",
                 str(args.max_contamination),
                 *demote,
+                *exclude,
                 *regions,
             ],
             check=True,
@@ -119,12 +171,20 @@ def amg(args):
         )
         state = temp / "status.json"
         amg_status(
-            state, Path(args.annotations), Path(args.checkv), Path(args.abundance), genes, args.checkv_regions
+            state,
+            Path(args.annotations),
+            Path(args.checkv),
+            Path(args.abundance),
+            genes,
+            args.checkv_regions,
+            carriers,
+            args.likely_bacterial_carriers,
         )
         for src, dest in (
             (genes, args.output),
             (votu, args.votu_summary),
             (qc, args.qc_summary),
+            (selection, args.carriers),
             (state, args.status),
         ):
             Path(dest).parent.mkdir(parents=True, exist_ok=True)
@@ -188,6 +248,8 @@ def kegg(args):
             args.kofam_dir,
             "--outdir",
             args.outdir,
+            "--likely-bacterial-carriers",
+            args.likely_bacterial_carriers,
         ],
         check=True,
     )
@@ -205,6 +267,7 @@ def main():
         "output",
         "votu-summary",
         "qc-summary",
+        "carriers",
         "status",
     ):
         p.add_argument("--" + name, required=True)
@@ -218,9 +281,11 @@ def main():
     p.add_argument("--mobile-window", type=int, required=True)
     p.add_argument("--mobile-pattern", required=True)
     p.add_argument("--demote-likely-bacterial", choices=("true", "false"), required=True)
+    p.add_argument("--likely-bacterial-carriers", choices=("keep", "exclude"), required=True)
     p = sub.add_parser("kegg")
     for name in ("script", "master", "abundance", "metadata", "kofam-dir", "outdir"):
         p.add_argument("--" + name, required=True)
+    p.add_argument("--likely-bacterial-carriers", choices=("keep", "exclude"), required=True)
     args = parser.parse_args()
     (amg if args.mode == "amg" else kegg)(args)
 

@@ -30,7 +30,7 @@ catalog defects reach real results soon.
       itself (the outer guard no longer has to stop it); a gene whose coordinates fall in a CheckV
       host flank is not high confidence; the gene's evidence tier and its detection in samples are
       separate columns, so adding or removing samples does not change a gene's tier.
-- [ ] A3 V08: setting to keep or exclude suspected bacterial carriers in AMG and KEGG summaries
+- [x] A3 V08: setting to keep or exclude suspected bacterial carriers in AMG and KEGG summaries
       (default: today's behaviour); the outputs report included, excluded and unknown carriers.
 - [ ] A4 V09: `amg_gene_count` counts only genes without a non-metabolic flag (the flags stay for
       review); composite KO strings are split into single KOs; per KO, genes, distinct carriers,
