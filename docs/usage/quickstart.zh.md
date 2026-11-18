@@ -20,7 +20,7 @@ python scripts/pipeline.py --help
 python scripts/pipeline.py skills install   # 给 AI 助手装上随仓库带的两个 skill，只需一次
 ```
 
-## 2. 三条起步路线
+## 2. 四条起步路线
 
 `init` 不会覆盖已有文件。它在项目里写出 `samples.tsv`、`configs/<recipe>/config.yaml`、
 `databases.yaml` 模板、`NEXT-STEPS.md`、`site.yaml` 和 `PLAN.md`。
@@ -65,6 +65,16 @@ imports:
 ```
 
 矩阵是制表符分隔，第一列列名为 `vOTU`，每个样本一列，行名要和目录里的序列 ID 一致。改完再跑 `check` 和 `plan`。
+
+**路线 D：沿用 mp75 的方法**（接着做 mp75 起头的项目，或者新项目想和 mp75 结果可比）
+
+```bash
+python scripts/pipeline.py init --project /data/study-a --recipe mp75-compatible
+```
+
+模块和 B 差不多，但每个参数都照抄 mp75 在 2026-09-08 冻结的配置（fastp、MEGAHIT、三个识别工具的长度和打分阈值、vOTU 的 95 % ANI 和 85 % 覆盖、丰度的 90 % 覆盖度门槛、CheckV 数据库 v1.5、MAG 阈值等），配置注释里写着每个值来自 mp75 的哪个键。
+有少数几处 ViroStack 的做法和 mp75 不一样、靠改参数也对不上，比如 CheckV 截掉宿主片段后的原病毒序列才进聚类、DRAM-v 的 AMG 标记会先校正、汇总表的几处方法修正，还有 RefineM 审计暂时关着。逐项对照表和这些差异见 [mp75-compatible](mp75-compatible.md)。
+`samples.tsv` 同样只填 `sample`、`read1`、`read2`；数据库清单比 B 多两个 KOfam 库，每一项的注释写了 mp75 用的版本。
 
 `init` 之后先看一眼机器和站点设置：
 
