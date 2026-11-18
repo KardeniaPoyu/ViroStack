@@ -184,7 +184,7 @@ Each run directory holds `results/<module>/` (with a `status.json` per module), 
 |---|---|
 | vOTU representatives and membership | `results/viral_catalog/representatives.fna`, `membership.tsv`, `members.tsv` |
 | Per-sample candidates and quality tiers | `results/viral_detection/<sample>/candidates.fna`, `results/viral_quality/<sample>/quality_summary.tsv` |
-| vOTU abundance matrices | `results/viral_abundance/votu_tpm.tsv`, `votu_counts_breadth_filtered.tsv`, `votu_rpkm.tsv` |
+| vOTU abundance matrices (default policy, CoverM `primary`) | `results/viral_abundance/coverm_primary/votu_tpm.tsv`, `votu_counts_breadth_filtered.tsv`, `votu_rpkm.tsv` |
 | Diversity | `results/viral_diversity/alpha.tsv`, `bray_curtis.tsv`, `pcoa_scores.tsv` |
 | HTML overview of the run | `report/index.html` |
 

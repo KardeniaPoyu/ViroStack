@@ -462,7 +462,8 @@ def test_dag_explicit_matrix(tmp_path):
 @pytest.mark.parametrize(
     "policy,name",
     [
-        (None, "votu_tpm.tsv"),
+        (None, "coverm_primary/votu_tpm.tsv"),
+        ("default", "coverm_primary/votu_tpm.tsv"),
         ("breadth_filtered", "votu_tpm.tsv"),
         ("primary", "coverm_primary/votu_tpm.tsv"),
         ("strict", "coverm_strict/votu_tpm.tsv"),

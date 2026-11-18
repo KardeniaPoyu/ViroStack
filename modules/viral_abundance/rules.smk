@@ -1,4 +1,4 @@
-"""BWA-MEM + samtools abundance. Default policy: breadth_filtered (original study); CoverM optional."""
+"""BWA-MEM mapping; abundance policies breadth_filtered (samtools, always) and CoverM primary/strict (listed)."""
 
 import json
 
@@ -7,7 +7,7 @@ if CTX.enabled("viral_abundance"):
     if _abundance_settings["protocol"] != "bwa_samtools_breadth_filtered":
         raise ValueError("Unknown viral_abundance.protocol")
     _abundance_policies = CTX.viral_abundance_policies()
-    CTX.viral_abundance("tpm")  # default_policy must name a computed policy
+    CTX.viral_abundance_default()  # default_policy must name a computed policy (CFG015)
     _abundance_floor = _abundance_settings["breadth_filtered"]["min_reference_coverage_percent"]
     _abundance_coverm = [_p for _p in _abundance_policies if _p != "breadth_filtered"]
     _abundance_catalog = CTX.catalog()

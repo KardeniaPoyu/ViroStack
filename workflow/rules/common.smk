@@ -168,8 +168,8 @@ def diversity_settings(settings):
     permutations = settings["accumulation_permutations"]
     seed = settings["accumulation_seed"]
     thresholds = settings["core_prevalence_thresholds"]
-    if policy not in ("breadth_filtered", "primary", "strict"):
-        raise ValueError("viral_diversity.policy must be breadth_filtered, primary or strict")
+    if policy not in ("default", "breadth_filtered", "primary", "strict"):
+        raise ValueError("viral_diversity.policy must be default, breadth_filtered, primary or strict")
     if type(axes) is not int or axes < 1:
         raise ValueError("viral_diversity.pcoa_axes must be a positive integer")
     if type(permutations) is not int or permutations < 1:
@@ -183,9 +183,11 @@ def diversity_settings(settings):
 
 
 def diversity_abundance(settings, policy):
-    """Explicit matrix first, otherwise the enabled viral_abundance matrix of the chosen policy."""
+    """(matrix, recorded policy): an explicit matrix first ("explicit"), otherwise the enabled
+    viral_abundance TPM matrix of the chosen policy; "default" is viral_abundance.default_policy."""
     if settings["abundance"]:
-        return CTX.data_path(settings["abundance"])
+        return CTX.data_path(settings["abundance"]), "explicit"
     if CTX.enabled("viral_abundance"):
-        return CTX.viral_abundance("tpm", policy)
+        chosen = CTX.viral_abundance_default() if policy == "default" else policy
+        return CTX.viral_abundance("tpm", chosen), chosen
     raise ValueError("viral_diversity requires viral_abundance or an explicit abundance matrix")

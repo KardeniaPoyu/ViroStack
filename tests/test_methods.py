@@ -268,7 +268,10 @@ def test_catalog_quality_names_checkv_with_its_version():
 
 def test_viral_diversity_states_matrix_indices_and_permutations():
     rendered = text("viral_diversity", settings("viral_diversity"))
-    assert "(breadth_filtered policy)" in rendered and "Shannon index (natural logarithm)" in rendered
+    assert "(default policy)" in rendered and "Shannon index (natural logarithm)" in rendered
+    # policy `default` is viral_abundance's default_policy, named from the run's configuration
+    with_abundance = run_config(enabled=("viral_abundance", "viral_diversity"))
+    assert "(primary policy)" in text("viral_diversity", settings("viral_diversity"), with_abundance)
     assert "999 random sample orders, seed 20240601" in rendered and "0.5, 0.8 and 1" in rendered
     assert "2 axes" in rendered and "no sample grouping" in rendered
     changed = settings("viral_diversity", policy="primary", pcoa_axes=3, accumulation_permutations=99)

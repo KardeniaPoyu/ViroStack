@@ -148,8 +148,27 @@ def abundance_block(stdout, rule):
     return stdout.split(f"rule {rule}:")[1].split("\n\n")[0]
 
 
-def test_default_abundance_is_breadth_filtered_without_coverm(tmp_path):
+def test_default_abundance_computes_breadth_filtered_and_coverm_primary(tmp_path):
     result = run_dag(tmp_path, {"viral_abundance": {"enabled": True}}, reads=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for rule in (
+        "viral_read_mapping",
+        "summarize_viral_abundance",
+        "viral_coverm_profiles",
+        "summarize_viral_coverm",
+    ):
+        assert f"rule {rule}:" in result.stdout
+    assert "results/viral_abundance/coverm_primary/votu_tpm.tsv" in result.stdout
+    for absent in ("viral_mapping_sensitivity", "coverm_strict"):
+        assert absent not in result.stdout
+    block = abundance_block(result.stdout, "summarize_viral_abundance")
+    assert "votu_tpm.tsv" in block and "votu_reference_breadth_percent.tsv" in block
+    assert "votu_read_filtered_counts" not in result.stdout
+
+
+def test_breadth_filtered_default_runs_without_coverm(tmp_path):
+    params = {"default_policy": "breadth_filtered", "coverm_policies": []}
+    result = run_dag(tmp_path, {"viral_abundance": {"enabled": True, "parameters": params}}, reads=True)
     assert result.returncode == 0, result.stdout + result.stderr
     for rule in ("viral_read_mapping", "summarize_viral_abundance"):
         assert f"rule {rule}:" in result.stdout
@@ -184,7 +203,7 @@ def test_result_summary_reads_the_default_matrices_and_follows_default_policy(tm
     assert result.returncode == 0, result.stdout + result.stderr
     block = abundance_block(result.stdout, "build_result_summary")
     for name in ("votu_counts_breadth_filtered", "votu_tpm", "votu_rpkm", "votu_mean_depth"):
-        assert f"results/viral_abundance/{name}.tsv" in block
+        assert f"results/viral_abundance/coverm_primary/{name}.tsv" in block
     params = {"default_policy": "strict", "coverm_policies": ["strict"]}
     modules["viral_abundance"] = {"enabled": True, "parameters": params}
     result = (

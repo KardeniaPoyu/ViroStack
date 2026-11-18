@@ -41,20 +41,55 @@ One identifier names a vOTU everywhere: `representative_id` (catalog) = row labe
 
 ## Abundance (`results/viral_abundance/`)
 
-Matrices have one row per vOTU (first column `vOTU`) and one column per sample. A vOTU counts in
-a sample only where at least `min_reference_coverage_percent` (default 90) of its length is
-covered; otherwise every matrix holds 0 for that pair.
+Each sample's reads are mapped once with BWA-MEM; every policy reads that BAM. A read (each mate of
+a pair) counts at most once, through its primary alignment: secondary and supplementary alignments
+are not used. Matrices have one row per vOTU (first column `vOTU`) and one column per sample, with
+the same file names in each policy's folder. A vOTU counts in a sample only where the policy's
+breadth rule holds; otherwise every matrix of that policy holds 0 for the pair.
+
+| Policy | Folder | Reads counted | Breadth rule |
+|---|---|---|---|
+| `primary` (`default_policy`) | `coverm_primary/` | CoverM 0.8.0 contig mode, identity >= 90 %, aligned >= 75 % of the read, MAPQ >= 0 | CoverM covered fraction >= 0.75 |
+| `strict` (if listed) | `coverm_strict/` | identity >= 95 %, aligned >= 75 %, MAPQ >= 10 | covered fraction >= 0.9 |
+| `breadth_filtered` (always) | `results/viral_abundance/` itself | every primary alignment (samtools) | samtools coverage percent >= `min_reference_coverage_percent` (90) |
+
+`result_summary`, `amg_evidence`, `functional_summary` and `viral_diversity` (policy `default`)
+read the matrices of `viral_abundance.default_policy` (the values above are the module defaults).
+The policies divide by different totals, so compare TPM and RPKM within one policy only.
+
+CoverM policies (`coverm_primary/`, `coverm_strict/`):
+
+| File | Value per vOTU and sample |
+|---|---|
+| `votu_counts_breadth_filtered.tsv` | CoverM `Read Count`: reads passing the policy's read filters |
+| `votu_tpm.tsv` | CoverM `TPM`: RPKM / sum of RPKM over all vOTUs of the sample x 10^6, computed before the breadth rule; pairs below it are then set to 0 without renormalising, so a sample's TPM sums to 10^6 or less |
+| `votu_rpkm.tsv` | CoverM `RPKM`: count x 10^9 / (length in bp x the sample's reads that pass the read filters and map to any vOTU); the breadth rule does not change the denominator, and it is not the sequenced library |
+| `votu_mean_depth.tsv` | CoverM `Mean`: mean depth of the filtered reads, leaving out 75 bp at each end of the representative (CoverM default) |
+| `votu_reference_breadth_fraction.tsv` | CoverM `Covered Fraction` (0 to 1); set to 0 below the breadth rule as well, so breadth under the floor is not reported |
+
+`sample_mapping_summary.tsv` of a CoverM policy: one row per sample (key `sample_id`).
+<!-- columns: workflow/scripts/abundance/aggregate_coverm.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample_id` | sample |
+| `read_filtered_detected_votu` | vOTUs with at least one read passing the read filters |
+| `breadth_retained_votu` | vOTUs passing the breadth rule |
+| `min_reference_breadth_fraction` | the breadth floor used |
+| `policy` | `primary` or `strict` |
+
+Policy `breadth_filtered` (`results/viral_abundance/`):
 
 | File | Value per vOTU and sample |
 |---|---|
 | `votu_counts_breadth_filtered.tsv` | mapped reads, one per read: the primary alignment only (samtools idxstats of the records `samtools view -F UNMAP,SECONDARY,QCFAIL,DUP,SUPPLEMENTARY` keeps; each mate counts) |
-| `votu_tpm.tsv` | (count / length in kb) / sum of that ratio over the sample's vOTUs x 10^6 |
-| `votu_rpkm.tsv` | count x 10^9 / (sample's retained mapped reads x length in bp); the denominator is reads retained after the breadth filter, not the sequenced library |
+| `votu_tpm.tsv` | (count / length in kb) / sum of that ratio over the sample's retained vOTUs x 10^6; a sample's TPM sums to 10^6 (or 0 when nothing is retained) |
+| `votu_rpkm.tsv` | count x 10^9 / (sample's retained mapped reads x length in bp); the denominator is reads retained on the catalog after the breadth filter, not the sequenced library |
 | `votu_mean_depth.tsv` | mean depth over the representative (samtools coverage of the same primary records) |
 | `votu_reference_breadth_percent.tsv` | percent of the representative covered by the same primary records, before the filter |
 | `unfiltered/votu_raw_mapped_reads.tsv` | mapped reads before the filter (audit only) |
 
-`sample_mapping_summary.tsv`: one row per sample (key `sample_id`).
+`sample_mapping_summary.tsv` of `breadth_filtered`: one row per sample (key `sample_id`).
 <!-- columns: workflow/scripts/abundance/breadth_filtered.py -->
 
 | Column | Meaning |
@@ -95,14 +130,15 @@ run leaves its columns empty and says so in `TOOL_state`.
 |---|---|
 | `sample_id` | sample |
 | `votu` | vOTU |
-| `count` | as in `votu_counts_breadth_filtered.tsv` |
-| `tpm` | as in `votu_tpm.tsv` |
-| `rpkm` | as in `votu_rpkm.tsv` |
-| `mean_depth` | as in `votu_mean_depth.tsv` |
+| `count` | as in `votu_counts_breadth_filtered.tsv` of the default policy (or `imports.counts`) |
+| `tpm` | as in `votu_tpm.tsv` of the default policy (or `imports.tpm`) |
+| `rpkm` | as in `votu_rpkm.tsv` of the default policy (or `imports.rpkm`) |
+| `mean_depth` | as in `votu_mean_depth.tsv` of the default policy (or `imports.mean_depth`) |
 
 ## Diversity (`results/viral_diversity/alpha.tsv`)
 
-One row per sample (key `sample`), from the relative abundance of the TPM matrix of the chosen policy.
+One row per sample (key `sample`), from the relative abundance of the TPM matrix of the chosen policy
+(`viral_diversity.policy`; `default` is `viral_abundance.default_policy`).
 <!-- columns: workflow/scripts/diversity/compute.py -->
 
 | Column | Meaning |

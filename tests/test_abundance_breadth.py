@@ -237,8 +237,8 @@ def context(tmp_path: Path, parameters: dict | None):
     return load_context(file, ROOT)
 
 
-def test_resolver_defaults_to_breadth_filtered(tmp_path):
-    ctx = context(tmp_path, None)
+def test_resolver_breadth_filtered_paths(tmp_path):
+    ctx = context(tmp_path, {"default_policy": "breadth_filtered", "coverm_policies": []})
     base = Path(ctx.result("viral_abundance"))
     assert ctx.viral_abundance_policies() == ["breadth_filtered"]
     assert Path(ctx.viral_abundance("tpm")) == base / "votu_tpm.tsv"
@@ -253,7 +253,8 @@ def test_resolver_coverm_policies_are_optional_and_prefixed(tmp_path):
     base = Path(ctx.result("viral_abundance"))
     assert Path(ctx.viral_abundance("tpm", "strict")) == base / "coverm_strict/votu_tpm.tsv"
     assert Path(ctx.viral_abundance("tpm", "primary")) == base / "coverm_primary/votu_tpm.tsv"
-    assert Path(ctx.viral_abundance("tpm")) == base / "votu_tpm.tsv"
+    assert Path(ctx.viral_abundance("tpm", "breadth_filtered")) == base / "votu_tpm.tsv"
+    assert Path(ctx.viral_abundance("tpm")) == base / "coverm_primary/votu_tpm.tsv"
 
 
 def test_resolver_follows_default_policy_and_rejects_bad_settings(tmp_path):
@@ -268,12 +269,9 @@ def test_reuse_products_match_the_resolver(tmp_path):
     ctx = context(tmp_path, {"coverm_policies": ["primary", "strict"]})
     table = yaml.safe_load((ROOT / "config/reuse.yaml").read_text())["modules"]["viral_abundance"]
     expected = {
-        "counts": ctx.viral_abundance("counts", "breadth_filtered"),
-        "tpm": ctx.viral_abundance("tpm", "breadth_filtered"),
-        "rpkm": ctx.viral_abundance("rpkm", "breadth_filtered"),
-        "mean_depth": ctx.viral_abundance("mean_depth", "breadth_filtered"),
-        "primary_tpm": ctx.viral_abundance("tpm", "primary"),
-        "strict_tpm": ctx.viral_abundance("tpm", "strict"),
+        f"{prefix}{metric}": ctx.viral_abundance(metric, policy)
+        for prefix, policy in (("", "breadth_filtered"), ("primary_", "primary"), ("strict_", "strict"))
+        for metric in ("counts", "tpm", "rpkm", "mean_depth")
     }
     products = {item["id"]: item["path"] for item in table["products"]}
     assert products.keys() == expected.keys()

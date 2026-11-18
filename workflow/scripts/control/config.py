@@ -566,12 +566,24 @@ class Context:
             raise ConfigError("viral_abundance.coverm_policies lists a policy twice", code="CFG015")
         return [BREADTH_POLICY] + extra
 
+    def viral_abundance_default(self):
+        """The policy consumers read when they name none; it must be one the module computes."""
+        policies = self.viral_abundance_policies()
+        default = self.module("viral_abundance")["default_policy"]
+        if default not in policies:
+            raise ConfigError(
+                f"viral_abundance.default_policy {default!r} is not computed (computed: {policies}); "
+                f"list it in viral_abundance.coverm_policies or choose a computed default_policy",
+                code="CFG015",
+            )
+        return default
+
     def viral_abundance(self, metric, policy=None):
         """The only way a consumer finds an abundance matrix; policy None means default_policy."""
         if not self.enabled("viral_abundance"):
             raise ConfigError("viral_abundance is not enabled; provide the matrix explicitly", code="CFG015")
         policies = self.viral_abundance_policies()
-        policy = policy or self.module("viral_abundance")["default_policy"]
+        policy = policy or self.viral_abundance_default()
         if policy not in policies:
             raise ConfigError(
                 f"viral_abundance policy {policy!r} is not computed; computed: {policies}", code="CFG015"
