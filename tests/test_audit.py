@@ -9,11 +9,19 @@ sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control import audit  # noqa: E402
 
 
-def make_run(tmp_path, assay="metagenome", samples=("S1", "S2")):
+def make_run(tmp_path, assay="metagenome", samples=("S1", "S2"), abundance=None):
     run = tmp_path / "run"
-    (run / "provenance").mkdir(parents=True)
+    attempt = run / "provenance/attempts/a1"
+    attempt.mkdir(parents=True)
     identity = {"assay": assay, "samples": {name: {} for name in samples}}
     (run / "provenance/run.json").write_text(json.dumps({"scientific_identity": identity}))
+    (attempt / "record.json").write_text(
+        json.dumps({"attempt": "a1", "state": "succeeded", "started": "2026-01-01T00:00:00Z"})
+    )
+    # Default: a run configured with breadth_filtered, whose consumers read the unprefixed matrices.
+    parameters = abundance or {"default_policy": "breadth_filtered", "coverm_policies": []}
+    modules = {"viral_abundance": {"enabled": True, "parameters": parameters}}
+    (attempt / "effective-config.json").write_text(json.dumps({"modules": modules}))
     return run
 
 

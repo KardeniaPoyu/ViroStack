@@ -21,8 +21,9 @@ from pathlib import Path
 
 import yaml
 
-from control.config import ConfigError
+from control.config import ConfigError, recorded_abundance
 from control.modules import claim_files
+from control.status import latest_effective_config
 
 # An unclassified share at or above this is reported as a flag; below it as a caveat.
 UNCLASSIFIED_FLAG = 0.5
@@ -53,18 +54,31 @@ def relative(run: Path, path: Path) -> str:
     return str(path.relative_to(run))
 
 
-def tpm_shares(run: Path, votus: set[str]) -> dict[str, float] | None:
-    """Per sample, the share of TPM carried by ``votus``; None when there is no TPM matrix."""
-    rows = read_tsv(run / "results/viral_abundance/votu_tpm.tsv")
+def tpm_shares(run: Path, context: dict, votus: set[str], evidence: dict, key: str) -> None:
+    """Per sample, the share of TPM carried by ``votus``, added to ``evidence`` under ``key``.
+
+    The TPM matrix is the run's own default abundance policy (its recorded configuration), the one its
+    consumers read; a share is of the sample's TPM total in that matrix (under a CoverM policy the total
+    can be below 1e6, as TPM below the breadth rule is 0 without renormalising). When the matrix cannot
+    be named or is missing, ``tpm_share_not_computed`` says why."""
+    try:
+        policy, path = recorded_abundance(context.get("effective"), run, "tpm")
+    except ValueError as exc:
+        evidence["tpm_share_not_computed"] = str(exc)
+        return
+    rows = read_tsv(path)
     if rows is None:
-        return None
+        evidence["tpm_share_not_computed"] = f"missing {relative(run, path)}"
+        return
     samples = [name for name in (rows[0].keys() if rows else []) if name != "vOTU"]
     shares = {}
     for sample in samples:
         total = sum(float(row[sample] or 0) for row in rows)
         part = sum(float(row[sample] or 0) for row in rows if row["vOTU"] in votus)
         shares[sample] = round(part / total, 4) if total else 0.0
-    return shares
+    evidence[key] = shares
+    evidence["tpm_source"] = relative(run, path)
+    evidence["tpm_policy"] = policy
 
 
 def non_viral_votus(run: Path, context: dict) -> Finding:
@@ -91,9 +105,7 @@ def non_viral_votus(run: Path, context: dict) -> Finding:
         "plasmid_like": len(plasmid),
         "unresolved": len(unresolved),
     }
-    shares = tpm_shares(run, flagged)
-    if shares is not None:
-        evidence["tpm_share_of_flagged_by_sample"] = shares
+    tpm_shares(run, context, flagged, evidence, "tpm_share_of_flagged_by_sample")
     if not flagged:
         return Finding(
             "non_viral_votus",
@@ -175,9 +187,7 @@ def prophage_reads(run: Path, context: dict) -> Finding:
     proviruses, assessed, source = found
     evidence = {"assay": context.get("assay"), "source": source, "votus_assessed": assessed}
     evidence["provirus_votus"] = len(proviruses)
-    shares = tpm_shares(run, proviruses)
-    if shares is not None:
-        evidence["tpm_share_of_proviruses_by_sample"] = shares
+    tpm_shares(run, context, proviruses, evidence, "tpm_share_of_proviruses_by_sample")
     if not proviruses:
         return Finding(
             "prophage_reads", "ok", f"no provirus among {assessed} assessed vOTUs", evidence, claims=claims
@@ -202,6 +212,9 @@ def total_reads(run: Path, sample: str) -> int | None:
 
 
 def read_proportion(run: Path, context: dict) -> Finding:
+    # Reads mapped to the catalog come from the BWA mapping that every abundance policy reads, before
+    # any policy's filters; only the breadth_filtered summary (computed in every run) counts them, and
+    # they are the same whatever the run's default policy.
     path = run / "results/viral_abundance/sample_mapping_summary.tsv"
     rows = read_tsv(path)
     claims = ["abundance.dna_reads"]
@@ -221,6 +234,7 @@ def read_proportion(run: Path, context: dict) -> Finding:
     evidence = {
         "source": relative(run, path),
         "denominator": "reads after QC (results/qc/<sample>/fastp.json)",
+        "numerator": "reads mapped to the catalog by BWA, before any abundance policy's filters",
     }
     evidence["mapped_read_proportion_by_sample"] = proportions
     if not proportions:
@@ -302,7 +316,11 @@ def run_context(run: Path) -> dict:
     if not record_path.is_file():
         raise ConfigError(f"{run} has no recorded run identity", code="RUN003")
     identity = json.loads(record_path.read_text()).get("scientific_identity", {})
-    return {"assay": identity.get("assay"), "samples": sorted(identity.get("samples", {}))}
+    return {
+        "assay": identity.get("assay"),
+        "samples": sorted(identity.get("samples", {})),
+        "effective": latest_effective_config(run),
+    }
 
 
 def claim_ids(repo: Path) -> set[str]:

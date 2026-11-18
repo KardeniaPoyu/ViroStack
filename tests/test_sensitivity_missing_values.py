@@ -23,6 +23,12 @@ DIVERSITY = ROOT / "workflow/scripts/diversity/compute.py"
 
 def diversity(run: Path, matrix: dict[str, list[float]], samples: list[str]) -> list[dict]:
     """Write the abundance and TPM tables and run the diversity script; returns alpha.tsv rows."""
+    attempt = run / "provenance/attempts/a1"  # a run configured with breadth_filtered (unprefixed)
+    attempt.mkdir(parents=True)
+    (attempt / "record.json").write_text(json.dumps({"attempt": "a1", "state": "succeeded", "started": "t"}))
+    parameters = {"default_policy": "breadth_filtered", "coverm_policies": []}
+    config = {"modules": {"viral_abundance": {"enabled": True, "parameters": parameters}}}
+    (attempt / "effective-config.json").write_text(json.dumps(config))
     abundance = run / "results/viral_abundance/votu_tpm.tsv"
     abundance.parent.mkdir(parents=True)
     abundance.write_text(

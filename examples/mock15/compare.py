@@ -8,7 +8,10 @@ Inputs read from RUN:
   results/viral_catalog/representatives.fna     vOTU identifiers and lengths
   results/viral_catalog/members.tsv              joint_id -> sample_id, original_id
   results/viral_quality/<sample>/decisions.tsv   CheckV class per candidate (contig_id)
-  results/viral_abundance/votu_tpm.tsv           TPM per vOTU and sample
+  results/viral_abundance/[coverm_POLICY/]votu_tpm.tsv
+                                                 TPM per vOTU and sample of the run's default policy
+  provenance/latest-attempt.json, provenance/attempts/<attempt>/effective-config.json
+                                                 the run's viral_abundance.default_policy
 
 Exit status: 0 all scored checks pass, 1 at least one scored check differs from expected.yaml,
 2 the inputs are missing or malformed.
@@ -35,6 +38,27 @@ class InputError(Exception):
 
 
 # ---------- readers ----------
+
+
+def default_policy_tpm(run: Path) -> tuple[str, Path]:
+    """(policy, path) of the TPM matrix the run's own consumers read: its recorded default policy.
+
+    Mirrors the workflow's rule (workflow/scripts/control/config.py, abundance_file), which this checker
+    does not import: breadth_filtered at the unprefixed name, a CoverM policy under coverm_<policy>/.
+    tests/test_abundance_consumers_policy.py checks that the two agree."""
+    latest = run / "provenance" / "latest-attempt.json"
+    if not latest.is_file():
+        raise InputError(f"missing {latest}: the run's abundance policy is not recorded")
+    attempt = json.loads(latest.read_text()).get("attempt")
+    config = run / "provenance" / "attempts" / str(attempt) / "effective-config.json"
+    if not attempt or not config.is_file():
+        raise InputError(f"missing {config}: the run's abundance policy is not recorded")
+    module = (json.loads(config.read_text()).get("modules") or {}).get("viral_abundance") or {}
+    policy = (module.get("parameters") or {}).get("default_policy")
+    if not module.get("enabled") or not policy:
+        raise InputError(f"{config} records no viral_abundance.default_policy")
+    folder = run / "results" / "viral_abundance"
+    return policy, (folder if policy == "breadth_filtered" else folder / f"coverm_{policy}") / "votu_tpm.tsv"
 
 
 def read_tsv(path: Path, required: list[str]) -> list[dict[str, str]]:
@@ -212,7 +236,8 @@ def score(run: Path, hits_path: Path, expected: dict, sample: str | None = None)
     catalog = run / "results" / "viral_catalog"
     rep_lengths = fasta_lengths(catalog / "representatives.fna")
     members = read_tsv(catalog / "members.tsv", ["joint_id", "sample_id", "original_id"])
-    tpm_rows = read_tsv(run / "results" / "viral_abundance" / "votu_tpm.tsv", ["vOTU", sample])
+    policy, tpm_path = default_policy_tpm(run)
+    tpm_rows = read_tsv(tpm_path, ["vOTU", sample])
     tpm = {r["vOTU"]: float(r[sample]) for r in tpm_rows}
     quality = checkv_classes(run, [m for m in members if m["joint_id"] in rep_lengths])
     assignment, fraction = assign(read_hits(hits_path), rep_lengths, expected)
@@ -319,6 +344,8 @@ def score(run: Path, hits_path: Path, expected: dict, sample: str | None = None)
     return {
         "run": str(run),
         "sample": sample,
+        "abundance_policy": policy,
+        "tpm_source": str(tpm_path.relative_to(run)),
         "passed": all(c["passed"] for c in checks),
         "checks": checks,
         "genomes": genomes,
@@ -332,7 +359,11 @@ def score(run: Path, hits_path: Path, expected: dict, sample: str | None = None)
 
 
 def render(report: dict) -> str:
-    lines = [f"Mock15 comparison for {report['run']} (sample {report['sample']})", ""]
+    lines = [
+        f"Mock15 comparison for {report['run']} (sample {report['sample']})",
+        f"TPM from {report['tpm_source']} (abundance policy {report['abundance_policy']})",
+        "",
+    ]
     for c in report["checks"]:
         lines.append(f"{'PASS' if c['passed'] else 'DIFF'}  {c['check']}: {c['detail']}")
     lines += ["", "genome\texpect\tobserved\tbest_fraction\tcheckv\ttpm\tpaper_depth\tvotus"]
@@ -376,7 +407,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         report = score(args.run, args.hits, load_expected(args.expected), args.sample)
-    except (InputError, KeyError, yaml.YAMLError) as error:
+    except (InputError, KeyError, yaml.YAMLError, json.JSONDecodeError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 2
     print(render(report))

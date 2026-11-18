@@ -144,8 +144,11 @@ the owner has reviewed it (work package B2).
 A representative belongs to a mock genome when at least 80% of its length aligns to that genome at
 95% identity or more; otherwise it is "unassigned" (host fragments, chimeras). For each genome it
 reports the largest fraction of the genome covered by one representative, the CheckV class of that
-representative, and the summed TPM of all its representatives. Scored checks, with the tolerances
-fixed in `expected.yaml`:
+representative, and the summed TPM of all its representatives. The TPM is that of the run's own
+default abundance policy, read from the effective configuration its latest attempt recorded (CoverM
+`primary` under `results/viral_abundance/coverm_primary/` for the template; the unprefixed
+`breadth_filtered` matrix for a run configured with it); the report names the policy and the file.
+Scored checks, with the tolerances fixed in `expected.yaml`:
 
 | Check | Expectation | Source |
 |---|---|---|

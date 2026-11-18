@@ -179,6 +179,12 @@ def effective_config(run: Path, attempt: dict | None) -> dict | None:
     return read_json(directory / "effective-config.json")
 
 
+def latest_effective_config(run: Path) -> dict | None:
+    """The effective configuration the run's latest attempt recorded; None when there is none."""
+    attempts = list_attempts(run, inspect_guard(run))
+    return effective_config(run, attempts[-1] if attempts else None)
+
+
 def selected_modules(run: Path, attempt: dict | None) -> list[str]:
     effective = effective_config(run, attempt)
     if effective and isinstance(effective.get("modules"), dict):
