@@ -1,10 +1,10 @@
 {
  "code": {
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
-  "workflow/scripts/integration/mag_deliver.py": "322bc6de380ffbc4a953b49a3cb140fd3db57355068bc1c7e852aff14c32da1a",
+  "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/mag/operations.py": "24a3af69467540ddd4025758aa36d5bf0fe63db82b004963666a561f12dbc25e"
+  "workflow/scripts/mag/operations.py": "0cbdbd2f1ccc0ac882fce0962112a52004ef3f23d09296a152252ef436d23239"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

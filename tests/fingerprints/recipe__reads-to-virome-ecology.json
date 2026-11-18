@@ -29,13 +29,13 @@
   "workflow/scripts/evidence/guarded_evidence.py": "0bbc859d0b7aeab4ca5d1580b9f6f24f79589920b48cbfd51a6cde5f37d8b5f7",
   "workflow/scripts/host/iphop.py": "32dcc52b3426dc23defbd279dd24ca9350778aaf31bbc7bee3f47fc319db683a",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
-  "workflow/scripts/integration/mag_deliver.py": "322bc6de380ffbc4a953b49a3cb140fd3db57355068bc1c7e852aff14c32da1a",
+  "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
   "workflow/scripts/lib/fasta.py": "6b4fab71893173fd9e5f1827630ae83720284a65ddd9a291bfb1fa0753e096c3",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/mag/operations.py": "24a3af69467540ddd4025758aa36d5bf0fe63db82b004963666a561f12dbc25e",
+  "workflow/scripts/mag/operations.py": "0cbdbd2f1ccc0ac882fce0962112a52004ef3f23d09296a152252ef436d23239",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
   "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
   "workflow/scripts/summary/build.py": "f096dbb9b29d6dd002b01dc5af3374eb71bad29dcafb203e461e06cb733ebfcc",
@@ -185,6 +185,8 @@
     "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations",
     "<PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json",
     "<PROJECT>/runs/a/results/mag_annotation/mag_function.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function_status.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function_summary.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/orf_status.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/protein_to_mag.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/proteins.faa",
@@ -1720,12 +1722,13 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_annotation/shared/function-long.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py functions --inputs '{\"mapping\": \"<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv\", \"sources\": {\"panels\": {}, \"eggnog\": \"<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations\"}}' --output <PROJECT>/runs/a/results/mag_annotation/mag_function.tsv --provenance <PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json > <PROJECT>/runs/a/logs/mag_annotation/shared/function-long.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py functions --inputs '{\"mapping\": \"<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv\", \"mag_set\": \"<PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv\", \"orf_status\": \"<PROJECT>/runs/a/work/mag/orfs/orf_status.tsv\", \"sources\": {\"panels\": {}, \"eggnog\": \"<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations\"}}' --output <PROJECT>/runs/a/results/mag_annotation/mag_function.tsv --status-output <PROJECT>/runs/a/results/mag_annotation/mag_function_status.tsv --summary-output <PROJECT>/runs/a/results/mag_annotation/mag_function_summary.tsv --provenance <PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json > <PROJECT>/runs/a/logs/mag_annotation/shared/function-long.log 2>&1",
    "environments": [
     "core-python"
    ],
    "input": [
     "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations",
+    "<PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv",
     "<PROJECT>/runs/a/work/mag/orfs/orf_status.tsv",
     "<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv"
    ],
@@ -1734,7 +1737,9 @@
    ],
    "output": [
     "<PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json",
-    "<PROJECT>/runs/a/results/mag_annotation/mag_function.tsv"
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function_status.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function_summary.tsv"
    ],
    "resources": {},
    "rule": "mag_function_long",
@@ -1769,7 +1774,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py orfs --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/orfs --expected <PROJECT>/runs/a/work/mag/orfs/proteins.faa <PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv <PROJECT>/runs/a/work/mag/orfs/orf_status.tsv > <PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/mag/operations.py orfs --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/orfs --expected <PROJECT>/runs/a/work/mag/orfs/proteins.faa <PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv <PROJECT>/runs/a/work/mag/orfs/orf_status.tsv <PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv > <PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.log 2>&1",
    "environments": [
     "prodigal"
    ],
@@ -1782,6 +1787,7 @@
     "<PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.log"
    ],
    "output": [
+    "<PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv",
     "<PROJECT>/runs/a/work/mag/orfs/orf_status.tsv",
     "<PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv",
     "<PROJECT>/runs/a/work/mag/orfs/proteins.faa"
@@ -2222,6 +2228,8 @@
     "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations",
     "<PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json",
     "<PROJECT>/runs/a/results/mag_annotation/mag_function.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function_status.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function_summary.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/orf_status.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/protein_to_mag.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/proteins.faa",

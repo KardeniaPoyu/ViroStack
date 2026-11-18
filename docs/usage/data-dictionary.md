@@ -158,3 +158,48 @@ One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with e
 | `likely_bacterial` | the `contamination_flags` value: `true`, `false`, `unresolved`, or `not_run` without contamination flags |
 | `carrier_set` | `included`; `excluded` (flag `true` and `likely_bacterial_carriers: exclude`; its genes are in no AMG table); `unknown` (flag `unresolved` or `not_run`; kept) |
 | `candidate_gene_count` | AMG candidate genes on the vOTU, counted before any exclusion |
+
+## MAG function (`results/mag_annotation/`)
+
+Proteins are predicted and annotated only for the representative MAGs that `mag_quality` labelled
+`hq_marker_candidate` (marker-gene quality, not MIMAG HQ), the set `representatives_hq_marker_candidate`
+named in `mag_set`; `orf_status.tsv` gives `mags_in_set` and `representatives`. MAG abundance covers
+every representative, so a proportion of annotated MAGs is taken over `mags_in_set`.
+
+`mag_function.tsv`: one row per protein and function identifier (key `protein_id` + `database` + `annotation`).
+<!-- columns: workflow/scripts/integration/mag_deliver.py -->
+
+| Column | Meaning |
+|---|---|
+| `mag_id` | representative MAG |
+| `protein_id` | predicted protein, `MAG__PRODIGAL_ID` |
+| `database` | `eggNOG`, `KOfam` or a DIAMOND panel ID |
+| `annotation` | the identifier that `annotation_type` names |
+| `annotation_type` | `KEGG_KO` (from eggNOG-mapper's `KEGG_ko` column, one row per KO, or a KOfam hit above its profile threshold); `eggNOG_seed_ortholog` (an eggNOG hit without a KO; not a KO); `subject_id` (panel hit) |
+| `native_scores` | the tool's other fields as JSON (for eggNOG an object keyed by its column names) |
+| `evidence` | `orthology_annotation`, `seed_ortholog_only`, `above_profile_threshold` or `protein_similarity` |
+| `mag_set` | the MAG set that was annotated |
+
+`mag_function_status.tsv`: one row per representative MAG and database (key `mag_id` + `database`).
+<!-- columns: workflow/scripts/integration/mag_deliver.py -->
+
+| Column | Meaning |
+|---|---|
+| `mag_id` | representative MAG (every representative, annotated or not) |
+| `database` | `eggNOG` and `KOfam` (always listed) and each selected panel |
+| `in_mag_set` | `true` when the MAG is in the annotated set |
+| `state` | `not_run`, `run_no_hit`, `seed_ortholog_only` (eggNOG hits, none with a KO), `ko_evidence` (at least one KO) or `similarity_hit` (panel hit) |
+| `not_run_reason` | `outside_annotated_set`, `tool_not_enabled` or `no_predicted_proteins`; empty when the tool ran |
+| `proteins` | proteins predicted for the MAG (0 outside the set) |
+| `proteins_with_hit` | proteins with any hit; with `proteins_with_ko`, `proteins_seed_ortholog_only` (eggNOG) and `ko_count` (distinct KOs); `NA` when not run or not applicable |
+
+`mag_function_summary.tsv`: one row per database.
+<!-- columns: workflow/scripts/integration/mag_deliver.py -->
+
+| Column | Meaning |
+|---|---|
+| `database` | as above; `enabled` says whether it ran |
+| `mags_in_set` | MAGs in the annotated set, the denominator; `representatives` counts all |
+| `ko_evidence` | MAGs of the set in this state; likewise `not_run`, `run_no_hit`, `seed_ortholog_only`, `similarity_hit` |
+| `fraction_with_hit` | MAGs of the set with any hit / `mags_in_set`; `NA` when the database did not run |
+| `fraction_with_ko` | MAGs of the set with a KO / `mags_in_set` (eggNOG and KOfam; `NA` for panels) |

@@ -51,7 +51,16 @@ def test_long_evidence_and_project_mag_only_join(tmp_path):
     panel = tmp_path / "panel"
     panel.write_text("p1\tK1\t99\t1e-9\n")
     f = tmp_path / "function"
-    m.functions(mp, {"panels": {"panel": str(panel)}}, f)
+    mags = tmp_path / "orf_mag_set"
+    mags.write_text("mag_id\thq_marker_candidate\tannotated\tproteins\ng1\tTrue\ttrue\t1\n")
+    orf = tmp_path / "orf_status"
+    orf.write_text(
+        "status\tproteins\tinterpretation\tmag_set\tmags_in_set\trepresentatives\n"
+        "computed\t1\tmarker_quality_candidates_only\trepresentatives_hq_marker_candidate\t1\t1\n"
+    )
+    m.functions(
+        mp, {"panels": {"panel": str(panel)}}, f, mags, orf, tmp_path / "status", tmp_path / "summary"
+    )
     assert rows(f)[0]["evidence"] == "protein_similarity"
     native = tmp_path / "native"
     native.mkdir()
