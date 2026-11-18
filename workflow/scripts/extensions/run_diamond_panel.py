@@ -51,10 +51,15 @@ def main() -> int:
         raise SystemExit(f"missing protein query: {args.query}")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.status.parent.mkdir(parents=True, exist_ok=True)
+    search_filter = (
+        f"best hit per protein; E-value <= {args.evalue:g}; identity >= {args.min_id:g}%; "
+        f"query cover >= {args.query_cover:g}%; subject cover >= {args.subject_cover:g}%"
+    )
     if args.query.stat().st_size == 0:
         args.output.write_text("")
         args.status.write_text(
-            "database\tquery\tstatus\n" f"{args.database_id}\t{args.query}\tno_query_sequences\n"
+            "database\tquery\tstatus\tsearch_filter\n"
+            f"{args.database_id}\t{args.query}\tno_query_sequences\t{search_filter}\n"
         )
         return 0
     index = args.database if args.database.suffix == ".dmnd" else Path(f"{args.database}.dmnd")
@@ -97,8 +102,8 @@ def main() -> int:
         raise SystemExit(f"DIAMOND did not create output: {args.output}")
     with args.status.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t")
-        writer.writerow(["database", "query", "index", "hit_file", "status"])
-        writer.writerow([args.database_id, args.query, index, args.output, "completed"])
+        writer.writerow(["database", "query", "index", "hit_file", "status", "search_filter"])
+        writer.writerow([args.database_id, args.query, index, args.output, "completed", search_filter])
     return 0
 
 

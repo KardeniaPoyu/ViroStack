@@ -390,6 +390,7 @@ def test_microbial_profiles_states_each_selected_profiler():
     rendered = text("microbial_profiles", kraken, run_config(enabled=["qc"]))
     assert "confidence 0.2" in rendered and "rank G" in rendered and "quality-filtered reads" in rendered
     assert "MetaPhlAn" not in rendered
+    assert "clade counts of read pairs" in rendered and "total of read pairs as the denominator" in rendered
     humann = settings(
         "microbial_profiles",
         tools={"kraken2": False, "metaphlan": False, "humann": True},
@@ -415,6 +416,9 @@ def test_functional_annotation_states_thresholds_per_selected_search():
         and "supplied protein file" in rendered
     )
     assert module_tools("functional_annotation", resfinder, supplied) == ["amrfinderplus", "blast"]
+    assert "not ResFinder gene calls" in rendered
+    hmm = text("functional_annotation", settings("functional_annotation", hmm_profiles=["pfam"]))
+    assert "E-value at most 10 per sequence and domain" in hmm and "not a family assignment" in hmm
 
 
 def test_functional_summary_states_the_mge_rule_and_kegg_counting():
@@ -442,7 +446,10 @@ def test_further_module_paragraphs_state_their_settings():
         "mag_virus_integration", settings("mag_virus_integration")
     )
     rendered = text("crispr", settings("crispr"))
-    assert "at least 3 repeats" in rendered and "at least 95% identity, at most 1 mismatch " in rendered
+    assert "at least 3 repeats" in rendered and "at least 95% identity, at most 1 difference " in rendered
+    assert (
+        "mismatches and gap columns counted together" in rendered and "all but at most one base" in rendered
+    )
     assert "Spacers" not in text("crispr", settings("crispr", match_viruses=False))
     assert module_tools("crispr", settings("crispr", match_viruses=False)) == ["minced"]
     rendered = text("defense", settings("defense"))
@@ -450,6 +457,7 @@ def test_further_module_paragraphs_state_their_settings():
     assert "MAG protein files" in text("defense", settings("defense", target="mags", antidefense=False))
     rendered = text("microdiversity", settings("microdiversity", min_coverage=10, compare=True))
     assert "minimum coverage of 10" in rendered and "inStrain compare" in rendered
+    assert "inStrain compare at the same minimum coverage of 10" in rendered
     refseq = settings("reference_annotation", refseq_viral={"enabled": True, "min_identity": 35})
     rendered = text("reference_annotation", refseq)
     assert "RefSeq viral" in rendered and "identity at least 35%" in rendered and "EnVhogDB" not in rendered
@@ -464,4 +472,5 @@ def test_further_module_paragraphs_state_their_settings():
     )
     rendered = text("euk_rrna", settings("euk_rrna", classify=True, lca_min_query_coverage=0.6))
     assert "--kingdom fun" in rendered and "at least 60% of the query" in rendered and "98%" in rendered
+    assert "query coordinates covered" in rendered and "targets beyond the cap" in rendered
     assert "SILVA" not in text("euk_rrna", settings("euk_rrna"))

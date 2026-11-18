@@ -1,8 +1,8 @@
 {
  "code": {
-  "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274",
-  "workflow/scripts/microbial/kraken_summary.py": "d99f1c520c1a421073e281b5436ba2d6dab0521b311687a089eefa80dd5fa0a3",
-  "workflow/scripts/microbial/profile_merge.py": "2f1dd5348f8c179e87f98e2eb5a0f21a163acd1b28ff72b7a9e28511e6a7dd61"
+  "workflow/scripts/extensions/operations.py": "41c521395dceb167ef6858181236901e00dfd820ce79eac350db0cac1513489b",
+  "workflow/scripts/microbial/kraken_summary.py": "f21c4f0300d83df5b710568899980a4ac68152b56b53522e8288411b31267ef4",
+  "workflow/scripts/microbial/profile_merge.py": "d2c58493ba236b869288ede3358ebe1008a309497eb9f3bd2371dd4a43f39166"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
@@ -31,9 +31,11 @@
     "<PROJECT>/runs/a/results/microbial_profiles/humann/genefamilies_joined.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/humann/pathabundance_joined.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/humann/pathcoverage_joined.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/table_structure.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_report_merged.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_sample_totals.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S1.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/metaphlan/S2.tsv",
@@ -133,7 +135,8 @@
    "output": [
     "<PROJECT>/runs/a/results/microbial_profiles/humann/genefamilies_joined.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/humann/pathabundance_joined.tsv",
-    "<PROJECT>/runs/a/results/microbial_profiles/humann/pathcoverage_joined.tsv"
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/pathcoverage_joined.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/humann/table_structure.tsv"
    ],
    "resources": {
     "mem": "32 GB",
@@ -211,7 +214,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/microbial_profiles/shared/kraken2_summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/microbial/kraken_summary.py --samples S1 S2 --reports <PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv <PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv --rank S --merged <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_report_merged.tsv --taxonomy <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv > <PROJECT>/runs/a/logs/microbial_profiles/shared/kraken2_summary.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/microbial/kraken_summary.py --samples S1 S2 --reports <PROJECT>/runs/a/results/microbial_profiles/kraken2/S1.report.tsv <PROJECT>/runs/a/results/microbial_profiles/kraken2/S2.report.tsv --rank S --merged <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_report_merged.tsv --taxonomy <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv --totals <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_sample_totals.tsv --count-unit read_pairs > <PROJECT>/runs/a/logs/microbial_profiles/shared/kraken2_summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -224,6 +227,7 @@
    ],
    "output": [
     "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_report_merged.tsv",
+    "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_sample_totals.tsv",
     "<PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv"
    ],
    "resources": {

@@ -71,8 +71,8 @@ if CTX.enabled("reference_annotation"):
                 mmseqs easy-search {input.proteins:q} {params.database:q} "$TMPD/out.m8" "$TMPD/tmp" --threads {threads} > {log:q} 2>&1
                 {{ printf 'qseqid\tsseqid\tpident\tlength\tmismatch\tgapopen\tqstart\tqend\tsstart\tsend\tevalue\tbitscore\n';
                    sort -k1,1 -k12,12nr -k11,11g "$TMPD/out.m8" | awk -F'\t' '!seen[$1]++'; }} > {output.hits:q}
-                printf 'query\tdatabase\tdb_format\ttool\tstatus\n' > {output.status:q}
-                printf '%s\t%s\t%s\t%s\tPASS\n' {input.proteins:q} {params.database:q} 'mmseqs_profile_seq_vs_profile' "mmseqs-$(mmseqs version)" >> {output.status:q}
+                printf 'query\tdatabase\tdb_format\ttool\tstatus\tselection\n' > {output.status:q}
+                printf '%s\t%s\t%s\t%s\tPASS\t%s\n' {input.proteins:q} {params.database:q} 'mmseqs_profile_seq_vs_profile' "mmseqs-$(mmseqs version)" 'single highest-bitscore hit per protein (then lowest E-value); mmseqs easy-search default thresholds' >> {output.status:q}
                 test -s {output.hits:q}; test -s {output.status:q}
                 """
 

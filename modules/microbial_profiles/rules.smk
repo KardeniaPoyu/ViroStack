@@ -54,6 +54,7 @@ if CTX.enabled("microbial_profiles"):
             output:
                 merged=CTX.result("microbial_profiles", "kraken2", "kraken2_report_merged.tsv"),
                 taxonomy=CTX.result("microbial_profiles", "kraken2", "kraken2_taxonomy_table.tsv"),
+                totals=CTX.result("microbial_profiles", "kraken2", "kraken2_sample_totals.tsv"),
             log:
                 CTX.log("microbial_profiles", "shared", "kraken2_summary.log"),
             benchmark:
@@ -69,7 +70,8 @@ if CTX.enabled("microbial_profiles"):
                 samples=CTX.samples,
                 rank=KRAKEN_RANK,
             shell:
-                "python {params.script:q} --samples {params.samples:q} --reports {input.reports:q} --rank {params.rank:q} --merged {output.merged:q} --taxonomy {output.taxonomy:q} > {log:q} 2>&1"
+                # kraken2 runs with --paired (rule microbial_kraken2): every count is a read pair.
+                "python {params.script:q} --samples {params.samples:q} --reports {input.reports:q} --rank {params.rank:q} --merged {output.merged:q} --taxonomy {output.taxonomy:q} --totals {output.totals:q} --count-unit read_pairs > {log:q} 2>&1"
 
     if PROFILE_TOOLS["metaphlan"] or PROFILE_TOOLS["humann"]:
         METAPHLAN_DATABASE = CTX.db("metaphlan")
@@ -195,6 +197,7 @@ if CTX.enabled("microbial_profiles"):
                 genes=CTX.result("microbial_profiles", "humann", "genefamilies_joined.tsv"),
                 abundance=CTX.result("microbial_profiles", "humann", "pathabundance_joined.tsv"),
                 coverage=CTX.result("microbial_profiles", "humann", "pathcoverage_joined.tsv"),
+                structure=CTX.result("microbial_profiles", "humann", "table_structure.tsv"),
             log:
                 CTX.log("microbial_profiles", "shared", "humann_merge.log"),
             benchmark:

@@ -3,13 +3,33 @@
 
 import argparse
 import gzip
+import re
 import subprocess
 from pathlib import Path
 
 
+# A GenBank/RefSeq/WGS accession with an optional version (MN908947.3, NC_001416.1, JAAB01000001).
+ACCESSION = re.compile(r"^(?P<base>[A-Z]{1,2}_?[A-Z]{0,4}[0-9]{5,})(?:\.(?P<version>[0-9]+))?$")
+MATCH_ORDER = ("exact", "accession_without_version", "other_version")
+
+
+def accession(key):
+    """(accession without version, version or None) for an accession, else None."""
+    found = ACCESSION.match(key)
+    return (found["base"], found["version"]) if found else None
+
+
 def join(left, right, key_left, key_right, output):
-    # Left join semantics retained from the source rule: the first matching
-    # ICTV row wins, unmatched left rows receive empty fields.
+    """Left join of a table with an ICTV table on explicit key columns.
+
+    A left key matches ICTV rows with the identical key; if there is none and both keys are
+    accessions, it matches rows whose key is the same accession without a version on one side
+    (``accession_without_version``), else rows of the same accession with another version
+    (``other_version``). Every matching ICTV row gives one output row (one-to-many is shown, never
+    reduced to the first row); ``ictv_match`` names the kind and ``ictv_match_count`` the number of
+    matching rows. A left row without a match keeps one row with empty ICTV fields and ``none``.
+    """
+
     def load(path):
         with open(path, encoding="utf-8", errors="replace") as handle:
             rows = [line.rstrip("\n").split("\t") for line in handle if line.strip()]
@@ -23,19 +43,37 @@ def join(left, right, key_left, key_right, output):
         raise ValueError("Join keys must be explicit existing columns")
     left_index = left_header.index(key_left)
     right_index = right_header.index(key_right)
-    right_by_key = {}
+    exact, by_accession = {}, {}
     for row in right_rows:
-        if len(row) > right_index:
-            right_by_key.setdefault(row[right_index], row)
+        key = row[right_index].strip() if len(row) > right_index else ""
+        if not key:
+            continue
+        exact.setdefault(key, []).append(row)
+        parsed = accession(key)
+        if parsed:
+            by_accession.setdefault(parsed[0], []).append((parsed[1], row))
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     with open(output, "w", encoding="utf-8") as handle:
-        handle.write("\t".join(left_header + [f"ictv__{name}" for name in right_header]) + "\n")
+        names = left_header + [f"ictv__{name}" for name in right_header] + ["ictv_match", "ictv_match_count"]
+        handle.write("\t".join(names) + "\n")
         for row in left_rows:
-            key = row[left_index] if len(row) > left_index else ""
-            extra = right_by_key.get(key)
-            if extra is None:
-                extra = [""] * len(right_header)
-            handle.write("\t".join(row + extra) + "\n")
+            key = row[left_index].strip() if len(row) > left_index else ""
+            kind, matches = "none", []
+            if key in exact:
+                kind, matches = "exact", exact[key]
+            elif accession(key):
+                base, version = accession(key)
+                found = {name: [] for name in MATCH_ORDER[1:]}
+                for other, candidate in by_accession.get(base, []):
+                    same_base = version is None or other is None
+                    found["accession_without_version" if same_base else "other_version"].append(candidate)
+                for name in MATCH_ORDER[1:]:
+                    if found[name]:
+                        kind, matches = name, found[name]
+                        break
+            for extra in matches or [[""] * len(right_header)]:
+                extra = extra + [""] * (len(right_header) - len(extra))
+                handle.write("\t".join(row + extra + [kind, str(len(matches))]) + "\n")
 
 
 def faprotax(taxonomy, database, fmt, output, script=None):

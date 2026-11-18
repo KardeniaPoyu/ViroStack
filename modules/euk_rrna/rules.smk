@@ -44,6 +44,8 @@ if CTX.enabled("euk_rrna"):
         EUK_CHUNKS = euk_chunk_ids(EUK_SETTINGS["silva_chunks"])
         EUK_LCA_FRACTION, EUK_LCA_COVERAGE = euk_lca_settings(EUK_SETTINGS)
         EUK_SCRIPT = CTX.script("euk_rrna/silva.py")
+        # blastn's target cap; the LCA step reads it to flag kept sets the cap may have cut.
+        EUK_SILVA_MAX_TARGETS = 10
         EUK_QUERY_CHUNKS = expand(
             CTX.work("euk_rrna", "silva_chunks", "query_{chunk}.fa"), chunk=EUK_CHUNKS
         )
@@ -163,12 +165,14 @@ if CTX.enabled("euk_rrna"):
             resources:
                 mem_mb=6000,
                 runtime=360,
+            params:
+                max_targets=EUK_SILVA_MAX_TARGETS,
             shell:
                 r"""
                 if [ -s {input.query:q} ]; then
                   blastn -task megablast -query {input.query:q} -db {input.database:q}/silva_db \
-                    -evalue 1e-20 -max_target_seqs 10 -num_threads 1 \
-                    -outfmt "6 qseqid stitle pident length qlen slen evalue bitscore" \
+                    -evalue 1e-20 -max_target_seqs {params.max_targets} -num_threads 1 \
+                    -outfmt "6 qseqid stitle pident length qlen slen evalue bitscore qstart qend" \
                     > {output.hits:q}.tmp 2> {log:q}
                 else
                   : > {output.hits:q}.tmp; echo 'empty query chunk' > {log:q}
@@ -219,10 +223,12 @@ if CTX.enabled("euk_rrna"):
                 script=EUK_SCRIPT,
                 fraction=EUK_LCA_FRACTION,
                 coverage=EUK_LCA_COVERAGE,
+                max_targets=EUK_SILVA_MAX_TARGETS,
             shell:
                 "python {params.script:q} lca --query {input.query:q} --hits {input.hits:q} "
                 "--taxonomy {input.taxonomy:q} --bitscore-fraction {params.fraction} "
-                "--min-query-coverage {params.coverage} --output {output.lca:q} > {log:q} 2>&1"
+                "--min-query-coverage {params.coverage} --max-target-seqs {params.max_targets} "
+                "--output {output.lca:q} > {log:q} 2>&1"
 
         CTX.targets.extend(
             [

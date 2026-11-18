@@ -1,3 +1,4 @@
+# Minimum read depth for inStrain profile and, with compare, inStrain compare (--min_cov of both).
 min_coverage: 5
 compare: false
 # Optional list of scaffold identifiers for comparison, relative to project root.

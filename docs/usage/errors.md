@@ -225,6 +225,11 @@ NEXT: Either the run changed after the request was written (run `resume --adopt-
 
 NEXT: Give `--set MODULE.KEY=VALUE` for a module enabled in the configuration, and a label whose file (CONFIG.LABEL.yaml) does not exist yet; an unknown key or a wrong type is reported with its own code.
 
+<a id="sen002"></a>
+## SEN002: A run's result table holds a value `compare` cannot read
+
+NEXT: The message names the table and cell. Values are numbers, or `NA` for a missing value; check that the run finished (`status --run RUN`) and that its tables were not edited by hand.
+
 <a id="lck001"></a>
 ## LCK001: Project lock is unreadable or malformed
 
@@ -471,9 +476,9 @@ NEXT: Re-copy or re-download the file named in the message from the original sou
 NEXT: One file lost reads. Re-copy both files from the original source (compare their md5); if the provider delivered them unequal, ask the user before repairing pairs with a pairing tool.
 
 <a id="int003"></a>
-## INT003: Read names of read 1 and read 2 do not pair up
+## INT003: Read names or mate markers of read 1 and read 2 do not pair up
 
-NEXT: Check the read1/read2 columns of the samples table for swapped or mismatched files of different samples, then rerun `python scripts/pipeline.py check --config CONFIG`.
+NEXT: Check the read1/read2 columns of the samples table for swapped, repeated or mismatched files of different samples, then rerun `python scripts/pipeline.py check --config CONFIG`.
 
 <a id="int005"></a>
 ## INT005: The intake proposal or units table cannot be used as given

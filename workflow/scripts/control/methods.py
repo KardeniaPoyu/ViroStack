@@ -625,8 +625,9 @@ def microbial_profiles(p, n, run):
     parts = []
     if "kraken2" in tools:
         parts.append(
-            f"{n('kraken2')} (paired reads, confidence {p['kraken_confidence']}), with clade read counts at rank "
-            f"{p['kraken_taxonomy_rank']} combined across samples"
+            f"{n('kraken2')} (paired reads, confidence {p['kraken_confidence']}), with clade counts of read pairs at "
+            f"rank {p['kraken_taxonomy_rank']} combined across samples and each sample's total of read pairs as "
+            "the denominator"
         )
     if "metaphlan" in tools:
         # The rules refuse MetaPhlAn or HUMAnN without metaphlan_index, so a finished run names one.
@@ -635,7 +636,7 @@ def microbial_profiles(p, n, run):
     if "humann" in tools:
         parts.append(
             f"{n('humann')} (mates concatenated into one input, with MetaPhlAn on the same index), giving gene "
-            "families, pathway abundance and pathway coverage"
+            "families (RPK), pathway abundance and pathway coverage with their per-taxon strata"
         )
     return f"Microbial community profiles were computed from {run.reads()} with " + "; ".join(parts) + "."
 
@@ -651,8 +652,9 @@ def functional_annotation(p, n, run):
         )
     if p["hmm_profiles"]:
         parts.append(
-            f"{n('hmmer')} hmmsearch with its default reporting thresholds against "
-            f"{listing(list(p['hmm_profiles']))}"
+            f"{n('hmmer')} hmmsearch with its default reporting thresholds (E-value at most 10 per sequence "
+            f"and domain) against {listing(list(p['hmm_profiles']))}; no gathering or trusted cut-off was applied, "
+            "so a reported hit is not a family assignment"
         )
     if p["amrfinder"]:
         parts.append(f"{n('amrfinderplus')} (--plus)")
@@ -662,7 +664,8 @@ def functional_annotation(p, n, run):
     if p["resfinder"]:
         texts.append(
             f"The vOTU representative sequences were searched against ResFinder with {n('blast')} blastn "
-            "(E-value at most 1e-5)."
+            "(E-value at most 1e-5); every hit was kept, without ResFinder's own identity and coverage "
+            "thresholds, so these are similarity hits, not ResFinder gene calls."
         )
     if not texts:
         return NOTHING_SELECTED
@@ -736,8 +739,9 @@ def crispr(p, n, run):
         text += (
             f" Spacers were matched to the vOTU representatives with {n('blast')} blastn-short (E-value at most "
             f"1e-3); a match needed at least {p['min_identity']:g}% identity, at most {p['max_mismatch']} "
-            + ("mismatch" if p["max_mismatch"] == 1 else "mismatches")
-            + " and an alignment covering the spacer length less one base."
+            + ("difference" if p["max_mismatch"] == 1 else "differences")
+            + " (mismatches and gap columns counted together) and an alignment whose spacer coordinates "
+            "cover all but at most one base of the spacer."
         )
     return text
 
@@ -762,8 +766,9 @@ def microdiversity(p, n, run):
         f"population microdiversity with a minimum coverage of {p['min_coverage']}."
     )
     if p["compare"]:
-        text += " Profiles were compared between samples with inStrain compare" + (
-            " on the listed scaffolds." if p["compare_scaffolds"] else "."
+        text += (
+            f" Profiles were compared between samples with inStrain compare at the same minimum coverage of "
+            f"{p['min_coverage']}" + (" on the listed scaffolds." if p["compare_scaffolds"] else ".")
         )
     return text
 
@@ -787,7 +792,11 @@ def reference_annotation(p, n, run):
             f"{refseq['subject_coverage']}%)."
         )
     if p["ictv_join"]["enabled"]:
-        texts.append("A supplied ICTV taxonomy table was joined by an explicit key (first matching row).")
+        texts.append(
+            "A supplied ICTV taxonomy table was joined by an explicit key: rows with the identical key, else, "
+            "for an accession, rows of the same accession without a version on one side or with another "
+            "version; every matching row was listed with the kind of match."
+        )
     if p["faprotax"]["enabled"]:
         source = (
             "the Kraken 2 taxonomy table"
@@ -833,10 +842,11 @@ def euk_rrna(p, n, run):
     if p["classify"]:
         text += (
             f" The 18S rRNA sequences were extracted with {n('seqkit')} and searched against SILVA SSU with "
-            f"{n('blast')} megablast (E-value at most 1e-20, at most 10 targets). Per sequence, hits covering at "
-            f"least {percent(p['lca_min_query_coverage'])} of the query and with a bit score of at least "
-            f"{percent(p['lca_bitscore_fraction'])} of the best such hit were kept, and their lowest common SILVA "
-            "lineage was reported."
+            f"{n('blast')} megablast (E-value at most 1e-20, at most 10 targets). Per sequence, hits whose query "
+            f"coordinates covered at least {percent(p['lca_min_query_coverage'])} of the query and with a bit score "
+            f"of at least {percent(p['lca_bitscore_fraction'])} of the best such hit were kept, and their lowest "
+            "common SILVA lineage was reported; a sequence with 10 targets whose weakest target still reached "
+            "the bit-score cut-off was flagged, because targets beyond the cap could have changed its lineage."
         )
     return text
 

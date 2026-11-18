@@ -442,3 +442,51 @@ including samples where neither side was detected; for comparing abundances, not
 | `virus_tpm` | the vOTU's TPM in the sample |
 | `mag_relative_percent` | the MAG's CoverM relative abundance in the sample, percent |
 | `sample_detection` | `both_detected`, `virus_only`, `mag_only` or `neither_detected` (above 0) |
+
+## Functional panels (`results/functional_annotation/summary/functional_database_summary.tsv`)
+
+One row per selected DIAMOND panel (key `database`). Counts are hit rows of a protein-similarity screen,
+not gene calls of the source database. Per-hit rows are in `functional_hits_detail.tsv` (`strict` 1 or 0);
+HMM profile searches have their own tables under `results/functional_annotation/hmm/`.
+<!-- columns: workflow/scripts/functional_summary/summarize.py -->
+
+| Column | Meaning |
+|---|---|
+| `database` | panel (database ID) |
+| `status` | `completed`, or `no_query_sequences` with counts `NA` |
+| `hit_rows` | similarity hits: the best hit per protein passing `search_filter` |
+| `strict_hit_rows` | similarity hits that also meet `strict_rule`, with `strict_unique_proteins` |
+| `search_filter` | the DIAMOND filter the search applied (E-value, identity, query and subject cover), from its `status.tsv`; `not_recorded` for a search written before this column |
+| `strict_rule` | identity >= 60% and query and subject coverage (`qcovhsp`, `scovhsp`) >= 70%, the original study's subset |
+
+## Kraken2 sample totals (`results/microbial_profiles/kraken2/kraken2_sample_totals.tsv`)
+
+One row per sample (key `sample_id`): the denominators of the Kraken2 counts, in the same unit. With
+`--paired` (the rule's mode) every count is a read pair; `kraken2_taxonomy_table.tsv` values divided by
+`total_fragments` give the proportions Kraken2 reports as `percent`.
+<!-- columns: workflow/scripts/microbial/kraken_summary.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample_id` | sample |
+| `count_unit` | `read_pairs` (paired mode); also a column of `kraken2_report_merged.tsv` |
+| `total_fragments` | all pairs of the sample: `unclassified` + `classified` |
+| `unclassified` | pairs Kraken2 left unclassified (clade of `U`, taxid 0) |
+| `classified` | pairs under the root (clade of `R`, taxid 1) |
+| `rank` | the rank of the wide table (`kraken_taxonomy_rank`) |
+| `rank_clade_total` | sum of the clade counts at that rank (clades of one rank do not overlap) |
+| `below_rank_or_unassigned` | `total_fragments` - `rank_clade_total`: pairs not assigned at or below that rank |
+
+## HUMAnN joined tables (`results/microbial_profiles/humann/table_structure.tsv`)
+
+One row per joined table (key `table`). The joined tables keep HUMAnN's values and stratified rows.
+<!-- columns: workflow/scripts/microbial/profile_merge.py -->
+
+| Column | Meaning |
+|---|---|
+| `table` | `genefamilies_joined.tsv`, `pathabundance_joined.tsv` or `pathcoverage_joined.tsv` |
+| `value_unit` | `RPK`, `RPK-based pathway abundance` or `coverage fraction (0 to 1)` |
+| `samples` | sample columns |
+| `unstratified_rows` | rows without `\|`: per-feature community values |
+| `stratified_rows` | rows `FEATURE\|taxon`: contributions that split the unstratified row; never add them to it |
+| `sum_rule` | how to total a sample: unstratified rows only |

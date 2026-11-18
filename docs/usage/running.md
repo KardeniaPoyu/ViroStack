@@ -125,10 +125,13 @@ The same module and identity checks apply as through `pipeline.py`.
 ## Preflight checks and caches
 
 `check` (and `run`/`resume` before launching) verify the paired reads of enabled modules once: gzip
-stream integrity, equal R1/R2 record counts, read-name pairing at the start and end of both files
-(`/1`, `/2` and Illumina comments are ignored; swapped mates are reported), and the optional
-`read1_md5` / `read2_md5` columns of `samples.tsv`. Failures are `INT001`-`INT004` and name the
-sample, file and record index.
+stream integrity, equal R1/R2 record counts, read-name pairing in the first and last 1000 records
+and in up to 1000 records spread over each file (every s-th record, s depending only on the record
+count), mate markers in those sampled records (`/1` or `/2` after the name, else the Casava `1:N:` /
+`2:N:` comment; read 1 must carry mate 1 and read 2 mate 2, so swapped, repeated or interleaved files
+are reported; files without markers are compared by name only), and the optional `read1_md5` /
+`read2_md5` columns of `samples.tsv`. Failures are `INT001`-`INT004` and name the sample, file and
+record index.
 
 `run`/`resume` refuse with `DSK001` when the run directory's filesystem (jobs write to
 `RUN/work/tmp`) has less free space than `max(2 GiB, 2 x read input)`. Adjust per command with

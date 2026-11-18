@@ -6,11 +6,18 @@ the rows a single run over the whole query would give (blastn scores each query 
 
 LCA rule (ported from the source study, one choice, stated in docs/modules/README.md):
 
-* a hit counts only if its alignment length is at least ``min_query_coverage`` of the query length;
+* a hit counts only if the query bases it spans (``qend - qstart + 1``) are at least
+  ``min_query_coverage`` of the query length (the gapped alignment length is not a query span);
 * per query, the best bitscore among counting hits sets the cut-off: hits with
   ``bitscore >= bitscore_fraction * best`` are kept;
 * the LCA is the longest common prefix of the kept hits' SILVA taxonomy paths (split on ``;``);
 * a query without a counting hit is ``no_hit``; an empty common prefix is ``unresolved``.
+
+blastn returns at most ``max_target_seqs`` targets per query. When a query has that many targets
+and even the weakest of them (by its best HSP) reaches the cut-off, targets beyond the cap could
+have been kept too, so the LCA may be too specific: ``lca_may_be_truncated`` is ``true``. The same
+holds for a ``no_hit`` query at the cap, whose unseen targets could have counted. The rule assumes
+blastn's cap keeps the best-scoring targets.
 """
 
 from __future__ import annotations
@@ -23,7 +30,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.fasta import read_fasta  # noqa: E402
 
-HIT_COLUMNS = 8  # qseqid stitle pident length qlen slen evalue bitscore
+# The blastn -outfmt 6 columns of the rule, in order.
+HIT_FIELDS = ["qseqid", "stitle", "pident", "length", "qlen", "slen", "evalue", "bitscore", "qstart", "qend"]
+HIT_COLUMNS = len(HIT_FIELDS)
 LCA_FIELDS = [
     "query_id",
     "sample",
@@ -37,6 +46,9 @@ LCA_FIELDS = [
     "level3",
     "level4",
     "state",
+    "targets_returned",
+    "target_cap_reached",
+    "lca_may_be_truncated",
 ]
 
 
@@ -142,10 +154,13 @@ def read_hits(path: Path) -> list[dict]:
                     "length": int(fields[3]),
                     "qlen": int(fields[4]),
                     "bitscore": float(fields[7]),
+                    "query_span": abs(int(fields[9]) - int(fields[8])) + 1,
                 }
             )
         except ValueError as error:
             raise ValueError(f"{path}:{number}: non-numeric hit field ({error})") from error
+        if hits[-1]["query_span"] > hits[-1]["qlen"]:
+            raise ValueError(f"{path}:{number}: query coordinates beyond the query length")
     return hits
 
 
@@ -159,13 +174,20 @@ def classify(
     taxonomy: dict[str, str],
     bitscore_fraction: float,
     min_query_coverage: float,
+    max_target_seqs: int,
 ) -> list[dict]:
     """One LCA row per query, in query order. ``queries`` maps identifier to sequence length."""
     by_query: dict[str, list[dict]] = {}
+    targets: dict[str, dict[str, float]] = {}
     for hit in hits:
         if hit["query"] not in queries:
             raise ValueError(f"hit for unknown query {hit['query']}")
-        if hit["length"] >= min_query_coverage * hit["qlen"]:
+        if hit["query"] not in targets:
+            targets[hit["query"]] = {}
+        best_of_target = targets[hit["query"]]
+        if hit["bitscore"] > best_of_target.get(hit["subject"], float("-inf")):
+            best_of_target[hit["subject"]] = hit["bitscore"]
+        if hit["query_span"] >= min_query_coverage * hit["qlen"]:
             if hit["query"] not in by_query:
                 by_query[hit["query"]] = []
             by_query[hit["query"]].append(hit)
@@ -173,13 +195,18 @@ def classify(
     for query, length in queries.items():
         row = dict.fromkeys(LCA_FIELDS, "NA")
         row.update(query_id=query, sample=query.split("|", 1)[0], query_length=length)
+        returned = targets.get(query, {})
+        at_cap = len(returned) >= max_target_seqs
+        row.update(targets_returned=len(returned), target_cap_reached=str(at_cap).lower())
         kept = by_query.get(query, [])
         if not kept:
             row.update(n_hits_used=0, lca="", domain="no_hit", state="no_hit")
+            row["lca_may_be_truncated"] = str(at_cap).lower()
             rows.append(row)
             continue
         best = max(hit["bitscore"] for hit in kept)
-        kept = [hit for hit in kept if hit["bitscore"] >= bitscore_fraction * best]
+        cutoff = bitscore_fraction * best
+        kept = [hit for hit in kept if hit["bitscore"] >= cutoff]
         paths = []
         for hit in kept:
             if hit["subject"] not in taxonomy:
@@ -197,6 +224,7 @@ def classify(
             level3=ranks[2],
             level4=ranks[3],
             state="assigned" if prefix else "unresolved",
+            lca_may_be_truncated=str(at_cap and min(returned.values()) >= cutoff).lower(),
         )
         rows.append(row)
     return rows
@@ -213,6 +241,8 @@ def write_lca(rows: list[dict], output: Path) -> None:
 def run_lca(args: argparse.Namespace) -> None:
     if not 0 < args.bitscore_fraction <= 1 or not 0 <= args.min_query_coverage <= 1:
         raise ValueError("bitscore fraction must be in (0, 1] and query coverage in [0, 1]")
+    if args.max_target_seqs < 1:
+        raise ValueError("max_target_seqs must be at least 1")
     queries: dict[str, int] = {}
     for identifier, sequence in read_fasta(args.query):
         if identifier in queries:
@@ -224,6 +254,7 @@ def run_lca(args: argparse.Namespace) -> None:
         read_taxonomy(args.taxonomy),
         args.bitscore_fraction,
         args.min_query_coverage,
+        args.max_target_seqs,
     )
     write_lca(rows, args.output)
 
@@ -243,6 +274,7 @@ def build_parser() -> argparse.ArgumentParser:
     lca.add_argument("--taxonomy", type=Path, required=True)
     lca.add_argument("--bitscore-fraction", type=float, required=True)
     lca.add_argument("--min-query-coverage", type=float, required=True)
+    lca.add_argument("--max-target-seqs", type=int, required=True)
     lca.add_argument("--output", type=Path, required=True)
     return parser
 

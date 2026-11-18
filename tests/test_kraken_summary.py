@@ -45,7 +45,7 @@ def test_summary_keeps_long_rows_and_single_rank_clade_counts(tmp_path):
     )
     report(b, common + [("7", 7, 2, "S", 5, "        Bacillus alpha")])
     merged, taxa = tmp_path / "merged.tsv", tmp_path / "taxa.tsv"
-    module.summarize(["A", "B"], [a, b], "S", merged, taxa)
+    module.summarize(["A", "B"], [a, b], "S", merged, taxa, tmp_path / "totals.tsv", "read_pairs")
     with merged.open() as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     assert len(rows) == 12 and any(r["rank_code"] == "S1" and r["clade_reads"] == "12" for r in rows)
@@ -56,12 +56,12 @@ def test_summary_keeps_long_rows_and_single_rank_clade_counts(tmp_path):
         {"taxonomy": "Rroot|k__Bacteria|p__Firmicutes|g__Bacillus|s__Bacillus alpha", "A": "20", "B": "7"},
         {"taxonomy": "Rroot|k__Bacteria|p__Firmicutes|g__Bacillus|s__Bacillus beta", "A": "10", "B": "0"},
     ]
-    module.summarize(["A", "B"], [a, b], "G", merged, taxa)
+    module.summarize(["A", "B"], [a, b], "G", merged, taxa, tmp_path / "totals.tsv", "read_pairs")
     with taxa.open() as f:
         genus = list(csv.DictReader(f, delimiter="\t"))
     assert genus == [{"taxonomy": "Rroot|k__Bacteria|p__Firmicutes|g__Bacillus", "A": "30", "B": "30"}]
     with pytest.raises(ValueError, match="rank"):
-        module.summarize(["A"], [a], "S1", merged, taxa)
+        module.summarize(["A"], [a], "S1", merged, taxa, tmp_path / "totals.tsv", "read_pairs")
 
 
 def test_missing_or_truncated_report_fails_but_unclassified_is_valid(tmp_path):
@@ -78,9 +78,11 @@ def test_missing_or_truncated_report_fails_but_unclassified_is_valid(tmp_path):
     ):
         broken.write_text(content)
         with pytest.raises(ValueError, match="Kraken2 report"):
-            module.summarize(["a", "b"], [normal, broken], "S", merged, taxa)
+            module.summarize(
+                ["a", "b"], [normal, broken], "S", merged, taxa, tmp_path / "totals.tsv", "read_pairs"
+            )
     report(broken, [("100", 10, 10, "U", 0, "unclassified")])
-    module.summarize(["a", "b"], [normal, broken], "S", merged, taxa)
+    module.summarize(["a", "b"], [normal, broken], "S", merged, taxa, tmp_path / "totals.tsv", "read_pairs")
     with taxa.open() as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     assert rows[0]["a"] == "8" and rows[0]["b"] == "0"
@@ -98,7 +100,9 @@ def test_duplicate_lineage_does_not_silently_overwrite_taxids(tmp_path):
         ],
     )
     with pytest.raises(ValueError, match="Duplicate Kraken2 lineage.*taxid 12"):
-        module.summarize(["a"], [sample], "S", tmp_path / "merged", tmp_path / "taxa")
+        module.summarize(
+            ["a"], [sample], "S", tmp_path / "merged", tmp_path / "taxa", tmp_path / "totals", "read_pairs"
+        )
 
 
 SNAKEMAKE = shutil.which("snakemake")

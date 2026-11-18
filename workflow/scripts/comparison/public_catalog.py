@@ -140,7 +140,8 @@ def compare(a):
         ref = (base / r["reference_fasta"]).resolve()
         blast = (base / r["blast"]).resolve()
         if (
-            r["search_status"] != "completed"
+            r["search_status"] not in ("completed", "no_candidates")
+            or (r["search_status"] == "no_candidates") != (not queries)
             or digest(a.query) != r["query_sha256"]
             or digest(ref) != r["reference_sha256"]
         ):
@@ -240,17 +241,25 @@ def compare(a):
             "ANI_method": "nonoverlapping all-HSP alignment-weighted identity",
         },
         __file__,
+        # An empty viral catalog has nothing to compare: the tables are header-only.
+        status="computed" if queries else "no_candidates",
     )
 
 
 def search(a):
     # Index under this versioned output, never modify the external reference.
-    fasta(a.query)
+    queries = fasta(a.query)
     fasta(a.reference)
     if not a.version or a.threads < 1:
         raise ValueError("version/threads required")
     a.outdir.mkdir(parents=True, exist_ok=True)
     blast = a.outdir / "all_hsps.tsv"
+    if not queries:
+        # An empty viral catalog: BLAST is not run; the receipt says so and the HSP table is empty.
+        blast.write_text("")
+        write_receipt(a, blast, "no_candidates")
+        provenance(a.outdir, [a.query, a.reference], {"argv": []}, __file__, status="no_candidates")
+        return
     db = a.outdir / "reference_db"
     subprocess.run(
         ["makeblastdb", "-in", str(a.reference.resolve()), "-dbtype", "nucl", "-out", str(db.resolve())],
@@ -280,6 +289,11 @@ def search(a):
         subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True)
     # Receipt published only after exit 0 and syntactically valid result.
     pairs(blast, fasta(a.query), fasta(a.reference), a.evalue)
+    write_receipt(a, blast, "completed")
+    provenance(a.outdir, [a.query, a.reference], {"argv": cmd}, __file__, software={"blastn": version})
+
+
+def write_receipt(a, blast, search_status):
     write(
         a.outdir / "catalog.tsv",
         [
@@ -291,7 +305,7 @@ def search(a):
                 query_sha256=digest(a.query),
                 reference_sha256=digest(a.reference),
                 search_evalue=a.evalue,
-                search_status="completed",
+                search_status=search_status,
             )
         ],
         [
@@ -305,7 +319,6 @@ def search(a):
             "search_status",
         ],
     )
-    provenance(a.outdir, [a.query, a.reference], {"argv": cmd}, __file__, software={"blastn": version})
 
 
 def main():

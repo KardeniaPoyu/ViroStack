@@ -4,6 +4,7 @@ import argparse
 import html
 import json
 import os
+from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
@@ -19,6 +20,20 @@ def read_json(path):
     except (OSError, ValueError):
         return {}
     return value if isinstance(value, dict) else {}
+
+
+def declared_state(record):
+    """The state a producer wrote: ``state`` (lib/states.py, catalogs) or ``status`` (extensions, MAGs)."""
+    for key in ("state", "status"):
+        value = record.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+def is_status_file(path):
+    """``status.json`` and the per-sample or per-step ``*.status.json`` / ``*_status.json`` records."""
+    return path.name == "status.json" or path.name.endswith((".status.json", "_status.json"))
 
 
 def link(path, destination, label=None):
@@ -102,23 +117,27 @@ def render(run, title="Virome workflow results", max_rows=20, output_dir=None):
     module_rows = []
     for name in sorted(modules):
         status_path = results / name / "status.json"
-        status = read_json(status_path)
-        declared = status.get("state") or "unknown (no readable module status file)"
-        module_rows.append(
-            (
-                html.escape(str(name)),
-                html.escape(str(declared)),
-                link(status_path, destination, str(status_path.relative_to(run))) if status else "—",
-            )
-        )
+        declared = declared_state(read_json(status_path))
+        if declared:
+            source = link(status_path, destination, str(status_path.relative_to(run)))
+        else:
+            # No module-level record: summarise the producers' own per-sample or per-step records.
+            nested = [
+                path for path in result_files if is_status_file(path) and results / name in path.parents
+            ]
+            states = Counter(declared_state(read_json(path)) or "unknown" for path in nested)
+            declared = ", ".join(f"{state} ({count})" for state, count in sorted(states.items()))
+            declared = declared or "unknown (no readable module status file)"
+            source = f"{len(nested)} status files under results/{html.escape(str(name))}/" if nested else "—"
+        module_rows.append((html.escape(str(name)), html.escape(str(declared)), source))
     result_rows = [
         (link(path, destination, str(path.relative_to(run))), html.escape(f"{path.stat().st_size:,}"))
         for path in result_files
     ]
     status_rows = []
     for path in result_files:
-        if path.name == "status.json":
-            declared = read_json(path).get("state") or "unknown"
+        if is_status_file(path):
+            declared = declared_state(read_json(path)) or "unknown"
             status_rows.append(
                 (link(path, destination, str(path.relative_to(run))), html.escape(str(declared)))
             )
