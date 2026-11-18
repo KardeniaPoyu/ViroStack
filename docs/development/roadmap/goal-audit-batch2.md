@@ -32,7 +32,7 @@ catalog defects reach real results soon.
       separate columns, so adding or removing samples does not change a gene's tier.
 - [x] A3 V08: setting to keep or exclude suspected bacterial carriers in AMG and KEGG summaries
       (default: today's behaviour); the outputs report included, excluded and unknown carriers.
-- [ ] A4 V09: `amg_gene_count` counts only genes without a non-metabolic flag (the flags stay for
+- [x] A4 V09: `amg_gene_count` counts only genes without a non-metabolic flag (the flags stay for
       review); composite KO strings are split into single KOs; per KO, genes, distinct carriers,
       positive samples and maximum TPM come from the same evidence tier.
 - [ ] B1 V17: `mag_collection` continues when a focus sample has 0 bins (the sample is reported);

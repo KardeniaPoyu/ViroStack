@@ -145,6 +145,7 @@ One row per DRAM-v auxiliary gene candidate (key `scaffold` + `gene_position`).
 | `review_reason` | why a gene is not high confidence |
 | `checkv_region` | `host` (overlaps a CheckV host region), `viral` or `not_checked` (no CheckV region table) |
 | `detected_in_samples` | `true` when the vOTU has TPM above zero in a sample of this run; does not change the tier |
+| `counted_as_amg_gene` | `true` with `M` and none of the non-metabolic flags `A`, `V`, `P`, `T`; only these count in `amg_gene_count` |
 
 ## AMG carriers (`results/amg_evidence/carrier_selection.tsv`)
 

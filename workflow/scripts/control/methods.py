@@ -470,7 +470,12 @@ def result_summary(p, n, run):
             "and with the abundance of their carrier vOTUs."
         )
     if extensions["amg_summary"]:
-        text += " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog."
+        text += (
+            " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog, each ortholog of "
+            "a gene with several counted on its own and the carriers, positive samples and highest TPM of an "
+            "ortholog taken from the genes of one tier; AMG genes were counted only with the metabolic flag M "
+            "and none of A, V, P or T."
+        )
     if extensions["amg_host"]:
         text += " The consensus host candidate of each AMG-carrying vOTU was listed."
     return text

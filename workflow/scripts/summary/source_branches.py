@@ -333,6 +333,19 @@ def summarize_host(annotation, abundance, outdir):
 
 
 AMG_TIER_ORDER = ["high_confidence", "review", "not_supported"]
+# One KEGG ortholog; DRAM joins several hits of one gene with commas (KOfam without --top_hit, KEGG).
+KO_PATTERN = re.compile(r"(?<![A-Za-z0-9])K\d{5}(?!\d)")
+
+
+def split_kos(value):
+    """Single KOs of a ko_id cell, in order, each once; a composite string is never one KO."""
+    return list(dict.fromkeys(KO_PATTERN.findall(value or "")))
+
+
+def counted_as_amg(flags):
+    """M and none of the non-metabolic flags A/V/P/T (as build_joint_amg_evidence.counted_as_amg)."""
+    flags = flags or ""
+    return "M" in flags and not set(flags) & set("AVPT")
 
 
 def summarize_amg(amg, abundance, annotation, outdir):
@@ -343,10 +356,18 @@ def summarize_amg(amg, abundance, annotation, outdir):
     truthfully: headers are written and a zero-count row is emitted; the
     manifest marks the branch as observed-with-zero-rows, never as fake
     success based on row count.
+
+    ``amg_gene_count`` counts only genes with M and no non-metabolic flag
+    (A/V/P/T); every candidate stays in ``candidate_gene_count`` and its flags
+    stay in the gene table. The KO table has one row per single KO and
+    evidence tier: its genes, carriers, positive samples and maximum TPM all
+    come from the genes of that tier, so review carriers never enter a
+    high-confidence row.
     """
     amg_rows = list(amg)
     scaffold_tiers = defaultdict(list)
     scaffold_kos = defaultdict(set)
+    scaffold_counted = Counter()
     for row in amg_rows:
         scaffold = (row.get("scaffold") or "").strip()
         if not scaffold:
@@ -358,9 +379,8 @@ def summarize_amg(amg, abundance, annotation, outdir):
         parse_float(row.get("mean_tpm"), label=f"AMG mean_tpm {scaffold}")
         parse_float(row.get("sample_count"), label=f"AMG sample_count {scaffold}")
         scaffold_tiers[scaffold].append(tier)
-        ko = (row.get("ko_id") or "").strip()
-        if ko:
-            scaffold_kos[scaffold].add(ko)
+        scaffold_counted[scaffold] += counted_as_amg(row.get("amg_flags"))
+        scaffold_kos[scaffold].update(split_kos(row.get("ko_id")))
 
     tpm_by_sample_votu, sample_ids = read_abundance_index(abundance)
     annotation_votus = {
@@ -377,7 +397,8 @@ def summarize_amg(amg, abundance, annotation, outdir):
             {
                 "scaffold": scaffold,
                 "in_annotation": "yes" if scaffold in annotation_votus else "no",
-                "amg_gene_count": len(scaffold_tiers[scaffold]),
+                "amg_gene_count": scaffold_counted[scaffold],
+                "candidate_gene_count": len(scaffold_tiers[scaffold]),
                 "high_confidence_gene_count": tiers["high_confidence"],
                 "review_gene_count": tiers["review"],
                 "not_supported_gene_count": tiers["not_supported"],
@@ -404,6 +425,7 @@ def summarize_amg(amg, abundance, annotation, outdir):
                 "scaffold": "",
                 "in_annotation": "",
                 "amg_gene_count": 0,
+                "candidate_gene_count": 0,
                 "high_confidence_gene_count": 0,
                 "review_gene_count": 0,
                 "not_supported_gene_count": 0,
@@ -433,31 +455,36 @@ def summarize_amg(amg, abundance, annotation, outdir):
             "mean_tpm_across_samples",
             "positive_sample_count",
             "tier_status",
+            "candidate_gene_count",
         ],
     )
 
-    ko_agg = defaultdict(lambda: {"scaffolds": set(), "tiers": Counter(), "max_tpm": 0.0, "samples": set()})
+    # One aggregate per (single KO, tier): every number of a row comes from the same genes.
+    ko_agg = defaultdict(
+        lambda: {"genes": 0, "counted": 0, "scaffolds": set(), "max_tpm": 0.0, "samples": set()}
+    )
     for row in amg_rows:
-        ko = (row.get("ko_id") or "").strip()
-        if not ko:
-            continue
-        scaffold = row["scaffold"]
+        scaffold = row["scaffold"].strip()
         sample_values = [tpm_by_sample_votu[sid].get(scaffold, 0.0) for sid in sorted(sample_ids)]
-        info = ko_agg[ko]
-        info["scaffolds"].add(scaffold)
-        info["tiers"][row["evidence_tier"]] += 1
-        info["max_tpm"] = max(info["max_tpm"], max(sample_values, default=0.0))
-        info["samples"].update(sid for sid in sample_ids if tpm_by_sample_votu[sid].get(scaffold, 0.0) > 0)
+        for ko in split_kos(row.get("ko_id")):
+            info = ko_agg[ko, row["evidence_tier"].strip()]
+            info["genes"] += 1
+            info["counted"] += counted_as_amg(row.get("amg_flags"))
+            info["scaffolds"].add(scaffold)
+            info["max_tpm"] = max(info["max_tpm"], max(sample_values, default=0.0))
+            info["samples"].update(
+                sid for sid in sample_ids if tpm_by_sample_votu[sid].get(scaffold, 0.0) > 0
+            )
     ko_rows = []
-    for ko in sorted(ko_agg):
-        info = ko_agg[ko]
+    for ko, tier in sorted(ko_agg, key=lambda key: (key[0], AMG_TIER_ORDER.index(key[1]))):
+        info = ko_agg[ko, tier]
         ko_rows.append(
             {
                 "ko_id": ko,
+                "evidence_tier": tier,
+                "gene_count": info["genes"],
+                "amg_gene_count": info["counted"],
                 "scaffold_count": len(info["scaffolds"]),
-                "high_confidence_gene_count": info["tiers"]["high_confidence"],
-                "review_gene_count": info["tiers"]["review"],
-                "not_supported_gene_count": info["tiers"]["not_supported"],
                 "max_tpm_across_samples": fmt(info["max_tpm"]),
                 "positive_sample_count": len(info["samples"]),
                 "interpretation": "DNA annotation and coverage evidence; not expression or transfer proof",
@@ -467,10 +494,10 @@ def summarize_amg(amg, abundance, annotation, outdir):
         ko_rows.append(
             {
                 "ko_id": "",
+                "evidence_tier": "",
+                "gene_count": 0,
+                "amg_gene_count": 0,
                 "scaffold_count": 0,
-                "high_confidence_gene_count": 0,
-                "review_gene_count": 0,
-                "not_supported_gene_count": 0,
                 "max_tpm_across_samples": "",
                 "positive_sample_count": 0,
                 "interpretation": "no AMG genes with KO annotation",
@@ -481,10 +508,10 @@ def summarize_amg(amg, abundance, annotation, outdir):
         ko_rows,
         [
             "ko_id",
+            "evidence_tier",
+            "gene_count",
+            "amg_gene_count",
             "scaffold_count",
-            "high_confidence_gene_count",
-            "review_gene_count",
-            "not_supported_gene_count",
             "max_tpm_across_samples",
             "positive_sample_count",
             "interpretation",

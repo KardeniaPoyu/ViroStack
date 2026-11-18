@@ -12,6 +12,8 @@ evidence about the gene and does not depend on the samples: whether the carrying
 vOTU has TPM > 0 in at least one sample is the separate column detected_in_samples.
 Opt-in (--demote-scaffolds): a gene on a listed scaffold (a vOTU flagged likely bacterial)
 cannot be high_confidence; it is reported as review with reason carrier_votu_likely_bacterial.
+A candidate is counted as an AMG gene (counted_as_amg_gene, amg_gene_count) only with M and
+none of the non-metabolic flags A/V/P/T; the other candidates stay listed with their flags for review.
 Opt-in (--exclude-scaffolds): genes on a listed scaffold (likely-bacterial carriers the study
 excludes) are left out of every output; the wrapper reports the excluded carriers.
 """
@@ -56,6 +58,11 @@ def parse_float(value: str | None) -> float | None:
 def is_candidate(flag: str) -> bool:
     """A DRAM-v gene with an auxiliary flag other than F alone is an AMG candidate."""
     return bool(flag) and flag != "F"
+
+
+def counted_as_amg(flag: str) -> bool:
+    """M and none of the non-metabolic flags A (cell entry), V (viral), P (peptidase), T (transposon)."""
+    return "M" in flag and not set(flag) & set("AVPT")
 
 
 def read_host_regions(path: Path) -> dict[str, list[tuple[int, int]]]:
@@ -233,7 +240,7 @@ def main() -> None:
         aux = parse_float(row.get("auxiliary_score"))
         context_status = row.get("context_status", "not_supplied")
         context_verified = context_status == CONTEXT_VERIFIED
-        context_ok = "M" in flag and not (set(flag) & set("AVPT")) and aux in (1, 2, 3) and context_verified
+        context_ok = counted_as_amg(flag) and aux in (1, 2, 3) and context_verified
         region = checkv_region(regions, scaffold, int(start), int(end))
         if "M" not in flag:
             reasons.append("no_metabolic_flag")
@@ -282,6 +289,7 @@ def main() -> None:
             "review_reason": ";".join(dict.fromkeys(reasons)),
             "checkv_region": region,
             "detected_in_samples": str(abundance_row["max_tpm"] > 0).lower(),
+            "counted_as_amg_gene": str(counted_as_amg(flag)).lower(),
         }
         candidate_rows.append(candidate)
         by_votu[scaffold].append(candidate)
@@ -336,6 +344,7 @@ def main() -> None:
             "review_reason",
             "checkv_region",
             "detected_in_samples",
+            "counted_as_amg_gene",
         ]
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -349,10 +358,11 @@ def main() -> None:
         tiers = Counter(row["evidence_tier"] for row in rows)
         flags = sorted({row["amg_flags"] for row in rows})
         first = rows[0]
+        counted = sum(row["counted_as_amg_gene"] == "true" for row in rows)
         votu_rows.append(
             {
                 "scaffold": scaffold,
-                "amg_gene_count": len(rows),
+                "amg_gene_count": counted,
                 "amg_flags": ";".join(flags),
                 "high_confidence_gene_count": tiers["high_confidence"],
                 "review_gene_count": tiers["review"],
@@ -371,6 +381,8 @@ def main() -> None:
                     else "not_supported"
                 ),
                 "detected_in_samples": first["detected_in_samples"],
+                "candidate_gene_count": len(rows),
+                "non_metabolic_flag_gene_count": len(rows) - counted,
             }
         )
     args.votu_summary.parent.mkdir(parents=True, exist_ok=True)
@@ -393,6 +405,8 @@ def main() -> None:
                 "sample_count",
                 "votu_evidence_tier",
                 "detected_in_samples",
+                "candidate_gene_count",
+                "non_metabolic_flag_gene_count",
             ]
         )
         writer = csv.DictWriter(handle, delimiter="\t", fieldnames=fields)

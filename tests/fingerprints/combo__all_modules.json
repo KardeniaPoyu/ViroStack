@@ -43,7 +43,7 @@
   "workflow/scripts/diversity/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",
   "workflow/scripts/euk_rrna/barrnap_check.py": "c46c258074e1a204d70f65cbefd176b1bf663d0440e86ed4341562e586707b2f",
   "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
-  "workflow/scripts/evidence/build_joint_amg_evidence.py": "16e1f8fec6a5f117c825ce4d369b3f0840a5d8150e92dde183e55d968f3d2b52",
+  "workflow/scripts/evidence/build_joint_amg_evidence.py": "52b627b55a6cfd37e330eb4b104713fce07877a944063b7c1c87437eb280040a",
   "workflow/scripts/evidence/build_mge_evidence.py": "705f187faee3b348238179622b9b2d9c8b057c766292ed7e7028ff2c986e566b",
   "workflow/scripts/evidence/guarded_evidence.py": "0bbc859d0b7aeab4ca5d1580b9f6f24f79589920b48cbfd51a6cde5f37d8b5f7",
   "workflow/scripts/extensions/operations.py": "3d4a6bf6a87b3e1b8a11c27e824835e9caa1bd90807af93fb7decd077ff8e274",
@@ -67,7 +67,7 @@
   "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
   "workflow/scripts/summary/build.py": "f096dbb9b29d6dd002b01dc5af3374eb71bad29dcafb203e461e06cb733ebfcc",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
-  "workflow/scripts/summary/source_branches.py": "c37995f13bc69f8e665017037b8ee139fb86d04ddd55eaafbecfaaa775925c55",
+  "workflow/scripts/summary/source_branches.py": "c33209b104127b63c2a3af0f509476638099fdf3e1d9b780db896872b84966ee",
   "workflow/scripts/tables/source_functions.py": "1c9beea404339198b83d8f230fb46f534339346b1032f12eb438dee80dff0767"
  },
  "environments": {
