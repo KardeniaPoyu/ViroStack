@@ -47,7 +47,7 @@ terminal or SSH access, give the user the exact commands and say you did not run
 | Install the controller and tool environments, share them in a lab, slow Conda downloads | [environments](references/environments.md) |
 | Sequencing data delivered (Baidu Netdisk, links, FTP); upload, resume, verify checksums | [transferring-data](references/transferring-data.md) |
 | Turn a delivery into `samples.tsv`: lanes, top-ups, names that differ from the provider's sheet | [intake](references/intake.md) |
-| Choose modules, fill samples, use existing assemblies or a catalog, continue an mp75 run, old configuration | [configuring](references/configuring.md) |
+| Choose modules, fill samples, use existing assemblies or a catalog, continue another workflow's run, old configuration | [configuring](references/configuring.md) |
 | `check` lists missing databases, or the user asks how to get a database | [databases](references/databases.md) |
 | First database install, an install that failed or looks wrong, slow database downloads | [database-install-guide](references/database-install-guide.md) |
 | Run on Slurm/HPC, edit a profile, memory/runtime/threads, keep the controller alive | [slurm-and-profiles](references/slurm-and-profiles.md) |

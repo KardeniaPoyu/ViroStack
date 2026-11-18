@@ -1,8 +1,8 @@
-"""No gate files in the DAG (decision D4 of docs/development/roadmap/goal-mp75-handoff.md).
+"""No gate files in the DAG (decision D4 of the staged hand-over goal in docs/development/roadmap/).
 
-mp75 made `RUN/stages/stage1_gate.pass`, built from the hashes of ~30 code and configuration files, an
-input of every Stage 1 rule: any edit rewrote it and Snakemake reran all of Stage 1. ViroStack keeps
-stage acceptance records in `RUN/stages/` outside the DAG. These tests read the real job graphs of the
+A workflow that makes one gate file such as `RUN/stages/stage1_gate.pass` from the hashes of its code
+and configuration files, an input of every rule of a stage, reruns the whole stage after any edit.
+ViroStack keeps stage acceptance records in `RUN/stages/` outside the DAG. These tests read the real job graphs of the
 fixture scenarios (the plan-fingerprint baselines, which `scripts/plan_fingerprint.py check` keeps equal
 to the current code, and live dry runs) and fail when
 
@@ -266,7 +266,7 @@ for _rule in list(workflow.rules):
         (GATE, "work/gate/stage1_gate.pass is a run-wide marker: made from no data, read by rules of"),
         (RECORD_INPUT, "input stages/reads.accepted.json is a control record"),
     ],
-    ids=["mp75-style gate", "acceptance record as input"],
+    ids=["run-wide gate file", "acceptance record as input"],
 )
 def test_an_injected_gate_is_caught(tmp_path, code, expected):
     copy = tmp_path / "checkout"

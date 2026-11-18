@@ -7,7 +7,7 @@
 - [Quick start (Chinese)](usage/quickstart.zh/): the most common route for running ViroStack on a Slurm cluster, written for lab members
 - [Running locally or on Slurm](usage/running/): how projects, runs and the commands fit together
 - [Module guide](modules/): the modules, their inputs, purposes and boundaries
-- [mp75-compatible recipe](usage/mp75-compatible/): the migration source's method as a recipe, with every setting compared (same, different, not available)
+- [Import layouts](usage/import-layouts/): continue a run of an earlier workflow from a finished stage, described by a small layout file
 
 ## Resources and results
 
