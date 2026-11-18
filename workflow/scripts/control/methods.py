@@ -746,7 +746,11 @@ def reference_annotation(p, n, run):
             f"{refseq['subject_coverage']}%)."
         )
     if p["ictv_join"]["enabled"]:
-        texts.append("A supplied ICTV taxonomy table was joined by an explicit key (first matching row).")
+        texts.append(
+            "A supplied ICTV taxonomy table was joined by an explicit key: rows with the identical key, else, "
+            "for an accession, rows of the same accession without a version on one side or with another "
+            "version; every matching row was listed with the kind of match."
+        )
     if p["faprotax"]["enabled"]:
         source = (
             "the Kraken 2 taxonomy table"

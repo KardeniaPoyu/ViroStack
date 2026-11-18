@@ -18,7 +18,7 @@ ref = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ref)
 
 
-def test_ictv_left_join_uses_explicit_keys_and_first_match(tmp_path):
+def test_ictv_left_join_uses_explicit_keys_and_lists_every_match(tmp_path):
     left, right, out = (tmp_path / x for x in ("left.tsv", "right.tsv", "out.tsv"))
     left.write_text("name\tvalue\na\t1\nb\t2\n")
     right.write_text("accession\ttaxon\na\tone\na\ttwo\n")
@@ -26,9 +26,10 @@ def test_ictv_left_join_uses_explicit_keys_and_first_match(tmp_path):
     with out.open() as f:
         rows = list(csv.reader(f, delimiter="\t"))
     assert rows == [
-        ["name", "value", "ictv__accession", "ictv__taxon"],
-        ["a", "1", "a", "one"],
-        ["b", "2", "", ""],
+        ["name", "value", "ictv__accession", "ictv__taxon", "ictv_match", "ictv_match_count"],
+        ["a", "1", "a", "one", "exact", "2"],
+        ["a", "1", "a", "two", "exact", "2"],
+        ["b", "2", "", "", "none", "0"],
     ]
     with pytest.raises(ValueError):
         ref.join(left, right, "missing", "accession", out)
