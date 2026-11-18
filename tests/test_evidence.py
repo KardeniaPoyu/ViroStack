@@ -1,6 +1,6 @@
 """Evidence adapters: source equivalence and dependency wiring with synthetic inputs."""
 
-import hashlib
+import csv
 import importlib.util
 import os
 from pathlib import Path
@@ -48,22 +48,10 @@ def execute(script, args):
     return subprocess.run([sys.executable, str(script), *map(str, args)], capture_output=True, text=True)
 
 
-def test_three_science_helpers_are_exact_copies():
-    for src, dst in [
-        ("scripts/common/evidence/build_joint_amg_evidence.py", "build_joint_amg_evidence.py"),
-        ("scripts/common/analysis/build_mge_evidence.py", "build_mge_evidence.py"),
-        ("scripts/common/tables/aggregate_kegg_modules.py", "aggregate_kegg_modules.py"),
-    ]:
-        # Private source is optional for public repository users.
-        if SOURCES is None:
-            pytest.skip("Optional migration comparison source unavailable")
-        source = SOURCES / src
-        if not source.exists():
-            pytest.skip("Optional migration comparison source unavailable")
-        assert (
-            hashlib.sha256(source.read_bytes()).digest()
-            == hashlib.sha256((SCRIPTS / dst).read_bytes()).digest()
-        )
+# The byte-for-byte copy check of the three helpers against the source workflow is retired: all three
+# were reformatted with ruff (a8c504c, no behaviour change), the AMG helper changed on purpose in audit
+# V07-V09 and the KEGG aggregator in V08 and V10, so the files can never be copies again. What must
+# still match the source is checked on outputs in test_migrated_helpers_match_source_on_same_fixtures.
 
 
 def test_amg_and_mge_outputs_and_missing_identity(tmp_path):
@@ -220,8 +208,53 @@ def test_native_dag_with_explicit_inputs(tmp_path, kind):
     assert "rule evidence_" + kind + ":" in r.stdout
 
 
+# Outputs that must still be what the source workflow writes on the same fixture. Everything else
+# changed on purpose and is listed with its reason; the manifest (paths, hashes, new keys) is not compared.
+SAME_BYTES = [
+    "mge/mge_gene_evidence.tsv",
+    "mge/mge_votu_summary.tsv",
+    "mge/mge_carrier_abundance.tsv",
+    "mge/mge_evidence_manifest.tsv",
+    "amg/qc.tsv",
+    *[
+        f"kegg/kegg_{layer}_{m}.tsv"
+        for layer in ("pathway", "module", "brite")
+        for m in ("tpm", "mapped_reads")
+    ],
+]
+# Source columns whose definition changed on purpose; every other source column must hold the same values.
+CHANGED_COLUMNS = {
+    # V07: the tier is gene evidence only (exact context, CheckV host regions; no abundance).
+    "amg/genes.tsv": {"evidence_tier", "review_reason"},
+    # V07 tier counts; V09: amg_gene_count counts M without A/V/P/T only.
+    "amg/votu.tsv": {
+        "amg_gene_count",
+        "high_confidence_gene_count",
+        "review_gene_count",
+        "not_supported_gene_count",
+        "votu_evidence_tier",
+    },
+    "kegg/kegg_ko_pathway_module_brite_detail.tsv": set(),
+}
+# V10: the detail table's repeated vOTU values were renamed, with the same values.
+RENAMED_COLUMNS = {"tpm": "votu_tpm_repeated", "mapped_reads": "votu_mapped_reads_repeated"}
+
+
+def read_rows(path):
+    with path.open(newline="") as handle:
+        return list(csv.DictReader(handle, delimiter="\t"))
+
+
 def test_migrated_helpers_match_source_on_same_fixtures(tmp_path):
-    if SOURCES is None:
+    """The three helpers still do what the source workflow's do, except where they changed on purpose.
+
+    The MGE helper's outputs, the AMG QC summary and the six KEGG category matrices must be byte-identical.
+    The AMG gene and vOTU tables and the KEGG detail table must keep every source row and every source
+    column with the same values, apart from the columns listed in CHANGED_COLUMNS (audit V07, V09) and
+    the renamed detail columns (V10); the migrated tables may add columns. Byte equality of these three
+    tables, and of the KEGG manifest, was retired after the audit batches 2 and 3.
+    """
+    if SOURCES is None or not (SOURCES / "scripts/common/evidence/build_joint_amg_evidence.py").exists():
         pytest.skip("Optional migration comparison source unavailable")
     annotation, quality, wide, master, abundance, metadata, kegg = fixture(tmp_path)
     for side, base in [("source", SOURCES), ("migrated", ROOT)]:
@@ -279,10 +312,18 @@ def test_migrated_helpers_match_source_on_same_fixtures(tmp_path):
         for script, args in calls:
             result = execute(script, args)
             assert result.returncode == 0, result.stderr
-    for original in (tmp_path / "source").rglob("*"):
-        if original.is_file():
-            migrated = tmp_path / "migrated" / original.relative_to(tmp_path / "source")
-            assert original.read_bytes() == migrated.read_bytes(), str(original.name)
+    source, migrated = tmp_path / "source", tmp_path / "migrated"
+    for name in SAME_BYTES:
+        assert (source / name).read_bytes() == (migrated / name).read_bytes(), name
+    for name, changed in CHANGED_COLUMNS.items():
+        before, after = read_rows(source / name), read_rows(migrated / name)
+        assert len(before) == len(after) > 0, name
+        for old, new in zip(before, after):
+            kept = {RENAMED_COLUMNS.get(k, k): v for k, v in old.items() if k not in changed}
+            assert {k: new.get(k) for k in kept} == kept, name
+    compared = set(SAME_BYTES) | set(CHANGED_COLUMNS) | {"kegg/kegg_aggregation_manifest.json"}
+    written = {str(path.relative_to(source)) for path in source.rglob("*") if path.is_file()}
+    assert written <= compared, written - compared  # a new source output needs a decision here
 
 
 @pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake unavailable")
