@@ -82,7 +82,7 @@ The last column is each module's verification level from [evidence](docs/develop
 | Reads | `qc`, `host_filter`, `assembly` | Trimming and filtering, host-read removal, per-sample assembly | fastp, BWA, MEGAHIT | L4 (synthetic) |
 | Viral discovery | `viral_detection` | Viral candidates with per-tool evidence (union of selected callers) | VIBRANT, VirSorter2, DeepVirFinder (PyTorch) | L4 (synthetic, DeepVirFinder only) |
 | Quality | `viral_quality`, `catalog_quality`, `contamination_flags` | CheckV evidence tiers per sample; separate assessment of representatives; likely-bacterial / plasmid-like vOTU flags (not a filter) | CheckV, geNomad scores, DRAM-v ribosomal proteins | L4 (real resource): `viral_quality`; <=L2: `catalog_quality`, `contamination_flags` |
-| Catalog | `viral_catalog` | Dereplicated vOTU representatives with full membership and provenance | BLAST, ANI clustering | L4 (synthetic) |
+| Catalog | `viral_catalog` | Dereplicated vOTU representatives with full membership and provenance | BLAST, ANI clustering | L3 (synthetic; L4 before the 2026-11-19 pair ANI change) |
 | Abundance and diversity | `viral_abundance`, `viral_diversity` | Breadth-filtered counts, TPM, RPKM, depth; alpha, Bray-Curtis, PCoA | BWA-MEM, samtools, optional CoverM | L4 (synthetic): `viral_abundance`; <=L2: `viral_diversity` |
 | Viral annotation | `viral_annotation`, `amg_evidence` | Taxonomy, lifestyle, function and AMG evidence (with corrected DRAM-v flags) | geNomad, PhaBOX, IMG/VR, eggNOG-mapper, DRAM-v | <=L2 |
 | Host prediction | `host_prediction`, `crispr_host_prediction` | Virus-host links from the default or a custom MAG-based database; public-spacer evidence | iPHoP (WiSH, RaFAH), GTDB-Tk, CrisprOpenDB | <=L2 |

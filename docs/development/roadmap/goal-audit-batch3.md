@@ -49,7 +49,7 @@ boxes in the same commit as the work, and reports once at the end.
 Each task: tests that fail on the goal commit and pass after (shown on the parent tree), one CHANGELOG
 entry per audit ID saying which outputs change, plan fingerprints updated only with a stated reason.
 
-- [ ] K1 V03 (B3-D1): `build_catalog.py` BLAST output with `btop`, parsing by column name, new
+- [x] K1 V03 (B3-D1): `build_catalog.py` BLAST output with `btop`, parsing by column name, new
       pair-ANI script and per-pair audit table, `viral_catalog.ani_method` (default `unique_columns`),
       `aniclust` unchanged; tests for duplicate HSPs, adjacent slight overlap, reverse strand, gaps,
       95.00/85.00 boundaries, the audit toy case (94.00 vs 96.67) and an order-sensitive pair;

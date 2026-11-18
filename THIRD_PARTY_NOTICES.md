@@ -6,7 +6,10 @@ behind this page, with sources and open questions, is [docs/development/licensin
 ## CheckV ANI helpers
 
 - Files: `workflow/scripts/vendor/checkv/anicalc.py`, `workflow/scripts/vendor/checkv/aniclust.py`
-  (modified copies; see `workflow/scripts/vendor/checkv/README.md`).
+  (modified copies; see `workflow/scripts/vendor/checkv/README.md`). `aniclust.py` clusters every vOTU
+  catalog; `anicalc.py` runs only with `viral_catalog.ani_method: checkv_anicalc`, the historical mode.
+  The default pair ANI script, `workflow/scripts/catalogs/pair_ani.py`, is the repository's own code and
+  not covered by this notice.
 - Upstream: <https://github.com/berkeleylab/checkv>.
 - Copyright: "CheckV Copyright (c) 2020, The Regents of the University of California, through Lawrence
   Berkeley National Laboratory" (as quoted in the licence inventory; the full notice is in the upstream

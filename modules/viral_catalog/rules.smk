@@ -11,6 +11,14 @@ if CTX.enabled("viral_catalog"):
             if _value
             else CTX.script(f"vendor/checkv/{_key.removesuffix('_script')}.py")
         )
+    # unique_columns: ViroStack's pair ANI (catalogs/pair_ani.py, imported by build_catalog.py);
+    # checkv_anicalc: the vendored CheckV anicalc, kept to reproduce earlier catalogs.
+    _catalog_ani_method = _catalog_settings["ani_method"]
+    if _catalog_ani_method not in ("unique_columns", "checkv_anicalc"):
+        raise ValueError("viral_catalog.ani_method must be unique_columns or checkv_anicalc")
+    _catalog_ani_scripts = (
+        [_catalog_settings["anicalc_script"]] if _catalog_ani_method == "checkv_anicalc" else []
+    )
     _catalog_shard_count = _catalog_settings["query_shards"]
     if (
         isinstance(_catalog_shard_count, bool)
@@ -122,7 +130,7 @@ if CTX.enabled("viral_catalog"):
             allseq=_allseq,
             members=CTX.result("viral_catalog", "members.tsv"),
             shards=_blasts,
-            anicalc=_catalog_settings["anicalc_script"],
+            anicalc=_catalog_ani_scripts,
             aniclust=_catalog_settings["aniclust_script"],
         output:
             fasta=CTX.result("viral_catalog", "representatives.fna"),

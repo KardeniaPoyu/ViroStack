@@ -17,6 +17,13 @@ One identifier names a vOTU everywhere: `representative_id` (catalog) = row labe
 ## vOTU catalog (`results/viral_catalog/`)
 
 `representatives.fna` holds one sequence per vOTU; its FASTA ID is the vOTU identifier.
+`status.json` records how pairs were compared: `ani_method` (`unique_columns`, the default, counts every
+query and target base of the BLAST alignments at most once; `checkv_anicalc` is CheckV's HSP-length-weighted
+identity, kept to reproduce earlier catalogs), `blast_fields` (the BLAST columns, read by name) and, with
+`unique_columns`, `pair_ani`: counts of pairs, pairs meeting the thresholds, pairs with trimmed columns,
+`order_sensitive_pairs` (pairs another valid HSP order would move across the thresholds), pairs whose
+outcome differs from anicalc's, and `audit`, the per-pair audit table in the clustering work directory
+(its columns are described in `workflow/scripts/catalogs/pair_ani.py`).
 
 `membership.tsv`: one row per catalog input sequence (key `member_id`).
 <!-- columns: workflow/scripts/catalogs/build_catalog.py -->
