@@ -182,10 +182,11 @@ def classify(
     for hit in hits:
         if hit["query"] not in queries:
             raise ValueError(f"hit for unknown query {hit['query']}")
-        best_of_target = targets.setdefault(hit["query"], {})
-        best_of_target[hit["subject"]] = max(
-            best_of_target.get(hit["subject"], hit["bitscore"]), hit["bitscore"]
-        )
+        if hit["query"] not in targets:
+            targets[hit["query"]] = {}
+        best_of_target = targets[hit["query"]]
+        if hit["bitscore"] > best_of_target.get(hit["subject"], float("-inf")):
+            best_of_target[hit["subject"]] = hit["bitscore"]
         if hit["query_span"] >= min_query_coverage * hit["qlen"]:
             if hit["query"] not in by_query:
                 by_query[hit["query"]] = []
