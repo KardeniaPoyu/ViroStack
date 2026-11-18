@@ -1,7 +1,9 @@
 {
  "code": {
-  "workflow/scripts/abundance/breadth_filtered.py": "41cf3351b910f63b1291b1ef797c850ea6b577f0a0fc34041eafd907a3380339",
-  "workflow/scripts/abundance/map_reads.py": "8ac7788537af702d39c28b325374754cc3040955113ee1b4ecd6b7335b1816b8",
+  "workflow/scripts/abundance/aggregate_coverm.py": "2b50026c32ea11b1e05fa22742c42466aec094fd3abc7dca6cd0d6e09abcef2c",
+  "workflow/scripts/abundance/breadth_filtered.py": "cc857f9422db10d439337ef1052fd7a59e45009eff7b781e864f3d8f4bb9fa9c",
+  "workflow/scripts/abundance/map_reads.py": "a0b099504810dbe80a8a1a1114eeb0dbe1fb940831e35c882ee2458a76699bc0",
+  "workflow/scripts/abundance/summarize.py": "cb0ef0cccceb4c520da3f8707ebc1d89f9ebebf67f7a146c5f88785b011862a8",
   "workflow/scripts/annotation/context.py": "582d8678bc0aafe972f08a61064ddfaba12ee15e41a3b5ea9e2e97ad5c191a34",
   "workflow/scripts/annotation/dramv_context.py": "474d29e1eb3f82025cfbfe6cae66fdfccd9cf549e95156b82dfccc30fce40d73",
   "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
@@ -57,8 +59,10 @@
   "split_viral_catalog": 1,
   "summarize_viral_abundance": 1,
   "summarize_viral_annotation": 1,
+  "summarize_viral_coverm": 1,
   "viral_annotation_tool": 2,
   "viral_caller": 2,
+  "viral_coverm_profiles": 2,
   "viral_mapping_index": 1,
   "viral_read_mapping": 2
  },
@@ -69,6 +73,7 @@
     "<PROJECT>/runs/a/results/assembly/S2/status.json",
     "<PROJECT>/runs/a/results/qc/S1/status.json",
     "<PROJECT>/runs/a/results/qc/S2/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/status.json",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
@@ -1073,6 +1078,43 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/abundance/summarize.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --profiles <PROJECT>/runs/a/work/viral_abundance/profiles --output <PROJECT>/runs/a/results/viral_abundance/coverm_primary --log <PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_summary.log --policy primary --breadth 0.75",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<PROJECT>/runs/a/work/viral_abundance/profiles/S1.primary.coverm.tsv",
+    "<PROJECT>/runs/a/work/viral_abundance/profiles/S2.primary.coverm.tsv",
+    "<PROJECT>/samples.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/sample_mapping_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_reference_breadth_fraction.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv"
+   ],
+   "resources": {
+    "mem": "8 GB",
+    "mem_mb": "8000",
+    "mem_mib": "7630",
+    "runtime": "120"
+   },
+   "rule": "summarize_viral_coverm",
+   "wildcards": {
+    "policy": "primary"
+   }
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.benchmark.tsv"
    ],
    "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool dramv --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/dramv --work <PROJECT>/runs/a/work/viral_annotation/dramv --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}' --context-fasta <PROJECT>/runs/a/work/dramv_context/context.fna --affi <PROJECT>/runs/a/work/dramv_context/affi.tab",
@@ -1199,6 +1241,66 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S1/coverm.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task coverm --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/profiles --work <PROJECT>/runs/a/work/viral_abundance/coverm/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --policies primary --log <PROJECT>/runs/a/logs/viral_abundance/S1/coverm.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "environments": [
+    "abundance"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/mapping/S1",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S1/coverm.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_abundance/profiles/S1.primary.coverm.tsv"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "240",
+    "sample_slots": "1"
+   },
+   "rule": "viral_coverm_profiles",
+   "wildcards": {
+    "sample": "S1"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S2/coverm.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task coverm --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/profiles --work <PROJECT>/runs/a/work/viral_abundance/coverm/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --policies primary --log <PROJECT>/runs/a/logs/viral_abundance/S2/coverm.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "environments": [
+    "abundance"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/mapping/S2",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/S2/coverm.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/viral_abundance/profiles/S2.primary.coverm.tsv"
+   ],
+   "resources": {
+    "mem": "16 GB",
+    "mem_mb": "16000",
+    "mem_mib": "15259",
+    "runtime": "240",
+    "sample_slots": "1"
+   },
+   "rule": "viral_coverm_profiles",
+   "wildcards": {
+    "sample": "S2"
+   }
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/shared/index.benchmark.tsv"
    ],
    "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task index --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --output <PROJECT>/runs/a/work/viral_abundance/index --work <PROJECT>/runs/a/work/viral_abundance/index-attempts --log <PROJECT>/runs/a/logs/viral_abundance/shared/index.log",
@@ -1227,7 +1329,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/S1/mapping.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --log <PROJECT>/runs/a/logs/viral_abundance/S1/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"breadth_filtered\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --log <PROJECT>/runs/a/logs/viral_abundance/S1/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
    "environments": [
     "abundance"
    ],
@@ -1259,7 +1361,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/S2/mapping.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --log <PROJECT>/runs/a/logs/viral_abundance/S2/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"breadth_filtered\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --log <PROJECT>/runs/a/logs/viral_abundance/S2/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
    "environments": [
     "abundance"
    ],

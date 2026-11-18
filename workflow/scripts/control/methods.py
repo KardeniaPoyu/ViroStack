@@ -260,9 +260,13 @@ def proteins_of_catalog(n, run: RunContext) -> str:
 
 
 def tpm_source(explicit, run: RunContext, policy: str | None = None) -> str:
-    """Where an evidence module reads vOTU TPM: an explicit table first, else viral_abundance."""
+    """Where an evidence module reads vOTU TPM: an explicit table first, else viral_abundance.
+
+    No policy (or "default") is viral_abundance's default_policy, which the consumers' rules resolve."""
     if explicit:
         return "the supplied abundance table"
+    if policy in (None, "default"):
+        policy = (run.parameters("viral_abundance") or {}).get("default_policy") or policy
     if policy is None:
         return "the vOTU TPM matrix of viral_abundance"
     return f"the vOTU TPM matrix of viral_abundance ({policy} policy)"
@@ -956,15 +960,7 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
             "script of CheckV; the cluster centroid represents each vOTU."
         )
     if module == "viral_abundance":
-        floor = p["breadth_filtered"]["min_reference_coverage_percent"]
-        text = (
-            f"Reads were aligned to the vOTU representatives with {n('bwa')}. With {n('samtools')}, a vOTU was counted "
-            f"in a sample only where at least {floor}% of its length was covered; read counts, TPM, RPKM and mean "
-            "depth were computed from these vOTU-sample pairs."
-        )
-        if p.get("coverm_policies"):
-            text += f" {n('coverm')} profiles were computed in addition ({', '.join(p['coverm_policies'])} policies)."
-        return text
+        return abundance_paragraph(p, n)
     if module in NO_PARAGRAPH:
         return None
     if module in WRITERS:
@@ -978,6 +974,35 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
     if not tools:
         return f"The {module} module summarised results of other modules (ViroStack scripts)."
     return f"The {module} module used " + ", ".join(n(tool) for tool in tools) + "."
+
+
+def abundance_paragraph(p: dict, n) -> str:
+    """Mapping, then each computed policy with its record set, breadth rule and denominators."""
+    floor = p["breadth_filtered"]["min_reference_coverage_percent"]
+    default = p["default_policy"]
+    text = [
+        f"Reads were aligned to the vOTU representatives with {n('bwa')} (default settings) and sorted with "
+        f"{n('samtools')}; each read (each mate of a pair) counted once, through its primary alignment, and "
+        "secondary and supplementary alignments were not used."
+    ]
+    for policy in p.get("coverm_policies") or []:
+        values = p[policy]
+        text.append(
+            f"{n('coverm')} (contig mode; {policy} policy) kept reads aligned with at least "
+            f"{values['identity_percent']:g}% identity over at least {values['aligned_percent']:g}% of the read "
+            f"with mapping quality at least {values['mapq']}; a vOTU was counted in a sample only where these reads "
+            f"covered at least {values['breadth_fraction'] * 100:g}% of its length, and its count, TPM, RPKM and mean "
+            "depth were set to zero elsewhere. TPM and RPKM are CoverM's, computed over all vOTUs before this "
+            "breadth filter and not renormalised after it."
+        )
+    text.append(
+        f"For the breadth_filtered policy, a vOTU was counted in a sample only where at least {floor}% of its "
+        "length was covered (samtools coverage); counts, TPM (normalised over the retained vOTUs of the sample), "
+        "RPKM (per million reads retained on the catalog after this filter) and mean depth were computed from "
+        "these vOTU-sample pairs."
+    )
+    text.append(f"Downstream analyses used the {default} policy unless stated otherwise.")
+    return " ".join(text)
 
 
 def flatten(value, prefix=""):

@@ -398,7 +398,8 @@ def test_native_dag_connects_enabled_producers(tmp_path):
         assert "rule " + rule + ":" in r.stdout
     for rule in ("evidence_kegg_abundance_adapter", "evidence_amg"):
         block = r.stdout.split("rule " + rule + ":")[1].split("\n\n")[0]
-        assert "results/viral_abundance/votu_tpm.tsv" in block, rule
+        # the default abundance policy, CoverM primary (decision B3-D3)
+        assert "results/viral_abundance/coverm_primary/votu_tpm.tsv" in block, rule
 
 
 @pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake unavailable")

@@ -20,6 +20,10 @@ class Bind:
     path: tuple[str, ...] = ()
     when_path: tuple[str, ...] = ()
     when_equals: object = None
+    # A condition on the source run's own settings of the reused module (for example the
+    # viral_abundance policy its consumers read), checked against its effective configuration.
+    source_path: tuple[str, ...] = ()
+    source_equals: object = None
 
     def target(self) -> str:
         if self.kind == "sample_column":
@@ -52,12 +56,16 @@ def malformed(message: str) -> ConfigError:
 
 
 def parse_bind(raw: dict) -> Bind:
-    keys(raw, {"kind", "column", "key", "module", "path", "when"}, "reuse bind")
+    keys(raw, {"kind", "column", "key", "module", "path", "when", "when_source"}, "reuse bind")
     kind = raw.get("kind")
     if kind not in BIND_KINDS:
         raise malformed(f"unknown bind kind {kind!r}")
     when = raw.get("when") or {}
     keys(when, {"path", "equals"}, "reuse bind when")
+    source = raw.get("when_source") or {}
+    keys(source, {"path", "equals"}, "reuse bind when_source")
+    if source and not source.get("path"):
+        raise malformed("when_source needs a path")
     if kind == "module_param" and (raw.get("module") not in MODULES or not raw.get("path")):
         raise malformed("module_param binds need a known module and a path")
     return Bind(
@@ -68,6 +76,8 @@ def parse_bind(raw: dict) -> Bind:
         path=tuple(raw.get("path") or ()),
         when_path=tuple(when.get("path") or ()),
         when_equals=when.get("equals"),
+        source_path=tuple(source.get("path") or ()),
+        source_equals=source.get("equals"),
     )
 
 

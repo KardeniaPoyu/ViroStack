@@ -1,16 +1,19 @@
 # vOTU DNA abundance (not expression). Reads are mapped once with BWA-MEM; samtools writes the
-# sorted BAM, idxstats and coverage. The default policy reproduces the original study.
+# sorted BAM, idxstats and coverage (primary alignments only). Every policy reads that BAM.
 protocol: bwa_samtools_breadth_filtered
-# Policy that consumers (result_summary, amg_evidence, KEGG adapter, ...) read when they do not
-# name one. breadth_filtered is always computed; primary/strict must be listed in coverm_policies.
-default_policy: breadth_filtered
+# Policy that consumers (result_summary, amg_evidence, functional_summary, viral_diversity with
+# policy: default, ...) read when they do not name one; it must be a computed policy. The default,
+# CoverM primary, is the method of the paper's production Stage 2 (BWA + CoverM, identity 90 %,
+# aligned 75 %, breadth 75 %). breadth_filtered is always computed; primary/strict only when listed
+# in coverm_policies.
+default_policy: primary
 breadth_filtered:
   # Reads of a sample-vOTU pair count only when samtools coverage (percent of reference bases
   # covered) is >= this floor; TPM, RPKM and mean depth are zero for pairs below it.
   min_reference_coverage_percent: 90
-# Optional CoverM policies, computed in addition from the same BAM. Empty by default.
-# Allowed entries: primary, strict. Their matrices are written to results/viral_abundance/coverm_<name>/.
-coverm_policies: []
+# CoverM policies computed from the same BAM, written to results/viral_abundance/coverm_<name>/.
+# Allowed entries: primary, strict. The default policy must be listed here unless it is breadth_filtered.
+coverm_policies: [primary]
 primary:
   identity_percent: 90
   aligned_percent: 75

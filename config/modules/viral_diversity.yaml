@@ -5,9 +5,10 @@
 # grouping is read.
 # Null selects the enabled viral_abundance producer; an explicit path takes precedence.
 abundance: null
-# breadth_filtered (original study), or the optional CoverM policies primary / strict: which
-# viral_abundance policy supplies the matrix. primary/strict must be in viral_abundance.coverm_policies.
-policy: breadth_filtered
+# Which viral_abundance policy supplies the matrix: default (viral_abundance.default_policy, what
+# every other consumer reads), or breadth_filtered, primary or strict for a sensitivity analysis;
+# primary/strict must be in viral_abundance.coverm_policies.
+policy: default
 # Number of ordination axes written to pcoa_scores.tsv; all eigenvalues are reported.
 pcoa_axes: 2
 # Random sample orders for the accumulation curve (mean and SD over permutations).

@@ -8,6 +8,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
 from common import attempt, copy, fasta, run, status, table
 
 COVERM_LABELS = ("Read Count", "TPM", "RPKM", "Mean", "Covered Fraction")
+# Records the samtools summaries skip, so counts, breadth and depth describe one record set: the
+# primary alignment of each mapped read (each mate is a read). Secondary (0x100) and supplementary
+# (0x800) records are other alignments of a read that is already counted; QCFAIL and DUP are never
+# set by BWA-MEM and stay excluded as samtools coverage excludes them by default.
+PRIMARY_EXCLUDED_FLAGS = "UNMAP,SECONDARY,QCFAIL,DUP,SUPPLEMENTARY"
+COUNTED_RECORDS = "primary"
 
 
 def main():
@@ -77,17 +83,50 @@ def main():
         if mapper_code or sorted_process.returncode:
             raise RuntimeError(f"BWA/samtools failed: {mapper_code}/{sorted_process.returncode}")
     run(["samtools", "index", "-@", sort_threads, bam], a.log)
-    for command, name in (
-        (["samtools", "idxstats", bam], "idxstats.tsv"),
-        (["samtools", "coverage", bam], "coverage.tsv"),
-        (["samtools", "flagstat", "-@", sort_threads, bam], "flagstat.txt"),
-    ):
-        with (mapping / name).open("w") as result, Path(a.log).open("a") as log:
-            subprocess.run([str(x) for x in command], stdout=result, stderr=log, check=True)
+    summarise(bam, mapping, a.log, sort_threads)
     for name in ("reads.sorted.bam", "reads.sorted.bam.bai", "idxstats.tsv", "coverage.tsv", "flagstat.txt"):
         if not (mapping / name).is_file() or not (mapping / name).stat().st_size:
             raise ValueError(f"Missing mapping output: {name}")
-    status(mapping / "status.json", "succeeded")
+    status(
+        mapping / "status.json",
+        "succeeded",
+        counted_records=COUNTED_RECORDS,
+        excluded_flags=PRIMARY_EXCLUDED_FLAGS,
+    )
+
+
+def summarise(bam: Path, mapping: Path, log_path: str, threads: int) -> None:
+    """idxstats and coverage of the primary alignments only; flagstat of every record.
+
+    samtools idxstats reads counts from the BAM index, which counts every mapped record, including
+    secondary and supplementary ones; so idxstats reads the filtered record stream instead (without an
+    index samtools says it reverts to its slow method, a full pass, and logs that). samtools coverage
+    gets the same exclusion list through --ff (its default list keeps supplementary records).
+    """
+    log = Path(log_path)
+    with (mapping / "idxstats.tsv").open("w") as result, log.open("a") as handle:
+        view_command = ["samtools", "view", "-@", str(threads), "-u", "-F", PRIMARY_EXCLUDED_FLAGS, str(bam)]
+        handle.write("\ncommand: " + json.dumps(view_command + ["|", "samtools", "idxstats", "-"]) + "\n")
+        handle.flush()
+        view = subprocess.Popen(view_command, stdout=subprocess.PIPE, stderr=handle)
+        try:
+            counted = subprocess.run(
+                ["samtools", "idxstats", "-"], stdin=view.stdout, stdout=result, stderr=handle
+            )
+        finally:
+            if view.stdout:
+                view.stdout.close()
+        view_code = view.wait()
+        if view_code or counted.returncode:
+            raise RuntimeError(f"samtools view/idxstats failed: {view_code}/{counted.returncode}")
+    for command, name in (
+        (["samtools", "coverage", "--ff", PRIMARY_EXCLUDED_FLAGS, bam], "coverage.tsv"),
+        (["samtools", "flagstat", "-@", threads, bam], "flagstat.txt"),
+    ):
+        with (mapping / name).open("w") as result, log.open("a") as handle:
+            handle.write("\ncommand: " + json.dumps([str(x) for x in command]) + "\n")
+            handle.flush()
+            subprocess.run([str(x) for x in command], stdout=result, stderr=handle, check=True)
 
 
 def coverm_profiles(a, settings: dict) -> None:

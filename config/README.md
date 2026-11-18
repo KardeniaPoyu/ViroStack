@@ -70,10 +70,9 @@ Use a new analysis configuration/run when changing scientific inputs, selected t
 | `viral_detection` | `results/viral_detection/{sample}/candidates.fna` | samples table `viral_candidates` |
 | `viral_catalog` | `results/viral_catalog/representatives.fna` | `inputs.viral_catalog` |
 | `viral_catalog` | `members.tsv`, `clusters.tsv` (together) | `result_summary` `imports.members`, `imports.clusters` |
-| `viral_abundance` | `votu_counts_breadth_filtered.tsv`, `votu_tpm.tsv`, `votu_rpkm.tsv`, `votu_mean_depth.tsv` (together) | `result_summary` `imports.counts/tpm/rpkm/mean_depth` |
-| `viral_abundance` | `votu_tpm.tsv` | `amg_evidence.abundance`, `functional_summary.mge.abundance` (if `mge.enabled`), `viral_diversity.abundance` (policy `breadth_filtered`, the default) |
-| `viral_abundance` | `coverm_primary/votu_tpm.tsv` | `viral_diversity.abundance` (policy `primary`) |
-| `viral_abundance` | `coverm_strict/votu_tpm.tsv` | `viral_diversity.abundance` (policy `strict`) |
+| `viral_abundance` | the matrices of the source run's `default_policy` (`coverm_primary/`, `coverm_strict/` or, for `breadth_filtered`, `results/viral_abundance/`): `votu_counts_breadth_filtered.tsv`, `votu_tpm.tsv`, `votu_rpkm.tsv`, `votu_mean_depth.tsv` (together) | `result_summary` `imports.counts/tpm/rpkm/mean_depth` |
+| `viral_abundance` | `votu_tpm.tsv` of the source run's `default_policy` | `amg_evidence.abundance`, `functional_summary.mge.abundance` (if `mge.enabled`), `viral_diversity.abundance` (policy `default`, the template value) |
+| `viral_abundance` | `votu_tpm.tsv`, `coverm_primary/votu_tpm.tsv`, `coverm_strict/votu_tpm.tsv` | `viral_diversity.abundance` (policy `breadth_filtered`, `primary` or `strict`) |
 | `viral_annotation` | `dramv/native.tsv` (if DRAM-v was selected) | the single DRAM-v import: `result_summary.imports.dramv`, `amg_evidence.annotations`, `functional_summary.mge.annotations` (flag-corrected again in the new run) |
 | `viral_annotation` | `genomad/taxonomy.tsv`, `phabox/native.tsv`, `eggnog/native.tsv` (selected tools) | `result_summary` `imports.genomad/phabox/eggnog` |
 | `viral_annotation` | `imgvr/native.tsv` (if IMG/VR was selected; BLAST hits only) | `result_summary.imports.imgvr`. `imports.imgvr_metadata` is a database table, not a run product: it stays what the new configuration names |

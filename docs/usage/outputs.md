@@ -30,13 +30,13 @@ Columns, keys, units and denominators of the main tables, and how they join: [da
 
 ## Abundance and diversity
 
-Matrices are vOTU rows by sample columns. The default policy `breadth_filtered` reproduces the original study: reads count only where the samtools `coverage` percent of the reference is at least `min_reference_coverage_percent` (90); TPM, RPKM and mean depth are zero elsewhere. Optional CoverM policies (`coverm_policies`) write the same file names under `results/viral_abundance/coverm_primary/` and `coverm_strict/` (90% / 95% identity, MAPQ 0 / 10, 75% / 90% breadth). Values are DNA abundance, not expression.
+Matrices are vOTU rows by sample columns, with the same file names for every policy. The default policy, CoverM `primary` (the paper's production Stage 2 method: identity 90%, aligned 75%, MAPQ 0, breadth 75%), writes them to `results/viral_abundance/coverm_primary/`; this is what `result_summary`, `amg_evidence`, `functional_summary` and `viral_diversity` read. `breadth_filtered` (samtools; a pair counts only where the `coverage` percent of the reference is at least `min_reference_coverage_percent`, 90) is always computed and writes to `results/viral_abundance/` itself; CoverM `strict` (95% identity, MAPQ 10, 90% breadth) writes to `coverm_strict/` when listed in `coverm_policies`. Every policy counts each read once, through its primary alignment. The policies' TPM and RPKM have different denominators ([data dictionary](data-dictionary.md)). Values are DNA abundance, not expression.
 
 | I want | File | Produced by module | More |
 |---|---|---|---|
-| vOTU abundance, TPM | `results/viral_abundance/votu_tpm.tsv` (`coverm_<policy>/votu_tpm.tsv` for an optional policy) | `viral_abundance` | [modules](../modules/README.md) |
-| Read counts after breadth filtering | `results/viral_abundance/votu_counts_breadth_filtered.tsv` | `viral_abundance` | [modules](../modules/README.md) |
-| Other matrices: RPKM, mean depth, breadth | `votu_rpkm.tsv`, `votu_mean_depth.tsv`, `votu_reference_breadth_percent.tsv` (CoverM policies: `votu_reference_breadth_fraction.tsv`) in `results/viral_abundance/` | `viral_abundance` | [modules](../modules/README.md) |
+| vOTU abundance, TPM (default policy) | `results/viral_abundance/coverm_primary/votu_tpm.tsv` (`breadth_filtered`: `results/viral_abundance/votu_tpm.tsv`; `strict`: `coverm_strict/votu_tpm.tsv`) | `viral_abundance` | [modules](../modules/README.md) |
+| Read counts after breadth filtering | `votu_counts_breadth_filtered.tsv` in the policy's folder | `viral_abundance` | [modules](../modules/README.md) |
+| Other matrices: RPKM, mean depth, breadth | `votu_rpkm.tsv`, `votu_mean_depth.tsv`, `votu_reference_breadth_fraction.tsv` (CoverM policies) or `votu_reference_breadth_percent.tsv` (`breadth_filtered`) in the policy's folder | `viral_abundance` | [modules](../modules/README.md) |
 | Mapped reads per sample; reads before the breadth floor (audit only) | `sample_mapping_summary.tsv`, `unfiltered/votu_raw_mapped_reads.tsv` | `viral_abundance` | [modules](../modules/README.md) |
 | How much the two CoverM policies differ (only when both are listed) | `results/viral_abundance/mapping_policy_sensitivity.tsv` | `viral_abundance` | [modules](../modules/README.md) |
 | Alpha diversity per sample | `results/viral_diversity/alpha.tsv` | `viral_diversity` (optional) | [modules](../modules/README.md) |

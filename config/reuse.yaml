@@ -9,8 +9,11 @@
 # when_tool:  product exists only if that viral_annotation tool was selected in the source run.
 # binds:      sample_column (samples table column), input (inputs.KEY) or module_param
 #             (a parameter path in a consumer module; optional `when` on another parameter).
-# NOTE viral_abundance: the unprefixed matrices are the breadth_filtered policy; a source run that
-#             changed viral_abundance.default_policy is not reflected here (bindings stay breadth_filtered).
+# when_source: a condition on the source run's own settings of the reused module (its effective
+#             configuration), next to `when`, which reads the consumer's settings in the new configuration.
+# NOTE viral_abundance: result_summary, amg_evidence, functional_summary.mge and viral_diversity with
+#             policy `default` get the matrices of the source run's viral_abundance.default_policy
+#             (unprefixed: breadth_filtered; coverm_primary/, coverm_strict/), as they would in that run.
 # NOTE imgvr: only the BLAST hits are a run product. The IMG/VR metadata table is a database file;
 #             result_summary.imports.imgvr_metadata stays whatever the new configuration names.
 # NOTE host_prediction: the bound file is iPHoP's genus table of `prediction/` (what result_summary
@@ -63,37 +66,104 @@ modules:
         path: results/viral_abundance/votu_counts_breadth_filtered.tsv
         group: matrices
         binds:
-          - {kind: module_param, module: result_summary, path: [imports, counts]}
+          - {kind: module_param, module: result_summary, path: [imports, counts],
+             when_source: {path: [default_policy], equals: breadth_filtered}}
       - id: tpm
         path: results/viral_abundance/votu_tpm.tsv
         group: matrices
         binds:
-          - {kind: module_param, module: result_summary, path: [imports, tpm]}
-          - {kind: module_param, module: amg_evidence, path: [abundance]}
+          - {kind: module_param, module: result_summary, path: [imports, tpm],
+             when_source: {path: [default_policy], equals: breadth_filtered}}
+          - {kind: module_param, module: amg_evidence, path: [abundance],
+             when_source: {path: [default_policy], equals: breadth_filtered}}
           - {kind: module_param, module: functional_summary, path: [mge, abundance],
-             when: {path: [mge, enabled], equals: true}}
+             when: {path: [mge, enabled], equals: true},
+             when_source: {path: [default_policy], equals: breadth_filtered}}
+          - {kind: module_param, module: viral_diversity, path: [abundance],
+             when: {path: [policy], equals: default},
+             when_source: {path: [default_policy], equals: breadth_filtered}}
           - {kind: module_param, module: viral_diversity, path: [abundance],
              when: {path: [policy], equals: breadth_filtered}}
       - id: rpkm
         path: results/viral_abundance/votu_rpkm.tsv
         group: matrices
         binds:
-          - {kind: module_param, module: result_summary, path: [imports, rpkm]}
+          - {kind: module_param, module: result_summary, path: [imports, rpkm],
+             when_source: {path: [default_policy], equals: breadth_filtered}}
       - id: mean_depth
         path: results/viral_abundance/votu_mean_depth.tsv
         group: matrices
         binds:
-          - {kind: module_param, module: result_summary, path: [imports, mean_depth]}
+          - {kind: module_param, module: result_summary, path: [imports, mean_depth],
+             when_source: {path: [default_policy], equals: breadth_filtered}}
+      - id: primary_counts
+        path: results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv
+        group: primary_matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, counts],
+             when_source: {path: [default_policy], equals: primary}}
       - id: primary_tpm
         path: results/viral_abundance/coverm_primary/votu_tpm.tsv
+        group: primary_matrices
         binds:
+          - {kind: module_param, module: result_summary, path: [imports, tpm],
+             when_source: {path: [default_policy], equals: primary}}
+          - {kind: module_param, module: amg_evidence, path: [abundance],
+             when_source: {path: [default_policy], equals: primary}}
+          - {kind: module_param, module: functional_summary, path: [mge, abundance],
+             when: {path: [mge, enabled], equals: true},
+             when_source: {path: [default_policy], equals: primary}}
+          - {kind: module_param, module: viral_diversity, path: [abundance],
+             when: {path: [policy], equals: default},
+             when_source: {path: [default_policy], equals: primary}}
           - {kind: module_param, module: viral_diversity, path: [abundance],
              when: {path: [policy], equals: primary}}
+      - id: primary_rpkm
+        path: results/viral_abundance/coverm_primary/votu_rpkm.tsv
+        group: primary_matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, rpkm],
+             when_source: {path: [default_policy], equals: primary}}
+      - id: primary_mean_depth
+        path: results/viral_abundance/coverm_primary/votu_mean_depth.tsv
+        group: primary_matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, mean_depth],
+             when_source: {path: [default_policy], equals: primary}}
+      - id: strict_counts
+        path: results/viral_abundance/coverm_strict/votu_counts_breadth_filtered.tsv
+        group: strict_matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, counts],
+             when_source: {path: [default_policy], equals: strict}}
       - id: strict_tpm
         path: results/viral_abundance/coverm_strict/votu_tpm.tsv
+        group: strict_matrices
         binds:
+          - {kind: module_param, module: result_summary, path: [imports, tpm],
+             when_source: {path: [default_policy], equals: strict}}
+          - {kind: module_param, module: amg_evidence, path: [abundance],
+             when_source: {path: [default_policy], equals: strict}}
+          - {kind: module_param, module: functional_summary, path: [mge, abundance],
+             when: {path: [mge, enabled], equals: true},
+             when_source: {path: [default_policy], equals: strict}}
+          - {kind: module_param, module: viral_diversity, path: [abundance],
+             when: {path: [policy], equals: default},
+             when_source: {path: [default_policy], equals: strict}}
           - {kind: module_param, module: viral_diversity, path: [abundance],
              when: {path: [policy], equals: strict}}
+      - id: strict_rpkm
+        path: results/viral_abundance/coverm_strict/votu_rpkm.tsv
+        group: strict_matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, rpkm],
+             when_source: {path: [default_policy], equals: strict}}
+      - id: strict_mean_depth
+        path: results/viral_abundance/coverm_strict/votu_mean_depth.tsv
+        group: strict_matrices
+        binds:
+          - {kind: module_param, module: result_summary, path: [imports, mean_depth],
+             when_source: {path: [default_policy], equals: strict}}
   viral_annotation:
     upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog]
     omitted_consumers: []

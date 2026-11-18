@@ -57,7 +57,7 @@ entry per audit ID saying which outputs change, plan fingerprints updated only w
 - [x] Q1 V22 (B3-D4): multi-region CheckV parents split and re-run through CheckV per region; NA
       contamination written as unknown; overlap support column; tests for one region, two regions,
       caller-trimmed regions and NA.
-- [ ] Q2 V04, R14 (B3-D3): default policy CoverM `primary` in config and every consumer that reads
+- [x] Q2 V04, R14 (B3-D3): default policy CoverM `primary` in config and every consumer that reads
       the default; `breadth_filtered` counts primary alignments only (test with a small BAM holding
       secondary and supplementary records: counts, breadth, depth and TPM); data dictionary states
       denominators; V05's note on from-reads vs production methods updated.

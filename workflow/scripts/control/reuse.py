@@ -110,13 +110,19 @@ def product_paths(product: Product, source: Source) -> list[tuple[str | None, st
     return [(None, product.path)]
 
 
+def source_holds(source: Source, module: str, bind: Bind) -> bool:
+    """A bind's `when_source` condition on the source run's effective settings of the reused module."""
+    if not bind.source_path:
+        return True
+    return walk(source.effective, ("modules", module, "parameters", *bind.source_path)) == bind.source_equals
+
+
 def plan_product(ctx: Context, source: Source, product: Product, decision: Decision) -> None:
     targets: list[str] = []
     verified: list[Verified] = []
+    binds = [bind for bind in product.binds if source_holds(source, decision.module, bind)]
     for sample, relative in product_paths(product, source):
-        bound = [
-            bind for bind in product.binds if bind_one(ctx, bind, source.run / relative, sample, decision)
-        ]
+        bound = [bind for bind in binds if bind_one(ctx, bind, source.run / relative, sample, decision)]
         if not bound:
             continue
         found, error = verify_product(source, relative)
