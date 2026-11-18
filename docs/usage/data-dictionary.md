@@ -175,3 +175,45 @@ row and stays listed in `genes.tsv`. `amg-summary_status.json` gives `ko_genes_i
 | `scaffold_count` | distinct carrier vOTUs of those genes |
 | `max_tpm_across_samples` | highest TPM of those carriers in any sample |
 | `positive_sample_count` | samples in which at least one of those carriers has TPM above 0 |
+
+## KEGG categories (`results/functional_summary/kegg/`)
+
+vOTU-level KO evidence (DRAM-v and eggNOG KOs united per vOTU) mapped to KEGG pathways, modules and
+BRITE entries. Values are carrier vOTU DNA abundance, not gene abundance, expression or module
+completeness: one KO places its carrier in a module.
+
+`kegg_LAYER_tpm.tsv` and `kegg_LAYER_mapped_reads.tsv` (LAYER `pathway`, `module`, `brite`): one row
+per target (first column the target ID, then `name`), one column per sample. A cell is the sum over
+the vOTUs with at least one KO in the target, each vOTU once however many of its KOs map there. A vOTU
+in several targets is in each of their rows, so summing a column of the matrix counts it once per
+target and is not a total; `NA` marks an unknown carrier value or, for TPM, a sample whose catalog
+TPM is missing or zero.
+
+`kegg_layer_totals.tsv`: one row per layer and sample (key `layer` + `sample`); each carrier vOTU
+counts once.
+<!-- columns: workflow/scripts/evidence/aggregate_kegg_modules.py -->
+
+| Column | Meaning |
+|---|---|
+| `layer` | `pathway`, `module` or `brite` |
+| `sample` | sample |
+| `carrier_votu_count` | vOTUs with a KO in at least one target of the layer (detected in the sample or not) |
+| `multi_target_carrier_count` | of these, vOTUs in two or more targets of the layer |
+| `unique_carrier_tpm` | sum of these vOTUs' TPM in the sample, each once (`NA` as in the matrices) |
+| `unique_carrier_mapped_reads` | the same for mapped reads |
+
+`kegg_ko_pathway_module_brite_detail.tsv`: one row per sample, vOTU, KO and target (key all four plus
+`layer`); the evidence behind the matrices, never summed.
+<!-- columns: workflow/scripts/evidence/aggregate_kegg_modules.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample` | sample |
+| `votu` | carrier vOTU |
+| `ko` | one KO of the vOTU |
+| `source` | annotation source(s) of the KO: `DRAM-v`, `eggNOG` or both |
+| `layer` | `pathway`, `module` or `brite` |
+| `target` | target the KO maps to (pathway `ko` IDs written as `map`) |
+| `target_name` | name of the target in the mapping snapshot |
+| `votu_tpm_repeated` | the vOTU's TPM in the sample, repeated on every KO and target row of the vOTU |
+| `votu_mapped_reads_repeated` | the vOTU's mapped reads in the sample, repeated likewise |
