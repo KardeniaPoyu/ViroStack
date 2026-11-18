@@ -248,3 +248,35 @@ counts once.
 | `candidate_count` | counted candidate records (IMG/VR `imgvr_host` and `imgvr_host_taxonomy` are two) |
 | `native_genera` | `source:native_genus` of every counted candidate |
 | `native_genus_agreement` | for one compared genus: `identical` when the native names are that genus, `after_normalisation` when they agree only once suffixes or `Candidatus` are dropped (`Pseudomonas_E` and `Pseudomonas`, two GTDB genera); empty otherwise |
+
+## Virus-MAG links (`results/mag_virus_integration/`)
+
+A link (edge) is a genome-level iPHoP prediction of a vOTU to one of this study's MAGs: a sequence
+association made once for the whole study, not detection in a sample and not evidence of infection.
+A prophage of the MAG, or a vOTU assembled from the MAG's own reads, can make a prediction depend on
+the MAG itself; this is not assessed. `deliverables.tsv` gives each table's row count (`rows`).
+
+`virus_mag_edges.tsv`: one row per unique link (key `virus_id` + `mag_id`); count links here.
+<!-- columns: workflow/scripts/integration/integrate_mag_virome.py -->
+
+| Column | Meaning |
+|---|---|
+| `virus_id` | vOTU |
+| `mag_id` | representative MAG |
+| `taxonomy` | the MAG's taxonomy |
+| `prediction_records` | iPHoP rows that gave this link |
+| `sample_rows` | rows of this link in `virus_mag_by_sample.tsv` (records x samples) |
+| `samples_virus_detected` | samples with vOTU TPM above 0 |
+| `samples_mag_detected` | samples with MAG relative abundance above 0 |
+| `samples_co_detected` | samples with both; co-detection is not host support |
+
+`virus_mag_by_sample.tsv`: every link in every sample (key `virus_id` + `mag_id` + `sample_id`),
+including samples where neither side was detected; for comparing abundances, not for counting links.
+<!-- columns: workflow/scripts/integration/integrate_mag_virome.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample_id` | sample |
+| `virus_tpm` | the vOTU's TPM in the sample |
+| `mag_relative_percent` | the MAG's CoverM relative abundance in the sample, percent |
+| `sample_detection` | `both_detected`, `virus_only`, `mag_only` or `neither_detected` (above 0) |

@@ -7,6 +7,20 @@ import json
 from pathlib import Path
 from integration_io import read, unique, number, write, provenance
 
+# Whether a sample row of a virus-MAG edge has the vOTU (TPM > 0) and the MAG (relative abundance > 0).
+DETECTION = {
+    (True, True): "both_detected",
+    (True, False): "virus_only",
+    (False, True): "mag_only",
+    (False, False): "neither_detected",
+}
+# An edge is a genome-level iPHoP prediction (sequence association), not co-detection; a prophage of
+# the MAG or a vOTU assembled from the MAG's reads can make the prediction depend on the MAG itself.
+LIMITATION = (
+    "not_infection_expression_or_causality;viral_contig_circularity_not_excluded;"
+    "prophage_or_shared_assembly_dependence_not_assessed;co_detection_is_not_host_support"
+)
+
 
 def mag_matrix(metadata, taxonomy, paths, output):
     samples = list(unique(read(metadata, ["sample_id"])[0], "sample_id"))
@@ -80,6 +94,7 @@ def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, outp
         functions[r["mag_id"]].add((r["database"], r["annotation"]))
     joined = []
     unmatched = []
+    edges = {}
     for r in read(evidence, ["virus_id", "database_mode", "native_prediction"])[0]:
         if r["virus_id"] not in vids:
             raise ValueError("Prediction virus missing from abundance")
@@ -103,14 +118,24 @@ def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, outp
                 )
             )
             continue
+        # One global prediction becomes a row in every sample, detected or not (sample_detection says
+        # which); the unique virus-MAG edges are counted apart in virus_mag_edges.tsv (audit V15).
+        edge = edges.setdefault(
+            (r["virus_id"], host),
+            dict(virus_id=r["virus_id"], mag_id=host, taxonomy=tax[host]["taxonomy"], records=0),
+        )
+        edge["records"] += 1
         for sample in samples:
+            virus_tpm = viruses[sample, r["virus_id"]]
+            mag_percent = number(mags[host][sample], "MAG abundance")
             joined.append(
                 dict(
                     virus_id=r["virus_id"],
                     mag_id=host,
                     sample_id=sample,
-                    virus_tpm=viruses[sample, r["virus_id"]],
-                    mag_relative_percent=number(mags[host][sample], "MAG abundance"),
+                    virus_tpm=virus_tpm,
+                    mag_relative_percent=mag_percent,
+                    sample_detection=DETECTION[virus_tpm > 0, mag_percent > 0],
                     taxonomy=tax[host]["taxonomy"],
                     mag_function_count=len(functions[host]),
                     function_status="annotations_present"
@@ -118,10 +143,45 @@ def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, outp
                     else "no_annotations_or_not_assessed",
                     native_prediction=r["native_prediction"],
                     evidence="computational_host_prediction",
-                    limitation="not_infection_expression_or_causality;viral_contig_circularity_not_excluded",
+                    limitation=LIMITATION,
                 )
             )
+    edge_rows = []
+    for (virus, host), edge in sorted(edges.items()):
+        states = [
+            DETECTION[viruses[s, virus] > 0, number(mags[host][s], "MAG abundance") > 0] for s in samples
+        ]
+        edge_rows.append(
+            dict(
+                virus_id=virus,
+                mag_id=host,
+                taxonomy=edge["taxonomy"],
+                prediction_records=edge["records"],
+                sample_rows=edge["records"] * len(samples),
+                samples_virus_detected=sum(state in ("both_detected", "virus_only") for state in states),
+                samples_mag_detected=sum(state in ("both_detected", "mag_only") for state in states),
+                samples_co_detected=states.count("both_detected"),
+                evidence="computational_host_prediction",
+                limitation=LIMITATION,
+            )
+        )
     out = Path(output)
+    write(
+        out / "virus_mag_edges.tsv",
+        edge_rows,
+        [
+            "virus_id",
+            "mag_id",
+            "taxonomy",
+            "prediction_records",
+            "sample_rows",
+            "samples_virus_detected",
+            "samples_mag_detected",
+            "samples_co_detected",
+            "evidence",
+            "limitation",
+        ],
+    )
     write(
         out / "virus_mag_by_sample.tsv",
         joined,
@@ -131,6 +191,7 @@ def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, outp
             "sample_id",
             "virus_tpm",
             "mag_relative_percent",
+            "sample_detection",
             "taxonomy",
             "mag_function_count",
             "function_status",
@@ -149,6 +210,12 @@ def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, outp
         [dict(mag_id=m, database=db, annotation=a) for m, fs in functions.items() for db, a in sorted(fs)],
         ["mag_id", "database", "annotation"],
     )
+    return {
+        "virus_mag_edges.tsv": len(edge_rows),
+        "virus_mag_by_sample.tsv": len(joined),
+        "host_predictions_not_MAG_specific.tsv": len(unmatched),
+        "mag_function_evidence.tsv": sum(len(fs) for fs in functions.values()),
+    }
 
 
 def main():
@@ -168,16 +235,11 @@ def main():
     if a.cmd == "matrix":
         mag_matrix(a.metadata, a.taxonomy, a.abundance, a.output)
     else:
-        host_join(a.evidence, a.mag_abundance, a.virus_abundance, a.taxonomy, a.function, a.output)
-        names = [
-            "virus_mag_by_sample.tsv",
-            "host_predictions_not_MAG_specific.tsv",
-            "mag_function_evidence.tsv",
-        ]
+        counts = host_join(a.evidence, a.mag_abundance, a.virus_abundance, a.taxonomy, a.function, a.output)
         write(
             Path(a.output) / "deliverables.tsv",
-            [{"table": n, "status": "computed"} for n in names],
-            ["table", "status"],
+            [{"table": name, "status": "computed", "rows": rows} for name, rows in counts.items()],
+            ["table", "status", "rows"],
         )
     inputs = (
         [a.metadata, a.taxonomy, *a.abundance]
