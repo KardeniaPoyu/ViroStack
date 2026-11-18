@@ -94,7 +94,7 @@ def test_refseq_empty_query_reports_no_sequences(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert output.is_file() and not output.read_text()
-    assert status.read_text().splitlines()[1].endswith("\tno_query_sequences")
+    assert status.read_text().splitlines()[1].split("\t")[2] == "no_query_sequences"
 
 
 SNAKEMAKE = shutil.which("snakemake")

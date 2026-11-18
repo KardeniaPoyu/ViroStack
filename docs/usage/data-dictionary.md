@@ -158,3 +158,19 @@ One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with e
 | `likely_bacterial` | the `contamination_flags` value: `true`, `false`, `unresolved`, or `not_run` without contamination flags |
 | `carrier_set` | `included`; `excluded` (flag `true` and `likely_bacterial_carriers: exclude`; its genes are in no AMG table); `unknown` (flag `unresolved` or `not_run`; kept) |
 | `candidate_gene_count` | AMG candidate genes on the vOTU, counted before any exclusion |
+
+## Functional panels (`results/functional_annotation/summary/functional_database_summary.tsv`)
+
+One row per selected DIAMOND panel (key `database`). Counts are hit rows of a protein-similarity screen,
+not gene calls of the source database. Per-hit rows are in `functional_hits_detail.tsv` (`strict` 1 or 0);
+HMM profile searches have their own tables under `results/functional_annotation/hmm/`.
+<!-- columns: workflow/scripts/functional_summary/summarize.py -->
+
+| Column | Meaning |
+|---|---|
+| `database` | panel (database ID) |
+| `status` | `completed`, or `no_query_sequences` with counts `NA` |
+| `hit_rows` | similarity hits: the best hit per protein passing `search_filter` |
+| `strict_hit_rows` | similarity hits that also meet `strict_rule`, with `strict_unique_proteins` |
+| `search_filter` | the DIAMOND filter the search applied (E-value, identity, query and subject cover), from its `status.tsv`; `not_recorded` for a search written before this column |
+| `strict_rule` | identity >= 60% and query and subject coverage (`qcovhsp`, `scovhsp`) >= 70%, the original study's subset |

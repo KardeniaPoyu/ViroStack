@@ -48,7 +48,8 @@ def normalize(source, table, manifest, hhm_dir=None):
         f'annotation_table\t{path}\nannotation_columns\t{",".join(header)}\nannotation_rows\t{rows}\n'
         f'hhm_dir\t{hhm_dir or ""}\nhhm_profile_count\t{count}\n'
         'hhm_format\tHH-suite .hhm (NOT HMMER3 .hmm)\n'
-        'similarity_search\tNOT_WIRED (requires hhsearch/hhblits)\n',
+        'similarity_search\tNOT_WIRED (requires hhsearch/hhblits)\n'
+        'report_term\tmetadata_only; not a similarity hit or family assignment of any protein\n',
         encoding="utf-8",
     )
 

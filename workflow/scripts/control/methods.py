@@ -613,8 +613,9 @@ def functional_annotation(p, n, run):
         )
     if p["hmm_profiles"]:
         parts.append(
-            f"{n('hmmer')} hmmsearch with its default reporting thresholds against "
-            f"{listing(list(p['hmm_profiles']))}"
+            f"{n('hmmer')} hmmsearch with its default reporting thresholds (E-value at most 10 per sequence "
+            f"and domain) against {listing(list(p['hmm_profiles']))}; no gathering or trusted cut-off was applied, "
+            "so a reported hit is not a family assignment"
         )
     if p["amrfinder"]:
         parts.append(f"{n('amrfinderplus')} (--plus)")
@@ -624,7 +625,8 @@ def functional_annotation(p, n, run):
     if p["resfinder"]:
         texts.append(
             f"The vOTU representative sequences were searched against ResFinder with {n('blast')} blastn "
-            "(E-value at most 1e-5)."
+            "(E-value at most 1e-5); every hit was kept, without ResFinder's own identity and coverage "
+            "thresholds, so these are similarity hits, not ResFinder gene calls."
         )
     if not texts:
         return NOTHING_SELECTED

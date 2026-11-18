@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""Summarize selected native functional searches without carrier inference."""
+"""Summarize selected native functional searches without carrier inference.
+
+Terms used in the tables (one meaning each):
+
+* DIAMOND panels: a *similarity hit* passed the search filter of ``run_diamond_panel.py`` (best hit
+  per protein, E-value, identity and coverage of the module settings; ``search_filter``); a *strict
+  hit* is a similarity hit that also meets ``STRICT_RULE`` (identity >= 60%, query and subject
+  coverage >= 70%), the original study's subset. Neither is a gene call of the source database.
+* HMM profiles: a *reported profile hit* passed hmmsearch's default reporting threshold (E-value
+  <= 10); no family cut-off was applied, so it is not a family assignment.
+* RefSeq viral: the single best similarity hit per protein; no strict subset is computed.
+"""
 
 import argparse
 import csv
@@ -39,9 +50,24 @@ DETAIL_FIELDS = [
     "strict",
 ]
 NOTE = "protein similarity screen; not expression, infection, transfer, or causality"
+STRICT_IDENTITY, STRICT_QUERY_COVER, STRICT_SUBJECT_COVER = 60, 70, 70
+STRICT_RULE = f"identity >= {STRICT_IDENTITY}% and qcovhsp >= {STRICT_QUERY_COVER}% and scovhsp >= {STRICT_SUBJECT_COVER}%"
+HMM_REPORT_TERM = "reported_profile_hit; not a family assignment"
+# tblout fields (0-based) the HMM summary copies, by output column.
+TBLOUT_FIELDS = {
+    "target": 0,
+    "query": 2,
+    "query_accession": 3,
+    "full_evalue": 4,
+    "full_score": 5,
+    "best_domain_evalue": 7,
+    "best_domain_score": 8,
+    "domains_reported": 16,
+    "domains_included": 17,
+}
 
 
-def status(path, database):
+def status_row(path, database):
     with open(path, encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
         rows = list(reader)
@@ -51,7 +77,11 @@ def status(path, database):
         or rows[0].get("status") not in ("completed", "no_query_sequences")
     ):
         raise ValueError(f"Missing, inconsistent or unusable search status for {database}")
-    return rows[0]["status"]
+    return rows[0]
+
+
+def status(path, database):
+    return status_row(path, database)["status"]
 
 
 def read_hits(path, database):
@@ -82,7 +112,11 @@ def read_hits(path, database):
                     "qcovhsp": fields[12],
                     "scovhsp": fields[13],
                     "title": fields[14],
-                    "strict": int(pident >= 60 and qcov >= 70 and scov >= 70),
+                    "strict": int(
+                        pident >= STRICT_IDENTITY
+                        and qcov >= STRICT_QUERY_COVER
+                        and scov >= STRICT_SUBJECT_COVER
+                    ),
                 }
             )
     return rows
@@ -111,7 +145,9 @@ def diamond(databases, hits, statuses, detail, summary, manifest, index, evidenc
     manifests = []
     indexes = []
     for database, hit, status_path in zip(databases, hits, statuses):
-        state = status(status_path, database)
+        recorded = status_row(status_path, database)
+        state = recorded["status"]
+        search_filter = recorded.get("search_filter") or "not_recorded"
         rows = read_hits(hit, database)
         if state == "no_query_sequences" and rows:
             raise ValueError("No-query search cannot have hit rows")
@@ -124,7 +160,16 @@ def diamond(databases, hits, statuses, detail, summary, manifest, index, evidenc
         }
         if state == "no_query_sequences":
             counts = {key: "NA" for key in counts}
-        summaries.append({"database": database, "status": state, **counts, "evidence_note": NOTE})
+        summaries.append(
+            {
+                "database": database,
+                "status": state,
+                **counts,
+                "evidence_note": NOTE,
+                "search_filter": search_filter,
+                "strict_rule": STRICT_RULE,
+            }
+        )
         manifests.append({"database": database, "hit_file": hit, "status_file": status_path, "status": state})
         indexes.append(
             {
@@ -140,6 +185,7 @@ def diamond(databases, hits, statuses, detail, summary, manifest, index, evidenc
                     else "produced_zero_hits"
                 ),
                 "evidence": evidence.get(database, "unspecified"),
+                "report_term": "similarity_hit (search_filter); strict_hit (strict_rule)",
             }
         )
     write(detail, DETAIL_FIELDS, detail_rows)
@@ -153,11 +199,15 @@ def diamond(databases, hits, statuses, detail, summary, manifest, index, evidenc
             "strict_hit_rows",
             "strict_unique_proteins",
             "evidence_note",
+            "search_filter",
+            "strict_rule",
         ],
         summaries,
     )
     write(manifest, ["database", "hit_file", "status_file", "status"], manifests)
-    write(index, ["panel", "hit_file", "status_file", "hit_rows", "state", "evidence"], indexes)
+    write(
+        index, ["panel", "hit_file", "status_file", "hit_rows", "state", "evidence", "report_term"], indexes
+    )
 
 
 def hmm(label, hits, status_path, output):
@@ -173,29 +223,13 @@ def hmm(label, hits, status_path, output):
             rows.append(
                 {
                     "database": label,
-                    "target": fields[0],
-                    "query": fields[2],
-                    "full_evalue": fields[4],
-                    "full_score": fields[5],
-                    "best_domain_evalue": fields[7],
-                    "best_domain_score": fields[8],
+                    **{name: fields[index] for name, index in TBLOUT_FIELDS.items()},
+                    "report_term": HMM_REPORT_TERM,
                 }
             )
     if state == "no_query_sequences" and rows:
         raise ValueError("No-query profile search cannot have hit rows")
-    write(
-        output,
-        [
-            "database",
-            "target",
-            "query",
-            "full_evalue",
-            "full_score",
-            "best_domain_evalue",
-            "best_domain_score",
-        ],
-        rows,
-    )
+    write(output, ["database", *TBLOUT_FIELDS, "report_term"], rows)
 
 
 def hmm_manifest(labels, summaries, statuses, output, evidence=None):
@@ -207,19 +241,30 @@ def hmm_manifest(labels, summaries, statuses, output, evidence=None):
         or len(set(labels)) != len(labels)
     ):
         raise ValueError("Each selected HMM profile needs a unique summary and status")
-    write(
-        output,
-        ["profile", "path", "evidence", "status"],
-        [
+    rows = []
+    for label, summary, stat in zip(labels, summaries, statuses):
+        recorded = status_row(stat, label)
+        rows.append(
             {
                 "profile": label,
                 "path": summary,
                 "evidence": evidence.get(label, "profile_homology"),
-                "status": status(stat, label),
+                "status": recorded["status"],
+                "reporting_threshold": recorded.get("reporting_threshold") or "not_recorded",
+                "family_assignment": recorded.get("family_assignment") or "not_recorded",
+                "report_term": HMM_REPORT_TERM,
             }
-            for label, summary, stat in zip(labels, summaries, statuses)
-        ],
-    )
+        )
+    fields = [
+        "profile",
+        "path",
+        "evidence",
+        "status",
+        "reporting_threshold",
+        "family_assignment",
+        "report_term",
+    ]
+    write(output, fields, rows)
 
 
 def amr(hits, output):
@@ -246,7 +291,8 @@ def amr(hits, output):
 
 
 def refseq(hits, status_path, database, output):
-    state = status(status_path, "refseq_viral")
+    recorded = status_row(status_path, "refseq_viral")
+    state = recorded["status"]
     rows = read_hits(hits, "refseq_viral")
     if state == "no_query_sequences" and rows:
         raise ValueError("No-query search cannot have hit rows")
@@ -259,6 +305,8 @@ def refseq(hits, status_path, database, output):
             {"metric": "output_columns", "value": ",".join(DIAMOND_COLUMNS)},
             {"metric": "hit_rows", "value": "NA" if state == "no_query_sequences" else len(rows)},
             {"metric": "status", "value": state},
+            {"metric": "search_filter", "value": recorded.get("search_filter") or "not_recorded"},
+            {"metric": "report_term", "value": "best similarity hit per protein; no strict subset"},
         ],
     )
 

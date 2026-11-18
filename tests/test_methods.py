@@ -412,6 +412,9 @@ def test_functional_annotation_states_thresholds_per_selected_search():
         and "supplied protein file" in rendered
     )
     assert module_tools("functional_annotation", resfinder, supplied) == ["amrfinderplus", "blast"]
+    assert "not ResFinder gene calls" in rendered
+    hmm = text("functional_annotation", settings("functional_annotation", hmm_profiles=["pfam"]))
+    assert "E-value at most 10 per sequence and domain" in hmm and "not a family assignment" in hmm
 
 
 def test_functional_summary_states_the_mge_rule_and_kegg_counting():
