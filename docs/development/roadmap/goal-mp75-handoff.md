@@ -42,7 +42,12 @@ ticks the boxes in the same commit as the work, and reports once at the end or a
 
 ## Tasks
 
-- [ ] T1 `init --from-mp75 MP75_RUN --from-stage {stage1,stage2}` (with `--recipe`). stage1 fills
+Names as built: the recipe is `mp75-compatible` (it mirrors mp75's whole method, so it also starts
+new projects); stage acceptance is `scripts/acceptance.py --run RUN --stage NAME`; the Slurm guidance
+is in `skills/virome-use/references/fewer-submissions.md`. Open points: risks R18–R20.
+
+
+- [x] T1 `init --from-mp75 MP75_RUN --from-stage {stage1,stage2}` (with `--recipe`). stage1 fills
       `read1`, `read2`, `contigs`, `viral_candidates` and disables qc, host_filter, assembly and
       viral_detection; stage2 also binds the catalog, clusters, members and abundance matrices as the
       side script does today. Checks every file exists and is non-empty, sample sets agree, refuses to
@@ -51,26 +56,26 @@ ticks the boxes in the same commit as the work, and reports once at the end or a
       Accept: mock mp75 run fixtures (stage1-only and stage2-finished) pass `check` and `plan`; the
       plan contains no qc/host_filter/assembly/viral_detection jobs; missing or empty files raise a
       coded error with NEXT; tests fail without the feature.
-- [ ] T2 Recipe `config/recipes/mp75-continuation.yaml` per D3, with the comparison table in
+- [x] T2 Recipe `config/recipes/mp75-continuation.yaml` per D3, with the comparison table in
       `docs/usage/` (Chinese summary in `quickstart.zh.md`). Accept: `init --recipe mp75-continuation`
       passes `check`; a test compares the recipe's values with the values recorded from the mp75
       frozen configuration; CHANGELOG lists it under method (new recipe, existing ones unchanged).
-- [ ] T3 Stage acceptance: `status --run RUN --stage NAME --accept` (or `scripts/acceptance.py
+- [x] T3 Stage acceptance: `status --run RUN --stage NAME --accept` (or `scripts/acceptance.py
       --stage`) checks that every enabled module of the stage finished with status PASS and its
       required outputs exist, then writes `RUN/stages/NAME.accepted.json`. Accept: writing the record
       changes no plan (fingerprints identical); a conformance test fails if any rule input is a file
       under `RUN/stages/` or another run-wide marker shared by all modules.
-- [ ] T4 `staged-runs.md`: a short section "coming from mp75 stages" (stage map mp75 -> ViroStack,
+- [x] T4 `staged-runs.md`: a short section "coming from mp75 stages" (stage map mp75 -> ViroStack,
       why no gate file, how to check between stages). Accept: skill reference test passes.
-- [ ] T5 Slurm guidance in `slurm-and-profiles.md` and `profiles/README.md`: controller on the login
+- [x] T5 Slurm guidance in `slurm-and-profiles.md` and `profiles/README.md`: controller on the login
       node with `--detach` is the standard (plugin docs), option B unchanged, new option C "one
       allocation" (`run --profile local` inside one sbatch, with the trade-offs), and when to use
       `groups`/`group-components` or `--slurm-array-jobs` (per-user job limits); check that the pinned
       plugin version supports array jobs before naming the flag. Commented examples in
       `profiles/site.example/config.yaml`. Accept: fingerprints unchanged; skill reference test passes.
-- [ ] T6 Update the migration guide in `毕设/风险项/07_mp75迁移到ViroStack/README.md` to the new
+- [x] T6 Update the migration guide in `毕设/风险项/07_mp75迁移到ViroStack/README.md` to the new
       entry (stage1 and stage2 cases); mock-run `check`/`plan` once more.
-- [ ] T7 Full `scripts/check.py`, work plan, CHANGELOG, evidence rows (all L1/L2: no real data); one
+- [x] T7 Full `scripts/check.py`, work plan, CHANGELOG, evidence rows (all L1/L2: no real data); one
       report to the owner.
 
 ## Limits (ask the owner first)
