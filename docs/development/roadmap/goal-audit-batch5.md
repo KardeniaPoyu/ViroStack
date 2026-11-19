@@ -78,7 +78,7 @@ reason. Tasks touching the same files run one after another (F5 first; A5 before
 - [x] M5 MAG and IMG/VR: V51 (one genome list defines both CoverM's input and the delivery; `.fa`,
       `.fna`, `.fasta` all counted), V42 (ANI and admission coverage come from the same de-duplicated
       columns; an all-HSP union, if kept, is a separate column outside the strict admission).
-- [ ] C5 Compare and export: V35 (report states the diversity table's own policy, shared sample count,
+- [x] C5 Compare and export: V35 (report states the diversity table's own policy, shared sample count,
       and whether statistics use shared samples only), V41, V43 (a missing matrix is an error, not an
       empty catalog), V55 (identity from the representative sequences, not vOTU names), V52 (the export
       folder holds exactly the files its manifest lists; a table whose receipt no longer verifies is
