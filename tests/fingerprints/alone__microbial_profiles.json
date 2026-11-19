@@ -1,6 +1,6 @@
 {
  "code": {
-  "workflow/scripts/extensions/operations.py": "89f092f559978bf2531f6e4ece9167c40a0c10ce7f085d62ac5bba19949675b5",
+  "workflow/scripts/extensions/operations.py": "2eb77ae5214d4e10eb35e00eaacef789d3b1701c768153a3375c42acab5926e3",
   "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/microbial/kraken_summary.py": "f21c4f0300d83df5b710568899980a4ac68152b56b53522e8288411b31267ef4",

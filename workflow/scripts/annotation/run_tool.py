@@ -324,7 +324,8 @@ def main():
                 raise ValueError("Context preparation did not produce its declared mapping")
             context_native = work / "context_annotation"
             raw = context_native / "annotations.tsv"
-            if fasta(subset):
+            # DRAM-v skips sequences below --min_contig_size; with none left it has nothing to annotate.
+            if any(len(record[2]) >= settings["dramv_min_length_bp"] for record in fasta(subset)):
                 run(
                     [
                         "DRAM-v.py",
@@ -350,7 +351,15 @@ def main():
             normalized = work / "normalized.tsv"
             normalize(raw, mapping, query, normalized)
             merged = work / "merged.tsv"
-            merge(result, normalized, mapping, query, merged, out / "context_receipt.json")
+            merge(
+                result,
+                normalized,
+                mapping,
+                query,
+                merged,
+                out / "context_receipt.json",
+                min_length_bp=settings["dramv_min_length_bp"],
+            )
             result = merged
             for item in context.iterdir():
                 if item.is_file():

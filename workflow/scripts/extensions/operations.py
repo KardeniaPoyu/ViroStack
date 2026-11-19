@@ -216,6 +216,12 @@ def filter_spacer_hits(source, destination, min_identity=95, max_mismatch=1):
     return hits
 
 
+def fasta_records(path):
+    """Number of FASTA records in a file (0 for an empty file)."""
+    with open(path, "rb") as handle:
+        return sum(1 for line in handle if line.startswith(b">"))
+
+
 def spacer_match(args):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -230,7 +236,20 @@ def spacer_match(args):
         filtered.write_text("\t".join(SPACER_BLAST_FIELDS + SPACER_MEASURES) + "\n")
         state(out / "status.json", "no_spacers_detected", hits=0)
         return
-    run(["makeblastdb", "-in", args.catalog, "-dbtype", "nucl", "-out", out / "viral_db"])
+    catalog = Path(args.catalog)
+    # A file without sequence records is a legal empty reference (virus detection or clustering found no
+    # virus) and makeblastdb refuses it. A missing file is not empty: it goes on to makeblastdb and fails.
+    if catalog.is_file() and not fasta_records(catalog):
+        raw.write_text("")
+        filtered.write_text("\t".join(SPACER_BLAST_FIELDS + SPACER_MEASURES) + "\n")
+        state(
+            out / "status.json",
+            "empty_candidates",
+            hits=0,
+            reason="spacers were found but the virus reference has no virus sequence to match them against",
+        )
+        return
+    run(["makeblastdb", "-in", catalog, "-dbtype", "nucl", "-out", out / "viral_db"])
     with raw.open("w") as handle:
         run(
             [

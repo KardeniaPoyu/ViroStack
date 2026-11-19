@@ -7,6 +7,10 @@ import re
 from pathlib import Path
 from integration_io import read, unique, number, write, provenance, text
 
+# Public result states (workflow/scripts/lib/states.py); written as words so this script's helper set is unchanged.
+COMPLETED = "completed"
+EMPTY_CANDIDATES = "empty_candidates"
+
 # Whether a sample row of a virus-MAG edge has the vOTU (TPM > 0) and the MAG (relative abundance > 0).
 DETECTION = {
     (True, True): "both_detected",
@@ -92,8 +96,12 @@ def function_status(entry, states):
 def mag_matrix(metadata, taxonomy, paths, output):
     samples = list(unique(read(metadata, ["sample_id"])[0], "sample_id"))
     mags = unique(read(taxonomy, ["mag_id", "taxonomy"])[0], "mag_id")
-    if not mags or len(paths) != len(samples):
-        raise ValueError("Require representative MAGs and one abundance file per metadata sample")
+    # Zero representatives is a legal upstream result (QC kept no MAG): every per-sample table is then
+    # header-only and the matrix has no rows. A missing file or a sample mismatch is still an error.
+    if len(paths) != len(samples):
+        raise ValueError(
+            "Require one abundance file per metadata sample (and the taxonomy of the representative MAGs)"
+        )
     values = {}
     unmapped = []
     # Do not assume metadata order equals workflow SAMPLES order: derive sample
@@ -134,6 +142,7 @@ def mag_matrix(metadata, taxonomy, paths, output):
         ["feature_id", *samples],
     )
     write(Path(output).with_name("unmapped.tsv"), unmapped, ["sample_id", "unmapped_percent"])
+    return len(mags)
 
 
 def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, output, function_states=None):
@@ -303,9 +312,13 @@ def main():
     m.add_argument("--provenance", required=True)
     j.add_argument("--provenance", required=True)
     a = p.parse_args()
+    state = COMPLETED
     if a.cmd == "matrix":
-        mag_matrix(a.metadata, a.taxonomy, a.abundance, a.output)
+        if not mag_matrix(a.metadata, a.taxonomy, a.abundance, a.output):
+            state = EMPTY_CANDIDATES
     else:
+        if not read(a.mag_abundance, ["feature_id"])[0]:
+            state = EMPTY_CANDIDATES
         counts = host_join(
             a.evidence,
             a.mag_abundance,
@@ -317,7 +330,18 @@ def main():
         )
         write(
             Path(a.output) / "deliverables.tsv",
-            [{"table": name, "status": "computed", "rows": rows} for name, rows in counts.items()],
+            [
+                {
+                    "table": name,
+                    # With no representative MAG the tables built from MAGs are empty by construction; the
+                    # tool-prediction table without a MAG-specific host is still computed from the evidence.
+                    "status": EMPTY_CANDIDATES
+                    if state == EMPTY_CANDIDATES and name != "host_predictions_not_MAG_specific.tsv"
+                    else "computed",
+                    "rows": rows,
+                }
+                for name, rows in counts.items()
+            ],
             ["table", "status", "rows"],
         )
     inputs = (
@@ -328,7 +352,14 @@ def main():
     )
     destination = Path(a.provenance)
     temporary = destination.parent / ("_" + a.cmd + "_provenance")
-    provenance(temporary, inputs, {"action": a.cmd}, __file__)
+    # Unchanged "computed" unless there is no representative MAG: then the public state says so.
+    provenance(
+        temporary,
+        inputs,
+        {"action": a.cmd},
+        __file__,
+        status="computed" if state == COMPLETED else state,
+    )
     (temporary / "provenance.json").replace(destination)
     temporary.rmdir()
 
