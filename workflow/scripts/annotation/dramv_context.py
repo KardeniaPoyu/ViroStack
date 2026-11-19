@@ -266,8 +266,14 @@ def merge(
     catalog: Path,
     output: Path,
     receipt: Path,
+    min_length_bp: int = 0,
 ) -> dict:
-    """Replace whole catalog scaffolds only where strict context annotations exist."""
+    """Replace whole catalog scaffolds only where strict context annotations exist.
+
+    DRAM-v legally skips a sequence shorter than ``min_length_bp`` (``--min_contig_size``). Such an exact-context
+    sequence has context but was not annotated: it is listed in the receipt and is not required to have rows.
+    A sequence at least that long must have context rows, or the merge stops.
+    """
     by_context, catalog_records = _mapping(mapping, catalog)
     ordinary_rows, ordinary_fields = read(
         ordinary_annotations, ["scaffold", "start_position", "end_position"]
@@ -288,6 +294,12 @@ def merge(
             raise ValueError("invalid normalized strict context annotation")
         context_by_scaffold.setdefault(catalog_id, []).append(row)
     expected_context_scaffolds = {row["catalog_scaffold"] for row in by_context.values()}
+    below_min_length = sorted(
+        catalog_id
+        for catalog_id in expected_context_scaffolds
+        if len(catalog_records[catalog_id]) < min_length_bp
+    )
+    expected_context_scaffolds -= set(below_min_length)
     if set(context_by_scaffold) != expected_context_scaffolds:
         raise ValueError("strict context annotation must cover every prepared exact-context scaffold")
 
@@ -322,6 +334,8 @@ def merge(
         "mapping_sha256": digest(mapping),
         "catalog_scaffolds": len(catalog_records),
         "context_replaced_scaffolds": len(context_by_scaffold),
+        "context_below_min_length_scaffolds": below_min_length,
+        "min_length_bp": min_length_bp,
         "ordinary_only_scaffolds": len(catalog_records) - len(context_by_scaffold),
         "limitations": "Only exact native VS2 context members received auxiliary-score-aware DRAM-v replacement; ordinary catalog annotations are retained for all other members.",
     }
@@ -342,6 +356,7 @@ def main() -> None:
     merge_parser = commands.add_parser("merge")
     for name in ("ordinary-annotations", "context-annotations", "mapping", "catalog", "output", "receipt"):
         merge_parser.add_argument(f"--{name}", type=Path, required=True)
+    merge_parser.add_argument("--min-length-bp", type=int, default=0)
     args = parser.parse_args()
     if args.action == "prepare":
         prepare(args.catalog, args.context_fasta, args.affi, args.output)
@@ -355,6 +370,7 @@ def main() -> None:
             args.catalog,
             args.output,
             args.receipt,
+            min_length_bp=args.min_length_bp,
         )
 
 

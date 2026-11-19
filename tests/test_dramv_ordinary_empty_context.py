@@ -58,7 +58,16 @@ from pathlib import Path
 args = sys.argv[1:]
 value = lambda flag: args[args.index(flag) + 1]
 assert args[0] == "annotate"
-ids = [line[1:].split()[0] for line in Path(value("-i")).read_text().splitlines() if line.startswith(">")]
+# DRAM-v 1.4.6 keeps a sequence only when its length is at least --min_contig_size; shorter ones are skipped.
+records, name = {{}}, None
+for line in Path(value("-i")).read_text().splitlines():
+    if line.startswith(">"):
+        name = line[1:].split()[0]
+        records[name] = ""
+    elif line.strip():
+        records[name] += line.strip()
+minimum = int(value("--min_contig_size")) if "--min_contig_size" in args else 0
+ids = [name for name, sequence in records.items() if len(sequence) >= minimum]
 context = "-v" in args
 fields = json.loads(os.environ["FAKE_DRAM_FIELDS"])["context" if context else "ordinary"]
 genes = json.loads(Path(os.environ["FAKE_DRAM_GENES"]).read_text())
@@ -125,12 +134,14 @@ def tools_env(tmp_path, genes):
     }
 
 
-def annotate(tmp_path, env, catalog, context=None):
+def annotate(tmp_path, env, catalog, context=None, min_length=None):
     """viral_annotation_tool for DRAM-v, then dramv_flag_correction, as the rules run them."""
     database = tmp_path / "dram_db"
     database.mkdir()
     (database / "CONFIG").write_text("{}\n")
     settings = {**ANNOTATION, "tools": {**ANNOTATION["tools"], "dramv": True}, "dramv_context": bool(context)}
+    if min_length is not None:
+        settings["dramv_min_length_bp"] = min_length
     out = tmp_path / "results/viral_annotation/dramv"
     command = [
         sys.executable,
@@ -383,6 +394,103 @@ def test_only_exact_context_genes_can_be_high_confidence(tmp_path):
     assert "auxiliary_context_missing" in tiers[("v2", "100")]["review_reason"]
     assert status["state"] == "completed" and status["context_verified_genes"] == 2
     assert status["tiers"] == {"high_confidence": 1, "review": 2, "not_supported": 0}
+
+
+def short_and_long_context(tmp_path):
+    """Two exact-context catalog members, 1,800 and 2,700 bp, and the genes a DRAM-v stand-in finds in them."""
+    short, long = "ACGTTGCA" * 225, "TTGACCGA" * 337 + "T"  # 1800 and 2697 bp
+    catalog, _, _ = catalog_inputs(tmp_path, {"v1": short, "v2": long})
+    context_fasta = tmp_path / "context.fna"
+    context_fasta.write_text(f">v1-cat_1\n{short}\n>v2-cat_1\n{long}\n")
+    affi = tmp_path / "affi.tab"
+    affi.write_text(
+        ">v1|2|l\nv1__1|100|400|+|x|x|x|x|x|x|x|x\n>v2|2|l\nv2__1|100|400|+|x|x|x|x|x|x|x|x\n"
+        "v2__2|1200|1500|+|x|x|x|x|x|x|x|x\n"
+    )
+    genes = {
+        "v1": [{"start": 100, "end": 400, "flags": "M"}],
+        "v1-cat_1": [{"start": 100, "end": 400, "flags": "M", "aux": 2}],
+        "v2": [{"start": 100, "end": 400, "flags": "M"}, {"start": 1200, "end": 1500, "flags": "M"}],
+        "v2-cat_1": [
+            {"start": 100, "end": 400, "flags": "M", "aux": 2},
+            {"start": 1200, "end": 1500, "flags": "M", "aux": 1},
+        ],
+    }
+    return catalog, (context_fasta, affi), genes
+
+
+def test_context_sequence_below_the_dramv_length_threshold_is_not_annotated_and_the_rest_completes(tmp_path):
+    """V38: DRAM-v legally skips a sequence shorter than dramv_min_length_bp; the long one keeps its result."""
+    catalog, context, genes = short_and_long_context(tmp_path)
+    env = tools_env(tmp_path, genes)
+    out, flags = annotate(tmp_path, env, catalog, context=context, min_length=2500)
+    assert flags["state"] == "completed" and flags["context_verified_genes"] == 2
+    rows = read(out / "annotations.tsv")
+    assert {(row["scaffold"], row["start_position"]) for row in rows} == {("v2", "100"), ("v2", "1200")}
+    assert {row["context_status"] for row in rows} == {"exact_sequence_verified"}
+    receipt = json.loads((out / "context_receipt.json").read_text())
+    assert receipt["context_replaced_scaffolds"] == 1
+    assert receipt["context_below_min_length_scaffolds"] == ["v1"]
+    assert receipt["min_length_bp"] == 2500
+    assert json.loads((out / "status.json").read_text())["state"] == "succeeded"
+
+
+def test_context_with_every_sequence_below_the_threshold_completes_without_context_rows(tmp_path):
+    catalog, context, genes = short_and_long_context(tmp_path)
+    env = tools_env(tmp_path, genes)
+    out, flags = annotate(tmp_path, env, catalog, context=context, min_length=5000)
+    assert flags["state"] == "no_hits"  # nothing annotated, and the producer says so
+    assert read(out / "annotations.tsv") == []
+    receipt = json.loads((out / "context_receipt.json").read_text())
+    assert receipt["context_below_min_length_scaffolds"] == ["v1", "v2"]
+
+
+def test_context_threshold_that_keeps_every_sequence_is_unchanged(tmp_path):
+    """V38 non-empty control: with a threshold both sequences pass the result is what it was before the fix."""
+    catalog, context, genes = short_and_long_context(tmp_path)
+    env = tools_env(tmp_path, genes)
+    out, flags = annotate(tmp_path, env, catalog, context=context, min_length=1000)
+    assert flags["state"] == "completed" and flags["context_verified_genes"] == 3
+    rows = read(out / "annotations.tsv")
+    assert sorted((r["scaffold"], r["start_position"], r["auxiliary_score"]) for r in rows) == [
+        ("v1", "100", "2"),
+        ("v2", "100", "2"),
+        ("v2", "1200", "1"),
+    ]
+    receipt = json.loads((out / "context_receipt.json").read_text())
+    assert receipt["context_replaced_scaffolds"] == 2 and receipt["context_below_min_length_scaffolds"] == []
+
+
+def test_context_merge_still_requires_annotation_for_a_sequence_long_enough(tmp_path):
+    """V38: the strict check stays for a sequence DRAM-v should have annotated."""
+    from importlib import util
+
+    spec = util.spec_from_file_location("dramv_context", SCRIPTS / "annotation/dramv_context.py")
+    module = util.module_from_spec(spec)
+    sys.path.insert(0, str(SCRIPTS / "annotation"))
+    spec.loader.exec_module(module)
+    catalog, context, _ = short_and_long_context(tmp_path)
+    prepared = tmp_path / "prepared"
+    module.prepare(catalog, context[0], context[1], prepared)
+    header = "scaffold\tstart_position\tend_position\tauxiliary_score\tcontext_status\n"
+    ordinary = tmp_path / "ordinary.tsv"
+    ordinary.write_text("scaffold\tstart_position\tend_position\n")
+    only_short = tmp_path / "only_short.tsv"
+    only_short.write_text(header + "v1\t100\t400\t2\texact_sequence_verified\n")
+    try:
+        module.merge(
+            ordinary,
+            only_short,
+            prepared / "id_map.tsv",
+            catalog,
+            tmp_path / "m.tsv",
+            tmp_path / "r.json",
+            min_length_bp=2500,
+        )
+    except ValueError as error:
+        assert "must cover every prepared exact-context scaffold" in str(error)
+    else:
+        raise AssertionError("a long exact-context sequence without annotation must still stop the merge")
 
 
 def helper(tmp_path, annotations, abundance):
