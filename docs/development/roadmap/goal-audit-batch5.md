@@ -28,6 +28,9 @@ commit as the work, and reports once at the end or at a stop condition.
   reverse direction joins a cluster. Part (b) waits for that answer; its baseline is Codex's 595-pair
   BTOP replay (583 pass, 12 fail) and the 56 reverse-only pairs of the old archive (37 cross old
   clusters, 3 join two old representatives).
+  **Decided 2026-11-20 by the owner: keep aniclust's rule.** A sequence joins a centroid only through
+  the search with the centroid as query; reverse-only pairs are flagged in `pair_ani_audit.tsv` and
+  the methods draft states how many the run had. No clustering change.
 - B5-D4 Contracts are tests and acceptance scripts (Codex's review), not a check added to every rule.
   Four contracts, each with fixtures for empty, missing and partly imported input: sequence and
   region identity; sample-to-carrier relation; abundance set and its source (all four matrices from
@@ -48,11 +51,11 @@ Each task: tests that fail on the goal commit and pass after (shown on the paren
 entry per audit ID saying which outputs change (B5-D5), plan fingerprints updated only with a stated
 reason. Tasks touching the same files run one after another (F5 first; A5 before C5).
 
-- [ ] F5 Shared readers: V37 (one FASTA reader that accepts gzip at every entry `init` accepts; the
+- [x] F5 Shared readers: V37 (one FASTA reader that accepts gzip at every entry `init` accepts; the
       same file in both forms gives the same result through the formal entries), V45's multi-value
       cell parser (one ORF with `K00001,K00002` counts two KOs; the same KO on two ORFs counts once
       per vOTU; per-ORF source kept), used by `read_dramv` and the KEGG branch alike.
-- [ ] K5 Catalog and candidates: V33 part (a), then part (b) after the owner's answer; V50 (a global
+- [x] K5 Catalog and candidates: V33 part (a), then part (b) after the owner's answer; V50 (a global
       candidate FASTA with no sample attribution adds no sources or evidence per sample row; two
       explicit per-sample FASTAs remain the positive control); V54 (imported clusters and members go
       through the workflow's own membership rules: a duplicate or unmapped member stops with a coded
@@ -64,11 +67,11 @@ reason. Tasks touching the same files run one after another (F5 first; A5 before
       (external AMG gene tables checked per sample against the shared abundance source); V34 (zero
       representatives, representatives without KO hits and no KO source each finish with their own
       state and a header-only table); B5-D4's `provided` fix.
-- [ ] R5 Reuse: V46 (reuse compares the inputs each side actually selected, per sample: global to
+- [x] R5 Reuse: V46 (reuse compares the inputs each side actually selected, per sample: global to
       per-sample and back, a move with equal content still reuses), V47 (the implementation of shared
       input routing counts as a dependency of every module that uses it), V53 (parameter files are
       compared by recorded content, not path). Uses the identity material runs already record.
-- [ ] B5 Branch empty states: V38 (DRAM-v context: a sequence below `dramv_min_length_bp` is "context,
+- [x] B5 Branch empty states: V38 (DRAM-v context: a sequence below `dramv_min_length_bp` is "context,
       not annotated", the rest completes), V39 (CRISPR: spacers but no viruses, no spacers, viruses but
       no matches), V40 (MAG integration: zero representatives propagate as a state, apart from a
       missing file or mismatched samples).

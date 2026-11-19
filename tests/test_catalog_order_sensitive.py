@@ -208,6 +208,7 @@ def test_methods_text_states_the_gap_rule_and_the_order_sensitivity_check():
     assert "gap column" in text and "judged by that base alone" in text  # B4-D4
     assert "order-sensitive" in text and "pair_ani_audit.tsv" in text  # B4-D3
     assert "aniclust was run a second time" in text and "reversed" in text
+    assert "only with the shorter sequence as query" in text and "passes_only_in_reverse" in text  # B5-D3
     old = paragraph("viral_catalog", dict(settings, ani_method="checkv_anicalc"), {})
     assert "order-sensitive" not in old and "gap column" not in old
 
@@ -303,3 +304,18 @@ def test_check_warns_about_an_ignored_anicalc_script_and_does_not_require_it(tmp
     report = json.loads(result.stdout[: result.stdout.rindex("}") + 1])
     assert report["missing_paths"] == []
     assert not any("absent_anicalc" in path for path in report["input_paths"])
+
+
+def test_methods_draft_states_this_runs_reverse_only_pairs(tmp_path):
+    """Audit V33, decision B5-D3: pairs passing only with the shorter sequence as query stay out of the
+    clustering, and the draft says how many there were in this run."""
+    base = {"pairs": 40, "order_sensitive_pairs": 0, "order_search": {}}
+    text = catalog_paragraph(tmp_path / "a", dict(base, pairs_passing_only_in_reverse=3))
+    assert text.endswith(
+        "3 sequence pairs met the thresholds only with the shorter sequence as query and did not join a vOTU "
+        "through that search."
+    )
+    text = catalog_paragraph(tmp_path / "b", dict(base, pairs_passing_only_in_reverse=0))
+    assert text.endswith("No sequence pair met the thresholds only with the shorter sequence as query.")
+    # a catalog built before the audit column: no sentence
+    assert "shorter sequence as query and" not in catalog_paragraph(tmp_path / "c", base)

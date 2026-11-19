@@ -1066,7 +1066,9 @@ def paragraph(
             "of identical columns among the counted columns, gap columns included (BLAST's percent identity "
             "convention), and coverage the share of each sequence's bases in them (ViroStack pair_ani). Sequences "
             "were then clustered from the longest with the aniclust script of CheckV; the cluster centroid "
-            "represents each vOTU. A pair was order-sensitive when another valid order of its HSPs (every order "
+            "represents each vOTU. As in aniclust, a sequence joined a centroid only through the search with the "
+            "centroid as query; pairs that met the thresholds only with the shorter sequence as query are flagged "
+            "in pair_ani_audit.tsv (passes_only_in_reverse) and were not used for clustering. A pair was order-sensitive when another valid order of its HSPs (every order "
             "of up to five overlapping HSPs, three fixed orders beyond that) would move it across a clustering "
             "threshold; such pairs are listed in pair_ani_audit.tsv, and aniclust was run a second time with the "
             "outcome of every order-sensitive pair reversed to test whether they change the vOTUs."
@@ -1105,6 +1107,10 @@ def catalog_order_sensitivity(run: Path) -> str:
         if partial
         else ""
     )
+    return order_sentence(pair, count, limited, counted) + reverse_only_sentence(pair, counted)
+
+
+def order_sentence(pair: dict, count: int, limited: str, counted) -> str:
     if not count:
         return f" In this run, no order-sensitive pair was found among {counted(pair['pairs'], 'sequence pair')}{limited}."
     text = (
@@ -1119,6 +1125,20 @@ def catalog_order_sensitivity(run: Path) -> str:
     return text + (
         f"; reversing their outcomes changed {check['clusters_differing']} of {counted(check['votus'], 'vOTU')} "
         f"({counted(check['sequences_moved'], 'sequence')} assigned to another representative)."
+    )
+
+
+def reverse_only_sentence(pair: dict, counted) -> str:
+    """Pairs that met the thresholds only with the shorter sequence as query (audit V33, decision B5-D3:
+    not used for clustering); empty for a catalog built before the audit column existed."""
+    reverse = pair.get("pairs_passing_only_in_reverse")
+    if reverse is None:
+        return ""
+    if not reverse:
+        return " No sequence pair met the thresholds only with the shorter sequence as query."
+    return (
+        f" {counted(reverse, 'sequence pair')} met the thresholds only with the shorter sequence as query "
+        "and did not join a vOTU through that search."
     )
 
 
