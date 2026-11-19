@@ -1,8 +1,11 @@
 """Run CheckV and retain its cleaned/proviral sequences with explicit decisions.
 
-A parent with two or more CheckV viral regions is split into its regions, and those regions go
-through CheckV a second time (same database) so each has a quality row of its own; the selection
-reads that row. Without such parents the second pass does not run and its table is header-only.
+Every viral region CheckV cuts from a parent (``proviruses.fna``; one region or several) goes through
+CheckV a second time (same database), so each region has a quality row of its own and the selection
+reads that row, not the parent's (whose contamination is the parent's host share). A region the second
+pass still calls a provirus is kept as the first pass cut it and flagged (``proviral_in_rerun``); it is
+not cut again. A sequence without host region keeps its own first-pass row. Without any region the
+second pass does not run and its table is header-only.
 """
 
 from __future__ import annotations
@@ -10,7 +13,7 @@ import argparse, csv, json
 from pathlib import Path
 from types import SimpleNamespace
 from common import fasta, table, write_fasta, run, attempt, status, copy
-from checkv_policy import checkv_records, classify, is_number, region_quality
+from checkv_policy import checkv_records, classify, is_number, norm, region_quality
 
 DECISION_FIELDS = [
     "contig_id",
@@ -35,6 +38,7 @@ DECISION_FIELDS = [
     "contamination_known",
     "exact_tool_count",
     "overlap_tool_count",
+    "proviral_in_rerun",
 ]
 
 
@@ -105,8 +109,8 @@ def main():
             raise ValueError("Caller provenance does not match CheckV input")
     params = SimpleNamespace(**{name: settings[name] for name in QUALITY_SETTINGS})
     checkv = checkv_records(native, quality, sources)
-    # Second CheckV pass: one quality row per region of a parent with several viral regions.
-    regions = [record for record in checkv if record["region_count"] > 1]
+    # Second CheckV pass: one quality row per viral region cut from a parent, single regions included.
+    regions = [record for record in checkv if record["coordinates"]]
     region_native = native.parent / "checkv_regions"
     region_rows = {}
     if regions:
@@ -126,10 +130,11 @@ def main():
         name, parent, seq = record["name"], record["parent_id"], record["sequence"]
         if name in region_rows:
             row, scope, checkv_file = region_rows[name], "region_checkv_rerun", region_native
+            # true when the second pass still calls the region a provirus (a host flank in it); the
+            # region is kept as the first pass cut it and is not cut again (B4-D16 item 5).
+            proviral = str(norm(row.get("provirus")) == "yes").lower()
         else:
-            row = quality[parent]
-            scope = "parent_single_region" if parent != name else "contig"
-            checkv_file = native
+            row, scope, checkv_file, proviral = quality[parent], "contig", native, "NA"
         community, genome, q, contam, viral, host, multi, reason = classify(seq, row, sources[parent], params)
         tiers["community" if community else "uncertain"].append((name, seq))
         if genome:
@@ -159,6 +164,7 @@ def main():
                 contamination_known=str(is_number(row.get("contamination"))).lower(),
                 exact_tool_count=counts[parent][0],
                 overlap_tool_count=counts[parent][1],
+                proviral_in_rerun=proviral,
             )
         )
     for name, values in tiers.items():
@@ -174,12 +180,11 @@ def main():
         input_count=len(records),
         retained_count=len(tiers["community"]),
         native_output=str(native),
-        multi_region_parents=len({record["parent_id"] for record in regions}),
+        region_parents=len({record["parent_id"] for record in regions}),
+        multi_region_parents=len({record["parent_id"] for record in regions if record["region_count"] > 1}),
         region_records=len(regions),
         region_native_output=str(region_native) if regions else None,
-        regions_proviral_in_rerun=sum(
-            (row.get("provirus") or "").strip().lower() == "yes" for row in region_rows.values()
-        ),
+        regions_proviral_in_rerun=sum(row["proviral_in_rerun"] == "true" for row in audit),
         contamination_unknown=len(unknown),
         contamination_unknown_in_community=sum(row["community_decision"] == "keep" for row in unknown),
     )

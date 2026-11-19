@@ -428,6 +428,17 @@ class Context:
                     "These enabled modules require at least one sample: " + ", ".join(needing_samples),
                     code="CFG012",
                 )
+        catalog = self._modules["viral_catalog"]
+        if (
+            catalog["enabled"]
+            and catalog["parameters"].get("anicalc_script")
+            and catalog["parameters"].get("ani_method") == "unique_columns"
+        ):
+            # Owner decision B4-D16 (10): a warning, not an error; the rule neither reads nor snapshots it.
+            self.notices.append(
+                "WARNING: modules.viral_catalog.parameters.anicalc_script is set, but ani_method is "
+                "unique_columns: the script is ignored (it runs only with ani_method: checkv_anicalc)."
+            )
         if raw["assay"] == "virome" and any(self.enabled(x) for x in ("mag_binning", "microbial_profiles")):
             raise ConfigError(
                 "MAG construction/community profiling require assay: metagenome; do not infer community representation from enriched viromes",

@@ -247,12 +247,16 @@ def test_provirus_decision_audits_parent_evidence(tmp_path, monkeypatch):
     provenance = tmp_path / "sources.tsv"
     provenance.write_text("candidate_id\tsource_tools\nparent\tA,B\n")
 
+    header = "contig_id\tcheckv_quality\tcompleteness\tcontamination\tviral_genes\thost_genes\tprovirus\n"
+
     def fake_run(argv, log):
         out = Path(argv[3])
         out.mkdir(parents=True)
-        (out / "quality_summary.tsv").write_text(
-            "contig_id\tcheckv_quality\tcompleteness\tcontamination\tviral_genes\thost_genes\tprovirus\nparent\tMedium-quality\t60\t2\t3\t4\tYes\n"
-        )
+        if out.name == "checkv_regions":
+            # second pass (B4-D2): the region alone, with its own estimates
+            (out / "quality_summary.tsv").write_text(header + "parent_1\tMedium-quality\t62\t0\t5\t0\tNo\n")
+            return
+        (out / "quality_summary.tsv").write_text(header + "parent\tMedium-quality\t60\t2\t3\t4\tYes\n")
         (out / "viruses.fna").write_text("")
         (out / "proviruses.fna").write_text(">parent_1 3-2002/2010\n" + "A" * 2000 + "\n")
 
@@ -282,12 +286,13 @@ def test_provirus_decision_audits_parent_evidence(tmp_path, monkeypatch):
     wrapper.main()
     with (out / "decisions.tsv").open() as handle:
         row = next(csv.DictReader(handle, delimiter="\t"))
+    # parent identity and caller provenance come from the parent; quality from the region's own row
     assert row["contig_id"] == "parent_1" and row["parent_contig_id"] == "parent"
-    assert row["quality_evidence_scope"] == "parent_single_region" and row["coordinates"] == "3-2002/2010"
-    assert row["completeness"] == "60" and row["viral_genes"] == "3" and row["host_genes"] == "4"
+    assert row["quality_evidence_scope"] == "region_checkv_rerun" and row["coordinates"] == "3-2002/2010"
+    assert row["completeness"] == "62" and row["viral_genes"] == "5" and row["host_genes"] == "0"
     assert row["multi_tool"] == "true" and row["source_tools"] == "A,B"
     assert row["source_fasta"].endswith("/checkv/proviruses.fna")
-    assert row["checkv_file"].endswith("/checkv/quality_summary.tsv")
+    assert row["checkv_file"].endswith("/checkv_regions/quality_summary.tsv")
     assert row["community_decision"] == "keep"
 
 

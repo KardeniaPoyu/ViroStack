@@ -40,13 +40,14 @@ FASTA ID in `candidates.fna`).
 |---|---|
 | `contig_id` | the candidate, or a CheckV viral region `PARENT_N` of it |
 | `parent_contig_id` | the candidate CheckV read, with `region_start`, `region_end` and `coordinates` (`START-END/LENGTH`, empty for a whole sequence) |
-| `quality_evidence_scope` | whose CheckV row the decision read: `contig`, `parent_single_region` (the parent's row; one viral region) or `region_checkv_rerun` (the region's own row from a second CheckV pass, `region_quality_summary.tsv`; a parent with several viral regions) |
+| `quality_evidence_scope` | whose CheckV row the decision read: `contig` (a sequence without host region, its own first-pass row) or `region_checkv_rerun` (a viral region CheckV cut from the candidate, one or several, read on its own row from a second CheckV pass, `region_quality_summary.tsv`). Runs before 2026-11-19 (decision B4-D2) also have `parent_single_region`: the only region of a parent read on the parent's row, whose contamination is the parent's host share |
 | `checkv_file` | the CheckV `quality_summary.tsv` that row comes from |
 | `contamination` | CheckV contamination, % (`NA` when CheckV gave none) |
 | `contamination_known` | `false` when `contamination` is `NA`; the thresholds then read 0, so such a row passes the contamination limits (counted in `status.json` `contamination_unknown`) |
 | `multi_tool` | `true` when `source_tools` holds more than one tool; with `min_viral_genes: 0` (default) it does not change any decision |
 | `exact_tool_count` | tools in `source_tools`; `overlap_tool_count` copies `viral_detection`'s column (`NA` without it) |
 | `community_decision` | `keep` or `exclude` for `community.fna`, with `genome_quality_decision` and `reason` |
+| `proviral_in_rerun` | `true` when the second CheckV pass still calls the region a provirus (it found a host flank); the region is kept as the first pass cut it and is not cut again, and that pass's contamination is its row's. `false` for other regions, `NA` for a sequence without host region (counted in `status.json` `regions_proviral_in_rerun`) |
 
 ## vOTU catalog (`results/viral_catalog/`)
 
@@ -55,9 +56,36 @@ FASTA ID in `candidates.fna`).
 query and target base of the BLAST alignments at most once; `checkv_anicalc` is CheckV's HSP-length-weighted
 identity, kept to reproduce earlier catalogs), `blast_fields` (the BLAST columns, read by name) and, with
 `unique_columns`, `pair_ani`: counts of pairs, pairs meeting the thresholds, pairs with trimmed columns,
-`order_sensitive_pairs` (pairs another valid HSP order would move across the thresholds), pairs whose
-outcome differs from anicalc's, and `audit`, the per-pair audit table in the clustering work directory
-(its columns are described in `workflow/scripts/catalogs/pair_ani.py`).
+`order_sensitive_pairs` (pairs another valid HSP order would move across the thresholds), `order_search`
+(pairs per kind of order search; `fixed_alternatives` pairs had more than five overlapping HSPs and only three
+orders checked, so the flag can miss one), pairs whose outcome differs from anicalc's, `audit` (the path of
+`pair_ani_audit.tsv`) and `order_sensitive_clustering`: aniclust run once more on the ANI table with every
+order-sensitive pair given its other outcome (the minimum or maximum of each value over the orders checked), all
+at once. Its `changes_clustering` is `true` when the vOTUs then differ, which happens exactly when reversing one
+such pair alone already changes them; `votus`, `votus_with_outcomes_reversed`, `clusters_differing` (vOTUs not
+reproduced), `sequences_moved` (sequences with another representative) and `reversed_clusters` (that clustering,
+in the work directory) describe the difference; `rerun` is `false` when there is no order-sensitive pair. Catalogs
+built before 2026-11-19 (decision B4-D3) have the audit table in `work/viral_catalog/clustering/` and no
+`order_sensitive_clustering`.
+
+`pair_ani_audit.tsv` (with `unique_columns`; header-only for an empty catalog): one row per sequence pair with
+an HSP of E-value at most 1e-3 (key `qname`, `tname`). Both directions are listed; a sequence joins a vOTU only
+through the row whose `qname` is the longer sequence (on equal length, the one earlier in the catalog FASTA).
+<!-- columns: workflow/scripts/catalogs/pair_ani.py -->
+
+| Column | Meaning |
+|---|---|
+| `qname` | query sequence (`joint_id`), with `tname` the target; `qlen`, `tlen` their lengths |
+| `hsps` | HSPs after the E-value filter; `hsps_used` those with an accepted column (`num_alns` of the ANI table) |
+| `aligned_columns` | alignment columns of those HSPs; `accepted_columns` the columns counted (each query and target base at most once), of which `identical_columns` and `accepted_gap_columns`; `trimmed_columns` = aligned - accepted |
+| `accepted_gap_columns` | gap columns counted; a gap column holds a base of one sequence only and is judged by that base alone, also inside an HSP whose other columns were trimmed (decision B4-D4) |
+| `query_positions` | distinct query bases in accepted columns (behind `qcov`); `target_positions` the same for the target |
+| `pid` | identical / accepted columns, %; `qcov`, `tcov` = query or target positions / length, %; rounded to two decimals, as aniclust compares them |
+| `meets_thresholds` | `true` when the pair passes `ani_percent` and `shorter_sequence_coverage_percent` in the default HSP order |
+| `order_search` | how other HSP orders were checked: `no_trimmed_columns`, `cannot_meet_coverage`, `all_permutations` (every order of up to five overlapping HSPs) or `fixed_alternatives` (three orders); `orders_checked` how many |
+| `pid_min` | lowest `pid` over the orders checked, with `pid_max`, `qcov_min`, `qcov_max`, `tcov_min`, `tcov_max` |
+| `order_sensitive` | `true` when another order checked moves the pair across a threshold |
+| `checkv_anicalc_pid` | the pair by the vendored anicalc formulas, with `checkv_anicalc_qcov`, `checkv_anicalc_tcov` and `checkv_anicalc_meets_thresholds`; for comparison only |
 
 `membership.tsv`: one row per catalog input sequence (key `member_id`).
 <!-- columns: workflow/scripts/catalogs/build_catalog.py -->

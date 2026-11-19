@@ -83,7 +83,7 @@ Each task: tests that fail on the goal commit and pass after (shown on the paren
 entry per audit or risk ID saying which outputs change, plan fingerprints updated only with a stated
 reason.
 
-- [ ] C1 Catalog and candidates: B4-D2, B4-D3, B4-D4 (methods text), B4-D16 (5), (6) and the
+- [x] C1 Catalog and candidates: B4-D2, B4-D3, B4-D4 (methods text), B4-D16 (5), (6) and the
       `anicalc_script` warning of (10).
 - [ ] A1 Abundance interface: B4-D5, B4-D16 (7), (8), (9).
 - [ ] E1 AMG: B4-D6 (V30), B4-D7 (V31), B4-D8 (V32), B4-D16 (3).

@@ -15,6 +15,7 @@ Columns, keys, units and denominators of the main tables, and how they join: [da
 |---|---|---|---|
 | The vOTU representative sequences (one per cluster) | `results/viral_catalog/representatives.fna` | `viral_catalog` | [modules](../modules/README.md) |
 | Which sequences belong to which vOTU | `results/viral_catalog/membership.tsv` (`representative_id`, `member_id`); `results/viral_catalog/clusters.tsv` is the raw ANI cluster list | `viral_catalog` | [modules](../modules/README.md) |
+| Per sequence pair: counted alignment columns, identity, coverage and whether another HSP order would change the pair's outcome (order-sensitive); whether such pairs change any vOTU is in `status.json` `pair_ani.order_sensitive_clustering` | `results/viral_catalog/pair_ani_audit.tsv` (with `ani_method: unique_columns`) | `viral_catalog` | [data dictionary](data-dictionary.md) |
 | Where every catalog input sequence came from (sample, original ID, length, SHA256) | `results/viral_catalog/members.tsv` | `viral_catalog` | [modules](../modules/README.md) |
 | Raw viral candidates of one sample, and which tool found each | `results/viral_detection/<sample>/candidates.fna`, `sources.tsv` | `viral_detection` | [modules](../modules/README.md) |
 | Candidates passing quality tiers (community / genome-quality / uncertain) | `results/viral_quality/<sample>/community.fna`, `genome_quality.fna`, `uncertain.fna`; reasons in `decisions.tsv` | `viral_quality` | [modules](../modules/README.md) |
@@ -23,7 +24,7 @@ Columns, keys, units and denominators of the main tables, and how they join: [da
 
 | I want | File | Produced by module | More |
 |---|---|---|---|
-| CheckV quality of each sample's candidates; of the viral regions of candidates with several (second CheckV pass, header-only without such candidates) | `results/viral_quality/<sample>/quality_summary.tsv`; `region_quality_summary.tsv` | `viral_quality` | [modules](../modules/README.md) |
+| CheckV quality of each sample's candidates (first pass, one row per candidate); of every viral region CheckV cut from a candidate (second CheckV pass, header-only without proviruses); the row each final candidate's decision read | `results/viral_quality/<sample>/quality_summary.tsv`; `region_quality_summary.tsv`; `decisions.tsv` | `viral_quality` | [data dictionary](data-dictionary.md) |
 | CheckV quality of the final representatives (separate assessment) | `results/catalog_quality/quality_summary.tsv`, `complete_genomes.tsv`, `contamination.tsv` | `catalog_quality` (optional, not in the recipe) | [modules](../modules/README.md) |
 | Assembly, QC, detection and quality counts per sample | `results/sample_summary/qc.tsv`, `assembly.tsv`, `candidate_support.tsv`, `viral_quality.tsv`, `catalog.tsv` | `sample_summary` (optional) | [results](results.md) |
 | QC read statistics of one sample | `results/qc/<sample>/fastp.json`, `fastp.html` | `qc` | [results](results.md) |

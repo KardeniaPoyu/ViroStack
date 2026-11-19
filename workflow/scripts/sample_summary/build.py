@@ -154,15 +154,20 @@ def candidate_support_table(samples: list[str], results: Path) -> list[dict]:
 
 
 def quality_rows(sample: str, results: Path) -> list[dict]:
-    """CheckV category counts; every fixed category gets a row, absent ones are a real 0."""
+    """CheckV category counts of the final candidates, one per row of ``decisions.tsv`` (a whole
+    candidate, or a CheckV viral region of one, with the class its decision read); not one per CheckV
+    parent. Every fixed category gets a row, absent ones are a real 0."""
     state = public_state(load_status(sample_file(results, "viral_quality", sample, "status.json"))["state"])
     _, records = read_tsv(
-        sample_file(results, "viral_quality", sample, "quality_summary.tsv"),
+        sample_file(results, "viral_quality", sample, "decisions.tsv"),
         required=["contig_id", "checkv_quality"],
     )
     counts = {name: 0 for name in CHECKV_CATEGORIES}
+    # decisions.tsv writes CheckV's class in lower case; count it under CheckV's own spelling.
+    spelling = {name.lower(): name for name in CHECKV_CATEGORIES}
     for record in records:
-        label = record["checkv_quality"] or "Unresolved"
+        value = record["checkv_quality"]
+        label = spelling.get(value.lower(), value) if value else "Unresolved"
         counts[label] = counts.get(label, 0) + 1
     extra = sorted(label for label in counts if label not in CHECKV_CATEGORIES)
     return [

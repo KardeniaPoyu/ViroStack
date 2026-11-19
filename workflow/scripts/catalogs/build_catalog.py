@@ -1,4 +1,10 @@
-"""Construct a candidate catalog and run the recorded BLAST/ANI clustering protocol."""
+"""Construct a candidate catalog and run the recorded BLAST/ANI clustering protocol.
+
+With ``ani_method: unique_columns`` the per-pair audit table ``pair_ani_audit.tsv`` is a result next to
+``clusters.tsv`` (decision B4-D3), and the clustering is tested against the order-sensitive pairs:
+aniclust runs a second time on the ANI table with every such pair given its other outcome, and
+``status.json`` (``pair_ani.order_sensitive_clustering``) says whether the vOTUs differ.
+"""
 
 from __future__ import annotations
 import argparse, hashlib, json, shutil, sys
@@ -126,6 +132,67 @@ def select_columns(source, destination, names):
             out.write("\t".join(fields[i] for i in index) + "\n")
 
 
+def cluster_members(path):
+    """representative -> frozenset of members, from an aniclust output (one line per cluster)."""
+    clusters = {}
+    with Path(path).open() as handle:
+        for line in handle:
+            representative, members = line.rstrip("\n").split("\t")
+            clusters[representative] = frozenset(members.split(","))
+    return clusters
+
+
+def order_sensitive_clustering(reversed_outcomes, ani, clusters, work, cluster):
+    """Whether the order-sensitive pairs change the vOTUs (decision B4-D3).
+
+    ``cluster(ani_table, output)`` runs aniclust as the catalog does. It runs once more on ``ani`` with
+    every order-sensitive pair given its other outcome (``pair_ani.reversed_values``), all at once, and
+    the result is compared with ``clusters``. aniclust lets each centroid, from the longest sequence
+    down, take the unassigned sequences it has an edge to. So if reversing all those pairs together
+    leaves the clusters unchanged, reversing any one of them, or any subset, leaves them unchanged too;
+    if it changes them, reversing one of them alone already does (tests/test_catalog_order_sensitive.py
+    checks both against aniclust on random graphs). One rerun therefore answers whether any
+    order-sensitive pair changes a vOTU.
+    """
+    summary = dict(
+        pairs=len(reversed_outcomes),
+        rerun=bool(reversed_outcomes),
+        changes_clustering=False,
+        clusters_differing=0,
+        sequences_moved=0,
+        reversed_clusters=None,
+    )
+    if not reversed_outcomes:
+        return summary
+    reversed_ani = work / "ani.order_reversed.tsv"
+    found = 0
+    with Path(ani).open() as source, reversed_ani.open("w") as out:
+        out.write(source.readline())
+        for line in source:
+            fields = line.rstrip("\n").split("\t")
+            values = reversed_outcomes.get((fields[0], fields[1]))
+            if values is not None:
+                fields[3:6] = [str(value) for value in values]
+                found += 1
+            out.write("\t".join(fields) + "\n")
+    if found != len(reversed_outcomes):
+        raise ValueError(f"{ani}: {len(reversed_outcomes) - found} order-sensitive pairs have no ANI row")
+    reversed_clusters = work / "clusters.order_reversed.tsv"
+    cluster(reversed_ani, reversed_clusters)
+    before, after = cluster_members(clusters), cluster_members(reversed_clusters)
+    owner_before = {member: rep for rep, members in before.items() for member in members}
+    owner_after = {member: rep for rep, members in after.items() for member in members}
+    summary.update(
+        changes_clustering=before != after,
+        votus=len(before),
+        votus_with_outcomes_reversed=len(after),
+        clusters_differing=sum(after.get(rep) != members for rep, members in before.items()),
+        sequences_moved=sum(owner_after.get(member) != rep for member, rep in owner_before.items()),
+        reversed_clusters=str(reversed_clusters),
+    )
+    return summary
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--step", required=True, choices=["collect", "database", "shard", "finish"])
@@ -163,10 +230,13 @@ def main():
         dict(joint_id=i, description=description, sequence=seq) for i, description, seq in fasta(a.allseq)
     ]
     allseq = Path(a.allseq)
+    audit = out / "pair_ani_audit.tsv"
     if not records:
         write_fasta(out / "representatives.fna", [])
         (out / "clusters.tsv").write_text("")
         table(out / "membership.tsv", ["representative_id", "member_id"], [])
+        if method == "unique_columns":
+            table(audit, pair_ani.AUDIT_FIELDS, [])
         status(
             out / "status.json", "no_candidates", candidate_count=0, representative_count=0, ani_method=method
         )
@@ -184,9 +254,31 @@ def main():
         for shard in a.shards:
             with Path(shard).open("rb") as source:
                 shutil.copyfileobj(source, merged)
+
+    def cluster(ani_table, output):
+        run(
+            [
+                sys.executable,
+                aniclust,
+                "--fna",
+                allseq,
+                "--ani",
+                ani_table,
+                "--out",
+                output,
+                "--min_ani",
+                settings["ani_percent"],
+                "--min_tcov",
+                settings["shorter_sequence_coverage_percent"],
+                "--min_qcov",
+                0,
+            ],
+            a.log,
+        )
+
     pair_summary = None
+    reversed_outcomes = {}
     if method == "unique_columns":
-        audit = work / "pair_ani_audit.tsv"
         pair_summary = pair_ani.compute(
             blast,
             ani,
@@ -194,34 +286,21 @@ def main():
             min_ani=settings["ani_percent"],
             min_qcov=0,
             min_tcov=settings["shorter_sequence_coverage_percent"],
+            reversed_outcomes=reversed_outcomes,
         )
         pair_summary["audit"] = str(audit)
         scripts.insert(0, Path(pair_ani.__file__).resolve())
-        with Path(a.log).open("a") as handle:
-            handle.write("\npair_ani: " + json.dumps(pair_summary, sort_keys=True) + "\n")
     else:
         projected = work / "alignments.checkv_anicalc.tsv"
         select_columns(blast, projected, CHECKV_ANICALC_FIELDS)
         run([sys.executable, scripts[0], "-i", projected, "-o", ani], a.log)
-    run(
-        [
-            sys.executable,
-            aniclust,
-            "--fna",
-            allseq,
-            "--ani",
-            ani,
-            "--out",
-            clusters,
-            "--min_ani",
-            settings["ani_percent"],
-            "--min_tcov",
-            settings["shorter_sequence_coverage_percent"],
-            "--min_qcov",
-            0,
-        ],
-        a.log,
-    )
+    cluster(ani, clusters)
+    if pair_summary is not None:
+        pair_summary["order_sensitive_clustering"] = order_sensitive_clustering(
+            reversed_outcomes, ani, clusters, work, cluster
+        )
+        with Path(a.log).open("a") as handle:
+            handle.write("\npair_ani: " + json.dumps(pair_summary, sort_keys=True) + "\n")
     by_id = {r["joint_id"]: r for r in records}
     representatives = []
     members = []

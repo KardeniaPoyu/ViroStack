@@ -56,8 +56,8 @@ def checkv_records(directory, quality, sources):
     viral regions from 1) with the description ``START-END/LENGTH`` (1-based, inclusive). Every record
     carries ``parent_id``, ``region_start`` and ``region_end`` (1 to the length for a whole sequence)
     and ``region_count``, the number of viral regions of its parent. CheckV's quality row describes the
-    parent, so it stands for a single region only; the regions of a parent with two or more need a
-    quality row of their own (``region_quality``).
+    parent (completeness over the summed viral length, contamination as the parent's host share), so
+    every region, a single one included, needs a quality row of its own (``region_quality``).
     """
     import re
 

@@ -10,13 +10,13 @@
   "workflow/scripts/annotation/run_tool.py": "c004728d1f8b18a60a3b7b9455ff7e707d3a9cbb9929f7d43973ee506a04a246",
   "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
   "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
-  "workflow/scripts/catalogs/build_catalog.py": "3431bd5a83c05a8a2c0522379d9a6ba7ac13497d2fb20c350a0753191a9c32a6",
+  "workflow/scripts/catalogs/build_catalog.py": "2f7c8f7ceddd3886873d92d306d5061db45107602c2a32273c5cf214b788d52e",
   "workflow/scripts/catalogs/call_viruses.py": "04f6750b6fcea6f5e9b7e2f4266f161a5abd6defce24c8a0e0e517631cf0cb0b",
-  "workflow/scripts/catalogs/checkv_policy.py": "f10798687073e536b623593998a3bf828a63f29101e637dc3bedd6eeadbcd37f",
+  "workflow/scripts/catalogs/checkv_policy.py": "c5a1984308dc6a828a9906c206c862760e0f7898cf86a17f149b11a899f1000a",
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
   "workflow/scripts/catalogs/merge_candidates.py": "4fa8f1fc8661287df52763a253f455a1d4216c37b60db51bb36495ad07725325",
-  "workflow/scripts/catalogs/pair_ani.py": "81feacb1567b13694f494094adc752912ae4af7f112aa1bdcb3793a7cb668d0f",
-  "workflow/scripts/catalogs/quality.py": "8590ee993ce15c98dea0cb7b21ae77b9a6da71d6c78ca855610663e6abb3bfd4",
+  "workflow/scripts/catalogs/pair_ani.py": "e286e6e516f18625236d5775953f36a4faab3f349c6a6018d78ee121e3926a3a",
+  "workflow/scripts/catalogs/quality.py": "5659e99fecdd8c2fb7e1272456fbe5c41cac17e9cb39100472686488b3d582d9",
   "workflow/scripts/catalogs/split_fasta_balanced.py": "699743719cfae8461e98ab90cdf3c7e8c779d72ff6ff5fc2e97b4847b472be38",
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
@@ -28,7 +28,7 @@
   "workflow/scripts/comparison/merge_receipts.py": "a03a6ee75f94927c32d3bbc759045faa001cb5ee8908dd4254e841538f369725",
   "workflow/scripts/comparison/public_catalog.py": "abd257a9e23988a59bc50cf9325d745b61f6f9cce7a45cfc8ed32e16ed9dac0f",
   "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
-  "workflow/scripts/control/config.py": "25230e55ec64d4af9d6dc3e15cd285b036754407d0d2cc0b03856e683a7ef5b8",
+  "workflow/scripts/control/config.py": "da0dbf51c22f3bc3968b3c44dabadb9bf6594847826ea69ab9df9313f8a506ec",
   "workflow/scripts/control/errors.py": "c1a40f2dcd107946734a29005e5d63ae955450520b1ef8a05f5dc80dd39e1a11",
   "workflow/scripts/control/identity.py": "299b210f0805b014ad139d4fafe59f1ed4b32050983af894cc2deabdbed5a143",
   "workflow/scripts/control/modules.py": "6ad39d664a5c37ea2e9cc17f2aa93edaf5d5b6b5a0cdc9fbb90215f68cc4f75c",
@@ -67,7 +67,7 @@
   "workflow/scripts/microbial/kraken_summary.py": "f21c4f0300d83df5b710568899980a4ac68152b56b53522e8288411b31267ef4",
   "workflow/scripts/microbial/profile_merge.py": "d2c58493ba236b869288ede3358ebe1008a309497eb9f3bd2371dd4a43f39166",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
-  "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
+  "workflow/scripts/sample_summary/build.py": "678d5ab44c0e1ac0dbb22c4b333e08f2a3a40f4e61a39435ac2ff3f1796f175e",
   "workflow/scripts/summary/build.py": "f404abfc648dd079e65a83a1763748b3adef40e7a2f6dd6c9c94965ea9a2920b",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
   "workflow/scripts/summary/source_branches.py": "454820fdf2dbe90447e68d44a61c0440e1f1d7b7f38816cc607ef552b556736b",
@@ -593,7 +593,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/catalog.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step finish --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --shards <PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv --output <PROJECT>/runs/a/results/viral_catalog --work <PROJECT>/runs/a/work/viral_catalog/clustering --log <PROJECT>/runs/a/logs/viral_catalog/shared/catalog.log --settings '{\"query_shards\": 16, \"ani_percent\": 95, \"shorter_sequence_coverage_percent\": 85, \"ani_method\": \"unique_columns\", \"anicalc_script\": \"<PROJECT>/anicalc.py\", \"aniclust_script\": \"<PROJECT>/aniclust.py\"}'",
+   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step finish --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --shards <PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv --output <PROJECT>/runs/a/results/viral_catalog --work <PROJECT>/runs/a/work/viral_catalog/clustering --log <PROJECT>/runs/a/logs/viral_catalog/shared/catalog.log --settings '{\"query_shards\": 16, \"ani_percent\": 95, \"shorter_sequence_coverage_percent\": 85, \"ani_method\": \"unique_columns\", \"anicalc_script\": \"anicalc.py\", \"aniclust_script\": \"<PROJECT>/aniclust.py\"}'",
    "environments": [
     "catalog"
    ],
@@ -624,6 +624,7 @@
    "output": [
     "<PROJECT>/runs/a/results/viral_catalog/clusters.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/membership.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/pair_ani_audit.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
     "<PROJECT>/runs/a/results/viral_catalog/status.json"
    ],
@@ -3610,9 +3611,9 @@
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/sources.tsv",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",
-    "<PROJECT>/runs/a/results/viral_quality/S1/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S1/decisions.tsv",
     "<PROJECT>/runs/a/results/viral_quality/S1/status.json",
-    "<PROJECT>/runs/a/results/viral_quality/S2/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S2/decisions.tsv",
     "<PROJECT>/runs/a/results/viral_quality/S2/status.json"
    ],
    "log": [

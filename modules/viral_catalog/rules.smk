@@ -4,20 +4,29 @@ import json
 
 if CTX.enabled("viral_catalog"):
     _catalog_settings = dict(CTX.module("viral_catalog"))
-    for _key in ("anicalc_script", "aniclust_script"):
-        _value = _catalog_settings.get(_key)
-        _catalog_settings[_key] = (
-            CTX.data_path(_value)
-            if _value
-            else CTX.script(f"vendor/checkv/{_key.removesuffix('_script')}.py")
-        )
     # unique_columns: ViroStack's pair ANI (catalogs/pair_ani.py, imported by build_catalog.py);
     # checkv_anicalc: the vendored CheckV anicalc, kept to reproduce earlier catalogs.
     _catalog_ani_method = _catalog_settings["ani_method"]
     if _catalog_ani_method not in ("unique_columns", "checkv_anicalc"):
         raise ValueError("viral_catalog.ani_method must be unique_columns or checkv_anicalc")
+    for _key in ("anicalc_script", "aniclust_script"):
+        _value = _catalog_settings.get(_key)
+        if _key == "anicalc_script" and _value and _catalog_ani_method != "checkv_anicalc":
+            # Ignored under unique_columns, so neither required nor snapshotted; check and plan warn.
+            continue
+        _catalog_settings[_key] = (
+            CTX.data_path(_value)
+            if _value
+            else CTX.script(f"vendor/checkv/{_key.removesuffix('_script')}.py")
+        )
     _catalog_ani_scripts = (
         [_catalog_settings["anicalc_script"]] if _catalog_ani_method == "checkv_anicalc" else []
+    )
+    # The per-pair audit of unique_columns is a result (decision B4-D3); checkv_anicalc writes none.
+    _catalog_audit = (
+        {"audit": CTX.result("viral_catalog", "pair_ani_audit.tsv")}
+        if _catalog_ani_method == "unique_columns"
+        else {}
     )
     _catalog_shard_count = _catalog_settings["query_shards"]
     if (
@@ -133,6 +142,7 @@ if CTX.enabled("viral_catalog"):
             anicalc=_catalog_ani_scripts,
             aniclust=_catalog_settings["aniclust_script"],
         output:
+            **_catalog_audit,
             fasta=CTX.result("viral_catalog", "representatives.fna"),
             clusters=CTX.result("viral_catalog", "clusters.tsv"),
             membership=CTX.result("viral_catalog", "membership.tsv"),
