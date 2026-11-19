@@ -298,7 +298,7 @@ def viral_annotation(p, n, run):
     if "imgvr" in tools:
         parts.append(
             f"{n('blast')} blastn against IMG/VR (at most {p['imgvr_max_targets']} target sequences per query, "
-            f"E-value at most {p['imgvr_evalue']:g})"
+            f"E-value at most {p['imgvr_evalue']:g}; tabular output with the alignment trace-back string btop)"
         )
     if "eggnog" in tools:
         parts.append(f"{n('eggnog')} in DIAMOND mode on {proteins_of_catalog(n, run)}")
@@ -447,9 +447,15 @@ def result_summary(p, n, run):
         f"it had at least {extensions['imgvr_identity_percent']:g}% identity over at least "
         f"{extensions['imgvr_query_coverage_percent']:g}% of the vOTU length and a lineage in the IMG/VR "
         "metadata, otherwise geNomad when it assigned a class, otherwise PhaBOX2 when it assigned a family, "
-        "otherwise unclassified. Identity over several HSPs weighted each HSP by the query bases it added, so "
-        "overlapping HSPs counted shared bases once; whether any other IMG/VR target met both thresholds was "
-        "reported separately."
+        "otherwise unclassified. When geNomad was chosen without a family and PhaBOX2 assigned one, PhaBOX2's "
+        "family was taken if PhaBOX2's lineage named the same class as geNomad (and, where both named an "
+        "order, the same order); the other ranks stayed geNomad's and the source of the family was reported. "
+        "Identity over several HSPs was computed from their alignment columns (BLAST btop): HSPs were taken "
+        "by bitscore, then length, query start and subject start, and a column counted only when neither its "
+        "query nor its subject base had been counted, gap columns included as non-identical; for a stored "
+        "IMG/VR search without btop, each HSP was weighted by the query bases it added instead, and the "
+        "annotation table names the rule used. Coverage was the merged span of the HSPs; whether any other "
+        "IMG/VR target met both thresholds was reported separately."
     )
     if extensions["taxonomy_composition"]:
         text += " TPM was summed per sample for each taxon of this taxonomy at every rank."
@@ -795,7 +801,9 @@ def reference_annotation(p, n, run):
         texts.append(
             "A supplied ICTV taxonomy table was joined by an explicit key: rows with the identical key, else, "
             "for an accession, rows of the same accession without a version on one side or with another "
-            "version; every matching row was listed with the kind of match."
+            "version; an ICTV cell listing several accessions (segments, separated by semicolons or commas, "
+            "each with an optional segment label) was matched by each of them; every matching row was listed "
+            "with the kind of match and the accession that matched."
         )
     if p["faprotax"]["enabled"]:
         source = (

@@ -19,15 +19,38 @@ def accession(key):
     return (found["base"], found["version"]) if found else None
 
 
+# The VMR lists the segments of a multipartite virus in one cell, "DNA-A: AJ457824; DNA-B: AJ457825"
+# or "L: KX852316; M: KX852317; S: KX852318": pieces separated by ";" (also accepted: ","), each an
+# accession with an optional "SEGMENT:" label.
+CELL_SEPARATOR = re.compile(r"[;,]")
+
+
+def cell_accessions(cell):
+    """The accessions of an ICTV key cell, in order; ``[cell]`` when it is not a list of accessions.
+
+    A cell is split only when every non-empty piece is an accession, after an optional segment label
+    up to the last ":" is removed; any other cell (a name, a piece with a note) stays one key.
+    """
+    pieces = [piece.strip() for piece in CELL_SEPARATOR.split(cell)]
+    found = [piece.rpartition(":")[2].strip() for piece in pieces if piece]
+    if found and all(accession(item) for item in found) and found != [cell]:
+        return found
+    return [cell]
+
+
 def join(left, right, key_left, key_right, output):
     """Left join of a table with an ICTV table on explicit key columns.
 
     A left key matches ICTV rows with the identical key; if there is none and both keys are
     accessions, it matches rows whose key is the same accession without a version on one side
     (``accession_without_version``), else rows of the same accession with another version
-    (``other_version``). Every matching ICTV row gives one output row (one-to-many is shown, never
-    reduced to the first row); ``ictv_match`` names the kind and ``ictv_match_count`` the number of
-    matching rows. A left row without a match keeps one row with empty ICTV fields and ``none``.
+    (``other_version``). An ICTV cell listing several accessions (segments, ``cell_accessions``) is
+    matched by each of them as well as by the whole cell (audit V24). Every matching ICTV row gives
+    one output row (one-to-many is shown, never reduced to the first row); ``ictv_match`` names the
+    kind, ``ictv_match_count`` the number of matching rows and ``ictv_matched_accession`` the
+    accession of the ICTV cell that matched (the whole cell for a single key; several, joined by
+    ";", when more than one piece of a cell matched). A left row without a match keeps one row with
+    empty ICTV fields and ``none``.
     """
 
     def load(path):
@@ -43,37 +66,53 @@ def join(left, right, key_left, key_right, output):
         raise ValueError("Join keys must be explicit existing columns")
     left_index = left_header.index(key_left)
     right_index = right_header.index(key_right)
+    # Index entries are (ICTV row number, the accession or key of its cell that is indexed).
     exact, by_accession = {}, {}
-    for row in right_rows:
+    for number, row in enumerate(right_rows):
         key = row[right_index].strip() if len(row) > right_index else ""
         if not key:
             continue
-        exact.setdefault(key, []).append(row)
-        parsed = accession(key)
-        if parsed:
-            by_accession.setdefault(parsed[0], []).append((parsed[1], row))
+        exact.setdefault(key, []).append((number, key))
+        pieces = cell_accessions(key)
+        for piece in pieces if pieces != [key] else []:
+            exact.setdefault(piece, []).append((number, piece))
+        for piece in pieces:
+            parsed = accession(piece)
+            if parsed:
+                by_accession.setdefault(parsed[0], []).append((parsed[1], number, piece))
+
+    def rows_of(entries):
+        """ICTV rows of index entries, each once in table order, with the pieces that matched it."""
+        found = {}
+        for number, piece in entries:
+            found.setdefault(number, []).append(piece)
+        return [(right_rows[number], ";".join(dict.fromkeys(found[number]))) for number in sorted(found)]
+
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     with open(output, "w", encoding="utf-8") as handle:
-        names = left_header + [f"ictv__{name}" for name in right_header] + ["ictv_match", "ictv_match_count"]
+        names = left_header + [f"ictv__{name}" for name in right_header]
+        names += ["ictv_match", "ictv_match_count", "ictv_matched_accession"]
         handle.write("\t".join(names) + "\n")
         for row in left_rows:
             key = row[left_index].strip() if len(row) > left_index else ""
             kind, matches = "none", []
             if key in exact:
-                kind, matches = "exact", exact[key]
+                kind, matches = "exact", rows_of(exact[key])
             elif accession(key):
                 base, version = accession(key)
                 found = {name: [] for name in MATCH_ORDER[1:]}
-                for other, candidate in by_accession.get(base, []):
+                for other, number, piece in by_accession.get(base, []):
                     same_base = version is None or other is None
-                    found["accession_without_version" if same_base else "other_version"].append(candidate)
+                    found["accession_without_version" if same_base else "other_version"].append(
+                        (number, piece)
+                    )
                 for name in MATCH_ORDER[1:]:
                     if found[name]:
-                        kind, matches = name, found[name]
+                        kind, matches = name, rows_of(found[name])
                         break
-            for extra in matches or [[""] * len(right_header)]:
+            for extra, matched in matches or [([""] * len(right_header), "")]:
                 extra = extra + [""] * (len(right_header) - len(extra))
-                handle.write("\t".join(row + extra + [kind, str(len(matches))]) + "\n")
+                handle.write("\t".join(row + extra + [kind, str(len(matches)), matched]) + "\n")
 
 
 def faprotax(taxonomy, database, fmt, output, script=None):

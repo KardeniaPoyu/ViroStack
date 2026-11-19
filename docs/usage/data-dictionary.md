@@ -158,11 +158,14 @@ run leaves its columns empty and says so in `TOOL_state`.
 | `phabox_lifestyle` | PhaBOX lifestyle call, with `phabox_lifestyle_score` |
 | `iphop_host_lineage` | iPHoP host with the highest confidence score, with `iphop_confidence_score` and `iphop_methods` |
 | `iphop_candidates` | every iPHoP candidate host genus with its score (`iphop_candidate_count` of them); `iphop_shared_lineage` is the ranks all candidates agree on |
-| `imgvr_uvig` | designated best IMG/VR target (the subject of the highest-scoring single HSP), with its identity, coverage, e-value and lineage columns; `imgvr_qcov`/`imgvr_scov` are the merged spans of all HSPs with that subject, `imgvr_pident` weights each HSP's identity by the query bases it adds (each query base once; HSPs by bitscore, length, qstart, sstart). The hit table has no alignment strings, so identity within an HSP is taken as even |
+| `imgvr_uvig` | designated best IMG/VR target (the subject of the highest-scoring single HSP), with its identity, coverage, e-value and lineage columns; `imgvr_qcov`/`imgvr_scov` are the merged spans of all HSPs with that subject. `imgvr_pident` over all HSPs with that subject: from a search with `btop` (runs since decision B4-D15), identical / counted alignment columns, HSPs by bitscore, length, qstart, sstart and a column counted only when neither its query nor its target base was counted before (gap columns count as non-identical); from a stored search without `btop`, each HSP's identity weighted by the query bases it adds (each query base once, identity within an HSP taken as even, target bases may count twice) |
+| `imgvr_identity_method` | which rule measured `imgvr_pident` (and the qualifying flags): `unique_columns` (the hit table has `btop`) or `query_side_bases` (a stored search without `btop`, for example one reused by `extend` from a run before B4-D15); empty without an IMG/VR hit |
 | `imgvr_best_target_qualifies` | `true` when the designated best target reaches `imgvr_identity_percent` and `imgvr_query_coverage_percent` (defaults 95 and 85), else `false`; empty without an IMG/VR hit |
 | `imgvr_any_target_qualifies` | `true` when any IMG/VR target reaches both thresholds, measured like the designated one; `imgvr_qualifying_target_count` of them, `imgvr_qualifying_uvig` the one with the highest single HSP |
 | `checkv_quality` | CheckV quality of the representative, with completeness and contamination |
-| `consensus_source` | which tool the consensus taxonomy came from, with `consensus_confidence`: `IMGVR_strict` when the designated best IMG/VR target reaches both thresholds and has a lineage, else `geNomAD` when geNomad names a class, else `PhaBOX2` when PhaBOX names a family, else `unclassified`. A priority, not a depth comparison: geNomad's class wins over a PhaBOX family (the consensus family is then `CLASS_Unclassified`) |
+| `consensus_source` | which tool the consensus taxonomy came from, with `consensus_confidence`: `IMGVR_strict` when the designated best IMG/VR target reaches both thresholds and has a lineage, else `geNomAD` when geNomad names a class, else `PhaBOX2` when PhaBOX names a family, else `unclassified`. A priority, not a depth comparison: geNomad's class wins over a PhaBOX family. Since decision B4-D10 a geNomad call without a family takes PhaBOX's family when PhaBOX's lineage names the same class (`phabox_family_check` `taken`); `consensus_source` stays `geNomAD`, the other ranks stay geNomad's and the genus becomes `FAMILY_Unclassified`. Otherwise the consensus family is `CLASS_Unclassified` |
+| `consensus_family_source` | the tool whose family `consensus_family` is: `IMGVR_strict`, `geNomAD`, `PhaBOX2` (also when it filled in a geNomad call) or `none` when the consensus names no family |
+| `phabox_family_check` | for a `geNomAD` consensus without a geNomad family and with a PhaBOX family: `taken` (same class, and the same order where both name one), `class_conflict`, `phabox_no_class` or `genomad_no_class` (no class to check, not taken), `order_conflict` (not taken); empty otherwise |
 | `consensus_rank` | lowest rank the consensus taxonomy names (`X_Unclassified` names nothing); `consensus_finer_rank_sources` lists the other usable sources that name a lower rank, as `SOURCE:rank` |
 | `crispropendb_host` | CrisprOpenDB host (parallel evidence; never part of the consensus) |
 
@@ -488,6 +491,20 @@ One row per sample (key `sample_id`): the denominators of the Kraken2 counts, in
 | `rank` | the rank of the wide table (`kraken_taxonomy_rank`) |
 | `rank_clade_total` | sum of the clade counts at that rank (clades of one rank do not overlap) |
 | `below_rank_or_unassigned` | `total_fragments` - `rank_clade_total`: pairs not assigned at or below that rank |
+
+## ICTV join (`results/reference_annotation/ictv/joined.tsv`)
+
+The supplied table's columns, then the ICTV table's columns prefixed `ictv__`, then three match columns.
+One row per supplied row and matching ICTV row (a row with several matches repeats; one without keeps
+empty `ictv__` fields). An ICTV key cell listing several accessions (segments, `L: KX852316; M:
+KX852317` or `MK000001, MK000002`) is matched by each of them as well as by the whole cell (audit V24).
+<!-- columns: workflow/scripts/extensions/reference_tools.py -->
+
+| Column | Meaning |
+|---|---|
+| `ictv_match` | `exact` (identical key or identical accession of a split cell), `accession_without_version` (the same accession, unversioned on one side), `other_version` (the same accession, another version), `none` |
+| `ictv_match_count` | ICTV rows that matched the key (each row once, however many of its accessions matched) |
+| `ictv_matched_accession` | the accession of the ICTV cell that matched: the whole cell for a single key, the segment accession for a split cell, several joined by `;` when more than one accession of one cell matched |
 
 ## HUMAnN joined tables (`results/microbial_profiles/humann/table_structure.tsv`)
 

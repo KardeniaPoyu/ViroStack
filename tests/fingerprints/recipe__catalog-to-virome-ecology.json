@@ -6,10 +6,11 @@
   "workflow/scripts/abundance/summarize.py": "cb0ef0cccceb4c520da3f8707ebc1d89f9ebebf67f7a146c5f88785b011862a8",
   "workflow/scripts/annotation/dramv_context.py": "474d29e1eb3f82025cfbfe6cae66fdfccd9cf549e95156b82dfccc30fce40d73",
   "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
-  "workflow/scripts/annotation/run_tool.py": "c004728d1f8b18a60a3b7b9455ff7e707d3a9cbb9929f7d43973ee506a04a246",
+  "workflow/scripts/annotation/run_tool.py": "895ab74d5bcbbf3100d510bd3c98cc4ce1e0b65fca68f16841caa9e98558c682",
   "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
   "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/catalogs/pair_ani.py": "81feacb1567b13694f494094adc752912ae4af7f112aa1bdcb3793a7cb668d0f",
   "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
   "workflow/scripts/clusters/run_vcontact3.py": "ebe06249a5f323e727b8e888b068ff8e50ae89a7cc9d8d2794b3d812af371287",
   "workflow/scripts/clusters/vcontact3_products.py": "9c434ea92efdc6712a982382036b0b95906b55bbb7fcfc17bc1b6a7f39c2bd31",
@@ -27,12 +28,12 @@
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/summary/build.py": "f404abfc648dd079e65a83a1763748b3adef40e7a2f6dd6c9c94965ea9a2920b",
+  "workflow/scripts/summary/build.py": "88c26e958fd30b18a74fdd0bf2b199a9194fd6557c647e1d8a24e8508755b0eb",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
   "workflow/scripts/summary/extensions.py": "f9c495f2bfb8d4ef6806dfde535f573fae7a11abc325e4df5d078de8e7b18329",
   "workflow/scripts/summary/source_branches.py": "454820fdf2dbe90447e68d44a61c0440e1f1d7b7f38816cc607ef552b556736b",
-  "workflow/scripts/summary/source_extensions.py": "a1ffdccaf8e389e944ffe791ab6b9b47786dca0d0a569c75871cdf139c2d2d68",
-  "workflow/scripts/tables/source_functions.py": "1723a61da1cdca92bb367d27f761c15acbdaa22440f3e84ec08daeac82bb9b72"
+  "workflow/scripts/summary/source_extensions.py": "c517c3c2d88763d76bc31215d8588ba5a67f556154d8e1e693f805029255787a",
+  "workflow/scripts/tables/source_functions.py": "25bda8880a8bf3bd6f34a607cf2e1f663a6afa907a39c8e300e5242eafd039bd"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",

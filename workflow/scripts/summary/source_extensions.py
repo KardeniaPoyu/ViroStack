@@ -66,10 +66,20 @@ def abundance_index(rows, known_votus):
 
 
 def classify_taxonomy(row, rank):
+    """(taxon, classification status) of a vOTU at one rank.
+
+    The status names ``consensus_source``, except where the family came from another tool
+    (``consensus_family_source``, decision B4-D10: a PhaBOX family under a geNomad call): the family
+    and a genus label made from that family (``FAMILY_Unclassified``) name the family's source.
+    """
     value = (row.get(f"consensus_{rank}") or "").strip()
     if value.lower() in UNCLASSIFIED:
         return "Unclassified", "unclassified"
     source = (row.get("consensus_source") or "").strip() or "unspecified_source"
+    family_source = (row.get("consensus_family_source") or "").strip()
+    family = (row.get("consensus_family") or "").strip()
+    if family_source not in {"", "none"} and (rank == "family" or value == f"{family}_Unclassified"):
+        source = family_source
     return value, f"classified_by_{source}"
 
 
