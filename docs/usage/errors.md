@@ -241,9 +241,9 @@ NEXT: Give `--set MODULE.KEY=VALUE` for a module enabled in the configuration, a
 NEXT: The message names the table and cell. Values are numbers, or `NA` for a missing value; check that the run finished (`status --run RUN`) and that its tables were not edited by hand.
 
 <a id="sen003"></a>
-## SEN003: A run does not record which abundance policy its consumers read
+## SEN003: A run's abundance policy cannot be named from its records
 
-NEXT: `compare` reads each run's TPM from its own `viral_abundance.default_policy`, taken from the effective configuration its latest attempt recorded. The message says what is missing: give runs that recorded one (started by a release with abundance policies), with viral_abundance on.
+NEXT: `compare` reads each run's TPM from its own `viral_abundance.default_policy`, taken from the effective configuration its latest attempt recorded; a configuration that names none is read as `breadth_filtered`. The message says what is missing: give runs with a recorded configuration and viral_abundance on. A run whose configuration records the protocol `bwa_coverm_primary_strict` (a release before abundance policies) is not read as `breadth_filtered`; compare it by hand.
 
 <a id="lck001"></a>
 ## LCK001: Project lock is unreadable or malformed

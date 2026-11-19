@@ -5,8 +5,10 @@ coverm_primary/`, while breadth_filtered (always computed) stays at the unprefix
 `compare` (sensitivity), `scripts/acceptance.py` and `examples/mock15/compare.py` read the unprefixed
 matrices, so for a new run they described another method than the one its results used. Each now
 takes the policy from the run's recorded effective configuration through the workflow's resolver
-(`control.config.abundance_file`; mock15's independent checker mirrors it and is compared with it here);
-a run configured with breadth_filtered still reads the unprefixed files.
+(`control.config.recorded_abundance`; mock15's independent checker mirrors it and is compared with it
+here). The fixtures here are runs of releases before B4-D5 (no breadth_filtered/ folder), so a run
+configured with breadth_filtered reads the unprefixed files; runs of the per-policy folders and runs
+that record no default policy are in tests/test_abundance_default_copies.py.
 
 Every fixture writes different numbers into the two folders, so reading the wrong one fails.
 """
@@ -40,7 +42,12 @@ mock15_tests = load("i1_mock15_fixture", "tests/test_mock15_compare.py")
 
 PRIMARY = {"default_policy": "primary", "coverm_policies": ["primary"]}
 BREADTH = {"default_policy": "breadth_filtered", "coverm_policies": []}
-NOT_RECORDED = {}  # a release before abundance policies recorded neither key
+# A release before abundance policies recorded neither key, and its own protocol (B4-D5 does not read
+# these runs as breadth_filtered: their unprefixed matrices are CoverM primary).
+PRE_POLICY = {
+    "protocol": "bwa_coverm_primary_strict",
+    "primary": {"identity_percent": 90, "aligned_percent": 75, "mapq": 0, "breadth_fraction": 0.75},
+}
 COVERM = "results/viral_abundance/coverm_primary"
 UNPREFIXED = "results/viral_abundance"
 
@@ -66,20 +73,23 @@ def record(run, parameters, enabled=True):
 
 def test_the_resolver_names_each_policys_files():
     assert config.abundance_file(PRIMARY, "tpm") == "coverm_primary/votu_tpm.tsv"
-    assert config.abundance_file(BREADTH, "tpm") == "votu_tpm.tsv"
+    assert config.abundance_file(BREADTH, "tpm") == "breadth_filtered/votu_tpm.tsv"
     strict = {"default_policy": "strict", "coverm_policies": ["primary", "strict"]}
     assert config.abundance_file(strict, "counts") == "coverm_strict/votu_counts_breadth_filtered.tsv"
-    run = Path("/runs/r1")
+    run = Path("/runs/r1")  # does not exist: no per-policy folders, read as a run of an earlier release
     assert config.recorded_abundance(
         {"modules": {"viral_abundance": {"enabled": True, "parameters": PRIMARY}}}, run, "summary"
     ) == (
         "primary",
         run / COVERM / "sample_mapping_summary.tsv",
     )
+    assert config.recorded_abundance(
+        {"modules": {"viral_abundance": {"enabled": True, "parameters": BREADTH}}}, run, "tpm"
+    ) == ("breadth_filtered", run / UNPREFIXED / "votu_tpm.tsv")
     for effective, reason in (
         (None, "records no effective configuration"),
         ({"modules": {}}, "not enabled"),
-        ({"modules": {"viral_abundance": {"enabled": True, "parameters": NOT_RECORDED}}}, "names no"),
+        ({"modules": {"viral_abundance": {"enabled": True, "parameters": PRE_POLICY}}}, "bwa_coverm_primary"),
     ):
         with pytest.raises(ValueError, match=reason):
             config.recorded_abundance(effective, run, "tpm")
@@ -130,10 +140,10 @@ def test_audit_reads_the_unprefixed_tpm_of_a_breadth_filtered_run(tmp_path):
     assert evidence["tpm_source"] == f"{UNPREFIXED}/votu_tpm.tsv"
 
 
-def test_audit_says_why_without_a_recorded_policy(tmp_path):
-    evidence = flagged(audit_run(tmp_path, NOT_RECORDED))
+def test_audit_says_why_for_a_run_of_a_release_before_abundance_policies(tmp_path):
+    evidence = flagged(audit_run(tmp_path, PRE_POLICY))
     assert "tpm_share_of_flagged_by_sample" not in evidence
-    assert "names no viral_abundance.default_policy" in evidence["tpm_share_not_computed"]
+    assert "protocol 'bwa_coverm_primary_strict'" in evidence["tpm_share_not_computed"]
 
 
 # ---------------------------------------------------------------- compare (sensitivity)
@@ -164,10 +174,10 @@ def test_compare_reads_each_runs_own_default_policy(tmp_path):
     assert "| Abundance policy read (A, B) | primary, breadth_filtered |" in (out / "compare.md").read_text()
 
 
-def test_compare_refuses_a_run_that_records_no_policy(tmp_path):
+def test_compare_refuses_a_run_of_a_release_before_abundance_policies(tmp_path):
     a = compared_run(tmp_path / "a", PRIMARY, {"v1": 1}, 1)
-    b = compared_run(tmp_path / "b", NOT_RECORDED, {"v1": 1}, 1)
-    with pytest.raises(ConfigError, match="names no viral_abundance.default_policy") as refused:
+    b = compared_run(tmp_path / "b", PRE_POLICY, {"v1": 1}, 1)
+    with pytest.raises(ConfigError, match="bwa_coverm_primary_strict") as refused:
         sensitivity.compare_runs(a, b)
     assert refused.value.code == "SEN003"
 
@@ -234,10 +244,10 @@ def test_acceptance_of_a_breadth_filtered_run_reads_the_unprefixed_matrices(tmp_
     assert tpm["examples"] == ["S1: TPM sums to 900000, expected 1e6 or 0"]
 
 
-def test_acceptance_skips_the_matrices_of_a_run_without_a_recorded_policy(tmp_path):
-    run = accepted_run(tmp_path, NOT_RECORDED)
+def test_acceptance_skips_the_matrices_of_a_run_of_a_release_before_abundance_policies(tmp_path):
+    run = accepted_run(tmp_path, PRE_POLICY)
     [tpm] = checks(run, "tpm_sums_and_zero_counts")
-    assert tpm["state"] == "SKIP" and "names no viral_abundance.default_policy" in tpm["detail"]
+    assert tpm["state"] == "SKIP" and "bwa_coverm_primary_strict" in tpm["detail"]
     states = {
         c["state"] for c in checks(run, "abundance_votus_and_samples") if c["module"] == "viral_abundance"
     }
@@ -247,14 +257,28 @@ def test_acceptance_skips_the_matrices_of_a_run_without_a_recorded_policy(tmp_pa
 # ---------------------------------------------------------------- examples/mock15/compare.py
 
 
-@pytest.mark.parametrize("policy", ["primary", "breadth_filtered", "strict"])
-def test_mock15_checker_finds_the_tpm_where_the_workflow_resolver_puts_it(tmp_path, policy):
+@pytest.mark.parametrize("split", [False, True], ids=["earlier_release", "per_policy_folders"])
+@pytest.mark.parametrize("policy", ["primary", "breadth_filtered", "strict", None])
+def test_mock15_checker_finds_the_tpm_where_the_workflow_resolver_puts_it(tmp_path, policy, split):
     run = tmp_path / "run"
     mock15_tests.record_policy(run, policy)
-    found, path = mock15.default_policy_tpm(run)
-    coverm = [] if policy == "breadth_filtered" else [policy]
-    resolved = config.abundance_file({"default_policy": policy, "coverm_policies": coverm}, "tpm")
-    assert (found, path) == (policy, run / "results/viral_abundance" / resolved)
+    if split:  # a run of B4-D5 on: the unprefixed status.json records the default-policy copies
+        status = run / "results/viral_abundance/status.json"
+        status.parent.mkdir(parents=True, exist_ok=True)
+        status.write_text(json.dumps({"state": "succeeded", "default_policy": policy or "breadth_filtered"}))
+    effective = json.loads(next((run / "provenance/attempts").glob("*/effective-config.json")).read_text())
+    assert mock15.default_policy_tpm(run) == config.recorded_abundance(effective, run, "tpm")
+
+
+def test_mock15_checker_refuses_a_run_of_a_release_before_abundance_policies(tmp_path):
+    run = tmp_path / "run"
+    mock15_tests.record_policy(run, "primary")
+    config_path = next((run / "provenance/attempts").glob("*/effective-config.json"))
+    effective = json.loads(config_path.read_text())
+    effective["modules"]["viral_abundance"]["parameters"] = PRE_POLICY
+    config_path.write_text(json.dumps(effective))
+    with pytest.raises(mock15.InputError, match="bwa_coverm_primary_strict"):
+        mock15.default_policy_tpm(run)
 
 
 def test_mock15_scores_the_coverm_primary_tpm_of_a_default_run(tmp_path):

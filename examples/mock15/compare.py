@@ -8,8 +8,11 @@ Inputs read from RUN:
   results/viral_catalog/representatives.fna     vOTU identifiers and lengths
   results/viral_catalog/members.tsv              joint_id -> sample_id, original_id
   results/viral_quality/<sample>/decisions.tsv   CheckV class per candidate (contig_id)
-  results/viral_abundance/[coverm_POLICY/]votu_tpm.tsv
+  results/viral_abundance/POLICY_FOLDER/votu_tpm.tsv
                                                  TPM per vOTU and sample of the run's default policy
+                                                 (breadth_filtered/ or coverm_POLICY/; breadth_filtered
+                                                 at the unprefixed name in runs of earlier releases)
+  results/viral_abundance/status.json            whether the run has one folder per policy
   provenance/latest-attempt.json, provenance/attempts/<attempt>/effective-config.json
                                                  the run's viral_abundance.default_policy
 
@@ -43,9 +46,12 @@ class InputError(Exception):
 def default_policy_tpm(run: Path) -> tuple[str, Path]:
     """(policy, path) of the TPM matrix the run's own consumers read: its recorded default policy.
 
-    Mirrors the workflow's rule (workflow/scripts/control/config.py, abundance_file), which this checker
-    does not import: breadth_filtered at the unprefixed name, a CoverM policy under coverm_<policy>/.
-    tests/test_abundance_consumers_policy.py checks that the two agree."""
+    Mirrors the workflow's rule (workflow/scripts/control/config.py, recorded_abundance), which this
+    checker does not import: a configuration without default_policy is breadth_filtered (unless it records
+    another protocol, a release before abundance policies: an input error); a CoverM policy
+    is under coverm_<policy>/; breadth_filtered is under breadth_filtered/ when the run has one folder per
+    policy (that folder exists, or the unprefixed status.json names default_policy) and at the unprefixed
+    name otherwise. tests/test_abundance_consumers_policy.py checks that the two agree."""
     latest = run / "provenance" / "latest-attempt.json"
     if not latest.is_file():
         raise InputError(f"missing {latest}: the run's abundance policy is not recorded")
@@ -54,11 +60,28 @@ def default_policy_tpm(run: Path) -> tuple[str, Path]:
     if not attempt or not config.is_file():
         raise InputError(f"missing {config}: the run's abundance policy is not recorded")
     module = (json.loads(config.read_text()).get("modules") or {}).get("viral_abundance") or {}
-    policy = (module.get("parameters") or {}).get("default_policy")
-    if not module.get("enabled") or not policy:
-        raise InputError(f"{config} records no viral_abundance.default_policy")
+    if not module.get("enabled"):
+        raise InputError(f"{config}: viral_abundance is not enabled")
+    parameters = module.get("parameters") or {}
+    policy = parameters.get("default_policy")
+    if not policy:
+        protocol = parameters.get("protocol", "bwa_samtools_breadth_filtered")
+        if protocol != "bwa_samtools_breadth_filtered":
+            raise InputError(
+                f"{config} records no default_policy and protocol {protocol} (not breadth_filtered)"
+            )
+        policy = "breadth_filtered"
     folder = run / "results" / "viral_abundance"
-    return policy, (folder if policy == "breadth_filtered" else folder / f"coverm_{policy}") / "votu_tpm.tsv"
+    if policy != "breadth_filtered":
+        return policy, folder / f"coverm_{policy}" / "votu_tpm.tsv"
+    try:
+        record = json.loads((folder / "status.json").read_text())
+    except (OSError, ValueError):
+        record = {}
+    split = (folder / "breadth_filtered").is_dir() or (
+        isinstance(record, dict) and "default_policy" in record
+    )
+    return policy, (folder / "breadth_filtered" if split else folder) / "votu_tpm.tsv"
 
 
 def read_tsv(path: Path, required: list[str]) -> list[dict[str, str]]:

@@ -40,7 +40,7 @@ ViroStack is a configurable Snakemake workflow for virome studies: viral metagen
 - **Reads to contigs:** fastp trimming, optional host-read removal, per-sample MEGAHIT assembly.
 - **Viral discovery:** VIBRANT, VirSorter2 and DeepVirFinder; candidates are the union of the selected callers, with each tool's call kept.
 - **vOTU catalog:** CheckV quality tiers, then BLAST and ANI clustering into dereplicated vOTU representatives with full membership.
-- **vOTU abundance and diversity:** read mapping with a recorded coverage-breadth filter (90% by default); counts, TPM, RPKM, alpha diversity, Bray-Curtis, PCoA.
+- **vOTU abundance and diversity:** read mapping with recorded read filters and a coverage-breadth rule (CoverM `primary` by default: identity 90%, aligned 75%, breadth 75%; the samtools `breadth_filtered` policy beside it); counts, TPM, RPKM, alpha diversity, Bray-Curtis, PCoA.
 - **Viral annotation and AMGs:** taxonomy, lifestyle and function from geNomad, PhaBOX, IMG/VR, eggNOG-mapper and DRAM-v, with AMG evidence.
 - **Phage host prediction:** iPHoP and CRISPR spacer matches (CrisprOpenDB) reported side by side; vConTACT3 gene-sharing networks.
 - **Microbial context (optional):** MAG binning, quality, dereplication and GTDB-Tk taxonomy; Kraken2, MetaPhlAn and HUMAnN read profiles.
@@ -83,7 +83,7 @@ The last column is each module's verification level from [evidence](docs/develop
 | Viral discovery | `viral_detection` | Viral candidates with per-tool evidence (union of selected callers) | VIBRANT, VirSorter2, DeepVirFinder (PyTorch) | L4 (synthetic, DeepVirFinder only) |
 | Quality | `viral_quality`, `catalog_quality`, `contamination_flags` | CheckV evidence tiers per sample; separate assessment of representatives; likely-bacterial / plasmid-like vOTU flags (not a filter) | CheckV, geNomad scores, DRAM-v ribosomal proteins | L4 (real resource): `viral_quality`; <=L2: `catalog_quality`, `contamination_flags` |
 | Catalog | `viral_catalog` | Dereplicated vOTU representatives with full membership and provenance | BLAST, ANI clustering | L3 (synthetic; L4 before the 2026-11-19 pair ANI change) |
-| Abundance and diversity | `viral_abundance`, `viral_diversity` | Breadth-filtered counts, TPM, RPKM, depth; alpha, Bray-Curtis, PCoA | BWA-MEM, samtools, optional CoverM | L4 (synthetic): `viral_abundance`; <=L2: `viral_diversity` |
+| Abundance and diversity | `viral_abundance`, `viral_diversity` | Counts, TPM, RPKM, depth per abundance policy (default CoverM `primary`); alpha, Bray-Curtis, PCoA | BWA-MEM, CoverM, samtools | L3 (synthetic; L4 before the 2026-11-19 default change): `viral_abundance`; <=L2: `viral_diversity` |
 | Viral annotation | `viral_annotation`, `amg_evidence` | Taxonomy, lifestyle, function and AMG evidence (with corrected DRAM-v flags) | geNomad, PhaBOX, IMG/VR, eggNOG-mapper, DRAM-v | <=L2 |
 | Host prediction | `host_prediction`, `crispr_host_prediction` | Virus-host links from the default or a custom MAG-based database; public-spacer evidence | iPHoP (WiSH, RaFAH), GTDB-Tk, CrisprOpenDB | <=L2 |
 | Gene sharing | `gene_sharing` | Gene-sharing networks and clusters against RefSeq prokaryotic viruses | vConTACT3 | L3 (installation) |
@@ -97,7 +97,7 @@ The last column is each module's verification level from [evidence](docs/develop
 
 ### Module details
 
-<p align="center"><img src="docs/assets/viral-discovery.svg" alt="Viral discovery detail: three callers, union, CheckV tiers, BLAST and ANI clustering, breadth-filtered abundance and diversity" width="900"></p>
+<p align="center"><img src="docs/assets/viral-discovery.svg" alt="Viral discovery detail: three callers, union, CheckV tiers, BLAST and ANI clustering, CoverM primary and breadth_filtered abundance, diversity" width="900"></p>
 
 <p align="center"><img src="docs/assets/annotation-host.svg" alt="Annotation and host detail: annotation tools, DRAM-v flag correction and AMG evidence, vConTACT3 gene sharing, host sources kept side by side" width="900"></p>
 
@@ -184,7 +184,7 @@ Each run directory holds `results/<module>/` (with a `status.json` per module), 
 |---|---|
 | vOTU representatives and membership | `results/viral_catalog/representatives.fna`, `membership.tsv`, `members.tsv` |
 | Per-sample candidates and quality tiers | `results/viral_detection/<sample>/candidates.fna`, `results/viral_quality/<sample>/quality_summary.tsv` |
-| vOTU abundance matrices (default policy, CoverM `primary`) | `results/viral_abundance/coverm_primary/votu_tpm.tsv`, `votu_counts_breadth_filtered.tsv`, `votu_rpkm.tsv` |
+| vOTU abundance matrices (the run's default policy, CoverM `primary` unless configured otherwise; each policy also in its own folder, `coverm_primary/`, `breadth_filtered/`) | `results/viral_abundance/votu_tpm.tsv`, `votu_counts_breadth_filtered.tsv`, `votu_rpkm.tsv` (`status.json` there names the policy) |
 | Diversity | `results/viral_diversity/alpha.tsv`, `bray_curtis.tsv`, `pcoa_scores.tsv` |
 | HTML overview of the run | `report/index.html` |
 

@@ -1,4 +1,7 @@
-"""BWA-MEM mapping; abundance policies breadth_filtered (samtools, always) and CoverM primary/strict (listed)."""
+"""BWA-MEM mapping; abundance policies breadth_filtered (samtools, always) and CoverM primary/strict (listed).
+
+Each policy writes its own subdirectory (breadth_filtered/, coverm_<policy>/), which consumers read; the
+default policy's tables are also copied to results/viral_abundance/ itself (B4-D5)."""
 
 import json
 
@@ -7,11 +10,13 @@ if CTX.enabled("viral_abundance"):
     if _abundance_settings["protocol"] != "bwa_samtools_breadth_filtered":
         raise ValueError("Unknown viral_abundance.protocol")
     _abundance_policies = CTX.viral_abundance_policies()
-    CTX.viral_abundance_default()  # default_policy must name a computed policy (CFG015)
     _abundance_floor = _abundance_settings["breadth_filtered"]["min_reference_coverage_percent"]
     _abundance_coverm = [_p for _p in _abundance_policies if _p != "breadth_filtered"]
     _abundance_catalog = CTX.catalog()
+    _abundance_default = CTX.viral_abundance_default()
+    _abundance_copies = CTX.viral_abundance_copies()
     CTX.targets.append(CTX.viral_abundance("status", "breadth_filtered"))
+    CTX.targets.append(CTX.viral_abundance_copy("status"))
     for _p in _abundance_coverm:
         CTX.targets.append(CTX.viral_abundance("status", _p))
     if len(_abundance_coverm) == 2:
@@ -78,7 +83,7 @@ if CTX.enabled("viral_abundance"):
                 CTX.viral_abundance(_k, "breadth_filtered")
                 for _k in ("counts", "tpm", "rpkm", "mean_depth", "breadth", "summary")
             ]
-            + [CTX.result("viral_abundance", "unfiltered", "votu_raw_mapped_reads.tsv")],
+            + [CTX.result("viral_abundance", "breadth_filtered", "unfiltered", "votu_raw_mapped_reads.tsv")],
             status=CTX.viral_abundance("status", "breadth_filtered"),
         log:
             CTX.log("viral_abundance", "shared", "summary.log"),
@@ -92,7 +97,7 @@ if CTX.enabled("viral_abundance"):
         params:
             script=CTX.script("abundance/breadth_filtered.py"),
             mapping=CTX.result("viral_abundance", "mapping"),
-            out=CTX.result("viral_abundance"),
+            out=CTX.result("viral_abundance", "breadth_filtered"),
             floor=_abundance_floor,
         shell:
             "python {params.script:q} --samples {input.samples:q} --catalog {input.catalog:q} --mapping-dir {params.mapping:q} "
@@ -164,6 +169,30 @@ if CTX.enabled("viral_abundance"):
             shell:
                 "python {params.script:q} --samples {input.samples:q} --catalog {input.catalog:q} --profiles {params.profiles:q} "
                 "--output {params.out:q} --log {log:q} --policy {wildcards.policy} --breadth {params.breadth}"
+
+    rule publish_viral_abundance_default:
+        input:
+            tables=[CTX.viral_abundance(_k) for _k in _abundance_copies],
+            status=CTX.viral_abundance("status"),
+        output:
+            tables=[CTX.viral_abundance_copy(_k) for _k in _abundance_copies],
+            status=CTX.viral_abundance_copy("status"),
+        log:
+            CTX.log("viral_abundance", "shared", "default_copies.log"),
+        benchmark:
+            CTX.log("viral_abundance", "shared", "default_copies.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        resources:
+            mem_mb=2000,
+            runtime=30,
+        params:
+            script=CTX.script("abundance/publish_default.py"),
+            policy=_abundance_default,
+            out=CTX.result("viral_abundance"),
+        shell:
+            "python {params.script:q} --policy {params.policy:q} --tables {input.tables:q} "
+            "--status {input.status:q} --output {params.out:q} > {log:q} 2>&1"
 
     if len(_abundance_coverm) == 2:
 

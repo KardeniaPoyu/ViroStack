@@ -55,15 +55,15 @@ def good_run() -> dict:
     return {"reps": reps, "hits": hits, "tpm": tpm, "checkv": checkv}
 
 
-def record_policy(run: Path, policy: str) -> None:
-    """The effective configuration a run records, with its viral_abundance.default_policy."""
+def record_policy(run: Path, policy: str | None) -> None:
+    """The effective configuration a run records, with its viral_abundance.default_policy (None: a
+    configuration that names none, read as breadth_filtered since B4-D5)."""
     attempt = run / "provenance" / "attempts" / "a1"
     attempt.mkdir(parents=True, exist_ok=True)
     (run / "provenance" / "latest-attempt.json").write_text(json.dumps({"attempt": "a1"}))
-    parameters = {
-        "default_policy": policy,
-        "coverm_policies": [] if policy == "breadth_filtered" else [policy],
-    }
+    parameters = {"coverm_policies": [] if policy in ("breadth_filtered", None) else [policy]}
+    if policy is not None:
+        parameters["default_policy"] = policy
     modules = {"viral_abundance": {"enabled": True, "parameters": parameters}}
     (attempt / "effective-config.json").write_text(json.dumps({"modules": modules}))
 

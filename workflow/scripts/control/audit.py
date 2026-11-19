@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from control.config import ConfigError, recorded_abundance
+from control.config import BREADTH_POLICY, ConfigError, recorded_abundance, recorded_policy_file
 from control.modules import claim_files
 from control.status import latest_effective_config
 
@@ -57,10 +57,10 @@ def relative(run: Path, path: Path) -> str:
 def tpm_shares(run: Path, context: dict, votus: set[str], evidence: dict, key: str) -> None:
     """Per sample, the share of TPM carried by ``votus``, added to ``evidence`` under ``key``.
 
-    The TPM matrix is the run's own default abundance policy (its recorded configuration), the one its
-    consumers read; a share is of the sample's TPM total in that matrix (under a CoverM policy the total
-    can be below 1e6, as TPM below the breadth rule is 0 without renormalising). When the matrix cannot
-    be named or is missing, ``tpm_share_not_computed`` says why."""
+    The TPM matrix is the run's own default abundance policy (its recorded configuration; breadth_filtered
+    when it names none), the one its consumers read; a share is of the sample's TPM total in that matrix
+    (under a CoverM policy the total can be below 1e6, as TPM below the breadth rule is 0 without
+    renormalising). When the matrix cannot be named or is missing, ``tpm_share_not_computed`` says why."""
     try:
         policy, path = recorded_abundance(context.get("effective"), run, "tpm")
     except ValueError as exc:
@@ -214,8 +214,9 @@ def total_reads(run: Path, sample: str) -> int | None:
 def read_proportion(run: Path, context: dict) -> Finding:
     # Reads mapped to the catalog come from the BWA mapping that every abundance policy reads, before
     # any policy's filters; only the breadth_filtered summary (computed in every run) counts them, and
-    # they are the same whatever the run's default policy.
-    path = run / "results/viral_abundance/sample_mapping_summary.tsv"
+    # they are the same whatever the run's default policy. It is in breadth_filtered/ from B4-D5 on and
+    # at the unprefixed name in runs of earlier releases.
+    path = recorded_policy_file(run, BREADTH_POLICY, "summary")
     rows = read_tsv(path)
     claims = ["abundance.dna_reads"]
     if rows is None:

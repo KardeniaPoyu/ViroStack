@@ -30,17 +30,25 @@ from control.methods import write_methods
 SUPPLEMENTARY = (
     "results/viral_catalog/membership.tsv",
     "results/viral_catalog/members.tsv",
-    # viral_abundance: the default policy (CoverM primary), then breadth_filtered (always computed).
-    "results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
-    "results/viral_abundance/coverm_primary/votu_tpm.tsv",
-    "results/viral_abundance/coverm_primary/votu_rpkm.tsv",
-    "results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
-    "results/viral_abundance/coverm_primary/sample_mapping_summary.tsv",
+    # viral_abundance: the run's default policy at the unprefixed names (copies, B4-D5; in runs of
+    # releases before B4-D5 these names held breadth_filtered), then each policy's own folder: CoverM
+    # primary (the template default) and breadth_filtered (always computed). The methods draft names
+    # the default policy; the manifest's SHA-256 shows which folder the unprefixed copies match.
     "results/viral_abundance/votu_counts_breadth_filtered.tsv",
     "results/viral_abundance/votu_tpm.tsv",
     "results/viral_abundance/votu_rpkm.tsv",
     "results/viral_abundance/votu_mean_depth.tsv",
     "results/viral_abundance/sample_mapping_summary.tsv",
+    "results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
+    "results/viral_abundance/coverm_primary/votu_tpm.tsv",
+    "results/viral_abundance/coverm_primary/votu_rpkm.tsv",
+    "results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
+    "results/viral_abundance/coverm_primary/sample_mapping_summary.tsv",
+    "results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv",
+    "results/viral_abundance/breadth_filtered/votu_tpm.tsv",
+    "results/viral_abundance/breadth_filtered/votu_rpkm.tsv",
+    "results/viral_abundance/breadth_filtered/votu_mean_depth.tsv",
+    "results/viral_abundance/breadth_filtered/sample_mapping_summary.tsv",
     "results/catalog_quality/quality_summary.tsv",
     "results/contamination_flags/votu_flags.tsv",
     "results/result_summary/annotation.tsv",

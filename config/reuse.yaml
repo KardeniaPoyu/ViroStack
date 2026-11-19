@@ -12,8 +12,11 @@
 # when_source: a condition on the source run's own settings of the reused module (its effective
 #             configuration), next to `when`, which reads the consumer's settings in the new configuration.
 # NOTE viral_abundance: result_summary, amg_evidence, functional_summary.mge and viral_diversity with
-#             policy `default` get the matrices of the source run's viral_abundance.default_policy
-#             (unprefixed: breadth_filtered; coverm_primary/, coverm_strict/), as they would in that run.
+#             policy `default` get the matrices of the source run's viral_abundance.default_policy from
+#             that policy's own folder (breadth_filtered/, coverm_primary/, coverm_strict/), as they would
+#             in that run. The unprefixed copies of the default policy are never bound. A source run of a
+#             release before these folders (breadth_filtered at the unprefixed names) has other
+#             viral_abundance rules, so reuse refuses it (REU007) before any path is read.
 # NOTE imgvr: only the BLAST hits are a run product. The IMG/VR metadata table is a database file;
 #             result_summary.imports.imgvr_metadata stays whatever the new configuration names.
 # NOTE host_prediction: the bound file is iPHoP's genus table of `prediction/` (what result_summary
@@ -63,13 +66,13 @@ modules:
     omitted_consumers: [functional_summary.kegg]
     products:
       - id: counts
-        path: results/viral_abundance/votu_counts_breadth_filtered.tsv
+        path: results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv
         group: matrices
         binds:
           - {kind: module_param, module: result_summary, path: [imports, counts],
              when_source: {path: [default_policy], equals: breadth_filtered}}
       - id: tpm
-        path: results/viral_abundance/votu_tpm.tsv
+        path: results/viral_abundance/breadth_filtered/votu_tpm.tsv
         group: matrices
         binds:
           - {kind: module_param, module: result_summary, path: [imports, tpm],
@@ -85,13 +88,13 @@ modules:
           - {kind: module_param, module: viral_diversity, path: [abundance],
              when: {path: [policy], equals: breadth_filtered}}
       - id: rpkm
-        path: results/viral_abundance/votu_rpkm.tsv
+        path: results/viral_abundance/breadth_filtered/votu_rpkm.tsv
         group: matrices
         binds:
           - {kind: module_param, module: result_summary, path: [imports, rpkm],
              when_source: {path: [default_policy], equals: breadth_filtered}}
       - id: mean_depth
-        path: results/viral_abundance/votu_mean_depth.tsv
+        path: results/viral_abundance/breadth_filtered/votu_mean_depth.tsv
         group: matrices
         binds:
           - {kind: module_param, module: result_summary, path: [imports, mean_depth],

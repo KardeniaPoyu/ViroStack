@@ -241,9 +241,13 @@ def test_resolver_breadth_filtered_paths(tmp_path):
     ctx = context(tmp_path, {"default_policy": "breadth_filtered", "coverm_policies": []})
     base = Path(ctx.result("viral_abundance"))
     assert ctx.viral_abundance_policies() == ["breadth_filtered"]
-    assert Path(ctx.viral_abundance("tpm")) == base / "votu_tpm.tsv"
-    assert Path(ctx.viral_abundance("counts")) == base / "votu_counts_breadth_filtered.tsv"
-    assert Path(ctx.viral_abundance("breadth")) == base / "votu_reference_breadth_percent.tsv"
+    # Consumers read the policy's own folder (B4-D5); the unprefixed names hold copies of the default.
+    assert Path(ctx.viral_abundance("tpm")) == base / "breadth_filtered/votu_tpm.tsv"
+    assert Path(ctx.viral_abundance("counts")) == base / "breadth_filtered/votu_counts_breadth_filtered.tsv"
+    breadth = "breadth_filtered/votu_reference_breadth_percent.tsv"
+    assert Path(ctx.viral_abundance("breadth")) == base / breadth
+    assert Path(ctx.viral_abundance_copy("tpm")) == base / "votu_tpm.tsv"
+    assert Path(ctx.viral_abundance_copy("breadth")) == base / "votu_reference_breadth_percent.tsv"
     with pytest.raises(ConfigError, match="not computed"):
         ctx.viral_abundance("tpm", "strict")
 
@@ -253,8 +257,9 @@ def test_resolver_coverm_policies_are_optional_and_prefixed(tmp_path):
     base = Path(ctx.result("viral_abundance"))
     assert Path(ctx.viral_abundance("tpm", "strict")) == base / "coverm_strict/votu_tpm.tsv"
     assert Path(ctx.viral_abundance("tpm", "primary")) == base / "coverm_primary/votu_tpm.tsv"
-    assert Path(ctx.viral_abundance("tpm", "breadth_filtered")) == base / "votu_tpm.tsv"
+    assert Path(ctx.viral_abundance("tpm", "breadth_filtered")) == base / "breadth_filtered/votu_tpm.tsv"
     assert Path(ctx.viral_abundance("tpm")) == base / "coverm_primary/votu_tpm.tsv"
+    assert Path(ctx.viral_abundance_copy("breadth")) == base / "votu_reference_breadth_fraction.tsv"
 
 
 def test_resolver_follows_default_policy_and_rejects_bad_settings(tmp_path):

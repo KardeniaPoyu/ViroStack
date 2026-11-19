@@ -183,7 +183,7 @@ python scripts/pipeline.py diagnose --run $RUN
 |---|---|
 | 各模块结果，每个模块带一个 `status.json` | `results/<module>/` |
 | vOTU 代表序列和成员关系 | `results/viral_catalog/representatives.fna`、`membership.tsv`、`members.tsv` |
-| vOTU 丰度矩阵（默认策略 CoverM `primary`） | `results/viral_abundance/coverm_primary/votu_tpm.tsv`、`votu_counts_breadth_filtered.tsv`、`votu_rpkm.tsv` |
+| vOTU 丰度矩阵（本次运行的默认策略，未另行配置时为 CoverM `primary`；每个策略另有自己的目录 `coverm_primary/`、`breadth_filtered/`） | `results/viral_abundance/votu_tpm.tsv`、`votu_counts_breadth_filtered.tsv`、`votu_rpkm.tsv`（同目录的 `status.json` 写明来自哪个策略） |
 | 多样性 | `results/viral_diversity/alpha.tsv`、`bray_curtis.tsv`、`pcoa_scores.tsv` |
 | 运行记录（代码版本、数据库、环境） | `provenance/` |
 | HTML 总览 | `report/index.html` |

@@ -3,6 +3,7 @@
   "workflow/scripts/abundance/aggregate_coverm.py": "2b50026c32ea11b1e05fa22742c42466aec094fd3abc7dca6cd0d6e09abcef2c",
   "workflow/scripts/abundance/breadth_filtered.py": "cc857f9422db10d439337ef1052fd7a59e45009eff7b781e864f3d8f4bb9fa9c",
   "workflow/scripts/abundance/map_reads.py": "a0b099504810dbe80a8a1a1114eeb0dbe1fb940831e35c882ee2458a76699bc0",
+  "workflow/scripts/abundance/publish_default.py": "9a524695ab95db33be7f21b20a5955bda8569dea27878d5fd77a92d9e90328af",
   "workflow/scripts/abundance/summarize.py": "cb0ef0cccceb4c520da3f8707ebc1d89f9ebebf67f7a146c5f88785b011862a8",
   "workflow/scripts/annotation/dramv_context.py": "474d29e1eb3f82025cfbfe6cae66fdfccd9cf549e95156b82dfccc30fce40d73",
   "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
@@ -69,6 +70,7 @@
   "gene_sharing_summary": 1,
   "host_evidence_long": 1,
   "host_prediction": 1,
+  "publish_viral_abundance_default": 1,
   "report": 1,
   "summarize_viral_abundance": 1,
   "summarize_viral_annotation": 1,
@@ -129,6 +131,7 @@
     "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_composition_by_sample.tsv",
     "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_status.json",
     "<PROJECT>/runs/a/results/result_summary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/status.json",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
@@ -459,6 +462,44 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/default_copies.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/abundance/publish_default.py --policy primary --tables <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_reference_breadth_fraction.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/sample_mapping_summary.tsv --status <PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json --output <PROJECT>/runs/a/results/viral_abundance > <PROJECT>/runs/a/logs/viral_abundance/shared/default_copies.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/sample_mapping_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_reference_breadth_fraction.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/default_copies.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/sample_mapping_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_reference_breadth_fraction.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv"
+   ],
+   "resources": {
+    "mem": "2 GB",
+    "mem_mb": "2000",
+    "mem_mib": "1908",
+    "runtime": "30"
+   },
+   "rule": "publish_viral_abundance_default",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/report/render.benchmark.tsv"
    ],
    "command": "<PYTHON> <REPO>/workflow/scripts/control/report.py --run <PROJECT>/runs/a --title 'Virome workflow results' --max-rows 20 > <PROJECT>/runs/a/logs/report/render.log 2>&1",
@@ -504,6 +545,7 @@
     "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_composition_by_sample.tsv",
     "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_status.json",
     "<PROJECT>/runs/a/results/result_summary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/status.json",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
@@ -545,7 +587,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/breadth_filtered.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/catalog.fna --mapping-dir <PROJECT>/runs/a/results/viral_abundance/mapping --output <PROJECT>/runs/a/results/viral_abundance --min-reference-coverage-percent 90 > <PROJECT>/runs/a/logs/viral_abundance/shared/summary.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/abundance/breadth_filtered.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/catalog.fna --mapping-dir <PROJECT>/runs/a/results/viral_abundance/mapping --output <PROJECT>/runs/a/results/viral_abundance/breadth_filtered --min-reference-coverage-percent 90 > <PROJECT>/runs/a/logs/viral_abundance/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -559,14 +601,14 @@
     "<PROJECT>/runs/a/logs/viral_abundance/shared/summary.log"
    ],
    "output": [
-    "<PROJECT>/runs/a/results/viral_abundance/sample_mapping_summary.tsv",
-    "<PROJECT>/runs/a/results/viral_abundance/status.json",
-    "<PROJECT>/runs/a/results/viral_abundance/unfiltered/votu_raw_mapped_reads.tsv",
-    "<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv",
-    "<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv",
-    "<PROJECT>/runs/a/results/viral_abundance/votu_reference_breadth_percent.tsv",
-    "<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv",
-    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv"
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/sample_mapping_summary.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/unfiltered/votu_raw_mapped_reads.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_reference_breadth_percent.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_tpm.tsv"
    ],
    "resources": {
     "mem": "8 GB",

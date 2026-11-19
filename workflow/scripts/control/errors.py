@@ -300,10 +300,12 @@ REGISTRY: dict[str, ErrorInfo] = {
         "that the run finished (`status --run RUN`) and that its tables were not edited by hand.",
     ),
     "SEN003": _info(
-        "A run does not record which abundance policy its consumers read",
+        "A run's abundance policy cannot be named from its records",
         "`compare` reads each run's TPM from its own `viral_abundance.default_policy`, taken from the",
-        "effective configuration its latest attempt recorded. The message says what is missing: give",
-        "runs that recorded one (started by a release with abundance policies), with viral_abundance on.",
+        "effective configuration its latest attempt recorded; a configuration that names none is read as",
+        "`breadth_filtered`. The message says what is missing: give runs with a recorded configuration and",
+        "viral_abundance on. A run whose configuration records the protocol `bwa_coverm_primary_strict`",
+        "(a release before abundance policies) is not read as `breadth_filtered`; compare it by hand.",
     ),
     # Project lock (PROJECT/virostack.lock)
     "LCK001": _info(

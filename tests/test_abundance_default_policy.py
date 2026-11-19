@@ -77,8 +77,10 @@ def test_resolver_gives_consumers_the_coverm_primary_matrices(tmp_path):
         ("mean_depth", "votu_mean_depth.tsv"),
     ):
         assert ctx.viral_abundance(metric).endswith(f"{PRIMARY}/{name}")
-    # breadth_filtered stays computed, at its own (unprefixed) paths.
-    assert ctx.viral_abundance("tpm", "breadth_filtered").endswith("results/viral_abundance/votu_tpm.tsv")
+    # breadth_filtered stays computed, in its own folder (B4-D5).
+    assert ctx.viral_abundance("tpm", "breadth_filtered").endswith(
+        "results/viral_abundance/breadth_filtered/votu_tpm.tsv"
+    )
 
 
 def test_resolver_refuses_a_default_policy_that_is_not_computed(tmp_path):
@@ -172,7 +174,7 @@ def test_consumers_follow_a_changed_default_and_diversity_can_name_another_polic
         "viral_diversity": {"enabled": True, "parameters": {"policy": "primary"}},
     }
     stdout = dry_run(tmp_path, modules)
-    assert "results/viral_abundance/votu_tpm.tsv" in block(stdout, "build_result_summary")
+    assert "results/viral_abundance/breadth_filtered/votu_tpm.tsv" in block(stdout, "build_result_summary")
     assert PRIMARY not in block(stdout, "build_result_summary")
     diversity = block(stdout, "viral_diversity")
     assert f"{PRIMARY}/votu_tpm.tsv" in diversity and "--policy primary" in diversity
@@ -197,7 +199,7 @@ def test_methods_name_the_default_policy_and_its_thresholds():
     "default,coverm,folder",
     [
         ("primary", ["primary"], "results/viral_abundance/coverm_primary"),
-        ("breadth_filtered", [], "results/viral_abundance"),
+        ("breadth_filtered", [], "results/viral_abundance/breadth_filtered"),
         ("strict", ["primary", "strict"], "results/viral_abundance/coverm_strict"),
     ],
 )

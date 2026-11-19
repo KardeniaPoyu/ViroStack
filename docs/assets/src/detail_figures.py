@@ -149,11 +149,13 @@ def abundance(fig: Figure, area: Box) -> None:
         ys[0],
         area.w,
     )
+    # Default policy CoverM primary (viral_abundance.default_policy), copied to the unprefixed names;
+    # breadth_filtered is always computed, strict only when listed in coverm_policies.
     fig.row(
         [
-            tool("samtools", "samtools idxstats · coverage"),
+            tool("coverm", "CoverM primary"),
             "->",
-            param("breadth", "breadth ≥ 90 %"),
+            param("breadth", "identity ≥ 90 % · breadth ≥ 75 %"),
             "->",
             out("matrices", "Counts · TPM · RPKM · depth"),
         ],
@@ -163,17 +165,19 @@ def abundance(fig: Figure, area: Box) -> None:
     )
     fig.row(
         [
-            out("raw", "unfiltered audit table"),
-            tool("coverm", "CoverM", True),
+            tool("samtools", "samtools idxstats · coverage"),
             "->",
-            out("policies", "primary and strict policies", True),
+            param("floor", "breadth ≥ 90 %"),
+            "->",
+            out("bf", "breadth_filtered"),
+            tool("strict", "CoverM strict", True),
         ],
         area.x,
         ys[2],
         area.w,
     )
-    fig.down("bwa", "samtools")
-    fig.caption(area, "a vOTU counts in a sample only when ≥ 90 % of its length is covered")
+    fig.down("bwa", "coverm")
+    fig.caption(area, "default: CoverM primary, also at the unprefixed names; each policy in its own folder")
 
 
 def diversity(fig: Figure, area: Box) -> None:
