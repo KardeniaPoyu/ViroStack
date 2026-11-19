@@ -1,7 +1,8 @@
 {
  "code": {
-  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
-  "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad"
+  "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/summary/catalog_quality.py": "dfbead3fcb3f315322e9207b14444704ca5bee36b7269643c9976ad42869a7b8"
  },
  "environments": {
   "workflow/envs/checkv.linux-64.pin.txt": "7b2ae4e7aed461033727b3ccb55778d328ba3d210e1e4b3c8bfb5dff5e07c28b",

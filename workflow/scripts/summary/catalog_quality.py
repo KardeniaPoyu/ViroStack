@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
-from common import attempt, copy, fasta, run, status, table
+from common import attempt, copy, fasta, run, status, table, tool_input
 
 
 def main():
@@ -29,8 +29,10 @@ def main():
         table(out / "contamination.tsv", ["contig_id"], [])
         status(out / "status.json", "no_candidates", scope="catalog_representatives", input_count=0)
         return
-    native = attempt(a.work) / "checkv"
-    run(["checkv", "end_to_end", a.input, native, "-t", a.threads, "-d", a.database], a.log)
+    work = attempt(a.work)
+    native = work / "checkv"
+    query = tool_input(a.input, work / "input.fna")
+    run(["checkv", "end_to_end", query, native, "-t", a.threads, "-d", a.database], a.log)
     with (native / "quality_summary.tsv").open(newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
     ids = [row.get("contig_id") for row in rows]

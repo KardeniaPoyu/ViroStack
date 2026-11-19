@@ -14,7 +14,7 @@
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
   "workflow/scripts/host/crispropendb.py": "54f93c0dedc67e1b9fcc0997c8c1111c076997e3c58c4d2d787db6196c21e4ee",
-  "workflow/scripts/lib/fasta.py": "6b4fab71893173fd9e5f1827630ae83720284a65ddd9a291bfb1fa0753e096c3",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },

@@ -1,9 +1,10 @@
 {
  "code": {
   "workflow/scripts/catalogs/build_catalog.py": "2f7c8f7ceddd3886873d92d306d5061db45107602c2a32273c5cf214b788d52e",
-  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/catalogs/pair_ani.py": "e286e6e516f18625236d5775953f36a4faab3f349c6a6018d78ee121e3926a3a",
-  "workflow/scripts/catalogs/split_fasta_balanced.py": "699743719cfae8461e98ab90cdf3c7e8c779d72ff6ff5fc2e97b4847b472be38"
+  "workflow/scripts/catalogs/split_fasta_balanced.py": "699743719cfae8461e98ab90cdf3c7e8c779d72ff6ff5fc2e97b4847b472be38",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
   "workflow/envs/catalog.linux-64.pin.txt": "c5df359e9dc389c7da9301c22d9fd581e2b6c4b1bc8b88b70c9c2d8398a58850",

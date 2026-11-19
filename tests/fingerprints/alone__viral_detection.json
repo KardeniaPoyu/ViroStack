@@ -1,10 +1,11 @@
 {
  "code": {
-  "workflow/scripts/catalogs/call_viruses.py": "04f6750b6fcea6f5e9b7e2f4266f161a5abd6defce24c8a0e0e517631cf0cb0b",
-  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
-  "workflow/scripts/catalogs/merge_candidates.py": "4fa8f1fc8661287df52763a253f455a1d4216c37b60db51bb36495ad07725325",
+  "workflow/scripts/catalogs/call_viruses.py": "a96dbee768b941d0389e398082700af37467cededcc40d7901ff5968b41b47e6",
+  "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
+  "workflow/scripts/catalogs/merge_candidates.py": "f4255bd334b7c20629331ac1785e3893335455fdf86f0dd995f63e799a50d57d",
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
-  "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2"
+  "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

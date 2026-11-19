@@ -8,44 +8,29 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# A user's FASTA may be gzip (audit V37): a script with its own parser opens it with `open_fasta`,
+# and hands a tool plain text with `copy_fasta` (a copy) or `tool_input` (the path itself when plain).
+from lib.fasta import copy_fasta, fasta_records, open_fasta, tool_input  # noqa: E402, F401
 
 
 def fasta(path):
-    """Read FASTA without changing IDs; reject ambiguous duplicate identifiers."""
+    """Read FASTA (plain or gzip, audit V37) without changing IDs; reject ambiguous duplicate identifiers.
+
+    Records come from the shared reader in ``lib/fasta.py``; sequences are upper-cased here.
+    """
     records = []
     seen = set()
-    identifier = description = None
-    parts = []
-
-    def emit():
-        sequence = "".join(parts).upper()
+    for identifier, description, sequence in fasta_records(path):
+        if identifier in seen:
+            raise ValueError(f"Duplicate FASTA ID: {identifier} in {path}")
+        seen.add(identifier)
         if not sequence:
             raise ValueError(f"Empty sequence: {identifier} in {path}")
-        records.append((identifier, description, sequence))
-
-    with Path(path).open() as handle:
-        for raw in handle:
-            line = raw.strip()
-            if not line:
-                continue
-            if line.startswith(">"):
-                if identifier is not None:
-                    emit()
-                description = line[1:].strip()
-                if not description:
-                    raise ValueError(f"Empty FASTA header: {path}")
-                identifier = description.split()[0]
-                if identifier in seen:
-                    raise ValueError(f"Duplicate FASTA ID: {identifier} in {path}")
-                seen.add(identifier)
-                parts = []
-            elif identifier is None:
-                raise ValueError(f"Sequence before FASTA header: {path}")
-            else:
-                parts.append(line)
-    if identifier is not None:
-        emit()
+        records.append((identifier, description, sequence.upper()))
     return records
 
 

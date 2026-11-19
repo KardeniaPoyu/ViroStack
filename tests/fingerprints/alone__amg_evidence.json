@@ -4,7 +4,7 @@
   "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
   "workflow/scripts/evidence/build_joint_amg_evidence.py": "e93aecd77469bbd69abbb2739cdbdcc8758247f9539871f50fd5cc8b96a5c541",
   "workflow/scripts/evidence/guarded_evidence.py": "8712b6cf6a5fb564c8b5de37dee427c6dcd25934f1eb7b19ccaa50653813b998",
-  "workflow/scripts/lib/fasta.py": "6b4fab71893173fd9e5f1827630ae83720284a65ddd9a291bfb1fa0753e096c3",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },
