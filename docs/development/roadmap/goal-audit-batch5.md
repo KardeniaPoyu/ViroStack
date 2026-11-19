@@ -60,7 +60,7 @@ reason. Tasks touching the same files run one after another (F5 first; A5 before
       explicit per-sample FASTAs remain the positive control); V54 (imported clusters and members go
       through the workflow's own membership rules: a duplicate or unmapped member stops with a coded
       error and NEXT step).
-- [ ] A5 Summary inputs: V48 (one long table uses one abundance set: no import, a complete imported
+- [x] A5 Summary inputs: V48 (one long table uses one abundance set: no import, a complete imported
       set, and a partial import that stops with a coded error); V49 (a disabled sub-feature takes no
       part in input selection; status and table come from the same source; an active sub-feature's
       import priority stays); V36 (`init --abundance-dir` keeps the recipe's other imports); V44
