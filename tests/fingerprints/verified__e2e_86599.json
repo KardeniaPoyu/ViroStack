@@ -17,7 +17,7 @@
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
   "workflow/scripts/vendor/deepvirfinder/dvf.sha256": "8505eb0bea84e3717a7b5cacff1c1f973b841d09c8753d68f923b418ca3ff4a1",
   "workflow/scripts/vendor/deepvirfinder/viro-stack.patch": "2aaf0ca007d0cef28d01a641cb6f2448ea3bbe89d1db8dde12b4d1d362bc3c7e"

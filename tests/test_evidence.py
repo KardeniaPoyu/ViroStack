@@ -2,6 +2,7 @@
 
 import csv
 import importlib.util
+import json
 import os
 from pathlib import Path
 import shutil
@@ -540,7 +541,6 @@ def test_kegg_guard_distinguishes_not_run_from_real_zero_hits(tmp_path):
         "keep",
     ]
     for data in (
-        "votu\tdramv_state\teggnog_state\nv1\tnot_run\tnot_run\n",
         "votu\tdramv_ko_ids\nv1\tK00001\n",
         "votu\tdramv_state\teggnog_state\tdramv_ko_ids\nv1\tnot_run\tno_hits\tK00001\n",
     ):
@@ -548,12 +548,15 @@ def test_kegg_guard_distinguishes_not_run_from_real_zero_hits(tmp_path):
         r = subprocess.run(command, capture_output=True, text=True)
         assert r.returncode != 0
         assert not (out / "kegg_aggregation_manifest.json").exists()
-    for data in (
-        "votu\tdramv_state\teggnog_state\nv1\tno_hits\tnot_run\n",
-        "votu\tdramv_state\teggnog_state\tdramv_ko_ids\nv1\tprovided\tnot_run\t\n",
+    # No KO source ran: header-only tables with the state unavailable, not a zero-hit result (audit V34;
+    # this stopped before 2026-11-20). A search without KO is no_hits; an earlier table's words are read.
+    for data, state in (
+        ("votu\tdramv_state\teggnog_state\nv1\tnot_run\tnot_run\n", "unavailable"),
+        ("votu\tdramv_state\teggnog_state\nv1\tno_hits\tnot_run\n", "no_hits"),
+        ("votu\tdramv_state\teggnog_state\tdramv_ko_ids\nv1\tprovided\tnot_run\t\n", "no_hits"),
     ):
         master.write_text(data)
         r = subprocess.run(command, capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
-        assert (out / "kegg_aggregation_manifest.json").exists()
+        assert json.loads((out / "kegg_aggregation_manifest.json").read_text())["state"] == state
         assert len((out / "kegg_pathway_tpm.tsv").read_text().splitlines()) == 1

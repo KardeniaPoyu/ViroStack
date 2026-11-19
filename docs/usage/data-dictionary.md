@@ -197,7 +197,13 @@ Policy `breadth_filtered` (`breadth_filtered/`; the unprefixed names in runs of 
 ## Cross-tool summary (`results/result_summary/`)
 
 `annotation.tsv`: one row per vOTU (key `votu`). Columns come in groups; a tool that did not
-run leaves its columns empty and says so in `TOOL_state`.
+run leaves its columns empty and says so in `TOOL_state`. `TOOL_state` (`genomad_state` ...
+`crispropendb_state`, `contamination_flags_state`) is a public result state
+([results](results.md)): the state of this run's producer for its table (`completed`, `no_hits`,
+`empty_candidates`, `filtered_all`), `completed` for an imported table (read and checked here;
+`sources.tsv` gives its `origin`), `disabled` for a source that was not selected. Before 2026-11-20
+(decision B5-D4) the words were `succeeded`, `no_candidates`, `all_filtered`, `provided` (any
+import) and `not_run`; the readers in this repository translate them (`lib/states.py`).
 <!-- columns: workflow/scripts/summary/build.py -->
 
 | Column | Meaning |
@@ -248,6 +254,31 @@ DRAM-v gene counts of `annotation.tsv` (from the flag-corrected DRAM-v table, be
 | `rpkm` | as in `votu_rpkm.tsv` of the default policy (or `imports.rpkm`) |
 | `mean_depth` | as in `votu_mean_depth.tsv` of the default policy (or `imports.mean_depth`) |
 
+All four values of a row come from one abundance set: the four matrices of viral_abundance's default
+policy, or the four of `result_summary.imports`. A configuration that imports some of the four stops
+at `check` and `plan` with CFG022 (since 2026-11-20, audit V48; before, the missing ones were taken
+from viral_abundance, so one row could join an imported TPM with the run's own counts, RPKM and
+depth), and the summary refuses matrices of which some lie in this run and others outside it.
+`status.json` names the set: `abundance` (`completed`, or `disabled` without matrices),
+`abundance_origin` (`this_run`: viral_abundance's default policy; `imported`) and `abundance_policy`
+(the policy as its folder's `status.json` records it, for example `primary`; `explicit` for imported
+matrices, as amg_evidence names a matrix it is given). Its `state` is `completed`, or
+`empty_candidates` for an empty catalog; `lifestyle` and `host` are `completed` when their tables
+were computed, `empty_candidates` when their sources were selected but there was no row, and
+`disabled` otherwise.
+
+`sources.tsv`: one row per source of the summary (key `source`): the tools of `TOOL_state`,
+`imgvr_metadata`, `contamination_flags`, and since 2026-11-20 the four abundance matrices `counts`,
+`tpm`, `rpkm`, `mean_depth`.
+<!-- columns: workflow/scripts/summary/build.py -->
+
+| Column | Meaning |
+|---|---|
+| `source` | source name |
+| `state` | as `TOOL_state` above (the four matrices: `completed` or `disabled`) |
+| `path` | the file read; empty when `disabled` |
+| `origin` | `this_run` (a producer of this run, with its state), `imported` (an explicit import, for example `result_summary.imports` or a DRAM-v table another module imports), empty when `disabled`; new on 2026-11-20 |
+
 ## Diversity (`results/viral_diversity/alpha.tsv`)
 
 One row per sample (key `sample`), from the relative abundance of the TPM matrix of the chosen policy
@@ -297,6 +328,7 @@ One row per DRAM-v auxiliary gene candidate (key `scaffold` + `gene_position`).
 | `counted_as_amg_gene` | `true` with `M` and none of the non-metabolic flags `A`, `V`, `P`, `T`; only these count in `amg_gene_count` |
 | `checkv_contamination_state` | the carrier's CheckV contamination: `zero`, `above_zero` or `unknown` (`NA`; an unknown value changes no tier) |
 | `abundance_policy` | policy of the TPM matrix `max_tpm`, `sample_count` and `detected_in_samples` come from: `primary`, `strict`, `breadth_filtered`, or `explicit` (`amg_evidence.abundance`); `votu_summary.tsv` has it too, `status.json` gives the file (`abundance`) |
+| `positive_samples` | the samples counted in `sample_count`, sorted and joined with `;`; result_summary compares them sample by sample with its own abundance (since 2026-11-20, audit V44) |
 
 ## AMG carriers (`results/amg_evidence/carrier_selection.tsv`)
 
@@ -416,7 +448,8 @@ One row per single KO and evidence tier (key `ko_id` + `evidence_tier`) with at 
 `genes.tsv` that has `counted_as_amg_gene` `true`; the carriers, samples and TPM of a row come from
 those AMG genes only. A KO carried in a tier only by candidates with a non-metabolic flag has no row
 there; the candidates stay listed in `genes.tsv`. `amg-summary_status.json` gives `ko_genes_in_summary`
-and `ko_genes_not_counted_as_amg` (genes with a KO on either side) and `abundance_policy`.
+and `ko_genes_not_counted_as_amg` (genes with a KO on either side), `abundance_policy` and
+`abundance_check` (see the carrier and host tables below).
 <!-- columns: workflow/scripts/summary/source_branches.py -->
 
 | Column | Meaning |
@@ -436,9 +469,17 @@ Every AMG table of `result_summary` takes detection, positive samples and maximu
 matrix `amg_evidence` read, and names its policy in `abundance_policy` (copied from `genes.tsv`;
 `not_recorded` for a gene table written before the column existed). `result_summary` bound to another
 matrix stops at `check` with CFG020, and the summary refuses a gene table whose `max_tpm`, `mean_tpm`
-or `sample_count` differ from its own abundance. `amg_tier_summary.tsv` (one row per vOTU with an AMG
-candidate, key `scaffold`) and `amg_carrier_abundance.tsv` (one row per such vOTU and sample) end in
-`abundance_policy`.
+or `sample_count` differ from its own abundance, or, since 2026-11-20 (audit V44), whose
+`positive_samples` of a carrier are not the samples in which the summary's abundance has TPM above 0.
+`abundance_check` (after `abundance_policy`, in `amg_tier_summary.tsv`, `amg_ko_summary.tsv`,
+`amg_carrier_abundance.tsv` and `amg_host_summary.tsv`, and in each extension's status) says how far
+the comparison went: `per_sample` (the gene table names its positive samples), `aggregate_only` (a gene
+table without `positive_samples`, from an earlier release or another workflow: only the three numbers
+were compared, which two matrices that put a carrier in different samples can share, so the
+positive-sample counts are the summary's own) or `not_checked` (no gene, or for `amg_host_summary.tsv`
+no abundance). `amg_tier_summary.tsv` (one row per vOTU with an AMG candidate, key `scaffold`) and
+`amg_carrier_abundance.tsv` (one row per such vOTU and sample) end in `abundance_policy` and
+`abundance_check`.
 
 `amg_host_summary.tsv`: one row per vOTU carrying at least one gene counted as AMG (key `votu`); a vOTU
 whose candidates all carry a non-metabolic flag (only `T`, `V`, `A` or `P`, or no `M`) has no row
@@ -470,8 +511,16 @@ in several targets is in each of their rows, so summing a column of the matrix c
 target and is not a total; `NA` marks an unknown carrier value or, for TPM, a sample whose catalog
 TPM is missing or zero.
 
+`kegg_aggregation_manifest.json` `state` (since 2026-11-20, audit V34) is a public result state:
+`completed`; `no_hits` when the KO sources ran and found no KO; `filtered_all` when every KO carrier
+was excluded (`likely_bacterial_carriers: exclude`); `empty_candidates` for a catalog without
+representatives; `unavailable` when no KO source ran (DRAM-v and eggNOG `disabled` in the master
+table), which is not a zero-hit result. In each case but `completed` the matrices and the detail table
+are header-only; before, an empty catalog and a master table without a KO source stopped the step.
+
 `kegg_layer_totals.tsv`: one row per layer and sample (key `layer` + `sample`); each carrier vOTU
-counts once.
+counts once. Header-only for `empty_candidates` and `unavailable` (no carrier count is known); after
+a search without a KO (`no_hits`) the rows give 0 carriers.
 <!-- columns: workflow/scripts/evidence/aggregate_kegg_modules.py -->
 
 | Column | Meaning |

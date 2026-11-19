@@ -20,7 +20,15 @@ from evidence.build_joint_amg_evidence import (  # noqa: E402
     is_candidate,
 )
 from lib.cells import ko_ids  # noqa: E402
-from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, write_status  # noqa: E402
+from lib.states import (  # noqa: E402
+    COMPLETED,
+    DISABLED,
+    EMPTY_CANDIDATES,
+    FILTERED_ALL,
+    NO_HITS,
+    public_state,
+    write_status,
+)
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 
 CONTEXT_VERIFIED = "exact_sequence_verified"
@@ -217,49 +225,56 @@ def amg(args):
             shutil.copyfile(src, dest)
 
 
+KO_SOURCES = (("dramv_state", "dramv_ko_ids"), ("eggnog_state", "eggnog_ko"))
+# States a KO source of the master table can have (lib/states.py; an earlier table's words, such as
+# succeeded, provided or not_run, are read through public_state).
+KO_SOURCE_STATES = {COMPLETED, NO_HITS, EMPTY_CANDIDATES, FILTERED_ALL, DISABLED}
+
+
 def check_ko_sources(path):
+    """Check the master table's KO sources; True when one of them ran over the representatives.
+
+    A source ran when its state is completed (with its KO column) or no_hits. A table without rows (an
+    empty catalog) and a table whose sources all are disabled are legal: the KEGG tables are then
+    header-only with the state empty_candidates or unavailable (audit V34), never a zero-hit result.
+    """
     with open(path, newline="") as f:
         reader = csv.DictReader(f, delimiter="\t")
         fields = reader.fieldnames or []
         if len(fields) != len(set(fields)) or "votu" not in fields:
             raise ValueError("Invalid master annotation header")
-        sources = [("dramv_state", "dramv_ko_ids"), ("eggnog_state", "eggnog_ko")]
-        if not any(state in fields for state, _ in sources):
+        if not any(state in fields for state, _ in KO_SOURCES):
             raise ValueError("KEGG master must declare DRAM-v or eggNOG source state")
         rows = list(reader)
-        if not rows:
-            raise ValueError("Empty annotation catalog")
-        if any(None in row or any(v is None for v in row.values()) for row in rows):
-            raise ValueError("Malformed master annotation rows")
-        for state, column in sources:
-            if state not in fields:
-                continue
-            values = {row[state] for row in rows}
-            if len(values) != 1:
-                raise ValueError("KO source state must be consistent across catalog rows")
-            value = next(iter(values))
-            if value not in {"not_run", "no_candidates", "all_filtered", "succeeded", "no_hits", "provided"}:
-                raise ValueError("Unknown KO source state")
-        for state, column in sources:
-            if column in fields and (state not in fields or rows[0][state] not in {"succeeded", "provided"}):
-                if any(ko_ids(row[column]) for row in rows):
-                    raise ValueError("KO values contradict their source state")
-        valid = any(
-            state in fields
-            and (
-                rows[0][state] == "no_hits"
-                or (rows[0][state] in {"succeeded", "provided"} and column in fields)
-            )
-            for state, column in sources
-        )
-        if not valid:
-            raise ValueError(
-                "KEGG requires a completed or explicitly provided KO source; not_run is not a zero-hit result"
-            )
+    if any(None in row or any(v is None for v in row.values()) for row in rows):
+        raise ValueError("Malformed master annotation rows")
+    if not rows:
+        return True
+    states = {}
+    for state, column in KO_SOURCES:
+        if state not in fields:
+            continue
+        values = {row[state] for row in rows}
+        if len(values) != 1:
+            raise ValueError("KO source state must be consistent across catalog rows")
+        try:
+            states[state] = public_state(next(iter(values)))
+        except ValueError:
+            states[state] = None
+        if states[state] not in KO_SOURCE_STATES:
+            raise ValueError("Unknown KO source state")
+    for state, column in KO_SOURCES:
+        if column in fields and states.get(state) != COMPLETED:
+            if any(ko_ids(row[column]) for row in rows):
+                raise ValueError("KO values contradict their source state")
+    return any(
+        states.get(state) == NO_HITS or (states.get(state) == COMPLETED and column in fields)
+        for state, column in KO_SOURCES
+    )
 
 
 def kegg(args):
-    check_ko_sources(args.master)
+    ran = check_ko_sources(args.master)
     subprocess.run(
         [
             sys.executable,
@@ -276,6 +291,7 @@ def kegg(args):
             args.outdir,
             "--likely-bacterial-carriers",
             args.likely_bacterial_carriers,
+            *([] if ran else ["--no-ko-source"]),
         ],
         check=True,
     )

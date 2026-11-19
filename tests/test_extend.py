@@ -31,10 +31,12 @@ from control.reuse_table import load_table
 from control.status import build_report, host_name, render_text
 from lib.states import write_status
 
+# A catalog as viral_catalog writes it: the summary reads members by joint_id and sample_id, and since
+# 2026-11-20 `check` and the dry run refuse a members table without those columns (CFG021).
 CATALOG_FILES = {
     "representatives.fna": ">v1\nACGTACGT\n",
-    "members.tsv": "member\trep\nv1\tv1\n",
-    "clusters.tsv": "cluster\trep\nc1\tv1\n",
+    "members.tsv": "joint_id\tsample_id\nv1\tS1\n",
+    "clusters.tsv": "v1\tv1\n",
 }
 
 

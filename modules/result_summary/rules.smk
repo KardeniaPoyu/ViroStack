@@ -19,10 +19,14 @@ if CTX.enabled("result_summary"):
                 _summary_statuses[_tool] = CTX.result("viral_annotation", _tool, "status.json")
     if "dramv" in _summary_sources:
         _summary_sources["dramv"] = CTX.dramv_annotations()
+        # The state comes from the table read: the producer's status only with its own table; an
+        # imported DRAM-v table (another module's import wins over the producer) has none (audit V49).
+        if _summary_sources["dramv"] != CTX.result("viral_annotation", "dramv", "annotations.tsv"):
+            _summary_statuses.pop("dramv", None)
     if CTX.enabled("host_prediction") and "iphop" not in _summary_sources:
         _summary_sources["iphop_record"] = CTX.result("host_prediction", "prediction", "predictions.json")
     # CrisprOpenDB is parallel host evidence: imports.crispropendb, else the same run's module.
-    # An import has no status.json, so its state is `provided` (as for every other import).
+    # An import has no status.json: its state is `completed`, origin `imported` (as every import).
     if CTX.enabled("crispr_host_prediction") and "crispropendb" not in _summary_sources:
         _summary_sources["crispropendb"] = CTX.result("crispr_host_prediction", "host_evidence.tsv")
         _summary_statuses["crispropendb"] = CTX.result("crispr_host_prediction", "status.json")
@@ -37,14 +41,9 @@ if CTX.enabled("result_summary"):
         for _name, _file in (("members", "members.tsv"), ("clusters", "clusters.tsv")):
             if _name not in _summary_sources:
                 _summary_sources[_name] = CTX.result("viral_catalog", _file)
-    if CTX.enabled("viral_abundance"):
-        for _name in ("counts", "tpm", "rpkm", "mean_depth"):
-            if _name not in _summary_sources:
-                _summary_sources[_name] = CTX.viral_abundance(_name)
-    if any(k in _summary_sources for k in ("counts", "tpm", "rpkm", "mean_depth")) and not all(
-        k in _summary_sources for k in ("counts", "tpm", "rpkm", "mean_depth")
-    ):
-        raise ValueError("result_summary requires all four abundance matrices or none")
+    # One long table, one abundance set: the four imported matrices, else the four of viral_abundance's
+    # default policy; importing some of them is CFG022 (audit V48).
+    _summary_sources.update(CTX.summary_abundance(_summary_imports))
     if ("members" in _summary_sources) != ("clusters" in _summary_sources):
         raise ValueError("result_summary requires both members and clusters or neither")
     _summary_metadata = CTX.config["samples"] or ""

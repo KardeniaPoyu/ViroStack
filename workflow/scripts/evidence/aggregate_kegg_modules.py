@@ -11,6 +11,13 @@ votu_tpm_repeated, votu_mapped_reads_repeated) and is never summed. Gene
 identities are not reconstructed from this vOTU-level annotation table; one KO
 places its carrier in a module, which says nothing about module completeness.
 
+Legal empty inputs finish with a header-only table and say why in the manifest's
+`state` (lib/states.py; audit V34): empty_candidates for a catalog without representatives,
+unavailable when no KO source ran (--no-ko-source: DRAM-v and eggNOG both disabled, which
+is not a zero-hit result), no_hits when the sources ran and found no KO, filtered_all when
+every KO carrier was excluded; completed otherwise. Without representatives or a KO source
+kegg_layer_totals.tsv is header-only too; after a search it lists zero carriers per sample.
+
 --likely-bacterial-carriers exclude: a vOTU whose likely_bacterial flag (the
 master table's contamination_flags column) is true contributes no KO. Every vOTU
 with a KO is listed in kegg_carrier_selection.tsv as included, excluded or
@@ -31,6 +38,7 @@ import sys
 # The vOTU table's KO cells are read like result_summary reads DRAM-v's (audit V45).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.cells import ko_ids  # noqa: E402
+from lib.states import COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, UNAVAILABLE  # noqa: E402
 
 
 CARRIER_FIELDS = ["votu", "likely_bacterial", "carrier_set", "ko_count"]
@@ -119,7 +127,7 @@ def mapped_reads(row):
     return observed[0] if observed else None
 
 
-def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
+def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep", ko_source=True):
     kofam, outdir = Path(kofam), Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     mappings = {
@@ -155,8 +163,18 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
                     ko_sources = defaultdict(set)
             annotations[vid] = ko_sources
     if not annotations:
-        raise ValueError("Empty annotation catalog")
-    if carriers == "exclude" and not flag_values & FLAG_VALUES:
+        state = EMPTY_CANDIDATES
+    elif not ko_source:
+        if selection:
+            raise ValueError("KO values in the master table, but no KO source ran")
+        state = UNAVAILABLE
+    elif not selection:
+        state = NO_HITS
+    elif all(row["carrier_set"] == "excluded" for row in selection):
+        state = FILTERED_ALL
+    else:
+        state = COMPLETED
+    if annotations and carriers == "exclude" and not flag_values & FLAG_VALUES:
         raise ValueError("likely_bacterial_carriers exclude needs likely_bacterial flags in the master table")
     with (outdir / "kegg_carrier_selection.tsv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=CARRIER_FIELDS, delimiter="\t")
@@ -235,6 +253,8 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
                             missing[layer].add(key)
                         else:
                             sums[layer][key] += value
+    if not annotations:
+        samples = set(expected_samples)  # no representative, so no row; the columns are the samples
     if samples != expected_samples or len(seen) != len(expected_samples) * len(annotations):
         raise ValueError("Abundance must cover every catalog vOTU for every sample; missing is not zero")
     excluded_tpm = {}
@@ -271,7 +291,8 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
     with (outdir / "kegg_layer_totals.tsv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=LAYER_TOTAL_FIELDS, delimiter="\t")
         writer.writeheader()
-        for layer in mappings:
+        # Without representatives or a KO source no carrier count is known: header only (audit V34).
+        for layer in mappings if state not in (EMPTY_CANDIDATES, UNAVAILABLE) else ():
             for sample in sorted(samples):
                 present = layer_carriers[layer][sample]
                 row = dict(
@@ -298,7 +319,14 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
         *[kofam / (x + "_list.tsv") for x in mappings],
     ]
     report = dict(
-        status="computed_with_exclusions" if excluded_tpm or any(missing.values()) else "computed",
+        state=state,
+        status=(
+            "not_computed"
+            if state == UNAVAILABLE
+            else "computed_with_exclusions"
+            if excluded_tpm or any(missing.values())
+            else "computed"
+        ),
         samples=len(samples),
         votu_count=len(annotations),
         detail_rows=detail_count,
@@ -341,8 +369,21 @@ def main():
     p.add_argument("--kofam-dir", required=True)
     p.add_argument("--outdir", required=True)
     p.add_argument("--likely-bacterial-carriers", choices=("keep", "exclude"), default="keep")
+    p.add_argument(
+        "--no-ko-source",
+        action="store_true",
+        help="no KO source ran (the master's DRAM-v and eggNOG states are disabled): state unavailable",
+    )
     a = p.parse_args()
-    r = aggregate(a.master, a.abundance, a.kofam_dir, a.outdir, a.metadata, a.likely_bacterial_carriers)
+    r = aggregate(
+        a.master,
+        a.abundance,
+        a.kofam_dir,
+        a.outdir,
+        a.metadata,
+        a.likely_bacterial_carriers,
+        ko_source=not a.no_ko_source,
+    )
     print("DONE", a.outdir, r["detail_rows"])
 
 

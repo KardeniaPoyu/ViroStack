@@ -1,9 +1,19 @@
 """Guard and run source-derived virome summary branches on explicit evidence."""
 
-import argparse, csv, json, math, shutil, tempfile
+import argparse, csv, json, math, shutil, sys, tempfile
 from pathlib import Path
 import source_extensions as ext
 import source_branches as branch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, NO_HITS, public_state  # noqa: E402
+
+# Source states of sources.tsv that mean the source was read: a table, a search without hits, or an empty
+# catalog. The words are lib/states.py's (decision B5-D4); a table of an earlier release (succeeded,
+# provided, not_run, no_candidates) is read through public_state.
+OBSERVED = (COMPLETED, NO_HITS, EMPTY_CANDIDATES)
+# How far the AMG gene table's detection was compared with result_summary's abundance (audit V44).
+PER_SAMPLE, AGGREGATE_ONLY, NOT_CHECKED = "per_sample", "aggregate_only", "not_checked"
 
 
 def rows(path, required=()):
@@ -55,19 +65,27 @@ def check_amg_coordinates(amg, dram):
 def check_amg_abundance(amg, abundance_rows):
     """The AMG gene table and result_summary's abundance come from one TPM matrix (decision B4-D6).
 
-    amg_evidence writes each carrier's highest and mean TPM and its positive samples (``max_tpm``,
-    ``mean_tpm``, ``sample_count``) from the matrix it read. The KO, carrier and host tables take
-    detection from that matrix, so result_summary's abundance must give the same numbers; otherwise
-    the gene table and these tables would report two matrices (audit V30). The plan stops such a
-    configuration (CFG020); this check also covers an imported gene table.
+    amg_evidence writes each carrier's highest and mean TPM, its number of positive samples and, since
+    2026-11-20, the positive samples themselves (``max_tpm``, ``mean_tpm``, ``sample_count``,
+    ``positive_samples``) from the matrix it read. The KO, carrier and host tables take detection from
+    result_summary's abundance, so it must give the same detection; otherwise the gene table and these
+    tables would report two matrices (audit V30). The plan stops such a configuration for the run's own
+    amg_evidence (CFG020); this check covers an imported gene table too.
+
+    With ``positive_samples`` every carrier's positive samples must be the same samples (``per_sample``).
+    A gene table without it (an earlier release, another workflow) can only be compared by its three
+    numbers, which two matrices that put a carrier in different samples can share (audit V44): the
+    tables then say ``aggregate_only``. Returns how far the check went (``not_checked``: no gene or no
+    abundance row).
     """
     if not amg or not abundance_rows:
-        return
+        return NOT_CHECKED
     missing = {"max_tpm", "mean_tpm", "sample_count"} - set(amg[0])
     if missing:
         raise ValueError(
             f"AMG gene table lacks {sorted(missing)}: cannot confirm it read result_summary's abundance"
         )
+    by_sample = "positive_samples" in amg[0]
     tpm, samples = branch.read_abundance_index(abundance_rows)
     policy = branch.amg_abundance_policy(amg)
     checked = set()
@@ -78,20 +96,45 @@ def check_amg_abundance(amg, abundance_rows):
         checked.add(scaffold)
         values = [tpm[sample].get(scaffold, 0.0) for sample in sorted(samples)]
         summary = (max(values, default=0.0), sum(values) / len(values) if values else 0.0)
-        positive = sum(value > 0 for value in values)
+        positive = sorted(sample for sample in samples if tpm[sample].get(scaffold, 0.0) > 0)
         genes = tuple(
             ext.parse_number(row.get(key), f"AMG {key} {scaffold}", allow_blank=False)
             for key in ("max_tpm", "mean_tpm", "sample_count")
         )
         close = all(math.isclose(a, b, rel_tol=1e-5, abs_tol=1e-9) for a, b in zip(genes, summary))
-        if not close or genes[2] != positive:
+        if not close or genes[2] != len(positive):
             raise ValueError(
                 f"AMG gene table and result_summary abundance disagree for {scaffold}: the gene table "
                 f"(abundance_policy {policy}) has max_tpm {genes[0]:g}, mean_tpm {genes[1]:g} and "
                 f"{genes[2]:g} positive samples, result_summary's abundance {summary[0]:g}, {summary[1]:g} "
-                f"and {positive}. The AMG tables take detection from the matrix amg_evidence read: bind "
+                f"and {len(positive)}. The AMG tables take detection from the matrix amg_evidence read: bind "
                 "result_summary.imports to that matrix (CFG020, docs/usage/errors.md)"
             )
+        named = sorted({sample for sample in (row.get("positive_samples") or "").split(";") if sample})
+        if by_sample and named != positive:
+            raise ValueError(
+                f"AMG gene table and result_summary abundance disagree for {scaffold}: the gene table "
+                f"(abundance_policy {policy}) has TPM above 0 in {';'.join(named) or 'no sample'}, "
+                f"result_summary's abundance in {';'.join(positive) or 'no sample'}. The AMG tables take "
+                "detection from the matrix amg_evidence read: bind result_summary.imports to that matrix "
+                "(CFG020, docs/usage/errors.md)"
+            )
+    return PER_SAMPLE if by_sample else AGGREGATE_ONLY
+
+
+def add_check_column(path, check):
+    """Append ``abundance_check`` (after ``abundance_policy``) to an AMG table, every row the same value."""
+    with path.open(newline="") as handle:
+        columns = next(csv.reader(handle, delimiter="\t"))
+    records = rows(path)
+    for record in records:
+        record["abundance_check"] = check
+    ext.write_tsv(path, records, columns + ["abundance_check"])
+
+
+def source_state(value):
+    """A sources.tsv or status.json state word in the public vocabulary (earlier words translated)."""
+    return public_state(value or DISABLED)
 
 
 def main():
@@ -113,34 +156,21 @@ def main():
     p.add_argument("--window", type=int, default=2)
     a = p.parse_args()
     state = json.loads(Path(a.summary_status).read_text())
-    sources = {r["source"]: r["state"] for r in rows(a.sources)}
+    sources = {r["source"]: source_state(r["state"]) for r in rows(a.sources)}
     annotation = rows(a.annotation)
     abundance_rows = rows(a.abundance)
+    has_abundance = source_state(state.get("abundance")) == COMPLETED
     needs_abundance = a.mode in {"taxonomy", "imgvr", "amg-context", "amg-summary"}
-    if needs_abundance and state.get("abundance") != "provided":
+    if needs_abundance and not has_abundance:
         raise ValueError("Selected branch requires observed abundance")
-    if a.mode == "taxonomy" and not any(
-        sources.get(t) in {"provided", "succeeded", "no_hits", "no_candidates"}
-        for t in ("genomad", "phabox", "imgvr")
-    ):
+    if a.mode == "taxonomy" and not any(sources.get(t) in OBSERVED for t in ("genomad", "phabox", "imgvr")):
         raise ValueError("Taxonomy composition requires a selected taxonomy source")
-    if a.mode == "imgvr" and sources.get("imgvr") not in {
-        "provided",
-        "succeeded",
-        "no_hits",
-        "no_candidates",
-    }:
+    if a.mode == "imgvr" and sources.get("imgvr") not in OBSERVED:
         raise ValueError("IMG/VR comparison requires an observed IMG/VR search")
-    if a.mode == "lifestyle" and sources.get("phabox") not in {
-        "provided",
-        "succeeded",
-        "no_hits",
-        "no_candidates",
-    }:
+    if a.mode == "lifestyle" and sources.get("phabox") not in OBSERVED:
         raise ValueError("Lifestyle evidence requires observed PhaBOX")
     if a.mode in {"host", "amg-host"} and not any(
-        sources.get(t) in {"provided", "succeeded", "no_hits", "no_candidates"}
-        for t in ("iphop", "phabox", "imgvr", "crispropendb")
+        sources.get(t) in OBSERVED for t in ("iphop", "phabox", "imgvr", "crispropendb")
     ):
         raise ValueError("Host evidence requires an observed prediction source")
     if not (0 < a.identity <= 100 and 0 < a.coverage <= 100):
@@ -170,8 +200,9 @@ def main():
             not (r.get("scaffold") or "").strip() or r["scaffold"].strip() not in ann for r in amg
         ):
             raise ValueError("AMG scaffold absent from catalog annotation")
-        if a.mode == "amg-host" and state.get("abundance") == "provided":
-            check_amg_abundance(amg, abundance_rows)
+        check = NOT_CHECKED
+        if a.mode == "amg-host" and has_abundance:
+            check = check_amg_abundance(amg, abundance_rows)
         with tempfile.TemporaryDirectory(dir=out) as temp:
             work = Path(temp)
             branch.write_evidence_tables(annotation, abundance_rows, work, amg)
@@ -182,6 +213,9 @@ def main():
             }[a.mode]
             for name in files:
                 shutil.copyfile(work / name, out / name)
+        if a.mode == "amg-host":
+            add_check_column(out / "amg_host_summary.tsv", check)
+            extra["abundance_check"] = check
         if a.mode == "host":
             # Source labels one agreeing candidate as supported; expose how many
             # sources (tools, not records: audit V14) were available without implying
@@ -200,15 +234,13 @@ def main():
             records = rows(path)
             with path.open(newline="") as handle:
                 columns = next(csv.reader(handle, delimiter="\t"))
-            tax_observed = any(
-                sources.get(tool) not in {None, "not_run"} for tool in ("genomad", "phabox")
-            ) or (
-                sources.get("imgvr") not in {None, "not_run"} and sources.get("imgvr_metadata") == "provided"
+            tax_observed = any(sources.get(tool, DISABLED) != DISABLED for tool in ("genomad", "phabox")) or (
+                sources.get("imgvr", DISABLED) != DISABLED and sources.get("imgvr_metadata") == COMPLETED
             )
             for record in records:
-                record["lifestyle_source_state"] = sources.get("phabox", "not_run")
-                record["taxonomy_source_state"] = "provided" if tax_observed else "not_run"
-                if record["lifestyle_source_state"] == "not_run":
+                record["lifestyle_source_state"] = sources.get("phabox", DISABLED)
+                record["taxonomy_source_state"] = COMPLETED if tax_observed else DISABLED
+                if record["lifestyle_source_state"] == DISABLED:
                     record["lifestyle"] = ""
                 if not tax_observed:
                     record["virus_family"] = ""
@@ -232,7 +264,7 @@ def main():
         if any((r.get("scaffold") or "") not in ann for r in amg):
             raise ValueError("AMG scaffold absent from catalog annotation")
         check_amg_coordinates(amg, dram)
-        check_amg_abundance(amg, abundance_rows)
+        check = check_amg_abundance(amg, abundance_rows)
         ext.build_amg_context(amg, dram, abund, out, a.window)
         # The carrier TPM comes from the matrix the gene table names (checked above, B4-D6).
         path = out / "amg_carrier_abundance.tsv"
@@ -242,7 +274,9 @@ def main():
         policy = branch.amg_abundance_policy(amg)
         for record in records:
             record["abundance_policy"] = policy
-        ext.write_tsv(path, records, columns + ["abundance_policy"])
+            record["abundance_check"] = check
+        ext.write_tsv(path, records, columns + ["abundance_policy", "abundance_check"])
+        extra["abundance_check"] = check
     else:
         if not a.amg:
             raise ValueError("AMG summary requires gene evidence")
@@ -251,16 +285,21 @@ def main():
         )
         if any((r.get("scaffold") or "") not in ann for r in amg):
             raise ValueError("AMG scaffold absent from catalog annotation")
-        check_amg_abundance(amg, abundance_rows)
+        check = check_amg_abundance(amg, abundance_rows)
         with tempfile.TemporaryDirectory(dir=out) as temp:
             work = Path(temp)
             extra = branch.summarize_amg(amg, abundance_rows, annotation, work)
             shutil.copyfile(work / "amg_risk.tsv", out / "amg_tier_summary.tsv")
             shutil.copyfile(work / "amg_ko_summary.tsv", out / "amg_ko_summary.tsv")
+        for name in ("amg_tier_summary.tsv", "amg_ko_summary.tsv"):
+            add_check_column(out / name, check)
+        extra["abundance_check"] = check
     (out / (a.mode + "_status.json")).write_text(
         json.dumps(
             {
-                "state": "no_candidates" if state.get("state") == "no_candidates" else "succeeded",
+                "state": (
+                    EMPTY_CANDIDATES if source_state(state.get("state")) == EMPTY_CANDIDATES else COMPLETED
+                ),
                 "source_states": sources,
                 "interpretation": "descriptive computational evidence; no infection, expression or activity established",
                 **extra,

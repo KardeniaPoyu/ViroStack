@@ -184,3 +184,39 @@ def test_a_layout_import_with_a_duplicate_member_stops_with_imp003(tmp_path):
     )
     project = tmp_path / "study"
     assert_refused(layout_init(project, run, "catalog"), "IMP003", project, "listed more than once", VOTUS[1])
+
+
+@needs_snakemake
+def test_a_layout_member_column_the_summary_does_not_read_stops_at_check(tmp_path):
+    # Follow-up of V54 (goal audit-batch5 A5): an import layout may name its manifest's id column
+    # (`member_id`); the summary reads `joint_id` and `sample_id`/`sample`, so such a configuration
+    # passed `check` and `plan` and then stopped in the summary job. Now `check` and `plan` stop it.
+    from test_layout_import import LAYOUT, fill_databases, init as layout_init, lagoon_run, layout_file
+
+    run = lagoon_run(tmp_path, "catalog")
+    members = run / "vcat/members.tsv"
+    members.write_text(members.read_text().replace("joint_id\t", "member_id\t", 1))
+    layout = layout_file(tmp_path, LAYOUT.replace("id_column: joint_id", "id_column: member_id"))
+    project = tmp_path / "study"
+    result = layout_init(project, run, "catalog", layout=layout)
+    assert result.returncode == 0, result.stderr  # the layout's own column agrees with its clusters
+    fill_databases(project)
+    config = project / "configs/from-lagoon/config.yaml"
+    for command in ("check", "plan"):
+        done = subprocess.run(
+            [sys.executable, str(PIPELINE), command, "--config", str(config)], capture_output=True, text=True
+        )
+        refused(done, "no joint_id column")
+    # The summary itself refuses the manifest with the same code.
+    with pytest.raises(ValueError, match=r"^\[CFG021\].*no joint_id column"):
+        source_functions.read_manifest(members)
+
+
+def test_a_manifest_without_a_sample_column_is_refused(tmp_path):
+    # A manifest without `sample_id` or `sample` would give every vOTU 0 source samples.
+    folder = products(tmp_path / "old", *CONTROL)
+    text = (folder / "members.tsv").read_text().replace("\tsample_id\t", "\torigin\t", 1)
+    (folder / "members.tsv").write_text(text)
+    with pytest.raises(ValueError, match=r"^\[CFG021\].*no sample_id or sample column"):
+        summary_view(folder)
+    refused(init(tmp_path / "study", folder), "no sample_id or sample column")

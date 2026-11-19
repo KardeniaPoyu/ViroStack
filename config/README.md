@@ -79,8 +79,8 @@ Use a new analysis configuration/run when changing scientific inputs, selected t
 | `catalog_quality` | `results/catalog_quality/quality_summary.tsv` (CheckV on representatives) | `result_summary.imports.checkv`, `amg_evidence.quality_summary`, `marker_tree.quality_summary` |
 | `catalog_quality` | `results/catalog_quality/contamination.tsv` (CheckV host and viral regions; with `quality_summary` for the same consumer) | `amg_evidence.checkv_contamination` |
 | `host_prediction` | `results/host_prediction/prediction/native/Host_prediction_to_genus_m90.tsv` (iPHoP genus table) | `result_summary.imports.iphop` |
-| `crispr_host_prediction` | `results/crispr_host_prediction/host_evidence.tsv` | `result_summary.imports.crispropendb` (state `provided` in the new summary: the producer's `status.json` is not carried over) |
-| `contamination_flags` | `results/contamination_flags/votu_flags.tsv` | `result_summary.imports.contamination_flags` (state `provided`), `amg_evidence.contamination_flags` |
+| `crispr_host_prediction` | `results/crispr_host_prediction/host_evidence.tsv` | `result_summary.imports.crispropendb` (state `completed`, origin `imported` in the new summary: the producer's `status.json` is not carried over) |
+| `contamination_flags` | `results/contamination_flags/votu_flags.tsv` | `result_summary.imports.contamination_flags` (state `completed`, origin `imported`), `amg_evidence.contamination_flags` |
 | `mag_catalog` | `results/mag_catalog/genomes` (directory) | `inputs.mags` |
 
 `host_prediction` is compared together with the MAG catalog chain (mode `custom`/`both` reads MAGs), so enabling or changing MAG modules in the new configuration means iPHoP is not reused. Its `custom_prediction` (mode `both`), `virus_host_evidence.tsv` and `iphop_tool_evidence.tsv` are not bound: `mag_virus_integration` reads host evidence only while `host_prediction` is enabled.

@@ -24,6 +24,8 @@ from collections import Counter
 from pathlib import Path
 
 CODE = "CFG021"
+# The member manifest's sample column, as the summary reads it (tables/source_functions.read_clusters).
+SAMPLE_COLUMNS = ("sample_id", "sample")
 
 
 def _some(names) -> str:
@@ -52,11 +54,21 @@ def read_clusters(path) -> list[tuple[str, list[str]]]:
 
 
 def read_manifest(path, id_column: str = "joint_id") -> dict[str, dict]:
-    """Rows of a member manifest by sequence id; a sequence with two rows breaks rule 4."""
+    """Rows of a member manifest by sequence id; a sequence with two rows breaks rule 4.
+
+    The manifest names each member in ``id_column`` and its sample in ``sample_id`` or ``sample``
+    (SAMPLE_COLUMNS), the columns the summary reads; without them it is refused, since the summary
+    would stop or count no source sample at all.
+    """
     with Path(path).open(newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
-        if id_column not in (reader.fieldnames or []):
-            raise ValueError(f"{path}: no {id_column} column, which names each member")
+        columns = reader.fieldnames or []
+        if id_column not in columns:
+            raise ValueError(f"[{CODE}] {path}: no {id_column} column, which names each member")
+        if not set(SAMPLE_COLUMNS) & set(columns):
+            raise ValueError(
+                f"[{CODE}] {path}: no {' or '.join(SAMPLE_COLUMNS)} column, which names each member's sample"
+            )
         rows = list(reader)
     counts = Counter(row[id_column] for row in rows)
     repeated = {name for name, count in counts.items() if count > 1}

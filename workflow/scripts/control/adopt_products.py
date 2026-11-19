@@ -176,7 +176,9 @@ def apply(recipe: dict[str, Any], products: dict[str, Any]) -> dict[str, Any]:
         elif entry["name"] in ("viral_diversity", "amg_evidence"):
             parameters["abundance"] = imports["tpm"]
         elif entry["name"] == "result_summary":
-            parameters["imports"] = imports
+            # Added to the recipe's own imports (its DRAM-v, CheckV ... tables stay); a key both name
+            # takes the product given to `init`, as for every other value `init` writes (audit V36).
+            parameters["imports"] = {**(parameters.get("imports") or {}), **imports}
         if parameters:
             entry["parameters"] = parameters
         modules.append(entry)

@@ -12,8 +12,9 @@ carrier's CheckV contamination is 0 (above 0 the gene may sit in a host flank; N
 tier to the other rules and is written unknown in checkv_contamination_state). Every other
 flagged gene is review, with the reasons. The tier is evidence about the gene and does not
 depend on the samples: whether the carrying vOTU has TPM > 0 in at least one sample is the
-separate column detected_in_samples. Every row names the abundance policy it was read from
-(abundance_policy); the result_summary AMG tables take detection from the same matrix.
+separate column detected_in_samples, and the samples with TPM > 0 are positive_samples. Every row
+names the abundance policy it was read from (abundance_policy); the result_summary AMG tables take
+detection from the same matrix and compare it sample by sample through positive_samples.
 Opt-in (--demote-scaffolds): a gene on a listed scaffold (a vOTU flagged likely bacterial)
 cannot be high_confidence; it is reported as review with reason carrier_votu_likely_bacterial.
 A candidate is counted as an AMG gene (counted_as_amg_gene, amg_gene_count) only with M and
@@ -147,32 +148,33 @@ def read_abundance(path: Path):
             if votu and sample:
                 long_values[votu][sample] = value
         for votu, sample_values in long_values.items():
-            values = list(sample_values.values())
-            positive = [value for value in values if value > 0]
-            abundance[votu] = {
-                "max_tpm": max(values, default=0.0),
-                "mean_tpm": sum(values) / len(values) if values else 0.0,
-                "sample_count": len(positive),
-            }
+            abundance[votu] = summarize_tpm(sample_values)
         return abundance
     for row in rows:
         votu = row.get(id_key, "")
         if not votu or votu in abundance:
             raise ValueError("duplicate/blank abundance vOTU")
-        values = [
-            parse_float(value)
+        sample_values = {
+            key: parse_float(value)
             for key, value in row.items()
             if key not in {"votu", "vOTU", "feature", "ContigID", "sample", "sample_id"}
-        ]
-        if any(v is None or v < 0 for v in values):
-            raise ValueError("invalid abundance value")
-        positive = [value for value in values if value > 0]
-        abundance[votu] = {
-            "max_tpm": max(values, default=0.0),
-            "mean_tpm": sum(values) / len(values) if values else 0.0,
-            "sample_count": len(positive),
         }
+        if any(v is None or v < 0 for v in sample_values.values()):
+            raise ValueError("invalid abundance value")
+        abundance[votu] = summarize_tpm(sample_values)
     return abundance
+
+
+def summarize_tpm(sample_values: dict) -> dict:
+    """Highest and mean TPM, positive-sample count and the positive samples themselves (audit V44)."""
+    values = list(sample_values.values())
+    positive = sorted(sample for sample, value in sample_values.items() if value > 0)
+    return {
+        "max_tpm": max(values, default=0.0),
+        "mean_tpm": sum(values) / len(values) if values else 0.0,
+        "sample_count": len(positive),
+        "positive_samples": ";".join(positive),
+    }
 
 
 def main() -> None:
@@ -254,7 +256,7 @@ def main() -> None:
         quality = checkv.get(scaffold, {})
         quality_label = quality.get("checkv_quality", "Not-determined")
         contamination = parse_float(quality.get("contamination"))
-        abundance_row = abundance.get(scaffold, {"max_tpm": 0.0, "mean_tpm": 0.0, "sample_count": 0})
+        abundance_row = abundance.get(scaffold, summarize_tpm({}))
         reasons = []
         if (
             quality_label in QUALITY_HIGH
@@ -334,6 +336,7 @@ def main() -> None:
             "counted_as_amg_gene": str(counted_as_amg(flag)).lower(),
             "checkv_contamination_state": contamination_known,
             "abundance_policy": args.abundance_policy,
+            "positive_samples": abundance_row["positive_samples"],
         }
         candidate_rows.append(candidate)
         by_votu[scaffold].append(candidate)
@@ -391,6 +394,7 @@ def main() -> None:
             "counted_as_amg_gene",
             "checkv_contamination_state",
             "abundance_policy",
+            "positive_samples",
         ]
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
