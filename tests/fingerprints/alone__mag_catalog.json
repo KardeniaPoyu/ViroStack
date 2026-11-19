@@ -4,7 +4,7 @@
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/mag/operations.py": "c3b173cac95dcd6edb476844a733cbde72babda176b40da4e68ac1dda1c12896"
+  "workflow/scripts/mag/operations.py": "feb2602c7b6c84e581d352cff7f22ff5c4174abee980eacfe253ea276f99df3f"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
