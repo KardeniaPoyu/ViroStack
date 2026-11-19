@@ -16,7 +16,7 @@ import json
 import re
 from pathlib import Path
 
-from control.config import ConfigError, MODULES
+from control.config import BREADTH_POLICY, ConfigError, MODULES, recorded_default_policy, recorded_policy_file
 
 # tool key -> (display name, package names to look up, citation key or None)
 TOOLS = {
@@ -259,17 +259,49 @@ def proteins_of_catalog(n, run: RunContext) -> str:
     return "the supplied protein file"
 
 
+def run_default_policy(parameters: dict | None) -> str | None:
+    """The default abundance policy of a run's recorded viral_abundance settings (B4-D5: breadth_filtered
+    when a configuration of the breadth_filtered protocol names none); None when they do not say."""
+    if parameters is None:
+        return None
+    effective = {"modules": {"viral_abundance": {"enabled": True, "parameters": parameters}}}
+    try:
+        return recorded_default_policy(effective)
+    except ValueError:
+        return None
+
+
 def tpm_source(explicit, run: RunContext, policy: str | None = None) -> str:
     """Where an evidence module reads vOTU TPM: an explicit table first, else viral_abundance.
 
-    No policy (or "default") is viral_abundance's default_policy, which the consumers' rules resolve."""
+    No policy (or "default") is the run's own default policy (run_default_policy), which the consumers'
+    rules resolved in that run."""
     if explicit:
         return "the supplied abundance table"
     if policy in (None, "default"):
-        policy = (run.parameters("viral_abundance") or {}).get("default_policy") or policy
+        policy = run_default_policy(run.parameters("viral_abundance")) or policy
     if policy is None:
         return "the vOTU TPM matrix of viral_abundance"
     return f"the vOTU TPM matrix of viral_abundance ({policy} policy)"
+
+
+def breadth_record_set(run: Path | None) -> str | None:
+    """Which alignment records a run's breadth_filtered counts used, from its own status record.
+
+    ``primary`` (recorded as ``counted_records`` since the audit V04 fix: primary alignments only),
+    ``all_mapped`` (a breadth_filtered record without it: samtools idxstats of every mapped record,
+    samtools coverage without secondary records), None when the run has no readable record. Without a
+    run (a paragraph rendered on its own) the answer is this release's, ``primary``."""
+    if run is None:
+        return "primary"
+    path = recorded_policy_file(run, BREADTH_POLICY, "status")
+    try:
+        record = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(record, dict) or record.get("policy") != BREADTH_POLICY:
+        return None
+    return record.get("counted_records") or "all_mapped"
 
 
 # The rules refuse to enable these modules with nothing selected; the sentence only covers a bare template.
@@ -884,11 +916,15 @@ WRITERS = {
 NO_PARAGRAPH = {"report"}
 
 
-def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None = None) -> str | None:
+def paragraph(
+    module: str, p: dict, v: dict[str, set[str]], config: dict | None = None, run: Path | None = None
+) -> str | None:
     """One methods paragraph stating behaviour and settings; None for a module with no scientific step.
 
     ``config`` is the attempt's effective configuration, for what other modules supplied (read source,
-    gene prediction, thresholds a module takes from another one).
+    gene prediction, thresholds a module takes from another one). ``run`` is the run directory, for
+    what the run's own records say it did (the abundance record set); without it a paragraph describes
+    this release.
     """
     n = lambda tool: named(tool, v)  # noqa: E731
     if module == "qc":
@@ -970,7 +1006,7 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
             "script of CheckV; the cluster centroid represents each vOTU."
         )
     if module == "viral_abundance":
-        return abundance_paragraph(p, n)
+        return abundance_paragraph(p, n, breadth_record_set(run))
     if module in NO_PARAGRAPH:
         return None
     if module in WRITERS:
@@ -986,16 +1022,34 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
     return f"The {module} module used " + ", ".join(n(tool) for tool in tools) + "."
 
 
-def abundance_paragraph(p: dict, n) -> str:
-    """Mapping, then each computed policy with its record set, breadth rule and denominators."""
+def abundance_paragraph(p: dict, n, counted: str | None = "primary") -> str:
+    """Mapping, then each computed policy with its record set, breadth rule and denominators.
+
+    Everything comes from the run: ``p`` its recorded settings, ``counted`` the record set its
+    breadth_filtered status record names (breadth_record_set), so a draft regenerated for a run of an
+    earlier release describes that run's method (B4-D16 item 7)."""
+    if "breadth_filtered" not in p or "coverm_policies" not in p:
+        return (
+            f"Reads were mapped to the vOTU representatives with {n('bwa')}, and abundance was computed with "
+            f"the protocol {p.get('protocol', '(not recorded)')} of a ViroStack release before abundance "
+            "policies, whose recorded settings are listed below. This draft does not describe that release's "
+            "method; check it against that release's documentation."
+        )
     floor = p["breadth_filtered"]["min_reference_coverage_percent"]
-    default = p["default_policy"]
-    text = [
+    coverm = p["coverm_policies"] or []
+    mapping = (
         f"Reads were aligned to the vOTU representatives with {n('bwa')} (default settings) and sorted with "
-        f"{n('samtools')}; each read (each mate of a pair) counted once, through its primary alignment, and "
-        "secondary and supplementary alignments were not used."
-    ]
-    for policy in p.get("coverm_policies") or []:
+        f"{n('samtools')}"
+    )
+    if counted == "primary":
+        mapping += (
+            "; each read (each mate of a pair) counted once, through its primary alignment, and "
+            "secondary and supplementary alignments were not used."
+        )
+    else:
+        mapping += "."
+    text = [mapping]
+    for policy in coverm:
         values = p[policy]
         text.append(
             f"{n('coverm')} (contig mode; {policy} policy) kept reads aligned with at least "
@@ -1005,13 +1059,37 @@ def abundance_paragraph(p: dict, n) -> str:
             "depth were set to zero elsewhere. TPM and RPKM are CoverM's, computed over all vOTUs before this "
             "breadth filter and not renormalised after it."
         )
-    text.append(
+    if coverm and counted != "primary":
+        text.append(
+            "CoverM counted each read once, through its primary alignment (CoverM leaves out secondary "
+            "alignments, and supplementary alignments were excluded)."
+        )
+    breadth = (
         f"For the breadth_filtered policy, a vOTU was counted in a sample only where at least {floor}% of its "
         "length was covered (samtools coverage); counts, TPM (normalised over the retained vOTUs of the sample), "
         "RPKM (per million reads retained on the catalog after this filter) and mean depth were computed from "
         "these vOTU-sample pairs."
     )
-    text.append(f"Downstream analyses used the {default} policy unless stated otherwise.")
+    if counted == "all_mapped":
+        breadth += (
+            " Its read counts came from samtools idxstats, which counts every mapped alignment record, so a read "
+            "with secondary or supplementary alignments was counted once for each of them, and its breadth and "
+            "mean depth from samtools coverage, which leaves out secondary but keeps supplementary alignments."
+        )
+    elif counted is None:
+        breadth += (
+            " The run's records do not say which alignment records these counts used (no readable "
+            "breadth_filtered status record): ViroStack releases before the audit V04 fix counted every mapped "
+            "alignment record, later ones only primary alignments."
+        )
+    text.append(breadth)
+    if "default_policy" in p:
+        text.append(f"Downstream analyses used the {p['default_policy']} policy unless stated otherwise.")
+    else:
+        text.append(
+            "Downstream analyses used the breadth_filtered policy unless stated otherwise (the run's "
+            "configuration names no default policy; breadth_filtered was the default of its release)."
+        )
     return " ".join(text)
 
 
@@ -1066,7 +1144,7 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         "",
     ]
     for name in enabled:
-        text = paragraph(name, modules[name]["parameters"], versions, data["effective"])
+        text = paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
         if text is not None:
             lines += [f"**{name}.** " + text, ""]
     lines += ["## Software", "", "| Tool | Version | Citation key |", "|---|---|---|"]

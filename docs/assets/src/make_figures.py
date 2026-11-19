@@ -138,11 +138,13 @@ def catalog_panel(fig: Figure, area: Box) -> None:
 
 
 def abundance_panel(fig: Figure, area: Box) -> None:
+    # Default policy CoverM primary (viral_abundance.default_policy); breadth_filtered (samtools, breadth
+    # >= 90 %) is always computed beside it (detail in the viral-discovery figure).
     ys = rows_y(area, 4)
-    fig.row([tool("bwa", "BWA-MEM"), "->", tool("samtools", "samtools")], area.x, ys[0], area.w)
-    fig.row([Node("breadth", "breadth ≥ 90 %", "param")], area.x, ys[1], area.w)
+    fig.row([tool("bwa", "BWA-MEM"), "->", tool("coverm", "CoverM primary")], area.x, ys[0], area.w)
+    fig.row([Node("breadth", "identity ≥ 90 % · breadth ≥ 75 %", "param")], area.x, ys[1], area.w)
     fig.row(
-        [out("matrix", "Counts · TPM · RPKM · depth"), tool("coverm", "CoverM", optional=True)],
+        [out("matrix", "Counts · TPM · RPKM · depth"), tool("samtools", "samtools")],
         area.x,
         ys[2],
         area.w,
@@ -153,7 +155,7 @@ def abundance_panel(fig: Figure, area: Box) -> None:
         ys[3],
         area.w,
     )
-    fig.down("samtools", "breadth")
+    fig.down("coverm", "breadth")
     fig.down("breadth", "matrix")
     fig.split("matrix", ["alpha", "bray"])
     fig.caption(area, "observed · Shannon · Gini-Simpson", row=4)

@@ -102,8 +102,9 @@ class Run:
         return name in self.modules
 
     def abundance(self, metric):
-        """(policy, path) of the run's own default-policy matrix (its recorded configuration), the one its
-        consumers read; ValueError with the reason when the configuration does not name it."""
+        """(policy, path) of the run's own default-policy matrix (its recorded configuration; breadth_filtered
+        when it names none, B4-D5), the one its consumers read; ValueError with the reason when there is no
+        recorded configuration or viral_abundance is not enabled in it."""
         return recorded_abundance(self.effective, self.run, metric)
 
     def catalog_path(self):
@@ -250,8 +251,9 @@ def check_host_consensus(run):
 def abundance_tables(run):
     """([(module, path, vOTU set, sample set)] for the abundance tables this run has, [SKIP results]).
 
-    The viral_abundance matrix is the TPM of the run's own default policy (coverm_primary/ for runs
-    of the current default; the unprefixed breadth_filtered names for runs configured that way)."""
+    The viral_abundance matrix is the TPM of the run's own default policy, from that policy's folder
+    (coverm_primary/ for runs of the current default, breadth_filtered/ for runs configured that way,
+    the unprefixed names for breadth_filtered runs of releases before B4-D5)."""
     found, skipped = [], []
     long_table = run.results / "result_summary/abundance.tsv"
     if run.enabled("result_summary") and long_table.is_file():

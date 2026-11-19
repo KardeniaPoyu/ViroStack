@@ -71,17 +71,17 @@
 <circle cx="67.0" cy="290.0" r="15" fill="#c27a00"/>
 <text x="67.0" y="298.0" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">4</text>
 <text x="93.0" y="299.0" font-size="25" font-weight="bold" fill="#0f2a33" text-anchor="start">Abundance &amp; diversity</text>
-<polygon points="152.5,314.0 279.5,314.0 289.5,333.0 279.5,352.0 152.5,352.0 142.5,333.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="216.0" y="340.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">BWA-MEM</text>
-<polygon points="329.5,314.0 433.5,314.0 443.5,333.0 433.5,352.0 329.5,352.0 319.5,333.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="381.5" y="340.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">samtools</text>
-<path d="M289.5,333.0 L319.5,333.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="204.0" y="374.0" width="178.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
-<text x="293.0" y="400.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">breadth ≥ 90 %</text>
-<rect x="69.5" y="434.0" width="325.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="232.0" y="460.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Counts · TPM · RPKM · depth</text>
-<polygon points="414.5,434.0 506.5,434.0 516.5,453.0 506.5,472.0 414.5,472.0 404.5,453.0" fill="#ffffff" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 4"/>
-<text x="460.5" y="460.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">CoverM</text>
+<polygon points="114.5,314.0 241.5,314.0 251.5,333.0 241.5,352.0 114.5,352.0 104.5,333.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="178.0" y="340.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">BWA-MEM</text>
+<polygon points="291.5,314.0 471.5,314.0 481.5,333.0 471.5,352.0 291.5,352.0 281.5,333.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="381.5" y="340.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">CoverM primary</text>
+<path d="M251.5,333.0 L281.5,333.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="119.0" y="374.0" width="348.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="293.0" y="400.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">identity ≥ 90 % · breadth ≥ 75 %</text>
+<rect x="63.5" y="434.0" width="325.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="226.0" y="460.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Counts · TPM · RPKM · depth</text>
+<polygon points="408.5,434.0 512.5,434.0 522.5,453.0 512.5,472.0 408.5,472.0 398.5,453.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="460.5" y="460.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">samtools</text>
 <rect x="78.5" y="494.0" width="171.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="164.0" y="520.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Alpha diversity</text>
 <rect x="259.5" y="494.0" width="136.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
@@ -89,9 +89,9 @@
 <rect x="425.5" y="494.0" width="82.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="466.5" y="520.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">PCoA</text>
 <path d="M395.5,513.0 L425.5,513.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M350.8,352.0 L350.8,374.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M293.0,412.0 L293.0,434.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M232.0,472.0 L232.0,482.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M374.2,352.0 L374.2,374.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M253.8,412.0 L253.8,434.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M226.0,472.0 L226.0,482.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M164.0,482.0 L327.5,482.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round"/>
 <path d="M164.0,482.0 L164.0,494.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
 <path d="M327.5,482.0 L327.5,494.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>

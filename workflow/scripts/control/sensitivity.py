@@ -10,10 +10,12 @@ vOTUs, vOTUs retained per sample and mean Shannon diversity. vOTUs are matched b
 representative sequence when the catalogs record it, else by identifier. Nothing in either run changes.
 
 Each run's TPM matrix and retained vOTUs come from that run's own default abundance policy, as its
-recorded configuration names it (``control.config.recorded_abundance``, the rule the workflow's
-consumers use): CoverM ``primary`` under ``coverm_primary/`` for runs of the current default,
-breadth_filtered at the unprefixed names for runs configured that way. ``abundance_policy`` in
-compare.json says which; a run that does not record one is refused (SEN003).
+recorded configuration names it (``control.config.recorded_abundance``), read from that policy's own
+folder: CoverM ``primary`` under ``coverm_primary/`` for runs of the current default, breadth_filtered
+under ``breadth_filtered/`` (at the unprefixed names in runs of releases before B4-D5). A run whose
+configuration names no default policy is read as breadth_filtered, its default at the time (B4-D5).
+``abundance_policy`` in compare.json says which; a run without a recorded configuration or without
+viral_abundance is refused (SEN003).
 
 A value written ``NA`` (or left blank) is missing, never zero: a sample with zero total abundance has
 ``NA`` Shannon in ``alpha.tsv`` and is left out of the mean. Each statistic reports how many samples it
@@ -108,7 +110,7 @@ def sequence_keys(run: Path) -> dict[str, str]:
 
 
 def abundance(run: Path, metric: str) -> tuple[str, Path]:
-    """(policy, path) of the run's own default-policy matrix for ``metric``; SEN003 when not recorded."""
+    """(policy, path) of the run's own default-policy matrix for ``metric``; SEN003 when it cannot be named."""
     try:
         return recorded_abundance(latest_effective_config(run), run, metric)
     except ValueError as exc:

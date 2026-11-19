@@ -92,11 +92,27 @@ breadth rule holds; otherwise every matrix of that policy holds 0 for the pair.
 |---|---|---|---|
 | `primary` (`default_policy`) | `coverm_primary/` | CoverM 0.8.0 contig mode, identity >= 90 %, aligned >= 75 % of the read, MAPQ >= 0 | CoverM covered fraction >= 0.75 |
 | `strict` (if listed) | `coverm_strict/` | identity >= 95 %, aligned >= 75 %, MAPQ >= 10 | covered fraction >= 0.9 |
-| `breadth_filtered` (always) | `results/viral_abundance/` itself | every primary alignment (samtools) | samtools coverage percent >= `min_reference_coverage_percent` (90) |
+| `breadth_filtered` (always) | `breadth_filtered/` | every primary alignment (samtools) | samtools coverage percent >= `min_reference_coverage_percent` (90) |
 
 `result_summary`, `amg_evidence`, `functional_summary` and `viral_diversity` (policy `default`)
-read the matrices of `viral_abundance.default_policy` (the values above are the module defaults).
-The policies divide by different totals, so compare TPM and RPKM within one policy only.
+read the matrices of `viral_abundance.default_policy` from that policy's folder (the values above
+are the module defaults). The policies divide by different totals, so compare TPM and RPKM within
+one policy only.
+
+The run's default policy, copied (decision B4-D5): `results/viral_abundance/` itself holds a copy of
+the default policy's `votu_counts_breadth_filtered.tsv`, `votu_tpm.tsv`, `votu_rpkm.tsv`,
+`votu_mean_depth.tsv`, breadth table (under that policy's name: `votu_reference_breadth_fraction.tsv`
+for a CoverM policy, `votu_reference_breadth_percent.tsv` for `breadth_filtered`) and
+`sample_mapping_summary.tsv`, byte for byte, written by the job `publish_viral_abundance_default`.
+Each file means what it means in the policy's folder (tables below). `status.json` there names the
+copy: `default_policy`, `source` (the folder, for example `coverm_primary/`), `copied_files` and the
+source's state. In runs of releases before B4-D5 these unprefixed names held `breadth_filtered`
+whatever the default policy, `breadth_filtered/` did not exist, and `status.json` was
+`breadth_filtered`'s own record (no `default_policy` key); `audit`, `compare`, `methods` and
+`scripts/acceptance.py` tell the two apart by that record and read each policy from where its run
+wrote it. A run whose recorded configuration names no `default_policy` is read as `breadth_filtered`
+(B4-D5), unless it records the protocol `bwa_coverm_primary_strict` of a release before abundance
+policies (its unprefixed matrices are CoverM's); such a run is refused with the reason.
 
 CoverM policies (`coverm_primary/`, `coverm_strict/`):
 
@@ -119,7 +135,7 @@ CoverM policies (`coverm_primary/`, `coverm_strict/`):
 | `min_reference_breadth_fraction` | the breadth floor used |
 | `policy` | `primary` or `strict` |
 
-Policy `breadth_filtered` (`results/viral_abundance/`):
+Policy `breadth_filtered` (`breadth_filtered/`; the unprefixed names in runs of releases before B4-D5):
 
 | File | Value per vOTU and sample |
 |---|---|

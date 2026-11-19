@@ -5,7 +5,8 @@ protocol: bwa_samtools_breadth_filtered
 # policy: default, ...) read when they do not name one; it must be a computed policy. The default,
 # CoverM primary, is the method of the paper's production Stage 2 (BWA + CoverM, identity 90 %,
 # aligned 75 %, breadth 75 %). breadth_filtered is always computed; primary/strict only when listed
-# in coverm_policies.
+# in coverm_policies. Each policy writes its own folder (breadth_filtered/, coverm_<name>/), which the
+# consumers read; the default policy's tables are also copied to results/viral_abundance/ itself.
 default_policy: primary
 breadth_filtered:
   # Reads of a sample-vOTU pair count only when samtools coverage (percent of reference bases

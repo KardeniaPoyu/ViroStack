@@ -76,6 +76,9 @@ SAMPLE_MODULES = {
 }
 SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
 BREADTH_POLICY = "breadth_filtered"
+# viral_abundance.protocol since abundance policies (and default_policy) were introduced; a release before
+# them recorded bwa_coverm_primary_strict and wrote CoverM primary at the unprefixed names.
+BREADTH_PROTOCOL = "bwa_samtools_breadth_filtered"
 COVERM_POLICIES = ("primary", "strict")
 _COVERM_FILES = {
     "counts": "votu_counts_breadth_filtered.tsv",
@@ -86,12 +89,16 @@ _COVERM_FILES = {
     "summary": "sample_mapping_summary.tsv",
     "status": "status.json",
 }
-# Product -> file name per abundance policy. The default policy owns the unprefixed names.
+# Product -> file name per abundance policy. Every policy writes its own subdirectory
+# (abundance_folder); the default policy's tables are also copied to the unprefixed names.
 ABUNDANCE_FILES = {
     BREADTH_POLICY: _COVERM_FILES | {"breadth": "votu_reference_breadth_percent.tsv"},
     "primary": _COVERM_FILES,
     "strict": _COVERM_FILES,
 }
+# Products of the default policy copied to results/viral_abundance/ itself (with a status.json that
+# names the policy): the run's main abundance tables, under the policy's own file names.
+DEFAULT_ABUNDANCE_COPIES = ("counts", "tpm", "rpkm", "mean_depth", "breadth", "summary")
 # A configuration written before defaults_contract was retired may still name it; it is ignored
 # because each run records its materialised effective configuration (module defaults merged).
 RETIRED_FIELDS = {"defaults_contract"}
@@ -126,12 +133,21 @@ def abundance_default(settings):
     return default
 
 
+def abundance_folder(policy):
+    """A policy's own subdirectory of results/viral_abundance/: breadth_filtered/ or coverm_<policy>/."""
+    if policy == BREADTH_POLICY:
+        return BREADTH_POLICY
+    if policy in COVERM_POLICIES:
+        return f"coverm_{policy}"
+    raise ConfigError(f"Unknown viral_abundance policy {policy!r}", code="CFG015")
+
+
 def abundance_file(settings, metric, policy=None):
     """A matrix's path relative to results/viral_abundance/; policy None means default_policy.
 
-    The only rule that maps a policy to its files: breadth_filtered at the unprefixed names, a CoverM
-    policy under coverm_<policy>/. The workflow's consumers (Context.viral_abundance) and the tools that
-    read a finished run (recorded_abundance) both use it."""
+    The only rule that maps a policy to its files in a run of this release: every policy in its own
+    subdirectory (abundance_folder). The workflow's consumers (Context.viral_abundance) read these;
+    the unprefixed copies of the default policy (default_abundance_file) are for people and exports."""
     policies = abundance_policies(settings)
     policy = policy or abundance_default(settings)
     if policy not in policies:
@@ -140,34 +156,92 @@ def abundance_file(settings, metric, policy=None):
         )
     if metric not in ABUNDANCE_FILES[policy]:
         raise ConfigError(f"Unknown abundance product {metric!r} for policy {policy}", code="CFG015")
-    folder = "" if policy == BREADTH_POLICY else f"coverm_{policy}/"
-    return folder + ABUNDANCE_FILES[policy][metric]
+    return f"{abundance_folder(policy)}/{ABUNDANCE_FILES[policy][metric]}"
 
 
-def recorded_abundance(effective, run, metric):
-    """(policy, path) of the matrix a finished run's consumers read for ``metric``.
+def default_abundance_file(settings, metric):
+    """The unprefixed copy of a default-policy product, relative to results/viral_abundance/ (B4-D5).
+
+    The file keeps the policy's own name (the breadth table is ..._percent for breadth_filtered,
+    ..._fraction for CoverM); ``status`` is the record that names the policy the copies came from."""
+    policy = abundance_default(settings)
+    if metric != "status" and metric not in DEFAULT_ABUNDANCE_COPIES:
+        raise ConfigError(f"{metric!r} is not copied to the unprefixed abundance names", code="CFG015")
+    return ABUNDANCE_FILES[policy][metric]
+
+
+def abundance_layout_split(folder):
+    """True when a run's results/viral_abundance/ has one subdirectory per policy (B4-D5 on).
+
+    Runs of earlier releases kept breadth_filtered at the unprefixed names and had no breadth_filtered/
+    subdirectory; their unprefixed status.json is breadth_filtered's own record. From B4-D5 on, the
+    unprefixed status.json is the record of the default-policy copies and names ``default_policy``."""
+    folder = Path(folder)
+    if (folder / BREADTH_POLICY).is_dir():
+        return True
+    try:
+        record = json.loads((folder / "status.json").read_text())
+    except (OSError, ValueError):
+        return False
+    return isinstance(record, dict) and "default_policy" in record
+
+
+def recorded_policy_file(run, policy, metric):
+    """Path of one policy's ``metric`` in a finished run, whichever release wrote it.
+
+    A CoverM policy is under coverm_<policy>/ in every release. breadth_filtered is under
+    breadth_filtered/ in a run with per-policy subdirectories (abundance_layout_split) and at the
+    unprefixed names in a run of an earlier release."""
+    if policy not in ABUNDANCE_FILES:
+        raise ValueError(f"unknown viral_abundance policy {policy!r}")
+    if metric not in ABUNDANCE_FILES[policy]:
+        raise ValueError(f"unknown abundance product {metric!r} for policy {policy}")
+    folder = Path(run) / "results/viral_abundance"
+    name = ABUNDANCE_FILES[policy][metric]
+    if policy == BREADTH_POLICY and not abundance_layout_split(folder):
+        return folder / name
+    return folder / abundance_folder(policy) / name
+
+
+def recorded_default_policy(effective):
+    """The default abundance policy a finished run's consumers read, from its recorded configuration.
 
     ``effective`` is the run's recorded effective configuration (``provenance/attempts/ID/
-    effective-config.json``), so the answer is the run's own default policy, not today's template.
-    ValueError with the reason when the record does not say: no configuration, viral_abundance not
-    enabled, or no ``default_policy`` (a release before abundance policies, whose unprefixed matrices
-    are not the breadth_filtered method)."""
+    effective-config.json``), so the answer is the run's own policy, not today's template. A run
+    whose configuration names no ``default_policy`` is read as breadth_filtered (decision B4-D5: its
+    default at the time), unless the configuration itself contradicts that: a recorded protocol other
+    than the breadth_filtered one (bwa_coverm_primary_strict, a release before abundance policies, wrote
+    CoverM primary at the unprefixed names). ValueError with the reason when the record cannot say: no
+    configuration, viral_abundance not enabled, or such a protocol."""
     if not isinstance(effective, dict):
         raise ValueError("the run records no effective configuration")
     module = (effective.get("modules") or {}).get("viral_abundance") or {}
     if not module.get("enabled"):
         raise ValueError("viral_abundance is not enabled in the run's recorded configuration")
     settings = module.get("parameters") or {}
-    if "default_policy" not in settings or "coverm_policies" not in settings:
-        raise ValueError(
-            "the run's recorded configuration names no viral_abundance.default_policy "
-            "(a release before abundance policies)"
-        )
-    try:
-        relative = abundance_file(settings, metric)
-    except ConfigError as exc:
-        raise ValueError(str(exc)) from None
-    return settings["default_policy"], Path(run) / "results/viral_abundance" / relative
+    if "default_policy" not in settings:
+        protocol = settings.get("protocol", BREADTH_PROTOCOL)
+        if protocol != BREADTH_PROTOCOL:
+            raise ValueError(
+                "the run's recorded configuration names no viral_abundance.default_policy and records "
+                f"protocol {protocol!r} (a release before abundance policies, whose unprefixed matrices are "
+                "CoverM's), so it is not read as breadth_filtered"
+            )
+        return BREADTH_POLICY
+    policy = settings["default_policy"]
+    if policy not in ABUNDANCE_FILES:
+        raise ValueError(f"the run's recorded viral_abundance.default_policy {policy!r} is not a policy")
+    return policy
+
+
+def recorded_abundance(effective, run, metric, policy=None):
+    """(policy, path) of the matrix a finished run's consumers read for ``metric``.
+
+    Policy None is the run's recorded default (recorded_default_policy: breadth_filtered when the
+    configuration names none); the path is that policy's own file (recorded_policy_file), so a run of
+    an earlier release, whose unprefixed files were always breadth_filtered, is read correctly too."""
+    policy = policy or recorded_default_policy(effective)
+    return policy, recorded_policy_file(run, policy, metric)
 
 
 def rule_files(repo, entries):
@@ -638,6 +712,16 @@ class Context:
         return self.result(
             "viral_abundance", *abundance_file(self.module("viral_abundance"), metric, policy).split("/")
         )
+
+    def viral_abundance_copies(self):
+        """Products of the default policy copied to the unprefixed names (B4-D5)."""
+        return DEFAULT_ABUNDANCE_COPIES
+
+    def viral_abundance_copy(self, metric):
+        """The unprefixed copy of a default-policy product (B4-D5); consumers read viral_abundance()."""
+        if not self.enabled("viral_abundance"):
+            raise ConfigError("viral_abundance is not enabled", code="CFG015")
+        return self.result("viral_abundance", default_abundance_file(self.module("viral_abundance"), metric))
 
     def viral_coverm_pattern(self, metric):
         """Rule-output pattern with a {policy} wildcard for the optional CoverM policies."""

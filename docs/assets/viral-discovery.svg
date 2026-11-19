@@ -119,23 +119,26 @@
 <rect x="637.2" y="488.0" width="245.0" height="38.0" rx="8" fill="#ece6fd" fill-opacity="1.0" stroke="#7047d6" stroke-width="1.6"/>
 <text x="759.7" y="514.7" font-size="22" font-weight="normal" fill="#2f1a6b" text-anchor="middle">vOTU representatives</text>
 <path d="M637.2,507.0 L607.2,507.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<polygon points="109.7,548.0 424.7,548.0 434.7,567.0 424.7,586.0 109.7,586.0 99.7,567.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
-<text x="267.2" y="574.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">samtools idxstats · coverage</text>
-<rect x="464.7" y="548.0" width="178.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
-<text x="553.7" y="574.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">breadth ≥ 90 %</text>
-<path d="M434.7,567.0 L464.7,567.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="672.7" y="548.0" width="325.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="835.2" y="574.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Counts · TPM · RPKM · depth</text>
-<path d="M642.7,567.0 L672.7,567.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<rect x="218.7" y="608.0" width="228.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="332.7" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">unfiltered audit table</text>
-<polygon points="466.7,608.0 558.7,608.0 568.7,627.0 558.7,646.0 466.7,646.0 456.7,627.0" fill="#ffffff" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 4"/>
-<text x="512.7" y="634.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">CoverM</text>
-<rect x="598.7" y="608.0" width="280.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6" stroke-dasharray="7 4"/>
-<text x="738.7" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">primary and strict policies</text>
-<path d="M568.7,627.0 L598.7,627.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M533.7,526.0 L533.7,537.0 L267.2,537.0 L267.2,548.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
-<text x="548.7" y="674.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">a vOTU counts in a sample only when ≥ 90 % of its length is covered</text>
+<polygon points="92.2,548.0 272.2,548.0 282.2,567.0 272.2,586.0 92.2,586.0 82.2,567.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="182.2" y="574.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">CoverM primary</text>
+<rect x="312.2" y="548.0" width="348.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="486.2" y="574.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">identity ≥ 90 % · breadth ≥ 75 %</text>
+<path d="M282.2,567.0 L312.2,567.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="690.2" y="548.0" width="325.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="852.7" y="574.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">Counts · TPM · RPKM · depth</text>
+<path d="M660.2,567.0 L690.2,567.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="91.7,608.0 406.7,608.0 416.7,627.0 406.7,646.0 91.7,646.0 81.7,627.0" fill="#e4effb" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="249.2" y="634.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">samtools idxstats · coverage</text>
+<rect x="446.7" y="608.0" width="178.0" height="38.0" rx="19.0" fill="#ffffff" fill-opacity="1.0" stroke="#8a9aa3" stroke-width="1.6"/>
+<text x="535.7" y="634.7" font-size="22" font-weight="normal" fill="#33434c" text-anchor="middle">breadth ≥ 90 %</text>
+<path d="M416.7,627.0 L446.7,627.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<rect x="654.7" y="608.0" width="181.0" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="745.2" y="634.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">breadth_filtered</text>
+<path d="M624.7,627.0 L654.7,627.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<polygon points="855.7,608.0 1005.7,608.0 1015.7,627.0 1005.7,646.0 855.7,646.0 845.7,627.0" fill="#ffffff" stroke="#2f6db0" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<text x="930.7" y="634.7" font-size="22" font-weight="bold" fill="#103a66" text-anchor="middle">CoverM strict</text>
+<path d="M533.7,526.0 L533.7,537.0 L182.2,537.0 L182.2,548.0" fill="none" stroke="#5d6f78" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="548.7" y="674.0" font-size="22" font-weight="normal" fill="#4f6670" text-anchor="middle" font-style="italic">default: CoverM primary, also at the unprefixed names; each policy in its own folder</text>
 <rect x="1105.3" y="438.0" width="514.7" height="256.0" rx="14" fill="#c27a00" fill-opacity="0.06" stroke="#c27a00" stroke-width="1.4"/>
 <rect x="1105.3" y="438.0" width="514.7" height="256.0" rx="14" fill="none" fill-opacity="1.0" stroke="#c27a00" stroke-width="1.6"/>
 <circle cx="1134.3" cy="464.0" r="15" fill="#c27a00"/>
