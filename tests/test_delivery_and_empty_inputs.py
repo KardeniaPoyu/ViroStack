@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 sys.path.insert(0, str(ROOT / "workflow/scripts/clusters"))
 from control.export import write_export  # noqa: E402
+from control.products import record_products  # noqa: E402
 
 
 def module(name, relative):
@@ -71,6 +72,7 @@ def test_export_copies_function_kegg_humann_and_carrier_tables(tmp_path):
         table.parent.mkdir(parents=True, exist_ok=True)
         table.write_text("id\tvalue\nx\t1\n")
     out = tmp_path / "export"
+    record_products(SimpleNamespace(run=run), [run / "results"])  # receipts, as a finished attempt records
     write_export(run, out, ROOT)
     manifest = read(out / "supplementary/manifest.tsv")
     assert set(NEW_TABLES) <= {row["source"] for row in manifest}

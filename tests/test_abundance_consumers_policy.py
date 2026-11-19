@@ -13,6 +13,7 @@ that record no default policy are in tests/test_abundance_default_copies.py.
 Every fixture writes different numbers into the two folders, so reading the wrong one fails.
 """
 
+import hashlib
 import importlib.util
 import json
 import sys
@@ -149,9 +150,25 @@ def test_audit_says_why_for_a_run_of_a_release_before_abundance_policies(tmp_pat
 # ---------------------------------------------------------------- compare (sensitivity)
 
 
+def representatives(run, names):
+    """The run's own catalog: one sequence per vOTU name (compare matches vOTUs by sequence, audit V55)."""
+    effective_path = run / "provenance/attempts/a1/effective-config.json"
+    effective = json.loads(effective_path.read_text())
+    effective["modules"]["viral_catalog"] = {"enabled": True, "parameters": {}}
+    effective_path.write_text(json.dumps(effective))
+    lines = []
+    for name in names:
+        digest = hashlib.sha256(name.encode()).hexdigest()
+        lines += [f">{name}", "".join("ACGT"[int(char, 16) % 4] for char in digest)]
+    path = run / "results/viral_catalog/representatives.fna"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+
+
 def compared_run(root, parameters, tpm, retained):
     run = root
     record(run, parameters)
+    representatives(run, tpm)
     coverm = parameters.get("default_policy") == "primary"
     folder = run / (COVERM if coverm else UNPREFIXED)
     table(folder / "votu_tpm.tsv", ["vOTU", "S1"], [[name, value] for name, value in tpm.items()])
