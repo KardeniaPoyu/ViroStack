@@ -519,7 +519,10 @@ counts once.
 A link (edge) is a genome-level iPHoP prediction of a vOTU to one of this study's MAGs: a sequence
 association made once for the whole study, not detection in a sample and not evidence of infection.
 A prophage of the MAG, or a vOTU assembled from the MAG's own reads, can make a prediction depend on
-the MAG itself; this is not assessed. `deliverables.tsv` gives each table's row count (`rows`).
+the MAG itself; this is not assessed. `deliverables.tsv` gives each table's row count (`rows`). When
+the study has no representative MAG (QC kept none), the tables built from MAGs are header-only and
+`deliverables.tsv` gives them `status` `empty_candidates` (otherwise `computed`); `mag_matrix.tsv` has no
+rows and the `status` of `matrix.provenance.json` and `join.provenance.json` is `empty_candidates`.
 
 `virus_mag_edges.tsv`: one row per unique link (key `virus_id` + `mag_id`); count links here.
 <!-- columns: workflow/scripts/integration/integrate_mag_virome.py -->
