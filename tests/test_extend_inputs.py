@@ -189,8 +189,10 @@ def test_a_sample_column_no_module_reads_does_not_block_reuse(tmp_path, release)
 
 
 def test_sample_fallbacks_match_the_routing_of_context(tmp_path, release):
-    # Every Context method that reads both a samples-table column and a global input is listed (the
-    # constructor only builds them), and chooses the sample's own file first, the global input otherwise.
+    # Every Context method that, for one sample, reads both a samples-table column and a global input is
+    # listed (the constructor only builds them; a query over all samples such as
+    # candidate_fallback_samples routes nothing), and chooses the sample's own file first, the global
+    # input otherwise.
     tree = ast.parse((ROOT / "workflow/scripts/control/config.py").read_text())
     context = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Context")
     both = set()
@@ -202,7 +204,8 @@ def test_sample_fallbacks_match_the_routing_of_context(tmp_path, release):
             and isinstance(item.value, ast.Name)
             and item.value.id == "self"
         }
-        if isinstance(method, ast.FunctionDef) and {"sample_rows", "_inputs"} <= attributes:
+        takes_sample = isinstance(method, ast.FunctionDef) and "sample" in [a.arg for a in method.args.args]
+        if takes_sample and {"sample_rows", "_inputs"} <= attributes:
             both.add(method.name)
     both.discard("__init__")
     assert both == set(equiv.SAMPLE_FALLBACKS)
