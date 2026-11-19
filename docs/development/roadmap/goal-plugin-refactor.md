@@ -1,0 +1,32 @@
+# Candidate reader adapter pilot
+
+Base: a3b5d99 on the local-only plugin-refactor branch. Use synthetic input in
+this pilot. Keep the workflow rule's current CLI and keep all three existing readers.
+The fourth name (geNomad) consumes an explicitly supplied candidate FASTA whose
+identifiers already refer to assembly contigs. This step does not wire geNomad into
+the workflow, run a caller, or change a tool's criteria.
+
+## Acceptance before implementation
+
+| Input | Independent expectation | Comparison |
+| --- | --- | --- |
+| VIBRANT and VirSorter2 files contain the same full synthetic record. DeepVirFinder selects the same record from the assembly. | One candidate, exact count 3, overlap count 3, location 1 through the record length, sequence and digest from the assembly. | Legacy CLI and named inputs write byte-identical FASTA, sources.tsv and status.json. |
+| VirSorter2 trims the first and last bases of a synthetic contig also selected by DeepVirFinder. Another VIBRANT fragment has a different parent. | Trim and full sequence remain distinct. Each has exact count 1 and overlap count 2. The separate fragment has exact and overlap counts 1. | Preserve record order, provenance order, IDs, coordinates, parent state and status. |
+| All enabled callers give no candidate. | Zero sequences, header-only provenance, existing empty-candidate status, listed tools still visible. | All three output files remain byte-identical. |
+| Named inputs given out of order for the existing callers. | Preserve the historic VIBRANT → VirSorter2 → DeepVirFinder precedence in IDs and provenance. | Compare the three files byte for byte. |
+| An explicitly provided geNomad FASTA contains the same record as one of the three tools. | Exactly one candidate for that sequence and one additional tool in exact and overlap support. No tool runs. | Check the new input's contribution and preserve the sequence key and coordinate. |
+| A repeated or unknown caller, a command mixing calling conventions, or a malformed input specification. | Refuse before creating results. | Check exit status and output directory contents. |
+
+Only the opt-in geNomad file example changes counts (one additional supporting
+tool). The existing DAG, flags, cutoff values and output meanings remain the
+same. The reference tables and any outcome that depends on additional callers
+are outside this pilot.
+
+## Steps
+
+- [x] Pin a local base and write independent expectations.
+- [x] Exercise this fixture through the legacy entry and the named input entry.
+- [x] Add file adapters and a named input entry to the existing consumer.
+- [x] Run the relevant tests and the full repository check (1,835 passed, 9 skipped).
+- [ ] Review before any wider wiring. Leave result_summary, summary/, tables/,
+  compare and export alone until Z5 is merged and main is merged into this branch.

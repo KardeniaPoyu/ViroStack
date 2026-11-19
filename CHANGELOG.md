@@ -2,6 +2,8 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Optional CLI interface (candidate adapter pilot, no default workflow change).** The candidate merge script accepts repeated named caller inputs alongside its existing legacy interface. The workflow still uses the original flags. Named geNomad input accepts only an explicitly supplied candidate FASTA. Existing caller order, sequence keys, exact and overlap counts, and output bytes match in local synthetic fixtures. Eight plan fingerprints change only the merge script hash.
+
 - Establish a generic configuration-driven workflow with external project/run directories.
 - Separate analysis code, shared resources, logs, provenance and private support cases.
 - Add explicit reference preparation and read-only registration, generic local/Slurm profiles, and version-bound AI use/maintenance instructions.

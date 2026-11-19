@@ -54,6 +54,53 @@ def selected_dvf(path, min_length, min_score, max_pvalue):
     return selected
 
 
+def fasta_source(path, args):
+    """Read a candidate FASTA that has already been selected by its caller."""
+    return path, None
+
+
+def dvf_source(path, args):
+    """Read the selected assembly records from a DeepVirFinder score table."""
+    return args.assembly, selected_dvf(path, args.min_length, args.min_score, args.max_pvalue)
+
+
+# The order preserves candidate IDs and source columns even when named inputs are supplied out of order.
+CALLER_ADAPTERS = {
+    "vibrant": ("VIBRANT", fasta_source),
+    "virsorter2": ("VirSorter2", fasta_source),
+    "deepvirfinder": ("DeepVirFinder", dvf_source),
+    "genomad": ("geNomad", fasta_source),
+}
+
+
+def caller_sources(parser, args):
+    """Resolve either CLI form into the same ordered set of merger inputs."""
+    paths = {
+        "vibrant": args.vibrant,
+        "virsorter2": args.virsorter2,
+        "deepvirfinder": args.dvf_predictions,
+    }
+    if args.caller:
+        if any(paths.values()):
+            parser.error("--caller cannot be combined with legacy caller flags")
+        paths = {}
+        for value in args.caller:
+            name, _, path = value.partition("=")
+            if not name or not path:
+                parser.error("--caller requires NAME=PATH")
+            if name not in CALLER_ADAPTERS:
+                parser.error(f"unknown caller {name!r}; choose from {', '.join(CALLER_ADAPTERS)}")
+            if name in paths:
+                parser.error(f"caller listed twice: {name}")
+            paths[name] = path
+    sources = [
+        (tool, *read(paths[name], args)) for name, (tool, read) in CALLER_ADAPTERS.items() if paths.get(name)
+    ]
+    if not sources:
+        parser.error("Select at least one caller")
+    return sources
+
+
 def merge(sources):
     records = OrderedDict()
     for tool, path, wanted in sources:
@@ -168,6 +215,12 @@ def main():
     p.add_argument("--virsorter2")
     p.add_argument("--assembly", required=True, help="the contigs the callers read")
     p.add_argument("--dvf-predictions")
+    p.add_argument(
+        "--caller",
+        action="append",
+        metavar="NAME=PATH",
+        help="candidate FASTA (vibrant, virsorter2, genomad) or score TSV (deepvirfinder); repeat for each caller",
+    )
     p.add_argument("--min-length", type=int, default=2000)
     p.add_argument("--min-score", type=float, default=0.7)
     p.add_argument("--max-pvalue", type=float, default=0.05)
@@ -175,21 +228,7 @@ def main():
     p.add_argument("--provenance", required=True)
     p.add_argument("--status", required=True)
     a = p.parse_args()
-    sources = []
-    if a.vibrant:
-        sources.append(("VIBRANT", a.vibrant, None))
-    if a.virsorter2:
-        sources.append(("VirSorter2", a.virsorter2, None))
-    if a.dvf_predictions:
-        sources.append(
-            (
-                "DeepVirFinder",
-                a.assembly,
-                selected_dvf(a.dvf_predictions, a.min_length, a.min_score, a.max_pvalue),
-            )
-        )
-    if not sources:
-        p.error("Select at least one caller")
+    sources = caller_sources(p, a)
     records = merge(sources)
     outcomes = overlap_support(records, a.assembly)
     seqs, rows = [], []

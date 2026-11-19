@@ -2,7 +2,7 @@
  "code": {
   "workflow/scripts/catalogs/call_viruses.py": "a96dbee768b941d0389e398082700af37467cededcc40d7901ff5968b41b47e6",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
-  "workflow/scripts/catalogs/merge_candidates.py": "f4255bd334b7c20629331ac1785e3893335455fdf86f0dd995f63e799a50d57d",
+  "workflow/scripts/catalogs/merge_candidates.py": "d9bacd0c02447b15ce9caefdd0bb29facb5551e553cdac38b1d4c2ce956c68a1",
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
