@@ -715,3 +715,8 @@ def test_real_blast_catalog_counts_a_tandem_duplicate_once(tmp_path, stub_path):
     assert audit[("L", "S")]["checkv_anicalc_pid"] == "95.83"
     # The minus-strand pair with an insertion and a deletion: every btop agreed with its row.
     assert int(audit[("R", "S")]["accepted_gap_columns"]) > 0 and audit[("R", "S")]["trimmed_columns"] == "0"
+    # B4-D3: the audit is a catalog result, and the status says whether order-sensitive pairs matter.
+    pair = outcomes["unique_columns"][1]["pair_ani"]
+    assert Path(pair["audit"]) == tmp_path / "unique_columns" / "pair_ani_audit.tsv"
+    check = pair["order_sensitive_clustering"]
+    assert check["pairs"] == pair["order_sensitive_pairs"] and check["changes_clustering"] is False

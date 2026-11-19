@@ -129,10 +129,11 @@ def test_candidate_support_long_table_and_empty_sample(tmp_path):
 
 
 def test_viral_quality_zero_fill_and_blank_label(tmp_path):
-    body = "contig_id\tcheckv_quality\nx\tComplete\ny\tComplete\nz\t\nw\tLow-quality\n"
-    write(tmp_path / "results/viral_quality/s1/quality_summary.tsv", body)
+    # decisions.tsv writes CheckV's classes in lower case; the table keeps CheckV's spelling
+    body = "contig_id\tcheckv_quality\nx\tcomplete\ny\tcomplete\nz\t\nw\tlow-quality\n"
+    write(tmp_path / "results/viral_quality/s1/decisions.tsv", body)
     status(tmp_path / "results/viral_quality/s1/status.json", "succeeded")
-    write(tmp_path / "results/viral_quality/s2/quality_summary.tsv", "contig_id\tcheckv_quality\n")
+    write(tmp_path / "results/viral_quality/s2/decisions.tsv", "contig_id\tcheckv_quality\n")
     status(tmp_path / "results/viral_quality/s2/status.json", "no_candidates")
     out = run_build(tmp_path, samples=("s1", "s2"), tables=("viral_quality",))
     found = {
@@ -142,6 +143,21 @@ def test_viral_quality_zero_fill_and_blank_label(tmp_path):
     assert found[("s1", "Unresolved")][0] == "1"
     assert found[("s1", "High-quality")][0] == "0"
     assert {found[("s2", c)] for c in build.CHECKV_CATEGORIES} == {("0", "empty_candidates")}
+
+
+def test_viral_quality_counts_final_candidates_not_parents(tmp_path):
+    """B4-D16 item 6: a CheckV parent split into two regions counts as two candidates, each in the
+    class its own decision read; the parent's row in quality_summary.tsv is not counted."""
+    parents = "contig_id\tcheckv_quality\tprovirus\np\tMedium-quality\tYes\nv\tComplete\tNo\n"
+    write(tmp_path / "results/viral_quality/s1/quality_summary.tsv", parents)
+    decisions = "contig_id\tparent_contig_id\tcheckv_quality\np_1\tp\thigh-quality\np_2\tp\tlow-quality\nv\tv\tcomplete\n"
+    write(tmp_path / "results/viral_quality/s1/decisions.tsv", decisions)
+    status(tmp_path / "results/viral_quality/s1/status.json", "succeeded")
+    out = run_build(tmp_path, tables=("viral_quality",))
+    counts = {r["checkv_quality"]: r["count"] for r in table(out / "viral_quality.tsv")}
+    assert (counts["High-quality"], counts["Low-quality"], counts["Complete"]) == ("1", "1", "1")
+    assert counts["Medium-quality"] == "0"
+    assert sum(int(value) for value in counts.values()) == 3
 
 
 def test_catalog_statistics_use_true_median(tmp_path):

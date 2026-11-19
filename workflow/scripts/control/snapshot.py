@@ -19,7 +19,11 @@ def source_assets(ctx):
     candidates = []
     if ctx.enabled("viral_catalog"):
         settings = ctx.module("viral_catalog")
-        candidates.extend(settings[k] for k in ("anicalc_script", "aniclust_script") if settings.get(k))
+        # anicalc_script runs only with ani_method: checkv_anicalc; otherwise it is ignored (with a warning).
+        names = ("anicalc_script", "aniclust_script")
+        if settings.get("ani_method") != "checkv_anicalc":
+            names = ("aniclust_script",)
+        candidates.extend(settings[k] for k in names if settings.get(k))
     if ctx.enabled("viral_detection"):
         settings = ctx.module("viral_detection")
         if settings.get("tools", {}).get("deepvirfinder") and settings.get("deepvirfinder_script"):

@@ -1,4 +1,4 @@
-"""Audit V22: CheckV parents with several viral regions, unknown contamination, overlap support.
+"""Audit V22 and B4-D2: CheckV viral regions re-checked, unknown contamination, overlap support.
 
 A stand-in ``checkv`` on PATH writes the CheckV 1.1.1 end_to_end layout (``modules/contamination.py``
 and ``modules/quality_summary.py`` on the upstream ``master``, whose ``__version__`` is 1.1.1):
@@ -159,34 +159,94 @@ def fasta_sequences(path):
     return records
 
 
-def test_single_region_provirus_and_whole_sequence_behave_as_before(tmp_path):
-    """Guard: one viral region keeps the parent's CheckV row; CheckV runs once (also true on eff7779)."""
-    parent = dna(2400, 1)
+def test_single_region_provirus_gets_its_own_second_pass_row(tmp_path):
+    """B4-D2: a provirus with one viral region is re-checked like a split one, so its quality row
+    describes the region; the parent's row (contamination = the parent's host share) is not used."""
+    parent = dna(9000, 1)
     spec = {
+        # first pass: 3000 bp host flank, so the parent's row says 33.33 % contamination
         "p1": {
-            "regions": [["host", 1, 300], ["viral", 301, 2400]],
+            "regions": [["host", 1, 3000], ["viral", 3001, 9000]],
             "quality": {"checkv_quality": "Medium-quality", "completeness": 61.5, "viral_genes": 7},
         },
         "v1": {"quality": {"checkv_quality": "Low-quality", "completeness": 12.0}},
+        # second pass: the region alone, no host flank left
+        "p1_1": {"quality": {"checkv_quality": "Medium-quality", "completeness": 64.0, "viral_genes": 8}},
     }
     rows = [
         {"candidate_id": "p1", "source_tools": "VirSorter2"},
         {"candidate_id": "v1", "source_tools": "VIBRANT,DeepVirFinder"},
     ]
     out, decisions, calls = run_quality(tmp_path, [("p1", parent), ("v1", dna(1500, 2))], spec, rows)
-    assert len(calls) == 1
+    assert len(calls) == 2 and fasta_ids(calls[1][1]) == ["p1_1"]
+    assert calls[1][calls[1].index("-d") + 1] == calls[0][calls[0].index("-d") + 1]
     region = decisions["p1_1"]
-    assert region["parent_contig_id"] == "p1" and region["coordinates"] == "301-2400/2400"
-    assert region["quality_evidence_scope"] == "parent_single_region"
-    assert region["checkv_quality"] == "medium-quality" and region["completeness"] == "61.5"
-    assert region["contamination"] == "12.5" and region["length"] == "2100"
-    assert region["checkv_file"].endswith("/checkv/quality_summary.tsv")
+    assert region["parent_contig_id"] == "p1" and region["coordinates"] == "3001-9000/9000"
+    assert (region["region_start"], region["region_end"], region["length"]) == ("3001", "9000", "6000")
+    assert region["quality_evidence_scope"] == "region_checkv_rerun"
+    assert region["checkv_file"].endswith("/checkv_regions/quality_summary.tsv")
+    # quality and contamination come from the second pass, not the parent's 33.33 %
+    assert (region["checkv_quality"], region["completeness"], region["viral_genes"]) == (
+        "medium-quality",
+        "64.0",
+        "8",
+    )
+    assert region["contamination"] == "0.0" and region["contamination_known"] == "true"
+    assert region["proviral_in_rerun"] == "false"
+    # selection changes with it: the parent's 33.33 % would exceed genome_max_contamination (10)
+    assert region["genome_quality_decision"] == "keep"
+    assert fasta_ids(out / "genome_quality.fna") == ["p1_1"]
+    assert fasta_sequences(out / "community.fna")["p1_1"] == parent[3000:9000]
+    regions = {row["contig_id"]: row for row in read_tsv(out / "region_quality_summary.tsv")}
+    assert set(regions) == {"p1_1"} and regions["p1_1"]["provirus"] == "No"
+    # the first-pass CheckV outputs are copied unchanged (the parent's row stays in quality_summary.tsv)
+    first = {row["contig_id"]: row for row in read_tsv(out / "quality_summary.tsv")}
+    assert first["p1"]["contamination"] == "33.33"
+    assert (out / "proviruses.fna").read_text().startswith(">p1_1 3001-9000/9000\n")
+    status = json.loads((out / "status.json").read_text())
+    assert (status["region_parents"], status["multi_region_parents"], status["region_records"]) == (1, 0, 1)
+    assert status["regions_proviral_in_rerun"] == 0
+
+
+def test_whole_contig_virus_keeps_its_first_pass_row(tmp_path):
+    """Guard (B4-D2): a sequence without host region is not re-checked; its row is the first pass's."""
+    spec = {"v1": {"quality": {"checkv_quality": "High-quality", "completeness": 91.0, "contamination": 1.5}}}
+    rows = [{"candidate_id": "v1", "source_tools": "VIBRANT,DeepVirFinder"}]
+    out, decisions, calls = run_quality(tmp_path, [("v1", dna(6000, 13))], spec, rows)
+    assert len(calls) == 1
     whole = decisions["v1"]
+    assert whole["parent_contig_id"] == "v1" and whole["coordinates"] == ""
+    assert (whole["region_start"], whole["region_end"]) == ("1", "6000")
     assert whole["quality_evidence_scope"] == "contig" and whole["multi_tool"] == "true"
-    assert whole["contamination"] == "0.0" and whole["checkv_quality"] == "low-quality"
-    assert {r["community_decision"] for r in decisions.values()} == {"keep"}
-    assert sorted(fasta_ids(out / "community.fna")) == ["p1_1", "v1"]
-    assert (out / "proviruses.fna").read_text().startswith(">p1_1 301-2400/2400\n")
+    assert whole["checkv_file"].endswith("/checkv/quality_summary.tsv")
+    assert (whole["checkv_quality"], whole["completeness"], whole["contamination"]) == (
+        "high-quality",
+        "91.0",
+        "1.5",
+    )
+    assert whole["community_decision"] == whole["genome_quality_decision"] == "keep"
+    assert whole["proviral_in_rerun"] == "NA"
+
+
+def test_region_the_second_pass_still_calls_proviral_is_flagged_not_cut_again(tmp_path):
+    """B4-D16 item 5: the second pass finds a host flank in a single region; the region stays as the
+    first pass cut it, is flagged in ``proviral_in_rerun`` and gets no third CheckV pass."""
+    parent = dna(3000, 14)
+    spec = {
+        "p3": {"regions": [["host", 1, 200], ["viral", 201, 3000]]},
+        "p3_1": {"regions": [["host", 1, 100], ["viral", 101, 2800]]},
+    }
+    rows = [{"candidate_id": "p3", "source_tools": "VirSorter2"}]
+    out, decisions, calls = run_quality(tmp_path, [("p3", parent)], spec, rows)
+    assert len(calls) == 2
+    region = decisions["p3_1"]
+    assert region["proviral_in_rerun"] == "true" and region["quality_evidence_scope"] == "region_checkv_rerun"
+    # the second pass's contamination (100 of 2800 bp) is the region's row
+    assert region["contamination"] == "3.57" and region["length"] == "2800"
+    assert fasta_ids(out / "community.fna") == ["p3_1"]
+    assert fasta_sequences(out / "community.fna")["p3_1"] == parent[200:3000]
+    status = json.loads((out / "status.json").read_text())
+    assert status["regions_proviral_in_rerun"] == 1 and status["region_records"] == 1
 
 
 def test_two_regions_of_one_parent_each_get_their_own_checkv_row(tmp_path):
@@ -219,12 +279,13 @@ def test_two_regions_of_one_parent_each_get_their_own_checkv_row(tmp_path):
     candidates = [("p2", parent), ("p1", dna(2400, 4)), ("v1", dna(1200, 5))]
     out, decisions, calls = run_quality(tmp_path, candidates, spec, rows)
 
-    # the first pass sees the candidates, the second only the two regions, with the same database
+    # the first pass sees the candidates, the second only the regions (since B4-D2 also p1's single
+    # region), with the same database
     assert len(calls) == 2
     assert calls[1][calls[1].index("-d") + 1] == calls[0][calls[0].index("-d") + 1] == str(tmp_path / "db")
-    assert fasta_ids(calls[1][1]) == ["p2_1", "p2_2"]
+    assert fasta_ids(calls[1][1]) == ["p2_1", "p2_2", "p1_1"]
     regions = {row["contig_id"]: row for row in read_tsv(out / "region_quality_summary.tsv")}
-    assert set(regions) == {"p2_1", "p2_2"} and regions["p2_1"]["contamination"] == "3.33"
+    assert set(regions) == {"p2_1", "p2_2", "p1_1"} and regions["p2_1"]["contamination"] == "3.33"
 
     first, second = decisions["p2_1"], decisions["p2_2"]
     for row, start, end in ((first, 101, 1600), (second, 1701, 7700)):
@@ -246,22 +307,24 @@ def test_two_regions_of_one_parent_each_get_their_own_checkv_row(tmp_path):
         "0.0",
     )
     assert first["genome_quality_decision"] == "exclude" and second["genome_quality_decision"] == "keep"
+    assert (first["proviral_in_rerun"], second["proviral_in_rerun"]) == ("true", "false")
     assert fasta_ids(out / "genome_quality.fna") == ["p2_2"]
     assert sorted(fasta_ids(out / "community.fna")) == ["p1_1", "p2_1", "p2_2", "v1"]
     # the kept region is CheckV's first-pass cut, also where the second pass trims further
     assert fasta_sequences(out / "community.fna")["p2_1"] == parent[100:1600]
 
-    # single-region and whole sequences are unchanged and say where they are
-    assert decisions["p1_1"]["quality_evidence_scope"] == "parent_single_region"
+    # the single region reads its own second-pass row; the whole sequence its first-pass row
+    assert decisions["p1_1"]["quality_evidence_scope"] == "region_checkv_rerun"
     assert (decisions["p1_1"]["region_start"], decisions["p1_1"]["region_end"]) == ("1", "2000")
+    assert decisions["v1"]["quality_evidence_scope"] == "contig"
     assert (decisions["v1"]["region_start"], decisions["v1"]["region_end"]) == ("1", "1200")
     status = json.loads((out / "status.json").read_text())
-    assert status["multi_region_parents"] == 1 and status["region_records"] == 2
-    assert status["regions_proviral_in_rerun"] == 1
+    assert status["multi_region_parents"] == 1 and status["region_parents"] == 2
+    assert status["region_records"] == 3 and status["regions_proviral_in_rerun"] == 1
     assert status["region_native_output"].endswith("/checkv_regions")
 
 
-def test_without_multi_region_parents_the_region_table_is_header_only(tmp_path):
+def test_without_regions_the_region_table_is_header_only(tmp_path):
     out, decisions, calls = run_quality(
         tmp_path, [("v1", dna(1500, 6))], {"v1": {}}, [{"candidate_id": "v1", "source_tools": "VIBRANT"}]
     )
@@ -269,7 +332,8 @@ def test_without_multi_region_parents_the_region_table_is_header_only(tmp_path):
     lines = (out / "region_quality_summary.tsv").read_text().splitlines()
     assert lines[0].split("\t")[:3] == ["contig_id", "contig_length", "provirus"] and len(lines) == 1
     status = json.loads((out / "status.json").read_text())
-    assert status["multi_region_parents"] == 0 and status["region_native_output"] is None
+    assert status["region_parents"] == status["multi_region_parents"] == 0
+    assert status["region_native_output"] is None
     # provenance without viral_detection's overlap column (older or imported tables)
     assert decisions["v1"]["exact_tool_count"] == "1" and decisions["v1"]["overlap_tool_count"] == "NA"
 

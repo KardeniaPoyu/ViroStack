@@ -37,7 +37,7 @@ if CTX.enabled("sample_summary"):
             _summary_inputs.append(CTX.result("viral_detection", _s, "sources.tsv"))
             _summary_inputs.append(CTX.result("viral_detection", _s, "status.json"))
         if "viral_quality" in _summary_tables:
-            _summary_inputs.append(CTX.result("viral_quality", _s, "quality_summary.tsv"))
+            _summary_inputs.append(CTX.result("viral_quality", _s, "decisions.tsv"))
             _summary_inputs.append(CTX.result("viral_quality", _s, "status.json"))
 
     _summary_catalog = ""

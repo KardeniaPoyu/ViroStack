@@ -3,7 +3,7 @@
   "workflow/scripts/lib/fasta.py": "6b4fab71893173fd9e5f1827630ae83720284a65ddd9a291bfb1fa0753e096c3",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
-  "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36"
+  "workflow/scripts/sample_summary/build.py": "678d5ab44c0e1ac0dbb22c4b333e08f2a3a40f4e61a39435ac2ff3f1796f175e"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

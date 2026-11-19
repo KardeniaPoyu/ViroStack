@@ -487,6 +487,17 @@ def pairs(path: Path, columns: str | None):
         yield key[0], key[1], block
 
 
+def reversed_values(result: dict) -> tuple[float, float, float]:
+    """pid, qcov and tcov that give an order-sensitive pair the other outcome at the thresholds.
+
+    The minimum (pair meets them) or maximum (it does not) of each value over the orders checked: an
+    order that fails has a value below its threshold, so the minima fail too; an order that passes
+    has every value at or above, so the maxima pass too.
+    """
+    pick = min if result["meets"] else max
+    return tuple(pick(values[i] for values in result["seen"]) for i in range(3))
+
+
 def compute(
     alignments: Path,
     ani: Path,
@@ -495,8 +506,13 @@ def compute(
     min_qcov: float,
     min_tcov: float,
     columns: str | None = None,
+    reversed_outcomes: dict | None = None,
 ) -> dict:
-    """Write the ANI table and the audit table; return counts for the run's status."""
+    """Write the ANI table and the audit table; return counts for the run's status.
+
+    ``reversed_outcomes``, when given, receives ``(qname, tname) -> (pid, qcov, tcov)`` for every
+    order-sensitive pair: the values of its other outcome (``reversed_values``).
+    """
     limits = Thresholds(min_ani, min_qcov, min_tcov)
     summary = dict(
         pairs=0,
@@ -583,6 +599,8 @@ def compute(
             summary["pairs_meeting_thresholds"] += result["meets"]
             summary["pairs_with_trimmed_columns"] += trimmed > 0
             summary["order_sensitive_pairs"] += result["sensitive"]
+            if result["sensitive"] and reversed_outcomes is not None:
+                reversed_outcomes[(qname, tname)] = reversed_values(result)
             summary["order_search"][result["search"]] = summary["order_search"].get(result["search"], 0) + 1
             summary["pairs_meeting_thresholds_checkv_anicalc"] += result["old_meets"]
             summary["pairs_whose_outcome_differs_from_checkv_anicalc"] += (

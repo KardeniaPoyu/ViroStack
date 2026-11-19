@@ -440,7 +440,7 @@ def sample_summary(p, n, run):
     return (
         "Descriptive per-sample tables were compiled from the enabled upstream modules: read retention after "
         "quality control, assembly size and N50, candidate support by detection tool, CheckV quality counts "
-        "and catalog size."
+        "of the final candidates (each CheckV viral region counted on its own) and catalog size."
     )
 
 
@@ -978,10 +978,10 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
             f"genome-quality candidates were at least {p['genome_min_length']} bp"
             + (" (or complete)" if p["allow_complete_below_length"] else "")
             + f", with contamination at most {p['genome_max_contamination']}% and CheckV quality {p['genome_min_quality']} or better. "
-            "Proviruses were represented by their CheckV viral regions: a single region kept CheckV's estimates "
-            "for its sequence, while the regions of a sequence with several were each assessed again with "
-            "CheckV and selected on their own estimates. A candidate for which CheckV gave no contamination "
-            "estimate was treated as having none."
+            "Proviruses were represented by their CheckV viral regions, and every region, also the only one "
+            "of its sequence, was assessed again with CheckV and selected on its own estimates; a region that "
+            "this second assessment still called a provirus was kept as first cut and flagged, not cut again. "
+            "A candidate for which CheckV gave no contamination estimate was treated as having none."
         )
     if module == "viral_catalog":
         clustered = (
@@ -1000,10 +1000,15 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
             "sequence pair, the HSPs with an E-value of at most 1e-3 were taken by bitscore (then alignment length "
             "and start coordinates) and expanded into alignment columns from their BLAST btop strings, and a column "
             "was counted only if neither its query nor its target base had been counted before, so every base "
-            "counted at most once. Identity was the share of identical columns among the counted columns, gap "
-            "columns included (BLAST's percent identity convention), and coverage the share of each sequence's "
-            "bases in them (ViroStack pair_ani). Sequences were then clustered from the longest with the aniclust "
-            "script of CheckV; the cluster centroid represents each vOTU."
+            "counted at most once. A gap column, which holds a base of one sequence only, was judged by that "
+            "base alone, also inside an HSP whose other columns had been counted before. Identity was the share "
+            "of identical columns among the counted columns, gap columns included (BLAST's percent identity "
+            "convention), and coverage the share of each sequence's bases in them (ViroStack pair_ani). Sequences "
+            "were then clustered from the longest with the aniclust script of CheckV; the cluster centroid "
+            "represents each vOTU. A pair was order-sensitive when another valid order of its HSPs (every order "
+            "of up to five overlapping HSPs, three fixed orders beyond that) would move it across a clustering "
+            "threshold; such pairs are listed in pair_ani_audit.tsv, and aniclust was run a second time with the "
+            "outcome of every order-sensitive pair reversed to test whether they change the vOTUs."
         )
     if module == "viral_abundance":
         return abundance_paragraph(p, n)
@@ -1020,6 +1025,44 @@ def paragraph(module: str, p: dict, v: dict[str, set[str]], config: dict | None 
     if not tools:
         return f"The {module} module summarised results of other modules (ViroStack scripts)."
     return f"The {module} module used " + ", ".join(n(tool) for tool in tools) + "."
+
+
+def catalog_order_sensitivity(run: Path) -> str:
+    """This run's order-sensitive pairs and whether they change the vOTUs, from the catalog's status.json
+    (decision B4-D3); empty when the catalog has not been built or used checkv_anicalc."""
+    path = run / "results/viral_catalog/status.json"
+    pair = json.loads(path.read_text()).get("pair_ani") if path.is_file() else None
+    if not pair:
+        return ""
+
+    def counted(number, noun):
+        return f"{number} {noun}" + ("" if number == 1 else "s")
+
+    count, partial = pair["order_sensitive_pairs"], pair["order_search"].get("fixed_alternatives", 0)
+    limited = (
+        f" ({counted(partial, 'pair')} with more than five overlapping HSPs checked with three orders only)"
+        if partial
+        else ""
+    )
+    if not count:
+        return f" In this run, no order-sensitive pair was found among {counted(pair['pairs'], 'sequence pair')}{limited}."
+    text = (
+        f" In this run, {count} of {counted(pair['pairs'], 'sequence pair')} "
+        f"{'was' if count == 1 else 'were'} order-sensitive{limited}"
+    )
+    check = pair.get("order_sensitive_clustering")
+    if check is None:
+        return text + "; whether they change the vOTUs was not tested for this catalog."
+    if not check["changes_clustering"]:
+        return text + "; reversing their outcomes left every vOTU unchanged."
+    return text + (
+        f"; reversing their outcomes changed {check['clusters_differing']} of {counted(check['votus'], 'vOTU')} "
+        f"({counted(check['sequences_moved'], 'sequence')} assigned to another representative)."
+    )
+
+
+# Sentences a paragraph takes from the run's own results, appended by write_methods.
+RESULT_SENTENCES = {"viral_catalog": catalog_order_sensitivity}
 
 
 def abundance_paragraph(p: dict, n) -> str:
@@ -1104,6 +1147,8 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     for name in enabled:
         text = paragraph(name, modules[name]["parameters"], versions, data["effective"])
         if text is not None:
+            if name in RESULT_SENTENCES:
+                text += RESULT_SENTENCES[name](run)
             lines += [f"**{name}.** " + text, ""]
     lines += ["## Software", "", "| Tool | Version | Citation key |", "|---|---|---|"]
     rows = []
