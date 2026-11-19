@@ -96,7 +96,7 @@ reason.
       `pair_ani_audit.tsv` (B4-D3 made it a delivered result); the methods draft of a run whose
       viral_quality decisions predate B4-D2 describes that run's region rule, as B4-D16 (7) does for
       abundance.
-- [ ] Z1 Merge, full `scripts/check.py`, risks (R24-R27 closed or narrowed), work plan, delivery
+- [x] Z1 Merge, full `scripts/check.py`, risks (R24-R27 closed or narrowed), work plan, delivery
       records with commits, tests and changed definitions in `10_ViroStack审计进度.md`.
 
 B4-D9, B4-D11, B4-D13 and B4-D16 (1), (4) change no code; they are recorded in the risks and the methods
