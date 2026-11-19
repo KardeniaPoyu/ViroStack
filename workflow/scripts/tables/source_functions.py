@@ -1,7 +1,12 @@
 """Source-derived table parsing and taxonomy-priority functions."""
 
 import csv
+import sys
 from pathlib import Path
+
+# The vOTU catalog's column expansion (audit V03) also measures IMG/VR identity (decision B4-D15).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
+import pair_ani  # noqa: E402
 
 RANKS = ["realm", "kingdom", "phylum", "class", "order", "family", "genus"]
 PREFIX_TO_RANK = {
@@ -474,33 +479,140 @@ def imgvr_passes(pident, qcov, identity_percent, query_coverage_percent):
     return pident >= identity_percent and qcov * 100 >= query_coverage_percent
 
 
-def imgvr_pair(rows):
-    """Identity and coverage of one vOTU/subject pair over all of its HSPs, each query base used once.
+# The IMG/VR BLAST table of `viral_annotation` (workflow/scripts/annotation/run_tool.py). Since decision
+# B4-D15 its first line names the columns and it ends with `btop`; a table written before has no header
+# line and these 14 columns in this order (`qseqid` ... `slen`).
+IMGVR_LEGACY_FIELDS = (
+    "qseqid",
+    "sseqid",
+    "pident",
+    "length",
+    "mismatch",
+    "gapopen",
+    "qstart",
+    "qend",
+    "sstart",
+    "send",
+    "evalue",
+    "bitscore",
+    "qlen",
+    "slen",
+)
+IMGVR_REQUIRED = (
+    "pident",
+    "length",
+    "qstart",
+    "qend",
+    "sstart",
+    "send",
+    "evalue",
+    "bitscore",
+    "qlen",
+    "slen",
+)
+# imgvr_identity_method: identity from alignment columns (btop), or today's query-side rule (no btop).
+IMGVR_COLUMNS, IMGVR_QUERY_SIDE = "unique_columns", "query_side_bases"
 
-    HSPs are taken in a fixed order (bitscore descending, then length descending, then qstart, sstart);
-    an HSP adds only the query positions no earlier HSP of the pair covered, and its identity is
-    weighted by those positions, so a duplicated or overlapping HSP never counts its bases twice.
-    The table has no alignment strings (BLAST ``btop``), so an HSP's identity is applied evenly over
-    the query positions it adds, and only query positions are made unique: two query regions aligned
-    to one subject region both count (the subject span is merged for ``scov`` only).
+
+def imgvr_rows(path: Path):
+    """(rows as dicts, whether the table has ``btop``) of an IMG/VR BLAST table.
+
+    A table whose first line names its columns (``pident`` and ``qseqid`` or ``qaccver`` among them)
+    is read by column name and every row must have every column. A table without that line is one
+    written before decision B4-D15: its first 14 columns are read by position and shorter lines are
+    skipped, as before. Rows keep their line number under ``_line``.
     """
-    ordered = sorted(
-        rows,
-        key=lambda row: (-float(row[11]), -float(row[3]), min(int(row[6]), int(row[7])), int(row[8])),
+    rows, header = [], None
+    with Path(path).open() as handle:
+        for number, line in enumerate(handle, start=1):
+            fields = line.rstrip("\n").split("\t")
+            if number == 1 and "pident" in fields and set(pair_ani.QUERY_ID) & set(fields):
+                header = fields
+                query = next(name for name in pair_ani.QUERY_ID if name in fields)
+                target = next((name for name in pair_ani.TARGET_ID if name in fields), None)
+                missing = [name for name in IMGVR_REQUIRED if name not in fields]
+                if len(set(fields)) != len(fields) or target is None or missing:
+                    raise ValueError(
+                        f"IMG/VR table {path}: header lacks or repeats BLAST columns "
+                        f"({', '.join(missing + ([] if target else ['sseqid']))}): {' '.join(fields)}"
+                    )
+                continue
+            if header is None:
+                if len(fields) < len(IMGVR_LEGACY_FIELDS):
+                    continue
+                row = dict(zip(IMGVR_LEGACY_FIELDS, fields))
+            else:
+                if fields == [""]:
+                    continue
+                if len(fields) != len(header):
+                    raise ValueError(
+                        f"IMG/VR table {path} line {number}: {len(fields)} columns, the header names {len(header)}"
+                    )
+                row = dict(zip(header, fields))
+                row["qseqid"], row["sseqid"] = row[query], row[target]
+            row["_line"] = number
+            rows.append(row)
+    return rows, header is not None and "btop" in header
+
+
+def column_identity(rows, qlen, slen):
+    """Percent identity of one vOTU/subject pair from its alignment columns (the V03 counting).
+
+    The HSPs are expanded from ``btop`` and taken in the order of ``pair_ani.default_key`` (bitscore
+    descending, then length descending, qstart, sstart, qend, send); a column counts only when neither
+    its query nor its target base was counted before (``pair_ani.accept``). Identity = identical
+    columns / counted columns, gap columns counted (BLAST's pident convention), not rounded.
+    """
+    hsps = [pair_ani.Hsp(row, row["_line"]) for row in rows]
+    for h in hsps:
+        if h.qstart < 1 or h.qend > qlen or min(h.sstart, h.send) < 1 or max(h.sstart, h.send) > slen:
+            raise ValueError(f"line {rows[0]['_line']}: HSP coordinates outside qlen {qlen} or slen {slen}")
+    ordered = sorted(hsps, key=pair_ani.default_key)
+    moving = pair_ani.overlapping([h.query_interval() for h in ordered]) | pair_ani.overlapping(
+        [h.target_interval() for h in ordered]
     )
-    used, weighted, weight = [], 0.0, 0
-    for row in ordered:
-        left, right = sorted((int(row[6]), int(row[7])))
-        new = (right - left + 1) - overlap(used, left, right)
-        used.append((left, right))
-        weighted += float(row[2]) * new
-        weight += new
-    qlen, slen = float(rows[0][12]), float(rows[0][13])
+    counts = pair_ani.accept(ordered, qlen, slen) if moving else pair_ani.summed(ordered)
+    return 100.0 * counts["identical"] / counts["accepted"] if counts["accepted"] else 0.0
+
+
+def imgvr_pair(rows, columns=False):
+    """Identity and coverage of one vOTU/subject pair over all of its HSPs.
+
+    With ``columns`` (the table has ``btop``, decision B4-D15) identity counts each query base and each
+    target base once (``column_identity``). Without it (a stored search written before) each query base
+    is used once: HSPs in a fixed order (bitscore descending, then length descending, then qstart,
+    sstart), each adds only the query positions no earlier HSP covered, its identity applied evenly over
+    them; two query regions aligned to one subject region both count (audit V13). ``qcov`` and ``scov``
+    are the merged spans of the pair's HSPs either way.
+    """
+    if columns:
+        if len({(row["qlen"], row["slen"]) for row in rows}) != 1:
+            raise ValueError(f"line {rows[0]['_line']}: rows of one pair have different qlen or slen")
+        pident = column_identity(rows, int(rows[0]["qlen"]), int(rows[0]["slen"]))
+    else:
+        ordered = sorted(
+            rows,
+            key=lambda row: (
+                -float(row["bitscore"]),
+                -float(row["length"]),
+                min(int(row["qstart"]), int(row["qend"])),
+                int(row["sstart"]),
+            ),
+        )
+        used, weighted, weight = [], 0.0, 0
+        for row in ordered:
+            left, right = sorted((int(row["qstart"]), int(row["qend"])))
+            new = (right - left + 1) - overlap(used, left, right)
+            used.append((left, right))
+            weighted += float(row["pident"]) * new
+            weight += new
+        pident = weighted / weight if weight else 0.0
+    qlen, slen = float(rows[0]["qlen"]), float(rows[0]["slen"])
     return {
-        "pident": weighted / weight if weight else 0.0,
-        "qcov": merged_span([(row[6], row[7]) for row in rows]) / qlen if qlen else 0.0,
-        "scov": merged_span([(row[8], row[9]) for row in rows]) / slen if slen else 0.0,
-        "top": max(float(row[11]) for row in rows),
+        "pident": pident,
+        "qcov": merged_span([(row["qstart"], row["qend"]) for row in rows]) / qlen if qlen else 0.0,
+        "scov": merged_span([(row["sstart"], row["send"]) for row in rows]) / slen if slen else 0.0,
+        "top": max(float(row["bitscore"]) for row in rows),
     }
 
 
@@ -522,26 +634,35 @@ def best_imgvr_hits(path: Path, min_pident=70.0, identity_percent=95.0, query_co
     ``imgvr_any_target_qualifies`` whether any subject does (``imgvr_qualifying_target_count`` of
     them; ``imgvr_qualifying_uvig`` the one with the highest single HSP). Before 2026-11-17 the
     best HSP's length was the coverage; before 2026-11-19 overlapping HSPs counted their shared
-    query bases twice in the identity (audit V13).
+    query bases twice in the identity (audit V13). A table with ``btop`` (decision B4-D15) counts
+    each query and each target base once; ``imgvr_identity_method`` says which rule measured the row.
     """
+    table, columns = imgvr_rows(path)
+    method = IMGVR_COLUMNS if columns else IMGVR_QUERY_SIDE
     hsps = {}
-    with path.open() as handle:
-        for line in handle:
-            fields = line.rstrip("\n").split("\t")
-            if len(fields) < 14 or float(fields[2]) < min_pident:
-                continue
-            hsps.setdefault(fields[0], []).append(fields)
+    for row in table:
+        if float(row["pident"]) < min_pident:
+            continue
+        hsps.setdefault(row["qseqid"], []).append(row)
     best = {}
     for votu, rows in hsps.items():
         top = max(
             enumerate(rows),
-            key=lambda item: (float(item[1][11]), float(item[1][2]), float(item[1][3]), -item[0]),
+            key=lambda item: (
+                float(item[1]["bitscore"]),
+                float(item[1]["pident"]),
+                float(item[1]["length"]),
+                -item[0],
+            ),
         )[1]
-        subject = top[1]
+        subject = top["sseqid"]
         by_subject = {}
         for row in rows:
-            by_subject.setdefault(row[1], []).append(row)
-        pairs = {name: imgvr_pair(same) for name, same in by_subject.items()}
+            by_subject.setdefault(row["sseqid"], []).append(row)
+        try:
+            pairs = {name: imgvr_pair(same, columns) for name, same in by_subject.items()}
+        except ValueError as error:
+            raise ValueError(f"IMG/VR table {path}: {error}") from None
         passing = [
             name
             for name, pair in pairs.items()
@@ -557,12 +678,13 @@ def best_imgvr_hits(path: Path, min_pident=70.0, identity_percent=95.0, query_co
             "imgvr_pident": chosen["pident"],
             "imgvr_qcov": chosen["qcov"],
             "imgvr_scov": chosen["scov"],
-            "imgvr_evalue": top[10],
-            "imgvr_bitscore": float(top[11]),
+            "imgvr_evalue": top["evalue"],
+            "imgvr_bitscore": float(top["bitscore"]),
             "imgvr_best_target_qualifies": "true" if subject in passing else "false",
             "imgvr_any_target_qualifies": "true" if passing else "false",
             "imgvr_qualifying_target_count": len(passing),
             "imgvr_qualifying_uvig": first.split("|", 1)[0],
+            "imgvr_identity_method": method,
         }
     return best
 
@@ -590,12 +712,62 @@ def imgvr_metadata(path: Path, wanted):
     return found
 
 
+def names_taxon(value):
+    """A rank value that names a taxon: not empty, ``Unclassified`` or a ``X_Unclassified`` filler."""
+    value = (value or "").strip()
+    return bool(value) and value != "Unclassified" and not value.endswith("_Unclassified")
+
+
+# phabox_family_check: whether PhaBOX's family fills in a geNomad call without a family (B4-D10).
+FAMILY_TAKEN = "taken"
+
+
+def phabox_family_check(rec):
+    """Whether PhaBOX's family may fill in geNomad's missing family (decision B4-D10).
+
+    "" when the question does not arise: geNomad names a family, or PhaBOX names none. Otherwise
+    ``taken`` when PhaBOX's own lineage names geNomad's class and, where both name an order, the same
+    order; ``class_conflict`` when PhaBOX names another class; ``phabox_no_class`` when PhaBOX's
+    lineage names no class and ``genomad_no_class`` when geNomad's names none (no class to check
+    the two against, so the family is not taken); ``order_conflict`` when the classes agree and the
+    orders differ (not taken: the decision does not settle it). Names are compared as written.
+    """
+    if names_taxon(rec.get("genomad_family")) or not names_taxon(rec.get("phabox_family")):
+        return ""
+    if not names_taxon(rec.get("genomad_class")):
+        return "genomad_no_class"
+    if not names_taxon(rec.get("phabox_class")):
+        return "phabox_no_class"
+    if rec["phabox_class"].strip() != rec["genomad_class"].strip():
+        return "class_conflict"
+    orders = [rec.get(f"{tool}_order") for tool in ("genomad", "phabox")]
+    if all(names_taxon(order) for order in orders) and orders[0].strip() != orders[1].strip():
+        return "order_conflict"
+    return FAMILY_TAKEN
+
+
+def genomad_taxonomy(rec):
+    """geNomad's taxonomy, its missing family filled in from PhaBOX when ``phabox_family_check`` allows.
+
+    Only the family is taken (its genus becomes ``FAMILY_Unclassified`` when geNomad names none);
+    every other rank, PhaBOX's order and genus included, stays geNomad's.
+    """
+    taxonomy = {rank: rec.get(f"genomad_{rank}", "Unclassified") for rank in RANKS}
+    if phabox_family_check(rec) == FAMILY_TAKEN:
+        family = rec["phabox_family"].strip()
+        taxonomy["family"] = family
+        if not names_taxon(taxonomy["genus"]):
+            taxonomy["genus"] = f"{family}_Unclassified"
+    return taxonomy
+
+
 def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
     """One taxonomy per vOTU: IMG/VR above both thresholds, else geNomad, else PhaBOX2.
 
-    The order is a priority, not a comparison of depth: geNomad wins whenever it names a class, even
-    when its family is ``CLASS_Unclassified`` and PhaBOX names a family. ``consensus_rank_evidence``
-    reports that case; the priority itself is the owner's to change (audit V13).
+    The order is a priority, not a comparison of depth: geNomad wins whenever it names a class (audit
+    V13, values unchanged). Since decision B4-D10 a geNomad call without a family takes PhaBOX's family
+    when PhaBOX's lineage names the same class (``genomad_taxonomy``); ``consensus_family_evidence``
+    names the family's source. Before, geNomad's ``CLASS_Unclassified`` family stood.
     """
     try:
         strict_imgvr = imgvr_passes(
@@ -609,10 +781,27 @@ def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
     if strict_imgvr and rec.get("imgvr_lineage"):
         return "IMGVR_strict", "high", parse_imgvr_taxonomy(rec["imgvr_lineage"])
     if rec.get("genomad_class", "Unclassified") != "Unclassified":
-        return "geNomAD", "medium", {rank: rec.get(f"genomad_{rank}", "Unclassified") for rank in RANKS}
+        return "geNomAD", "medium", genomad_taxonomy(rec)
     if rec.get("phabox_family", "Unclassified") != "Unclassified":
         return "PhaBOX2", "medium", {rank: rec.get(f"phabox_{rank}", "Unclassified") for rank in RANKS}
     return "unclassified", "low", {rank: "Unclassified" for rank in RANKS}
+
+
+def consensus_family_evidence(rec, chosen, taxonomy):
+    """``consensus_family_source`` and ``phabox_family_check`` of a chosen taxonomy (decision B4-D10).
+
+    The source is the tool whose family the consensus names (``IMGVR_strict``, ``geNomAD``,
+    ``PhaBOX2``), ``PhaBOX2`` also when it filled in a geNomad call, or ``none`` when the consensus
+    names no family. The check is reported for geNomad calls only.
+    """
+    check = phabox_family_check(rec) if chosen == "geNomAD" else ""
+    if not names_taxon(taxonomy.get("family")):
+        source = "none"
+    elif check == FAMILY_TAKEN:
+        source = "PhaBOX2"
+    else:
+        source = chosen
+    return {"consensus_family_source": source, "phabox_family_check": check}
 
 
 def finest_rank(taxonomy):
@@ -630,9 +819,11 @@ def consensus_rank_evidence(rec, chosen, identity_percent=95.0, query_coverage_p
     """The rank the chosen taxonomy reaches, and the other usable sources that reach a lower rank.
 
     A source is usable when the priority could pick it: IMG/VR above both thresholds with a lineage,
-    geNomad with a class, PhaBOX with a family. Example: geNomad ``Caudoviricetes`` with an
-    unclassified family is chosen over a PhaBOX family; ``consensus_rank`` is then ``class`` and
-    ``consensus_finer_rank_sources`` ``PhaBOX2:family``. Nothing here changes the chosen taxonomy.
+    geNomad with a class, PhaBOX with a family; each is listed by its own taxonomy. The rank reached by
+    a geNomad choice counts a family filled in from PhaBOX (``genomad_taxonomy``, decision B4-D10).
+    Example: geNomad ``Caudoviricetes`` with an unclassified family and a PhaBOX family of another
+    class; ``consensus_rank`` is then ``class`` and ``consensus_finer_rank_sources`` ``PhaBOX2:family``.
+    Nothing here changes the chosen taxonomy.
     """
     candidates = {}
     try:
@@ -650,7 +841,7 @@ def consensus_rank_evidence(rec, chosen, identity_percent=95.0, query_coverage_p
         candidates["geNomAD"] = {rank: rec.get(f"genomad_{rank}", "Unclassified") for rank in RANKS}
     if rec.get("phabox_family", "Unclassified") != "Unclassified":
         candidates["PhaBOX2"] = {rank: rec.get(f"phabox_{rank}", "Unclassified") for rank in RANKS}
-    reached = finest_rank(candidates.get(chosen, {}))
+    reached = finest_rank(genomad_taxonomy(rec) if chosen == "geNomAD" else candidates.get(chosen, {}))
     depth = RANKS.index(reached) if reached else -1
     finer = [
         f"{source}:{finest_rank(taxonomy)}"

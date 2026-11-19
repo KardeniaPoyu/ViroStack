@@ -92,7 +92,9 @@ def phabox(lineage):
 
 def test_two_tools_reaching_different_ranks_keep_the_priority_and_show_it():
     caudo = "Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;"
-    rec = {**genomad(caudo), **phabox("class:Caudoviricetes;family:Straboviridae")}
+    # PhaBOX's family is of another class, so it does not fill in geNomad's family (decision B4-D10;
+    # with the same class it would, tests/test_taxonomy_family_fill.py).
+    rec = {**genomad(caudo), **phabox("class:Megaviricetes;family:Mimiviridae")}
     chosen, _, taxonomy = source.choose_consensus(rec)
     # Unchanged priority: geNomad's class beats PhaBOX's family evidence.
     assert (chosen, taxonomy["family"]) == ("geNomAD", "Caudoviricetes_Unclassified")

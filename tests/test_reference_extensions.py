@@ -26,10 +26,18 @@ def test_ictv_left_join_uses_explicit_keys_and_lists_every_match(tmp_path):
     with out.open() as f:
         rows = list(csv.reader(f, delimiter="\t"))
     assert rows == [
-        ["name", "value", "ictv__accession", "ictv__taxon", "ictv_match", "ictv_match_count"],
-        ["a", "1", "a", "one", "exact", "2"],
-        ["a", "1", "a", "two", "exact", "2"],
-        ["b", "2", "", "", "none", "0"],
+        [
+            "name",
+            "value",
+            "ictv__accession",
+            "ictv__taxon",
+            "ictv_match",
+            "ictv_match_count",
+            "ictv_matched_accession",
+        ],
+        ["a", "1", "a", "one", "exact", "2", "a"],
+        ["a", "1", "a", "two", "exact", "2", "a"],
+        ["b", "2", "", "", "none", "0", ""],
     ]
     with pytest.raises(ValueError):
         ref.join(left, right, "missing", "accession", out)

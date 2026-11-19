@@ -55,6 +55,26 @@ def imgvr_prefix(directory, relative):
     return prefix
 
 
+# Columns of the IMG/VR BLAST table (`-outfmt 6` fields), written as its first line. `btop` (decision
+# B4-D15) lets result_summary count each query and each target base once in the identity; runs before
+# it wrote the first 14 fields without a header line.
+IMGVR_FIELDS = (
+    "qseqid",
+    "sseqid",
+    "pident",
+    "length",
+    "mismatch",
+    "gapopen",
+    "qstart",
+    "qend",
+    "sstart",
+    "send",
+    "evalue",
+    "bitscore",
+    "qlen",
+    "slen",
+    "btop",
+)
 GENOMAD_CLASSIFICATION = ("seq_name", "chromosome_score", "plasmid_score", "virus_score")
 # parent_id/region_start/region_end: the input record an evidence row belongs to and the
 # 1-based inclusive range of that record it describes (1..length for a whole record).
@@ -109,29 +129,16 @@ def genomad_classification(path, allowed, destination):
 
 def native_rows(path, tool):
     if tool == "imgvr":
-        fields = [
-            "qseqid",
-            "sseqid",
-            "pident",
-            "length",
-            "mismatch",
-            "gapopen",
-            "qstart",
-            "qend",
-            "sstart",
-            "send",
-            "evalue",
-            "bitscore",
-            "qlen",
-            "slen",
-        ]
         with Path(path).open() as handle:
+            header = handle.readline().rstrip("\n").split("\t")
+            if header != list(IMGVR_FIELDS):
+                raise ValueError("IMG/VR BLAST table does not start with its column names")
             rows = []
             for line in handle:
                 values = line.rstrip("\n").split("\t")
-                if len(values) != len(fields):
+                if len(values) != len(IMGVR_FIELDS):
                     raise ValueError("Malformed IMG/VR BLAST row")
-                rows.append(dict(zip(fields, values)))
+                rows.append(dict(zip(IMGVR_FIELDS, values)))
         return rows, "qseqid"
     with Path(path).open() as handle:
         lines = [line for line in handle if not line.startswith("##")]
@@ -226,6 +233,7 @@ def main():
         )
         result = native / "final_prediction/final_prediction_summary.tsv"
     elif a.tool == "imgvr":
+        raw = work / "hits.raw.tsv"
         result = work / "hits.tsv"
         index = imgvr_prefix(a.database, settings["imgvr_index_prefix"])
         run(
@@ -236,9 +244,9 @@ def main():
                 "-db",
                 index,
                 "-out",
-                result,
+                raw,
                 "-outfmt",
-                "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qlen slen",
+                "6 " + " ".join(IMGVR_FIELDS),
                 "-max_target_seqs",
                 settings["imgvr_max_targets"],
                 "-evalue",
@@ -248,6 +256,11 @@ def main():
             ],
             a.log,
         )
+        # BLAST writes no header; the first line names the columns so readers find them by name.
+        with result.open("w") as out_handle, require(raw).open() as raw_handle:
+            out_handle.write("\t".join(IMGVR_FIELDS) + "\n")
+            for line in raw_handle:
+                out_handle.write(line)
     elif a.tool == "eggnog":
         native = work / "eggnog"
         native.mkdir()
@@ -359,7 +372,8 @@ def main():
                 entity_id=identifier,
                 entity_type=entity_type,
                 tool=a.tool,
-                evidence_json=json.dumps(row, sort_keys=True),
+                # The IMG/VR alignment string stays in native.tsv only (it can be kilobytes per HSP).
+                evidence_json=json.dumps({k: v for k, v in row.items() if k != "btop"}, sort_keys=True),
                 parent_id=parent,
                 region_start=start,
                 region_end=end,

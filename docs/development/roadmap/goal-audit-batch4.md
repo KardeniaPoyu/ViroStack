@@ -87,7 +87,7 @@ reason.
       `anicalc_script` warning of (10).
 - [ ] A1 Abundance interface: B4-D5, B4-D16 (7), (8), (9).
 - [x] E1 AMG: B4-D6 (V30), B4-D7 (V31), B4-D8 (V32), B4-D16 (3).
-- [ ] T1 Taxonomy and comparison: B4-D10, B4-D15, B4-D16 (2).
+- [x] T1 Taxonomy and comparison: B4-D10, B4-D15, B4-D16 (2).
 - [x] M1 MAG: B4-D12, the `mag_quality.tsv` export of B4-D16 (10).
 - [x] O1 Other branches: B4-D14, the state words and status discovery of B4-D16 (10).
 - [ ] S1 Server job for the paper's catalog (B4-D1), written into the private reanalysis project, not
