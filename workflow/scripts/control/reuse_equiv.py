@@ -1,23 +1,28 @@
 """Conservative checks that a source-run product equals what the new run would compute.
 
 Every function returns human-readable reasons; an empty list means "no difference found", which
-is weaker than a proof: code outside the module map, Snakefile changes and module parameters that
-name files are compared by path or not at all (see docs/usage/recovery.md). Where the module map
-cannot read an environment, script or database name from the code, every candidate of that kind
-is compared instead, so an unreadable name refuses reuse rather than skipping the comparison.
+is weaker than a proof: control code other than the input routing the modules call, and Snakefile
+changes, are not compared (see docs/usage/recovery.md). Where the module map cannot read an
+environment, script or database name from the code, every candidate of that kind is compared
+instead, so an unreadable name refuses reuse rather than skipping the comparison.
+
+Inputs are compared by the content the source run recorded in its scientific identity (``samples``,
+``input_roles`` and module parameters that name files), so a file that only moved is unchanged.
 """
 
 from __future__ import annotations
 
+import copy
 import functools
 import importlib.util
 import re
 import sys
 from pathlib import Path
 
-from control.config import Context
+from control.config import ConfigError, Context, resolve
 from control.identity import IdentityError, digest, file_hash, identify_path
 from control.modules import environment_index, environment_path, is_environment_file
+from control.reuse_routing import routing_differences
 from control.reuse_source import Source
 from control.snapshot import source_assets
 from control.status import read_json
@@ -31,6 +36,11 @@ INPUT_HELPERS = {
     "mags": "mags",
     "proteins": "proteins",
 }
+
+# Input routing that chooses per sample between a samples-table column and a global input (helper ->
+# (column, inputs key)): Context.candidates reads the sample's viral_candidates, else
+# inputs.viral_candidates. tests/test_extend_inputs.py checks this against Context.
+SAMPLE_FALLBACKS = {"candidates": ("viral_candidates", "viral_candidates")}
 
 
 @functools.lru_cache(maxsize=4)
@@ -70,15 +80,64 @@ def global_reasons(source: Source, ctx: Context) -> list[str]:
     return reasons
 
 
+def file_difference(recorded: str, value: object, project: Path, where: str) -> str | None:
+    """A parameter the source run read as a file (``recorded``: its content identity) against the new
+    value, which may name the same content at another path."""
+    if not isinstance(value, str) or not value.strip():
+        return f"parameter {where} no longer names a file (the source run read one)"
+    path = resolve(value, project)
+    if not path.exists():
+        return f"parameter {where} names a file that does not exist: {path}"
+    try:
+        content = identify_path(path)["content_identity"]
+    except IdentityError as exc:
+        return f"parameter {where} cannot be identified: {exc}"
+    return None if content == recorded else f"content of parameter {where} differs from the source run"
+
+
+def setting_differences(old: object, new: object, project: Path, path: tuple[str, ...] = ()) -> list[str]:
+    """Differences between recorded module parameters and the new ones (audit V53).
+
+    ``old`` is what the source run's identity recorded: a parameter that named a file the run read is
+    ``{"content_identity": ...}`` there (identity.scientific_identity) and is compared by the content
+    the new value names, not by its path. Everything else is compared by value."""
+    where = ".".join(path)
+    if isinstance(old, dict) and set(old) == {"content_identity"}:
+        problem = file_difference(old["content_identity"], new, project, where)
+        return [problem] if problem else []
+    if isinstance(old, dict) and isinstance(new, dict) and set(old) == set(new):
+        return [
+            text
+            for key in sorted(old)
+            for text in setting_differences(old[key], new[key], project, (*path, key))
+        ]
+    if isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
+        return [
+            text
+            for index, (a, b) in enumerate(zip(old, new))
+            for text in setting_differences(a, b, project, (*path, str(index)))
+        ]
+    if old == new:
+        return []
+    return ["parameters differ from the source run" + (f" ({where})" if where else "")]
+
+
 def settings_reasons(source: Source, ctx: Context, modules: list[str]) -> list[str]:
+    """Enabled state and parameters of each module; parameters as the source run's identity recorded
+    them (files by content), else as its effective configuration has them."""
     reasons = []
+    recorded = source.scientific.get("modules", {})
     for name in modules:
         old = source.effective.get("modules", {}).get(name, {"enabled": False})
         new = ctx.config["modules"][name]
         if bool(old.get("enabled")) != bool(new["enabled"]):
             reasons.append(f"{name}: enabled differs (source {bool(old.get('enabled'))})")
-        elif old.get("enabled") and old.get("parameters") != new["parameters"]:
-            reasons.append(f"{name}: parameters differ from the source run")
+        elif old.get("enabled"):
+            identity = recorded.get(name) if isinstance(recorded.get(name), dict) else {}
+            parameters = identity.get("parameters", old.get("parameters"))
+            reasons += [
+                f"{name}: {text}" for text in setting_differences(parameters, new["parameters"], ctx.project)
+            ]
     return reasons
 
 
@@ -122,6 +181,60 @@ def input_reasons(source: Source, ctx: Context, helpers: set[str]) -> list[str]:
         problem = input_problem(key, old, ctx.config["inputs"], recorded)
         if problem:
             reasons.append(problem)
+    return reasons
+
+
+def recorded_selection(source: Source, sample: str, column: str, key: str) -> tuple[str | None, str]:
+    """(content, where) of the file the source run read for ``sample``: its identity records a
+    samples-table path only when the run read it, and a global input only when some sample read it."""
+    value = source.scientific.get("samples", {}).get(sample, {}).get(column)
+    if isinstance(value, dict) and value.get("content_identity"):
+        return value["content_identity"], f"its {column} column"
+    role = source.scientific.get("input_roles", {}).get(key)
+    if isinstance(role, dict) and role.get("content_identity"):
+        return role["content_identity"], f"inputs.{key}"
+    return None, "no external file"
+
+
+def current_selection(
+    ctx: Context, helper: str, sample: str, column: str, key: str
+) -> tuple[str | None, str]:
+    """(content, where) of the file the new configuration's input routing selects for ``sample``."""
+    probe = copy.copy(ctx)
+    probe.input_paths = set()  # the helper registers what it selects; ctx stays as it was
+    try:
+        path = Path(getattr(probe, helper)(sample))
+    except ConfigError:
+        return None, "no external file"
+    if path == ctx.run or ctx.run in path.parents:
+        return None, "no external file"  # a product of the new run: its module's settings are compared
+    own = ctx.sample_rows[sample].get(column)
+    where = f"its {column} column" if own and Path(own) == path else f"inputs.{key}"
+    try:
+        return identify_path(path)["content_identity"], where
+    except IdentityError:
+        return f"missing {path}", where
+
+
+def selection_reasons(source: Source, ctx: Context, helpers: set[str]) -> list[str]:
+    """Per sample, the file each side's input routing selected, by content (audit V46).
+
+    A sample reads its own file or a global input, and the source run's identity records which one it
+    read. A sample that now reads the other one with other content differs; the same content (a file
+    that moved, a copy) does not. Changed content of the same file is reported by sample_reasons
+    (its own file) and input_reasons (the global input)."""
+    reasons = []
+    samples = sorted(set(ctx.sample_rows) & set(source.scientific.get("samples", {})))
+    for helper in sorted(set(helpers) & set(SAMPLE_FALLBACKS)):
+        column, key = SAMPLE_FALLBACKS[helper]
+        for sample in samples:
+            old, before = recorded_selection(source, sample, column, key)
+            new, after = current_selection(ctx, helper, sample, column, key)
+            if old != new and before != after:
+                reasons.append(
+                    f"sample {sample}: the {column} it reads differ from the source run "
+                    f"(source: {before}, new: {after})"
+                )
     return reasons
 
 
@@ -282,3 +395,20 @@ def code_reasons(source: Source, repo: Path, files: set[str], moved: list | None
         return []
     shown = ", ".join(changed[:5]) + (f" and {len(changed) - 5} more" if len(changed) > 5 else "")
     return [f"code differs from the source run's release {source.release_id}: {shown}"]
+
+
+def routing_reasons(source: Source, repo: Path, modules: list[str]) -> list[str]:
+    """The shared input routing the modules' rule code calls (Context methods, rule-file functions and
+    what they call), compared with the source run's release by syntax tree (audit V47)."""
+    if source.release_dir is None:
+        return []  # code_reasons reports the missing release
+    parse = module_map(str(repo))
+    texts = []
+    for name in modules:
+        own, beside, _ = parse.rule_code(Path(repo), name)
+        texts += [*own, *sorted(beside)]
+    changed = routing_differences(Path(source.release_dir), Path(repo), "\n".join(texts))
+    if not changed:
+        return []
+    shown = ", ".join(changed[:5]) + (f" and {len(changed) - 5} more" if len(changed) > 5 else "")
+    return [f"shared input routing differs from the source run's release {source.release_id}: {shown}"]

@@ -21,7 +21,9 @@ from control.reuse_equiv import (
     database_reasons,
     global_reasons,
     input_reasons,
+    routing_reasons,
     sample_reasons,
+    selection_reasons,
     settings_reasons,
 )
 from control.reuse_source import Source, Verified, completion_problem, verify_product
@@ -174,10 +176,13 @@ def equivalence_reasons(
     texts = list(shared.reasons)
     texts += settings_reasons(source, ctx, chain)
     texts += input_reasons(source, ctx, helpers)
+    texts += selection_reasons(source, ctx, helpers)
     texts += database_reasons(source, ctx, databases)
-    # Rule files are compared block by block per module (rule_reasons), the rest file by file.
+    # Rule files are compared block by block per module (rule_reasons), the rest file by file, and the
+    # shared input routing the rules call (Context methods, rule-file functions) by syntax tree.
     texts += code_reasons(source, repo, {f for f in files if not is_rule_file(f)}, moved)
     texts += rule_reasons(source, repo, enabled)
+    texts += routing_reasons(source, repo, enabled)
     return [("REU007", text) for text in texts]
 
 

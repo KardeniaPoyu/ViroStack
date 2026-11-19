@@ -46,6 +46,7 @@ CLEAN = [
     "workflow/scripts/control/reuse.py",
     "workflow/scripts/control/reuse_equiv.py",
     "workflow/scripts/control/reuse_extend.py",
+    "workflow/scripts/control/reuse_routing.py",
     "workflow/scripts/control/reuse_source.py",
     "workflow/scripts/control/reuse_table.py",
     "workflow/scripts/control/reuse_write.py",

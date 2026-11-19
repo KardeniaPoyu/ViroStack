@@ -1,0 +1,219 @@
+"""The code of the shared input routing a module's rules call, for the reuse check (audit V47).
+
+A rule reaches its inputs through ``CTX`` methods (``Context.candidates`` chooses a sample's own
+candidate file or ``inputs.viral_candidates``) and through functions of the rule files (``common.smk``'s
+``contamination_genomad`` chooses an explicit geNomAD table or viral_annotation's). That code lives
+outside the module's own files, so ``extend`` compares it here between the source run's release and
+this checkout: every ``Context`` method and rule-file function the module's rule code calls, with the
+methods and functions those call, by syntax tree. Comments, docstrings and layout do not count, and a
+function is found by name wherever it is defined, so moving it to another file is not a change.
+
+Not followed: attributes ``Context.__init__`` sets (what the configuration resolves to is compared by
+the input checks of ``reuse_equiv``), code imported from outside ``workflow/scripts/control``, and
+classes.
+"""
+
+from __future__ import annotations
+
+import ast
+import copy
+import functools
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from control.modules import all_rule_files
+
+CONTROL = "workflow/scripts/control"
+CTX_CALL = re.compile(r"\bCTX\.([A-Za-z_]\w*)\s*\(")
+NAME_CALL = re.compile(r"(?<![\w.])([A-Za-z_]\w*)\s*\(")
+TOP_LEVEL = re.compile(r"[^\s#)\]}]")
+DEFINITION = re.compile(r"def\s+([A-Za-z_]\w*)\s*\(")
+UNREADABLE = "<not found>"
+
+
+@dataclass
+class Code:
+    """The routing code of one tree (a checkout or a frozen release)."""
+
+    methods: dict[str, ast.AST] = field(default_factory=dict)  # Context class body, by name
+    context_file: str | None = None
+    # control file -> its top-level functions and assignments; and its ``from control.X import`` names
+    definitions: dict[str, dict[str, ast.AST]] = field(default_factory=dict)
+    imports: dict[str, dict[str, tuple[str, str]]] = field(default_factory=dict)
+    rule_functions: dict[str, list[ast.AST | str]] = field(default_factory=dict)  # rule files, by name
+    problem: str | None = None
+
+
+def normalized(node: ast.AST | str) -> str:
+    """A syntax tree without docstrings, as text (a rule-file function that does not parse: its text)."""
+    if isinstance(node, str):
+        return node
+    node = copy.deepcopy(node)
+    for item in ast.walk(node):
+        body = getattr(item, "body", None)
+        if (
+            isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+            and body
+            and isinstance(body[0], ast.Expr)
+            and isinstance(body[0].value, ast.Constant)
+            and isinstance(body[0].value.value, str)
+        ):
+            item.body = body[1:] or [ast.Pass()]
+    return ast.dump(node)
+
+
+def top_level(tree: ast.Module) -> dict[str, ast.AST]:
+    found: dict[str, ast.AST] = {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            found[node.name] = node
+        elif isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if isinstance(target, ast.Name):
+                    found[target.id] = node
+    return found
+
+
+def control_imports(tree: ast.Module) -> dict[str, tuple[str, str]]:
+    """``from control.X import a as b`` -> {b: ("X.py", a)}."""
+    found = {}
+    for node in tree.body:
+        if (
+            isinstance(node, ast.ImportFrom)
+            and node.level == 0
+            and (node.module or "").startswith("control.")
+        ):
+            target = node.module.split(".", 1)[1].replace(".", "/") + ".py"
+            for alias in node.names:
+                found[alias.asname or alias.name] = (target, alias.name)
+    return found
+
+
+def rule_functions(root: Path) -> dict[str, list[ast.AST | str]]:
+    """Top-level functions of the rule files (Snakemake reads them into one namespace), by name."""
+    found: dict[str, list[ast.AST | str]] = {}
+    for path in all_rule_files(root):
+        lines = path.read_text().splitlines()
+        starts = [index for index, line in enumerate(lines) if line and TOP_LEVEL.match(line)]
+        for begin, end in zip(starts, starts[1:] + [len(lines)]):
+            match = DEFINITION.match(lines[begin])
+            if not match:
+                continue
+            text = "\n".join(lines[begin:end]).rstrip()
+            try:
+                node: ast.AST | str = ast.parse(text).body[0]
+            except SyntaxError:
+                node = text
+            found[match.group(1)] = [*found.get(match.group(1), []), node]
+    return found
+
+
+@functools.lru_cache(maxsize=8)
+def read_code(root: str) -> Code:
+    code = Code(rule_functions=rule_functions(Path(root)))
+    contexts = []
+    for path in sorted((Path(root) / CONTROL).glob("*.py")):
+        try:
+            tree = ast.parse(path.read_text())
+        except (OSError, SyntaxError, ValueError):
+            continue
+        code.definitions[path.name] = top_level(tree)
+        code.imports[path.name] = control_imports(tree)
+        contexts += [
+            (path.name, node)
+            for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "Context"
+        ]
+    if len(contexts) != 1:
+        code.problem = f"{len(contexts)} classes named Context in {CONTROL}"
+        return code
+    code.context_file, context = contexts[0]
+    for node in context.body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            code.methods[node.name] = node
+        elif isinstance(node, ast.Assign):  # an alias such as ``require_db = db``
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    code.methods[target.id] = node
+    return code
+
+
+def locate(code: Code, file: str | None, name: str, seen: frozenset = frozenset()):
+    """(defining file, node) of a module-level name as ``file`` sees it: defined there, or imported from
+    another control file; None for anything else (builtins, other imports, local names)."""
+    if file is None:
+        return None
+    if name in code.definitions.get(file, {}):
+        return file, code.definitions[file][name]
+    target = code.imports.get(file, {}).get(name)
+    if target is None or target in seen or target[0] not in code.definitions:
+        return None
+    return locate(code, target[0], target[1], seen | {target})
+
+
+def closure(code: Code, methods: set[str], functions: set[str]) -> dict[str, str]:
+    """Label -> normalized code of the named Context methods and rule-file functions and all they call.
+
+    Labels carry no file name, so code that moved between files keeps its label."""
+    found: dict[str, str] = {}
+    pending = [("method", name, None) for name in methods] + [("rule", name, None) for name in functions]
+    while pending:
+        kind, name, file = pending.pop()
+        label = {"method": f"Context.{name}", "module": name, "rule": f"{name} (rule files)"}[kind]
+        if label in found:
+            continue
+        scope = code.context_file
+        if kind == "method":
+            nodes = [code.methods[name]] if name in code.methods else []
+        elif kind == "module":
+            scope, node = locate(code, file, name)
+            nodes = [node]
+        else:
+            nodes = code.rule_functions.get(name, [])
+        found[label] = "\n".join(normalized(node) for node in nodes) if nodes else UNREADABLE
+        for node in nodes:
+            pending += references(code, kind, node, scope)
+    return found
+
+
+def references(code: Code, kind: str, node: ast.AST | str, scope: str | None) -> list[tuple]:
+    """What one method or function refers to: Context methods (``self.x``, ``CTX.x``), module-level
+    code of the control files (by name, in ``scope``), other rule-file functions (by name)."""
+    if isinstance(node, str):  # a rule-file function that does not parse: compared as text only
+        return [("method", name, None) for name in CTX_CALL.findall(node)]
+    found = []
+    owner = "CTX" if kind == "rule" else "self"
+    for item in ast.walk(node):
+        if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name) and item.value.id == owner:
+            if item.attr in code.methods:
+                found.append(("method", item.attr, None))
+        elif isinstance(item, ast.Name) and kind == "rule":
+            if item.id in code.rule_functions:
+                found.append(("rule", item.id, None))
+        elif isinstance(item, ast.Name):
+            if kind == "method" and isinstance(node, ast.Assign) and item.id in code.methods:
+                found.append(("method", item.id, None))  # an alias such as ``require_db = db``
+            elif locate(code, scope, item.id) is not None:
+                found.append(("module", item.id, scope))
+    return found
+
+
+def calls(text: str, code: Code) -> tuple[set[str], set[str]]:
+    """Context methods (``CTX.name(``) and rule-file functions (``name(``) called in rule code."""
+    return set(CTX_CALL.findall(text)), set(NAME_CALL.findall(text)) & set(code.rule_functions)
+
+
+def routing_differences(old_root: Path, new_root: Path, rule_text: str) -> list[str]:
+    """Labels of the routing code ``rule_text`` calls that differ between the source release (``old_root``)
+    and this checkout, or why the routing of either cannot be read (which refuses reuse)."""
+    new, old = read_code(str(Path(new_root))), read_code(str(Path(old_root)))
+    if new.problem:
+        return [f"input routing of this checkout cannot be read ({new.problem})"]
+    methods, functions = calls(rule_text, new)
+    after = closure(new, methods, functions)
+    if old.problem:
+        return [f"input routing of the source run's release cannot be read ({old.problem})"]
+    before = closure(old, methods, functions)
+    return sorted(label for label in set(after) | set(before) if after.get(label) != before.get(label))
