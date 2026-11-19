@@ -71,6 +71,28 @@ def require(path):
     return p
 
 
+# CoverM genome's row of the reads that mapped to no genome (written with relative_abundance).
+COVERM_UNMAPPED = "unmapped"
+
+
+def check_coverm_genomes(path, names):
+    """Refuse a CoverM genome table whose genome rows are not exactly ``names``, each once (audit V51).
+
+    CoverM 0.8.0 prints a row for every genome of its reference unless ``--no-zeros`` is given, so a
+    listed genome without a row, or a row naming no listed genome, means the reference was not the list.
+    """
+    rows_seen = [r["Genome"] for r in rows(path)]
+    genomes = [name for name in rows_seen if name != COVERM_UNMAPPED]
+    missing = sorted(set(names) - set(genomes))
+    unexpected = sorted(set(genomes) - set(names))
+    repeated = sorted({name for name in genomes if genomes.count(name) > 1})
+    if missing or unexpected or repeated:
+        raise ValueError(
+            f"CoverM table {path} does not have one row per listed MAG: missing {missing or 'none'}, "
+            f"not listed {unexpected or 'none'}, repeated {repeated or 'none'}"
+        )
+
+
 # dRep's -l: the source workflow's minimum genome length (bp) for dereplication.
 DREP_MIN_LENGTH = 50000
 
@@ -664,10 +686,25 @@ class Pipeline:
         )
 
     def abundance(self, out, sample):
-        if not bins(self.genomes("representatives"), allow_empty=True):
+        """CoverM genome over the representatives that ``bins`` lists, every accepted suffix (audit V51).
+
+        The files are given to CoverM one by one (``--genome-fasta-files``): a directory with an
+        extension takes only the files ending in it, so ``.fna``/``.fasta`` MAGs of ``inputs.mags`` were
+        left out of the reference before. CoverM names a genome by its file stem; the table is published
+        only when it has one row for each listed genome (and CoverM's own ``unmapped`` row).
+        """
+        genomes = bins(self.genomes("representatives"), allow_empty=True)
+        if not genomes:
             table(out / "abundance.tsv", ["Genome", "Relative Abundance (%)", "Mean", "Covered Fraction"], [])
             write_status(out, "no_qualifying_genomes", genomes=0)
             return
+        names = [genome.stem for genome in genomes]
+        clashing = [str(g) for g in genomes if names.count(g.stem) > 1 or g.stem == COVERM_UNMAPPED]
+        if clashing:
+            raise ValueError(
+                "MAG files must give distinct genome names (file name without its suffix), none of them "
+                f"{COVERM_UNMAPPED!r} (CoverM's row of unmapped reads): " + ", ".join(clashing)
+            )
         self.run(
             "abundance",
             [
@@ -675,10 +712,8 @@ class Pipeline:
                 "genome",
                 "--coupled",
                 *self.clean_reads(sample),
-                "--genome-fasta-directory",
-                self.genomes("representatives"),
-                "--genome-fasta-extension",
-                "fa",
+                "--genome-fasta-files",
+                *genomes,
                 "--threads",
                 self.threads,
                 "--methods",
@@ -687,7 +722,7 @@ class Pipeline:
                 out / "abundance.tsv",
             ],
         )
-        require(out / "abundance.tsv")
+        check_coverm_genomes(require(out / "abundance.tsv"), names)
 
     def orfs(self, out):
         """Predict proteins of the annotated MAG set (``annotated_set``; audit V11, decision B4-D12).

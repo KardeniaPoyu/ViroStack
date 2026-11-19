@@ -493,8 +493,10 @@ def result_summary(p, n, run):
         "by bitscore, then length, query start and subject start, and a column counted only when neither its "
         "query nor its subject base had been counted, gap columns included as non-identical; for a stored "
         "IMG/VR search without btop, each HSP was weighted by the query bases it added instead, and the "
-        "annotation table names the rule used. Coverage was the merged span of the HSPs; whether any other "
-        "IMG/VR target met both thresholds was reported separately."
+        "annotation table names the rule used. With btop, query and subject coverage were the query and "
+        "subject bases of the same counted columns; without btop, coverage was the merged span of the HSPs "
+        "(the merged span is reported in both cases, outside the thresholds). Whether any other IMG/VR "
+        "target met both thresholds was reported separately."
     )
     if extensions["taxonomy_composition"]:
         text += " TPM was summed per sample for each taxon of this taxonomy at every rank."

@@ -210,8 +210,9 @@ run leaves its columns empty and says so in `TOOL_state`.
 | `phabox_lifestyle` | PhaBOX lifestyle call, with `phabox_lifestyle_score` |
 | `iphop_host_lineage` | iPHoP host with the highest confidence score, with `iphop_confidence_score` and `iphop_methods` |
 | `iphop_candidates` | every iPHoP candidate host genus with its score (`iphop_candidate_count` of them); `iphop_shared_lineage` is the ranks all candidates agree on |
-| `imgvr_uvig` | designated best IMG/VR target (the subject of the highest-scoring single HSP), with its identity, coverage, e-value and lineage columns; `imgvr_qcov`/`imgvr_scov` are the merged spans of all HSPs with that subject. `imgvr_pident` over all HSPs with that subject: from a search with `btop` (runs since decision B4-D15), identical / counted alignment columns, HSPs by bitscore, length, qstart, sstart and a column counted only when neither its query nor its target base was counted before (gap columns count as non-identical); from a stored search without `btop`, each HSP's identity weighted by the query bases it adds (each query base once, identity within an HSP taken as even, target bases may count twice) |
-| `imgvr_identity_method` | which rule measured `imgvr_pident` (and the qualifying flags): `unique_columns` (the hit table has `btop`) or `query_side_bases` (a stored search without `btop`, for example one reused by `extend` from a run before B4-D15); empty without an IMG/VR hit |
+| `imgvr_uvig` | designated best IMG/VR target (the subject of the highest-scoring single HSP), with its identity, coverage, e-value and lineage columns. `imgvr_qcov`/`imgvr_scov` (fractions, 0 to 1) over all HSPs with that subject: from a search with `btop`, the distinct vOTU/subject bases of the counted alignment columns (the same columns as `imgvr_pident`, since audit V42) over the vOTU/subject length; from a stored search without `btop`, the merged spans of the HSPs. `imgvr_pident` over all HSPs with that subject: from a search with `btop` (runs since decision B4-D15), identical / counted alignment columns, HSPs by bitscore, length, qstart, sstart and a column counted only when neither its query nor its target base was counted before (gap columns count as non-identical); from a stored search without `btop`, each HSP's identity weighted by the query bases it adds (each query base once, identity within an HSP taken as even, target bases may count twice) |
+| `imgvr_identity_method` | which rule measured `imgvr_pident`, `imgvr_qcov`, `imgvr_scov` (and the qualifying flags): `unique_columns` (the hit table has `btop`) or `query_side_bases` (a stored search without `btop`, for example one reused by `extend` from a run before B4-D15); empty without an IMG/VR hit |
+| `imgvr_qcov_hsp_union` | merged span of all HSPs with the designated target on the vOTU (fraction, 0 to 1), with `imgvr_scov_hsp_union` on the subject; equal to `imgvr_qcov`/`imgvr_scov` for a search without `btop`, at least as large with `btop`, where a vOTU region aligned to subject bases already counted widens the span but not `imgvr_qcov`. Reported for comparison (audit V42); no threshold or flag reads it; empty without an IMG/VR hit |
 | `imgvr_best_target_qualifies` | `true` when the designated best target reaches `imgvr_identity_percent` and `imgvr_query_coverage_percent` (defaults 95 and 85), else `false`; empty without an IMG/VR hit |
 | `imgvr_any_target_qualifies` | `true` when any IMG/VR target reaches both thresholds, measured like the designated one; `imgvr_qualifying_target_count` of them, `imgvr_qualifying_uvig` the one with the highest single HSP |
 | `checkv_quality` | CheckV quality of the representative, with completeness and contamination |
@@ -345,15 +346,17 @@ the rule.
 ## MAG abundance (`results/mag_abundance/mag_abundance.tsv`)
 
 CoverM genome per sample on the MAG reference set (`mag_catalog`'s representatives, or `inputs.mags`
-without it), at CoverM's default thresholds: no read identity or aligned-fraction filter, and a MAG
-with less than 10% of its length covered gets 0. Long form, one row per sample, MAG and metric
-(key `sample_id` + `mag_id` + `native_metric`); per-sample native tables are in `{sample}/abundance.tsv`.
+without it; every `.fa`, `.fna` and `.fasta` file of that directory, given to CoverM by name since audit
+V51, and a sample's table must name each of them once), at CoverM's default thresholds: no read
+identity or aligned-fraction filter, and a MAG with less than 10% of its length covered gets 0. Long
+form, one row per sample, MAG and metric (key `sample_id` + `mag_id` + `native_metric`); per-sample
+native tables are in `{sample}/abundance.tsv`.
 <!-- columns: workflow/scripts/integration/mag_deliver.py -->
 
 | Column | Meaning |
 |---|---|
 | `sample_id` | sample |
-| `mag_id` | MAG (CoverM's `Genome`), or `unmapped`: CoverM's row for the percentage of the sample's reads not counted as mapped to the reference set |
+| `mag_id` | MAG (CoverM's `Genome`: the genome file name without its `.fa`, `.fna` or `.fasta` suffix), or `unmapped`: CoverM's row for the percentage of the sample's reads not counted as mapped to the reference set |
 | `native_metric` | CoverM's column name: `Relative Abundance (%)`, `Mean` or `Covered Fraction`, as selected in `mag_abundance.methods` |
 | `value` | relative abundance, percent: the MAG's mean coverage / the sum of the mean coverages of the reference set x the percentage of reads mapped to the set, so MAGs plus `unmapped` sum to 100 per sample (a coverage share, not a share of reads or cells); mean: aligned reads per position, averaged over the genome; covered fraction: 0 to 1 |
 

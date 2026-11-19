@@ -4,7 +4,9 @@ New IMG/VR searches write a header line and BLAST's ``btop``; result_summary exp
 alignment columns with the vOTU catalog's method (``catalogs/pair_ani.py``, audit V03: HSPs by bitscore,
 length, qstart, sstart; a column counts only when neither its query nor its target base was counted
 before). A stored search without ``btop`` (runs before this change, reused by ``extend``) keeps the
-query-side rule of audit V13 and says so in ``imgvr_identity_method``.
+query-side rule of audit V13 and says so in ``imgvr_identity_method``. Since audit V42 the query and
+subject coverage of a search with ``btop`` come from the same counted columns as the identity; the
+merged span of all HSPs is kept apart (``imgvr_qcov_hsp_union``, ``imgvr_scov_hsp_union``).
 
 The rows are synthetic: each is built from a btop string and its other columns are derived from it as
 BLAST derives them. One opt-in test runs real BLAST+ when ``blastn`` and ``makeblastdb`` are on PATH.
@@ -90,7 +92,9 @@ def test_target_bases_used_twice_count_once_with_btop(tmp_path):
     # The second HSP's columns all sit on subject bases the first one counted: identity 94, not 95.
     assert hit["imgvr_pident"] == 94.0
     assert hit["imgvr_identity_method"] == "unique_columns"
-    assert (hit["imgvr_qcov"], hit["imgvr_scov"]) == (1.0, 800 / 2000)  # merged spans, unchanged
+    # Coverage from the same counted columns (audit V42): query 801..1000 adds none; the merged span apart.
+    assert (hit["imgvr_qcov"], hit["imgvr_scov"]) == (0.8, 800 / 2000)
+    assert (hit["imgvr_qcov_hsp_union"], hit["imgvr_scov_hsp_union"]) == (1.0, 800 / 2000)
     assert hit["imgvr_best_target_qualifies"] == "false"
     # The same search without btop and without a header line (written before B4-D15): today's value.
     stored = table(tmp_path / "old.tsv", [first, second], FIELDS[:14], header=False)
@@ -132,6 +136,40 @@ def test_columns_are_found_by_name(tmp_path):
     (tmp_path / "short.tsv").write_text("\t".join(FIELDS) + "\nv1\tu|x\t99\n")
     with pytest.raises(ValueError, match="columns, the header names"):
         source.best_imgvr_hits(tmp_path / "short.tsv")
+
+
+def two_query_copies_on_one_target_segment():
+    """Audit V42: a 1,000 bp query whose two different 500 bp halves both align, identically, to the
+    same 500 bp of one subject. Each HSP has 500 identical btop columns."""
+    first = hsp("UVIG_A|x", 1, 1, "500", 924, slen=500)
+    second = hsp("UVIG_A|x", 501, 1, "500", 924, slen=500)
+    return [first, second]
+
+
+def test_coverage_comes_from_the_columns_the_identity_counts(tmp_path):
+    """Audit V42: with btop, qcov/scov are the query/subject bases of the counted columns, so the
+    second copy (all its subject bases already counted) adds no coverage; the merged span of every HSP
+    is kept apart, outside the thresholds."""
+    hit = source.best_imgvr_hits(table(tmp_path / "new.tsv", two_query_copies_on_one_target_segment()))["v1"]
+    assert hit["imgvr_pident"] == 100.0
+    assert (hit["imgvr_qcov"], hit["imgvr_scov"]) == (0.5, 1.0)  # 500 of 1,000 query bases counted
+    assert (hit["imgvr_qcov_hsp_union"], hit["imgvr_scov_hsp_union"]) == (1.0, 1.0)
+    # Before: identity 100% over the union's 100% query coverage, so the pair qualified (95/85).
+    assert hit["imgvr_best_target_qualifies"] == "false"
+    assert (hit["imgvr_any_target_qualifies"], hit["imgvr_qualifying_target_count"]) == ("false", 0)
+    # target_overlap: subject 1..200 is aligned twice, so query 801..1000 adds no counted column.
+    hit = source.best_imgvr_hits(table(tmp_path / "overlap.tsv", target_overlap()))["v1"]
+    assert (hit["imgvr_qcov"], hit["imgvr_scov"], hit["imgvr_qcov_hsp_union"]) == (0.8, 800 / 2000, 1.0)
+
+
+def test_a_stored_search_without_btop_keeps_the_merged_span(tmp_path):
+    """Audit V42: a search without btop (the paper's stored IMG/VR search) keeps the query-side rule
+    and the merged span as qcov; the union columns then equal qcov/scov."""
+    rows = two_query_copies_on_one_target_segment()
+    hit = source.best_imgvr_hits(table(tmp_path / "old.tsv", rows, FIELDS[:14], header=False))["v1"]
+    assert (hit["imgvr_pident"], hit["imgvr_qcov"], hit["imgvr_scov"]) == (100.0, 1.0, 1.0)
+    assert (hit["imgvr_qcov_hsp_union"], hit["imgvr_scov_hsp_union"]) == (1.0, 1.0)
+    assert (hit["imgvr_identity_method"], hit["imgvr_best_target_qualifies"]) == ("query_side_bases", "true")
 
 
 def summary(tmp_path, imgvr):
@@ -176,6 +214,26 @@ def test_a_stored_search_without_btop_is_still_read_and_labelled(tmp_path):
         "94.0",
         "unique_columns",
         "unclassified",
+    )
+
+
+def test_a_pair_whose_counted_columns_cover_half_the_query_is_not_imgvr_strict(tmp_path):
+    """Audit V42 through result_summary: the pair no longer enters the taxonomy as IMGVR_strict."""
+    rows = two_query_copies_on_one_target_segment()
+    (tmp_path / "old").mkdir()
+    (tmp_path / "new").mkdir()
+    old = summary(tmp_path / "old", table(tmp_path / "old/native.tsv", rows, FIELDS[:14], header=False))
+    new = summary(tmp_path / "new", table(tmp_path / "new/native.tsv", rows))
+    assert (new["imgvr_qcov"], new["imgvr_qcov_hsp_union"], new["imgvr_best_target_qualifies"]) == (
+        "0.5",
+        "1.0",
+        "false",
+    )
+    assert new["consensus_source"] == "unclassified"
+    assert (old["imgvr_qcov"], old["imgvr_qcov_hsp_union"], old["consensus_source"]) == (
+        "1.0",
+        "1.0",
+        "IMGVR_strict",
     )
 
 
@@ -266,7 +324,8 @@ def test_real_blast_counts_a_repeated_target_region_once(tmp_path):
     assert hit["imgvr_identity_method"] == "unique_columns"
     # Every counted column is on subject 1..1000, which the identical 1000 bp HSP covers first.
     assert hit["imgvr_pident"] == 100.0
-    assert hit["imgvr_qcov"] == 1.0
+    # The diverged copy's subject bases are already counted, so its query bases are not covered (V42).
+    assert (hit["imgvr_qcov"], hit["imgvr_qcov_hsp_union"]) == (1000 / 1500, 1.0)
     # The query-side rule counts the diverged copy as well (its 500 query bases are new).
     legacy = table(tmp_path / "legacy.tsv", rows, FIELDS[:14], header=False)
     old = source.best_imgvr_hits(legacy)["v1"]
@@ -285,3 +344,5 @@ def test_methods_text_names_btop_and_both_rules():
     text = paragraph("result_summary", defaults["result_summary"], {})
     assert "neither its query nor its subject base had been counted" in text
     assert "stored IMG/VR search without btop" in text
+    # Audit V42: coverage from the same counted columns with btop, the merged span without.
+    assert "subject bases of the same counted columns; without btop, coverage was the merged span" in text
