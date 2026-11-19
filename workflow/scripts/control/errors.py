@@ -134,6 +134,14 @@ REGISTRY: dict[str, ErrorInfo] = {
         "amg_evidence.abundance to the file of result_summary's imports.tpm (or the reverse). Ask the",
         f"user which policy the study reports if unsure. Then rerun `{CHECK}`.",
     ),
+    "CFG021": _info(
+        "Imported vOTU clusters and member manifest break the membership rules",
+        "Every member must appear in one vOTU, once, with exactly one row in the member manifest, and every",
+        "representative must be among its own members (as ViroStack's own clusters.tsv and members.tsv are).",
+        "Ask the user for corrected tables from the workflow or run that wrote them; never delete, add or",
+        "rename rows to make them agree. Then rerun the same `init` command, or",
+        f"`{CHECK}` for a configuration that names the tables.",
+    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",

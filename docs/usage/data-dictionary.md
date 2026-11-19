@@ -55,7 +55,8 @@ FASTA ID in `candidates.fna`).
 `status.json` records how pairs were compared: `ani_method` (`unique_columns`, the default, counts every
 query and target base of the BLAST alignments at most once; `checkv_anicalc` is CheckV's HSP-length-weighted
 identity, kept to reproduce earlier catalogs), `blast_fields` (the BLAST columns, read by name) and, with
-`unique_columns`, `pair_ani`: counts of pairs, pairs meeting the thresholds, pairs with trimmed columns,
+`unique_columns`, `pair_ani`: counts of pairs, pairs meeting the thresholds, `pairs_passing_only_in_reverse`
+(pairs whose only passing row is the reverse one; see `passes_only_in_reverse` below), pairs with trimmed columns,
 `order_sensitive_pairs` (pairs another valid HSP order would move across the thresholds), `order_search`
 (pairs per kind of order search; `fixed_alternatives` pairs had more than five overlapping HSPs and only three
 orders checked, so the flag can miss one), pairs whose outcome differs from anicalc's, `audit` (the path of
@@ -70,7 +71,8 @@ built before 2026-11-19 (decision B4-D3) have the audit table in `work/viral_cat
 
 `pair_ani_audit.tsv` (with `unique_columns`; header-only for an empty catalog): one row per sequence pair with
 an HSP of E-value at most 1e-3 (key `qname`, `tname`). Both directions are listed; a sequence joins a vOTU only
-through the row whose `qname` is the longer sequence (on equal length, the one earlier in the catalog FASTA).
+through the row whose `qname` is the longer sequence (on equal length, the one earlier in the catalog FASTA), the
+pair's forward row; the other direction is its reverse row.
 <!-- columns: workflow/scripts/catalogs/pair_ani.py -->
 
 | Column | Meaning |
@@ -81,11 +83,13 @@ through the row whose `qname` is the longer sequence (on equal length, the one e
 | `accepted_gap_columns` | gap columns counted; a gap column holds a base of one sequence only and is judged by that base alone, also inside an HSP whose other columns were trimmed (decision B4-D4) |
 | `query_positions` | distinct query bases in accepted columns (behind `qcov`); `target_positions` the same for the target |
 | `pid` | identical / accepted columns, %; `qcov`, `tcov` = query or target positions / length, %; rounded to two decimals, as aniclust compares them |
-| `meets_thresholds` | `true` when the pair passes `ani_percent` and `shorter_sequence_coverage_percent` in the default HSP order |
+| `meets_thresholds` | `true` when the row passes `ani_percent` and `shorter_sequence_coverage_percent` in the default HSP order as aniclust tests its ANI row: the coverage threshold is applied to `tcov`, the target's coverage. This decides the pair only in its forward row (`qname` the longer sequence); a reverse row is never used for clustering, so there `shorter_sequence_coverage` and `passes_only_in_reverse` say whether the pair meets the thresholds |
 | `order_search` | how other HSP orders were checked: `no_trimmed_columns`, `cannot_meet_coverage`, `all_permutations` (every order of up to five overlapping HSPs) or `fixed_alternatives` (three orders); `orders_checked` how many |
 | `pid_min` | lowest `pid` over the orders checked, with `pid_max`, `qcov_min`, `qcov_max`, `tcov_min`, `tcov_max` |
 | `order_sensitive` | `true` when another order checked moves the pair across a threshold |
 | `checkv_anicalc_pid` | the pair by the vendored anicalc formulas, with `checkv_anicalc_qcov`, `checkv_anicalc_tcov` and `checkv_anicalc_meets_thresholds`; for comparison only |
+| `shorter_sequence_coverage` | coverage of the pair's shorter sequence in this row, %: `tcov` in a forward row, `qcov` in a reverse row (`qname` the shorter sequence; on equal length the one later in the catalog FASTA). Since 2026-11-20 (audit V33 part (a)) |
+| `passes_only_in_reverse` | `true` on a reverse row that passes `ani_percent` with `shorter_sequence_coverage` at or above `shorter_sequence_coverage_percent`, when the pair's forward row does not pass or is absent: the pair meets the thresholds only in the direction aniclust does not use, so the two sequences are in different vOTUs. Reported only; whether such pairs should join is an open rule (V33 part (b)). Since 2026-11-20 |
 
 `membership.tsv`: one row per catalog input sequence (key `member_id`).
 <!-- columns: workflow/scripts/catalogs/build_catalog.py -->
@@ -95,13 +99,17 @@ through the row whose `qname` is the longer sequence (on equal length, the one e
 | `representative_id` | vOTU the sequence belongs to (its centroid) |
 | `member_id` | catalog-wide sequence ID (`joint_id` in `members.tsv`) |
 
-`members.tsv`: where each catalog input sequence came from (key `joint_id`).
+`members.tsv`: where each catalog input sequence came from (key `joint_id`). A sample's own candidates (its
+`viral_candidates` column, or `viral_detection`) carry its name. `inputs.viral_candidates`, the FASTA for
+samples without their own, names no sample: it is collected once, however many sample rows use it, and its
+sequences have an empty `sample_id` (since 2026-11-20, audit V50; before, each such sample row added a copy
+of every sequence under its own name).
 <!-- columns: workflow/scripts/catalogs/build_catalog.py -->
 
 | Column | Meaning |
 |---|---|
-| `joint_id` | catalog-wide sequence ID |
-| `sample_id` | sample whose candidates contained the sequence |
+| `joint_id` | catalog-wide sequence ID: `SAMPLE__ORIGINAL__HASH` (`HASH` the first 16 characters of `sequence_sha256`), or `ORIGINAL__HASH` for a sequence of no sample |
+| `sample_id` | sample whose candidates contained the sequence; empty for a sequence from `inputs.viral_candidates` |
 | `original_id` | ID in that sample's candidate FASTA |
 | `original_description` | rest of the original FASTA header |
 | `length` | sequence length, bp |
@@ -196,8 +204,8 @@ run leaves its columns empty and says so in `TOOL_state`.
 |---|---|
 | `votu` | vOTU identifier |
 | `length` | representative length, bp |
-| `cluster_member_count` | catalog sequences in the vOTU |
-| `cluster_source_sample_count` | samples contributing members |
+| `cluster_member_count` | catalog sequences in the vOTU. Imported clusters and members (`result_summary.imports`) meet the catalog's own membership rules first: each member in one vOTU, once, with one manifest row (otherwise `CFG021`, since 2026-11-20, audit V54) |
+| `cluster_source_sample_count` | samples contributing members (`cluster_source_samples`, `;`-separated); a member of no sample (empty `sample_id` in `members.tsv`) counts as a member, not as a sample |
 | `genomad_lineage` | geNomad taxonomy (also split per rank as `genomad_RANK`) |
 | `phabox_lifestyle` | PhaBOX lifestyle call, with `phabox_lifestyle_score` |
 | `iphop_host_lineage` | iPHoP host with the highest confidence score, with `iphop_confidence_score` and `iphop_methods` |

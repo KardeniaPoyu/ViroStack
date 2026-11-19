@@ -1,12 +1,13 @@
 {
  "code": {
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
-  "workflow/scripts/catalogs/pair_ani.py": "e286e6e516f18625236d5775953f36a4faab3f349c6a6018d78ee121e3926a3a",
+  "workflow/scripts/catalogs/membership.py": "4da802f50ce37bb657f14cd3ffbe554fc51178953bafc4d3ad536e9f5625feb6",
+  "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
   "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/summary/build.py": "88c26e958fd30b18a74fdd0bf2b199a9194fd6557c647e1d8a24e8508755b0eb",
   "workflow/scripts/summary/source_branches.py": "316d0f5ba1e63911bb9c060f8cd448b5d704fa5832e82827e7613c5f84b04785",
-  "workflow/scripts/tables/source_functions.py": "76d0b5420a992f3f77a2139c35dc0bf1a4b4fae2bcec8aa809fb4377b67dab89"
+  "workflow/scripts/tables/source_functions.py": "ecce1e1ea37a47949f5c9332f8d322724855d88425ef90de83cd40bc0b54f972"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

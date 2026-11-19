@@ -6,6 +6,9 @@ if CTX.enabled("result_summary"):
     _summary_options = CTX.module("result_summary")
     _summary_imports = _summary_options["imports"]
     _summary_sources = {name: CTX.data_path(path) for name, path in _summary_imports.items() if path}
+    if "members" in _summary_sources and "clusters" in _summary_sources:
+        # Imported clusters and members meet the catalog's membership rules (CFG021, audit V54).
+        CTX.imported_membership(_summary_sources["members"], _summary_sources["clusters"])
     _summary_statuses = {}
     if CTX.enabled("viral_annotation"):
         for _tool, _selected in CTX.module("viral_annotation")["tools"].items():
