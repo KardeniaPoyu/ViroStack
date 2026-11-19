@@ -510,7 +510,7 @@ IMGVR_REQUIRED = (
     "qlen",
     "slen",
 )
-# imgvr_identity_method: identity from alignment columns (btop), or today's query-side rule (no btop).
+# imgvr_identity_method: identity and coverage from btop alignment columns, or the query-side rule (no btop).
 IMGVR_COLUMNS, IMGVR_QUERY_SIDE = "unique_columns", "query_side_bases"
 
 
@@ -555,13 +555,14 @@ def imgvr_rows(path: Path):
     return rows, header is not None and "btop" in header
 
 
-def column_identity(rows, qlen, slen):
-    """Percent identity of one vOTU/subject pair from its alignment columns (the V03 counting).
+def column_counts(rows, qlen, slen):
+    """Counted alignment columns of one vOTU/subject pair (the V03 counting), as ``pair_ani.accept``.
 
     The HSPs are expanded from ``btop`` and taken in the order of ``pair_ani.default_key`` (bitscore
     descending, then length descending, qstart, sstart, qend, send); a column counts only when neither
-    its query nor its target base was counted before (``pair_ani.accept``). Identity = identical
-    columns / counted columns, gap columns counted (BLAST's pident convention), not rounded.
+    its query nor its target base was counted before. Returns ``accepted`` and ``identical`` columns
+    (gap columns counted, BLAST's pident convention) and the distinct ``query_positions`` and
+    ``target_positions`` of those columns: identity and coverage come from the same columns (audit V42).
     """
     hsps = [pair_ani.Hsp(row, row["_line"]) for row in rows]
     for h in hsps:
@@ -571,49 +572,57 @@ def column_identity(rows, qlen, slen):
     moving = pair_ani.overlapping([h.query_interval() for h in ordered]) | pair_ani.overlapping(
         [h.target_interval() for h in ordered]
     )
-    counts = pair_ani.accept(ordered, qlen, slen) if moving else pair_ani.summed(ordered)
-    return 100.0 * counts["identical"] / counts["accepted"] if counts["accepted"] else 0.0
+    return pair_ani.accept(ordered, qlen, slen) if moving else pair_ani.summed(ordered)
 
 
 def imgvr_pair(rows, columns=False):
     """Identity and coverage of one vOTU/subject pair over all of its HSPs.
 
-    With ``columns`` (the table has ``btop``, decision B4-D15) identity counts each query base and each
-    target base once (``column_identity``). Without it (a stored search written before) each query base
-    is used once: HSPs in a fixed order (bitscore descending, then length descending, then qstart,
-    sstart), each adds only the query positions no earlier HSP covered, its identity applied evenly over
-    them; two query regions aligned to one subject region both count (audit V13). ``qcov`` and ``scov``
-    are the merged spans of the pair's HSPs either way.
+    With ``columns`` (the table has ``btop``, decision B4-D15) each query base and each target base is
+    counted once (``column_counts``): ``pident`` is identical / counted columns and ``qcov``/``scov``
+    the query/target bases of those same columns over qlen/slen, so a second query region aligned to
+    subject bases already counted adds neither identity nor coverage (audit V42). Without it (a stored
+    search written before) each query base is used once: HSPs in a fixed order (bitscore descending,
+    then length descending, then qstart, sstart), each adds only the query positions no earlier HSP
+    covered, its identity applied evenly over them; two query regions aligned to one subject region
+    both count (audit V13), and ``qcov``/``scov`` are the merged spans of the pair's HSPs.
+    ``qcov_union``/``scov_union`` are those merged spans in both cases; no threshold reads them.
     """
+    qlen, slen = float(rows[0]["qlen"]), float(rows[0]["slen"])
+    union = {
+        "qcov_union": merged_span([(row["qstart"], row["qend"]) for row in rows]) / qlen if qlen else 0.0,
+        "scov_union": merged_span([(row["sstart"], row["send"]) for row in rows]) / slen if slen else 0.0,
+        "top": max(float(row["bitscore"]) for row in rows),
+    }
     if columns:
         if len({(row["qlen"], row["slen"]) for row in rows}) != 1:
             raise ValueError(f"line {rows[0]['_line']}: rows of one pair have different qlen or slen")
-        pident = column_identity(rows, int(rows[0]["qlen"]), int(rows[0]["slen"]))
-    else:
-        ordered = sorted(
-            rows,
-            key=lambda row: (
-                -float(row["bitscore"]),
-                -float(row["length"]),
-                min(int(row["qstart"]), int(row["qend"])),
-                int(row["sstart"]),
-            ),
-        )
-        used, weighted, weight = [], 0.0, 0
-        for row in ordered:
-            left, right = sorted((int(row["qstart"]), int(row["qend"])))
-            new = (right - left + 1) - overlap(used, left, right)
-            used.append((left, right))
-            weighted += float(row["pident"]) * new
-            weight += new
-        pident = weighted / weight if weight else 0.0
-    qlen, slen = float(rows[0]["qlen"]), float(rows[0]["slen"])
-    return {
-        "pident": pident,
-        "qcov": merged_span([(row["qstart"], row["qend"]) for row in rows]) / qlen if qlen else 0.0,
-        "scov": merged_span([(row["sstart"], row["send"]) for row in rows]) / slen if slen else 0.0,
-        "top": max(float(row["bitscore"]) for row in rows),
-    }
+        counts = column_counts(rows, int(rows[0]["qlen"]), int(rows[0]["slen"]))
+        accepted = counts["accepted"]
+        return {
+            "pident": 100.0 * counts["identical"] / accepted if accepted else 0.0,
+            "qcov": counts["query_positions"] / qlen if qlen else 0.0,
+            "scov": counts["target_positions"] / slen if slen else 0.0,
+            **union,
+        }
+    ordered = sorted(
+        rows,
+        key=lambda row: (
+            -float(row["bitscore"]),
+            -float(row["length"]),
+            min(int(row["qstart"]), int(row["qend"])),
+            int(row["sstart"]),
+        ),
+    )
+    used, weighted, weight = [], 0.0, 0
+    for row in ordered:
+        left, right = sorted((int(row["qstart"]), int(row["qend"])))
+        new = (right - left + 1) - overlap(used, left, right)
+        used.append((left, right))
+        weighted += float(row["pident"]) * new
+        weight += new
+    pident = weighted / weight if weight else 0.0
+    return {"pident": pident, "qcov": union["qcov_union"], "scov": union["scov_union"], **union}
 
 
 def overlap(intervals, left, right):
@@ -627,15 +636,18 @@ def best_imgvr_hits(path: Path, min_pident=70.0, identity_percent=95.0, query_co
 
     The designated best subject is the one with the highest-scoring single HSP (ties: identity, then
     length, then order); its columns (``imgvr_uvig`` ... ``imgvr_bitscore``) are what the taxonomy
-    priority reads. BLAST often splits one alignment into several HSPs, so query and subject coverage
-    are the merged span of the pair's HSPs and identity is weighted by the query bases each HSP adds
-    (``imgvr_pair``). Every subject is measured the same way: ``imgvr_best_target_qualifies`` says
-    whether the designated subject meets ``identity_percent`` and ``query_coverage_percent``,
-    ``imgvr_any_target_qualifies`` whether any subject does (``imgvr_qualifying_target_count`` of
-    them; ``imgvr_qualifying_uvig`` the one with the highest single HSP). Before 2026-11-17 the
-    best HSP's length was the coverage; before 2026-11-19 overlapping HSPs counted their shared
-    query bases twice in the identity (audit V13). A table with ``btop`` (decision B4-D15) counts
-    each query and each target base once; ``imgvr_identity_method`` says which rule measured the row.
+    priority reads. BLAST often splits one alignment into several HSPs, so identity and coverage are
+    taken over all of the pair's HSPs (``imgvr_pair``). Every subject is measured the same way:
+    ``imgvr_best_target_qualifies`` says whether the designated subject meets ``identity_percent`` and
+    ``query_coverage_percent``, ``imgvr_any_target_qualifies`` whether any subject does
+    (``imgvr_qualifying_target_count`` of them; ``imgvr_qualifying_uvig`` the one with the highest
+    single HSP). Before 2026-11-17 the best HSP's length was the coverage; before 2026-11-19
+    overlapping HSPs counted their shared query bases twice in the identity (audit V13). A table with
+    ``btop`` (decision B4-D15) counts each query and each target base once, for the identity and,
+    since audit V42, for ``imgvr_qcov``/``imgvr_scov`` too; without ``btop`` the coverage is the merged
+    span of the HSPs. ``imgvr_identity_method`` says which rule measured the row, and
+    ``imgvr_qcov_hsp_union``/``imgvr_scov_hsp_union`` give the merged span either way (no threshold
+    reads them).
     """
     table, columns = imgvr_rows(path)
     method = IMGVR_COLUMNS if columns else IMGVR_QUERY_SIDE
@@ -685,6 +697,8 @@ def best_imgvr_hits(path: Path, min_pident=70.0, identity_percent=95.0, query_co
             "imgvr_qualifying_target_count": len(passing),
             "imgvr_qualifying_uvig": first.split("|", 1)[0],
             "imgvr_identity_method": method,
+            "imgvr_qcov_hsp_union": chosen["qcov_union"],
+            "imgvr_scov_hsp_union": chosen["scov_union"],
         }
     return best
 

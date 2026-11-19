@@ -77,6 +77,9 @@ ANNOTATION_FIELDS += [
 # Decisions B4-D15 and B4-D10: which rule measured IMG/VR identity (btop columns or query bases), and
 # which tool the consensus family came from, with the class check of a PhaBOX family under geNomad.
 ANNOTATION_FIELDS += ["imgvr_identity_method", "consensus_family_source", "phabox_family_check"]
+# Audit V42: the merged span of all HSPs with the designated IMG/VR target, kept apart from imgvr_qcov
+# and imgvr_scov (with btop those come from the counted columns); no threshold reads these two.
+ANNOTATION_FIELDS += ["imgvr_qcov_hsp_union", "imgvr_scov_hsp_union"]
 # vOTU flags from the contamination_flags module; appended after every earlier column.
 FLAG_SOURCE = "contamination_flags"
 FLAG_COLUMNS = {
