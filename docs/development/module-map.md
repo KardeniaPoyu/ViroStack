@@ -403,12 +403,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/mag_virus_integration.yaml`
 - rules: `modules/mag_virus_integration/rules.smk`: `mag_virus_join`, `mag_virus_matrix`
 - scripts: `workflow/scripts/integration/integrate_mag_virome.py`
-- helpers (imported): `workflow/scripts/integration/integration_io.py`
+- helpers (imported): `workflow/scripts/integration/integration_io.py`, `workflow/scripts/lib/states.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/deliverables.tsv`, `results/host_predictions_not_MAG_specific.tsv`, `results/join.provenance.json`, `results/mag_function_evidence.tsv`, `results/mag_matrix.tsv`, `results/matrix.provenance.json`, `results/unmapped.tsv`, `results/virus_mag_by_sample.tsv`, `results/virus_mag_edges.tsv`
 - reads results of other modules: `host_prediction/virus_host_evidence.tsv`, `mag_abundance/{sample}`, `mag_annotation/mag_function.tsv`, `mag_annotation/mag_function_status.tsv`, `mag_catalog/taxonomy`, `result_summary/abundance.tsv`
-- tests (grep: scripts, rules or template): `tests/test_audit_duplicates.py`, `tests/test_mag_delivery.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_audit_duplicates.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_lib.py`, `tests/test_mag_delivery.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_mag_virus_zero_representatives.py`, `tests/test_rule_structure.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`
 - tests quoting only the module name: `tests/test_methods.py`
 - not statically resolved: `CTX.result('mag_virus_integration', <non-literal first path part>, ...)`
 
@@ -489,7 +489,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: none
-- tests (grep: scripts, rules or template): `tests/test_abundance_consumers_policy.py`, `tests/test_acceptance.py`, `tests/test_agent_tasks.py`, `tests/test_append.py`, `tests/test_builtin_module_dirs.py`, `tests/test_catalog_order_sensitive.py`, `tests/test_check_lazy_inputs.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_database_lastmile.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_detach_and_keep_going.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_functional_screen_terms.py`, `tests/test_intake_scan.py`, `tests/test_kraken_summary.py`, `tests/test_layout_import.py`, `tests/test_lock.py`, `tests/test_methods.py`, `tests/test_microbial_units.py`, `tests/test_mock15_compare.py`, `tests/test_module_levels.py`, `tests/test_module_map.py`, `tests/test_project_adopt.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_reporting_tools.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_structure.py`, `tests/test_stage_acceptance.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_status_producer_key.py`, `tests/test_status_suggestions.py`, `tests/test_status_vocabulary.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_consumers_policy.py`, `tests/test_acceptance.py`, `tests/test_agent_tasks.py`, `tests/test_append.py`, `tests/test_builtin_module_dirs.py`, `tests/test_catalog_order_sensitive.py`, `tests/test_check_lazy_inputs.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_empty_branches.py`, `tests/test_database_lastmile.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_detach_and_keep_going.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_functional_screen_terms.py`, `tests/test_intake_scan.py`, `tests/test_kraken_summary.py`, `tests/test_layout_import.py`, `tests/test_lock.py`, `tests/test_methods.py`, `tests/test_microbial_units.py`, `tests/test_mock15_compare.py`, `tests/test_module_levels.py`, `tests/test_module_map.py`, `tests/test_project_adopt.py`, `tests/test_recipes.py`, `tests/test_reference_extensions.py`, `tests/test_report_preview.py`, `tests/test_reporting_tools.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_structure.py`, `tests/test_stage_acceptance.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_status_producer_key.py`, `tests/test_status_suggestions.py`, `tests/test_status_vocabulary.py`
 
 ## Shared rules (not owned by a single module guard)
 
@@ -541,7 +541,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - results: none
 - reads results of other modules: `mag_collection/genomes`, `mag_collection/quality.tsv`, `mag_quality/quality.tsv`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`, `drep_quality_filters`, `mags`, `reads`
-- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_lib.py`, `tests/test_mag_annotated_set_and_quality_export.py`, `tests/test_mag_collection.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_mag_function_sets.py`, `tests/test_mag_helpers.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_lib.py`, `tests/test_mag_annotated_set_and_quality_export.py`, `tests/test_mag_collection.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_mag_function_sets.py`, `tests/test_mag_helpers.py`, `tests/test_mag_virus_zero_representatives.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`
 - not statically resolved: `CTX.db(k)`
 
 ### workflow/Snakefile: all
