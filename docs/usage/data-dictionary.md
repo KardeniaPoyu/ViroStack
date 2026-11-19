@@ -264,6 +264,14 @@ one row per candidate, including those quality selection rejected (key `candidat
 | `status` | `representative`, `redundant` (dRep `member`), `dRep_filtered` or `QC_rejected` |
 | `filter_reason` | as in `candidate_to_representative.tsv`; empty for `QC_rejected` |
 
+`mag_quality.tsv`: one row per representative MAG (key `mag_id`), always written with the catalog and copied
+by `export`. With `mag_collection` candidates mode it comes from candidate promotion (representatives only,
+with candidate and focus provenance); in every other mode it is the quality table the catalog used
+(`mag_quality`'s `quality.tsv`, `mag_collection`'s, or the supplied `quality_table`) restricted to the
+representatives, columns and values unchanged. A representative with no row in the quality table fails
+the rule.
+<!-- columns: workflow/scripts/mag/operations.py -->
+
 ## MAG abundance (`results/mag_abundance/mag_abundance.tsv`)
 
 CoverM genome per sample on the MAG reference set (`mag_catalog`'s representatives, or `inputs.mags`
@@ -281,10 +289,15 @@ with less than 10% of its length covered gets 0. Long form, one row per sample, 
 
 ## MAG function (`results/mag_annotation/`)
 
-Proteins are predicted and annotated only for the representative MAGs that `mag_quality` labelled
-`hq_marker_candidate` (marker-gene quality, not MIMAG HQ), the set `representatives_hq_marker_candidate`
-named in `mag_set`; `orf_status.tsv` gives `mags_in_set` and `representatives`. MAG abundance covers
-every representative, so a proportion of annotated MAGs is taken over `mags_in_set`.
+Proteins are predicted and annotated for the MAG set chosen by `mag_annotation.annotated_set`:
+`hq_marker_candidate` (default) is the representative MAGs that `mag_quality` labelled
+`hq_marker_candidate` (marker-gene quality, not MIMAG HQ), named `representatives_hq_marker_candidate` in
+`mag_set`; `all_representatives` is every representative, named `representatives_all`. `orf_status.tsv`
+gives `mag_set`, `mags_in_set` and `representatives`, and `interpretation`
+(`marker_quality_candidates_only;not_MIMAG_HQ` or `all_representatives;not_MIMAG_HQ`);
+`orf_mag_set.tsv` has one row per representative (`annotated` says whether it is in the set). MAG abundance
+covers every representative, so a proportion of annotated MAGs is taken over `mags_in_set` (all
+representatives when the set is `all_representatives`).
 
 `mag_function.tsv`: one row per protein and function identifier (key `protein_id` + `database` + `annotation`).
 <!-- columns: workflow/scripts/integration/mag_deliver.py -->
@@ -298,7 +311,7 @@ every representative, so a proportion of annotated MAGs is taken over `mags_in_s
 | `annotation_type` | `KEGG_KO` (from eggNOG-mapper's `KEGG_ko` column, one row per KO, or a KOfam hit above its profile threshold); `eggNOG_seed_ortholog` (an eggNOG hit without a KO; not a KO); `subject_id` (panel hit) |
 | `native_scores` | the tool's other fields as JSON (for eggNOG an object keyed by its column names) |
 | `evidence` | `orthology_annotation`, `seed_ortholog_only`, `above_profile_threshold` or `protein_similarity` |
-| `mag_set` | the MAG set that was annotated |
+| `mag_set` | the MAG set that was annotated: `representatives_hq_marker_candidate` or `representatives_all` |
 
 `mag_function_status.tsv`: one row per representative MAG and database (key `mag_id` + `database`).
 <!-- columns: workflow/scripts/integration/mag_deliver.py -->

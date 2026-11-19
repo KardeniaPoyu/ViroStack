@@ -38,7 +38,7 @@
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/mag/operations.py": "51f06d0e5c8974e3d586c4465188ba14ca8c8e3400b0ba763f63b5a4b53f9771",
+  "workflow/scripts/mag/operations.py": "43a8e4f47a8a316e7a0d1b0d2980f8a4821c597cc5e76257ccd550cdde961b21",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
   "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
   "workflow/scripts/summary/build.py": "f404abfc648dd079e65a83a1763748b3adef40e7a2f6dd6c9c94965ea9a2920b",
@@ -135,6 +135,7 @@
   "mag_mapping": 2,
   "mag_quality_delivery": 1,
   "mag_reference": 1,
+  "mag_representative_quality": 1,
   "mag_select": 1,
   "mag_taxonomy": 1,
   "merge_viral_candidates": 2,
@@ -199,6 +200,7 @@
     "<PROJECT>/runs/a/results/mag_binning/genomes",
     "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv",
     "<PROJECT>/runs/a/results/mag_quality/genomes",
     "<PROJECT>/runs/a/results/mag_quality/quality.tsv",
@@ -1643,7 +1645,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.benchmark.tsv"
    ],
-   "command": "printf '%s\\n' '{\n  \"parameters\": {\n    \"method\": \"exact_union\",\n    \"id_prefix\": \"MAG\",\n    \"min_contig_bp\": 2500,\n    \"binners\": [\n      \"metabat2\",\n      \"concoct\",\n      \"maxbin2\"\n    ],\n    \"concoct\": {\n      \"clusters\": null,\n      \"iterations\": null\n    },\n    \"focus_sample\": null,\n    \"coverage_samples\": [],\n    \"refinem_audit\": false,\n    \"source\": \"auto\",\n    \"genomes\": null,\n    \"completeness\": 50,\n    \"contamination\": 10,\n    \"hq_completeness\": 90,\n    \"hq_contamination\": 5,\n    \"quality_table\": null,\n    \"primary_ani\": 0.9,\n    \"secondary_ani\": 0.95,\n    \"aligned_fraction\": 0.3,\n    \"taxonomy\": true,\n    \"gtdb_release\": \"r232\",\n    \"methods\": [\n      \"relative_abundance\",\n      \"mean\",\n      \"covered_fraction\"\n    ],\n    \"tools\": {\n      \"eggnog\": true,\n      \"kofam\": false\n    },\n    \"databases\": [],\n    \"checkm2_database\": \"<PROJECT>/db\",\n    \"gunc_database\": \"<PROJECT>/db\",\n    \"gtdb_database\": \"<PROJECT>/db\",\n    \"eggnog_database\": \"<PROJECT>/db\",\n    \"functional_databases\": []\n  },\n  \"samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"reads\": {\n    \"S1\": [\n      \"<PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz\",\n      \"<PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz\"\n    ],\n    \"S2\": [\n      \"<PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz\",\n      \"<PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz\"\n    ]\n  },\n  \"assemblies\": {\n    \"S1\": \"<PROJECT>/runs/a/results/assembly/S1/contigs.fna\",\n    \"S2\": \"<PROJECT>/runs/a/results/assembly/S2/contigs.fna\"\n  },\n  \"focus_sample\": null,\n  \"coverage_samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"candidates_genomes\": \"<PROJECT>/runs/a/work/mag/dastool/bins\",\n  \"selected_genomes\": \"<PROJECT>/runs/a/work/mag/select/bins\",\n  \"representatives_genomes\": \"<PROJECT>/runs/a/results/mag_catalog/genomes\",\n  \"quality_table\": \"<PROJECT>/runs/a/results/mag_quality/quality.tsv\",\n  \"genome_info\": \"<PROJECT>/runs/a/work/mag/genomeInfo.csv\"\n}' > <PROJECT>/runs/a/work/mag/effective.json 2> <PROJECT>/runs/a/logs/mag/shared/effective_configuration.log",
+   "command": "printf '%s\\n' '{\n  \"parameters\": {\n    \"method\": \"exact_union\",\n    \"id_prefix\": \"MAG\",\n    \"min_contig_bp\": 2500,\n    \"binners\": [\n      \"metabat2\",\n      \"concoct\",\n      \"maxbin2\"\n    ],\n    \"concoct\": {\n      \"clusters\": null,\n      \"iterations\": null\n    },\n    \"focus_sample\": null,\n    \"coverage_samples\": [],\n    \"refinem_audit\": false,\n    \"source\": \"auto\",\n    \"genomes\": null,\n    \"completeness\": 50,\n    \"contamination\": 10,\n    \"hq_completeness\": 90,\n    \"hq_contamination\": 5,\n    \"quality_table\": null,\n    \"primary_ani\": 0.9,\n    \"secondary_ani\": 0.95,\n    \"aligned_fraction\": 0.3,\n    \"taxonomy\": true,\n    \"gtdb_release\": \"r232\",\n    \"methods\": [\n      \"relative_abundance\",\n      \"mean\",\n      \"covered_fraction\"\n    ],\n    \"annotated_set\": \"hq_marker_candidate\",\n    \"tools\": {\n      \"eggnog\": true,\n      \"kofam\": false\n    },\n    \"databases\": [],\n    \"checkm2_database\": \"<PROJECT>/db\",\n    \"gunc_database\": \"<PROJECT>/db\",\n    \"gtdb_database\": \"<PROJECT>/db\",\n    \"eggnog_database\": \"<PROJECT>/db\",\n    \"functional_databases\": []\n  },\n  \"samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"reads\": {\n    \"S1\": [\n      \"<PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz\",\n      \"<PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz\"\n    ],\n    \"S2\": [\n      \"<PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz\",\n      \"<PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz\"\n    ]\n  },\n  \"assemblies\": {\n    \"S1\": \"<PROJECT>/runs/a/results/assembly/S1/contigs.fna\",\n    \"S2\": \"<PROJECT>/runs/a/results/assembly/S2/contigs.fna\"\n  },\n  \"focus_sample\": null,\n  \"coverage_samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"candidates_genomes\": \"<PROJECT>/runs/a/work/mag/dastool/bins\",\n  \"selected_genomes\": \"<PROJECT>/runs/a/work/mag/select/bins\",\n  \"representatives_genomes\": \"<PROJECT>/runs/a/results/mag_catalog/genomes\",\n  \"quality_table\": \"<PROJECT>/runs/a/results/mag_quality/quality.tsv\",\n  \"genome_info\": \"<PROJECT>/runs/a/work/mag/genomeInfo.csv\"\n}' > <PROJECT>/runs/a/work/mag/effective.json 2> <PROJECT>/runs/a/logs/mag/shared/effective_configuration.log",
    "environments": [
     "core-python"
    ],
@@ -1999,6 +2001,28 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/mag/operations.py representative-quality --source <PROJECT>/runs/a/results/mag_catalog/genomes --quality-table <PROJECT>/runs/a/results/mag_quality/quality.tsv --out <PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/results/mag_quality/quality.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv"
+   ],
+   "resources": {},
+   "rule": "mag_representative_quality",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/selection.benchmark.tsv"
    ],
    "command": "python <REPO>/workflow/scripts/mag/operations.py select --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/select --expected <PROJECT>/runs/a/work/mag/select/bins <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/work/mag/select/genomeInfo.csv <PROJECT>/runs/a/work/mag/select/status.json > <PROJECT>/runs/a/logs/mag_quality/shared/selection.log 2>&1",
@@ -2244,6 +2268,7 @@
     "<PROJECT>/runs/a/results/mag_binning/genomes",
     "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv",
     "<PROJECT>/runs/a/results/mag_quality/genomes",
     "<PROJECT>/runs/a/results/mag_quality/quality.tsv",

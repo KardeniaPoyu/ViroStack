@@ -86,7 +86,7 @@ def write_kofam(path, body):
     )
 
 
-def predicted(tmp_path):
+def predicted(tmp_path, annotated_set=None):
     """Representatives of two quality tiers through operations.orfs with a stand-in Prodigal."""
     genomes = tmp_path / "representatives"
     genomes.mkdir()
@@ -113,6 +113,8 @@ def predicted(tmp_path):
     for module in ("mag_binning", "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation"):
         parameters.update(yaml.safe_load((ROOT / "config/modules" / f"{module}.yaml").read_text()))
     parameters.update(id_prefix="example")
+    if annotated_set:
+        parameters["annotated_set"] = annotated_set
     cfg = {
         "parameters": parameters,
         "samples": ["s1"],
@@ -138,8 +140,10 @@ def predicted(tmp_path):
     out = tmp_path / "orfs"
     out.mkdir()
     pipeline.orfs(out)
-    # Which MAGs get proteins is unchanged: only the hq_marker_candidate representatives.
-    assert sorted(called) == ["mag_ko", "mag_nohit", "mag_seed"]
+    # Default: only the hq_marker_candidate representatives get proteins; all_representatives: every one.
+    assert sorted(called) == (
+        sorted(GENOMES) if annotated_set == "all_representatives" else ["mag_ko", "mag_nohit", "mag_seed"]
+    )
     return out
 
 
@@ -359,3 +363,42 @@ def test_a_set_mag_without_predicted_proteins_is_not_run_with_its_reason(tmp_pat
     }
     assert rows(tmp_path / "f.tsv") == []
     assert {r["database"]: r["not_run"] for r in rows(tmp_path / "m.tsv")} == {"eggNOG": "1", "KOfam": "1"}
+
+
+def test_default_annotated_set_is_the_hq_marker_subset():
+    template = yaml.safe_load((ROOT / "config/modules/mag_annotation.yaml").read_text())
+    assert template["annotated_set"] == "hq_marker_candidate"
+
+
+def test_all_representatives_are_annotated_and_denominators_cover_all(tmp_path):
+    out = predicted(tmp_path, "all_representatives")
+    status = rows(out / "orf_status.tsv")[0]
+    assert (status["mag_set"], status["mags_in_set"], status["representatives"]) == (
+        "representatives_all",
+        "4",
+        "4",
+    )
+    assert status["proteins"] == "8" and status["status"] == "computed"
+    assert "not_MIMAG_HQ" in status["interpretation"]
+    assert {r["mag_id"]: (r["annotated"], r["proteins"]) for r in rows(out / "orf_mag_set.tsv")} == {
+        name: ("true", "2") for name in GENOMES
+    }
+    result = annotate(tmp_path, out)
+    assert {r["mag_set"] for r in rows(result / "mag_function.tsv")} == {"representatives_all"}
+    status_rows = rows(result / "mag_function_status.tsv")
+    assert {r["mag_set"] for r in status_rows} == {"representatives_all"}
+    assert {r["in_mag_set"] for r in status_rows} == {"true"}
+    assert {r["state"] for r in status_rows if r["mag_id"] == "mag_medium"} == {"run_no_hit"}
+    eggnog = {r["database"]: r for r in rows(result / "mag_function_summary.tsv")}["eggNOG"]
+    assert (eggnog["mag_set"], eggnog["mags_in_set"], eggnog["representatives"]) == (
+        "representatives_all",
+        "4",
+        "4",
+    )
+    # 1 of the 4 annotated MAGs carries a KO
+    assert eggnog["fraction_with_ko"] == "0.25"
+
+
+def test_an_unknown_annotated_set_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="annotated_set"):
+        predicted(tmp_path, "everything")

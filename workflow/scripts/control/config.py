@@ -321,6 +321,10 @@ def load_reuse_record(value, base, sources):
     return value
 
 
+# mag_annotation.annotated_set: which representative MAGs get proteins predicted and annotated.
+ANNOTATED_SETS = ("hq_marker_candidate", "all_representatives")
+
+
 class Context:
     def __init__(self, raw, source, repo):
         self.repo = Path(repo).resolve()
@@ -421,6 +425,13 @@ class Context:
                 "enabled": entry.get("enabled", False),
                 "parameters": merge_settings(defaults, settings, f"modules.{name}"),
             }
+        annotated = self._modules["mag_annotation"]["parameters"].get("annotated_set")
+        if annotated not in ANNOTATED_SETS:
+            raise ConfigError(
+                f"modules.mag_annotation.annotated_set must be one of {', '.join(ANNOTATED_SETS)} "
+                f"(got {annotated!r})",
+                code="CFG006",
+            )
         if not self.samples:
             needing_samples = sorted(name for name in SAMPLE_MODULES if self.enabled(name))
             if needing_samples:
