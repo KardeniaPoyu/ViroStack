@@ -75,7 +75,7 @@ reason. Tasks touching the same files run one after another (F5 first; A5 before
       not annotated", the rest completes), V39 (CRISPR: spacers but no viruses, no spacers, viruses but
       no matches), V40 (MAG integration: zero representatives propagate as a state, apart from a
       missing file or mismatched samples).
-- [ ] M5 MAG and IMG/VR: V51 (one genome list defines both CoverM's input and the delivery; `.fa`,
+- [x] M5 MAG and IMG/VR: V51 (one genome list defines both CoverM's input and the delivery; `.fa`,
       `.fna`, `.fasta` all counted), V42 (ANI and admission coverage come from the same de-duplicated
       columns; an all-HSP union, if kept, is a separate column outside the strict admission).
 - [ ] C5 Compare and export: V35 (report states the diversity table's own policy, shared sample count,
