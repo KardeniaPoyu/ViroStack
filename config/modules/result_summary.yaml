@@ -1,5 +1,7 @@
 # Each import is an explicit external native-format table, relative to project.root.
-# If omitted, enabled modules supply their own outputs; disabled sources remain not_run.
+# If omitted, enabled modules supply their own outputs; disabled sources are `disabled`.
+# counts, tpm, rpkm and mean_depth are one abundance set: all four, or none to read viral_abundance's
+# default policy (importing some of them is CFG022).
 imports:
   genomad: null
   phabox: null
@@ -16,8 +18,8 @@ imports:
   rpkm: null
   mean_depth: null
   # Tables of a finished run for modules that are disabled here (extend binds them). Without the
-  # producer's status.json their state is `provided`, like every other import; an enabled
-  # producer is not read when its import is set.
+  # producer's status.json their state is `completed` and sources.tsv gives origin `imported`, like
+  # every other import; an enabled producer is not read when its import is set.
   # crispr_host_prediction host_evidence.tsv
   crispropendb: null
   # contamination_flags votu_flags.tsv (one row per catalog vOTU)

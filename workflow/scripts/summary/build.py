@@ -9,10 +9,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
 from common import fasta, status, table
 import source_functions as source
 import source_branches as branches
+from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, public_state
 
 TOOLS = ("genomad", "phabox", "imgvr", "iphop", "dramv", "eggnog", "checkv", "crispropendb")
-# Producer status words accepted next to the summary's own state vocabulary.
-STATE_ALIASES = {"completed": "succeeded", "empty_candidates": "no_candidates"}
+# Every state this summary writes is a public word of lib/states.py (decision B5-D4). A source read from
+# a producer of this run takes the producer's state, one of USABLE; an imported table (no producer status)
+# is `completed` once read and checked here, and sources.tsv says where it came from (`origin`: this_run
+# or imported). Before 2026-11-20 an import was the state `provided` and an absent source `not_run`.
+USABLE = (COMPLETED, NO_HITS, EMPTY_CANDIDATES, FILTERED_ALL)
+THIS_RUN, IMPORTED = "this_run", "imported"
+MATRICES = ("counts", "tpm", "rpkm", "mean_depth")
+# viral_abundance writes each policy's matrices and a status.json naming the policy into one folder.
+COVERM_POLICY_PREFIX = "coverm_"
+EXPLICIT_POLICY = "explicit"
 ANNOTATION_FIELDS = [
     "votu",
     "length",
@@ -124,7 +133,7 @@ def iphop_from_record(path):
     record = json.loads(Path(path).read_text())
     state = record.get("status")
     if state == "no_viral_sequences":
-        return {}, "no_candidates"
+        return {}, EMPTY_CANDIDATES
     if state != "completed":
         raise ValueError("iPHoP prediction record is not completed")
     matches = [
@@ -140,7 +149,7 @@ def iphop_from_record(path):
     digest = hashlib.sha256(file.read_bytes()).hexdigest()
     if digest != item.get("sha256"):
         raise ValueError("iPHoP genus prediction checksum changed")
-    return source.read_iphop(file), "succeeded"
+    return source.read_iphop(file), COMPLETED
 
 
 def matrix(path, expected):
@@ -166,6 +175,35 @@ def matrix(path, expected):
     if set(values) != expected:
         raise ValueError(f"Abundance matrix/catalog ID mismatch: {path}")
     return values, samples
+
+
+def abundance_set(inputs, out):
+    """(origin, policy, paths) of the four matrices of abundance.tsv, which must be one set (audit V48).
+
+    The run's own set is viral_abundance's default policy: four files of one policy folder of this run's
+    results/viral_abundance/ (an import cannot lie inside the run, CFG010), whose status.json, written by
+    the same job, names the policy. Anything else is an imported set, policy `explicit` (as amg_evidence
+    names a matrix it was given). Some matrices from the run and others from elsewhere are refused: one
+    row would carry two sets' values (the plan stops such a configuration with CFG022).
+    """
+    paths = {name: Path(inputs[name]).resolve() for name in MATRICES}
+    own = Path(out).resolve().parent / "viral_abundance"
+    inside = sorted(name for name, path in paths.items() if own in path.parents)
+    if not inside:
+        return IMPORTED, EXPLICIT_POLICY, paths
+    folders = {paths[name].parent for name in inside}
+    if len(inside) != len(MATRICES) or len(folders) != 1:
+        raise ValueError(
+            "Abundance matrices are not one set: "
+            + ", ".join(f"{name} {paths[name]}" for name in MATRICES)
+            + "; result_summary joins all four of one set, imported or this run's (CFG022)"
+        )
+    folder = folders.pop()
+    record = json.loads((folder / "status.json").read_text())
+    policy = record.get("policy") if isinstance(record, dict) else None
+    if not isinstance(policy, str) or not policy:
+        raise ValueError(f"{folder / 'status.json'} names no abundance policy")
+    return THIS_RUN, policy.removeprefix(COVERM_POLICY_PREFIX), paths
 
 
 def read_flags(path, expected):
@@ -207,14 +245,17 @@ def main():
     records = fasta(a.catalog)
     lengths = {item[0]: len(item[2]) for item in records}
     expected = set(lengths)
-    states = {tool: ("provided" if tool in inputs else "not_run") for tool in (*TOOLS, FLAG_SOURCE)}
+    states = {tool: (COMPLETED if tool in inputs else DISABLED) for tool in (*TOOLS, FLAG_SOURCE)}
+    origins = {tool: (IMPORTED if tool in inputs else "") for tool in (*TOOLS, FLAG_SOURCE)}
     for tool, path in statuses.items():
-        record = json.loads(Path(path).read_text())
-        state = record.get("state")
-        state = STATE_ALIASES.get(state, state)
-        if state not in ("succeeded", "no_hits", "no_candidates", "all_filtered"):
-            raise ValueError(f"Unusable {tool} state: {state}")
-        states[tool] = state
+        word = json.loads(Path(path).read_text()).get("state")
+        try:
+            state = public_state(word)
+        except (TypeError, ValueError):
+            state = None
+        if state not in USABLE:
+            raise ValueError(f"Unusable {tool} state: {word}")
+        states[tool], origins[tool] = state, THIS_RUN
     loaded = {}
     for tool, reader in (
         ("genomad", source.read_genomad),
@@ -222,22 +263,23 @@ def main():
         ("iphop", source.read_iphop),
         ("dramv", source.read_dramv),
     ):
-        if tool in inputs and states[tool] != "no_candidates":
+        if tool in inputs and states[tool] != EMPTY_CANDIDATES:
             loaded[tool] = reader(Path(inputs[tool]))
     if "iphop_record" in inputs:
         loaded["iphop"], states["iphop"] = iphop_from_record(inputs["iphop_record"])
-    if "crispropendb" in inputs and states["crispropendb"] != "no_candidates":
+        origins["iphop"] = THIS_RUN
+    if "crispropendb" in inputs and states["crispropendb"] != EMPTY_CANDIDATES:
         loaded["crispropendb"] = source.read_crispropendb(Path(inputs["crispropendb"]))
-    if "eggnog" in inputs and states["eggnog"] != "no_candidates":
+    if "eggnog" in inputs and states["eggnog"] != EMPTY_CANDIDATES:
         loaded["eggnog"] = source.read_eggnog(Path(inputs["eggnog"]), {name: name for name in expected})
-    if "imgvr" in inputs and states["imgvr"] != "no_candidates":
+    if "imgvr" in inputs and states["imgvr"] != EMPTY_CANDIDATES:
         loaded["imgvr"] = source.best_imgvr_hits(
             Path(inputs["imgvr"]),
             identity_percent=a.imgvr_identity,
             query_coverage_percent=a.imgvr_coverage,
         )
     flags = {}
-    if FLAG_SOURCE in inputs and states[FLAG_SOURCE] != "no_candidates":
+    if FLAG_SOURCE in inputs and states[FLAG_SOURCE] != EMPTY_CANDIDATES:
         flags = read_flags(inputs[FLAG_SOURCE], expected)
     checkv = {}
     if "checkv" in inputs:
@@ -278,7 +320,7 @@ def main():
             for key, value in checkv[votu].items():
                 if key != "contig_id":
                     rec["checkv_" + key if not key.startswith("checkv_") else key] = value
-        if any(states[t] != "not_run" for t in ("genomad", "phabox", "imgvr")):
+        if any(states[t] != DISABLED for t in ("genomad", "phabox", "imgvr")):
             provenance, confidence, taxonomy = source.choose_consensus(
                 rec, a.imgvr_identity, a.imgvr_coverage
             )
@@ -296,9 +338,13 @@ def main():
         rec[f"{FLAG_SOURCE}_state"] = states[FLAG_SOURCE]
         annotation.append(rec)
     abundance = []
-    has_abundance = all(k in inputs for k in ("counts", "tpm", "rpkm", "mean_depth"))
+    if any(k in inputs for k in MATRICES) and not all(k in inputs for k in MATRICES):
+        raise ValueError("result_summary requires all four abundance matrices or none (CFG022)")
+    has_abundance = all(k in inputs for k in MATRICES)
+    abundance_origin, abundance_policy, matrix_paths = "", "", {}
     if has_abundance:
-        matrices = {name: matrix(inputs[name], expected) for name in ("counts", "tpm", "rpkm", "mean_depth")}
+        abundance_origin, abundance_policy, matrix_paths = abundance_set(inputs, out)
+        matrices = {name: matrix(inputs[name], expected) for name in MATRICES}
         samples = matrices["tpm"][1]
         if any(data[1] != samples for data in matrices.values()):
             raise ValueError("Abundance matrix sample columns differ")
@@ -336,13 +382,13 @@ def main():
         ("host_coupling.tsv", HOST_FIELDS),
         ("host_coupling_aggregates.tsv", HOST_SUMMARY_FIELDS),
     ]
-    lifestyle_ready = has_abundance and bool(annotation) and bool(abundance) and states["phabox"] != "not_run"
-    host_ready = (
-        has_abundance
-        and bool(annotation)
-        and bool(abundance)
-        and any(states[x] != "not_run" for x in ("iphop", "phabox", "imgvr", "crispropendb"))
+    # A branch is selected when its sources are (abundance and one source); it runs when there are rows.
+    lifestyle_selected = has_abundance and states["phabox"] != DISABLED
+    host_selected = has_abundance and any(
+        states[x] != DISABLED for x in ("iphop", "phabox", "imgvr", "crispropendb")
     )
+    lifestyle_ready = lifestyle_selected and bool(annotation) and bool(abundance)
+    host_ready = host_selected and bool(annotation) and bool(abundance)
     if lifestyle_ready:
         branches.summarize_lifestyle(annotation, abundance, out)
     if host_ready:
@@ -357,25 +403,50 @@ def main():
             source=t,
             state=states[t],
             path=inputs.get(t, inputs.get("iphop_record", "") if t == "iphop" else ""),
+            origin=origins[t],
         )
         for t in TOOLS
     ]
     source_rows.append(
         dict(
             source="imgvr_metadata",
-            state="provided" if "imgvr_metadata" in inputs else "not_run",
+            state=COMPLETED if "imgvr_metadata" in inputs else DISABLED,
             path=inputs.get("imgvr_metadata", ""),
+            origin=IMPORTED if "imgvr_metadata" in inputs else "",
         )
     )
-    source_rows.append(dict(source=FLAG_SOURCE, state=states[FLAG_SOURCE], path=inputs.get(FLAG_SOURCE, "")))
-    table(out / "sources.tsv", ["source", "state", "path"], source_rows)
+    source_rows.append(
+        dict(
+            source=FLAG_SOURCE,
+            state=states[FLAG_SOURCE],
+            path=inputs.get(FLAG_SOURCE, ""),
+            origin=origins[FLAG_SOURCE],
+        )
+    )
+    # The abundance set of abundance.tsv, one row per matrix; the four share state and origin (V48).
+    source_rows += [
+        dict(
+            source=name,
+            state=COMPLETED if has_abundance else DISABLED,
+            path=str(matrix_paths.get(name, "")),
+            origin=abundance_origin,
+        )
+        for name in MATRICES
+    ]
+    table(out / "sources.tsv", ["source", "state", "path", "origin"], source_rows)
+
+    def branch_state(selected, ready):
+        return COMPLETED if ready else EMPTY_CANDIDATES if selected else DISABLED
+
     status(
         out / "status.json",
-        "succeeded" if expected else "no_candidates",
+        COMPLETED if expected else EMPTY_CANDIDATES,
         catalog_sequences=len(expected),
-        abundance="provided" if has_abundance else "not_run",
-        lifestyle="succeeded" if lifestyle_ready else "not_run",
-        host="succeeded" if host_ready else "not_run",
+        abundance=COMPLETED if has_abundance else DISABLED,
+        abundance_origin=abundance_origin,
+        abundance_policy=abundance_policy,
+        lifestyle=branch_state(lifestyle_selected, lifestyle_ready),
+        host=branch_state(host_selected, host_ready),
     )
 
 

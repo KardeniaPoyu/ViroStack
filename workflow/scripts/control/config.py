@@ -100,6 +100,8 @@ ABUNDANCE_FILES = {
 # Products of the default policy copied to results/viral_abundance/ itself (with a status.json that
 # names the policy): the run's main abundance tables, under the policy's own file names.
 DEFAULT_ABUNDANCE_COPIES = ("counts", "tpm", "rpkm", "mean_depth", "breadth", "summary")
+# The four matrices result_summary joins into one long abundance table, from one set (audit V48).
+SUMMARY_MATRICES = ("counts", "tpm", "rpkm", "mean_depth")
 # A configuration written before defaults_contract was retired may still name it; it is ignored
 # because each run records its materialised effective configuration (module defaults merged).
 RETIRED_FIELDS = {"defaults_contract"}
@@ -699,15 +701,13 @@ class Context:
     def imported_membership(self, members, clusters):
         """CFG021 when imported clusters and members break the vOTU membership rules (audit V54).
 
-        Checked once both files exist; the summary applies the same rules when it reads them. A manifest
-        without the summary's `joint_id` column is left to the summary, which cannot read it (an import
-        layout may name another id column; reported with V54, not settled here).
+        Checked once both files exist; the summary applies the same rules when it reads them. The summary
+        reads a member by `joint_id` and its sample from `sample_id` (or `sample`): a manifest with other
+        column names (an import layout may name its own) is refused here too, not left to fail in the
+        summary job or to count no source sample.
         """
         if not (Path(members).is_file() and Path(clusters).is_file()):
             return
-        with open(members, newline="") as handle:
-            if "joint_id" not in next(csv.reader(handle, delimiter="\t"), []):
-                return
         message = imported_membership_error(members, clusters)
         if message:
             raise ConfigError(message, code="CFG021")
@@ -721,17 +721,25 @@ class Context:
         return self.data_path(path)
 
     def dramv_native(self):
-        """DRAM-v table before flag correction: one explicit import, else the enabled producer, else None."""
+        """DRAM-v table before flag correction: one explicit import, else the enabled producer, else None.
+
+        An import counts only where something reads it: its module is enabled and, for a key that belongs
+        to one feature of the module, that feature is on (functional_summary.mge.enabled,
+        result_summary.extensions.amg_context). A path left under a disabled feature takes no part in
+        the choice; otherwise it would replace the run's own DRAM-v for every consumer (audit V49).
+        """
         keys = (
-            ("amg_evidence", ("annotations",)),
-            ("result_summary", ("imports", "dramv")),
-            ("result_summary", ("extensions", "dramv_annotations")),
-            ("functional_summary", ("mge", "annotations")),
-            ("contamination_flags", ("dramv_annotations",)),
+            ("amg_evidence", None, ("annotations",)),
+            ("result_summary", None, ("imports", "dramv")),
+            ("result_summary", ("extensions", "amg_context"), ("extensions", "dramv_annotations")),
+            ("functional_summary", ("mge", "enabled"), ("mge", "annotations")),
+            ("contamination_flags", None, ("dramv_annotations",)),
         )
         imported = set()
-        for module, path in keys:
+        for module, feature, path in keys:
             if not self.enabled(module):
+                continue
+            if feature and not self.module(module)[feature[0]][feature[1]]:
                 continue
             value = self.module(module)
             for key in path:
@@ -774,6 +782,34 @@ class Context:
         return self.result(
             "viral_abundance", *abundance_file(self.module("viral_abundance"), metric, policy).split("/")
         )
+
+    def summary_abundance(self, imports):
+        """The matrices of result_summary's long abundance table: one set, never a mix (audit V48).
+
+        All four of ``imports`` (counts, tpm, rpkm, mean_depth) when the configuration imports them; with
+        none imported, all four of viral_abundance's default policy when it is enabled; otherwise none.
+        Importing some of the four would put one set's values beside another's in each abundance.tsv row
+        (the imported TPM next to the run's own counts, RPKM and depth): CFG022.
+        """
+        named = [name for name in SUMMARY_MATRICES if imports.get(name)]
+        if named and len(named) < len(SUMMARY_MATRICES):
+            missing = [name for name in SUMMARY_MATRICES if name not in named]
+            rest = (
+                f"viral_abundance's {self.viral_abundance_default()} matrices"
+                if self.enabled("viral_abundance")
+                else "nothing"
+            )
+            raise ConfigError(
+                f"result_summary.imports sets {', '.join(named)} but not {', '.join(missing)}: one "
+                f"abundance.tsv row would join the imported {named[0]} with {rest} for the rest. Import all "
+                "four of one abundance set, or none",
+                code="CFG022",
+            )
+        if named:
+            return {name: self.data_path(imports[name]) for name in SUMMARY_MATRICES}
+        if self.enabled("viral_abundance"):
+            return {name: self.viral_abundance(name) for name in SUMMARY_MATRICES}
+        return {}
 
     def viral_abundance_copies(self):
         """Products of the default policy copied to the unprefixed names (B4-D5)."""

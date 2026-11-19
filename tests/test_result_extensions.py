@@ -350,9 +350,11 @@ def test_single_host_source_and_unrun_lifestyle_remain_distinct(tmp_path):
     assert result.returncode == 0, result.stderr
     first = read(out / "host_consensus.tsv")[0]
     assert first["consensus_status"] == "supported" and first["support_scope"] == "single_source"
+    # A sources.tsv of an earlier release (provided, not_run) is read through lib/states.py; the
+    # Sankey writes the public words since 2026-11-20 (decision B5-D4).
     sankey = read(out / "host_sankey.tsv")[0]
-    assert sankey["lifestyle"] == "" and sankey["lifestyle_source_state"] == "not_run"
-    assert sankey["virus_family"] == "" and sankey["taxonomy_source_state"] == "not_run"
+    assert sankey["lifestyle"] == "" and sankey["lifestyle_source_state"] == "disabled"
+    assert sankey["virus_family"] == "" and sankey["taxonomy_source_state"] == "disabled"
 
 
 @pytest.mark.parametrize("scaffold", ["other", ""])

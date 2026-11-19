@@ -48,15 +48,22 @@ def read(path):
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
-def test_unselected_sources_remain_not_run(tmp_path):
+def test_unselected_sources_remain_disabled(tmp_path):
+    # Public state words since 2026-11-20 (decision B5-D4): an unselected source is disabled, not not_run.
     result, out = run_summary(tmp_path, {})
     assert result.returncode == 0, result.stdout + result.stderr
     rows = read(out / "annotation.tsv")
     assert all(
-        row["phabox_state"] == "not_run" and row["phabox_lifestyle"] == "" and row["consensus_source"] == ""
+        row["phabox_state"] == "disabled" and row["phabox_lifestyle"] == "" and row["consensus_source"] == ""
         for row in rows
     )
-    assert json.loads((out / "status.json").read_text())["abundance"] == "not_run"
+    status = json.loads((out / "status.json").read_text())
+    assert (status["state"], status["abundance"], status["lifestyle"], status["host"]) == (
+        "completed",
+        "disabled",
+        "disabled",
+        "disabled",
+    )
     assert read(out / "host_coupling.tsv") == [] and read(out / "lifestyle_by_sample.tsv") == []
 
 
@@ -85,7 +92,7 @@ def test_source_priority_and_host_lifestyle_summaries(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     rows = read(out / "annotation.tsv")
     assert rows[0]["consensus_source"] == "IMGVR_strict"
-    assert rows[0]["phabox_lifestyle"] == "temperate" and rows[1]["iphop_state"] == "not_run"
+    assert rows[0]["phabox_lifestyle"] == "temperate" and rows[1]["iphop_state"] == "disabled"
     abundance = read(out / "abundance.tsv")
     assert [(x["sample_id"], x["votu"], x["tpm"]) for x in abundance] == [
         ("S1", "v1", "2"),
@@ -504,9 +511,9 @@ def test_crispropendb_columns_state_and_parallel_host_edges(tmp_path):
         rows["v3"]["crispropendb_host"] == ""
         and rows["v3"]["crispropendb_status"] == "no_alignment_hit_reported"
     )
-    assert all(r["crispropendb_state"] == "provided" for r in rows.values())
-    states = {r["source"]: r["state"] for r in read(out / "sources.tsv")}
-    assert states["crispropendb"] == "provided" and states["phabox"] == "not_run"
+    assert all(r["crispropendb_state"] == "completed" for r in rows.values())
+    states = {r["source"]: (r["state"], r["origin"]) for r in read(out / "sources.tsv")}
+    assert states["crispropendb"] == ("completed", "imported") and states["phabox"] == ("disabled", "")
     edges = read(out / "host_coupling.tsv")
     assert {(e["source"], e["host"], e["votu"]) for e in edges} == {
         ("crispropendb", "Escherichia", "v1"),
@@ -570,13 +577,13 @@ def test_crispropendb_no_hits_state_is_distinct_from_not_run(tmp_path):
     assert {r["crispropendb_status"] for r in read(out / "annotation.tsv")} == {"no_alignment_hit_reported"}
 
 
-def test_crispropendb_disabled_is_not_run_with_empty_columns(tmp_path):
+def test_crispropendb_disabled_is_disabled_with_empty_columns(tmp_path):
     result, out = run_summary(tmp_path, {})
     assert result.returncode == 0, result.stdout + result.stderr
-    assert {r["source"]: r["state"] for r in read(out / "sources.tsv")}["crispropendb"] == "not_run"
+    assert {r["source"]: r["state"] for r in read(out / "sources.tsv")}["crispropendb"] == "disabled"
     rows = read(out / "annotation.tsv")
     assert all(
-        r["crispropendb_state"] == "not_run"
+        r["crispropendb_state"] == "disabled"
         and r["crispropendb_host"] == ""
         and r["crispropendb_status"] == ""
         for r in rows
@@ -650,7 +657,7 @@ def test_result_summary_template_has_null_flag_and_crispr_imports():
     assert imports["crispropendb"] is None and imports["contamination_flags"] is None
 
 
-def test_imported_flags_and_crispr_evidence_are_provided_without_a_status(tmp_path):
+def test_imported_flags_and_crispr_evidence_are_completed_imports_without_a_status(tmp_path):
     (tmp_path / "catalog.fna").write_text(CATALOG3)
     rows = [
         [v, "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"]
@@ -665,9 +672,11 @@ def test_imported_flags_and_crispr_evidence_are_provided_without_a_status(tmp_pa
     files["contamination_flags"] = str(flags)
     result, out = run_summary(tmp_path, files)
     assert result.returncode == 0, result.stdout + result.stderr
-    states = {r["source"]: r["state"] for r in read(out / "sources.tsv")}
-    assert states["crispropendb"] == "provided" and states["contamination_flags"] == "provided"
-    assert {r["contamination_flags_state"] for r in read(out / "annotation.tsv")} == {"provided"}
+    # An import is completed once read, and imported is its origin, not its state (decision B5-D4).
+    states = {r["source"]: (r["state"], r["origin"]) for r in read(out / "sources.tsv")}
+    assert states["crispropendb"] == ("completed", "imported")
+    assert states["contamination_flags"] == ("completed", "imported")
+    assert {r["contamination_flags_state"] for r in read(out / "annotation.tsv")} == {"completed"}
 
 
 def test_summary_dag_reads_imported_crispr_evidence_and_flags(tmp_path):

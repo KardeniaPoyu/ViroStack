@@ -60,7 +60,7 @@ run_products:
   clusters: vcat/clusters.tsv
   members:
     path: vcat/members.tsv
-    id_column: member_id
+    id_column: joint_id
     sample_column: sample
   counts: quant/votu_counts.tsv
   tpm: quant/votu_tpm.tsv
@@ -92,7 +92,7 @@ stages:
       sample_summary]
 """
 PROVENANCE_HEADER = "seq_id\ttools\tlength\n"
-MEMBERS_HEADER = "member_id\tsample\toriginal_id\tlength\n"
+MEMBERS_HEADER = "joint_id\tsample\toriginal_id\tlength\n"
 MATRICES = ("votu_counts.tsv", "votu_tpm.tsv", "votu_rpkm.tsv", "votu_depth.tsv")
 VOTUS = ["S1|cand_0001", "S2|cand_0001", "S2|cand_0002"]
 UPSTREAM_RULES = ("rule qc_reads", "rule host_filter_reads", "rule assemble_reads", "rule viral_caller")
@@ -534,7 +534,7 @@ def test_members_and_clusters_must_agree_with_imp003(tmp_path):
     members.write_text(MEMBERS_HEADER + "".join(f"{n}\t{n[:2]}\tx\t14\n" for n in VOTUS[:2]))
     assert_refused(init(project, run, "catalog"), "IMP003", project, "cluster members are not in", VOTUS[2])
     members.write_text("joint\tsample\n" + "".join(f"{n}\t{n[:2]}\n" for n in VOTUS))
-    assert_refused(init(project, run, "catalog"), "IMP003", project, "needs member_id and sample columns")
+    assert_refused(init(project, run, "catalog"), "IMP003", project, "needs joint_id and sample columns")
     members.write_text(MEMBERS_HEADER + "".join(f"{n}\t{n[:2]}\tx\t14\n" for n in VOTUS))
     (run / "vcat/clusters.tsv").write_text("unknown_rep\tunknown_rep\n")
     assert_refused(init(project, run, "catalog"), "IMP003", project, "do not agree", "unknown_rep")

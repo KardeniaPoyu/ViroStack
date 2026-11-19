@@ -138,9 +138,20 @@ REGISTRY: dict[str, ErrorInfo] = {
         "Imported vOTU clusters and member manifest break the membership rules",
         "Every member must appear in one vOTU, once, with exactly one row in the member manifest, and every",
         "representative must be among its own members (as ViroStack's own clusters.tsv and members.tsv are).",
+        "The manifest names each member in a `joint_id` column and its sample in `sample_id` (or `sample`),",
+        "the columns the summary reads; a manifest with other column names (an import layout may name its",
+        "own) needs a copy with these names, given as result_summary.imports.members in CONFIG.",
         "Ask the user for corrected tables from the workflow or run that wrote them; never delete, add or",
         "rename rows to make them agree. Then rerun the same `init` command, or",
         f"`{CHECK}` for a configuration that names the tables.",
+    ),
+    "CFG022": _info(
+        "result_summary imports some of the four abundance matrices but not all",
+        "One abundance.tsv row joins counts, TPM, RPKM and mean depth of one abundance set. Edit CONFIG:",
+        "under modules.result_summary.parameters.imports set all four of counts, tpm, rpkm and mean_depth",
+        "to the matrices of one set (one run and policy), or leave all four null to read viral_abundance's",
+        "default_policy. Ask the user which set the study reports if unsure; never fill the missing ones",
+        f"with matrices of another set. Then rerun `{CHECK}`.",
     ),
     # Resources, databases and external inputs
     "RES001": _info(

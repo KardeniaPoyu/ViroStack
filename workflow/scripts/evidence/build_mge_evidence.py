@@ -10,8 +10,13 @@ from __future__ import annotations
 import argparse
 import csv
 import math
+import sys
 from collections import defaultdict
 from pathlib import Path
+
+# A DRAM-v gene can name several KOs in one cell (K00001,K07483); each is read (audit V45).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.cells import ko_ids  # noqa: E402
 
 TRANSPOSE_KOS = {f"K074{n}" for n in range(83, 99)} | {"K14059"}
 TRANSPOSE_TEXT = ("transpos", "integrase", "recombinase", "insertion sequence")
@@ -31,13 +36,12 @@ def write(path: Path, fields, records):
 
 
 def classify(row):
-    ko = (row.get("ko_id") or "").strip()
     text = " ".join((row.get(k) or "") for k in ("kegg_hit", "pfam_hits", "cazy_hits")).lower()
     transposon = (row.get("is_transposon") or "").lower() == "true"
     reasons = []
     if transposon:
         reasons.append("dram_is_transposon")
-    if ko in TRANSPOSE_KOS:
+    if TRANSPOSE_KOS.intersection(ko_ids(row.get("ko_id"))):
         reasons.append("mge_associated_ko")
     if any(token in text for token in TRANSPOSE_TEXT):
         reasons.append("mge_associated_annotation_text")

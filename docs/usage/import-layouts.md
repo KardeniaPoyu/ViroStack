@@ -79,7 +79,7 @@ run_products:                     # run-level files, bound as `init --catalog ..
   clusters: vcat/clusters.tsv
   members:
     path: vcat/members.tsv
-    id_column: member_id
+    id_column: joint_id
     sample_column: sample
   counts: quant/votu_counts.tsv
   tpm: quant/votu_tpm.tsv
@@ -147,7 +147,11 @@ Each product fills one or more columns of `samples.tsv` (`read1`, `read2`, `cont
 Roles: `catalog` (vOTU representatives FASTA), `clusters` (representative TAB comma-separated
 members), `members` (a mapping: `path`, `id_column`, `sample_column`), and the four abundance
 matrices `counts`, `tpm`, `rpkm`, `mean_depth` (first column `vOTU`, one column per sample). The
-tables must already be in these formats; a layout cannot convert them. A stage that imports run
+tables must already be in these formats; a layout cannot convert them. `id_column` and
+`sample_column` let `init` check the members table against the clusters and the sample folders, but
+`result_summary` reads a member by `joint_id` and its sample from `sample_id` (or `sample`): a members
+table with other column names is accepted by `init` and refused by `check` and `plan` (CFG021, since
+2026-11-20), and needs a copy with these column names as `result_summary.imports.members`. A stage that imports run
 products imports the catalog; the matrices come all four or none; members and clusters come together,
 and only with the matrices.
 

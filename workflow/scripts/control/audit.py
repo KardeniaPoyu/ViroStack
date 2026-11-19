@@ -24,6 +24,7 @@ import yaml
 from control.config import BREADTH_POLICY, ConfigError, recorded_abundance, recorded_policy_file
 from control.modules import claim_files
 from control.status import latest_effective_config
+from lib.states import DISABLED, EMPTY_CANDIDATES, public_state
 
 # An unclassified share at or above this is reported as a flag; below it as a caveat.
 UNCLASSIFIED_FLAG = 0.5
@@ -256,7 +257,10 @@ def unclassified_fraction(run: Path, context: dict) -> Finding:
     path = run / "results/result_summary/annotation.tsv"
     rows = read_tsv(path)
     claims = ["catalog.taxonomy"]
-    if not rows or "genomad_lineage" not in rows[0] or rows[0].get("genomad_state") in ("not_run", None):
+    # State words: lib/states.py (disabled, empty_candidates); a run before 2026-11-20 wrote not_run and
+    # no_candidates, which public_state translates.
+    state = rows[0].get("genomad_state") if rows else None
+    if not rows or "genomad_lineage" not in rows[0] or state is None or public_state(state) == DISABLED:
         return Finding(
             "unclassified_fraction",
             "not_assessed",
@@ -264,7 +268,7 @@ def unclassified_fraction(run: Path, context: dict) -> Finding:
             {"missing": relative(run, path)},
             claims=claims,
         )
-    ran = [row for row in rows if row["genomad_state"] != "no_candidates"]
+    ran = [row for row in rows if public_state(row["genomad_state"]) != EMPTY_CANDIDATES]
     unclassified = [
         row
         for row in ran

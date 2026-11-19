@@ -257,7 +257,7 @@ def test_result_summary_appends_flag_columns_without_filtering(tmp_path):
     result, out = run_summary(tmp_path, {}, {})
     assert result.returncode == 0, result.stderr
     baseline = read(out / "annotation.tsv")
-    assert {row["contamination_flags_state"] for row in baseline} == {"not_run"}
+    assert {row["contamination_flags_state"] for row in baseline} == {"disabled"}
     assert {row["likely_bacterial"] for row in baseline} == {""}
     sources = {"contamination_flags": str(flags_out / "votu_flags.tsv")}
     statuses = {"contamination_flags": str(flags_out / "status.json")}
@@ -278,9 +278,10 @@ def test_result_summary_appends_flag_columns_without_filtering(tmp_path):
     by_votu = {row["votu"]: row for row in rows}
     assert by_votu["v3"]["plasmid_like"] == "true" and by_votu["v3"]["contamination_flags"] == "plasmid_like"
     assert by_votu["v2"]["contamination_flag_reason"] == "3 ribosomal-protein genes >= 3"
-    assert {row["contamination_flags_state"] for row in rows} == {"succeeded"}
-    states = {row["source"]: row["state"] for row in read(out / "sources.tsv")}
-    assert states["contamination_flags"] == "succeeded"
+    # The producer's public state is copied as it is (before 2026-11-20 it was rewritten as succeeded).
+    assert {row["contamination_flags_state"] for row in rows} == {"completed"}
+    states = {row["source"]: (row["state"], row["origin"]) for row in read(out / "sources.tsv")}
+    assert states["contamination_flags"] == ("completed", "this_run")
 
 
 def test_result_summary_rejects_flags_for_another_catalog(tmp_path):
