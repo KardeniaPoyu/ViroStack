@@ -100,5 +100,8 @@ Which product feeds which input: [configuration](../../../config/README.md#produ
 - A new module is never `resume`: it is `add` (nothing else changed) or `extend`.
 - Different parameters for an already finished module are not an extension: that module is
   recomputed in the new run.
-- Changes to the Snakefile, `control/` code or shared helpers outside the module map are not
+- Reuse compares inputs by content: a file that only moved is fine; a parameter file or candidate
+  FASTA edited in place, or a sample that now reads other candidates (its own file instead of
+  `inputs.viral_candidates`, or the reverse), is a difference.
+- The Snakefile and `control/` code other than the input routing the modules call are not
   compared when judging reuse.

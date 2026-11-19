@@ -41,7 +41,10 @@ Users rely on three comparisons between releases; a refactor should keep them qu
   Scripts, helpers, environments and pins are compared file by file, and a file that only moved counts as
   unchanged. Rule files are compared per module: the module's own blocks (under its guard) by text, and
   the shared blocks next to them or whose guard names the module must exist unchanged
-  (`module_map.rule_code`, `control/reuse_equiv.py`). Details: [recovery](../../../docs/usage/recovery.md).
+  (`module_map.rule_code`, `control/reuse_equiv.py`). The `Context` methods and rule-file functions a
+  module's rules call, and what those call, are compared by syntax tree (`control/reuse_routing.py`):
+  comments, docstrings and moves stay quiet, any other edit refuses reuse across releases. Details:
+  [recovery](../../../docs/usage/recovery.md).
 - `pipeline.py resume --adopt-release` continues an unfinished run with newer code only when the changed
   files belong to modules without products; moved files do not count as changes.
 - `pipeline.py upgrade --config CONFIG` lists what changes for a locked project, with moved files listed once.

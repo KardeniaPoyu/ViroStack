@@ -30,6 +30,7 @@ NAMES = (
     "reuse_table",
     "reuse_write",
     "reuse_extend",
+    "reuse_routing",
     "intake",
     "preflight",
     "statcache",
