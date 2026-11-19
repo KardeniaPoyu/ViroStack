@@ -72,6 +72,8 @@ def amg(tmp_path, policy, flags=True, name="amg"):
         str(quality),
         "--abundance",
         str(tpm),
+        "--abundance-policy",
+        "explicit",
         "--output",
         str(out / "genes.tsv"),
         "--votu-summary",

@@ -5,11 +5,15 @@ This script deliberately separates DRAM-v candidate flags from a final AMG
 claim. A high-confidence row requires DRAM-v M with no A/V/P/T flags,
 auxiliary_score in 1..3 from exact-sequence VirSorter2 context
 (context_status exact_sequence_verified), a CheckV Complete/High-quality scaffold
-with low contamination, and, when CheckV region coordinates are given
-(--checkv-regions, CheckV contamination.tsv), a gene that does not overlap a CheckV
-host region. Every other flagged gene is review, with the reasons. The tier is
-evidence about the gene and does not depend on the samples: whether the carrying
-vOTU has TPM > 0 in at least one sample is the separate column detected_in_samples.
+with low contamination, and a gene that cannot lie in a CheckV host flank: with CheckV
+region coordinates (--checkv-regions, CheckV contamination.tsv) the gene overlaps no host
+region; where its carrier has no host-region coordinates (no table, or none marked) the
+carrier's CheckV contamination is 0 (above 0 the gene may sit in a host flank; NA leaves the
+tier to the other rules and is written unknown in checkv_contamination_state). Every other
+flagged gene is review, with the reasons. The tier is evidence about the gene and does not
+depend on the samples: whether the carrying vOTU has TPM > 0 in at least one sample is the
+separate column detected_in_samples. Every row names the abundance policy it was read from
+(abundance_policy); the result_summary AMG tables take detection from the same matrix.
 Opt-in (--demote-scaffolds): a gene on a listed scaffold (a vOTU flagged likely bacterial)
 cannot be high_confidence; it is reported as review with reason carrier_votu_likely_bacterial.
 A candidate is counted as an AMG gene (counted_as_amg_gene, amg_gene_count) only with M and
@@ -65,6 +69,18 @@ def counted_as_amg(flag: str) -> bool:
     return "M" in flag and not set(flag) & set("AVPT")
 
 
+# checkv_region values (decision B4-D8, audit V32): the gene overlaps a CheckV host region; it lies on a
+# carrier with a host region and overlaps none; CheckV marked no host region on its carrier; no table.
+HOST_REGION, VIRAL_REGION, NO_HOST_REGION, NOT_CHECKED = (
+    "host_region",
+    "viral_region",
+    "no_host_region",
+    "not_checked",
+)
+# Abundance policies a TPM matrix can come from (viral_abundance policies, or an explicit matrix).
+ABUNDANCE_POLICIES = ("breadth_filtered", "primary", "strict", "explicit")
+
+
 def read_host_regions(path: Path) -> dict[str, list[tuple[int, int]]]:
     """CheckV contamination.tsv: contig -> its host regions (1-based inclusive bp; [] for none)."""
     regions = {}
@@ -90,12 +106,22 @@ def read_host_regions(path: Path) -> dict[str, list[tuple[int, int]]]:
 
 
 def checkv_region(regions, scaffold: str, start: int, end: int) -> str:
-    """host: the gene overlaps a CheckV host region; viral: it does not; not_checked: no regions given."""
+    """Where the gene lies against CheckV's host regions (the four values above)."""
     if regions is None:
-        return "not_checked"
+        return NOT_CHECKED
     if scaffold not in regions:
         raise ValueError(f"AMG scaffold {scaffold} is missing from the CheckV contamination table")
-    return "host" if any(low <= end and start <= high for low, high in regions[scaffold]) else "viral"
+    if not regions[scaffold]:
+        return NO_HOST_REGION
+    overlaps = any(low <= end and start <= high for low, high in regions[scaffold])
+    return HOST_REGION if overlaps else VIRAL_REGION
+
+
+def contamination_state(value: float | None) -> str:
+    """CheckV contamination of the carrier: zero, above_zero, or unknown (NA or not a number)."""
+    if value is None:
+        return "unknown"
+    return "above_zero" if value > 0 else "zero"
 
 
 def read_abundance(path: Path):
@@ -154,6 +180,12 @@ def main() -> None:
     parser.add_argument("--annotations", required=True, type=Path)
     parser.add_argument("--checkv", required=True, type=Path)
     parser.add_argument("--abundance", required=True, type=Path)
+    parser.add_argument(
+        "--abundance-policy",
+        required=True,
+        choices=ABUNDANCE_POLICIES,
+        help="policy of the --abundance matrix, written to every row (abundance_policy)",
+    )
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--votu-summary", required=True, type=Path)
     parser.add_argument("--qc-summary", required=True, type=Path)
@@ -242,6 +274,10 @@ def main() -> None:
         context_verified = context_status == CONTEXT_VERIFIED
         context_ok = counted_as_amg(flag) and aux in (1, 2, 3) and context_verified
         region = checkv_region(regions, scaffold, int(start), int(end))
+        contamination_known = contamination_state(contamination)
+        # Without host-region coordinates for the carrier, contamination above 0 means the gene may
+        # sit in a host flank (B4-D8); unknown contamination leaves the tier to the other rules.
+        flank_possible = region in (NOT_CHECKED, NO_HOST_REGION) and contamination_known == "above_zero"
         if "M" not in flag:
             reasons.append("no_metabolic_flag")
         if set(flag) & set("AVPT"):
@@ -253,14 +289,20 @@ def main() -> None:
         if aux is not None and not context_verified:
             # An auxiliary score that is not from exact-sequence VS2 context does not describe this gene.
             reasons.append("context_not_exact_sequence_verified")
-        if region == "host":
+        if region == HOST_REGION:
             reasons.append("gene_in_checkv_host_region")
+        if flank_possible:
+            reasons.append("checkv_contamination_without_host_coordinates")
         if scaffold in demoted:
             reasons.append("carrier_votu_likely_bacterial")
         # Gene evidence only; detection in the samples of this run is detected_in_samples.
         tier = (
             "high_confidence"
-            if context_ok and quality_ok and region != "host" and scaffold not in demoted
+            if context_ok
+            and quality_ok
+            and region != HOST_REGION
+            and not flank_possible
+            and scaffold not in demoted
             else "review"
         )
         candidate = {
@@ -290,6 +332,8 @@ def main() -> None:
             "checkv_region": region,
             "detected_in_samples": str(abundance_row["max_tpm"] > 0).lower(),
             "counted_as_amg_gene": str(counted_as_amg(flag)).lower(),
+            "checkv_contamination_state": contamination_known,
+            "abundance_policy": args.abundance_policy,
         }
         candidate_rows.append(candidate)
         by_votu[scaffold].append(candidate)
@@ -345,6 +389,8 @@ def main() -> None:
             "checkv_region",
             "detected_in_samples",
             "counted_as_amg_gene",
+            "checkv_contamination_state",
+            "abundance_policy",
         ]
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -383,6 +429,7 @@ def main() -> None:
                 "detected_in_samples": first["detected_in_samples"],
                 "candidate_gene_count": len(rows),
                 "non_metabolic_flag_gene_count": len(rows) - counted,
+                "abundance_policy": args.abundance_policy,
             }
         )
     args.votu_summary.parent.mkdir(parents=True, exist_ok=True)
@@ -407,6 +454,7 @@ def main() -> None:
                 "detected_in_samples",
                 "candidate_gene_count",
                 "non_metabolic_flag_gene_count",
+                "abundance_policy",
             ]
         )
         writer = csv.DictWriter(handle, delimiter="\t", fieldnames=fields)

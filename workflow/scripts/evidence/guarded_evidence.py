@@ -12,7 +12,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evidence.amg_context import add_context, likely_bacterial, read_flags  # noqa: E402
-from evidence.build_joint_amg_evidence import is_candidate  # noqa: E402
+from evidence.build_joint_amg_evidence import (  # noqa: E402
+    ABUNDANCE_POLICIES,
+    HOST_REGION,
+    NO_HOST_REGION,
+    NOT_CHECKED,
+    VIRAL_REGION,
+    is_candidate,
+)
 from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, write_status  # noqa: E402
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 
@@ -49,7 +56,7 @@ def carrier_selection(annotations: Path, flags: Path | None, policy: str) -> lis
     return carriers
 
 
-def amg_status(path, annotations, checkv, abundance, genes, regions, carriers, policy):
+def amg_status(path, annotations, checkv, abundance, genes, regions, carriers, policy, abundance_policy):
     """Record why genes.tsv has the rows it has; the tiers themselves are not recomputed."""
     annotation_fields, annotation_rows = read_tsv(annotations)
     catalog_rows = {
@@ -84,7 +91,23 @@ def amg_status(path, annotations, checkv, abundance, genes, regions, carriers, p
         context_verified_genes=sum(row.get("context_status") == CONTEXT_VERIFIED for row in annotation_rows),
         # CheckV host regions: a gene overlapping one cannot be high confidence (not_checked: no table).
         checkv_regions="checked" if regions else "not_checked",
-        genes_in_checkv_host_region=sum(row["checkv_region"] == "host" for row in candidates),
+        genes_in_checkv_host_region=sum(row["checkv_region"] == HOST_REGION for row in candidates),
+        # Each gene's place against the host regions (B4-D8); without coordinates for its carrier, a
+        # carrier contamination above 0 keeps a gene out of high confidence, unknown does not.
+        checkv_region_genes={
+            state: sum(row["checkv_region"] == state for row in candidates)
+            for state in (HOST_REGION, VIRAL_REGION, NO_HOST_REGION, NOT_CHECKED)
+        },
+        genes_checkv_contamination_unknown=sum(
+            row["checkv_contamination_state"] == "unknown" for row in candidates
+        ),
+        genes_contamination_without_host_coordinates=sum(
+            "checkv_contamination_without_host_coordinates" in row["review_reason"].split(";")
+            for row in candidates
+        ),
+        # The matrix detection, positive samples and maximum TPM come from, for every AMG table (B4-D6).
+        abundance=str(abundance),
+        abundance_policy=abundance_policy,
         # Detection is reported next to the tier and does not change it.
         genes_detected_in_samples=sum(row["detected_in_samples"] == "true" for row in candidates),
         # Carriers of candidate genes: kept (included, unknown = flag unresolved or not run) or excluded.
@@ -133,6 +156,8 @@ def amg(args):
                 args.checkv,
                 "--abundance",
                 args.abundance,
+                "--abundance-policy",
+                args.abundance_policy,
                 "--output",
                 str(genes),
                 "--votu-summary",
@@ -179,6 +204,7 @@ def amg(args):
             args.checkv_regions,
             carriers,
             args.likely_bacterial_carriers,
+            args.abundance_policy,
         )
         for src, dest in (
             (genes, args.output),
@@ -272,6 +298,12 @@ def main():
     ):
         p.add_argument("--" + name, required=True)
     p.add_argument("--max-contamination", type=float, required=True)
+    p.add_argument(
+        "--abundance-policy",
+        choices=ABUNDANCE_POLICIES,
+        required=True,
+        help="policy of the --abundance TPM matrix (explicit: a named matrix); written to the tables",
+    )
     p.add_argument("--catalog", required=True, help="catalog FASTA for contig lengths; empty: not_applicable")
     p.add_argument(
         "--checkv-regions", required=True, help="CheckV contamination.tsv of the same run; empty: not_checked"

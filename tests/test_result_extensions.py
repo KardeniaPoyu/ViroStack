@@ -358,7 +358,12 @@ def test_single_host_source_and_unrun_lifestyle_remain_distinct(tmp_path):
 @pytest.mark.parametrize("scaffold", ["other", ""])
 def test_amg_host_rejects_missing_catalog_scaffold(tmp_path, scaffold):
     inputs = fixture(tmp_path)
-    write(inputs[4], ["scaffold", "evidence_tier"], [{"scaffold": scaffold, "evidence_tier": "review"}])
+    # amg_flags: the host table keeps carriers of genes counted as AMG only (B4-D7), so it needs the flags.
+    write(
+        inputs[4],
+        ["scaffold", "evidence_tier", "amg_flags"],
+        [{"scaffold": scaffold, "evidence_tier": "review", "amg_flags": "M"}],
+    )
     result, out = run("amg-host", tmp_path, inputs)
     assert result.returncode != 0 and "AMG scaffold absent from catalog annotation" in result.stderr
     assert not (out / "amg-host_status.json").exists()

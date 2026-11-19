@@ -166,6 +166,17 @@ run leaves its columns empty and says so in `TOOL_state`.
 | `consensus_rank` | lowest rank the consensus taxonomy names (`X_Unclassified` names nothing); `consensus_finer_rank_sources` lists the other usable sources that name a lower rank, as `SOURCE:rank` |
 | `crispropendb_host` | CrisprOpenDB host (parallel evidence; never part of the consensus) |
 
+DRAM-v gene counts of `annotation.tsv` (from the flag-corrected DRAM-v table, before any
+`amg_evidence` carrier exclusion). The three sets are nested: flagged contains metabolic contains AMG.
+<!-- columns: workflow/scripts/tables/source_functions.py -->
+
+| Column | Meaning |
+|---|---|
+| `dramv_gene_count` | DRAM-v genes on the vOTU |
+| `dramv_flagged_gene_count` | genes with a DRAM-v flag other than `F` alone (the AMG candidates of `amg_evidence`); `dramv_amg_flags` lists their flag strings |
+| `dramv_metabolic_gene_count` | genes with the metabolic flag `M`, whatever their other flags |
+| `dramv_amg_gene_count` | genes counted as AMG: `M` and none of `A`, `V`, `P`, `T` (as `counted_as_amg_gene` in `genes.tsv`); before 2026-11-19 this column counted the flagged genes |
+
 `abundance.tsv`: the abundance matrices in long form, every vOTU x sample pair including zeros
 (key `sample_id` + `votu`), plus any sample metadata columns that were supplied.
 <!-- columns: workflow/scripts/summary/build.py -->
@@ -220,12 +231,14 @@ One row per DRAM-v auxiliary gene candidate (key `scaffold` + `gene_position`).
 | `amg_flags` | DRAM-v flags after the A/T correction |
 | `auxiliary_score` | DRAM-v auxiliary score (1 to 3 count as high confidence) |
 | `ko_id` | KEGG ortholog, with `kegg_hit`, `pfam_hits`, `cazy_ids` |
-| `max_tpm` | highest TPM of the vOTU across samples, with `mean_tpm` and `sample_count` |
+| `max_tpm` | highest TPM of the vOTU across samples, with `mean_tpm` and `sample_count` (samples with TPM above 0), from the matrix `abundance_policy` names |
 | `evidence_tier` | `high_confidence` or `review` (gene evidence only; `not_supported` is no longer produced) |
-| `review_reason` | why a gene is not high confidence |
-| `checkv_region` | `host` (overlaps a CheckV host region), `viral` or `not_checked` (no CheckV region table) |
+| `review_reason` | why a gene is not high confidence; `checkv_contamination_without_host_coordinates`: its carrier has no CheckV host-region coordinates (`checkv_region` `not_checked` or `no_host_region`) and CheckV contamination above 0, so the gene may lie in a host flank |
+| `checkv_region` | `host_region` (overlaps a CheckV host region by at least 1 bp), `viral_region` (on a carrier with a host region, outside it), `no_host_region` (CheckV marked no host region on the carrier) or `not_checked` (no CheckV region table); before 2026-11-19 `host`, `viral` (both of the middle two) and `not_checked` |
 | `detected_in_samples` | `true` when the vOTU has TPM above zero in a sample of this run; does not change the tier |
 | `counted_as_amg_gene` | `true` with `M` and none of the non-metabolic flags `A`, `V`, `P`, `T`; only these count in `amg_gene_count` |
+| `checkv_contamination_state` | the carrier's CheckV contamination: `zero`, `above_zero` or `unknown` (`NA`; an unknown value changes no tier) |
+| `abundance_policy` | policy of the TPM matrix `max_tpm`, `sample_count` and `detected_in_samples` come from: `primary`, `strict`, `breadth_filtered`, or `explicit` (`amg_evidence.abundance`); `votu_summary.tsv` has it too, `status.json` gives the file (`abundance`) |
 
 ## AMG carriers (`results/amg_evidence/carrier_selection.tsv`)
 
@@ -339,20 +352,50 @@ representatives when the set is `all_representatives`).
 
 ## AMG KO summary (`results/result_summary/extensions/amg_ko_summary.tsv`)
 
-One row per single KO and evidence tier (key `ko_id` + `evidence_tier`). In both tiers only genes of
-`genes.tsv` with `counted_as_amg_gene` `true` count; a candidate with a non-metabolic flag is in no
-row and stays listed in `genes.tsv`. `amg-summary_status.json` gives `ko_genes_in_summary` and
-`ko_genes_not_counted_as_amg` (genes with a KO on either side).
+One row per single KO and evidence tier (key `ko_id` + `evidence_tier`) with at least one gene of
+`genes.tsv` that has `counted_as_amg_gene` `true`; the carriers, samples and TPM of a row come from
+those AMG genes only. A KO carried in a tier only by candidates with a non-metabolic flag has no row
+there; the candidates stay listed in `genes.tsv`. `amg-summary_status.json` gives `ko_genes_in_summary`
+and `ko_genes_not_counted_as_amg` (genes with a KO on either side) and `abundance_policy`.
 <!-- columns: workflow/scripts/summary/source_branches.py -->
 
 | Column | Meaning |
 |---|---|
 | `ko_id` | one KEGG ortholog; a gene with several KOs (`K00001,K00002`) counts for each |
-| `evidence_tier` | `high_confidence` or `review`; every number of the row comes from this tier's AMG genes |
-| `amg_gene_count` | AMG genes with this KO in this tier (`gene_count` holds the same number) |
-| `scaffold_count` | distinct carrier vOTUs of those genes |
+| `evidence_tier` | `high_confidence` or `review`; every number of the row comes from genes of this tier |
+| `gene_count` | every gene of `genes.tsv` in this tier with this KO, candidates with a non-metabolic flag included (from 2026-11-19; it equalled `amg_gene_count` before) |
+| `amg_gene_count` | genes in this tier with this KO and `counted_as_amg_gene` `true` |
+| `scaffold_count` | distinct carrier vOTUs of the AMG genes |
 | `max_tpm_across_samples` | highest TPM of those carriers in any sample |
 | `positive_sample_count` | samples in which at least one of those carriers has TPM above 0 |
+| `abundance_policy` | as in `genes.tsv`: the matrix the TPM and samples come from |
+
+## AMG carrier and host tables (`results/result_summary/extensions/`)
+
+Every AMG table of `result_summary` takes detection, positive samples and maximum TPM from the TPM
+matrix `amg_evidence` read, and names its policy in `abundance_policy` (copied from `genes.tsv`;
+`not_recorded` for a gene table written before the column existed). `result_summary` bound to another
+matrix stops at `check` with CFG020, and the summary refuses a gene table whose `max_tpm`, `mean_tpm`
+or `sample_count` differ from its own abundance. `amg_tier_summary.tsv` (one row per vOTU with an AMG
+candidate, key `scaffold`) and `amg_carrier_abundance.tsv` (one row per such vOTU and sample) end in
+`abundance_policy`.
+
+`amg_host_summary.tsv`: one row per vOTU carrying at least one gene counted as AMG (key `votu`); a vOTU
+whose candidates all carry a non-metabolic flag (only `T`, `V`, `A` or `P`, or no `M`) has no row
+(before 2026-11-19 every vOTU of `genes.tsv` had one).
+<!-- columns: workflow/scripts/summary/source_branches.py -->
+
+| Column | Meaning |
+|---|---|
+| `candidate_host` | the consensus host genus of `host_consensus.tsv`; empty without one |
+| `consensus_status` | as in `host_consensus.tsv` |
+| `amg_evidence` | `counted_as_amg_gene` (was `present_in_amg_input`) |
+| `amg_gene_count` | genes of the vOTU counted as AMG |
+| `best_evidence_tier` | `high_confidence` when one of those genes is, else `review` |
+| `detected_in_samples` | from `genes.tsv` (TPM above 0 in a sample of the matrix `abundance_policy` names) |
+| `positive_sample_count` | `sample_count` of `genes.tsv` |
+| `max_tpm_across_samples` | `max_tpm` of `genes.tsv` |
+| `abundance_policy` | as in `genes.tsv` |
 
 ## KEGG categories (`results/functional_summary/kegg/`)
 

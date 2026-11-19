@@ -88,6 +88,8 @@ def wrapper(tmp_path, annotations, checkv, abundance, regions=""):
         str(checkv),
         "--abundance",
         str(abundance),
+        "--abundance-policy",
+        "explicit",
         "--output",
         str(out / "genes.tsv"),
         "--votu-summary",
@@ -128,6 +130,8 @@ def helper(tmp_path, annotations, checkv, abundance):
         str(checkv),
         "--abundance",
         str(abundance),
+        "--abundance-policy",
+        "explicit",
         "--output",
         str(tmp_path / "helper_genes.tsv"),
         "--votu-summary",
@@ -188,10 +192,11 @@ def test_gene_in_a_checkv_host_flank_is_not_high_confidence(tmp_path):
     rows = {row["start_position"]: row for row in read(out / "genes.tsv")}
     got = {start: (row["checkv_region"], row["evidence_tier"]) for start, row in rows.items()}
     assert got == {
-        "20": ("host", "review"),
-        "150": ("host", "review"),
-        "5000": ("viral", "high_confidence"),
-        "100": ("viral", "high_confidence"),
+        # B4-D8 (audit V32) named the four states; before: host, host, viral, viral.
+        "20": ("host_region", "review"),
+        "150": ("host_region", "review"),
+        "5000": ("viral_region", "high_confidence"),
+        "100": ("no_host_region", "high_confidence"),
     }
     assert rows["20"]["review_reason"] == "gene_in_checkv_host_region"
     status = yaml.safe_load((out / "status.json").read_text())
