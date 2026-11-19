@@ -118,6 +118,13 @@ REGISTRY: dict[str, ErrorInfo] = {
         "or null to use mag_quality's threshold; to switch the contamination filter off use",
         f"max_contamination: 100. Then rerun `{CHECK}`.",
     ),
+    "CFG019": _info(
+        "An HMM profile database has no gathering cutoffs, but hmm_gathering_cutoff is on",
+        "hmmsearch --cut_ga needs a GA line in every profile and refuses the file otherwise. Edit CONFIG:",
+        "set modules.functional_annotation.hmm_gathering_cutoff to false (hits are then similarity hits at",
+        "E-value 10, not family assignments), or select a profile database whose profiles all define GA",
+        f"(for example a Pfam release). Then rerun `{CHECK}`.",
+    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",

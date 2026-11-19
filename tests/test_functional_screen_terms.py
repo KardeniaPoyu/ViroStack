@@ -75,13 +75,13 @@ def test_hmm_rows_are_reported_hits_with_their_native_columns(tmp_path):
     row = read(out)[0]
     assert (row["query"], row["query_accession"]) == ("PF00001_profile", "PF00001.22")
     assert (row["domains_reported"], row["domains_included"]) == ("2", "1")
-    assert row["report_term"] == "reported_profile_hit; not a family assignment"
+    assert row["report_term"] == "similarity_hit (reporting_threshold); not a family assignment"
     manifest = tmp_path / "manifest.tsv"
     summary.hmm_manifest(["pfam"], [out], [status_path], manifest)
     entry = read(manifest)[0]
     assert entry["reporting_threshold"] == status_row["reporting_threshold"]
     assert entry["family_assignment"] == status_row["family_assignment"]
-    assert entry["report_term"] == "reported_profile_hit; not a family assignment"
+    assert entry["report_term"] == "similarity_hit (reporting_threshold); not a family assignment"
 
 
 def hit(query, pident, qcov, scov):

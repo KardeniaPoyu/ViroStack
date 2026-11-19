@@ -16,8 +16,12 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from fasta_qc import fasta, validate
 from attempts import stage_attempt
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.producer_states import producer_record  # noqa: E402
 
 
 def table(path, header, rows, delimiter="\t"):
@@ -869,9 +873,7 @@ class Pipeline:
 
 
 def write_status(directory, status, **details):
-    Path(directory, "status.json").write_text(
-        json.dumps({"schema_version": 1, "status": status, **details}, indent=2) + "\n"
-    )
+    Path(directory, "status.json").write_text(json.dumps(producer_record(status, **details), indent=2) + "\n")
 
 
 def import_genomes(source, destination):

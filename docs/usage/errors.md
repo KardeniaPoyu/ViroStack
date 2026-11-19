@@ -85,6 +85,11 @@ NEXT: This checkout is incomplete or a module move is unfinished. Keep each buil
 
 NEXT: dRep skips a filter of 0 (it keeps every genome), so 0 cannot mean 'no contamination'. Edit CONFIG: give modules.mag_catalog.dereplication.min_completeness or max_contamination a percentage above 0, or null to use mag_quality's threshold; to switch the contamination filter off use max_contamination: 100. Then rerun `python scripts/pipeline.py check --config CONFIG`.
 
+<a id="cfg019"></a>
+## CFG019: An HMM profile database has no gathering cutoffs, but hmm_gathering_cutoff is on
+
+NEXT: hmmsearch --cut_ga needs a GA line in every profile and refuses the file otherwise. Edit CONFIG: set modules.functional_annotation.hmm_gathering_cutoff to false (hits are then similarity hits at E-value 10, not family assignments), or select a profile database whose profiles all define GA (for example a Pfam release). Then rerun `python scripts/pipeline.py check --config CONFIG`.
+
 <a id="res001"></a>
 ## RES001: Database path or version is not configured
 

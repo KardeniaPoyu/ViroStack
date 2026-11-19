@@ -7,8 +7,11 @@ Terms used in the tables (one meaning each):
   per protein, E-value, identity and coverage of the module settings; ``search_filter``); a *strict
   hit* is a similarity hit that also meets ``STRICT_RULE`` (identity >= 60%, query and subject
   coverage >= 70%), the original study's subset. Neither is a gene call of the source database.
-* HMM profiles: a *reported profile hit* passed hmmsearch's default reporting threshold (E-value
-  <= 10); no family cut-off was applied, so it is not a family assignment.
+* HMM profiles: a *similarity hit* passed hmmsearch's default reporting threshold (E-value <= 10); no
+  family cut-off was applied, so it is not a family assignment. When the module setting
+  ``hmm_gathering_cutoff`` is on, a similarity hit also meets the profile database's own gathering
+  cutoff (``--cut_ga``); the search status records which threshold was used (``gathering_cutoff``).
+* ResFinder: a blastn row is a similarity hit (E-value <= 1e-5), not a ResFinder gene call.
 * RefSeq viral: the single best similarity hit per protein; no strict subset is computed.
 """
 
@@ -52,7 +55,17 @@ DETAIL_FIELDS = [
 NOTE = "protein similarity screen; not expression, infection, transfer, or causality"
 STRICT_IDENTITY, STRICT_QUERY_COVER, STRICT_SUBJECT_COVER = 60, 70, 70
 STRICT_RULE = f"identity >= {STRICT_IDENTITY}% and qcovhsp >= {STRICT_QUERY_COVER}% and scovhsp >= {STRICT_SUBJECT_COVER}%"
-HMM_REPORT_TERM = "reported_profile_hit; not a family assignment"
+HMM_REPORT_TERM = "similarity_hit (reporting_threshold); not a family assignment"
+HMM_GATHERING_REPORT_TERM = (
+    "similarity_hit (reporting_threshold); meets the profile's gathering cutoff (--cut_ga)"
+)
+
+
+def hmm_report_term(recorded):
+    """The report term of a search: gathering cutoff applied, or reporting threshold only."""
+    return HMM_GATHERING_REPORT_TERM if recorded.get("gathering_cutoff") == "applied" else HMM_REPORT_TERM
+
+
 # tblout fields (0-based) the HMM summary copies, by output column.
 TBLOUT_FIELDS = {
     "target": 0,
@@ -211,7 +224,9 @@ def diamond(databases, hits, statuses, detail, summary, manifest, index, evidenc
 
 
 def hmm(label, hits, status_path, output):
-    state = status(status_path, label)
+    recorded = status_row(status_path, label)
+    state = recorded["status"]
+    term = hmm_report_term(recorded)
     rows = []
     with open(hits, encoding="utf-8", errors="replace") as handle:
         for number, line in enumerate(handle, 1):
@@ -224,7 +239,7 @@ def hmm(label, hits, status_path, output):
                 {
                     "database": label,
                     **{name: fields[index] for name, index in TBLOUT_FIELDS.items()},
-                    "report_term": HMM_REPORT_TERM,
+                    "report_term": term,
                 }
             )
     if state == "no_query_sequences" and rows:
@@ -252,7 +267,8 @@ def hmm_manifest(labels, summaries, statuses, output, evidence=None):
                 "status": recorded["status"],
                 "reporting_threshold": recorded.get("reporting_threshold") or "not_recorded",
                 "family_assignment": recorded.get("family_assignment") or "not_recorded",
-                "report_term": HMM_REPORT_TERM,
+                "gathering_cutoff": recorded.get("gathering_cutoff") or "not_recorded",
+                "report_term": hmm_report_term(recorded),
             }
         )
     fields = [
@@ -262,6 +278,7 @@ def hmm_manifest(labels, summaries, statuses, output, evidence=None):
         "status",
         "reporting_threshold",
         "family_assignment",
+        "gathering_cutoff",
         "report_term",
     ]
     write(output, fields, rows)

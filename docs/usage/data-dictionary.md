@@ -472,7 +472,7 @@ including samples where neither side was detected; for comparing abundances, not
 
 One row per selected DIAMOND panel (key `database`). Counts are hit rows of a protein-similarity screen,
 not gene calls of the source database. Per-hit rows are in `functional_hits_detail.tsv` (`strict` 1 or 0);
-HMM profile searches have their own tables under `results/functional_annotation/hmm/`.
+HMM profile searches have their own tables under `results/functional_annotation/hmm/` (below).
 <!-- columns: workflow/scripts/functional_summary/summarize.py -->
 
 | Column | Meaning |
@@ -483,6 +483,27 @@ HMM profile searches have their own tables under `results/functional_annotation/
 | `strict_hit_rows` | similarity hits that also meet `strict_rule`, with `strict_unique_proteins` |
 | `search_filter` | the DIAMOND filter the search applied (E-value, identity, query and subject cover), from its `status.tsv`; `not_recorded` for a search written before this column |
 | `strict_rule` | identity >= 60% and query and subject coverage (`qcovhsp`, `scovhsp`) >= 70%, the original study's subset |
+
+## HMM profile searches (`results/functional_annotation/hmm/`)
+
+`DATABASE.status.tsv` (one row per search, written by `run_hmm_profile.py`), `DATABASE.tbl` (hmmsearch's own
+`--tblout`), `summary/DATABASE.tsv` (one row per reported hit, key `database` + `target` + `query`) and
+`profile_panel_manifest.tsv` (one row per selected profile database, key `profile`). Every row is a
+*similarity hit*: it passed the threshold the search recorded, which is hmmsearch's default reporting
+threshold (E-value at most 10) unless `hmm_gathering_cutoff` is on. Without the gathering cutoff a hit is not
+a family assignment. The ResFinder branch (`functional_annotation/resfinder/hits.tsv`, headerless blastn
+output) is likewise a list of similarity hits at E-value at most 1e-5, not ResFinder gene calls.
+<!-- columns: workflow/scripts/functional_summary/summarize.py -->
+
+| Column | Meaning |
+|---|---|
+| `reporting_threshold` | (manifest, and status) the threshold that produced the rows: hmmsearch's default E-value <= 10, or `hmmsearch --cut_ga` (each profile's gathering cutoff on sequence and domain scores); `not_recorded` for a search written before this column |
+| `family_assignment` | (manifest, and status) `none` when no cutoff was applied, so a hit is not a family assignment; with the gathering cutoff, the profile database's own family threshold was applied |
+| `gathering_cutoff` | (manifest, and status) `applied` when `modules.functional_annotation.hmm_gathering_cutoff` was true for the search, `not_applied` otherwise, `not_recorded` for an earlier search. Default `false`: default results do not change |
+| `report_term` | `similarity_hit (reporting_threshold); not a family assignment`, or, with the cutoff applied, `similarity_hit (reporting_threshold); meets the profile's gathering cutoff (--cut_ga)` |
+
+With the setting on, every profile of every selected database must carry a GA line; otherwise the run stops
+with `CFG019` before any search (and the search script checks again when the file was not readable at planning).
 
 ## Kraken2 sample totals (`results/microbial_profiles/kraken2/kraken2_sample_totals.tsv`)
 

@@ -35,6 +35,7 @@ from control.status import (
     list_attempts,
     read_json,
     recorded_state,
+    status_files,
     summarize_states,
 )
 from lib.states import COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, NOT_APPLICABLE
@@ -117,12 +118,6 @@ def refuse_while_active(run: Path) -> dict:
             code="STG001",
         )
     return latest
-
-
-def status_files(run: Path, module: str) -> list[Path]:
-    """The module's status.json files, found as ``status`` finds them."""
-    top = run / "results" / module / "status.json"
-    return [top] if top.is_file() else sorted((run / "results" / module).glob("*/status.json"))
 
 
 def status_problems(path: Path) -> list[str]:

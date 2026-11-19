@@ -419,6 +419,13 @@ def test_functional_annotation_states_thresholds_per_selected_search():
     assert "not ResFinder gene calls" in rendered
     hmm = text("functional_annotation", settings("functional_annotation", hmm_profiles=["pfam"]))
     assert "E-value at most 10 per sequence and domain" in hmm and "not a family assignment" in hmm
+    assert "a reported hit is a similarity hit, not a family assignment" in hmm and "--cut_ga" not in hmm
+    gathering = text(
+        "functional_annotation",
+        settings("functional_annotation", hmm_profiles=["pfam"], hmm_gathering_cutoff=True),
+    )
+    assert "gathering cutoff (--cut_ga)" in gathering and "E-value at most 10" not in gathering
+    assert "meets the profile database's family threshold" in gathering
 
 
 def test_functional_summary_states_the_mge_rule_and_kegg_counting():

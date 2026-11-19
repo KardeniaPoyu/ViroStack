@@ -655,11 +655,17 @@ def functional_annotation(p, n, run):
             f"coverage at least {p['subject_coverage']:g}%) against {listing(list(p['diamond_databases']))}; "
             "hits with at least 60% identity and 70% query and subject coverage were also counted as strict"
         )
-    if p["hmm_profiles"]:
+    if p["hmm_profiles"] and p["hmm_gathering_cutoff"]:
+        parts.append(
+            f"{n('hmmer')} hmmsearch with each profile's own gathering cutoff (--cut_ga) against "
+            f"{listing(list(p['hmm_profiles']))}; a reported hit is a similarity hit that meets the profile "
+            "database's family threshold"
+        )
+    elif p["hmm_profiles"]:
         parts.append(
             f"{n('hmmer')} hmmsearch with its default reporting thresholds (E-value at most 10 per sequence "
             f"and domain) against {listing(list(p['hmm_profiles']))}; no gathering or trusted cut-off was applied, "
-            "so a reported hit is not a family assignment"
+            "so a reported hit is a similarity hit, not a family assignment"
         )
     if p["amrfinder"]:
         parts.append(f"{n('amrfinderplus')} (--plus)")

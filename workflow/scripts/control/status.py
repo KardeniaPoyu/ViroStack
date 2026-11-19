@@ -27,7 +27,8 @@ from control.identity import IdentityError, atomic_json, finish_attempt, now
 from control.monitor import brief_line, format_duration
 from control.progress import read_log, timing
 from control.status_schema import ACTIVE_PHASES, QUIET_NEXT_RULES, SCHEMA, SUGGESTION_LIMIT
-from lib.states import COMPLETED, FILTERED_ALL, NO_HITS, public_state
+from lib.producer_states import PRODUCER_WORDS
+from lib.states import public_state
 
 SCHEMA_VERSION = 1  # of guard-release records; the report itself carries SCHEMA
 ALIVE = "alive"
@@ -120,16 +121,10 @@ def latest_failed_jobs(run: Path) -> list[dict]:
     return failed_jobs(Path(run), attempts[-1] if attempts else None)
 
 
-# Producers that do not write through lib/states.py record their own word under ``status``: the
-# extensions (workflow/scripts/extensions/operations.py: crispr) and the MAG steps
-# (workflow/scripts/mag/operations.py: mag_quality). The public state each word means:
-PRODUCER_WORDS = {
-    "selected": COMPLETED,  # mag_quality: genomes passed the selection
-    "no_qualifying_genomes": FILTERED_ALL,  # mag_quality: candidates were assessed, none passed
-    # crispr: MinCED found no array in the sample; in the shared step, no sample had a spacer to search
-    "no_spacers_detected": NO_HITS,
-    "no_matches": NO_HITS,  # crispr: no spacer hit met the identity, coverage and difference rules
-}
+# Producers that do not write through lib/states.py keep their own word under ``status``: the extensions
+# (workflow/scripts/extensions/operations.py: crispr, MetaPhlAn) and the MAG steps
+# (workflow/scripts/mag/operations.py: mag_quality). They now also write the public ``state``; records of
+# earlier runs have only the word, which lib.producer_states.PRODUCER_WORDS (imported above) translates.
 
 
 def recorded_state(record: dict | None) -> str:
@@ -162,14 +157,25 @@ def summarize_states(records: list[Path]) -> str:
     return "mixed: " + ", ".join(f"{name}={count}" for name, count in sorted(seen.items()))
 
 
+def is_status_name(name: str) -> bool:
+    """``status.json`` and the per-sample or per-step ``*.status.json`` / ``*_status.json`` records
+    (the same names the HTML report lists, control/report.py ``is_status_file``)."""
+    return name == "status.json" or name.endswith((".status.json", "_status.json"))
+
+
+def status_files(run: Path, module: str) -> list[Path]:
+    """A module's status records: its own ``results/MODULE/status.json``, else every per-sample or
+    per-step record below ``results/MODULE/`` at any depth (``S1/status.json``, microbial_profiles'
+    ``metaphlan/S1.status.json`` and ``humann/S1/status.json``)."""
+    base = Path(run) / "results" / module
+    top = base / "status.json"
+    if top.is_file():
+        return [top]
+    return sorted(path for path in base.rglob("*.json") if path.is_file() and is_status_name(path.name))
+
+
 def module_states(run: Path, modules: list[str]) -> dict[str, str]:
-    states = {}
-    for name in modules:
-        records = [Path(run) / "results" / name / "status.json"]
-        if not records[0].is_file():
-            records = sorted((Path(run) / "results" / name).glob("*/status.json"))
-        states[name] = summarize_states(records)
-    return states
+    return {name: summarize_states(status_files(run, name)) for name in modules}
 
 
 def effective_config(run: Path, attempt: dict | None) -> dict | None:
