@@ -148,13 +148,13 @@ anywhere. Never upload it yourself. Add `--project DIR` only if `diagnose` asks 
 
 ## When the run has succeeded
 
-Before the user reads results, run the read-only acceptance check and show them every `FAIL` and
-`SKIP` line as printed:
+Before the user reads results, run the two read-only checks (result invariants; the four result
+contracts) and show them every `FAIL`, `SKIP` and `not applicable` line as printed:
 
 ```bash
 python scripts/acceptance.py --run RUN --output REPORT.md
+python scripts/verify_contracts.py --run RUN
 ```
 
-Put `REPORT.md` outside `RUN`. Exit code 1 means at least one check failed: report it, do not
-edit result files. The "Evidence draft" at the end is a draft for the maintainer, not a
-verification record. Details: [results](../../../docs/usage/results.md#acceptance-check-of-a-finished-run).
+Put `REPORT.md` outside `RUN`. Exit code 1 means at least one check failed: report it, do not edit
+result files. The "Evidence draft" is for the maintainer, not a verification record ([acceptance](../../../docs/usage/results.md#acceptance-check-of-a-finished-run), [contracts](../../../docs/usage/results.md#contract-check-of-a-finished-run)).
