@@ -30,6 +30,8 @@ if CTX.enabled("functional_annotation"):
     if len(set(FUNCTION_DIAMOND + FUNCTION_HMM)) != len(FUNCTION_DIAMOND + FUNCTION_HMM):
         raise ValueError("Functional database IDs must be unique across search types")
     FUNCTION_DATABASES = {name: CTX.db(name) for name in FUNCTION_DIAMOND + FUNCTION_HMM}
+    # hmmsearch --cut_ga needs a GA line in every profile; CFG019 here when a present file lacks them.
+    FUNCTION_HMM_GA = CTX.hmm_gathering_cutoff([FUNCTION_DATABASES[name] for name in FUNCTION_HMM])
     # Files handed to functional_delivery; the order is the record order of files.json.
     FUNCTION_DIAMOND_FILES = [
         *expand(CTX.result("functional_annotation", "diamond", "{database}.tsv"), database=FUNCTION_DIAMOND),
@@ -132,7 +134,10 @@ if CTX.enabled("functional_annotation"):
                 script=CTX.script("extensions/run_hmm_profile.py"),
                 database=lambda wc: FUNCTION_DATABASES[wc.database],
             shell:
-                "python {params.script:q} --query {input.proteins:q} --profile {params.database:q} --tblout {output.hits:q} --status {output.status:q} --label {wildcards.database:q} --threads {threads} > {log:q} 2>&1"
+                # With the setting off the command is exactly the one earlier releases ran.
+                "python {params.script:q} --query {input.proteins:q} --profile {params.database:q} --tblout {output.hits:q} --status {output.status:q} --label {wildcards.database:q} --threads {threads}"
+                + (" --cut-ga" if FUNCTION_HMM_GA else "")
+                + " > {log:q} 2>&1"
 
         rule functional_hmm_summary:
             input:

@@ -8,6 +8,9 @@ value means, needs ``virostack.status/2``.
 
 from __future__ import annotations
 
+from lib.producer_states import PRODUCER_WORDS, producer_state
+from lib.states import PUBLIC
+
 SCHEMA = "virostack.status/1"
 DOCS_PATH = "docs/usage/status-schema.md"
 ACTIVE_PHASES = ("running", "failing")
@@ -228,7 +231,11 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         "object",
         R,
         "Module name -> public state of its `status.json` (`unknown` if none, `unreadable` if it has no "
-        "known word): its `state`, or `status` for producers that write that key (crispr, mag_quality).",
+        "known word): its `state`; for a record from an earlier run that has only `status`, that word "
+        "translated as in Module states. A module without `results/MODULE/status.json` shows the states "
+        "of its per-sample or per-step records (`status.json`, `*.status.json`, `*_status.json` at any "
+        "depth below `results/MODULE/`, for example microbial_profiles' `metaphlan/S1.status.json` and "
+        "`humann/S1/status.json`), as `mixed: a=1, b=2` when they differ.",
     ),
     ("modules.*", "string", R, ""),
     ("identity", "object", R, "Project, creation time, release and frozen configuration checks."),
@@ -333,6 +340,18 @@ BRIEF_FORMAT = (
 )
 
 
+PRODUCER_MEANINGS = {
+    "selected": "mag_quality: genomes passed the selection.",
+    "no_qualifying_genomes": "mag_quality: candidates were assessed, none passed.",
+    "no_spacers_detected": "crispr: MinCED found no array in the sample, or in the shared step "
+    "no sample had a spacer to search.",
+    "no_matches": "crispr: spacers were searched and no hit met the identity, coverage and difference rules.",
+    "no_species_detected": "microbial_profiles: MetaPhlAn reported only UNCLASSIFIED.",
+    "no_bins": "mag_binning: a binner formed no bin.",
+    "no_proteins": "mag_annotation: no protein was predicted, so annotation did not run.",
+}
+
+
 def render_markdown() -> str:
     """The checked-in docs/usage/status-schema.md."""
     lines = [
@@ -368,6 +387,21 @@ def render_markdown() -> str:
         "",
         "`next.rule` refines the phase for the decision (for example `interrupted` with a stale guard is",
         "`stale_guard`; `failed` with a changed configuration is `config_changed`).",
+        "",
+        "## Module states",
+        "",
+        "`modules.*` uses the public result states of `docs/usage/results.md`: "
+        + ", ".join(f"`{n}`" for n in sorted(PUBLIC))
+        + ".",
+        "Every producer writes `state` in that vocabulary. A few producers also keep their own word in",
+        "`status` because it says more than the public state; `state` is what `status`, `acceptance.py`,",
+        "stage acceptance and the HTML report read first. Records written before this rule have only the",
+        "word, and `status` translates it with the same table (`workflow/scripts/lib/producer_states.py`,",
+        "`PRODUCER_WORDS`); an unknown word is `unreadable`, never guessed.",
+        "",
+        "| Word in `status` | Public `state` | Producer and meaning |",
+        "|---|---|---|",
+        *[f"| `{word}` | `{producer_state(word)}` | {PRODUCER_MEANINGS[word]} |" for word in PRODUCER_WORDS],
         "",
         "## Suggestions",
         "",

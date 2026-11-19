@@ -12,3 +12,7 @@ amrfinder: false
 resfinder: false
 # BLAST index basename inside databases.resfinder.path (a verified directory).
 resfinder_index_prefix: resfinder
+# false: hmmsearch reports every hit with sequence and domain E-value <= 10 (a similarity hit, not a
+# family assignment). true: hmmsearch --cut_ga applies each profile's own gathering cutoff (GA) instead;
+# every profile of every selected HMM database must carry a GA line, otherwise the run stops (CFG019).
+hmm_gathering_cutoff: false

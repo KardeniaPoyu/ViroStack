@@ -11,7 +11,11 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.producer_states import producer_record  # noqa: E402
 
 
 def run(argv, **kwargs):
@@ -22,7 +26,7 @@ def run(argv, **kwargs):
 def state(path, status, **details):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"schema_version": 1, "status": status, **details}, indent=2) + "\n")
+    path.write_text(json.dumps(producer_record(status, **details), indent=2) + "\n")
 
 
 def require(path):

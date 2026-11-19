@@ -36,6 +36,25 @@ not part of the contract.
 `next.rule` refines the phase for the decision (for example `interrupted` with a stale guard is
 `stale_guard`; `failed` with a changed configuration is `config_changed`).
 
+## Module states
+
+`modules.*` uses the public result states of `docs/usage/results.md`: `completed`, `disabled`, `empty_candidates`, `failed`, `filtered_all`, `no_hits`, `not_applicable`, `unavailable`.
+Every producer writes `state` in that vocabulary. A few producers also keep their own word in
+`status` because it says more than the public state; `state` is what `status`, `acceptance.py`,
+stage acceptance and the HTML report read first. Records written before this rule have only the
+word, and `status` translates it with the same table (`workflow/scripts/lib/producer_states.py`,
+`PRODUCER_WORDS`); an unknown word is `unreadable`, never guessed.
+
+| Word in `status` | Public `state` | Producer and meaning |
+|---|---|---|
+| `selected` | `completed` | mag_quality: genomes passed the selection. |
+| `no_qualifying_genomes` | `filtered_all` | mag_quality: candidates were assessed, none passed. |
+| `no_spacers_detected` | `no_hits` | crispr: MinCED found no array in the sample, or in the shared step no sample had a spacer to search. |
+| `no_matches` | `no_hits` | crispr: spacers were searched and no hit met the identity, coverage and difference rules. |
+| `no_species_detected` | `no_hits` | microbial_profiles: MetaPhlAn reported only UNCLASSIFIED. |
+| `no_bins` | `empty_candidates` | mag_binning: a binner formed no bin. |
+| `no_proteins` | `empty_candidates` | mag_annotation: no protein was predicted, so annotation did not run. |
+
 ## Suggestions
 
 `next` is the single safe step; `suggestions` are optional steps to offer the user beside it.
@@ -175,7 +194,7 @@ element of array `x`; `x.*` is any value of the map `x`.
 | `attempts.latest` | object|null | The newest attempt (same keys as an entry of `all`). |
 | `attempts.all` | array | Oldest first. |
 | `attempts.all[]` | object | attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt). |
-| `modules` | object | Module name -> public state of its `status.json` (`unknown` if none, `unreadable` if it has no known word): its `state`, or `status` for producers that write that key (crispr, mag_quality). |
+| `modules` | object | Module name -> public state of its `status.json` (`unknown` if none, `unreadable` if it has no known word): its `state`; for a record from an earlier run that has only `status`, that word translated as in Module states. A module without `results/MODULE/status.json` shows the states of its per-sample or per-step records (`status.json`, `*.status.json`, `*_status.json` at any depth below `results/MODULE/`, for example microbial_profiles' `metaphlan/S1.status.json` and `humann/S1/status.json`), as `mixed: a=1, b=2` when they differ. |
 | `modules.*` | string |  |
 | `identity` | object | Project, creation time, release and frozen configuration checks. |
 | `config_drift` | object | Differences between `--config` and the run (`checked: false` without it). `added_modules` lists newly enabled modules only when nothing else changed (then `add` applies); `newly_enabled` lists them regardless. |
