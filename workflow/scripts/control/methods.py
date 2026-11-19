@@ -612,11 +612,16 @@ def mag_annotation(p, n, run):
             f"{n('diamond')} blastp against {listing(list(p['databases']))} (best hit, identity at least 60%, query "
             "and subject coverage at least 70%, E-value at most 1e-5)"
         )
+    if p.get("annotated_set") == "all_representatives":
+        genomes, others = "every representative genome", ""
+    else:
+        genomes = "the representative genomes labelled high quality by marker genes"
+        others = " Other representatives were not annotated."
     return (
-        f"Genes of the representative genomes labelled high quality by marker genes were predicted with "
+        f"Genes of {genomes} were predicted with "
         f"{n('prodigal')} (single-genome mode)"
         + (f" and annotated with {listing(tools)}" if tools else "")
-        + ". Other representatives were not annotated. Annotations describe genes carried, not their expression."
+        + f".{others} Annotations describe genes carried, not their expression."
     )
 
 

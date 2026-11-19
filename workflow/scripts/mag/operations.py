@@ -70,9 +70,17 @@ def require(path):
 # dRep's -l: the source workflow's minimum genome length (bp) for dereplication.
 DREP_MIN_LENGTH = 50000
 
-# The MAGs whose proteins are predicted and annotated: representatives that mag_quality labelled
-# hq_marker_candidate (marker-gene quality, not MIMAG HQ). Abundance covers every representative.
-ANNOTATED_MAG_SET = "representatives_hq_marker_candidate"
+# The MAGs whose proteins are predicted and annotated, chosen by mag_annotation.annotated_set:
+# `hq_marker_candidate` (default) the representatives that mag_quality labelled hq_marker_candidate
+# (marker-gene quality, not MIMAG HQ), or `all_representatives`. Abundance covers every representative.
+ANNOTATED_MAG_SETS = {
+    "hq_marker_candidate": "representatives_hq_marker_candidate",
+    "all_representatives": "representatives_all",
+}
+ANNOTATED_MAG_SET_INTERPRETATION = {
+    "hq_marker_candidate": "marker_quality_candidates_only;not_MIMAG_HQ",
+    "all_representatives": "all_representatives;not_MIMAG_HQ",
+}
 # orf_mag_set.tsv: one row per representative; `annotated` says whether it is in that set.
 ORF_MAG_SET_FIELDS = ["mag_id", "hq_marker_candidate", "annotated", "proteins"]
 
@@ -678,12 +686,16 @@ class Pipeline:
         require(out / "abundance.tsv")
 
     def orfs(self, out):
-        """Predict proteins of the representatives labelled hq_marker_candidate (the annotated set).
+        """Predict proteins of the annotated MAG set (``annotated_set``; audit V11, decision B4-D12).
 
-        Abundance covers every representative; annotation covers only this subset, so the set is
-        written out (``orf_mag_set.tsv``: one row per representative) for the function tables to
-        state which MAGs they cover and to take proportions over that set.
+        The set is the representatives labelled hq_marker_candidate (default) or every representative.
+        Abundance covers every representative, so the set is written out (``orf_mag_set.tsv``: one row
+        per representative) for the function tables to state which MAGs they cover and to take
+        proportions over that set.
         """
+        choice = self.mag["annotated_set"]
+        if choice not in ANNOTATED_MAG_SETS:
+            raise ValueError(f"annotated_set must be one of {sorted(ANNOTATED_MAG_SETS)}, got {choice!r}")
         q = {r["mag_id"]: r for r in rows(Path(self.cfg["quality_table"]))}
         mapping = []
         representatives = bins(self.genomes("representatives"), allow_empty=True)
@@ -700,8 +712,13 @@ class Pipeline:
                     )
                 if q[genome.stem].get("genome_sha256") != hashlib.sha256(genome.read_bytes()).hexdigest():
                     raise ValueError("Quality table belongs to a different genome sequence: " + genome.stem)
-                hq = q[genome.stem]["hq_marker_candidate"]
-                if hq.lower() != "true":
+                # The label is required only when it decides the set.
+                hq = (
+                    q[genome.stem]["hq_marker_candidate"]
+                    if choice == "hq_marker_candidate"
+                    else q[genome.stem].get("hq_marker_candidate", "NA")
+                )
+                if choice == "hq_marker_candidate" and hq.lower() != "true":
                     mag_set.append([genome.stem, hq, "false", 0])
                     continue
                 hq_count += 1
@@ -748,8 +765,8 @@ class Pipeline:
                 [
                     state,
                     len(mapping),
-                    "marker_quality_candidates_only;not_MIMAG_HQ",
-                    ANNOTATED_MAG_SET,
+                    ANNOTATED_MAG_SET_INTERPRETATION[choice],
+                    ANNOTATED_MAG_SETS[choice],
                     hq_count,
                     len(representatives),
                 ]
@@ -1028,6 +1045,25 @@ def genome_info(genomes, quality_table, output):
     table(output, ["genome", "completeness", "contamination"], records, ",")
 
 
+def representative_quality(genomes, quality_table, output):
+    """The quality table restricted to the catalog's representatives (``results/mag_catalog/mag_quality.tsv``).
+
+    Columns and values are the quality table's own; one row per representative, in genome order. A
+    representative without a quality row is an error: the table would no longer describe the catalog.
+    """
+    with open(quality_table) as handle:
+        header = next(csv.reader(handle, delimiter="\t"), None)
+    if not header or "mag_id" not in header:
+        raise ValueError(f"Quality table has no mag_id column: {quality_table}")
+    quality = {r["mag_id"]: r for r in rows(quality_table)}
+    selected = []
+    for genome in bins(genomes, allow_empty=True):
+        if genome.stem not in quality:
+            raise ValueError("Missing quality evidence for representative: " + genome.stem)
+        selected.append([quality[genome.stem][column] for column in header])
+    table(output, header, selected)
+
+
 def publish_genomes(source, destination, mapping=None):
     source, destination = Path(source), Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
@@ -1065,6 +1101,7 @@ def main():
             "import",
             "genome-info",
             "publish",
+            "representative-quality",
         ],
     )
     parser.add_argument("--config", type=Path)
@@ -1082,6 +1119,9 @@ def main():
         return
     if args.action == "genome-info":
         genome_info(args.source, args.quality_table, args.out)
+        return
+    if args.action == "representative-quality":
+        representative_quality(args.source, args.quality_table, args.out)
         return
     if args.action == "publish":
         publish_genomes(args.source, args.out, args.mapping)

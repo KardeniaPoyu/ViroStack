@@ -2,7 +2,7 @@
  "code": {
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "b6092740e46852e29973094386b91626239b9ee6fa1b8131203108c8d54476ee",
-  "workflow/scripts/mag/operations.py": "51f06d0e5c8974e3d586c4465188ba14ca8c8e3400b0ba763f63b5a4b53f9771"
+  "workflow/scripts/mag/operations.py": "43a8e4f47a8a316e7a0d1b0d2980f8a4821c597cc5e76257ccd550cdde961b21"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
@@ -19,6 +19,7 @@
   "mag_effective_configuration": 1,
   "mag_genome_info": 1,
   "mag_import_selected": 1,
+  "mag_representative_quality": 1,
   "mag_taxonomy": 1
  },
  "jobs": [
@@ -26,6 +27,7 @@
    "input": [
     "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv"
    ],
    "resources": {},
@@ -145,6 +147,28 @@
    ],
    "resources": {},
    "rule": "mag_import_selected",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/mag/operations.py representative-quality --source <PROJECT>/runs/a/results/mag_catalog/genomes --quality-table <PROJECT>/quality.tsv --out <PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/genomes"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv"
+   ],
+   "resources": {},
+   "rule": "mag_representative_quality",
    "wildcards": {}
   },
   {

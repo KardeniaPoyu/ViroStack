@@ -119,6 +119,29 @@ if CTX.enabled("mag_catalog"):
             }
         )
     )
+    # The promotion rule above writes this table in candidates mode; every other catalog gets the
+    # same file (the quality table's rows for the representatives) so `export` can always copy it.
+    MAG_PROMOTED = MAG_COLLECTION_MODE == "candidates" and MAG_QUALITY_SOURCE == "collection"
+    if not MAG_PROMOTED:
+
+        rule mag_representative_quality:
+            input:
+                genomes=rules.mag_catalog_delivery.output.genomes,
+                quality=MAG_QUALITY,
+            output:
+                CTX.result("mag_catalog", "mag_quality.tsv"),
+            log:
+                CTX.log("mag_catalog", "shared", "representative-quality.log"),
+            benchmark:
+                CTX.log("mag_catalog", "shared", "representative-quality.benchmark.tsv")
+            conda:
+                CTX.env("core-python")
+            params:
+                script=MAG_SCRIPT,
+            shell:
+                "python {params.script:q} representative-quality --source {input.genomes:q} --quality-table {input.quality:q} --out {output:q} > {log:q} 2>&1"
+
+    CTX.targets.extend(selected_outputs({"mag_representative_quality": not MAG_PROMOTED}))
     if CTX.module("mag_catalog")["taxonomy"]:
 
         rule mag_taxonomy:

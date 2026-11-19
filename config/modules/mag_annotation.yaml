@@ -1,6 +1,11 @@
 # Protein prediction preserves the source's high-quality marker subset.
 # Supply quality evidence when using external MAGs, or enable mag_quality.
 quality_table: null
+# Which representative MAGs get proteins predicted and annotated (the function tables state the set and
+# take proportions over it; MAG abundance always covers every representative):
+#   hq_marker_candidate  only representatives mag_quality labelled hq_marker_candidate (default)
+#   all_representatives  every representative (needs no hq_marker_candidate label)
+annotated_set: hq_marker_candidate
 tools:
   eggnog: true
   kofam: false
