@@ -255,6 +255,26 @@ NEXT: The message names the table and cell. Values are numbers, or `NA` for a mi
 
 NEXT: `compare` reads each run's TPM from its own `viral_abundance.default_policy`, taken from the effective configuration its latest attempt recorded; a configuration that names none is read as `breadth_filtered`. The message says what is missing: give runs with a recorded configuration and viral_abundance on. A run whose configuration records the protocol `bwa_coverm_primary_strict` (a release before abundance policies) is not read as `breadth_filtered`; compare it by hand.
 
+<a id="sen004"></a>
+## SEN004: A table `compare` reads is missing
+
+NEXT: The message names the run and the file. A missing file is not an empty result (an empty catalog still writes header-only tables), so nothing is compared: check that the run finished with `python scripts/pipeline.py status --run RUN`, finish it with `resume` if it did not, and compare again. Do not create the file by hand.
+
+<a id="sen005"></a>
+## SEN005: vOTUs cannot be matched by their representative sequences
+
+NEXT: `compare` matches vOTUs by the SHA-256 of their representative sequence, read from the run's own `results/viral_catalog/representatives.fna` or from the imported `inputs.viral_catalog` its recorded configuration names. The message says what is wrong: the imported FASTA changed since the run read it (restore that file, or compare a run made from the current one), a matrix row has no sequence in the catalog, or two representatives have the same sequence. Ask the user before editing a catalog; names are never used instead.
+
+<a id="exp001"></a>
+## EXP001: The export folder holds files that are not an earlier, unchanged ViroStack package
+
+NEXT: `export` writes into an empty folder, or replaces an earlier package only when the folder holds exactly the files its `export_manifest.tsv` lists, unchanged. The message names the other or edited files. Give a new `--output` folder, or ask the user before moving those files away; an edited `data-availability.md` is the user's work.
+
+<a id="exp002"></a>
+## EXP002: A product table does not match the run's completed-product record
+
+NEXT: The message names each table whose receipt in `provenance/products.json` is missing or no longer matches the file (the check `verify_import` applies to imports), or a writer that is still active. Nothing was written. Run `python scripts/pipeline.py status --run RUN`: finish an unfinished run with `resume`; a table changed by hand after the run is not exported, so ask the user how it was changed.
+
 <a id="lck001"></a>
 ## LCK001: Project lock is unreadable or malformed
 

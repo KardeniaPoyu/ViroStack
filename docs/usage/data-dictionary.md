@@ -14,6 +14,17 @@ One identifier names a vOTU everywhere: `representative_id` (catalog) = row labe
 (abundance matrices) = `votu` (summary tables, flags) = `scaffold` (AMG genes). Samples are the
 `sample` IDs of `samples.tsv`: column headers of the matrices, `sample_id` or `sample` elsewhere.
 
+## Undefined statistics (decision B5-D6)
+
+A statistic that is not defined is `NA` (`null` in JSON), never 0 or 1, and a reason column or key
+says why: a ratio whose denominator is zero, a correlation over too few values or over ranks without
+variance (all values tied), a comparison of two runs that share no sample. The Jaccard index of two
+empty sets is `NA` (`both_sets_empty`); of an empty and a non-empty set it is 0. This holds for
+`mapping_policy_sensitivity.tsv` (its `*_reason` columns, [below](#abundance-resultsviral_abundance))
+and for `pipeline.py compare` (`compare.json` `not_computed` and `diversity[].mean_shannon_reason`;
+[outputs](outputs.md)). Tables with their own `NA` rule say so where they are described (for example
+Shannon of a sample with zero total abundance).
+
 ## Viral candidates (`results/viral_detection/<sample>/`, `results/viral_quality/<sample>/`)
 
 Coordinates are 1-based and inclusive, as in CheckV's `START-END/LENGTH`; a whole sequence is 1 to its
@@ -193,6 +204,23 @@ Policy `breadth_filtered` (`breadth_filtered/`; the unprefixed names in runs of 
 | `raw_detected_votu` | vOTUs with at least one mapped read |
 | `retained_votu` | vOTUs passing the breadth filter |
 | `min_reference_coverage_percent` | the breadth floor used |
+
+`mapping_policy_sensitivity.tsv` (only when both CoverM policies are listed): one row per sample (key
+`sample_id`) comparing the `primary` and `strict` TPM matrices; a vOTU is detected where its TPM is
+above 0. A reason column is empty when its value is a number.
+<!-- columns: workflow/scripts/abundance/compare_policies.py -->
+
+| Column | Meaning |
+|---|---|
+| `sample_id` | sample |
+| `primary_detected` | vOTUs detected under `primary` |
+| `strict_detected` | vOTUs detected under `strict` |
+| `strict_over_primary` | `strict_detected` / `primary_detected`; `NA` when `primary_detected` is 0 |
+| `detected_jaccard` | vOTUs detected under both / vOTUs detected under either; `NA` when neither detects any |
+| `spearman_tpm` | Spearman correlation (tied values share their mean rank) of the two policies' TPM over the vOTUs either detects; `NA` with fewer than two such vOTUs or when one policy's values are all tied |
+| `strict_over_primary_reason` | `no_primary_detection` when the ratio is `NA` |
+| `detected_jaccard_reason` | `both_sets_empty` when the index is `NA` |
+| `spearman_tpm_reason` | `both_sets_empty`, `fewer_than_2_votus` or `no_rank_variance` when the correlation is `NA` |
 
 ## Cross-tool summary (`results/result_summary/`)
 

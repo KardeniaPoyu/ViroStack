@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -31,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control import audit, sensitivity  # noqa: E402
 from control.export import write_export  # noqa: E402
+from control.products import record_products  # noqa: E402
 from control.methods import write_methods  # noqa: E402
 
 needs_snakemake = pytest.mark.skipif(shutil.which("snakemake") is None, reason="Snakemake is not installed")
@@ -265,6 +267,7 @@ def test_tools_read_a_primary_default_run_with_per_policy_folders(tmp_path):
     assert proportions["source"] == "results/viral_abundance/breadth_filtered/sample_mapping_summary.tsv"
     assert proportions["mapped_read_proportion_by_sample"] == {"S1": 0.15, "S2": 0.025}
     out = tmp_path / "export"
+    record_products(SimpleNamespace(run=run), [run / "results"])  # receipts, as a finished attempt records
     write_export(run, out, ROOT)
     manifest = (out / "supplementary/manifest.tsv").read_text()
     for folder in ("", "coverm_primary/", "breadth_filtered/"):
@@ -277,6 +280,12 @@ def breadth_run(root: Path, parameters: dict, split: bool) -> Path:
     run = root / "run"
     record(run, parameters)
     flags(run)
+    # An imported catalog: compare matches vOTUs by these representative sequences (audit V55).
+    catalog = root / "catalog.fna"
+    catalog.write_text(">v1\nACGTACGTAAAA\n>v2\nGGGGCCCCTTTT\n")
+    effective_path = run / "provenance/attempts/a1/effective-config.json"
+    effective = json.loads(effective_path.read_text())
+    effective_path.write_text(json.dumps({**effective, "inputs": {"viral_catalog": str(catalog)}}))
     abundance = run / "results/viral_abundance"
     own = abundance / "breadth_filtered" if split else abundance
     own.mkdir(parents=True, exist_ok=True)

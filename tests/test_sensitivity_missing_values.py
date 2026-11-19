@@ -27,8 +27,16 @@ def diversity(run: Path, matrix: dict[str, list[float]], samples: list[str]) -> 
     attempt.mkdir(parents=True)
     (attempt / "record.json").write_text(json.dumps({"attempt": "a1", "state": "succeeded", "started": "t"}))
     parameters = {"default_policy": "breadth_filtered", "coverm_policies": []}
-    config = {"modules": {"viral_abundance": {"enabled": True, "parameters": parameters}}}
-    (attempt / "effective-config.json").write_text(json.dumps(config))
+    modules = {
+        "viral_abundance": {"enabled": True, "parameters": parameters},
+        "viral_catalog": {"enabled": True, "parameters": {}},
+        "viral_diversity": {"enabled": True, "parameters": {"policy": "default"}},
+    }
+    (attempt / "effective-config.json").write_text(json.dumps({"modules": modules}))
+    # compare matches vOTUs by their representative sequences (audit V55): one distinct sequence each.
+    catalog = run / "results/viral_catalog/representatives.fna"
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text("".join(f">{votu}\n{'ACGT' * (index + 1)}\n" for index, votu in enumerate(matrix)))
     abundance = run / "results/viral_abundance/votu_tpm.tsv"
     abundance.parent.mkdir(parents=True)
     abundance.write_text(
@@ -36,6 +44,9 @@ def diversity(run: Path, matrix: dict[str, list[float]], samples: list[str]) -> 
         + "\t".join(samples)
         + "\n"
         + "".join(f"{votu}\t" + "\t".join(f"{v:g}" for v in values) + "\n" for votu, values in matrix.items())
+    )
+    (abundance.parent / "sample_mapping_summary.tsv").write_text(
+        "sample_id\tretained_votu\n" + "".join(f"{sample}\t0\n" for sample in samples)
     )
     out = run / "results/viral_diversity"
     command = [

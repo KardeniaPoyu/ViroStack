@@ -9,12 +9,14 @@
 import csv
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from control.export import write_export  # noqa: E402
+from control.products import record_products  # noqa: E402
 from control.methods import write_methods  # noqa: E402
 from test_methods import fake_run  # noqa: E402
 
@@ -27,6 +29,7 @@ def test_export_copies_the_pair_ani_audit_table(tmp_path):
     table.parent.mkdir(parents=True, exist_ok=True)
     table.write_text("qname\ttname\torder_sensitive\na\tb\tfalse\n")
     out = tmp_path / "export"
+    record_products(SimpleNamespace(run=run), [run / "results"])  # receipts, as a finished attempt records
     write_export(run, out, ROOT)
     with (out / "supplementary/manifest.tsv").open() as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
