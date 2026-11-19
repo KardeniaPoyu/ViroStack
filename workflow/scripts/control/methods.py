@@ -376,7 +376,14 @@ def amg_evidence(p, n, run):
         "DRAM-v assigned the metabolic flag M and none of the flags A, V, P or T, its auxiliary score was 1 to 3 "
         "and came from the exact-sequence VirSorter2 context, and its vOTU was CheckV Complete or High-quality "
         f"({checkv}) with contamination at most {p['max_contamination']:g}%"
-        + (", the gene not overlapping a host region that CheckV delimited on it" if regions else "")
+        + (
+            ", the gene not overlapping a host region that CheckV delimited on it, and contamination of 0 for a "
+            "vOTU on which CheckV delimited none"
+            if regions
+            # B4-D8: without coordinates a gene on a vOTU with contamination above 0 may lie in a host flank.
+            else ", and, without CheckV region coordinates, contamination of 0 (above 0 the gene could lie in "
+            "a host flank)"
+        )
         + ". All other candidates were labelled review, with the reasons recorded. Whether the vOTU had a TPM "
         f"above zero in at least one sample ({tpm_source(p['abundance'], run)}) was reported for each gene "
         "and did not change its tier."
@@ -483,10 +490,20 @@ def result_summary(p, n, run):
             " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog, each ortholog of "
             "a gene with several counted on its own and the carriers, positive samples and highest TPM of an "
             "ortholog taken from the genes of one tier; AMG genes were counted only with the metabolic flag M "
-            "and none of A, V, P or T, and only these genes entered the ortholog summary in either tier."
+            "and none of A, V, P or T, and only these genes gave an ortholog its carriers, positive samples "
+            "and highest TPM in either tier, while every candidate gene with the ortholog was counted beside "
+            "them."
         )
     if extensions["amg_host"]:
-        text += " The consensus host candidate of each AMG-carrying vOTU was listed."
+        text += (
+            " The consensus host candidate of each vOTU carrying at least one AMG gene was listed with the "
+            "vOTU's best evidence tier."
+        )
+    if any(extensions[key] for key in ("amg_context", "amg_summary", "amg_host")):
+        text += (
+            " The AMG tables took detection, positive samples and highest TPM from the TPM matrix the AMG "
+            "evidence read."
+        )
     return text
 
 

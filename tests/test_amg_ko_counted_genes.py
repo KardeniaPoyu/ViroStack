@@ -54,9 +54,10 @@ def amg_rows(with_column=False):
             "amg_flags": flags,
             "ko_id": ko,
             "evidence_tier": tier,
+            # The carrier's numbers in the matrix the summary reads (checked by the extension, B4-D6).
             "max_tpm": str(max(TPM[scaffold].values())),
-            "mean_tpm": "1",
-            "sample_count": "1",
+            "mean_tpm": str(sum(TPM[scaffold].values()) / len(TPM[scaffold])),
+            "sample_count": str(sum(value > 0 for value in TPM[scaffold].values())),
         }
         if with_column:
             row["counted_as_amg_gene"] = "true" if flags in ("M",) else "false"
@@ -89,8 +90,9 @@ def ko_table(tmp_path, rows):
 EXPECTED = {
     ("K00001", "high_confidence"): ("1", "1", "1", "1", "5"),
     ("K00001", "review"): ("2", "2", "2", "2", "50"),
-    # vC's composite gene only: not vC's MT gene, not vD's MV gene (S2, TPM 100)
-    ("K00002", "review"): ("1", "1", "1", "1", "2"),
+    # carriers, samples and TPM: vC's composite gene only, not vC's MT gene, not vD's MV gene (S2, TPM
+    # 100); gene_count counts all three genes with K00002 (B4-D16 item 3; B3-D5 gave 1)
+    ("K00002", "review"): ("3", "1", "1", "1", "2"),
     # K00003 is carried only by an AM gene: no row
 }
 
@@ -105,7 +107,7 @@ def test_the_gene_table_column_decides_when_present(tmp_path):
     rows = amg_rows(with_column=True)
     rows[1]["counted_as_amg_gene"] = "false"  # vB's M gene, as a producer with another rule would say
     got = ko_table(tmp_path, rows)
-    assert got[("K00001", "review")] == ("1", "1", "1", "1", "2")
+    assert got[("K00001", "review")] == ("2", "1", "1", "1", "2")  # gene_count: vB and vC (B4-D16 item 3)
     rows[1]["counted_as_amg_gene"] = "maybe"
     with pytest.raises(ValueError, match="counted_as_amg_gene"):
         branch.summarize_amg(rows, abundance(), [{"votu": votu} for votu in TPM], tmp_path)

@@ -167,6 +167,8 @@ def test_amg_consumer_excludes_cell_entry_gene_after_correction(tmp_path):
             str(quality),
             "--abundance",
             str(abundance),
+            "--abundance-policy",
+            "explicit",
             "--output",
             str(genes),
             "--votu-summary",

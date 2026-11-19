@@ -118,6 +118,15 @@ REGISTRY: dict[str, ErrorInfo] = {
         "or null to use mag_quality's threshold; to switch the contamination filter off use",
         f"max_contamination: 100. Then rerun `{CHECK}`.",
     ),
+    "CFG019": _info(
+        "result_summary's AMG tables and amg_evidence read different abundance matrices",
+        "The AMG gene, KO, carrier and host tables take detection, positive samples and maximum TPM from",
+        "the TPM matrix amg_evidence reads. Edit CONFIG so both read one policy: leave",
+        "modules.amg_evidence.parameters.abundance and modules.result_summary.parameters.imports",
+        "(counts, tpm, rpkm, mean_depth) null to read viral_abundance's default_policy, or set",
+        "amg_evidence.abundance to the file of result_summary's imports.tpm (or the reverse). Ask the",
+        f"user which policy the study reports if unsure. Then rerun `{CHECK}`.",
+    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",

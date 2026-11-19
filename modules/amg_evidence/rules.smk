@@ -3,7 +3,8 @@
 if CTX.enabled("amg_evidence"):
     AMG_SETTINGS = CTX.module("amg_evidence")
     AMG_ANNOTATIONS = evidence_annotations(AMG_SETTINGS)
-    AMG_ABUNDANCE = evidence_abundance(AMG_SETTINGS)
+    # Every AMG deliverable takes detection from this matrix and names its policy (B4-D6).
+    AMG_ABUNDANCE, AMG_ABUNDANCE_POLICY = CTX.amg_abundance()
     if AMG_SETTINGS.get("quality_summary"):
         AMG_QUALITY = CTX.data_path(AMG_SETTINGS["quality_summary"])
     elif CTX.enabled("catalog_quality"):
@@ -55,8 +56,9 @@ if CTX.enabled("amg_evidence"):
             mobile_pattern=AMG_CONTEXT[2],
             demote=AMG_CONTEXT[3],
             carriers=AMG_CONTEXT[4],
+            abundance_policy=AMG_ABUNDANCE_POLICY,
         shell:
-            "python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --carriers {output.carriers:q} --status {output.status:q} --max-contamination {params.contamination} "
+            "python {params.script:q} amg --script {params.helper:q} --annotations {input.annotations:q} --checkv {input.quality:q} --abundance {input.abundance:q} --abundance-policy {params.abundance_policy} --output {output.genes:q} --votu-summary {output.votu:q} --qc-summary {output.qc:q} --carriers {output.carriers:q} --status {output.status:q} --max-contamination {params.contamination} "
             "--catalog={params.catalog:q} --checkv-regions={params.regions:q} --flags={params.flags:q} --end-window {params.end_window} --mobile-window {params.mobile_window} --mobile-pattern {params.mobile_pattern:q} "
             "--demote-likely-bacterial {params.demote} --likely-bacterial-carriers {params.carriers} > {log:q} 2>&1"
 

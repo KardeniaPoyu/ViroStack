@@ -1,6 +1,6 @@
 """Guard and run source-derived virome summary branches on explicit evidence."""
 
-import argparse, csv, json, shutil, tempfile
+import argparse, csv, json, math, shutil, tempfile
 from pathlib import Path
 import source_extensions as ext
 import source_branches as branch
@@ -50,6 +50,48 @@ def check_amg_coordinates(amg, dram):
             raise ValueError(f"AMG gene absent from DRAM-v annotation: {key}")
         if coordinates(row) != coordinates(index[key]):
             raise ValueError(f"AMG/DRAM-v coordinate mismatch: {key}")
+
+
+def check_amg_abundance(amg, abundance_rows):
+    """The AMG gene table and result_summary's abundance come from one TPM matrix (decision B4-D6).
+
+    amg_evidence writes each carrier's highest and mean TPM and its positive samples (``max_tpm``,
+    ``mean_tpm``, ``sample_count``) from the matrix it read. The KO, carrier and host tables take
+    detection from that matrix, so result_summary's abundance must give the same numbers; otherwise
+    the gene table and these tables would report two matrices (audit V30). The plan stops such a
+    configuration (CFG019); this check also covers an imported gene table.
+    """
+    if not amg or not abundance_rows:
+        return
+    missing = {"max_tpm", "mean_tpm", "sample_count"} - set(amg[0])
+    if missing:
+        raise ValueError(
+            f"AMG gene table lacks {sorted(missing)}: cannot confirm it read result_summary's abundance"
+        )
+    tpm, samples = branch.read_abundance_index(abundance_rows)
+    policy = branch.amg_abundance_policy(amg)
+    checked = set()
+    for row in amg:
+        scaffold = (row.get("scaffold") or "").strip()
+        if scaffold in checked:
+            continue
+        checked.add(scaffold)
+        values = [tpm[sample].get(scaffold, 0.0) for sample in sorted(samples)]
+        summary = (max(values, default=0.0), sum(values) / len(values) if values else 0.0)
+        positive = sum(value > 0 for value in values)
+        genes = tuple(
+            ext.parse_number(row.get(key), f"AMG {key} {scaffold}", allow_blank=False)
+            for key in ("max_tpm", "mean_tpm", "sample_count")
+        )
+        close = all(math.isclose(a, b, rel_tol=1e-5, abs_tol=1e-9) for a, b in zip(genes, summary))
+        if not close or genes[2] != positive:
+            raise ValueError(
+                f"AMG gene table and result_summary abundance disagree for {scaffold}: the gene table "
+                f"(abundance_policy {policy}) has max_tpm {genes[0]:g}, mean_tpm {genes[1]:g} and "
+                f"{genes[2]:g} positive samples, result_summary's abundance {summary[0]:g}, {summary[1]:g} "
+                f"and {positive}. The AMG tables take detection from the matrix amg_evidence read: bind "
+                "result_summary.imports to that matrix (CFG019, docs/usage/errors.md)"
+            )
 
 
 def main():
@@ -123,11 +165,13 @@ def main():
     elif a.mode in {"lifestyle", "host", "amg-host"}:
         if a.mode == "amg-host" and not a.amg:
             raise ValueError("AMG-host summary requires AMG gene evidence")
-        amg = rows(a.amg, ("scaffold", "evidence_tier")) if a.amg else ()
+        amg = rows(a.amg, ("scaffold", "evidence_tier", "amg_flags")) if a.amg else ()
         if a.mode == "amg-host" and any(
             not (r.get("scaffold") or "").strip() or r["scaffold"].strip() not in ann for r in amg
         ):
             raise ValueError("AMG scaffold absent from catalog annotation")
+        if a.mode == "amg-host" and state.get("abundance") == "provided":
+            check_amg_abundance(amg, abundance_rows)
         with tempfile.TemporaryDirectory(dir=out) as temp:
             work = Path(temp)
             branch.write_evidence_tables(annotation, abundance_rows, work, amg)
@@ -188,7 +232,17 @@ def main():
         if any((r.get("scaffold") or "") not in ann for r in amg):
             raise ValueError("AMG scaffold absent from catalog annotation")
         check_amg_coordinates(amg, dram)
+        check_amg_abundance(amg, abundance_rows)
         ext.build_amg_context(amg, dram, abund, out, a.window)
+        # The carrier TPM comes from the matrix the gene table names (checked above, B4-D6).
+        path = out / "amg_carrier_abundance.tsv"
+        with path.open(newline="") as handle:
+            columns = next(csv.reader(handle, delimiter="\t"))
+        records = rows(path)
+        policy = branch.amg_abundance_policy(amg)
+        for record in records:
+            record["abundance_policy"] = policy
+        ext.write_tsv(path, records, columns + ["abundance_policy"])
     else:
         if not a.amg:
             raise ValueError("AMG summary requires gene evidence")
@@ -197,6 +251,7 @@ def main():
         )
         if any((r.get("scaffold") or "") not in ann for r in amg):
             raise ValueError("AMG scaffold absent from catalog annotation")
+        check_amg_abundance(amg, abundance_rows)
         with tempfile.TemporaryDirectory(dir=out) as temp:
             work = Path(temp)
             extra = branch.summarize_amg(amg, abundance_rows, annotation, work)

@@ -315,7 +315,8 @@ def amg_inputs(tmp_path):
     files = {
         "amg_catalog.fna": ">v1\n" + "A" * 10000 + "\n",
         "annotation.tsv": header + "\tcontext_status\n" + "\n".join(lines) + "\n",
-        "quality.tsv": "contig_id\tcheckv_quality\tcontamination\nv1\tHigh-quality\t1\n",
+        # Contamination 0: without CheckV region coordinates, above 0 keeps genes in review (B4-D8).
+        "quality.tsv": "contig_id\tcheckv_quality\tcontamination\nv1\tHigh-quality\t0\n",
         "wide.tsv": "vOTU\ts1\nv1\t2\n",
         "votu_flags.tsv": "votu\tlikely_bacterial\tplasmid_like\nv1\ttrue\tfalse\n",
     }
@@ -343,6 +344,8 @@ def run_amg(tmp_path, catalog="", flag_table="", end_window=None, mobile_window=
         str(quality),
         "--abundance",
         str(abundance),
+        "--abundance-policy",
+        "explicit",
         "--output",
         str(out / "genes.tsv"),
         "--votu-summary",

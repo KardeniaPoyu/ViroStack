@@ -28,8 +28,8 @@
   "workflow/scripts/comparison/merge_receipts.py": "a03a6ee75f94927c32d3bbc759045faa001cb5ee8908dd4254e841538f369725",
   "workflow/scripts/comparison/public_catalog.py": "abd257a9e23988a59bc50cf9325d745b61f6f9cce7a45cfc8ed32e16ed9dac0f",
   "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
-  "workflow/scripts/control/config.py": "25230e55ec64d4af9d6dc3e15cd285b036754407d0d2cc0b03856e683a7ef5b8",
-  "workflow/scripts/control/errors.py": "c1a40f2dcd107946734a29005e5d63ae955450520b1ef8a05f5dc80dd39e1a11",
+  "workflow/scripts/control/config.py": "99260bda308f16971857e2fd8709cd2b68d09ed6bcbbdc500120bcb1874945e2",
+  "workflow/scripts/control/errors.py": "03e4144baca1dbbb054c76102c25dea30c04c34fdf83202271e31aca483dc512",
   "workflow/scripts/control/identity.py": "299b210f0805b014ad139d4fafe59f1ed4b32050983af894cc2deabdbed5a143",
   "workflow/scripts/control/modules.py": "6ad39d664a5c37ea2e9cc17f2aa93edaf5d5b6b5a0cdc9fbb90215f68cc4f75c",
   "workflow/scripts/control/products.py": "be776b179754398e0e4d6d2903023dca768576974fb48595fc820036bf0bc6b5",
@@ -46,9 +46,9 @@
   "workflow/scripts/diversity/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",
   "workflow/scripts/euk_rrna/barrnap_check.py": "c46c258074e1a204d70f65cbefd176b1bf663d0440e86ed4341562e586707b2f",
   "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
-  "workflow/scripts/evidence/build_joint_amg_evidence.py": "52b627b55a6cfd37e330eb4b104713fce07877a944063b7c1c87437eb280040a",
+  "workflow/scripts/evidence/build_joint_amg_evidence.py": "e93aecd77469bbd69abbb2739cdbdcc8758247f9539871f50fd5cc8b96a5c541",
   "workflow/scripts/evidence/build_mge_evidence.py": "705f187faee3b348238179622b9b2d9c8b057c766292ed7e7028ff2c986e566b",
-  "workflow/scripts/evidence/guarded_evidence.py": "0bbc859d0b7aeab4ca5d1580b9f6f24f79589920b48cbfd51a6cde5f37d8b5f7",
+  "workflow/scripts/evidence/guarded_evidence.py": "8712b6cf6a5fb564c8b5de37dee427c6dcd25934f1eb7b19ccaa50653813b998",
   "workflow/scripts/extensions/operations.py": "41c521395dceb167ef6858181236901e00dfd820ce79eac350db0cac1513489b",
   "workflow/scripts/extensions/run_diamond_panel.py": "a1d56cbe318eb2345452fbed5bb447c5dbbf4a1762ee4199032d52a2b4df045b",
   "workflow/scripts/extensions/run_hmm_profile.py": "7a755a9a44599a0babbe43022740900b77efe10a0ec95f06d9ae2b756293d83c",
@@ -70,8 +70,8 @@
   "workflow/scripts/sample_summary/build.py": "6ef0e8b868bec2938d880a736d9a2aa3fe10937bb08b9cc0dbd7a729224b1f36",
   "workflow/scripts/summary/build.py": "f404abfc648dd079e65a83a1763748b3adef40e7a2f6dd6c9c94965ea9a2920b",
   "workflow/scripts/summary/catalog_quality.py": "c4cbb217cf5eb516b9f20ffedf30ba0f952dc491619b38a33e335ff2940365ad",
-  "workflow/scripts/summary/source_branches.py": "454820fdf2dbe90447e68d44a61c0440e1f1d7b7f38816cc607ef552b556736b",
-  "workflow/scripts/tables/source_functions.py": "1723a61da1cdca92bb367d27f761c15acbdaa22440f3e84ec08daeac82bb9b72"
+  "workflow/scripts/summary/source_branches.py": "79c29459a8b0d7e61b8d1199cfac3c9f8437cff60a684e121b90321f7fc56f53",
+  "workflow/scripts/tables/source_functions.py": "e02a368678ac84b355ace4b88043d68c04ffd513f41a5b245391bea28b9b417b"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",
@@ -1460,7 +1460,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/amg_evidence/shared/evidence.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/evidence/guarded_evidence.py amg --script <REPO>/workflow/scripts/evidence/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/work/dramv_import/annotations.tsv --checkv <PROJECT>/table.tsv --abundance <PROJECT>/table.tsv --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --carriers <PROJECT>/runs/a/results/amg_evidence/carrier_selection.tsv --status <PROJECT>/runs/a/results/amg_evidence/status.json --max-contamination 5.0 --catalog=<PROJECT>/runs/a/results/viral_catalog/representatives.fna --checkv-regions= --flags=<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false --likely-bacterial-carriers keep > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/evidence/guarded_evidence.py amg --script <REPO>/workflow/scripts/evidence/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/work/dramv_import/annotations.tsv --checkv <PROJECT>/table.tsv --abundance <PROJECT>/table.tsv --abundance-policy explicit --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --carriers <PROJECT>/runs/a/results/amg_evidence/carrier_selection.tsv --status <PROJECT>/runs/a/results/amg_evidence/status.json --max-contamination 5.0 --catalog=<PROJECT>/runs/a/results/viral_catalog/representatives.fna --checkv-regions= --flags=<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false --likely-bacterial-carriers keep > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
    "environments": [
     "core-python"
    ],

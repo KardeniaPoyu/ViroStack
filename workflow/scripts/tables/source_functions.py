@@ -68,6 +68,8 @@ def read_dramv(path):
                     "dramv_ko_count": 0,
                     "dramv_pfam_count": 0,
                     "dramv_cazy_count": 0,
+                    "dramv_flagged_gene_count": 0,
+                    "dramv_metabolic_gene_count": 0,
                     "dramv_amg_gene_count": 0,
                     "dramv_transposon_count": 0,
                     "dramv_rank_counts": {},
@@ -96,10 +98,17 @@ def read_dramv(path):
             if rank:
                 rec["dramv_rank_counts"][rank] = rec["dramv_rank_counts"].get(rank, 0) + 1
 
+            # Three nested gene sets (decision B4-D7, audit V31): flagged (any DRAM-v flag other than F
+            # alone, the AMG candidates), metabolic (M), counted as AMG (M and none of the non-metabolic
+            # flags A/V/P/T, as amg_evidence's counted_as_amg_gene).
             amg_flags = row.get("amg_flags", "")
             if amg_flags and amg_flags != "F":
-                rec["dramv_amg_gene_count"] += 1
+                rec["dramv_flagged_gene_count"] += 1
                 rec["dramv_amg_flags"].add(amg_flags)
+            if "M" in amg_flags:
+                rec["dramv_metabolic_gene_count"] += 1
+                if not set(amg_flags) & set("AVPT"):
+                    rec["dramv_amg_gene_count"] += 1
 
             if (row.get("is_transposon", "") or "").lower() == "true":
                 rec["dramv_transposon_count"] += 1

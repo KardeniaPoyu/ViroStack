@@ -5,8 +5,14 @@ quality_summary: null
 # that overlaps a CheckV host region cannot be high_confidence (reason gene_in_checkv_host_region),
 # whatever the whole-sequence contamination. Null reads catalog_quality's table when
 # quality_summary is null too; with an explicit quality_summary and no table here the check is
-# not_checked (column checkv_region, status checkv_regions).
+# not_checked. Column checkv_region: host_region, viral_region, no_host_region or not_checked.
+# Without host-region coordinates for the carrier (not_checked, no_host_region) a gene is
+# high_confidence only with CheckV contamination 0 (reason
+# checkv_contamination_without_host_coordinates); NA is written unknown and changes nothing.
 checkv_contamination: null
+# TPM matrix; null reads viral_abundance's default_policy. Every AMG table (genes.tsv, and
+# result_summary's KO, carrier and host tables) takes detection from it and names its policy
+# (abundance_policy, explicit for a named matrix); result_summary bound to another one is CFG019.
 abundance: null
 max_contamination: 5.0
 # Report-only genome-context columns appended to genes.tsv; evidence tiers are not changed.

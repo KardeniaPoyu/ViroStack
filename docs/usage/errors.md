@@ -85,6 +85,11 @@ NEXT: This checkout is incomplete or a module move is unfinished. Keep each buil
 
 NEXT: dRep skips a filter of 0 (it keeps every genome), so 0 cannot mean 'no contamination'. Edit CONFIG: give modules.mag_catalog.dereplication.min_completeness or max_contamination a percentage above 0, or null to use mag_quality's threshold; to switch the contamination filter off use max_contamination: 100. Then rerun `python scripts/pipeline.py check --config CONFIG`.
 
+<a id="cfg019"></a>
+## CFG019: result_summary's AMG tables and amg_evidence read different abundance matrices
+
+NEXT: The AMG gene, KO, carrier and host tables take detection, positive samples and maximum TPM from the TPM matrix amg_evidence reads. Edit CONFIG so both read one policy: leave modules.amg_evidence.parameters.abundance and modules.result_summary.parameters.imports (counts, tpm, rpkm, mean_depth) null to read viral_abundance's default_policy, or set amg_evidence.abundance to the file of result_summary's imports.tpm (or the reverse). Ask the user which policy the study reports if unsure. Then rerun `python scripts/pipeline.py check --config CONFIG`.
+
 <a id="res001"></a>
 ## RES001: Database path or version is not configured
 

@@ -124,6 +124,9 @@ if CTX.enabled("result_summary"):
             _ext_amg = CTX.data_path(_virome_ext["amg_genes"])
         elif CTX.enabled("amg_evidence"):
             _ext_amg = CTX.result("amg_evidence", "genes.tsv")
+            # The AMG tables take detection from the matrix amg_evidence reads; a summary bound to
+            # another matrix stops (CFG019, audit V30). An imported gene table is checked at run time.
+            CTX.amg_summary_abundance(_summary_sources.get("tpm"))
         else:
             raise ValueError(
                 "Selected AMG extension requires amg_evidence or an explicit AMG genes table"

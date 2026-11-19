@@ -29,8 +29,9 @@ def fixture(tmp):
         + "\tcontext_status\n"
         + "v1\t1\t30\tM\t2\tK00001\tintegrase\ttrue\texact_sequence_verified\n",
     )
+    # Contamination 0: without CheckV region coordinates, above 0 keeps genes in review (B4-D8).
     quality = write(
-        tmp / "quality.tsv", "contig_id\tcheckv_quality\tcontamination\n" + "v1\tHigh-quality\t1\n"
+        tmp / "quality.tsv", "contig_id\tcheckv_quality\tcontamination\n" + "v1\tHigh-quality\t0\n"
     )
     wide = write(tmp / "wide.tsv", "vOTU\ts1\ns1_fake\t0\nv1\t2\n")
     master = write(tmp / "master.tsv", "votu\tdramv_ko_ids\teggnog_ko\nv1\tK00001\t\n")
@@ -64,6 +65,8 @@ def test_amg_and_mge_outputs_and_missing_identity(tmp_path):
         quality,
         "--abundance",
         wide,
+        "--abundance-policy",
+        "explicit",
         "--output",
         out / "genes.tsv",
         "--votu-summary",
@@ -284,6 +287,7 @@ def test_migrated_helpers_match_source_on_same_fixtures(tmp_path):
                     quality,
                     "--abundance",
                     wide,
+                    *(["--abundance-policy", "explicit"] if side == "migrated" else []),
                     "--output",
                     root / "amg/genes.tsv",
                     "--votu-summary",
@@ -462,6 +466,8 @@ def test_amg_helper_puts_ordinary_or_unknown_context_in_review_and_preserves_zer
         str(quality),
         "--abundance",
         str(wide),
+        "--abundance-policy",
+        "explicit",
         "--output",
         str(out / "genes.tsv"),
         "--votu-summary",
