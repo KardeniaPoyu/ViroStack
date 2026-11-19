@@ -115,7 +115,9 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         R,
         "A `python scripts/pipeline.py ...` command, or one action word: `wait`, `inspect_failures`, "
         "`verify_on_other_host`, `inspect_manually`. `CONFIG` stands for the configuration when "
-        "`--config` was not given.",
+        "`--config` was not given. A `resume` or `add` carries the `--profile`, `--cores` and "
+        "`--conda-prefix` the latest attempt was started with (`attempts.latest.execution`); when that "
+        "attempt recorded none, or its profile no longer exists, `next.why` says what to pass by hand.",
     ),
     (
         "next.read_only",
@@ -224,7 +226,10 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         "object",
         R,
         "attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, "
-        "ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt).",
+        "ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt), "
+        "execution (`profile`: the resolved `--profile` path, `cores`: an explicit `--cores`, "
+        "`conda_prefix`: an explicit `--conda-prefix`, each null when not given; the whole value is null "
+        "for an attempt that did not record them, such as one started before this field existed).",
     ),
     (
         "modules",

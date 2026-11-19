@@ -110,8 +110,8 @@ not a way to check the run's state.
 - Never run a Snakemake command against the run directory because of a suggestion.
 
 ```text
-NEXT: python scripts/pipeline.py resume --config CONFIG
-SUGGEST: python /releases/ab12.../scripts/pipeline.py resume --config CONFIG  # not read-only, ask the user first; this checkout's workflow code differs ...
+NEXT: python scripts/pipeline.py resume --config CONFIG --profile PROFILE
+SUGGEST: python /releases/ab12.../scripts/pipeline.py resume --config CONFIG --profile PROFILE  # not read-only, ask the user first; this checkout's workflow code differs ...
 ```
 
 ## When the user wants help with a problem

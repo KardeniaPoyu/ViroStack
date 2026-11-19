@@ -72,8 +72,12 @@ def start_detached(
     settle: float = SETTLE_SECONDS,
     popen: Callable[..., subprocess.Popen] = subprocess.Popen,
     sleep: Callable[[float], None] = time.sleep,
+    env: dict[str, str] | None = None,
 ) -> dict:
-    """Launch ``command`` in its own session with output appended to the controller log."""
+    """Launch ``command`` in its own session with output appended to the controller log.
+
+    ``env`` is the controller's environment (None: this process's), as for a foreground start.
+    """
     run = Path(run)
     refuse_if_controlled(run)
     log, record = controller_files(run)
@@ -89,6 +93,7 @@ def start_detached(
             stderr=subprocess.STDOUT,
             start_new_session=True,
             close_fds=True,
+            env=env,
         )
     sleep(settle)
     exited = process.poll()

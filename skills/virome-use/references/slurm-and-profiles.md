@@ -132,8 +132,8 @@ days. If it dies, no new jobs are submitted and the run stops in an unclear stat
 
 - Option C, `one-allocation`: one allocation with a local profile, for sites with small per-user job limits.
   See [fewer-submissions](fewer-submissions.md). Ask the user first.
-- If the controller died anyway, `status` reports it (`failed`, attempt `interrupted`) and
-  `resume` continues. Do not start a second controller while `status` says `running`.
+- If the controller died anyway, `status` reports it; its NEXT `resume` keeps the run's `--profile`
+  (without one the rest runs here with one core). Do not start a second controller while `running`.
 - `--keep-going` (flag or profile) keeps unrelated jobs running after a failure, so a failure
   on day 1 can stay hidden until day 3. `run` prints a warning; `status` reports phase
   `failing` as soon as any job has failed. Check `status` early.

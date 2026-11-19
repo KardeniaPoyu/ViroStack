@@ -23,7 +23,7 @@ from control.failures import (
     query_sacct,
     snakemake_logs_since,
 )
-from control.identity import IdentityError, atomic_json, finish_attempt, now
+from control.identity import IdentityError, atomic_json, finish_attempt, now, readable_execution
 from control.monitor import brief_line, format_duration
 from control.progress import read_log, timing
 from control.status_schema import ACTIVE_PHASES, QUIET_NEXT_RULES, SCHEMA, SUGGESTION_LIMIT
@@ -110,6 +110,7 @@ def list_attempts(run: Path, guard: dict) -> list[dict]:
                 "interrupted": bool(record.get("interrupted")) or state == "interrupted",
                 "appended_modules": appended.get("modules", []) if appended else [],
                 "until": list(record.get("until") or []),
+                "execution": readable_execution(record.get("execution")),
             }
         )
     return sorted(attempts, key=lambda item: str(item["started"]))
@@ -340,19 +341,19 @@ DECISIONS = {
         "whether to let it finish or stop it yourself and `resume` after the fix",
     ),
     "interrupted": (
-        "{tool} resume --config {config}",
+        "{tool} resume --config {config}{execution}",
         "the latest attempt stopped without finishing (controller killed or its session lost); "
         "resume continues the same run",
     ),
     "stale_guard": (
-        "{tool} resume --config {config}",
+        "{tool} resume --config {config}{execution}",
         "the guard holder is gone (dead pid on this host, or its Slurm job has ended); resume records "
         "the interruption and continues",
     ),
     "guard_other_host": (
         "verify_on_other_host",
         "guard recorded on {host}; confirm process/Slurm job {slurm} is gone there, "
-        "then run resume on that host",
+        "then run `{tool} resume --config {config}{execution}` on that host",
     ),
     "guard_unreadable": ("inspect_manually", "guard owner record unreadable; see docs/usage/recovery.md"),
     "release_not_verified": (
@@ -360,7 +361,7 @@ DECISIONS = {
         "the recorded release no longer verifies; do not resume this run",
     ),
     "modules_added": (
-        "{tool} add --config {config}",
+        "{tool} add --config {config}{execution}",
         "only newly enabled modules differ ({added}); add runs them in this finished run as a new attempt",
     ),
     "config_changed": (
@@ -368,12 +369,12 @@ DECISIONS = {
         "configuration differs from the run: {changes}",
     ),
     "failed": (
-        "{tool} resume --config {config}",
+        "{tool} resume --config {config}{execution}",
         "same identity assumed; if configuration, code or inputs changed since, pass --config to "
         "status to check, or use a new run directory",
     ),
     "stage_complete": (
-        "{tool} resume --config {config}{stage_flag}",
+        "{tool} resume --config {config}{execution}{stage_flag}",
         "the latest attempt stopped on purpose at {until} and everything up to there succeeded; "
         "check those results, then continue the same run",
     ),
@@ -410,10 +411,40 @@ def stage_context(report: dict) -> dict:
     return {"until": ", ".join(until) or "-", "stage_flag": flag}
 
 
+def execution_flags(execution: dict | None) -> str:
+    """The options a resume or add needs to run where the latest attempt ran (none without a record)."""
+    if execution is None:
+        return ""
+    flags = [f"--profile {execution['profile']}"] if execution["profile"] else []
+    flags += [f"--cores {execution['cores']}"] if execution["cores"] is not None else []
+    flags += [f"--conda-prefix {execution['conda_prefix']}"] if execution["conda_prefix"] else []
+    return "".join(f" {flag}" for flag in flags)
+
+
+def execution_note(execution: dict | None) -> str:
+    """What the user must add to a resume or add command by hand; empty when the record is complete."""
+    if execution is None:
+        return (
+            "; the latest attempt did not record how it was started (an earlier release, or Snakemake "
+            "started without pipeline.py): pass the --profile (or --cores) the run was started with "
+            "again, otherwise it continues on this machine with one core"
+        )
+    if execution["profile"] and not Path(execution["profile"]).exists():
+        return (
+            f"; the profile the latest attempt used, {execution['profile']}, no longer exists: pass the "
+            "profile this run should use instead"
+        )
+    return ""
+
+
 def decide_next(report: dict, situation: str, config: str) -> dict:
-    """Explicit decision table; the same rows are documented in docs/usage/recovery.md."""
+    """Explicit decision table; the same rows are documented in docs/usage/recovery.md.
+
+    A resume or add carries the latest attempt's ``--profile``, ``--cores`` and ``--conda-prefix``:
+    without them ``pipeline.py`` runs with one local core, on whatever host the user is on."""
     owner = report["guard"].get("owner") or {}
     phase = effective_rule(report, situation)
+    execution = (report["attempts"]["latest"] or {}).get("execution")
     context = {
         "tool": TOOL,
         "config": config,
@@ -425,6 +456,7 @@ def decide_next(report: dict, situation: str, config: str) -> dict:
         "changes": ", ".join(report["config_drift"].get("differences", [])),
         "added": ", ".join(report["config_drift"].get("added_modules", [])),
         "failed": len(report["failed_jobs"]),
+        "execution": execution_flags(execution),
         **stage_context(report),
     }
     command, why = DECISIONS[phase]
@@ -433,7 +465,7 @@ def decide_next(report: dict, situation: str, config: str) -> dict:
         "rule": phase,
         "command": command,
         "read_only": not computes(command),
-        "why": why.format(**context),
+        "why": why.format(**context) + (execution_note(execution) if phase in CONTINUING_RULES else ""),
     }
 
 
@@ -447,6 +479,7 @@ def computes(command: str) -> bool:
 
 
 RESUME_RULES = {"failed", "interrupted", "stale_guard", "stage_complete"}
+CONTINUING_RULES = RESUME_RULES | {"modules_added"}  # NEXT continues this run: resume or add
 
 
 def code_digest(files: dict[str, str]) -> str:

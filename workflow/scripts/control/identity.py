@@ -109,12 +109,52 @@ APPEND_REQUEST = "provenance/append-request.json"
 APPEND_RECORD = "append.json"
 ADOPT_REQUEST = "provenance/adopt-request.json"
 ADOPT_RECORD = "adoption.json"
+# pipeline.py run/resume/add hands the controller the options that decide where its jobs run; the
+# attempt record keeps them so `status` can print a resume or add that continues the same way.
+EXECUTION_VARIABLE = "VIROSTACK_EXECUTION"
+EXECUTION_KEYS = ("profile", "cores", "conda_prefix")
+
+
+def execution_record(profile=None, cores=None, conda_prefix=None):
+    """The resolved ``--profile`` path, an explicit ``--cores`` and an explicit ``--conda-prefix``, each
+    None when not given (then ``pipeline.py`` uses one local core and the project's environments)."""
+    return {
+        "profile": str(Path(profile).resolve()) if profile else None,
+        "cores": cores,
+        "conda_prefix": str(Path(conda_prefix).resolve()) if conda_prefix else None,
+    }
+
+
+def readable_execution(value):
+    """``value`` as an execution record, or None when it is not one (absent, older release, edited)."""
+    if not isinstance(value, dict) or any(key not in value for key in EXECUTION_KEYS):
+        return None
+    paths_ok = all(value[key] is None or isinstance(value[key], str) for key in ("profile", "conda_prefix"))
+    cores = value["cores"]
+    if not paths_ok or not (cores is None or (type(cores) is int and cores > 0)):
+        return None
+    return {key: value[key] for key in EXECUTION_KEYS}
+
+
+def execution_environment(record, environ=None):
+    """The controller's environment: this process's, plus the execution record."""
+    return {**(os.environ if environ is None else environ), EXECUTION_VARIABLE: json.dumps(record)}
+
+
+def execution_from_environment():
+    """The execution record ``pipeline.py`` handed this controller; None for Snakemake started otherwise."""
+    try:
+        return readable_execution(json.loads(os.environ.get(EXECUTION_VARIABLE) or "null"))
+    except ValueError:
+        return None
 
 
 def begin_attempt(run, scientific_identity, effective_config, release, accept_change=None, until=()):
     """Start an attempt; ``accept_change`` may authorise a changed identity as an append.
 
     ``until`` lists Snakemake ``--until`` targets: such an attempt delivers only part of the run.
+    The record also keeps ``execution``, the options ``pipeline.py`` started the controller with
+    (``EXECUTION_VARIABLE``; null when it did not). Records written before that field exist still load.
     """
     run = Path(run)
     check_submission_receipts(run)
@@ -190,7 +230,13 @@ def begin_attempt(run, scientific_identity, effective_config, release, accept_ch
             record_append(run, old, expected, scientific_identity, attempt, appended)
         atomic_json(
             directory / "record.json",
-            {**owner, "state": "running", "release": str(release), "until": list(until)},
+            {
+                **owner,
+                "state": "running",
+                "release": str(release),
+                "until": list(until),
+                "execution": execution_from_environment(),
+            },
         )
         atomic_json(directory / "effective-config.json", effective_config)
         for name in ("results", "work", "logs", "report"):

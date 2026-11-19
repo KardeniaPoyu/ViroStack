@@ -126,7 +126,7 @@ element of array `x`; `x.*` is any value of the map `x`.
 | `brief` | string | The one-line summary that `--brief` prints. Paste it unchanged. |
 | `next` | object | The single safe next step. |
 | `next.rule` | string | Decision row that matched (docs/usage/recovery.md): not_started, running, failing, interrupted, stale_guard, guard_other_host, guard_unreadable, release_not_verified, modules_added, config_changed, failed, stage_complete, succeeded, unknown |
-| `next.command` | string | A `python scripts/pipeline.py ...` command, or one action word: `wait`, `inspect_failures`, `verify_on_other_host`, `inspect_manually`. `CONFIG` stands for the configuration when `--config` was not given. |
+| `next.command` | string | A `python scripts/pipeline.py ...` command, or one action word: `wait`, `inspect_failures`, `verify_on_other_host`, `inspect_manually`. `CONFIG` stands for the configuration when `--config` was not given. A `resume` or `add` carries the `--profile`, `--cores` and `--conda-prefix` the latest attempt was started with (`attempts.latest.execution`); when that attempt recorded none, or its profile no longer exists, `next.why` says what to pass by hand. |
 | `next.read_only` | boolean | False when the command starts computation or changes the run or project (`run`, `resume`, `add`, `extend`, ...): an assistant offers it to the user as a question and does not run it itself, also when the user asked to "restart" or "continue" the run. The text report marks it `# not read-only, ask the user first`. |
 | `next.why` | string | One sentence explaining the row. |
 | `suggestions` | array | Optional extra steps beside `next`, at most 2; empty when none apply and always empty when `next` says wait, stop or ask (see Suggestions). |
@@ -193,7 +193,7 @@ element of array `x`; `x.*` is any value of the map `x`.
 | `attempts.count` | integer | Number of attempts. |
 | `attempts.latest` | object|null | The newest attempt (same keys as an entry of `all`). |
 | `attempts.all` | array | Oldest first. |
-| `attempts.all[]` | object | attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt). |
+| `attempts.all[]` | object | attempt, state (`running`, `succeeded`, `failed`, `interrupted`), interrupted, started, ended, release, appended_modules, until (Snakemake --until targets; empty for a full attempt), execution (`profile`: the resolved `--profile` path, `cores`: an explicit `--cores`, `conda_prefix`: an explicit `--conda-prefix`, each null when not given; the whole value is null for an attempt that did not record them, such as one started before this field existed). |
 | `modules` | object | Module name -> public state of its `status.json` (`unknown` if none, `unreadable` if it has no known word): its `state`; for a record from an earlier run that has only `status`, that word translated as in Module states. A module without `results/MODULE/status.json` shows the states of its per-sample or per-step records (`status.json`, `*.status.json`, `*_status.json` at any depth below `results/MODULE/`, for example microbial_profiles' `metaphlan/S1.status.json` and `humann/S1/status.json`), as `mixed: a=1, b=2` when they differ. |
 | `modules.*` | string |  |
 | `identity` | object | Project, creation time, release and frozen configuration checks. |
