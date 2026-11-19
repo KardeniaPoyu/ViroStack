@@ -1,7 +1,8 @@
 """Read-only readiness check of a machine for ViroStack, reported all at once.
 
 ``pipeline.py doctor --project PROJECT`` reads the project's site card (``site.yaml``) when there
-is one and checks the platform, Python, Snakemake, Conda, the scheduler commands, the site paths,
+is one and checks the platform, Python, Snakemake, Conda, the scheduler commands, the run mode
+chosen with the user against the site's rules (a job may not call sbatch, no long login processes), the site paths,
 the databases already prepared under the database root, free disk space and the assistant skills.
 Every problem line ends with what to do next. Nothing is installed or changed.
 """
@@ -156,6 +157,55 @@ def check_scheduler(site: dict) -> list[Finding]:
     ]
 
 
+RUN_MODES = ("login-controller", "controller-job", "one-allocation", "mixed")
+RUN_MODE_GUIDE = "skills/virome-use/references/run-modes.md"
+
+
+def check_run_mode(site: dict) -> list[Finding]:
+    """The run mode chosen with the user (site card ``slurm.run_mode``) against the site's own rules."""
+    if not site or site.get("scheduler", "slurm") != "slurm":
+        return []
+    slurm = site.get("slurm") or {}
+    mode = slurm.get("run_mode")
+    if mode == "REPLACE":
+        return []  # load_site already names the unfilled field
+    if mode is None:
+        return [
+            Finding(
+                WARN,
+                "run mode",
+                "slurm.run_mode not chosen",
+                f"ask the user how this project should run ({RUN_MODE_GUIDE}) and record it in site.yaml",
+            )
+        ]
+    if mode not in RUN_MODES:
+        return [
+            Finding(
+                MISSING, "run mode", f"unknown slurm.run_mode {mode!r}", "use one of " + ", ".join(RUN_MODES)
+            )
+        ]
+    if mode == "controller-job" and slurm.get("jobs_may_submit_jobs") is False:
+        return [
+            Finding(
+                MISSING,
+                "run mode",
+                "controller-job needs a job that calls sbatch, and this site does not allow it",
+                f"choose login-controller, one-allocation or mixed with the user ({RUN_MODE_GUIDE})",
+            )
+        ]
+    if mode == "login-controller" and slurm.get("login_node_long_processes") is False:
+        return [
+            Finding(
+                MISSING,
+                "run mode",
+                "login-controller needs a process that runs for days on a login node, and this site does not allow it",
+                f"choose one-allocation, controller-job or mixed with the user ({RUN_MODE_GUIDE})",
+            )
+        ]
+    detail = "per stage, as PLAN.md records" if mode == "mixed" else mode
+    return [Finding(OK, "run mode", detail)]
+
+
 def check_paths(site: dict) -> list[Finding]:
     findings = []
     paths = site.get("paths") or {}
@@ -241,7 +291,8 @@ def check_skills(repo: Path) -> Finding:
 def run_checks(repo: Path, project: Path | None) -> list[Finding]:
     site, findings = load_site(project)
     findings += [check_platform(), check_python(), check_snakemake(), check_conda()]
-    findings += check_scheduler(site) + check_paths(site) + check_databases(site) + check_disk(project, site)
+    findings += check_scheduler(site) + check_run_mode(site) + check_paths(site)
+    findings += check_databases(site) + check_disk(project, site)
     findings.append(check_skills(repo))
     return findings
 

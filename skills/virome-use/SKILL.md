@@ -68,6 +68,10 @@ terminal or SSH access, give the user the exact commands and say you did not run
 
 - `check` and `plan` only inspect. `prepare --execute` creates Conda environments. `run` and
   `resume` compute and, with a Slurm profile, submit jobs.
+- Before a project's first Slurm submission, read `site.yaml` `slurm.run_mode`. If it is missing or
+  `REPLACE`, ask the user the site facts and the mode
+  ([run-modes](references/run-modes.md)); never
+  choose the mode or assume a site rule for them.
 - "Restart it", "get it going again" or "continue" is a request, not yet the go-ahead to compute.
   First run `status --run RUN --config CONFIG`, tell the user what it shows (phase, failed jobs,
   whether the configuration changed), then offer the exact `resume --config CONFIG` command as a

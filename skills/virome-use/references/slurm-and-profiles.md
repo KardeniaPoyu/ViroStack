@@ -5,7 +5,7 @@ threads, partition or account, or asks how to keep a long run alive.
 
 You need:
 - A working local setup first: `check` passes for `CONFIG` (see [first-run-local](first-run-local.md)).
-- The user's Slurm account and partition names. Never guess them or copy them from another site.
+- Account, partition and run mode ([run-modes](run-modes.md)) from the user; never guess or copy them.
 - The controller environment with the Slurm executor plugin installed
   ([environment specs](../../../workflow/envs/README.md)), and `conda` on `PATH`.
 - All compute nodes must see the checkout release, project, environments and databases at the same paths.
@@ -106,15 +106,15 @@ pilot first, whichever profile you use.
 `pipeline.py run` is the controller. It must keep running until all jobs finish, which can take
 days. If it dies, no new jobs are submitted and the run stops in an unclear state.
 
-- Option A (standard, the model the Slurm plugin documents; use it when the site allows long
+- Option A, `login-controller` (standard, the model the Slurm plugin documents; use it when the site allows long
   processes on login nodes): add `--detach` to `run` or `resume`. It is like `nohup`, plus run
   bookkeeping. The controller runs in its own session, so closing the terminal or losing the
   SSH connection does not stop it. Its log is
   `RUN/.snakemake/controller/controller.log`; `status` shows the pid and log path. Write down
   that node's hostname (`hostname`). `tmux` or `screen` on a login node work too.
   Some sites kill background processes on login nodes; then use option B.
-- Option B: submit the controller itself as a small, long Slurm job. Ask the user first: some
-  sites do not allow jobs to submit jobs. Values in CAPITALS come from the user or site policy.
+- Option B, `controller-job`: submit the controller itself as a small, long Slurm job, only where `site.yaml`
+  records `jobs_may_submit_jobs: true`. Values in CAPITALS come from the user or site policy.
 
   ```bash
   #!/bin/bash
@@ -130,7 +130,7 @@ days. If it dies, no new jobs are submitted and the run stops in an unclear stat
 
   Activate the controller environment inside the script the way the site requires.
 
-- Option C: one allocation with a local profile, for sites with small per-user job limits.
+- Option C, `one-allocation`: one allocation with a local profile, for sites with small per-user job limits.
   See [fewer-submissions](fewer-submissions.md). Ask the user first.
 - If the controller died anyway, `status` reports it (`failed`, attempt `interrupted`) and
   `resume` continues. Do not start a second controller while `status` says `running`.

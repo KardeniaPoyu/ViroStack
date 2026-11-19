@@ -41,6 +41,10 @@ slurm:
   account: REPLACE
   partition: REPLACE
   max_job_hours: REPLACE     # longest wall time one job may run (decides --stage use)
+  max_user_jobs: REPLACE     # most jobs one user may have queued or running at once
+  login_node_long_processes: REPLACE  # true or false: may a process run for days on a login node?
+  jobs_may_submit_jobs: REPLACE       # true or false: may a running job call sbatch?
+  run_mode: REPLACE          # login-controller, controller-job, one-allocation or mixed; chosen with the user
 paths:
   workflow: REPLACE          # ViroStack checkout or release used by this project
   controller_python: REPLACE # python of the controller environment
