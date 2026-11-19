@@ -223,6 +223,8 @@ DRAM-v gene counts of `annotation.tsv` (from the flag-corrected DRAM-v table, be
 | `dramv_flagged_gene_count` | genes with a DRAM-v flag other than `F` alone (the AMG candidates of `amg_evidence`); `dramv_amg_flags` lists their flag strings |
 | `dramv_metabolic_gene_count` | genes with the metabolic flag `M`, whatever their other flags |
 | `dramv_amg_gene_count` | genes counted as AMG: `M` and none of `A`, `V`, `P`, `T` (as `counted_as_amg_gene` in `genes.tsv`); before 2026-11-19 this column counted the flagged genes |
+| `dramv_ko_count` | distinct KEGG orthologs (KOs) on the vOTU's DRAM-v genes: a gene whose `ko_id` names two KOs (`K00001,K00002`) adds both, a KO on several genes counts once, a gene without a KO adds none. The KEGG tables of `functional_summary` read the KOs of `dramv_ko_ids` the same way. Before 2026-11-20 a whole `ko_id` cell counted as one KO (audit V45) |
+| `dramv_ko_ids` | those KOs, sorted and joined with `;`; before 2026-11-20 the distinct `ko_id` cells (a two-KO cell kept its comma). The gene-level `ko_id` stays as DRAM-v wrote it in the DRAM-v and `amg_evidence` gene tables |
 
 `abundance.tsv`: the abundance matrices in long form, every vOTU x sample pair including zeros
 (key `sample_id` + `votu`), plus any sample metadata columns that were supplied.

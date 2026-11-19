@@ -49,7 +49,7 @@
   "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
   "workflow/scripts/evidence/build_joint_amg_evidence.py": "e93aecd77469bbd69abbb2739cdbdcc8758247f9539871f50fd5cc8b96a5c541",
   "workflow/scripts/evidence/build_mge_evidence.py": "705f187faee3b348238179622b9b2d9c8b057c766292ed7e7028ff2c986e566b",
-  "workflow/scripts/evidence/guarded_evidence.py": "8712b6cf6a5fb564c8b5de37dee427c6dcd25934f1eb7b19ccaa50653813b998",
+  "workflow/scripts/evidence/guarded_evidence.py": "43c088b4dae93c8cd16a7778c6502161d4ae78c08f19681f3d7f887e935a55f6",
   "workflow/scripts/extensions/operations.py": "89f092f559978bf2531f6e4ece9167c40a0c10ce7f085d62ac5bba19949675b5",
   "workflow/scripts/extensions/run_diamond_panel.py": "a1d56cbe318eb2345452fbed5bb447c5dbbf4a1762ee4199032d52a2b4df045b",
   "workflow/scripts/extensions/run_hmm_profile.py": "cf3a42388017bc03b4b89227b0d447606981ba3d507baa34885f3c21ed622bee",
@@ -59,6 +59,7 @@
   "workflow/scripts/integration/integrate_mag_virome.py": "89b90a61a5f8b4f91ff4aff01fa9e65fbeff5f282fa970c566df4826c08bfe73",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
+  "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
@@ -72,8 +73,8 @@
   "workflow/scripts/sample_summary/build.py": "678d5ab44c0e1ac0dbb22c4b333e08f2a3a40f4e61a39435ac2ff3f1796f175e",
   "workflow/scripts/summary/build.py": "88c26e958fd30b18a74fdd0bf2b199a9194fd6557c647e1d8a24e8508755b0eb",
   "workflow/scripts/summary/catalog_quality.py": "dfbead3fcb3f315322e9207b14444704ca5bee36b7269643c9976ad42869a7b8",
-  "workflow/scripts/summary/source_branches.py": "79c29459a8b0d7e61b8d1199cfac3c9f8437cff60a684e121b90321f7fc56f53",
-  "workflow/scripts/tables/source_functions.py": "9e89491669d01248fceb2a921a0e5a2ebfebf4194de72fdba7af488d11f7fc3f"
+  "workflow/scripts/summary/source_branches.py": "316d0f5ba1e63911bb9c060f8cd448b5d704fa5832e82827e7613c5f84b04785",
+  "workflow/scripts/tables/source_functions.py": "76d0b5420a992f3f77a2139c35dc0bf1a4b4fae2bcec8aa809fb4377b67dab89"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",

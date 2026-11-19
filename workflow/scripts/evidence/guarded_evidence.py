@@ -2,7 +2,6 @@
 
 import argparse
 import csv
-import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +19,7 @@ from evidence.build_joint_amg_evidence import (  # noqa: E402
     VIRAL_REGION,
     is_candidate,
 )
+from lib.cells import ko_ids  # noqa: E402
 from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, write_status  # noqa: E402
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 
@@ -242,7 +242,7 @@ def check_ko_sources(path):
                 raise ValueError("Unknown KO source state")
         for state, column in sources:
             if column in fields and (state not in fields or rows[0][state] not in {"succeeded", "provided"}):
-                if any(re.search(r"(?<![A-Za-z0-9])K\d{5}(?!\d)", row[column] or "") for row in rows):
+                if any(ko_ids(row[column]) for row in rows):
                     raise ValueError("KO values contradict their source state")
         valid = any(
             state in fields
