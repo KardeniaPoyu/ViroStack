@@ -467,8 +467,16 @@ def main(argv=None):
     init.add_argument("--abundance-dir", type=Path, help="Directory with the four votu_*.tsv matrices")
     for flag in ("--counts", "--tpm", "--rpkm", "--mean-depth"):
         init.add_argument(flag, type=Path, help="Existing abundance matrix (all four or none)")
-    init.add_argument("--members", type=Path, help="Existing cluster members table (with --clusters)")
-    init.add_argument("--clusters", type=Path, help="Existing clusters table: representative<TAB>members")
+    init.add_argument(
+        "--members",
+        type=Path,
+        help="Existing member manifest, members.tsv form (joint_id, sample_id; with --clusters)",
+    )
+    init.add_argument(
+        "--clusters",
+        type=Path,
+        help="Existing clusters table: representative<TAB>members; each member once, with a manifest row (CFG021)",
+    )
     init.add_argument(
         "--import-layout",
         type=Path,

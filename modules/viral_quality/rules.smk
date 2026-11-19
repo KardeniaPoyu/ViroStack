@@ -4,6 +4,8 @@ import json
 import shlex
 
 if CTX.enabled("viral_quality"):
+    # inputs.viral_candidates names no sample: not one sample's candidates (CFG015, audit V50).
+    CTX.per_sample_candidates("viral_quality")
     _quality_db = CTX.db("checkv")
     CTX.targets.extend(CTX.result("viral_quality", s, "status.json") for s in CTX.samples)
 

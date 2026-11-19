@@ -95,6 +95,11 @@ NEXT: hmmsearch --cut_ga needs a GA line in every profile and refuses the file o
 
 NEXT: The AMG gene, KO, carrier and host tables take detection, positive samples and maximum TPM from the TPM matrix amg_evidence reads. Edit CONFIG so both read one policy: leave modules.amg_evidence.parameters.abundance and modules.result_summary.parameters.imports (counts, tpm, rpkm, mean_depth) null to read viral_abundance's default_policy, or set amg_evidence.abundance to the file of result_summary's imports.tpm (or the reverse). Ask the user which policy the study reports if unsure. Then rerun `python scripts/pipeline.py check --config CONFIG`.
 
+<a id="cfg021"></a>
+## CFG021: Imported vOTU clusters and member manifest break the membership rules
+
+NEXT: Every member must appear in one vOTU, once, with exactly one row in the member manifest, and every representative must be among its own members (as ViroStack's own clusters.tsv and members.tsv are). Ask the user for corrected tables from the workflow or run that wrote them; never delete, add or rename rows to make them agree. Then rerun the same `init` command, or `python scripts/pipeline.py check --config CONFIG` for a configuration that names the tables.
+
 <a id="res001"></a>
 ## RES001: Database path or version is not configured
 

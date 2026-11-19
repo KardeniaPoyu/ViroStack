@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from control.config import ConfigError
+from control.config import ConfigError, imported_membership_error
 
 CODE = "CFG006"
 MATRICES = ("counts", "tpm", "rpkm", "mean_depth")
@@ -144,6 +144,12 @@ def collect(args: Any) -> dict[str, Any] | None:
         with open(clusters) as handle:
             representatives = [line.rstrip("\r\n").split("\t")[0] for line in handle if line.strip()]
         _compare_ids(clusters, representatives, expected, "cluster representatives")
+        # The catalog's own membership rules, the ones the summary applies (audit V54). An import layout
+        # names its manifest's id column and checks it itself (control.layout_import), so it passes None.
+        id_column = getattr(args, "members_id_column", "joint_id")
+        message = imported_membership_error(members, clusters, id_column) if id_column else None
+        if message:
+            raise ConfigError(message, code="CFG021")
         products["imports"]["members"] = members
         products["imports"]["clusters"] = clusters
     return products

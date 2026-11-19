@@ -1,10 +1,11 @@
 {
  "code": {
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
-  "workflow/scripts/catalogs/pair_ani.py": "e286e6e516f18625236d5775953f36a4faab3f349c6a6018d78ee121e3926a3a",
+  "workflow/scripts/catalogs/membership.py": "4da802f50ce37bb657f14cd3ffbe554fc51178953bafc4d3ad536e9f5625feb6",
+  "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
   "workflow/scripts/summary/build.py": "88c26e958fd30b18a74fdd0bf2b199a9194fd6557c647e1d8a24e8508755b0eb",
   "workflow/scripts/summary/source_branches.py": "79c29459a8b0d7e61b8d1199cfac3c9f8437cff60a684e121b90321f7fc56f53",
-  "workflow/scripts/tables/source_functions.py": "9e89491669d01248fceb2a921a0e5a2ebfebf4194de72fdba7af488d11f7fc3f"
+  "workflow/scripts/tables/source_functions.py": "bc1e4a180b151031c73baec0d9449e30d36a3ddf9ddc8057a725b075de31edec"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

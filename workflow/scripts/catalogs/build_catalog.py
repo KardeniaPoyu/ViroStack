@@ -21,13 +21,19 @@ CHECKV_ANICALC_FIELDS = (*pair_ani.STD_FIELDS, "qlen", "slen")
 ANI_METHODS = ("unique_columns", "checkv_anicalc")
 
 
-def collect(sample_files):
+def collect(sample_files, unattributed=()):
+    """Catalog input records: each sample's candidates in sample order, then the ``unattributed`` files.
+
+    An unattributed file (``inputs.viral_candidates``) names no sample: it is read once, and its records
+    have an empty ``sample_id`` and a ``joint_id`` without a sample prefix (audit V50).
+    """
     records = []
     seen = set()
-    for sample, source in sorted(sample_files.items()):
+    sources = [*sorted(sample_files.items()), *(("", source) for source in unattributed)]
+    for sample, source in sources:
         for original, description, sequence in fasta(source):
             digest = hashlib.sha256(sequence.encode()).hexdigest()
-            base = f"{sample}__{original}__{digest[:16]}"
+            base = f"{sample}__{original}__{digest[:16]}" if sample else f"{original}__{digest[:16]}"
             identifier = base
             number = 1
             while identifier in seen:
@@ -49,12 +55,17 @@ def collect(sample_files):
     return records
 
 
-def collect_stage(samples, allseq, members):
-    records = collect(samples)
+def collect_stage(samples, allseq, members, unattributed=()):
+    records = collect(samples, unattributed)
     write_fasta(
         allseq,
         [
-            (f"{r['joint_id']} source={r['sample_id']} original={r['original_description']}", r["sequence"])
+            (
+                f"{r['joint_id']} "
+                + (f"source={r['sample_id']} " if r["sample_id"] else "")
+                + f"original={r['original_description']}",
+                r["sequence"],
+            )
             for r in records
         ],
     )
@@ -197,6 +208,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--step", required=True, choices=["collect", "database", "shard", "finish"])
     p.add_argument("--samples", default="{}")
+    p.add_argument(
+        "--unattributed", action="append", default=[], help="candidate FASTA of no sample (collect step)"
+    )
     p.add_argument("--allseq", required=True)
     p.add_argument("--members")
     p.add_argument("--output")
@@ -212,7 +226,7 @@ def main():
         p.error("--settings is required for --step finish")
     settings = json.loads(a.settings) if a.settings is not None else {}
     if a.step == "collect":
-        collect_stage(json.loads(a.samples), a.allseq, a.members)
+        collect_stage(json.loads(a.samples), a.allseq, a.members, a.unattributed)
         return
     if a.step == "database":
         database_stage(a.allseq, a.output, a.log)
@@ -287,6 +301,8 @@ def main():
             min_qcov=0,
             min_tcov=settings["shorter_sequence_coverage_percent"],
             reversed_outcomes=reversed_outcomes,
+            # aniclust's order on equal length, for the audit's reverse-only pairs (audit V33 (a))
+            rank={r["joint_id"]: i for i, r in enumerate(records)},
         )
         pair_summary["audit"] = str(audit)
         scripts.insert(0, Path(pair_ani.__file__).resolve())

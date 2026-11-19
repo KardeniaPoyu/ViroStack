@@ -673,6 +673,45 @@ class Context:
             )
         return self.data_path(path)
 
+    def candidate_fallback_samples(self):
+        """Samples whose ``candidates`` is inputs.viral_candidates, in sample order (audit V50).
+
+        That file names no sample, so it is not any one sample's candidates: viral_catalog collects it once,
+        without a sample, and viral_quality refuses it (``per_sample_candidates``).
+        """
+        if self.enabled("viral_detection") or not self._inputs.get("viral_candidates"):
+            return []
+        return [s for s in self.samples if not self.sample_rows[s].get("viral_candidates")]
+
+    def per_sample_candidates(self, module):
+        """CFG015 when a sample would judge inputs.viral_candidates as its own candidates (audit V50)."""
+        fallback = self.candidate_fallback_samples()
+        if fallback:
+            raise ConfigError(
+                f"samples {', '.join(fallback)}: {module} judges each sample's own candidates, but "
+                "inputs.viral_candidates names no sample, so it cannot stand for theirs. Fill their "
+                "viral_candidates column in the samples table (a merged FASTA of unknown samples gets a "
+                "samples-table row of its own) and leave inputs.viral_candidates empty, enable viral_detection, "
+                f"or disable {module} so that viral_catalog collects inputs.viral_candidates once, without a sample",
+                code="CFG015",
+            )
+
+    def imported_membership(self, members, clusters):
+        """CFG021 when imported clusters and members break the vOTU membership rules (audit V54).
+
+        Checked once both files exist; the summary applies the same rules when it reads them. A manifest
+        without the summary's `joint_id` column is left to the summary, which cannot read it (an import
+        layout may name another id column; reported with V54, not settled here).
+        """
+        if not (Path(members).is_file() and Path(clusters).is_file()):
+            return
+        with open(members, newline="") as handle:
+            if "joint_id" not in next(csv.reader(handle, delimiter="\t"), []):
+                return
+        message = imported_membership_error(members, clusters)
+        if message:
+            raise ConfigError(message, code="CFG021")
+
     def catalog(self):
         if self.enabled("viral_catalog"):
             return self.result("viral_catalog", "representatives.fna")
@@ -847,6 +886,23 @@ class Context:
 
 def load_context(source, repo):
     return Context(read_yaml(source), source, repo)
+
+
+def imported_membership_error(members, clusters, id_column="joint_id"):
+    """What breaks the vOTU membership rules in imported clusters and their member manifest, or None.
+
+    The rules are workflow/scripts/catalogs/membership.py of this release (audit V54), the ones the
+    summary applies when it reads the tables; callers raise with their own code.
+    """
+    path = Path(__file__).resolve().parents[1] / "catalogs/membership.py"
+    spec = importlib.util.spec_from_file_location("virostack_membership", path)
+    rules = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rules)
+    try:
+        rules.check(rules.read_clusters(clusters), rules.read_manifest(members, id_column), clusters, members)
+    except ValueError as exc:
+        return str(exc).removeprefix(f"[{rules.CODE}] ")
+    return None
 
 
 class OtherWildcard(Exception):

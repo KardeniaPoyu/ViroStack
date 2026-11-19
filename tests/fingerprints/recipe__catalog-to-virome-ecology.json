@@ -11,7 +11,8 @@
   "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
   "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
   "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
-  "workflow/scripts/catalogs/pair_ani.py": "e286e6e516f18625236d5775953f36a4faab3f349c6a6018d78ee121e3926a3a",
+  "workflow/scripts/catalogs/membership.py": "4da802f50ce37bb657f14cd3ffbe554fc51178953bafc4d3ad536e9f5625feb6",
+  "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
   "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
   "workflow/scripts/clusters/run_vcontact3.py": "ebe06249a5f323e727b8e888b068ff8e50ae89a7cc9d8d2794b3d812af371287",
   "workflow/scripts/clusters/vcontact3_products.py": "9c434ea92efdc6712a982382036b0b95906b55bbb7fcfc17bc1b6a7f39c2bd31",
@@ -34,7 +35,7 @@
   "workflow/scripts/summary/extensions.py": "ab21c289a8d254720b08217783b95394a9be6bb33ee692087b6c15a43a82134a",
   "workflow/scripts/summary/source_branches.py": "79c29459a8b0d7e61b8d1199cfac3c9f8437cff60a684e121b90321f7fc56f53",
   "workflow/scripts/summary/source_extensions.py": "c517c3c2d88763d76bc31215d8588ba5a67f556154d8e1e693f805029255787a",
-  "workflow/scripts/tables/source_functions.py": "9e89491669d01248fceb2a921a0e5a2ebfebf4194de72fdba7af488d11f7fc3f"
+  "workflow/scripts/tables/source_functions.py": "bc1e4a180b151031c73baec0d9449e30d36a3ddf9ddc8057a725b075de31edec"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",

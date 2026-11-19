@@ -28,7 +28,8 @@ number of HSPs with at least one accepted column). `--audit` writes one row per 
 - `aligned_columns`: columns of all those HSPs; `accepted_columns` (of which `identical_columns` and
   `accepted_gap_columns`); `trimmed_columns` = aligned - accepted.
 - `query_positions`, `target_positions`: distinct positions behind qcov and tcov.
-- `meets_thresholds`: the pair passes min_ani, min_qcov and min_tcov in the order of step 2.
+- `meets_thresholds`: the row passes min_ani, min_qcov and min_tcov in the order of step 2, as aniclust
+  tests its ANI row (min_tcov applied to tcov, the target's coverage).
 - `order_search`, `orders_checked`, `pid_min` ... `tcov_max`, `order_sensitive`: whether another valid
   HSP order moves the pair across the thresholds. Only HSPs that overlap another HSP on the query or
   the target can change places with an effect. `no_trimmed_columns`: no column was trimmed, so every
@@ -40,6 +41,18 @@ number of HSPs with at least one accepted column). `--audit` writes one row per 
 - `checkv_anicalc_pid`, `checkv_anicalc_qcov`, `checkv_anicalc_tcov`, `checkv_anicalc_meets_thresholds`:
   the same pair by the vendored anicalc formulas (HSP-length-weighted identity, union of intervals),
   for comparing the two methods; nothing else reads them.
+- `shorter_sequence_coverage`, `passes_only_in_reverse` (audit V33 part (a)): both directions of a pair
+  have a row, but aniclust visits sequences from the longest down (on equal length in catalog FASTA
+  order) and only the first one visited takes an edge, so a pair can join a vOTU only through its
+  forward row, whose query is the longer sequence. `shorter_sequence_coverage` is the coverage of the
+  pair's shorter sequence in this row: tcov in a forward row, qcov in a reverse row.
+  `passes_only_in_reverse` is true on a reverse row that passes min_ani, min_tcov on the shorter
+  sequence and min_qcov on the longer one, when the pair's forward row does not pass or is absent: the
+  pair meets the thresholds only in the direction clustering does not use. On equal length the order
+  comes from ``rank`` (the catalog FASTA; `build_catalog.py` passes it); without it (this script on its
+  own) the target counts as the shorter sequence and no equal-length pair is marked. Neither column
+  changes the ANI table, so clustering is unchanged; whether such pairs should join is a separate rule
+  (V33 part (b)).
 
 The input is a tab-separated BLAST table whose first line names its columns (BLAST field names, for
 example `qaccver saccver pident length ... btop`); `--columns` names the columns of a table without
@@ -54,7 +67,9 @@ import argparse
 import gzip
 import itertools
 import json
+import os
 import re
+import tempfile
 from pathlib import Path
 
 MAX_EVALUE = 1e-3
@@ -122,6 +137,8 @@ AUDIT_FIELDS = [
     "checkv_anicalc_qcov",
     "checkv_anicalc_tcov",
     "checkv_anicalc_meets_thresholds",
+    "shorter_sequence_coverage",
+    "passes_only_in_reverse",
 ]
 
 # Column kinds of a btop run.
@@ -498,6 +515,22 @@ def reversed_values(result: dict) -> tuple[float, float, float]:
     return tuple(pick(values[i] for values in result["seen"]) for i in range(3))
 
 
+def is_reverse(qname: str, tname: str, qlen: int, tlen: int, rank: dict | None) -> bool:
+    """Whether aniclust visits the target first, so that it never takes an edge from this row.
+
+    aniclust sorts the catalog FASTA by length, longest first and stable, so on equal length the
+    sequence earlier in the FASTA (lower ``rank``) comes first. Without ``rank`` a tie counts as forward.
+    """
+    if qlen != tlen:
+        return qlen < tlen
+    if rank is None:
+        return False
+    for name in (qname, tname):
+        if name not in rank:
+            raise ValueError(f"Pair {qname} {tname}: {name} is not in the catalog FASTA order")
+    return rank[qname] > rank[tname]
+
+
 def compute(
     alignments: Path,
     ani: Path,
@@ -507,16 +540,20 @@ def compute(
     min_tcov: float,
     columns: str | None = None,
     reversed_outcomes: dict | None = None,
+    rank: dict | None = None,
 ) -> dict:
     """Write the ANI table and the audit table; return counts for the run's status.
 
     ``reversed_outcomes``, when given, receives ``(qname, tname) -> (pid, qcov, tcov)`` for every
-    order-sensitive pair: the values of its other outcome (``reversed_values``).
+    order-sensitive pair: the values of its other outcome (``reversed_values``). ``rank`` maps each
+    sequence to its position in the catalog FASTA; it decides the direction of an equal-length pair
+    for ``passes_only_in_reverse`` and changes nothing in the ANI table.
     """
     limits = Thresholds(min_ani, min_qcov, min_tcov)
     summary = dict(
         pairs=0,
         pairs_meeting_thresholds=0,
+        pairs_passing_only_in_reverse=0,
         pairs_with_trimmed_columns=0,
         order_sensitive_pairs=0,
         order_search={},
@@ -525,9 +562,31 @@ def compute(
     )
     Path(ani).parent.mkdir(parents=True, exist_ok=True)
     Path(audit).parent.mkdir(parents=True, exist_ok=True)
-    with Path(ani).open("w") as out, Path(audit).open("w") as log:
+    # Whether a reverse row is the pair's only passing row is known once every row is read, so the rows
+    # go to a partial file first and get `passes_only_in_reverse` in a second pass.
+    handle, partial = tempfile.mkstemp(prefix=Path(audit).name + ".", dir=Path(audit).parent)
+    os.close(handle)
+    try:
+        only_reverse = _write_tables(
+            alignments, ani, partial, limits, columns, reversed_outcomes, rank, summary
+        )
+        with open(partial) as source, Path(audit).open("w") as log:
+            log.write("\t".join(AUDIT_FIELDS) + "\n")
+            for line in source:
+                key = tuple(line.split("\t", 2)[:2])
+                log.write(line.rstrip("\n") + "\t" + str(key in only_reverse).lower() + "\n")
+    finally:
+        os.unlink(partial)
+    summary["pairs_passing_only_in_reverse"] = len(only_reverse)
+    return summary
+
+
+def _write_tables(alignments, ani, partial, limits, columns, reversed_outcomes, rank, summary) -> set:
+    """The ANI table and the audit rows without their last column; the reverse-only pairs."""
+    forward_passing = set()
+    reverse_passing = []
+    with Path(ani).open("w") as out, open(partial, "w") as log:
         out.write("\t".join(ANI_FIELDS) + "\n")
-        log.write("\t".join(AUDIT_FIELDS) + "\n")
         for qname, tname, block in pairs(Path(alignments), columns):
             hsps = []
             lengths = set()
@@ -564,6 +623,11 @@ def compute(
             )
             seen = result["seen"]
             trimmed = result["aligned"] - counts["accepted"]
+            reverse = is_reverse(qname, tname, qlen, tlen, rank)
+            if reverse and limits.met(result["pid"], result["tcov"], result["qcov"]):
+                reverse_passing.append((qname, tname))
+            elif not reverse and result["meets"]:
+                forward_passing.add((qname, tname))
             record = [
                 qname,
                 tname,
@@ -593,6 +657,7 @@ def compute(
                 str(result["sensitive"]).lower(),
                 *result["old"],
                 str(result["old_meets"]).lower(),
+                result["qcov"] if reverse else result["tcov"],
             ]
             log.write("\t".join(str(x) for x in record) + "\n")
             summary["pairs"] += 1
@@ -606,7 +671,7 @@ def compute(
             summary["pairs_whose_outcome_differs_from_checkv_anicalc"] += (
                 result["old_meets"] != result["meets"]
             )
-    return summary
+    return {(q, t) for q, t in reverse_passing if (t, q) not in forward_passing}
 
 
 def main():

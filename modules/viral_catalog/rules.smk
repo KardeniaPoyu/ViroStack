@@ -1,6 +1,7 @@
 """Explicit sample collection and Snakemake-scheduled catalog query shards."""
 
 import json
+import shlex
 
 if CTX.enabled("viral_catalog"):
     _catalog_settings = dict(CTX.module("viral_catalog"))
@@ -37,6 +38,9 @@ if CTX.enabled("viral_catalog"):
         raise ValueError("viral_catalog.query_shards must be a positive integer")
     _catalog_settings["query_shards"] = _catalog_shard_count
     _catalog_shard_ids = [f"{i:03d}" for i in range(_catalog_shard_count)]
+    # inputs.viral_candidates names no sample: it is collected once, without a sample, however many
+    # sample rows fall back to it (audit V50). viral_quality refuses it, so then no sample falls back.
+    _catalog_fallback = [] if CTX.enabled("viral_quality") else CTX.candidate_fallback_samples()
     _catalog_inputs = {
         s: (
             CTX.result("viral_quality", s, "community.fna")
@@ -44,8 +48,10 @@ if CTX.enabled("viral_catalog"):
             else CTX.candidates(s)
         )
         for s in CTX.samples
+        if s not in _catalog_fallback
     }
-    if not _catalog_inputs:
+    _catalog_unattributed = [CTX.candidates(_catalog_fallback[0])] if _catalog_fallback else []
+    if not _catalog_inputs and not _catalog_unattributed:
         raise ValueError("viral_catalog requires a nonempty sample collection")
     _allseq = CTX.work("viral_catalog", "candidates.fna")
     _query_dir = CTX.work("viral_catalog", "queries")
@@ -58,7 +64,7 @@ if CTX.enabled("viral_catalog"):
 
     rule collect_viral_catalog:
         input:
-            list(_catalog_inputs.values()),
+            list(_catalog_inputs.values()) + _catalog_unattributed,
         output:
             fasta=_allseq,
             members=CTX.result("viral_catalog", "members.tsv"),
@@ -71,8 +77,10 @@ if CTX.enabled("viral_catalog"):
         params:
             script=_script,
             samples=json.dumps(_catalog_inputs),
+            # empty, or "--unattributed PATH " (ends in a space)
+            unattributed="".join(shlex.join(["--unattributed", path]) + " " for path in _catalog_unattributed),
         shell:
-            "python {params.script:q} --step collect --samples {params.samples:q} --allseq {output.fasta:q} --members {output.members:q} --log {log:q}"
+            "python {params.script:q} --step collect --samples {params.samples:q} {params.unattributed}--allseq {output.fasta:q} --members {output.members:q} --log {log:q}"
 
     rule split_viral_catalog:
         input:

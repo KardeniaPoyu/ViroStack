@@ -6,6 +6,7 @@ from pathlib import Path
 
 # The vOTU catalog's column expansion (audit V03) also measures IMG/VR identity (decision B4-D15).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
+import membership  # noqa: E402
 import pair_ani  # noqa: E402
 
 RANKS = ["realm", "kingdom", "phylum", "class", "order", "family", "genus"]
@@ -400,30 +401,26 @@ def fasta_lengths(path: Path):
 
 
 def read_manifest(path: Path):
-    with path.open(newline="") as handle:
-        return {row["joint_id"]: row for row in csv.DictReader(handle, delimiter="\t")}
+    """members.tsv rows by joint_id; a sequence with two rows is refused (CFG021, audit V54)."""
+    return membership.read_manifest(path)
 
 
 def read_clusters(path: Path, manifest):
+    """Member count and source samples per vOTU, after the catalog's membership rules (audit V54).
+
+    A member listed twice or without a manifest row is an error (CFG021), never a count. A member whose
+    row names no sample (``inputs.viral_candidates``, audit V50) counts as a member, not as a sample.
+    """
+    listed = membership.read_clusters(path)
+    membership.check(listed, manifest, path, "the member manifest")
     clusters = {}
-    with path.open() as handle:
-        for line in handle:
-            fields = line.rstrip("\n").split("\t", 1)
-            representative = fields[0]
-            members = fields[1].split(",") if len(fields) > 1 and fields[1] else [representative]
-            samples = sorted(
-                {
-                    manifest[member].get("sample") or manifest[member].get("sample_id", "")
-                    for member in members
-                    if member in manifest
-                }
-                - {""}
-            )
-            clusters[representative] = {
-                "cluster_member_count": len(members),
-                "cluster_source_sample_count": len(samples),
-                "cluster_source_samples": ";".join(samples),
-            }
+    for representative, members in listed:
+        samples = {manifest[m].get("sample") or manifest[m].get("sample_id", "") for m in members} - {""}
+        clusters[representative] = {
+            "cluster_member_count": len(members),
+            "cluster_source_sample_count": len(samples),
+            "cluster_source_samples": ";".join(sorted(samples)),
+        }
     return clusters
 
 

@@ -33,7 +33,7 @@ from typing import Any
 
 import yaml
 
-from control.config import MODULES, ConfigError
+from control.config import MODULES, ConfigError, imported_membership_error
 from control.identity import file_hash
 
 DEFAULT_RECIPE = "reads-to-virome-ecology"
@@ -706,8 +706,11 @@ def _run_tables(layout: Layout, run: Path, stage: Stage, folders: list[str]) -> 
 
     paths = {role: run / layout.run_products[role] for role in stage.run_products}
     try:
+        # The layout names its member manifest's id column: the membership rules are applied below.
         products = adopt_products.collect(
-            SimpleNamespace(abundance_dir=None, **{role: paths.get(role) for role in RUN_ROLES})
+            SimpleNamespace(
+                abundance_dir=None, members_id_column=None, **{role: paths.get(role) for role in RUN_ROLES}
+            )
         )
     except ConfigError as exc:
         raise ConfigError(f"the run-level tables of {run} do not agree: {exc}", code="IMP003") from exc
@@ -748,6 +751,10 @@ def _run_tables(layout: Layout, run: Path, stage: Stage, folders: list[str]) -> 
                 f"{', '.join(unknown[:5])}",
                 code="IMP003",
             )
+        # The rest of the catalog's membership rules: no member twice, one manifest row each (audit V54).
+        message = imported_membership_error(paths["members"], paths["clusters"], id_column)
+        if message:
+            raise ConfigError(f"the run-level tables of {run} do not agree: {message}", code="IMP003")
     products["votu_ids"] = adopt_products.catalog_ids(Path(products["catalog"]))
     products["votus"] = len(products["votu_ids"])
     return products
