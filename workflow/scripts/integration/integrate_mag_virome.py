@@ -4,12 +4,12 @@
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 from integration_io import read, unique, number, write, provenance, text
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from lib.states import COMPLETED, EMPTY_CANDIDATES  # noqa: E402
+# Public result states (workflow/scripts/lib/states.py); written as words so this script's helper set is unchanged.
+COMPLETED = "completed"
+EMPTY_CANDIDATES = "empty_candidates"
 
 # Whether a sample row of a virus-MAG edge has the vOTU (TPM > 0) and the MAG (relative abundance > 0).
 DETECTION = {

@@ -403,12 +403,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/mag_virus_integration.yaml`
 - rules: `modules/mag_virus_integration/rules.smk`: `mag_virus_join`, `mag_virus_matrix`
 - scripts: `workflow/scripts/integration/integrate_mag_virome.py`
-- helpers (imported): `workflow/scripts/integration/integration_io.py`, `workflow/scripts/lib/states.py`
+- helpers (imported): `workflow/scripts/integration/integration_io.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/deliverables.tsv`, `results/host_predictions_not_MAG_specific.tsv`, `results/join.provenance.json`, `results/mag_function_evidence.tsv`, `results/mag_matrix.tsv`, `results/matrix.provenance.json`, `results/unmapped.tsv`, `results/virus_mag_by_sample.tsv`, `results/virus_mag_edges.tsv`
 - reads results of other modules: `host_prediction/virus_host_evidence.tsv`, `mag_abundance/{sample}`, `mag_annotation/mag_function.tsv`, `mag_annotation/mag_function_status.tsv`, `mag_catalog/taxonomy`, `result_summary/abundance.tsv`
-- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_audit_duplicates.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_lib.py`, `tests/test_mag_delivery.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_mag_virus_zero_representatives.py`, `tests/test_rule_structure.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`
+- tests (grep: scripts, rules or template): `tests/test_audit_duplicates.py`, `tests/test_mag_delivery.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_mag_virus_zero_representatives.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_methods.py`
 - not statically resolved: `CTX.result('mag_virus_integration', <non-literal first path part>, ...)`
 
