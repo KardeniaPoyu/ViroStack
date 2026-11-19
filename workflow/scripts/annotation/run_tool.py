@@ -5,7 +5,7 @@ import argparse, csv, json, os, re, shlex, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
-from common import attempt, copy, fasta, run, status, table, require
+from common import attempt, copy, copy_fasta, fasta, run, status, table, require, tool_input
 
 
 def imgvr_prefix(directory, relative):
@@ -186,7 +186,7 @@ def main():
         return
     work = attempt(a.work)
     query = work / "query.fna"
-    copy(a.input, query)
+    copy_fasta(a.input, query)
     if a.tool == "genomad":
         native = work / "genomad"
         run(["genomad", "end-to-end", "--threads", a.threads, query, native, a.database], a.log)
@@ -268,7 +268,7 @@ def main():
             [
                 "emapper.py",
                 "-i",
-                a.proteins,
+                tool_input(a.proteins, work / "proteins.faa"),
                 "--itype",
                 "proteins",
                 "--cpu",

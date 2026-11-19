@@ -4,7 +4,7 @@ import argparse, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
-from common import attempt, copy, fasta, run, table, write_fasta, status
+from common import attempt, copy, copy_fasta, fasta, run, table, write_fasta, status
 
 
 def main():
@@ -26,7 +26,7 @@ def main():
         return
     work = attempt(a.work)
     query = work / "query.fna"
-    copy(a.input, query)
+    copy_fasta(a.input, query)
     native = work / "native"
     runner = Path(__file__).resolve().parents[1] / "catalogs/run_virsorter_checked.py"
     run(

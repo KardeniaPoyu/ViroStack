@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse, csv, json
 from pathlib import Path
 from types import SimpleNamespace
-from common import fasta, table, write_fasta, run, attempt, status, copy
+from common import fasta, table, write_fasta, run, attempt, status, copy, tool_input
 from checkv_policy import checkv_records, classify, is_number, norm, region_quality
 
 DECISION_FIELDS = [
@@ -91,8 +91,10 @@ def main():
         table(out / "decisions.tsv", DECISION_FIELDS, [])
         status(out / "status.json", "no_candidates", input_count=0)
         return
-    native = attempt(a.work) / "checkv"
-    run(["checkv", "end_to_end", a.input, native, "-d", a.database, "-t", a.threads], a.log)
+    work = attempt(a.work)
+    native = work / "checkv"
+    query = tool_input(a.input, work / "input.fna")
+    run(["checkv", "end_to_end", query, native, "-d", a.database, "-t", a.threads], a.log)
     with (native / "quality_summary.tsv").open() as h:
         raw = list(csv.DictReader(h, delimiter="\t"))
     quality = {r["contig_id"]: r for r in raw}

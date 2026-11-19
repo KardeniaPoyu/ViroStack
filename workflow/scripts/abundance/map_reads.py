@@ -5,7 +5,7 @@ import argparse, json, subprocess, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
-from common import attempt, copy, fasta, run, status, table
+from common import attempt, copy_fasta, fasta, run, status, table
 
 COVERM_LABELS = ("Read Count", "TPM", "RPKM", "Mean", "Covered Fraction")
 # Records the samtools summaries skip, so counts, breadth and depth describe one record set: the
@@ -40,7 +40,7 @@ def main():
     records = fasta(a.reference)
     if a.task == "index":
         reference = out / "reference.fna"
-        copy(a.reference, reference)
+        copy_fasta(a.reference, reference)
         if records:
             run(["bwa", "index", reference], a.log)
         status(

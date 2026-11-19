@@ -5,7 +5,7 @@ import argparse, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
-from common import fasta, run, status, write_fasta, require
+from common import fasta, run, status, write_fasta, require, tool_input
 
 
 def main():
@@ -29,7 +29,7 @@ def main():
             "-p",
             "meta",
             "-i",
-            a.input,
+            tool_input(a.input, out / "input.fna"),
             "-a",
             out / "proteins.faa",
             "-d",

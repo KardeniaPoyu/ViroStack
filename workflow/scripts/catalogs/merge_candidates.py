@@ -13,7 +13,7 @@ import csv
 import hashlib
 from pathlib import Path
 import re
-from common import fasta, table, write_fasta, status
+from common import fasta, open_fasta, table, write_fasta, status
 
 # How each caller names a call taken from a part of a contig (the whole contig keeps its own ID):
 # VIBRANT 1.2.1 `CONTIG_fragment_N`; VirSorter2 2.2 `CONTIG||full`, `CONTIG||lt2gene`, `CONTIG||N_partial`
@@ -93,7 +93,7 @@ def contigs(path, wanted):
         if name in wanted:
             found[name] = "".join(parts).upper()
 
-    with Path(path).open() as handle:
+    with open_fasta(path) as handle:
         for raw in handle:
             line = raw.strip()
             if line.startswith(">"):

@@ -8,6 +8,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
 import pair_ani  # noqa: E402
 
+# KO cells are read like the KEGG branch reads them (audit V45).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.cells import ko_ids  # noqa: E402
+
 RANKS = ["realm", "kingdom", "phylum", "class", "order", "family", "genus"]
 PREFIX_TO_RANK = {
     "r__": "realm",
@@ -87,9 +91,8 @@ def read_dramv(path):
             )
             rec["dramv_gene_count"] += 1
 
-            ko_id = row.get("ko_id", "")
-            if ko_id:
-                rec["dramv_ko_ids"].add(ko_id)
+            # One gene can carry several KOs (`K00001,K00002`); each counts once per vOTU (audit V45).
+            rec["dramv_ko_ids"].update(ko_ids(row.get("ko_id", "")))
             kegg_hit = row.get("kegg_hit", "")
             if kegg_hit:
                 rec["dramv_kegg_hits"].add(kegg_hit)

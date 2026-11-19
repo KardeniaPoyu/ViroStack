@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse, csv, json, sys
 from pathlib import Path
-from common import attempt, copy, fasta, run, status, table, write_fasta
+from common import attempt, copy, copy_fasta, fasta, run, status, table, write_fasta
 from validate_dvf import validate as validate_dvf
 from validate_vibrant import validate
 
@@ -33,7 +33,7 @@ def main():
         return
     work = attempt(a.work)
     query = work / "query.fna"
-    copy(a.input, query)
+    copy_fasta(a.input, query)
     if a.tool == "vibrant":
         command = ["VIBRANT_run.py", "-i", query, "-t", a.threads, "-d", a.database]
         if a.models:

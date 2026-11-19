@@ -26,6 +26,11 @@ import math
 from collections import defaultdict
 from pathlib import Path
 import re
+import sys
+
+# The vOTU table's KO cells are read like result_summary reads DRAM-v's (audit V45).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.cells import ko_ids  # noqa: E402
 
 
 CARRIER_FIELDS = ["votu", "likely_bacterial", "carrier_set", "ko_count"]
@@ -46,10 +51,6 @@ def carrier_set(likely, policy):
     if likely == "true":
         return "excluded" if policy == "exclude" else "included"
     return "included" if likely == "false" else "unknown"
-
-
-def split_items(value):
-    return sorted(set(re.findall(r"(?<![A-Za-z0-9])K\d{5}(?!\d)", value or "")))
 
 
 def target_id(value, layer):
@@ -136,7 +137,7 @@ def aggregate(master, abundance, kofam, outdir, metadata, carriers="keep"):
                 raise ValueError("Duplicate/blank annotation vOTU")
             ko_sources = defaultdict(set)
             for field, source in [("dramv_ko_ids", "DRAM-v"), ("eggnog_ko", "eggNOG")]:
-                for ko in split_items(row.get(field)):
+                for ko in ko_ids(row.get(field)):
                     ko_sources[ko].add(source)
             likely = (row.get("likely_bacterial") or "").strip()
             flag_values.add(likely)

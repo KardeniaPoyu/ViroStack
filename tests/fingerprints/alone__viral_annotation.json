@@ -1,12 +1,13 @@
 {
  "code": {
-  "workflow/scripts/annotation/context.py": "582d8678bc0aafe972f08a61064ddfaba12ee15e41a3b5ea9e2e97ad5c191a34",
+  "workflow/scripts/annotation/context.py": "e5ea31a97a5f28803c7d640d8e40134e307fd6d82e02f937c7487add823246aa",
   "workflow/scripts/annotation/dramv_context.py": "4a206afca93bb66cc04ac5e6aeaec2b1eeafa012938cadc10619306a6a746400",
   "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
-  "workflow/scripts/annotation/run_tool.py": "d1e5f799298e7cde5599d5e683fa16ffc0501acc63cc187e00ec6ba2c63f28c1",
+  "workflow/scripts/annotation/run_tool.py": "b000e7fc581959edb6e175a70187a5d21368332e726a9a92b51c083e27c5ecdb",
   "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
   "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
-  "workflow/scripts/catalogs/common.py": "8d08a0b2e9db43ed596d2011ecabfe02e56223a844c9e9e2e36412952c117386",
+  "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/states.py": "bec3a84004d439c856349fb853091f0314ba78d974f57246845c4ccc61657364",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },

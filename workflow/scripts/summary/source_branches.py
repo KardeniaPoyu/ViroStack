@@ -2,8 +2,13 @@
 
 import csv, math
 import re
+import sys
 from pathlib import Path
 from collections import Counter, defaultdict
+
+# KO cells are read with the parser read_dramv and the KEGG tables use (audit V45).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.cells import ko_ids  # noqa: E402
 
 
 # Values the tools write when they made no host prediction (PhaBOX "-", IMG/VR ";;;;;;").
@@ -368,13 +373,6 @@ def summarize_host(annotation, abundance, outdir):
 
 
 AMG_TIER_ORDER = ["high_confidence", "review", "not_supported"]
-# One KEGG ortholog; DRAM joins several hits of one gene with commas (KOfam without --top_hit, KEGG).
-KO_PATTERN = re.compile(r"(?<![A-Za-z0-9])K\d{5}(?!\d)")
-
-
-def split_kos(value):
-    """Single KOs of a ko_id cell, in order, each once; a composite string is never one KO."""
-    return list(dict.fromkeys(KO_PATTERN.findall(value or "")))
 
 
 def counted_as_amg(flags):
@@ -450,7 +448,7 @@ def summarize_amg(amg, abundance, annotation, outdir):
         parse_float(row.get("sample_count"), label=f"AMG sample_count {scaffold}")
         scaffold_tiers[scaffold].append(tier)
         scaffold_counted[scaffold] += gene_counted_as_amg(row)
-        scaffold_kos[scaffold].update(split_kos(row.get("ko_id")))
+        scaffold_kos[scaffold].update(ko_ids(row.get("ko_id")))
 
     policy = amg_abundance_policy(amg_rows)
     tpm_by_sample_votu, sample_ids = read_abundance_index(abundance)
@@ -542,7 +540,7 @@ def summarize_amg(amg, abundance, annotation, outdir):
     ko_genes = Counter()
     for row in amg_rows:
         scaffold = row["scaffold"].strip()
-        kos = split_kos(row.get("ko_id"))
+        kos = ko_ids(row.get("ko_id"))
         counted = gene_counted_as_amg(row)
         if kos:
             ko_genes["counted" if counted else "not_counted"] += 1

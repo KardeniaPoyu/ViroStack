@@ -23,12 +23,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/qc.yaml`
 - rules: `modules/qc/rules.smk`: `qc_reads`
 - scripts: `workflow/scripts/reads/process.py`
-- helpers (imported): `workflow/scripts/catalogs/common.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/fastp.yaml`
 - databases: none
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `reads`
-- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_module_map.py`, `tests/test_native_flags.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_status_monitoring.py`, `tests/test_viral_dag.py`
+- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_module_map.py`, `tests/test_native_flags.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_status_monitoring.py`, `tests/test_viral_dag.py`
 - tests quoting only the module name: `tests/test_adopt.py`, `tests/test_detach_and_keep_going.py`, `tests/test_euk_phrog.py`, `tests/test_evidence.py`, `tests/test_methods.py`, `tests/test_reference_extensions.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stage_acceptance.py`, `tests/test_stage_gates.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_producer_key.py`, `tests/test_status_suggestions.py`
 - not statically resolved: `CTX.result('qc', <non-literal first path part>, ...)`
 
@@ -37,12 +37,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/host_filter.yaml`
 - rules: `modules/host_filter/rules.smk`: `host_filter_reads`
 - scripts: `workflow/scripts/reads/process.py`
-- helpers (imported): `workflow/scripts/catalogs/common.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/bwa.yaml`
 - databases: none
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `reads`
-- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_plan_fingerprint.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_methods.py`, `tests/test_recipes.py`
 - not statically resolved: `CTX.result('host_filter', <non-literal first path part>, ...)`
 
@@ -51,12 +51,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/assembly.yaml`
 - rules: `modules/assembly/rules.smk`: `assemble_reads`
 - scripts: `workflow/scripts/reads/process.py`
-- helpers (imported): `workflow/scripts/catalogs/common.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/megahit.yaml`
 - databases: none
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `reads`
-- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`
+- tests (grep: scripts, rules or template): `tests/test_assembly_memory.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`
 - tests quoting only the module name: `tests/test_control_native.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_methods.py`, `tests/test_report_preview.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stage_acceptance.py`, `tests/test_stage_gates.py`
 - not statically resolved: `CTX.result('assembly', <non-literal first path part>, ...)`
 
@@ -65,12 +65,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/viral_detection.yaml`
 - rules: `modules/viral_detection/rules.smk`: `merge_viral_candidates`, `prepare_dvf_script`, `viral_caller`
 - scripts: `workflow/scripts/catalogs/call_viruses.py`, `workflow/scripts/catalogs/merge_candidates.py`, `workflow/scripts/catalogs/prepare_dvf.py`, `workflow/scripts/vendor/deepvirfinder/dvf.sha256`, `workflow/scripts/vendor/deepvirfinder/viro-stack.patch`
-- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/validate_dvf.py`, `workflow/scripts/catalogs/validate_vibrant.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/validate_dvf.py`, `workflow/scripts/catalogs/validate_vibrant.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/core-python.yaml`, `workflow/envs/dvf.yaml`, `workflow/envs/vibrant.yaml`, `workflow/envs/virsorter2.yaml`
 - databases: `dvf_models`, `vibrant`, `vibrant_models`, `virsorter2`
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
-- tests (grep: scripts, rules or template): `tests/test_checkv_regions_and_support.py`, `tests/test_dvf_acceptance.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_prepare_dvf.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_checkv_regions_and_support.py`, `tests/test_dvf_acceptance.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_prepare_dvf.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_lock.py`, `tests/test_methods.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stage_acceptance.py`, `tests/test_status_suggestions.py`
 - resolved from literals: `CTX.db("dvf_models" if tool == "deepvirfinder" else tool) -> dvf_models, vibrant, virsorter2`, `CTX.env(_call_envs[_tool]) -> dvf, vibrant, virsorter2`, `CTX.env(_call_envs[wc.tool]) -> dvf, vibrant, virsorter2`
 - not statically resolved: `CTX.result('viral_detection', <non-literal first path part>, ...)`
@@ -80,12 +80,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/viral_quality.yaml`
 - rules: `modules/viral_quality/rules.smk`: `assess_viral_quality`
 - scripts: `workflow/scripts/catalogs/quality.py`
-- helpers (imported): `workflow/scripts/catalogs/checkv_policy.py`, `workflow/scripts/catalogs/common.py`
+- helpers (imported): `workflow/scripts/catalogs/checkv_policy.py`, `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/checkv.yaml`
 - databases: `checkv`
 - results: `results/{sample}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `candidates`
-- tests (grep: scripts, rules or template): `tests/test_audit_evidence.py`, `tests/test_checkv_regions_and_support.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_layout_import.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_audit_evidence.py`, `tests/test_checkv_regions_and_support.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_sample_summary.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_crispr_host.py`, `tests/test_mock15_compare.py`, `tests/test_rule_structure.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`
 - not statically resolved: `CTX.result('viral_detection', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`
 
@@ -94,12 +94,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/viral_catalog.yaml`
 - rules: `modules/viral_catalog/rules.smk`: `build_viral_catalog`, `catalog_blast_database`, `catalog_blast_shard`, `collect_viral_catalog`, `split_viral_catalog`
 - scripts: `workflow/scripts/catalogs/build_catalog.py`, `workflow/scripts/catalogs/split_fasta_balanced.py`, `workflow/scripts/vendor/checkv/anicalc.py`, `workflow/scripts/vendor/checkv/aniclust.py`
-- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/pair_ani.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/pair_ani.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/catalog.yaml`
 - databases: none
 - results: `results/clusters.tsv`, `results/members.tsv`, `results/membership.tsv`, `results/pair_ani_audit.tsv`, `results/representatives.fna`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `candidates`
-- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_catalog_order_sensitive.py`, `tests/test_catalog_pair_ani.py`, `tests/test_check_sources.py`, `tests/test_control_identity.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_layout_import.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`, `tests/test_sample_summary.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_append.py`, `tests/test_catalog_order_sensitive.py`, `tests/test_catalog_pair_ani.py`, `tests/test_check_sources.py`, `tests/test_control_identity.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_module_map.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`, `tests/test_sample_summary.py`, `tests/test_snakemake_lint.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_abundance_breadth.py`, `tests/test_abundance_default_copies.py`, `tests/test_abundance_default_policy.py`, `tests/test_acceptance.py`, `tests/test_amg_abundance_source.py`, `tests/test_check_lazy_inputs.py`, `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_control_native.py`, `tests/test_crispr_host.py`, `tests/test_evidence.py`, `tests/test_extend_inputs.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_lock.py`, `tests/test_microdiversity_compare_coverage.py`, `tests/test_mock15_compare.py`, `tests/test_public_comparison_trees.py`, `tests/test_report_preview.py`, `tests/test_reporting_tools.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_stage_acceptance.py`, `tests/test_status_suggestions.py`, `tests/test_viral_diversity.py`
 - resolved from literals: `CTX.script(f"vendor/checkv/{_key.removesuffix('_script')}.py") -> vendor/checkv/anicalc.py, vendor/checkv/aniclust.py`
 - not statically resolved: `CTX.result('viral_catalog', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`
@@ -109,12 +109,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/viral_abundance.yaml`
 - rules: `modules/viral_abundance/rules.smk`: `publish_viral_abundance_default`, `summarize_viral_abundance`, `summarize_viral_coverm`, `viral_coverm_profiles`, `viral_mapping_index`, `viral_mapping_sensitivity`, `viral_read_mapping`
 - scripts: `workflow/scripts/abundance/breadth_filtered.py`, `workflow/scripts/abundance/compare_policies.py`, `workflow/scripts/abundance/map_reads.py`, `workflow/scripts/abundance/publish_default.py`, `workflow/scripts/abundance/summarize.py`
-- helpers (imported): `workflow/scripts/abundance/aggregate_coverm.py`, `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/states.py`
+- helpers (imported): `workflow/scripts/abundance/aggregate_coverm.py`, `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`
 - environments: `workflow/envs/abundance.yaml`, `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/breadth_filtered`, `results/coverm_{policy}`, `results/mapping`, `results/mapping_policy_sensitivity.tsv`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `reads`, `viral_abundance`, `viral_abundance_copies`, `viral_abundance_copy`, `viral_abundance_default`, `viral_abundance_policies`, `viral_coverm_pattern`
-- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_abundance_default_copies.py`, `tests/test_abundance_default_policy.py`, `tests/test_abundance_primary_alignments.py`, `tests/test_abundance_rule_contract.py`, `tests/test_amg_abundance_source.py`, `tests/test_audit_duplicates.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_stages.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_viral_dag.py`, `tests/test_viral_diversity.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_abundance_default_copies.py`, `tests/test_abundance_default_policy.py`, `tests/test_abundance_primary_alignments.py`, `tests/test_abundance_rule_contract.py`, `tests/test_amg_abundance_source.py`, `tests/test_audit_duplicates.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_stages.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_viral_dag.py`, `tests/test_viral_diversity.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_abundance_consumers_policy.py`, `tests/test_acceptance.py`, `tests/test_audit.py`, `tests/test_check_lazy_inputs.py`, `tests/test_methods.py`, `tests/test_mock15_compare.py`, `tests/test_reporting_tools.py`, `tests/test_rule_structure.py`, `tests/test_sensitivity_missing_values.py`, `tests/test_snakemake_lint.py`
 - not statically resolved: `CTX.result('viral_abundance', <non-literal first path part>, ...)`
 
@@ -123,12 +123,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/viral_annotation.yaml`
 - rules: `modules/viral_annotation/rules.smk`: `annotation_viral_context`, `summarize_viral_annotation`, `viral_annotation_genomad`, `viral_annotation_tool`
 - scripts: `workflow/scripts/annotation/context.py`, `workflow/scripts/annotation/run_tool.py`, `workflow/scripts/annotation/summarize.py`
-- helpers (imported): `workflow/scripts/annotation/dramv_context.py`, `workflow/scripts/annotation/sequence_io.py`, `workflow/scripts/catalogs/common.py`
+- helpers (imported): `workflow/scripts/annotation/dramv_context.py`, `workflow/scripts/annotation/sequence_io.py`, `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/catalog.yaml`, `workflow/envs/core-python.yaml`, `workflow/envs/dramv.yaml`, `workflow/envs/eggnog.yaml`, `workflow/envs/genomad.yaml`, `workflow/envs/phabox.yaml`, `workflow/envs/virsorter2.yaml`
 - databases: `dramv`, `eggnog`, `genomad`, `imgvr`, `phabox`, `virsorter2`
 - results: `results/evidence.tsv`, `results/genomad`, `results/manifest.tsv`, `results/status.json`, `results/{tool}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `proteins`
-- tests (grep: scripts, rules or template): `tests/test_control_native.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_genomad_provirus_regions.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_layout_import.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
+- tests (grep: scripts, rules or template): `tests/test_control_native.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_genomad_provirus_regions.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_viral_dag.py`, `tests/test_viral_repairs.py`, `tests/test_viral_science.py`
 - tests quoting only the module name: `tests/test_contamination_flags.py`, `tests/test_control_config.py`, `tests/test_database_lastmile.py`, `tests/test_methods.py`, `tests/test_module_map.py`, `tests/test_snakemake_lint.py`
 - also gates shared rules: `workflow/rules/genes.smk: predict_viral_genes`
 - resolved from literals: `CTX.db(tool) -> dramv, eggnog, genomad, imgvr, phabox`, `CTX.env(_annotation_envs[_tool]) -> catalog, dramv, eggnog, genomad, phabox`, `CTX.env(_annotation_envs[wc.tool]) -> catalog, dramv, eggnog, genomad, phabox`
@@ -324,7 +324,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `silva_ssu`
 - results: `results/euk18S_all.fa`, `results/euk18S_lca.tsv`, `results/euk18S_vs_silva.tsv`, `results/silva_tax.tsv.gz`, `results/{sample}.euk_rrna.fa`, `results/{sample}.euk_rrna.gff`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `contigs`
-- tests (grep: scripts, rules or template): `tests/test_euk_phrog.py`, `tests/test_euk_rrna_silva.py`, `tests/test_euk_rrna_silva_coverage.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_euk_phrog.py`, `tests/test_euk_rrna_silva.py`, `tests/test_euk_rrna_silva_coverage.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_lock.py`, `tests/test_methods.py`
 - not statically resolved: `CTX.result('euk_rrna', <non-literal first path part>, ...)`
 
@@ -333,12 +333,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/catalog_quality.yaml`
 - rules: `modules/catalog_quality/rules.smk`: `assess_catalog_quality`
 - scripts: `workflow/scripts/summary/catalog_quality.py`
-- helpers (imported): `workflow/scripts/catalogs/common.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/checkv.yaml`
 - databases: `checkv`
 - results: `results/complete_genomes.tsv`, `results/contamination.tsv`, `results/quality_summary.tsv`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_layout_import.py`, `tests/test_plan_fingerprint.py`, `tests/test_public_comparison_trees.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`
+- tests (grep: scripts, rules or template): `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_public_comparison_trees.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_acceptance.py`, `tests/test_amg_checkv_region_states.py`, `tests/test_amg_tier_evidence.py`, `tests/test_methods.py`, `tests/test_recipes.py`
 - not statically resolved: `CTX.result('catalog_quality', <non-literal first path part>, ...)`
 
@@ -352,7 +352,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: none
 - results: `results/status.json`, `results/votu_flags.tsv`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `dramv_annotations`, `dramv_native`
-- tests (grep: scripts, rules or template): `tests/test_abundance_consumers_policy.py`, `tests/test_abundance_default_copies.py`, `tests/test_audit.py`, `tests/test_bacterial_carrier_selection.py`, `tests/test_contamination_flags.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_lib.py`, `tests/test_methods.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_consumers_policy.py`, `tests/test_abundance_default_copies.py`, `tests/test_audit.py`, `tests/test_bacterial_carrier_selection.py`, `tests/test_contamination_flags.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_lib.py`, `tests/test_methods.py`, `tests/test_recipes.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_stages.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
 - not statically resolved: `CTX.result('contamination_flags', <non-literal first path part>, ...)`
 
 ### `result_summary`
@@ -360,13 +360,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/result_summary.yaml`
 - rules: `modules/result_summary/rules.smk`: `build_result_summary`, `summary_amg_context`, `summary_amg_host`, `summary_amg_tiers`, `summary_host_evidence`, `summary_imgvr_comparison`, `summary_lifestyle_evidence`, `summary_taxonomy_composition`
 - scripts: `workflow/scripts/summary/build.py`, `workflow/scripts/summary/extensions.py`
-- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/pair_ani.py`, `workflow/scripts/summary/source_branches.py`, `workflow/scripts/summary/source_extensions.py`, `workflow/scripts/tables/source_functions.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/catalogs/pair_ani.py`, `workflow/scripts/lib/cells.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/summary/source_branches.py`, `workflow/scripts/summary/source_extensions.py`, `workflow/scripts/tables/source_functions.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/abundance.tsv`, `results/annotation.tsv`, `results/extensions`, `results/host_coupling.tsv`, `results/host_coupling_aggregates.tsv`, `results/lifestyle_by_sample.tsv`, `results/lifestyle_summary.tsv`, `results/sources.tsv`, `results/status.json`
 - reads results of other modules: `amg_evidence/genes.tsv`, `catalog_quality/quality_summary.tsv`, `catalog_quality/status.json`, `contamination_flags/status.json`, `contamination_flags/votu_flags.tsv`, `crispr_host_prediction/host_evidence.tsv`, `crispr_host_prediction/status.json`, `host_prediction/prediction`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `amg_summary_abundance`, `catalog`, `dramv_annotations`, `viral_abundance`
-- tests (grep: scripts, rules or template): `tests/test_abundance_default_policy.py`, `tests/test_amg_abundance_source.py`, `tests/test_amg_carrier_counts.py`, `tests/test_amg_ko_counted_genes.py`, `tests/test_amg_ko_counting.py`, `tests/test_amg_ko_gene_count.py`, `tests/test_audit_duplicates.py`, `tests/test_audit_summary.py`, `tests/test_bacterial_carrier_selection.py`, `tests/test_catalog_order_sensitive.py`, `tests/test_contamination_flags.py`, `tests/test_dramv_transposon_scaffold.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_host_consensus_counts.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_layout_import.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_sample_summary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_dag.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_default_policy.py`, `tests/test_amg_abundance_source.py`, `tests/test_amg_carrier_counts.py`, `tests/test_amg_ko_counted_genes.py`, `tests/test_amg_ko_counting.py`, `tests/test_amg_ko_gene_count.py`, `tests/test_audit_duplicates.py`, `tests/test_audit_summary.py`, `tests/test_bacterial_carrier_selection.py`, `tests/test_catalog_order_sensitive.py`, `tests/test_contamination_flags.py`, `tests/test_dramv_multi_ko.py`, `tests/test_dramv_transposon_scaffold.py`, `tests/test_evidence.py`, `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_host_consensus_counts.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_recipes.py`, `tests/test_result_extensions.py`, `tests/test_result_summary.py`, `tests/test_rule_structure.py`, `tests/test_sample_summary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_dag.py`
 - tests quoting only the module name: `tests/test_acceptance.py`, `tests/test_extend_inputs.py`, `tests/test_methods.py`, `tests/test_stage_acceptance.py`
 - not statically resolved: `CTX.result('result_summary', <non-literal first path part>, ...)`, `CTX.result('viral_annotation', <non-literal first path part>, ...)`, `CTX.result('viral_catalog', <non-literal first path part>, ...)`
 
@@ -375,13 +375,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/amg_evidence.yaml`
 - rules: `modules/amg_evidence/rules.smk`: `evidence_amg`
 - scripts: `workflow/scripts/evidence/build_joint_amg_evidence.py`, `workflow/scripts/evidence/guarded_evidence.py`
-- helpers (imported): `workflow/scripts/evidence/amg_context.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
+- helpers (imported): `workflow/scripts/evidence/amg_context.py`, `workflow/scripts/lib/cells.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/carrier_selection.tsv`, `results/genes.tsv`, `results/qc_summary.tsv`, `results/status.json`, `results/votu_summary.tsv`
 - reads results of other modules: `catalog_quality/contamination.tsv`, `catalog_quality/quality_summary.tsv`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `amg_abundance`
-- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_amg_abundance_source.py`, `tests/test_amg_checkv_region_states.py`, `tests/test_amg_ko_counting.py`, `tests/test_amg_tier_evidence.py`, `tests/test_bacterial_carrier_selection.py`, `tests/test_contamination_flags.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_dramv_flags.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_dramv_transposon_scaffold.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_lib.py`, `tests/test_recipes.py`, `tests/test_result_extensions.py`, `tests/test_rule_structure.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_amg_abundance_source.py`, `tests/test_amg_checkv_region_states.py`, `tests/test_amg_ko_counting.py`, `tests/test_amg_tier_evidence.py`, `tests/test_bacterial_carrier_selection.py`, `tests/test_contamination_flags.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_dramv_flags.py`, `tests/test_dramv_multi_ko.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_dramv_transposon_scaffold.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_lib.py`, `tests/test_recipes.py`, `tests/test_result_extensions.py`, `tests/test_rule_structure.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
 - tests quoting only the module name: `tests/test_abundance_default_policy.py`, `tests/test_acceptance.py`, `tests/test_layout_import.py`, `tests/test_methods.py`
 
 ### `functional_summary`
@@ -389,13 +389,13 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - config template: `config/modules/functional_summary.yaml`
 - rules: `modules/functional_summary/rules.smk`: `evidence_kegg`, `evidence_kegg_abundance_adapter`, `evidence_mge`
 - scripts: `workflow/scripts/evidence/abundance_adapter.py`, `workflow/scripts/evidence/aggregate_kegg_modules.py`, `workflow/scripts/evidence/build_mge_evidence.py`, `workflow/scripts/evidence/guarded_evidence.py`
-- helpers (imported): `workflow/scripts/evidence/amg_context.py`, `workflow/scripts/evidence/build_joint_amg_evidence.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
+- helpers (imported): `workflow/scripts/evidence/amg_context.py`, `workflow/scripts/evidence/build_joint_amg_evidence.py`, `workflow/scripts/lib/cells.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: `kegg_mapping`
 - results: `results/kegg`, `results/mge`
 - reads results of other modules: `result_summary/annotation.tsv`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `viral_abundance`
-- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_abundance_default_policy.py`, `tests/test_amg_abundance_source.py`, `tests/test_amg_checkv_region_states.py`, `tests/test_amg_ko_counting.py`, `tests/test_amg_tier_evidence.py`, `tests/test_bacterial_carrier_selection.py`, `tests/test_contamination_flags.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_dramv_flags.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_dramv_transposon_scaffold.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_kegg_carrier_totals.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_abundance_default_policy.py`, `tests/test_amg_abundance_source.py`, `tests/test_amg_checkv_region_states.py`, `tests/test_amg_ko_counting.py`, `tests/test_amg_tier_evidence.py`, `tests/test_bacterial_carrier_selection.py`, `tests/test_contamination_flags.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_dramv_flags.py`, `tests/test_dramv_multi_ko.py`, `tests/test_dramv_ordinary_empty_context.py`, `tests/test_dramv_transposon_scaffold.py`, `tests/test_evidence.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_kegg_carrier_totals.py`, `tests/test_lib.py`, `tests/test_rule_structure.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
 - tests quoting only the module name: `tests/test_functional_panels.py`, `tests/test_methods.py`
 
 ### `mag_virus_integration`
@@ -453,7 +453,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - results: `results/status.json`
 - reads results of other modules: `viral_catalog/clusters.tsv`, `viral_catalog/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `contigs`
-- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_sample_summary.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_default_copies.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_iphop_reader.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_sample_summary.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
 - tests quoting only the module name: `tests/test_append.py`, `tests/test_methods.py`, `tests/test_rule_structure.py`, `tests/test_status_suggestions.py`
 - not statically resolved: `CTX.result('assembly', <non-literal first path part>, ...)`, `CTX.result('qc', <non-literal first path part>, ...)`, `CTX.result('sample_summary', <non-literal first path part>, ...)`, `CTX.result('viral_detection', <non-literal first path part>, ...)`, `CTX.result('viral_quality', <non-literal first path part>, ...)`
 
@@ -479,7 +479,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `crispropendb`
 - results: `results/host_evidence.tsv`, `results/native`, `results/status.json`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_abundance_consumers_policy.py`, `tests/test_abundance_default_copies.py`, `tests/test_abundance_default_policy.py`, `tests/test_adopt.py`, `tests/test_amg_abundance_source.py`, `tests/test_append.py`, `tests/test_assembly_memory.py`, `tests/test_builtin_module_dirs.py`, `tests/test_catalog_order_sensitive.py`, `tests/test_catalog_pair_ani.py`, `tests/test_check_lazy_inputs.py`, `tests/test_chunks.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_detach_and_keep_going.py`, `tests/test_dramv_flags.py`, `tests/test_env_smoke.py`, `tests/test_envlock.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_hmm_gathering_cutoff.py`, `tests/test_ictv_multi_accession.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_intake_mates.py`, `tests/test_intake_preflight.py`, `tests/test_intake_scan.py`, `tests/test_iphop_reader.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_lock.py`, `tests/test_mag_annotated_set_and_quality_export.py`, `tests/test_mag_collection.py`, `tests/test_mag_coverm_methods.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_refinem_audit.py`, `tests/test_methods.py`, `tests/test_module_discovery.py`, `tests/test_module_map.py`, `tests/test_native_flags.py`, `tests/test_recipes.py`, `tests/test_reporting_tools.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_arguments.py`, `tests/test_rule_structure.py`, `tests/test_rule_text.py`, `tests/test_sensitivity_missing_values.py`, `tests/test_skills.py`, `tests/test_stage_acceptance.py`, `tests/test_stage_gates.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_status_producer_key.py`, `tests/test_status_suggestions.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
+- tests (grep: scripts, rules or template): `tests/test_abundance_breadth.py`, `tests/test_abundance_consumers_policy.py`, `tests/test_abundance_default_copies.py`, `tests/test_abundance_default_policy.py`, `tests/test_adopt.py`, `tests/test_amg_abundance_source.py`, `tests/test_append.py`, `tests/test_assembly_memory.py`, `tests/test_builtin_module_dirs.py`, `tests/test_catalog_order_sensitive.py`, `tests/test_catalog_pair_ani.py`, `tests/test_check_lazy_inputs.py`, `tests/test_chunks.py`, `tests/test_control_config.py`, `tests/test_control_identity.py`, `tests/test_control_native.py`, `tests/test_control_profile.py`, `tests/test_crispr_host.py`, `tests/test_database_content.py`, `tests/test_database_lastmile.py`, `tests/test_databases.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_detach_and_keep_going.py`, `tests/test_dramv_flags.py`, `tests/test_env_smoke.py`, `tests/test_envlock.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_hmm_gathering_cutoff.py`, `tests/test_ictv_multi_accession.py`, `tests/test_imgvr_btop_identity.py`, `tests/test_imgvr_hits.py`, `tests/test_imgvr_targets_and_rank_priority.py`, `tests/test_intake_mates.py`, `tests/test_intake_preflight.py`, `tests/test_intake_scan.py`, `tests/test_iphop_reader.py`, `tests/test_layout_import.py`, `tests/test_lib.py`, `tests/test_lock.py`, `tests/test_mag_annotated_set_and_quality_export.py`, `tests/test_mag_collection.py`, `tests/test_mag_coverm_methods.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_refinem_audit.py`, `tests/test_methods.py`, `tests/test_module_discovery.py`, `tests/test_module_map.py`, `tests/test_native_flags.py`, `tests/test_recipes.py`, `tests/test_reporting_tools.py`, `tests/test_result_summary.py`, `tests/test_resume_frozen_release.py`, `tests/test_rule_arguments.py`, `tests/test_rule_structure.py`, `tests/test_rule_text.py`, `tests/test_sensitivity_missing_values.py`, `tests/test_skills.py`, `tests/test_stage_acceptance.py`, `tests/test_stage_gates.py`, `tests/test_stages.py`, `tests/test_status.py`, `tests/test_status_monitoring.py`, `tests/test_status_producer_key.py`, `tests/test_status_suggestions.py`, `tests/test_status_vocabulary.py`, `tests/test_taxonomy_family_fill.py`, `tests/test_viral_diversity.py`
 
 ### `report`
 
@@ -522,12 +522,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - modules named by the guard: `defense`, `functional_annotation`, `marker_tree`, `reference_annotation`, `viral_annotation`
 - rules: `workflow/rules/genes.smk`: `predict_viral_genes`
 - scripts: `workflow/scripts/annotation/genes.py`
-- helpers (imported): `workflow/scripts/catalogs/common.py`
+- helpers (imported): `workflow/scripts/catalogs/common.py`, `workflow/scripts/lib/fasta.py`
 - environments: `workflow/envs/prodigal.yaml`
 - databases: none
 - results: none
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`
-- tests (grep: scripts, rules or template): `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_plan_fingerprint.py`, `tests/test_public_comparison_trees.py`, `tests/test_result_extensions.py`, `tests/test_viral_dag.py`
+- tests (grep: scripts, rules or template): `tests/test_evidence_digest.py`, `tests/test_extend.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_lib.py`, `tests/test_plan_fingerprint.py`, `tests/test_public_comparison_trees.py`, `tests/test_result_extensions.py`, `tests/test_viral_dag.py`
 
 ### workflow/rules/mag.smk: mag_effective_configuration
 
