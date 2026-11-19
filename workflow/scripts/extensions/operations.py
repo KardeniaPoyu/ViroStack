@@ -217,9 +217,24 @@ def filter_spacer_hits(source, destination, min_identity=95, max_mismatch=1):
 
 
 def fasta_records(path):
-    """Number of FASTA records in a file (0 for an empty file)."""
+    """Number of FASTA records in a plain-text file (0 for an empty file)."""
     with open(path, "rb") as handle:
         return sum(1 for line in handle if line.startswith(b">"))
+
+
+def plain_reference(path, out):
+    """The reference as plain text. ``init --catalog`` accepts a gzip catalog, makeblastdb does not read
+    gzip, and counting records in compressed bytes would call a non-empty catalog empty."""
+    path = Path(path)
+    if not path.is_file():
+        return path
+    with path.open("rb") as handle:
+        if handle.read(2) != b"\x1f\x8b":
+            return path
+    plain = out / "reference.fna"
+    with gzip.open(path, "rb") as reader, plain.open("wb") as writer:
+        shutil.copyfileobj(reader, writer)
+    return plain
 
 
 def spacer_match(args):
@@ -236,7 +251,7 @@ def spacer_match(args):
         filtered.write_text("\t".join(SPACER_BLAST_FIELDS + SPACER_MEASURES) + "\n")
         state(out / "status.json", "no_spacers_detected", hits=0)
         return
-    catalog = Path(args.catalog)
+    catalog = plain_reference(args.catalog, out)
     # A file without sequence records is a legal empty reference (virus detection or clustering found no
     # virus) and makeblastdb refuses it. A missing file is not empty: it goes on to makeblastdb and fails.
     if catalog.is_file() and not fasta_records(catalog):

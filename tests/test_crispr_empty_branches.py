@@ -10,6 +10,7 @@ A missing reference file is still an error, not an empty one.
 """
 
 import csv
+import gzip
 import json
 import os
 import subprocess
@@ -167,3 +168,18 @@ def test_a_missing_reference_file_is_still_an_error(tmp_path):
     out, result = match(tmp_path, env, spacers, tmp_path / "absent.fna")
     assert result.returncode != 0 and "absent.fna" in result.stdout + result.stderr
     assert not (out / "status.json").exists()
+
+
+def test_a_gzip_reference_is_read_not_called_empty(tmp_path):
+    """``init --catalog`` accepts a gzip catalog: its records count, and BLAST gets plain text."""
+    env = tools(tmp_path)
+    spacers = sample_spacers(tmp_path, env, with_spacers=True)
+    catalog = tmp_path / "catalog.fna.gz"
+    with gzip.open(catalog, "wt") as handle:
+        handle.write(">v1\n" + SPACER * 3 + "\n")
+    out = match_ok(tmp_path, {**env, "FAKE_BLAST_HIT": "1"}, spacers, catalog)
+    assert record(out)["state"] == "completed" and record(out)["hits"] == 1
+    with gzip.open(catalog, "wt") as handle:
+        handle.write("")
+    out = match_ok(tmp_path, env, spacers, catalog)
+    assert record(out)["state"] == "empty_candidates"
