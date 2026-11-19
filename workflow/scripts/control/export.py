@@ -30,6 +30,8 @@ from control.methods import write_methods
 SUPPLEMENTARY = (
     "results/viral_catalog/membership.tsv",
     "results/viral_catalog/members.tsv",
+    # Per-pair ANI audit with the order-sensitive flag (ani_method unique_columns, decision B4-D3).
+    "results/viral_catalog/pair_ani_audit.tsv",
     # viral_abundance: the run's default policy at the unprefixed names (copies, B4-D5; in runs of
     # releases before B4-D5 these names held breadth_filtered), then each policy's own folder: CoverM
     # primary (the template default) and breadth_filtered (always computed). The methods draft names

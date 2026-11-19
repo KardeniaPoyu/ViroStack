@@ -90,8 +90,12 @@ reason.
 - [x] T1 Taxonomy and comparison: B4-D10, B4-D15, B4-D16 (2).
 - [x] M1 MAG: B4-D12, the `mag_quality.tsv` export of B4-D16 (10).
 - [x] O1 Other branches: B4-D14, the state words and status discovery of B4-D16 (10).
-- [ ] S1 Server job for the paper's catalog (B4-D1), written into the private reanalysis project, not
+- [x] S1 Server job for the paper's catalog (B4-D1), written into the private reanalysis project, not
       submitted.
+- [x] I2 Integration follow-ups found while merging C1-O1 (added 2026-11-19): `export` copies
+      `pair_ani_audit.tsv` (B4-D3 made it a delivered result); the methods draft of a run whose
+      viral_quality decisions predate B4-D2 describes that run's region rule, as B4-D16 (7) does for
+      abundance.
 - [ ] Z1 Merge, full `scripts/check.py`, risks (R24-R27 closed or narrowed), work plan, delivery
       records with commits, tests and changed definitions in `10_ViroStack审计进度.md`.
 

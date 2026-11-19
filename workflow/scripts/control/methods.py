@@ -952,6 +952,24 @@ WRITERS = {
 NO_PARAGRAPH = {"report"}
 
 
+def region_rerun_recorded(run: Path | None) -> bool | None:
+    """Whether the run's viral_quality decisions come from the second CheckV pass for every region.
+
+    Releases with decision B4-D2 write the column ``proviral_in_rerun`` into every
+    ``results/viral_quality/SAMPLE/decisions.tsv``; earlier releases did not. None when the run has no
+    such table yet (the draft then describes the configured method)."""
+    if run is None:
+        return None
+    tables = sorted((run / "results/viral_quality").glob("*/decisions.tsv"))
+    if not tables:
+        return None
+    for table in tables:
+        with table.open() as handle:
+            if "proviral_in_rerun" not in handle.readline().rstrip("\n").split("\t"):
+                return False
+    return True
+
+
 def paragraph(
     module: str, p: dict, v: dict[str, set[str]], config: dict | None = None, run: Path | None = None
 ) -> str | None:
@@ -1014,10 +1032,17 @@ def paragraph(
             f"genome-quality candidates were at least {p['genome_min_length']} bp"
             + (" (or complete)" if p["allow_complete_below_length"] else "")
             + f", with contamination at most {p['genome_max_contamination']}% and CheckV quality {p['genome_min_quality']} or better. "
-            "Proviruses were represented by their CheckV viral regions, and every region, also the only one "
-            "of its sequence, was assessed again with CheckV and selected on its own estimates; a region that "
-            "this second assessment still called a provirus was kept as first cut and flagged, not cut again. "
-            "A candidate for which CheckV gave no contamination estimate was treated as having none."
+            + (
+                "Proviruses were represented by their CheckV viral regions, and every region, also the only one "
+                "of its sequence, was assessed again with CheckV and selected on its own estimates; a region that "
+                "this second assessment still called a provirus was kept as first cut and flagged, not cut again. "
+                if region_rerun_recorded(run) is not False
+                else "Proviruses were represented by their CheckV viral regions. This run was made by a release "
+                "before every region got its own second CheckV assessment (decision B4-D2): a sequence with a "
+                "single viral region kept the CheckV estimates of the whole sequence; check that release's "
+                "documentation for sequences with several regions. "
+            )
+            + "A candidate for which CheckV gave no contamination estimate was treated as having none."
         )
     if module == "viral_catalog":
         clustered = (
