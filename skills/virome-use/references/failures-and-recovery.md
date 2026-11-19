@@ -48,13 +48,19 @@ To report progress or a failure to the user, use the fixed format in [monitoring
    |---|---|
    | Guard held and the controller is alive | Wait. Never start a second run on the same directory |
    | Phase `failing`: controller alive but a job already failed | Read `failed_jobs` now; letting it finish (keep-going) or stopping it yourself is the user's call. Then fix and `resume` |
-   | Guard held, same host, controller dead | `python scripts/pipeline.py resume --config CONFIG` (records the interruption, then continues) |
+   | Guard held, same host, controller dead | `python scripts/pipeline.py resume --config CONFIG --profile PROFILE` (records the interruption, then continues) |
    | Guard held on another host | Check that host (`ps -p PID`, or `squeue -j JOBID`); run `resume` there |
    | Guard owner unreadable | Inspect by hand and ask the user; nothing is automatic |
    | Release missing or does not verify | New run with a new `run.directory`; do not resume |
    | `CONFIG` changed since the run | New run with a new `run.directory` |
-   | Failed or interrupted, nothing changed | `python scripts/pipeline.py resume --config CONFIG` |
+   | Failed or interrupted, nothing changed | `python scripts/pipeline.py resume --config CONFIG --profile PROFILE` |
    | Succeeded | Results in `RUN/results`, report in `RUN/report/index.html` |
+
+   `next.command` already carries the `--profile` (and an explicit `--cores` or `--conda-prefix`)
+   the latest attempt was started with; offer it unchanged. A run started without a profile resumes
+   without one. If `next.why` says the attempt did not record them (an older release) or
+   that the profile no longer exists, ask the user which profile the run uses and add it: a resume
+   without one runs on the current machine with one core.
 
 4. Before resuming, understand the failure. Start from `exit_class`, `exit_evidence` and
    `log_tails` of each entry in `failed_jobs`; they already include the Slurm state when `sacct`
@@ -98,8 +104,8 @@ To report progress or a failure to the user, use the fixed format in [monitoring
   - Only the checkout was updated and the user wants to continue with the original code: start
     the run's own frozen release. Its path is `identity.release.path` in
     `python scripts/pipeline.py status --run RUN --json`; then
-    `python RELEASE/scripts/pipeline.py resume --config CONFIG` (same options as before, for
-    example `--profile`). It runs the release's code and defaults, including defects fixed later.
+    `python RELEASE/scripts/pipeline.py resume --config CONFIG --profile PROFILE` (the same options
+    as `next.command`). It runs the release's code and defaults, including defects fixed later.
     If it also refuses with `IDN002`, `CONFIG`, an input or a database changed: next case.
   - The new code is wanted for an unfinished run and `CONFIG`, inputs and databases are unchanged:
     ask the user, then `python scripts/pipeline.py resume --config CONFIG --adopt-release`. It is

@@ -74,8 +74,8 @@ terminal or SSH access, give the user the exact commands and say you did not run
   choose the mode or assume a site rule for them.
 - "Restart it", "get it going again" or "continue" is a request, not yet the go-ahead to compute.
   First run `status --run RUN --config CONFIG`, tell the user what it shows (phase, failed jobs,
-  whether the configuration changed), then offer the exact `resume --config CONFIG` command as a
-  question and wait. If `config_drift.changed` is true, do not offer `resume`: say what differs.
+  whether the configuration changed), then offer its NEXT command exactly as printed (it keeps the
+  run's `--profile`) as a question and wait. If `config_drift.changed`, say what differs instead.
 - `plan` always previews in a temporary directory, so it shows the full computation for the
   configuration, not only the jobs still missing in an existing run.
 - A disabled module must stay disabled. If a later module needs its product, supply an existing

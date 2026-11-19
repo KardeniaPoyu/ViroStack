@@ -23,8 +23,8 @@ recording it; the error names what to use instead (table at the end). Flags that
 
 | Goal | Command | What Snakemake does underneath |
 |---|---|---|
-| Continue after a crash, a killed controller or a fixed transient error | `resume --config CONFIG` | Reruns the same workflow in `RUN`: finished outputs are skipped, `--rerun-incomplete` (always on) redoes jobs that were cut off |
-| Stop after a phase (wall-time limit, or to check results) | `run --config CONFIG --stage viruses`, later `resume --config CONFIG --stage annotate`, finally `resume --config CONFIG` | `--until stage_viruses`; see [staged-runs](staged-runs.md) |
+| Continue after a crash, a killed controller or a fixed transient error | `resume --config CONFIG --profile PROFILE` (the run's profile, as `status` prints it) | Reruns the same workflow in `RUN`: finished outputs are skipped, `--rerun-incomplete` (always on) redoes jobs that were cut off |
+| Stop after a phase (wall-time limit, or to check results) | `run --config CONFIG --profile PROFILE --stage viruses`, later `resume --config CONFIG --profile PROFILE --stage annotate`, finally `resume --config CONFIG --profile PROFILE` | `--until stage_viruses`; see [staged-runs](staged-runs.md) |
 | Run only up to one rule or file | `run --config CONFIG -- --until RULE_OR_FILE` | Only the jobs that rule/file depends on; no sibling branches. `status` then says `stage_complete` and `resume` continues. Not together with `--stage` |
 | Retry flaky jobs (network, node hiccups) automatically | `run --config CONFIG -- --retries 2`, or `retries: 2` in the profile | Restarts a failed job up to N times |
 | Let unrelated jobs continue after one fails | `run --config CONFIG --keep-going` | `--keep-going`; `status` reports `failing` while it runs |

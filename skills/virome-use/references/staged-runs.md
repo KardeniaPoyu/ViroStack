@@ -40,11 +40,14 @@ The run directory, its identity and its outputs are the same as for one uninterr
    Or put the same command in the controller's sbatch script, with the site's longest time limit.
 
 3. When it ends, `status --run RUN --brief` shows `stage_complete` and its NEXT line names the
-   next command, for example `resume --config CONFIG --stage viruses`. Check the results the user
+   next command, for example `resume --config CONFIG --profile PROFILE --stage viruses`: it keeps the
+   profile (and an explicit `--cores`) the piece was started with. Without the profile the next piece
+   would run on the login node with one core. Check the results the user
    wanted to see (for example `RUN/results/assembly/`). If the user wants a record that the stage
    was checked, accept it ([below](#accepting-a-stage)). Then run that command.
 
-4. The last piece is `resume --config CONFIG` without `--stage`: it runs everything that is left.
+4. The last piece is `resume --config CONFIG --profile PROFILE` without `--stage`: it runs everything
+   that is left.
    `status` then says `succeeded`. Only then does `add` accept new modules.
 
 Skip stages you do not need: `resume --stage annotate` right after `reads` runs viruses, quantify
@@ -93,7 +96,8 @@ on unchanged. To use new code, start a new run with `extend --from-run RUN`, whi
 products the change does not affect.
 
 Between pieces, in this order: `status --run RUN` (wait for `stage_complete`), look at the results,
-accept the stage if the user wants a record, then `resume --config CONFIG --stage NEXT`.
+accept the stage if the user wants a record, then `resume --config CONFIG --profile PROFILE --stage NEXT`
+(the NEXT line of `status`).
 
 ## When the time limit hits in the middle of a stage
 

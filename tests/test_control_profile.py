@@ -114,7 +114,7 @@ def test_pipeline_run_rejects_profile_from_different_release(tmp_path, monkeypat
     monkeypatch.setattr(pipeline, "create_release", lambda repo, out: release_b)
     monkeypatch.setattr(pipeline, "snakemake", lambda *args: ["snakemake"])
     calls = []
-    monkeypatch.setattr(pipeline.subprocess, "call", lambda command: calls.append(command) or 0)
+    monkeypatch.setattr(pipeline.subprocess, "call", lambda command, **options: calls.append(command) or 0)
     args = ["run", "--config", str(tmp_path / "input.yaml"), "--profile", str(profile)]
     assert pipeline.main(args) == 2
     assert "different release" in capsys.readouterr().err
@@ -148,7 +148,7 @@ def test_pipeline_from_frozen_release_keeps_bound_location(tmp_path, monkeypatch
     monkeypatch.setattr(pipeline, "create_release", lambda *args: pytest.fail("release must be reused"))
     seen = []
     monkeypatch.setattr(pipeline, "snakemake", lambda repo, *args: seen.append(repo) or ["snakemake"])
-    monkeypatch.setattr(pipeline.subprocess, "call", lambda command: 0)
+    monkeypatch.setattr(pipeline.subprocess, "call", lambda command, **options: 0)
     assert pipeline.main(["run", "--config", str(tmp_path / "input.yaml"), "--profile", str(profile)]) == 0
     assert seen == [release_a]
 

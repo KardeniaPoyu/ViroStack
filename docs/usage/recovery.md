@@ -25,16 +25,18 @@ Decision table behind `NEXT:` (first matching row; the report names it in `next.
 |---|---|---|---|
 | No attempt and no guard | `not_started` | `not_started` | `run --config CONFIG` |
 | Guard held, recorded pid alive on this host, or the controller's Slurm job is active | `running` / `failing` | `running` / `failing` | `wait`; with a failed job (`failing`) read the failed jobs and decide whether to let it finish |
-| Guard held, recorded host is this host and pid dead, or recorded on another host (controller submitted with sbatch) whose Slurm job has ended | `interrupted` | `stale_guard` | `resume --config CONFIG` (records the interruption, then continues; refused with `IDN012` while jobs the old controller submitted are still active) |
-| Guard held on another host, controller's Slurm job unknown (no `sacct`) | `unknown` | `guard_other_host` | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `resume` on that host |
+| Guard held, recorded host is this host and pid dead, or recorded on another host (controller submitted with sbatch) whose Slurm job has ended | `interrupted` | `stale_guard` | `resume --config CONFIG --profile PROFILE` (records the interruption, then continues; refused with `IDN012` while jobs the old controller submitted are still active) |
+| Guard held on another host, controller's Slurm job unknown (no `sacct`) | `unknown` | `guard_other_host` | verify the process/Slurm job there (`squeue -j JOB`, `ps -p PID`), then run `resume --config CONFIG --profile PROFILE` on that host |
 | Guard present, owner record unreadable | `unknown` | `guard_unreadable` | inspect by hand; no automated clearing |
 | Latest attempt failed or interrupted, but the recorded release is missing or fails verification | `failed` / `interrupted` | `release_not_verified` | new run with a new `run.directory`; do not resume |
-| Latest attempt succeeded and `--config` only enables modules the run lacks | `succeeded` | `modules_added` | `add --config CONFIG` |
+| Latest attempt succeeded and `--config` only enables modules the run lacks | `succeeded` | `modules_added` | `add --config CONFIG --profile PROFILE` |
 | Latest attempt finished and `--config` differs from the recorded run | any | `config_changed` | new run with a new `run.directory` |
-| Latest attempt interrupted, identity unchanged | `interrupted` | `interrupted` | `resume --config CONFIG` |
-| Latest attempt failed, identity unchanged | `failed` | `failed` | `resume --config CONFIG` |
-| Latest attempt stopped on purpose at a stage (`--stage`, or native `--until`) and succeeded | `stage_complete` | `stage_complete` | check those results, then `resume --config CONFIG --stage NEXT` (no `--stage` when the rest is the last stage) |
+| Latest attempt interrupted, identity unchanged | `interrupted` | `interrupted` | `resume --config CONFIG --profile PROFILE` |
+| Latest attempt failed, identity unchanged | `failed` | `failed` | `resume --config CONFIG --profile PROFILE` |
+| Latest attempt stopped on purpose at a stage (`--stage`, or native `--until`) and succeeded | `stage_complete` | `stage_complete` | check those results, then `resume --config CONFIG --profile PROFILE --stage NEXT` (no `--stage` when the rest is the last stage) |
 | Latest attempt succeeded | `succeeded` | `succeeded` | results under `RUN/results`, report at `RUN/report/index.html` |
+
+`--profile PROFILE` stands for how the latest attempt was started: every `resume` and `add` NEXT carries the `--profile` directory, an explicit `--cores` and an explicit `--conda-prefix` that attempt recorded (`execution` in `provenance/attempts/ID/record.json`, `attempts.latest.execution` in `--json`), and none of them for a run started without them. Without a profile and without `--cores`, `pipeline.py` runs on the machine you type it on with one core, so a Slurm run resumed without its profile would continue on the login node. A recorded profile that no longer exists is still printed and `next.why` says so; pass the profile the run should use instead. For an attempt started before this was recorded, the command has no options and `next.why` asks you to pass the run's original `--profile` (or `--cores`) again.
 
 Without `--config`, drift cannot be checked and a failed run's NEXT is `resume`; if you edited anything since, check with `--config` or choose a new run. An attempt is `interrupted` when its record still says `running` but its guard is gone, or when `resume` recorded it as interrupted.
 
@@ -64,8 +66,10 @@ Thread changes can change a tool's numerical results, so only documented executi
 Enable the new modules in the run's configuration, leave everything else as it is, and run:
 
 ```bash
-python scripts/pipeline.py add --config /data/study-a/configs/default/config.yaml [--profile ...] [--detach]
+python scripts/pipeline.py add --config /data/study-a/configs/default/config.yaml --profile /data/study-a/profiles/slurm [--detach]
 ```
+
+Pass the profile the run used (`status` prints the `add` command with it); leave `--profile` out only for a run started without one.
 
 The new modules run in the same run directory as a new attempt. `add` refuses unless all of these hold:
 
@@ -77,7 +81,7 @@ The new modules run in the same run directory as a new attempt. `add` refuses un
 
 A run that imported products from this run before the append recorded its earlier identity; finish such runs before appending.
 
-`run` or `resume` with a configuration whose effective values differ from the run's (a changed setting, or a module default changed by an upgrade) refuses with `IDN002`; with only newly enabled modules it points to `add`. `resume` with an updated checkout refuses with `IDN002` too, because the code is part of the identity; to continue with the code the run started with, start the run's frozen release (`python RELEASE/scripts/pipeline.py resume --config CONFIG`, RELEASE from `identity.release.path` in `status --run RUN --json`), as the [IDN002 entry](errors.md#idn002) explains. An unfinished run can instead continue with the newer code through `resume --adopt-release` when every changed release file belongs to modules that have no products in the run (a file that only moved, with the same content at a new path and its old path gone, is not a change), no environment or pin file changed and the configuration, inputs and databases are unchanged; the attempt records the adoption and the previous identity stays in `run.json` (`ADP001`-`ADP005` explain refusals). A project with a [lock](running.md#project-lock) hands `resume` from a checkout to the locked release; a run started before the lock (or before an accepted `upgrade`) still resumes only with its own release.
+`run` or `resume` with a configuration whose effective values differ from the run's (a changed setting, or a module default changed by an upgrade) refuses with `IDN002`; with only newly enabled modules it points to `add`. `resume` with an updated checkout refuses with `IDN002` too, because the code is part of the identity; to continue with the code the run started with, start the run's frozen release (`python RELEASE/scripts/pipeline.py resume --config CONFIG --profile PROFILE`, RELEASE from `identity.release.path` in `status --run RUN --json`), as the [IDN002 entry](errors.md#idn002) explains. An unfinished run can instead continue with the newer code through `resume --adopt-release` when every changed release file belongs to modules that have no products in the run (a file that only moved, with the same content at a new path and its old path gone, is not a change), no environment or pin file changed and the configuration, inputs and databases are unchanged; the attempt records the adoption and the previous identity stays in `run.json` (`ADP001`-`ADP005` explain refusals). A project with a [lock](running.md#project-lock) hands `resume` from a checkout to the locked release; a run started before the lock (or before an accepted `upgrade`) still resumes only with its own release.
 
 ## Adding a module with other changes: `extend`
 

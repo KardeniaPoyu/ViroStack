@@ -43,7 +43,7 @@ from control.config import (
 from control.dbguide import REQUIRED_MARKER, build_guidance, render_guidance
 from control.detach import follow_instructions, start_detached
 from control.errors import REGISTRY, render_error
-from control.identity import IdentityError
+from control.identity import IdentityError, execution_environment, execution_record
 from control.intake import intake_errors
 from control.preflight import disk_errors
 from control.keepgoing import WARNING as KEEP_GOING_WARNING, keep_going_requested
@@ -1000,10 +1000,13 @@ def main(argv=None):
             print(KEEP_GOING_WARNING, file=sys.stderr)
         if args.keep_going:
             command += ["--keep-going"]
+        # The attempt records these, so `status` can print a resume or add that runs the same way.
+        env = execution_environment(execution_record(args.profile, args.cores, args.conda_prefix))
         if args.detach:
-            print("\n".join(follow_instructions(start_detached(command, ctx.run, args.config.resolve()))))
+            started = start_detached(command, ctx.run, args.config.resolve(), env=env)
+            print("\n".join(follow_instructions(started)))
             return 0
-        return subprocess.call(command)
+        return subprocess.call(command, env=env)
     except (ConfigError, IdentityError, OSError, ValueError) as exc:
         config = getattr(args, "config", None)
         run = getattr(args, "run", None) or known.get("run")
