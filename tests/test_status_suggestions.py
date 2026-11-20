@@ -2,6 +2,7 @@
 
 import csv
 import json
+import shlex
 import shutil
 import sys
 from pathlib import Path
@@ -130,6 +131,26 @@ def test_finished_run_rerun_with_more_modules_suggests_extend_dry_run(tmp_path, 
     )
     assert item["read_only"] is True
     assert "sample_summary" in item["why"]
+
+
+def test_suggested_commands_quote_paths_with_spaces(tmp_path, checkout):
+    # Audit V60 quoted NEXT; the SUGGEST commands printed beside it must be copyable the same way.
+    repo, release, identity = checkout
+    run = tmp_path / "project dir/runs/one"
+    finished(run, release, identity, "succeeded")
+    (item,) = checked(build_report(run, repo=repo))
+    assert shlex.split(item["command"]) == ["python", "scripts/pipeline.py", "methods", "--run", str(run.resolve())]
+
+    spaced = tmp_path / "with space"
+    spaced.mkdir()
+    file = project(spaced, CATALOG)
+    run = record_run(spaced, file, release, "succeeded")
+    write_config(file, MORE, assay="virome")
+    (item,) = checked(build_report(run, file, ROOT))
+    assert item["rule"] == "extend_reuse"
+    argv = shlex.split(item["command"])
+    assert argv[argv.index("--from-run") + 1] == str(run)
+    assert argv[argv.index("--config") + 1] == str(file)
 
 
 def test_extend_is_not_suggested_for_a_pure_addition_or_an_unfinished_run(tmp_path, checkout):

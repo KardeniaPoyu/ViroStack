@@ -29,6 +29,7 @@
 
 - **Comparison input validation (V62, V66).** `compare` requires unique TPM rows and sample columns, an exact match between TPM row identifiers and the representative catalog, and the same samples in the default policy's mapping summary. It verifies native result files against completed-product receipts when present and labels legacy native files without receipts as unverified.
 - **Status command correction (V60).** The printed continuation command shell-quotes configuration, profile and Conda prefix paths; a frozen-release suggestion also quotes the release script path.
+- **Status suggestions (V60 follow-up).** The `extend` and `methods` commands printed as SUGGEST lines also shell-quote the run and configuration paths, so a path with spaces is copied as one argument. No result changes.
 
 - **Imported abundance validation (V61).** `check`, `plan` and the result summary refuse four imported matrices when adjacent ViroStack status files name conflicting policies. Historical imports still use the `explicit` policy, and their set identity is recorded as unverified in the result summary.
 - **Optional result summary CLI.** `--table genomad=PATH` and `--table phabox=PATH` select the same native table readers used by `--sources`. An input may only be specified once. The Snakemake entry point still uses its existing flags.
