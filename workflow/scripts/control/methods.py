@@ -178,7 +178,7 @@ def module_tools(module: str, p: dict, config: dict | None = None) -> list[str]:
     if module == "marker_tree":
         return ([] if p.get("proteins") else genes) + ["mafft", "iqtree"]
     if module == "crispr":
-        return ["minced"] + (["blast"] if p.get("match_viruses") else [])
+        return ([] if p.get("import_arrays") else ["minced"]) + (["blast"] if p.get("match_viruses") else [])
     if module == "euk_rrna":
         return ["barrnap"] + (["seqkit", "blast"] if p.get("classify") else [])
     return fixed.get(module, [])
@@ -802,7 +802,17 @@ def mag_virus_integration(p, n, run):
 
 
 def crispr(p, n, run):
-    text = f"CRISPR arrays were detected in each sample's contigs with {n('minced')} (at least {p['min_repeats']} repeats)."
+    if p.get("import_arrays"):
+        text = (
+            "Archived MinCED arrays and spacers were imported by sample. Their file hashes and the "
+            "assembly SHA-256 were checked against the archive manifest "
+            f"(recorded threshold of at least {p['min_repeats']} repeats)."
+        )
+    else:
+        text = (
+            f"CRISPR arrays were detected in each sample's contigs with {n('minced')} "
+            f"(at least {p['min_repeats']} repeats)."
+        )
     if p["match_viruses"]:
         text += (
             f" Spacers were matched to the vOTU representatives with {n('blast')} blastn-short (E-value at most "

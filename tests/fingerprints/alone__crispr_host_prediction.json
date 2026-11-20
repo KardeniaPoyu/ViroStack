@@ -1,6 +1,6 @@
 {
  "code": {
-  "workflow/scripts/control/config.py": "b679415b2ed290a0a001f34423323822313e276b8951b2824a12ff2d1fecfc94",
+  "workflow/scripts/control/config.py": "7d941c6a5c64da33bdca91c2192b568d80869f1c1a2e2f3e50efd4be501ccdb0",
   "workflow/scripts/control/errors.py": "d27e46b0612db0111a513aeb69a82d4801c29c8c133fb81eb240a3a7f9ed3619",
   "workflow/scripts/control/identity.py": "abbaadb8240d475a418c86a3c96a206fc60f290554c38a5a94b7051e55cf2e56",
   "workflow/scripts/control/modules.py": "6ad39d664a5c37ea2e9cc17f2aa93edaf5d5b6b5a0cdc9fbb90215f68cc4f75c",
@@ -15,6 +15,7 @@
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
   "workflow/scripts/host/crispropendb.py": "54f93c0dedc67e1b9fcc0997c8c1111c076997e3c58c4d2d787db6196c21e4ee",
   "workflow/scripts/lib/abundance_bundle.py": "fc41b748d9c4bb44a866dedcc9aacc269db7270f61d38d9aa80720c78d2638fb",
+  "workflow/scripts/lib/crispr_arrays.py": "acdd075490de238ce703a6c335625ba5592be56ed8ca65bc706b37c92bb15ea0",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/result_adapters.py": "6a98496ab7df6b4832cfef037129e58e3e691f92ee40221d1a395f1d353a3893",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",

@@ -211,3 +211,35 @@ and run the import on it:
 
 The repository's own test of this mechanism, `tests/test_layout_import.py`, does exactly this for a
 fictional workflow and can serve as a template.
+
+## Reuse recorded MinCED arrays
+
+Enable `crispr` and set `modules.crispr.parameters.import_arrays` to the path of a JSON manifest.
+Use the actual recorded identity of the assembly that was passed to MinCED, along with the recorded
+MinCED version and repeat threshold. Each selected sample contributes its spacer FASTA and array GFF
+as a matched pair. ViroStack verifies their hashes before publishing the sample's files and state.
+It then uses the existing spacer matching rule on the selected viral catalog.
+
+Sample fragment of the manifest (use the actual recorded 64-digit SHA-256 strings):
+
+```json
+{
+  "schema_version": 1,
+  "samples": {
+    "sampleA": {
+      "assembly_sha256": "ASSEMBLY_SHA256",
+      "minced_version": "RECORDED_VERSION",
+      "min_repeats": 3,
+      "spacer_id_style": "minced_raw",
+      "spacers": {"path": "sampleA/spacers.fa", "sha256": "SPACERS_SHA256"},
+      "arrays": {"path": "sampleA/arrays.gff", "sha256": "ARRAYS_SHA256"}
+    }
+  }
+}
+```
+
+Paths are relative to the manifest. For an archive whose FASTA headers already begin with
+`sample_id|`, use `sample_prefix` for `spacer_id_style`. For original unprefixed MinCED output,
+use `minced_raw`. The configured `min_repeats` must agree with the archive. All selected samples
+need entries, including genuine empty results. When an earlier assembly identity is unavailable,
+the default `import_arrays: null` detects arrays from the selected assemblies.

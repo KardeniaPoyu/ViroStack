@@ -2,6 +2,9 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Slurm startup under load.** The generic watchdog gives the job launcher a bounded opportunity to establish its private process group before starting thread supervision. Signals still target only a confirmed private group or the current job.
+- **Optional archived CRISPR arrays.** `crispr.import_arrays` binds each selected Stage 1 assembly and its previously produced MinCED files by SHA-256. Matching runs against the selected viral catalog using the existing filters. The default detects arrays with MinCED.
+
 - **Named result readers.** The opt-in `result_summary.table_adapters` now routes iPHoP, IMG/VR, DRAM-v and an entire abundance set alongside geNomad and PhaBOX. It binds the native iPHoP record and prediction directory, pairs IMG/VR hits with metadata, validates DRAM-v scaffold/ORF keys, and checks abundance axes and declared policy provenance. Selected adapters reject orphan producer statuses. Scientific summary formulas and published columns are shared with the legacy route.
 - **Typed MAG functions.** `mag_virus_integration.function_adapter: typed` validates per-MAG and per-database annotation and status pairs. A native producer supplies its own status table. An imported table may name `mag_function_status` explicitly. Older imports without status retain unknown annotation states.
 

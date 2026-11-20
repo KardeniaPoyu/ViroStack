@@ -446,6 +446,15 @@ def test_crispr_host_prediction_states_mismatches_and_its_limits():
     )
 
 
+def test_crispr_methods_report_archived_inputs_and_current_matching():
+    parameters = settings("crispr", import_arrays="array-manifest.json")
+    rendered = text("crispr", parameters)
+    assert "Archived MinCED arrays" in rendered
+    assert "assembly SHA-256" in rendered
+    assert "matched to the vOTU representatives" in rendered
+    assert module_tools("crispr", parameters) == ["blast"]
+
+
 def test_further_module_paragraphs_state_their_settings():
     assert "pooled unchanged; each genome's SHA-256" in text("mag_collection", settings("mag_collection"))
     assert "Candidate bins" in text("mag_collection", settings("mag_collection", mode="candidates"))

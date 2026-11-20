@@ -27,7 +27,10 @@ setsid /bin/bash -euo pipefail >> "$job_log" 2>&1 <<'SNAKEMAKE_JOB' &
 SNAKEMAKE_JOB
 pid=$!
 pgid=
-for attempt in 1 2 3 4 5; do
+# A busy node may delay setsid itself. Wait for the private process group before
+# starting the watchdog, while retaining a bounded, fail-closed startup.
+startup_deadline=$((SECONDS + 5))
+while (( SECONDS < startup_deadline )); do
   pgid=$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d '[:space:]') || pgid=
   [[ "$pgid" == "$pid" ]] && break
   kill -0 "$pid" 2>/dev/null || break

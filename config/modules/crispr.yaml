@@ -1,3 +1,5 @@
+# Optional archived MinCED results bound to each selected assembly's SHA-256.
+import_arrays: null
 min_repeats: 3
 # Detection can run independently; matching requires a viral catalog.
 match_viruses: true

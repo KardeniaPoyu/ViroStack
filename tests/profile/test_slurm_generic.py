@@ -193,7 +193,11 @@ def test_watchdog_template_renders_and_stops_only_its_command_group(tmp_path):
     template = (PROFILE / "jobscript.sh").read_text()
     binary = tmp_path / "bin"
     binary.mkdir()
-    executable(binary / "setsid", "import os, sys\nos.setsid()\nos.execv(sys.argv[1], sys.argv[1:])\n")
+    # The wrapper must wait for a launcher that starts after the old 0.5 s window.
+    executable(
+        binary / "setsid",
+        "import os, sys, time\ntime.sleep(1.2)\nos.setsid()\nos.execv(sys.argv[1], sys.argv[1:])\n",
+    )
     executable(
         binary / "ps",
         'import os, sys\nif "-L" in sys.argv: print("1\\n2\\n3")\nelse: print(os.getpgid(int(sys.argv[-1])))\n',

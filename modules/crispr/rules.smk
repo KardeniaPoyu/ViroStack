@@ -11,29 +11,59 @@ if CTX.enabled("crispr"):
     if not CRISPR_CONTIGS:
         raise ValueError("crispr requires samples with assemblies")
 
-    rule crispr_arrays:
-        input:
-            contigs=lambda wc: CRISPR_CONTIGS[wc.sample],
-        output:
-            spacers=CTX.result("crispr", "{sample}", "spacers.fna"),
-            gff=CTX.result("crispr", "{sample}", "arrays.gff"),
-            status=CTX.result("crispr", "{sample}", "status.json"),
-        log:
-            CTX.log("crispr", "{sample}", "minced.log"),
-        benchmark:
-            CTX.log("crispr", "{sample}", "minced.benchmark.tsv")
-        conda:
-            CTX.env("minced")
-        resources:
-            mem_mb=8000,
-            runtime=240,
-            sample_slots=1,
-        params:
-            script=EXT_SCRIPT,
-            out=lambda wc: CTX.result("crispr", wc.sample),
-            repeats=CRISPR_SETTINGS["min_repeats"],
-        shell:
-            "python {params.script:q} minced --input {input.contigs:q} --out {params.out:q} --sample {wildcards.sample:q} --min-repeats {params.repeats} > {log:q} 2>&1"
+    CRISPR_IMPORT_MANIFEST, CRISPR_IMPORTED = CTX.crispr_array_imports()
+    if CRISPR_IMPORT_MANIFEST:
+
+        rule crispr_import_arrays:
+            input:
+                contigs=lambda wc: CRISPR_CONTIGS[wc.sample],
+                manifest=CRISPR_IMPORT_MANIFEST,
+                spacers=lambda wc: CRISPR_IMPORTED[wc.sample]["spacers"],
+                arrays=lambda wc: CRISPR_IMPORTED[wc.sample]["arrays"],
+            output:
+                spacers=CTX.result("crispr", "{sample}", "spacers.fna"),
+                gff=CTX.result("crispr", "{sample}", "arrays.gff"),
+                status=CTX.result("crispr", "{sample}", "status.json"),
+            log:
+                CTX.log("crispr", "{sample}", "import_arrays.log"),
+            benchmark:
+                CTX.log("crispr", "{sample}", "import_arrays.benchmark.tsv")
+            conda:
+                CTX.env("core-python")
+            params:
+                script=CTX.script("extensions/import_crispr_arrays.py"),
+                out=lambda wc: CTX.result("crispr", wc.sample),
+                repeats=CRISPR_SETTINGS["min_repeats"],
+            shell:
+                "python {params.script:q} --manifest {input.manifest:q} --assembly {input.contigs:q} "
+                "--spacers {input.spacers:q} --arrays {input.arrays:q} --sample {wildcards.sample:q} "
+                "--min-repeats {params.repeats} --output {params.out:q} > {log:q} 2>&1"
+
+    else:
+
+        rule crispr_arrays:
+            input:
+                contigs=lambda wc: CRISPR_CONTIGS[wc.sample],
+            output:
+                spacers=CTX.result("crispr", "{sample}", "spacers.fna"),
+                gff=CTX.result("crispr", "{sample}", "arrays.gff"),
+                status=CTX.result("crispr", "{sample}", "status.json"),
+            log:
+                CTX.log("crispr", "{sample}", "minced.log"),
+            benchmark:
+                CTX.log("crispr", "{sample}", "minced.benchmark.tsv")
+            conda:
+                CTX.env("minced")
+            resources:
+                mem_mb=8000,
+                runtime=240,
+                sample_slots=1,
+            params:
+                script=EXT_SCRIPT,
+                out=lambda wc: CTX.result("crispr", wc.sample),
+                repeats=CRISPR_SETTINGS["min_repeats"],
+            shell:
+                "python {params.script:q} minced --input {input.contigs:q} --out {params.out:q} --sample {wildcards.sample:q} --min-repeats {params.repeats} > {log:q} 2>&1"
 
     CTX.targets.extend(expand(CTX.result("crispr", "{sample}", "status.json"), sample=CTX.samples))
     if CRISPR_SETTINGS["match_viruses"]:
