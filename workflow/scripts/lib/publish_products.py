@@ -37,6 +37,14 @@ def publish_features(catalog, table, status, fields, records, state, *, source_s
     if source_state is not None and source_state not in PUBLIC:
         raise ValueError("The producer state must use the public vocabulary")
     evidence = {} if source_state is None else {"source_state": source_state}
+    observed_fields = {}
+    for ident, record in records.items():
+        if not isinstance(record, dict):
+            raise ValueError(f"{ident}: feature record must be a mapping")
+        observed_fields[ident] = [
+            field for field, value in record.items() if field in fields and value is not None
+        ]
+    evidence["observed_fields"] = observed_fields
     if table.resolve() == status.resolve():
         raise ValueError("Feature table and status must be different files")
 

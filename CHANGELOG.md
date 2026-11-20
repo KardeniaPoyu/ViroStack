@@ -4,6 +4,8 @@
 
 ### Refactor: decoupling (no method change)
 
+- Publish named representative features and a field dictionary from declared products. The historical annotation view retains its column order and source states. A typed abundance manifest binds its four matrices for the long table. Existing projects can remove `result_summary.table_adapters` and move the saved taxonomy policy to `taxonomy_consensus.policy`.
+
 - Offer standalone reports for taxonomy consensus, lifestyle, recorded host evidence, AMG evidence, taxonomy composition and reference novelty. Keep the established `results/result_summary/` and `results/result_summary/extensions/` report paths through 0.1.0. Their planned removal is 0.2.0, after checking the standalone reports against the same retained inputs.
 
 - Publish typed catalog, abundance, annotation, host, quality and identity products from completed native outputs. Existing outputs and method settings retain their established values.

@@ -56,8 +56,9 @@ def publish_annotation(args):
         if source_state != EMPTY_CANDIDATES
         else {}
     )
+    field_by_source = {spec["compatibility_name"]: name for name, spec in fields.items()}
     records = {
-        votu: {name: record.get(spec["compatibility_name"]) for name, spec in fields.items()}
+        votu: {field_by_source[key]: value for key, value in record.items() if key in field_by_source}
         for votu, record in raw.items()
     }
     state = projection_state(ids, records, source_state)

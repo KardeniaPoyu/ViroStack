@@ -1,6 +1,3 @@
-# Select native readers by source: genomad, phabox, iphop, imgvr, dramv, abundance.
-# IMG/VR needs metadata alongside its hit table. Abundance selects the complete four-matrix set.
-table_adapters: []
 # Optional declared module.product vOTU features and versioned external feature manifests.
 feature_products: []
 feature_imports: []

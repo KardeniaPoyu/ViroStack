@@ -79,8 +79,14 @@ def pipeline(command: str, config: Path) -> subprocess.CompletedProcess:
 
 
 def summary_command(plan: str) -> str:
-    block = plan.split("rule build_result_summary:")[1]
-    return next(line for line in block.splitlines() if "summary/build.py" in line)
+    return next(
+        line
+        for line in plan.splitlines()
+        if line.startswith("Shell command: ")
+        and (
+            "result_summary/scripts/retained_build.py" in line or "result_summary/scripts/assemble.py" in line
+        )
+    )
 
 
 def refused(result: subprocess.CompletedProcess, *words: str) -> None:

@@ -2,7 +2,10 @@
 
 import json
 import shlex
-from lib.result_adapters import BUNDLE_SOURCES
+from control.module_hooks import load_hooks
+from control.product_bindings import select_bundle_for_member
+from lib.feature_products import FEATURE_TYPE
+from lib.abundance_bundle import ABUNDANCE_METRICS
 
 if CTX.enabled("result_summary"):
     _summary_options = CTX.module("result_summary")
@@ -46,30 +49,44 @@ if CTX.enabled("result_summary"):
     # One long table, one abundance set: the four imported matrices, else the four of viral_abundance's
     # default policy; importing some of them is CFG022 (audit V48).
     _summary_sources.update(CTX.summary_abundance(_summary_imports))
+    _bundle_inputs = []
+    _bundle_arg = ""
+    _bundle_kind = "abundance_set@1"
+    _available_bundles = CTX.products(_bundle_kind)
+    _has_typed_import = any(item.origin == "imported" for item in _available_bundles)
+    if _has_typed_import and _summary_imports["counts"]:
+        raise ConfigError("Choose one typed abundance bundle or one set of imported matrices", code="CFG022")
+    if _available_bundles and not _summary_imports["counts"]:
+        try:
+            _bundle, _files = select_bundle_for_member(CTX, _bundle_kind, "tpm", _summary_sources.get("tpm"))
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ConfigError(str(exc), code="CFG022") from exc
+        _bundle_inputs = list(_files.values())
+        _bundle_spec = {"manifest": _files["manifest"], "origin": _bundle.origin, "files": _files}
+        _bundle_arg = f" --abundance-json {shlex.quote(json.dumps(_bundle_spec, sort_keys=True))}"
+        _summary_sources.update({role: _files[role] for role in ABUNDANCE_METRICS})
+    _legacy_sources = {
+        name: path
+        for name, path in _summary_sources.items()
+        if not _bundle_arg or name not in ABUNDANCE_METRICS
+    }
     if ("members" in _summary_sources) != ("clusters" in _summary_sources):
         raise ValueError("result_summary requires both members and clusters or neither")
-    _summary_metadata = CTX.config["samples"] or ""
-    _summary_adapters = CTX.summary_adapters(_summary_sources)
-    _named_summary_sources = [name for name in _summary_adapters if name not in BUNDLE_SOURCES]
-    _summary_arguments = [
-        arg for name in _named_summary_sources for arg in ("--table", f"{name}={_summary_sources[name]}")
-    ]
-    _summary_arguments.extend(
-        arg for name in _summary_adapters if name in BUNDLE_SOURCES for arg in ("--adapter", name)
+    _summary_catalog = CTX.summary_catalog_binding()
+    _summary_catalog_arg = (
+        f" --catalog-manifest {shlex.quote(_summary_catalog.manifest)}" if _summary_catalog.manifest else ""
     )
+    _summary_metadata = CTX.config["samples"] or ""
+    _summary_adapters = CTX.summary_adapters(_legacy_sources)
+    _summary_arguments = []
     if "iphop" in _summary_adapters and "iphop_record" in _summary_sources:
-        _summary_sources["iphop_native"] = CTX.result("host_prediction", "prediction", "native")
-    _abundance_marker_inputs = []
+        _legacy_sources["iphop_native"] = CTX.result("host_prediction", "prediction", "native")
+    _own_marker, _external_markers = None, {}
     if "abundance" in _summary_adapters:
         _own_marker, _external_markers = CTX.summary_abundance_markers(
             _summary_sources, bool(_summary_imports["counts"])
         )
-        if _own_marker:
-            _summary_arguments.extend(("--abundance-status", _own_marker))
-            _abundance_marker_inputs = [_own_marker]
-        elif _external_markers:
-            _summary_arguments.extend(("--abundance-markers", json.dumps(_external_markers)))
-            _abundance_marker_inputs = list(_external_markers.values())
+    _abundance_marker_inputs = [_own_marker] if _own_marker else list(_external_markers.values())
     _summary_policy = CTX.taxonomy_policy()
     if _summary_policy != "legacy":
         _summary_arguments.extend(["--taxonomy-policy", _summary_policy])
@@ -79,44 +96,177 @@ if CTX.enabled("result_summary"):
     _summary_arguments = f" {shlex.join(_summary_arguments)}" if _summary_arguments else ""
     CTX.targets.append(CTX.result("result_summary", "status.json"))
 
-    rule build_result_summary:
-        input:
-            catalog=CTX.catalog(),
-            sources=list(_summary_sources.values()),
-            statuses=[*_summary_statuses.values(), *_abundance_marker_inputs],
-            features=[
-                *_feature_manifests,
-                *(spec[key] for spec in _feature_products.values() for key in ("table", "status")),
-            ],
-            metadata=[_summary_metadata] if _summary_metadata else [],
-        output:
-            annotation=CTX.result("result_summary", "annotation.tsv"),
-            abundance=CTX.result("result_summary", "abundance.tsv"),
-            states=CTX.result("result_summary", "sources.tsv"),
-            status=CTX.result("result_summary", "status.json"),
-            lifestyle=CTX.result("result_summary", "lifestyle_by_sample.tsv"),
-            lifestyle_summary=CTX.result("result_summary", "lifestyle_summary.tsv"),
-            host=CTX.result("result_summary", "host_coupling.tsv"),
-            host_summary=CTX.result("result_summary", "host_coupling_aggregates.tsv"),
-        log:
-            CTX.log("result_summary", "shared", "summary.log"),
-        benchmark:
-            CTX.log("result_summary", "shared", "summary.benchmark.tsv")
-        conda:
-            CTX.env("core-python")
-        params:
-            script=CTX.script("summary/build.py"),
-            sources=json.dumps({k: v for k, v in _summary_sources.items() if k not in _named_summary_sources}),
-            adapter_args=_summary_arguments,
-            statuses=json.dumps(_summary_statuses),
-            metadata_arg=f" --metadata {shlex.quote(_summary_metadata)}" if _summary_metadata else "",
-            out=CTX.result("result_summary"),
-            identity=_summary_options["extensions"]["imgvr_identity_percent"],
-            coverage=_summary_options["extensions"]["imgvr_query_coverage_percent"],
-        shell:
-            "python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q}"
-            "{params.metadata_arg} --out {params.out:q} "
-            "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage}{params.adapter_args} > {log:q} 2>&1"
+    _typed_history = {}
+    _available_feature_names = {item.name for item in CTX.products(FEATURE_TYPE)}
+    _compatibility_paths = set()
+    if (
+        {"members", "clusters"} <= _legacy_sources.keys()
+        and not (_summary_imports["members"] or _summary_imports["clusters"])
+        and "viral_catalog.membership" in _available_feature_names
+    ):
+        _compatibility_paths.update(("members", "clusters"))
+    if (
+        "checkv" in _legacy_sources
+        and not _summary_imports["checkv"]
+        and "catalog_quality.quality" in _available_feature_names
+    ):
+        _compatibility_paths.add("checkv")
+    if (
+        _legacy_sources.keys() <= _compatibility_paths
+        and not _feature_products
+        and _summary_policy == "legacy"
+    ):
+        if "checkv" in _compatibility_paths:
+            _typed_history = {
+                "source_roles": {"catalog_quality.quality": "checkv"},
+                "native_source_paths": {"checkv": _legacy_sources["checkv"]},
+            }
+        for _source in _compatibility_paths:
+            _legacy_sources.pop(_source)
+    _needs_legacy = bool(_legacy_sources or _feature_products or _summary_policy != "legacy")
+    if _needs_legacy:
+        _retained_input_module = load_hooks(CTX.repo / "modules/result_summary/scripts/retained_inputs.py")
+        try:
+            _summary_binding = _retained_input_module.encode_retained_inputs(
+                _legacy_sources,
+                _summary_adapters,
+                _summary_statuses,
+                abundance_status=_own_marker,
+                abundance_markers=_external_markers,
+            )
+        except ValueError as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
+
+        rule build_result_summary:
+            input:
+                catalog=_summary_catalog.sequence_file,
+                catalog_manifest=[_summary_catalog.manifest] if _summary_catalog.manifest else [],
+                sources=[*_legacy_sources.values(), *_bundle_inputs],
+                statuses=[*_summary_statuses.values(), *_abundance_marker_inputs],
+                features=[
+                    *_feature_manifests,
+                    *(spec[key] for spec in _feature_products.values() for key in ("table", "status")),
+                ],
+                metadata=[_summary_metadata] if _summary_metadata else [],
+            output:
+                annotation=CTX.result("result_summary", "annotation.tsv"),
+                abundance=CTX.result("result_summary", "abundance.tsv"),
+                states=CTX.result("result_summary", "sources.tsv"),
+                status=CTX.result("result_summary", "status.json"),
+                lifestyle=CTX.result("result_summary", "lifestyle_by_sample.tsv"),
+                lifestyle_summary=CTX.result("result_summary", "lifestyle_summary.tsv"),
+                host=CTX.result("result_summary", "host_coupling.tsv"),
+                host_summary=CTX.result("result_summary", "host_coupling_aggregates.tsv"),
+            log:
+                CTX.log("result_summary", "shared", "summary.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "summary.benchmark.tsv")
+            conda:
+                CTX.env("core-python")
+            params:
+                script=str(CTX.repo / "modules/result_summary/scripts/retained_build.py"),
+                binding=_summary_binding,
+                retained_args=f"{_summary_arguments}{_bundle_arg}",
+                metadata_arg=f" --metadata {shlex.quote(_summary_metadata)}" if _summary_metadata else "",
+                out=CTX.result("result_summary"),
+                catalog_receipt=_summary_catalog_arg,
+                identity=_summary_options["extensions"]["imgvr_identity_percent"],
+                coverage=_summary_options["extensions"]["imgvr_query_coverage_percent"],
+            shell:
+                "python {params.script:q} --catalog {input.catalog:q}{params.catalog_receipt} --retained-inputs {params.binding:q}"
+                "{params.metadata_arg} --out {params.out:q} "
+                "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage}{params.retained_args} > {log:q} 2>&1"
+
+    # Every available product of this type is handled by the same rule. Explicit older
+    # feature imports are still accepted through the existing settings.
+    _all_feature_products = dict(_feature_products)
+    for _binding in CTX.products(FEATURE_TYPE):
+        _spec = dict(type=FEATURE_TYPE, **_binding.files, fields=_binding.fields)
+        if _binding.name in _all_feature_products and _spec != _all_feature_products[_binding.name]:
+            raise ConfigError(f"Conflicting sources for {_binding.name}", code="CFG006")
+        CTX.product(FEATURE_TYPE, name=_binding.name)
+        _all_feature_products[_binding.name] = _spec
+    _feature_paths = sorted(
+        {
+            *_feature_manifests,
+            *(spec[key] for spec in _all_feature_products.values() for key in ("table", "status")),
+        }
+    )
+    CTX.targets.append(CTX.result("result_summary", "feature_status.json"))
+    if _needs_legacy:
+
+        rule merge_result_features:
+            input:
+                catalog=_summary_catalog.sequence_file,
+                catalog_manifest=[_summary_catalog.manifest] if _summary_catalog.manifest else [],
+                features=_feature_paths,
+            output:
+                features=CTX.result("result_summary", "features.tsv"),
+                columns=CTX.result("result_summary", "features.columns.tsv"),
+                sources=CTX.result("result_summary", "feature_sources.tsv"),
+                status=CTX.result("result_summary", "feature_status.json"),
+            log:
+                CTX.log("result_summary", "shared", "merge_features.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "merge_features.benchmark.tsv")
+            conda:
+                CTX.env("core-python")
+            params:
+                script=str(CTX.repo / "modules/result_summary/scripts/merge_features.py"),
+                settings=json.dumps(_all_feature_products, sort_keys=True),
+                out=CTX.result("result_summary"),
+                catalog_receipt=_summary_catalog_arg,
+                results=str(CTX.run / "results"),
+            shell:
+                "python {params.script:q} --catalog {input.catalog:q}{params.catalog_receipt} --products {params.settings:q} --outdir {params.out:q}"
+                " --results {params.results:q} --sources-name feature_sources.tsv --status-name feature_status.json"
+                " > {log:q} 2>&1"
+
+    else:
+        _typed_summary_history = {
+            "emitter_order": list(_all_feature_products),
+            **_typed_history,
+        }
+
+        rule publish_typed_summary:
+            input:
+                catalog=_summary_catalog.sequence_file,
+                catalog_manifest=[_summary_catalog.manifest] if _summary_catalog.manifest else [],
+                features=_feature_paths,
+                abundance_members=_bundle_inputs,
+                metadata=[_summary_metadata] if _summary_metadata else [],
+            output:
+                features=CTX.result("result_summary", "features.tsv"),
+                columns=CTX.result("result_summary", "features.columns.tsv"),
+                feature_sources=CTX.result("result_summary", "feature_sources.tsv"),
+                feature_status=CTX.result("result_summary", "feature_status.json"),
+                annotation=CTX.result("result_summary", "annotation.tsv"),
+                abundance=CTX.result("result_summary", "abundance.tsv"),
+                sources=CTX.result("result_summary", "sources.tsv"),
+                status=CTX.result("result_summary", "status.json"),
+                lifestyle=CTX.result("result_summary", "lifestyle_by_sample.tsv"),
+                lifestyle_summary=CTX.result("result_summary", "lifestyle_summary.tsv"),
+                host=CTX.result("result_summary", "host_coupling.tsv"),
+                host_summary=CTX.result("result_summary", "host_coupling_aggregates.tsv"),
+            log:
+                CTX.log("result_summary", "shared", "summary.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "summary.benchmark.tsv")
+            conda:
+                CTX.env("core-python")
+            params:
+                script=str(CTX.repo / "modules/result_summary/scripts/assemble.py"),
+                products=json.dumps(_all_feature_products, sort_keys=True),
+                history=json.dumps(_typed_summary_history),
+                bundle=_bundle_arg,
+                metadata=f" --metadata {shlex.quote(_summary_metadata)}" if _summary_metadata else "",
+                out=CTX.result("result_summary"),
+                catalog_receipt=_summary_catalog_arg,
+                results=str(CTX.run / "results"),
+            shell:
+                "python {params.script:q} --catalog {input.catalog:q}{params.catalog_receipt} --products-json {params.products:q}"
+                " --history-json {params.history:q} --outdir {params.out:q} --results {params.results:q}"
+                "{params.bundle}{params.metadata} > {log:q} 2>&1"
 
     _virome_ext = _summary_options["extensions"]
     _summary_annotation = CTX.result("result_summary", "annotation.tsv")

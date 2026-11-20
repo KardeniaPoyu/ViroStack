@@ -1,24 +1,25 @@
 """Configuration hooks owned by the result_summary module."""
 
 from control.config import SUMMARY_MATRICES, ConfigError
+from control.module_hooks import load_hooks
+from control.product_bindings import BindingError
 from lib.abundance_bundle import check_external_policies
 from lib.feature_products import declared_products, external_product, name_ok
-from lib.result_adapters import RESULT_ADAPTERS, bound_adapters
 
 
 def summary_adapters(self, sources):
-    """Validate the opt-in readers before a result-summary job is planned."""
-    settings = self.module("result_summary")
-    names = settings["table_adapters"]
-    if any(not isinstance(name, str) or name not in RESULT_ADAPTERS for name in names) or len(names) != len(
-        set(names)
-    ):
-        raise ConfigError(
-            f"result_summary.table_adapters requires distinct names from {', '.join(RESULT_ADAPTERS)}",
-            code="CFG006",
-        )
+    """Bind saved readers from the available input roles."""
+    complete = {
+        "genomad": "genomad" in sources,
+        "phabox": "phabox" in sources,
+        "iphop": bool({"iphop", "iphop_record"} & sources.keys()),
+        "imgvr": {"imgvr", "imgvr_metadata"} <= sources.keys(),
+        "dramv": "dramv" in sources,
+        "abundance": set(SUMMARY_MATRICES) <= sources.keys(),
+    }
     try:
-        return bound_adapters(names, sources)
+        reader = load_hooks(self.repo / "modules/result_summary/scripts/retained_inputs.py")
+        return reader.bound_adapters([name for name in reader.RESULT_ADAPTERS if complete[name]], sources)
     except ValueError as exc:
         raise ConfigError(str(exc), code="CFG006") from exc
 
@@ -121,3 +122,11 @@ def collect_summary_feature_inputs(self):
     except (OSError, ValueError) as exc:
         raise ConfigError(str(exc), code="CFG006") from exc
     return selected, manifests
+
+
+def summary_catalog_binding(self):
+    path = self.repo / "modules/result_summary/scripts/catalog_input.py"
+    try:
+        return load_hooks(path).bind_catalog(self)
+    except BindingError as exc:
+        raise ConfigError(str(exc), code=getattr(exc, "code", "CFG021")) from exc

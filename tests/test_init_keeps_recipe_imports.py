@@ -8,7 +8,6 @@ no KO) while `init` and the summary still completed. Now the recipe's imports st
 abundance keys are added; a key both name takes what `init` was given, as before.
 """
 
-import json
 import shutil
 import subprocess
 import sys
@@ -16,6 +15,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+
+from test_summary_bundle_routing import planned_retained_binding
 
 ROOT = Path(__file__).resolve().parents[1]
 PIPELINE = ROOT / "scripts/pipeline.py"
@@ -95,9 +96,10 @@ def test_the_plan_reads_the_kept_imports(tmp_path):
     assert plan.returncode == 0, plan.stdout + plan.stderr
     flags = plan.stdout.split("rule dramv_flag_correction:")[1].split("\n\n")[0]
     assert own["dramv"] in flags
-    block = plan.stdout.split("rule build_result_summary:")[1]
-    line = next(line for line in block.splitlines() if "summary/build.py" in line)
-    sources = json.loads(line.split("--sources ")[1].split("' --statuses")[0].strip("'"))
+    binding, _ = planned_retained_binding(plan.stdout)
+    sources = {name: table["path"] for name, table in binding["tables"].items()}
+    for bundle in binding["bundles"].values():
+        sources.update(bundle["files"])
     assert sources["checkv"] == own["checkv"] and sources["dramv"].endswith(
         "work/dramv_import/annotations.tsv"
     )

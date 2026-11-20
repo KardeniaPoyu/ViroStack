@@ -1,8 +1,8 @@
 """Select taxonomy inputs by their declared compatibility columns."""
 
 from control.config import ConfigError
+from control.module_hooks import load_hooks
 from control.product_bindings import select_product
-from lib.result_adapters import TAXONOMY_POLICIES
 
 FEATURE_KIND = "votu_features@1"
 CATALOG_KIND = "votu_catalog@1"
@@ -54,9 +54,10 @@ def taxonomy_feature_inputs(self):
 def taxonomy_policy(self):
     """Read the policy independently of whether the standalone step runs."""
     policy = self.module("taxonomy_consensus")["policy"]
-    if policy not in TAXONOMY_POLICIES:
+    module = load_hooks(self.repo / "modules/taxonomy_consensus/scripts/policies.py")
+    if policy not in module.TAXONOMY_POLICIES:
         raise ConfigError(
-            f"taxonomy_consensus.policy must be one of {', '.join(TAXONOMY_POLICIES)}", code="CFG006"
+            f"taxonomy_consensus.policy must be one of {', '.join(module.TAXONOMY_POLICIES)}", code="CFG006"
         )
     return policy
 

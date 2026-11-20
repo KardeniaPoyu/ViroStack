@@ -18,3 +18,12 @@ provides:
   catalog_status:
     type: status@1
     files: {record: products/catalog_status.json}
+  membership:
+    type: votu_features@1
+    table: products/membership_features.tsv
+    status: products/membership_features.status.json
+    fields:
+      length: {type: integer, unit: bp, description: Representative sequence length}
+      cluster_member_count: {type: integer, unit: sequence, description: Recorded member count, compatibility_name: cluster_member_count}
+      cluster_source_sample_count: {type: integer, unit: sample, description: Distinct recorded sample origins, compatibility_name: cluster_source_sample_count}
+      cluster_source_samples: {type: string, unit: identifier list, description: Recorded sample origins in lexical order, compatibility_name: cluster_source_samples}

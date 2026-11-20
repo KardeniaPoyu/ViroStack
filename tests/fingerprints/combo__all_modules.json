@@ -1,17 +1,25 @@
 {
  "code": {
-  "modules/amg_summary/scripts/amg_tables.py": "582e651ae3ca37df1b5d7bc645e272f1f3f030a18dfff244e26674e614d9a5ca",
-  "modules/catalog_quality/scripts/products.py": "2affaae2b85af0c90846237af9c834f151278fb261236d9a1a86b8baa4f62979",
+  "modules/catalog_quality/scripts/products.py": "7fb21bb00d17df66ffaed999fdf9c1c3c092621bab65efb8005293d76ad9356d",
   "modules/contamination_flags/scripts/products.py": "ba65cd4fa81da9c46910319bd4dc665a9dabeb2aec3e0278c81cdbfa07271b89",
   "modules/crispr_host_prediction/scripts/products.py": "5800cdf27a9bff51ec5fc44fd0a2a7a21c8d0485822abe7681e4e604569f7b32",
   "modules/host_prediction/scripts/products.py": "d23ed528c0937c54a0c755a495654523adb7aaba2b767b59824489482b93a360",
-  "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
-  "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
+  "modules/result_summary/scripts/abundance_table.py": "92c276ad4211da39653680c7c1be56c1b636777adb780c3f857a16fc2b68180c",
+  "modules/result_summary/scripts/catalog_input.py": "71318fb2bfb5eed1be528782064d9951259eef88b1bafdbc3a080208164398f5",
+  "modules/result_summary/scripts/compatibility_history.py": "2ad26314783dd23609a21216bd33a4934fbff8e6a7b81eb34b417221ae47b6ee",
+  "modules/result_summary/scripts/compatibility_view.py": "ffb4a450b802cddd9b7efebc277648f54f456bc9c25645d21433d4d671271f31",
+  "modules/result_summary/scripts/merge_features.py": "e00f71d606f5d53105324eecf97bffd56d24541b9ff0769f80f1dfb057a0ea5f",
+  "modules/result_summary/scripts/retained_build.py": "2f39f667217fb48b8414805454b088b4cda70a43a084d3842ce0dc592900b193",
+  "modules/result_summary/scripts/retained_inputs.py": "a81c047f5c941af3e60becc43f13d79bfeb3728ba24870e4eee21d8dc932f380",
+  "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
+  "modules/result_summary/scripts/retained_views.py": "fa2a417d6b096588fc7f0ecc530f2d01214afa76b1840b745a1130bf51e04c2e",
   "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
   "modules/viral_annotation/module.yaml": "6da93f2367d751271a734a99d2e267dd7928a0dac36369910554544d8300c4d2",
   "modules/viral_annotation/scripts/native_tables.py": "1e5a195d4fe8ca9934fdfa7b8010765d9d9ead7f2d26702c69fc9299697a05db",
-  "modules/viral_annotation/scripts/publish.py": "1931241c5debf0d6ad4bcd0adcba0dc5d1c9fbeabe4ffadc6799c58f10a76251",
+  "modules/viral_annotation/scripts/publish.py": "927cd51e40df32d4994bcf8383313f269c480ef1eb83942c136ed8a374066b23",
+  "modules/viral_catalog/module.yaml": "12ad163189c2a6e412723f52ff4649fc6fd4572b5302a47b771ab9c61d3cbcb4",
+  "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",
   "modules/viral_detection/scripts/publish_identity.py": "28a7daf43577de4ec0e48dcfb7174f5f325b01ecbbf7179af9cb8f6d031316cb",
   "workflow/scripts/abundance/aggregate_coverm.py": "2b50026c32ea11b1e05fa22742c42466aec094fd3abc7dca6cd0d6e09abcef2c",
@@ -45,12 +53,12 @@
   "workflow/scripts/comparison/merge_receipts.py": "a03a6ee75f94927c32d3bbc759045faa001cb5ee8908dd4254e841538f369725",
   "workflow/scripts/comparison/public_catalog.py": "abd257a9e23988a59bc50cf9325d745b61f6f9cce7a45cfc8ed32e16ed9dac0f",
   "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
-  "workflow/scripts/control/config.py": "1566d162075ba7d1c8fa87cb2bdf5be9afe5368c67f69025fe52602d0b4e2fc2",
+  "workflow/scripts/control/config.py": "33927e140eeb6860ce6ce8cc458fd3fabdbba1605457398dd46dd4eb89297155",
   "workflow/scripts/control/errors.py": "d27e46b0612db0111a513aeb69a82d4801c29c8c133fb81eb240a3a7f9ed3619",
   "workflow/scripts/control/identity.py": "80a03ea73968306cac395e4b73a4865828a867f9b86c2b6ed4f5582bc1a28e84",
   "workflow/scripts/control/module_hooks.py": "7e0fb9925fea74e3c9fbd80b142f32732afccba8f1814ca83e08c08074fdc2d6",
   "workflow/scripts/control/modules.py": "c0ccdadcf12b52385e5ebcc1986e7a7d5e91cec94b8a374a86cf15acb548030a",
-  "workflow/scripts/control/product_bindings.py": "e1b5796679cc17c77b056a3ff16fc752dd5d0293157281795f37ef6ee5db6d54",
+  "workflow/scripts/control/product_bindings.py": "8111ee0c0b31d1cb6a4cd0df3cca335a0d3be5053e1829bdf7bf8f7112b5271c",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
   "workflow/scripts/control/release.py": "dbd0c1c3ae3fb0c7772e88ca298b87be64a77259e7f293861761cb76687950ad",
   "workflow/scripts/control/report.py": "b6754fedb9dddd914709c0cc80a4a998693f7b573fd01785209af5f026008e76",
@@ -78,7 +86,7 @@
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
   "workflow/scripts/integration/mag_function_input.py": "cdee594bae35f02d92d91133d0340c96b3063870ddfcc2ec15b5c1c805836354",
-  "workflow/scripts/lib/abundance_bundle.py": "fc41b748d9c4bb44a866dedcc9aacc269db7270f61d38d9aa80720c78d2638fb",
+  "workflow/scripts/lib/abundance_bundle.py": "49cdfa0ea5c97ae36b7c8340836d5dc959bc854c6f1b266c04edfb6b3e911f59",
   "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
   "workflow/scripts/lib/candidate_import.py": "e9c2a0cf9da695120d2617bfa1169eeebdcd0c1c12801feaab32747b6f1ae372",
   "workflow/scripts/lib/candidate_sources.py": "373f1950f77dd05edd504f50f205e18ad3e4afc80e873b1e49f32a059d6182e9",
@@ -86,10 +94,10 @@
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
+  "workflow/scripts/lib/feature_products.py": "ae7ffb0f6a42aab28a69c8606f93b055ab9bad420edf67dc4cb012c9288f46d5",
   "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
-  "workflow/scripts/lib/publish_products.py": "d225bd99c07f0aca9846eebd8140b9ebd294d2de4f76dc0c55ed1bdce08311cb",
-  "workflow/scripts/lib/result_adapters.py": "6a98496ab7df6b4832cfef037129e58e3e691f92ee40221d1a395f1d353a3893",
+  "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
+  "workflow/scripts/lib/retained_projection.py": "028eb7f6bbc3c8ad9b8a25ef9b541c082b1c9976615ba963105d76c79ec2d863",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
@@ -99,11 +107,8 @@
   "workflow/scripts/microbial/profile_merge.py": "d2c58493ba236b869288ede3358ebe1008a309497eb9f3bd2371dd4a43f39166",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
   "workflow/scripts/sample_summary/build.py": "678d5ab44c0e1ac0dbb22c4b333e08f2a3a40f4e61a39435ac2ff3f1796f175e",
-  "workflow/scripts/summary/adapters_host.py": "4a8642d1e4531e1b13c9d981aad330a4d7ebe0eba14d4fdfc4af8376e660e966",
-  "workflow/scripts/summary/adapters_quant.py": "5d022008ac3b8c27a9b4cf6a3ac937dd3018815d6e9d8ef8cf840825f6537613",
-  "workflow/scripts/summary/build.py": "c037ecec2ca539fddcabd010c407120b613bcf9bf22f296354b87ce901d25310",
+  "workflow/scripts/summary/build.py": "623bd72c501df77f66b598b4303badd8b0b958eb766760e3f9289ec95a66cb5e",
   "workflow/scripts/summary/catalog_quality.py": "dfbead3fcb3f315322e9207b14444704ca5bee36b7269643c9976ad42869a7b8",
-  "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5",
   "workflow/scripts/tables/source_functions.py": "4481e24dd24011590e5d12d955af137b9fc66097698ed6a5968c7b739d62f653"
  },
  "environments": {
@@ -230,6 +235,7 @@
   "mag_taxonomy": 1,
   "mag_virus_join": 1,
   "mag_virus_matrix": 1,
+  "merge_result_features": 1,
   "merge_viral_candidates": 2,
   "microbial_humann": 2,
   "microbial_humann_merge": 1,
@@ -247,6 +253,7 @@
   "publish_abundance_set_product": 2,
   "publish_annotation_features": 2,
   "publish_candidate_identities": 1,
+  "publish_catalog_membership_features": 1,
   "publish_catalog_products": 1,
   "publish_catalog_quality_features": 1,
   "publish_contamination_features": 1,
@@ -379,6 +386,7 @@
     "<PROJECT>/runs/a/results/reference_comparison/provenance.json",
     "<PROJECT>/runs/a/results/reference_comparison/public_catalog_overlap.tsv",
     "<PROJECT>/runs/a/results/reference_comparison/public_catalog_pair_audit.tsv",
+    "<PROJECT>/runs/a/results/result_summary/feature_status.json",
     "<PROJECT>/runs/a/results/result_summary/status.json",
     "<PROJECT>/runs/a/results/sample_summary/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
@@ -397,6 +405,8 @@
     "<PROJECT>/runs/a/results/viral_annotation/status.json",
     "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
     "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",
@@ -621,7 +631,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/build.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --sources '{\"eggnog\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv\", \"dramv\": \"<PROJECT>/runs/a/work/dramv_import/annotations.tsv\", \"iphop_record\": \"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\", \"crispropendb\": \"<PROJECT>/runs/a/results/crispr_host_prediction/host_evidence.tsv\", \"contamination_flags\": \"<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv\", \"checkv\": \"<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv\", \"members\": \"<PROJECT>/runs/a/results/viral_catalog/members.tsv\", \"clusters\": \"<PROJECT>/runs/a/results/viral_catalog/clusters.tsv\", \"counts\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv\"}' --statuses '{\"eggnog\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json\", \"crispropendb\": \"<PROJECT>/runs/a/results/crispr_host_prediction/status.json\", \"contamination_flags\": \"<PROJECT>/runs/a/results/contamination_flags/status.json\", \"checkv\": \"<PROJECT>/runs/a/results/catalog_quality/status.json\"}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary --imgvr-identity 95.0 --imgvr-coverage 85.0 > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/result_summary/scripts/retained_build.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --catalog-manifest <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --retained-inputs '{\"bundles\":{\"dramv\":{\"files\":{\"dramv\":\"<PROJECT>/runs/a/work/dramv_import/annotations.tsv\"}},\"iphop\":{\"files\":{\"iphop_native\":\"<PROJECT>/runs/a/results/host_prediction/prediction/native\",\"iphop_record\":\"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\"}}},\"schema_version\":1,\"statuses\":{\"checkv\":\"<PROJECT>/runs/a/results/catalog_quality/status.json\",\"contamination_flags\":\"<PROJECT>/runs/a/results/contamination_flags/status.json\",\"crispropendb\":\"<PROJECT>/runs/a/results/crispr_host_prediction/status.json\",\"eggnog\":\"<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json\"},\"tables\":{\"checkv\":{\"path\":\"<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv\",\"reader\":\"saved\"},\"clusters\":{\"path\":\"<PROJECT>/runs/a/results/viral_catalog/clusters.tsv\",\"reader\":\"saved\"},\"contamination_flags\":{\"path\":\"<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv\",\"reader\":\"saved\"},\"crispropendb\":{\"path\":\"<PROJECT>/runs/a/results/crispr_host_prediction/host_evidence.tsv\",\"reader\":\"saved\"},\"eggnog\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv\",\"reader\":\"saved\"},\"members\":{\"path\":\"<PROJECT>/runs/a/results/viral_catalog/members.tsv\",\"reader\":\"saved\"}}}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary --imgvr-identity 95.0 --imgvr-coverage 85.0 --abundance-json '{\"files\": {\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv\", \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv\"}, \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"origin\": \"this_run\"}' > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -632,13 +642,16 @@
     "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
     "<PROJECT>/runs/a/results/crispr_host_prediction/host_evidence.tsv",
     "<PROJECT>/runs/a/results/crispr_host_prediction/status.json",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
     "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
     "<PROJECT>/runs/a/results/viral_catalog/clusters.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/members.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
@@ -2850,6 +2863,45 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/merge_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/result_summary/scripts/merge_features.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --catalog-manifest <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --products '{\"catalog_quality.quality\": {\"fields\": {\"checkv_quality\": {\"compatibility_name\": \"checkv_quality\", \"description\": \"Reported quality class\", \"type\": \"string\", \"unit\": \"label\"}, \"completeness\": {\"compatibility_name\": \"checkv_completeness\", \"description\": \"Reported completeness estimate\", \"type\": \"number\", \"unit\": \"percent\"}, \"completeness_method\": {\"compatibility_name\": \"checkv_completeness_method\", \"description\": \"Recorded completeness method and confidence\", \"type\": \"string\", \"unit\": \"label\"}, \"contamination\": {\"compatibility_name\": \"checkv_contamination\", \"description\": \"Reported contamination estimate\", \"type\": \"number\", \"unit\": \"percent\"}, \"contig_length\": {\"compatibility_name\": \"checkv_contig_length\", \"description\": \"Reported representative length\", \"type\": \"integer\", \"unit\": \"bp\"}, \"gene_count\": {\"compatibility_name\": \"checkv_gene_count\", \"description\": \"Reported gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"host_genes\": {\"compatibility_name\": \"checkv_host_genes\", \"description\": \"Reported host gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"kmer_freq\": {\"compatibility_name\": \"checkv_kmer_freq\", \"description\": \"Reported k-mer frequency\", \"type\": \"number\", \"unit\": \"frequency\"}, \"miuvig_quality\": {\"compatibility_name\": \"checkv_miuvig_quality\", \"description\": \"Reported MIUViG quality class\", \"type\": \"string\", \"unit\": \"label\"}, \"proviral_length\": {\"compatibility_name\": \"checkv_proviral_length\", \"description\": \"Reported proviral length\", \"type\": \"integer\", \"unit\": \"bp\"}, \"provirus\": {\"compatibility_name\": \"checkv_provirus\", \"description\": \"Recorded provirus flag\", \"type\": \"string\", \"unit\": \"label\"}, \"viral_genes\": {\"compatibility_name\": \"checkv_viral_genes\", \"description\": \"Reported viral gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"warnings\": {\"compatibility_name\": \"checkv_warnings\", \"description\": \"Reported quality warnings\", \"type\": \"string\", \"unit\": \"text\"}}, \"status\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json\", \"table\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv\", \"type\": \"votu_features@1\"}, \"contamination_flags.flags\": {\"fields\": {\"flags\": {\"compatibility_name\": \"contamination_flags\", \"description\": \"Recorded contamination flag list\", \"type\": \"string\", \"unit\": \"label\"}, \"likely_bacterial\": {\"compatibility_name\": \"likely_bacterial\", \"description\": \"Recorded likely-bacterial flag\", \"type\": \"string\", \"unit\": \"label\"}, \"plasmid_like\": {\"compatibility_name\": \"plasmid_like\", \"description\": \"Recorded plasmid-like flag\", \"type\": \"string\", \"unit\": \"label\"}, \"reason\": {\"compatibility_name\": \"contamination_flag_reason\", \"description\": \"Recorded flag evidence or unresolved reason\", \"type\": \"string\", \"unit\": \"text\"}}, \"status\": \"<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json\", \"table\": \"<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv\", \"type\": \"votu_features@1\"}, \"crispr_host_prediction.features\": {\"fields\": {\"host\": {\"compatibility_name\": \"crispropendb_host\", \"description\": \"Reported host label\", \"type\": \"string\", \"unit\": \"identifier\"}, \"host_rank\": {\"compatibility_name\": \"crispropendb_host_rank\", \"description\": \"Native reported rank including unresolved combinations\", \"type\": \"string\", \"unit\": \"label\"}, \"native_level\": {\"compatibility_name\": \"crispropendb_native_level\", \"description\": \"Native method level\", \"type\": \"integer\", \"unit\": \"source_level\"}, \"status\": {\"compatibility_name\": \"crispropendb_status\", \"description\": \"Per-vOTU native prediction status\", \"type\": \"string\", \"unit\": \"label\"}}, \"status\": \"<PROJECT>/runs/a/results/crispr_host_prediction/products/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/crispr_host_prediction/products/features.tsv\", \"type\": \"votu_features@1\"}, \"host_prediction.features\": {\"fields\": {\"aai_closest_ref\": {\"compatibility_name\": \"iphop_aai_closest_ref\", \"description\": \"Reported nearest-reference AAI text\", \"type\": \"string\", \"unit\": \"source_score\"}, \"candidate_count\": {\"compatibility_name\": \"iphop_candidate_count\", \"description\": \"Count in the existing summary\", \"type\": \"integer\", \"unit\": \"records\"}, \"candidates\": {\"compatibility_name\": \"iphop_candidates\", \"description\": \"Reported candidates and scores\", \"type\": \"string\", \"unit\": \"text\"}, \"confidence_score\": {\"compatibility_name\": \"iphop_confidence_score\", \"description\": \"Reported confidence text\", \"type\": \"string\", \"unit\": \"source_score\"}, \"host_class\": {\"compatibility_name\": \"iphop_host_class\", \"description\": \"Recorded host lineage class\", \"type\": \"string\", \"unit\": \"label\"}, \"host_domain\": {\"compatibility_name\": \"iphop_host_domain\", \"description\": \"Recorded host lineage domain\", \"type\": \"string\", \"unit\": \"label\"}, \"host_family\": {\"compatibility_name\": \"iphop_host_family\", \"description\": \"Recorded host lineage family\", \"type\": \"string\", \"unit\": \"label\"}, \"host_genus\": {\"compatibility_name\": \"iphop_host_genus\", \"description\": \"Recorded host lineage genus\", \"type\": \"string\", \"unit\": \"label\"}, \"host_lineage\": {\"compatibility_name\": \"iphop_host_lineage\", \"description\": \"Reported lineage in the existing summary\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_order\": {\"compatibility_name\": \"iphop_host_order\", \"description\": \"Recorded host lineage order\", \"type\": \"string\", \"unit\": \"label\"}, \"host_phylum\": {\"compatibility_name\": \"iphop_host_phylum\", \"description\": \"Recorded host lineage phylum\", \"type\": \"string\", \"unit\": \"label\"}, \"methods\": {\"compatibility_name\": \"iphop_methods\", \"description\": \"Reported evidence methods\", \"type\": \"string\", \"unit\": \"label\"}, \"shared_lineage\": {\"compatibility_name\": \"iphop_shared_lineage\", \"description\": \"Shared lineage in the existing summary\", \"type\": \"string\", \"unit\": \"lineage\"}}, \"status\": \"<PROJECT>/runs/a/results/host_prediction/products/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/host_prediction/products/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.dramv\": {\"fields\": {\"amg_flags\": {\"compatibility_name\": \"dramv_amg_flags\", \"type\": \"string\", \"unit\": \"source_values\"}, \"amg_gene_count\": {\"compatibility_name\": \"dramv_amg_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cazy_count\": {\"compatibility_name\": \"dramv_cazy_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cazy_ids\": {\"compatibility_name\": \"dramv_cazy_ids\", \"type\": \"string\", \"unit\": \"source_values\"}, \"flagged_gene_count\": {\"compatibility_name\": \"dramv_flagged_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"gene_count\": {\"compatibility_name\": \"dramv_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"kegg_hits\": {\"compatibility_name\": \"dramv_kegg_hits\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko_count\": {\"compatibility_name\": \"dramv_ko_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"ko_ids\": {\"compatibility_name\": \"dramv_ko_ids\", \"type\": \"string\", \"unit\": \"source_values\"}, \"metabolic_gene_count\": {\"compatibility_name\": \"dramv_metabolic_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"pfam_count\": {\"compatibility_name\": \"dramv_pfam_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"pfam_hits\": {\"compatibility_name\": \"dramv_pfam_hits\", \"type\": \"string\", \"unit\": \"source_values\"}, \"rank_summary\": {\"compatibility_name\": \"dramv_rank_summary\", \"type\": \"string\", \"unit\": \"source_values\"}, \"transposon_count\": {\"compatibility_name\": \"dramv_transposon_count\", \"type\": \"integer\", \"unit\": \"count\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.eggnog\": {\"fields\": {\"cazy\": {\"compatibility_name\": \"eggnog_cazy\", \"type\": \"string\", \"unit\": \"source_values\"}, \"cazy_count\": {\"compatibility_name\": \"eggnog_cazy_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cog_categories\": {\"compatibility_name\": \"eggnog_cog_categories\", \"type\": \"string\", \"unit\": \"source_values\"}, \"cog_category_count\": {\"compatibility_name\": \"eggnog_cog_category_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"ec\": {\"compatibility_name\": \"eggnog_ec\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ec_count\": {\"compatibility_name\": \"eggnog_ec_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"gene_count\": {\"compatibility_name\": \"eggnog_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"go_terms\": {\"compatibility_name\": \"eggnog_go_terms\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko\": {\"compatibility_name\": \"eggnog_ko\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko_count\": {\"compatibility_name\": \"eggnog_ko_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"modules\": {\"compatibility_name\": \"eggnog_modules\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pathways\": {\"compatibility_name\": \"eggnog_pathways\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pfam\": {\"compatibility_name\": \"eggnog_pfam\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pfam_count\": {\"compatibility_name\": \"eggnog_pfam_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"preferred_names\": {\"compatibility_name\": \"eggnog_preferred_names\", \"type\": \"string\", \"unit\": \"source_values\"}, \"reactions\": {\"compatibility_name\": \"eggnog_reactions\", \"type\": \"string\", \"unit\": \"source_values\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_catalog.membership\": {\"fields\": {\"cluster_member_count\": {\"compatibility_name\": \"cluster_member_count\", \"description\": \"Recorded member count\", \"type\": \"integer\", \"unit\": \"sequence\"}, \"cluster_source_sample_count\": {\"compatibility_name\": \"cluster_source_sample_count\", \"description\": \"Distinct recorded sample origins\", \"type\": \"integer\", \"unit\": \"sample\"}, \"cluster_source_samples\": {\"compatibility_name\": \"cluster_source_samples\", \"description\": \"Recorded sample origins in lexical order\", \"type\": \"string\", \"unit\": \"identifier list\"}, \"length\": {\"description\": \"Representative sequence length\", \"type\": \"integer\", \"unit\": \"bp\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv\", \"type\": \"votu_features@1\"}}' --outdir <PROJECT>/runs/a/results/result_summary --results <PROJECT>/runs/a/results --sources-name feature_sources.tsv --status-name feature_status.json > <PROJECT>/runs/a/logs/result_summary/shared/merge_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv",
+    "<PROJECT>/runs/a/results/crispr_host_prediction/products/features.status.json",
+    "<PROJECT>/runs/a/results/crispr_host_prediction/products/features.tsv",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/merge_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/feature_sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/feature_status.json",
+    "<PROJECT>/runs/a/results/result_summary/features.columns.tsv",
+    "<PROJECT>/runs/a/results/result_summary/features.tsv"
+   ],
+   "resources": {},
+   "rule": "merge_result_features",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S1/merge.benchmark.tsv"
    ],
    "command": "python <REPO>/workflow/scripts/catalogs/merge_candidates.py --caller virsorter2=<PROJECT>/runs/a/work/viral_detection/S1/virsorter2/candidates.tsv --assembly <PROJECT>/runs/a/results/assembly/S1/contigs.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S1/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S1/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S1/merge.log 2>&1",
@@ -3583,6 +3635,40 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/membership_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_catalog/scripts/compatibility_features.py --manifest <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --member-ledger <PROJECT>/runs/a/results/viral_catalog/members.tsv --source-status <PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json --table <PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv --status <PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json > <PROJECT>/runs/a/logs/viral_catalog/shared/membership_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/clusters.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/representatives.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<REPO>/modules/viral_catalog/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/membership_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv"
+   ],
+   "resources": {
+    "mem": "512 MB",
+    "mem_mb": "512",
+    "mem_mib": "489",
+    "runtime": "15"
+   },
+   "rule": "publish_catalog_membership_features",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/products.benchmark.tsv"
    ],
    "command": "python <REPO>/modules/viral_catalog/scripts/publish_products.py --sequence-file <PROJECT>/runs/a/results/viral_catalog/representatives.fna --clusters <PROJECT>/runs/a/results/viral_catalog/clusters.tsv --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --membership <PROJECT>/runs/a/results/viral_catalog/membership.tsv --status <PROJECT>/runs/a/results/viral_catalog/status.json --output <PROJECT>/runs/a/results/viral_catalog > <PROJECT>/runs/a/logs/viral_catalog/shared/products.log 2>&1",
@@ -4028,6 +4114,7 @@
     "<PROJECT>/runs/a/results/reference_comparison/provenance.json",
     "<PROJECT>/runs/a/results/reference_comparison/public_catalog_overlap.tsv",
     "<PROJECT>/runs/a/results/reference_comparison/public_catalog_pair_audit.tsv",
+    "<PROJECT>/runs/a/results/result_summary/feature_status.json",
     "<PROJECT>/runs/a/results/result_summary/status.json",
     "<PROJECT>/runs/a/results/sample_summary/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
@@ -4046,6 +4133,8 @@
     "<PROJECT>/runs/a/results/viral_annotation/status.json",
     "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
     "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",

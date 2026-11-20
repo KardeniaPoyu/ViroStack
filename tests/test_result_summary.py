@@ -232,7 +232,7 @@ def test_summary_and_catalog_quality_are_independent_in_dag(tmp_path):
 
     first = inspect()
     assert first.returncode == 0, first.stdout + first.stderr
-    assert "rule build_result_summary" in first.stdout and "rule assess_catalog_quality" not in first.stdout
+    assert "rule publish_typed_summary" in first.stdout and "rule assess_catalog_quality" not in first.stdout
     config["modules"]["catalog_quality"] = {"enabled": True}
     config_file.write_text(yaml.safe_dump(config))
     second = inspect()

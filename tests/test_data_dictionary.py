@@ -99,11 +99,14 @@ def test_documented_columns_exist_in_their_scripts():
     assert len(tables) >= 7
     missing = []
     for script, columns in tables:
-        source = (ROOT / script).read_text()
+        source = "\n".join((ROOT / path).read_text() for path in script.split(","))
         missing += [
             f"{script}: {column}"
             for column in columns
-            if f'"{column}"' not in source and f"'{column}'" not in source and f"{column}=" not in source
+            if f'"{column}"' not in source
+            and f"'{column}'" not in source
+            and f"{column}=" not in source
+            and re.search(rf"compatibility_name: {re.escape(column)}(?:[}},\s]|$)", source) is None
         ]
     assert missing == []
 

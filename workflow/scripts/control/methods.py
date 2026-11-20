@@ -1235,25 +1235,36 @@ def recorded_setting_rows(repo, name, modules):
     declaration = describe(directory) if (directory / "module.yaml").is_file() else {}
     display_defaults = declaration.get("moved_parameter_display_defaults", {})
     rows = list(flatten(parameters))
-    aliases = {}
+    names = [name for name, _ in rows]
+    canonical = names == sorted(names)
     for old, entry in moved_parameters(declaration).items():
         if old in parameters:
             continue
-        owner, key = entry["to"].split(".")
-        target = modules.get(owner, {}).get("parameters", {})
-        if key in target:
-            value = target[key]
-        elif owner not in modules and old in display_defaults:
+        if entry["to"] is None:
+            if old not in display_defaults:
+                continue
             value = display_defaults[old]
         else:
-            continue
-        anchor = next((name for name, _ in reversed(rows) if name in entry["after"]), None)
-        aliases[anchor] = [*aliases.get(anchor, ()), (old, value)]
-    for old, value in rows:
-        yield old, value
-        yield from aliases.pop(old, ())
-    for remaining in aliases.values():
-        yield from remaining
+            owner, key = entry["to"].split(".")
+            target = modules.get(owner, {}).get("parameters", {})
+            if key in target:
+                value = target[key]
+            elif owner not in modules and old in display_defaults:
+                value = display_defaults[old]
+            else:
+                continue
+        position = next(
+            (index + 1 for index in range(len(rows) - 1, -1, -1) if rows[index][0] in entry["after"]),
+            len(rows),
+        )
+        if not canonical and "template_before" in entry:
+            first = next(
+                (index for index, row in enumerate(rows) if row[0] in entry["template_before"]),
+                position,
+            )
+            position = first
+        rows.insert(position, (old, value))
+    yield from rows
 
 
 def bibliography(bib: Path) -> dict[str, str]:

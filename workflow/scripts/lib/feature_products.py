@@ -71,6 +71,14 @@ def field_specs(fields):
     return fields
 
 
+def retained_feature_fields(fixed, receipt):
+    """Extend a declaration with exact new fields from its bound receipt."""
+    extra = receipt.get("retained_feature_columns", {})
+    if not isinstance(extra, dict) or set(extra) & set(fixed):
+        raise ValueError("Retained feature fields must be distinct additions to the declaration")
+    return field_specs({**fixed, **extra})
+
+
 def stable_path(value, *, relative=False):
     if not isinstance(value, str) or not value.strip() or any(c in value for c in "\\\x00\n\r"):
         raise ValueError("Feature product needs a nonempty file path")
@@ -247,7 +255,7 @@ def load_features(specifications, catalog, ids, source_names=(), *, results=None
         reader = csv.DictReader(
             io.StringIO(data.decode("utf-8-sig"), newline=""), delimiter="\t", strict=True
         )
-        fields = spec["fields"]
+        fields = retained_feature_fields(spec["fields"], receipt)
         header = reader.fieldnames or []
         if len(header) != len(set(header)) or set(header) != {"votu", *fields}:
             raise ValueError(f"{path}: expected exactly votu and the declared feature columns")

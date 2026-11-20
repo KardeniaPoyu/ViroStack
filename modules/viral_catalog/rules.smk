@@ -203,3 +203,35 @@ if CTX.enabled("viral_catalog"):
             "python {params.script:q} --sequence-file {input.sequences:q} --clusters {input.clusters:q} "
             "--members {input.members:q} --membership {input.membership:q} --status {input.status:q} "
             "--output {params.out:q} > {log:q} 2>&1"
+
+    rule publish_catalog_membership_features:
+        input:
+            manifest=rules.publish_catalog_products.output.manifest,
+            representatives=rules.publish_catalog_products.output.representatives,
+            members=rules.publish_catalog_products.output.members,
+            clusters=rules.publish_catalog_products.output.clusters,
+            sequences=rules.build_viral_catalog.output.fasta,
+            ledger=rules.collect_viral_catalog.output.members,
+            source_status=rules.publish_catalog_products.output.status,
+            declaration=str(REPO / "modules/viral_catalog/module.yaml"),
+        output:
+            table=CTX.result("viral_catalog", "products", "membership_features.tsv"),
+            status=CTX.result("viral_catalog", "products", "membership_features.status.json"),
+        log:
+            CTX.log("viral_catalog", "shared", "membership_features.log"),
+        benchmark:
+            CTX.log("viral_catalog", "shared", "membership_features.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        threads: 1
+        resources:
+            mem_mb=512,
+            runtime=15,
+        params:
+            script=str(REPO / "modules/viral_catalog/scripts/compatibility_features.py"),
+        shell:
+            "python {params.script:q} --manifest {input.manifest:q} --member-ledger {input.ledger:q} "
+            "--source-status {input.source_status:q} --table {output.table:q} --status {output.status:q} "
+            "> {log:q} 2>&1"
+
+    CTX.targets.extend(list(rules.publish_catalog_membership_features.output))

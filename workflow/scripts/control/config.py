@@ -26,7 +26,7 @@ from control.product_bindings import (
 )
 from control.modules import builtin_names, environment_index, environment_path, rule_paths
 from lib.feature_products import PRODUCT_TYPES, declared_requirements, name_ok
-from lib.result_adapters import ABUNDANCE_METRICS
+from lib.abundance_bundle import ABUNDANCE_METRICS
 
 BUILTIN_ORDER = builtin_names(Path(__file__).resolve().parents[3])
 # Modules added as directories under modules/ (control/modules.py), after the built-in ones.
@@ -308,7 +308,7 @@ def resolve(value, base):
 
 
 def moved_parameters(declaration):
-    """Read compatibility metadata for settings now owned by a different module."""
+    """Read compatibility metadata for settings that moved or were removed."""
     moves = declaration.get("moved_parameters", {})
     if not isinstance(moves, dict):
         raise ConfigError("module.yaml moved_parameters must be a mapping", code="CFG006")
@@ -316,15 +316,29 @@ def moved_parameters(declaration):
         if (
             not name_ok(old)
             or not isinstance(entry, dict)
-            or set(entry) != {"to", "after"}
-            or not isinstance(entry["to"], str)
-            or len(entry["to"].split(".")) != 2
-            or any(not name_ok(part) for part in entry["to"].split("."))
-            or not isinstance(entry["after"], list)
-            or not entry["after"]
-            or any(not name_ok(anchor) for anchor in entry["after"])
+            or not {"to", "after"} <= entry.keys() <= {"to", "after", "template_before"}
         ):
             raise ConfigError(f"Invalid moved parameter declaration for {old!r}", code="CFG006")
+        target = entry["to"]
+        if target is not None and (
+            not isinstance(target, str)
+            or len(target.split(".")) != 2
+            or any(not name_ok(part) for part in target.split("."))
+        ):
+            raise ConfigError(f"Invalid target for moved parameter {old!r}", code="CFG006")
+        anchors = entry["after"]
+        if (
+            not isinstance(anchors, list)
+            or not anchors
+            or any(
+                not isinstance(anchor, str) or any(not name_ok(key) for key in anchor.split("."))
+                for anchor in anchors
+            )
+        ):
+            raise ConfigError(f"Invalid display position for moved parameter {old!r}", code="CFG006")
+        before = entry.get("template_before", [])
+        if not isinstance(before, list) or any(not name_ok(key) for key in before):
+            raise ConfigError(f"Invalid template display position for moved parameter {old!r}", code="CFG006")
     return moves
 
 
@@ -334,6 +348,15 @@ def reject_moved_parameters(module, overrides, declaration, source):
         return
     for old, entry in moved_parameters(declaration).items():
         if old in overrides:
+            if entry["to"] is None:
+                raise ConfigError(
+                    f"modules.{module}.parameters.{old} has been removed",
+                    code="CFG006",
+                    next_step=(
+                        f"Remove `{old}` from the {module} options in `{source}` and rerun "
+                        "`python scripts/pipeline.py check --config CONFIG`."
+                    ),
+                )
             owner, parameter = entry["to"].split(".")
             destination = f"modules.{owner}.parameters.{parameter}"
             raise ConfigError(

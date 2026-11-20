@@ -11,6 +11,7 @@ MATRIX_NAMES = {
     "rpkm": "votu_rpkm.tsv",
     "mean_depth": "votu_mean_depth.tsv",
 }
+ABUNDANCE_METRICS = tuple(MATRIX_NAMES)
 POLICIES = {"primary", "strict", "breadth_filtered"}
 
 

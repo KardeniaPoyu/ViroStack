@@ -70,6 +70,55 @@ properties:
         anyOf:
         - *id001
         - type: 'null'
+      products:
+        type: object
+        description: Named imports of versioned products. The workflow checks declared types, file roles and paths.
+        propertyNames: &product_name
+          pattern: '^(?!.*__)[a-z][a-z0-9_]*$'
+        additionalProperties:
+          oneOf:
+          - type: object
+            required: [type, table, status, fields]
+            additionalProperties: false
+            properties:
+              type:
+                const: votu_features@1
+              table: *id001
+              status: *id001
+              fields:
+                type: object
+                minProperties: 1
+                propertyNames:
+                  allOf:
+                  - *product_name
+                  - not:
+                      anyOf:
+                      - const: votu
+                      - pattern: '_state$'
+                additionalProperties:
+                  type: object
+                  required: [type, unit]
+                  additionalProperties: false
+                  properties:
+                    type:
+                      enum: [string, integer, number, boolean]
+                    unit: *id001
+                    description: *id001
+                    compatibility_name: *id001
+          - type: object
+            required: [type, files]
+            additionalProperties: false
+            properties:
+              type:
+                type: string
+                pattern: '^[a-z][a-z0-9_]*@[1-9][0-9]*$'
+                not:
+                  const: votu_features@1
+              files:
+                type: object
+                minProperties: 1
+                propertyNames: *product_name
+                additionalProperties: *id001
   reuse:
     description: Written by `pipeline.py extend`; a path to the reuse record JSON or the same mapping
       inline. Do not write by hand.

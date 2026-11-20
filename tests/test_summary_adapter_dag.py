@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 from test_control_native import ROOT, SNAKEMAKE
-from test_summary_bundle_routing import inputs_for_summary
+from test_summary_bundle_routing import inputs_for_summary, planned_retained_binding
 from control.config import load_context
 from control.products import receipt_issues
 from control.release import create_release
@@ -64,12 +64,12 @@ def test_named_result_readers_publish_same_products_through_snakemake(tmp_path, 
     }
 
     outcome = []
-    all_adapters = ["phabox", "genomad", "iphop", "imgvr", "dramv", "abundance"]
-    for name, adapters in (("legacy", []), ("adapters", all_adapters)):
+    orderings = (("first", list(imports.items())), ("second", list(reversed(imports.items()))))
+    for name, retained in orderings:
         config["run"] = {"directory": f"runs/{name}"}
-        config["modules"]["result_summary"]["parameters"]["table_adapters"] = adapters
+        config["modules"]["result_summary"]["parameters"]["imports"] = dict(retained)
         source = project / f"{name}.yaml"
-        source.write_text(yaml.safe_dump(config))
+        source.write_text(yaml.safe_dump(config, sort_keys=False))
         run = project / "runs" / name
         frozen = freeze_configuration(load_context(source, release))
         command = [
@@ -122,9 +122,11 @@ def test_named_result_readers_publish_same_products_through_snakemake(tmp_path, 
         )
         assert result.returncode == 0, result.stdout + result.stderr
         output = result.stdout + result.stderr
-        assert ("--table" in output) == bool(adapters)
-        assert ("--adapter iphop" in output) == bool(adapters)
-        assert ("--adapter abundance" in output) == bool(adapters)
+        binding, argv = planned_retained_binding(output)
+        assert {"--sources", "--table", "--adapter", "--statuses"}.isdisjoint(argv)
+        assert "iphop" in binding["bundles"]
+        assert "abundance" in binding["bundles"]
+        assert any(entry["reader"] == "native" for entry in binding["tables"].values())
         assert json.loads((run / "provenance/latest-attempt.json").read_text())["state"] == "succeeded"
         folder = run / "results/result_summary"
         products = sorted(path for path in folder.rglob("*") if path.is_file())

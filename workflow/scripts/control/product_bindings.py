@@ -186,3 +186,25 @@ def bundle_member_paths(product, schema, external):
     for role in schema["members"]:
         files[role] = external(str(inside(path.parent, member_paths[role])))
     return files
+
+
+def select_bundle_for_member(context, kind, role, previous_path=None, *, name=None):
+    """Bind a whole product and keep a historical member selection when applicable."""
+    schema = schema_registry(context.repo / "schemas")[kind]
+    if schema["format"] != "bundle" or role not in schema["members"]:
+        raise ValueError(f"{kind} does not declare a bundle member {role!r}")
+    candidates = context.products(kind)
+    if (
+        name is None
+        and previous_path is not None
+        and not any(item.origin == "imported" for item in candidates)
+    ):
+        previous = Path(previous_path).resolve()
+        matched = [
+            item for item in candidates if role in item.files and Path(item.files[role]).resolve() == previous
+        ]
+        if not matched:
+            raise ValueError(f"No provider for {kind} with {role} at {previous_path}")
+        name = select_product(matched, kind).name
+    product = context.product(kind, name=name)
+    return product, bundle_member_paths(product, schema, context.data_path)

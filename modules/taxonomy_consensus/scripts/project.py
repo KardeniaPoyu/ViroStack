@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 from consensus import choose_consensus, consensus_family_evidence, consensus_rank_evidence
+from policies import PHABOX_WITHOUT_GENOMAD_CLASS, TAXONOMY_POLICIES
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "workflow/scripts"))
 from lib.content_hash import file_sha256  # noqa: E402
@@ -17,8 +18,6 @@ from lib.feature_products import load_features  # noqa: E402
 from lib.publish_products import publish_features  # noqa: E402
 from lib.states import COMPLETED, EMPTY_CANDIDATES  # noqa: E402
 from modules.viral_annotation.scripts.native_tables import imgvr_metadata  # noqa: E402
-
-POLICIES = ("legacy", "phabox_without_genomad_class")
 
 
 def catalog_file(manifest):
@@ -32,7 +31,7 @@ def catalog_file(manifest):
 def consensus_columns(record, identity, coverage, policy):
     """Use the existing decision and provenance functions in the legacy order."""
     source, confidence, ranks = choose_consensus(
-        record, identity, coverage, phabox_fallback=policy == "phabox_without_genomad_class"
+        record, identity, coverage, phabox_fallback=policy == PHABOX_WITHOUT_GENOMAD_CLASS
     )
     return {
         "consensus_source": source,
@@ -79,7 +78,7 @@ def main(argv=None):
     catalog.add_argument("--catalog-manifest", type=Path)
     parser.add_argument("--features", required=True, type=json.loads)
     parser.add_argument("--bindings", required=True, type=json.loads)
-    parser.add_argument("--policy", choices=POLICIES, required=True)
+    parser.add_argument("--policy", choices=TAXONOMY_POLICIES, required=True)
     parser.add_argument("--identity", type=float, required=True)
     parser.add_argument("--coverage", type=float, required=True)
     parser.add_argument("--imgvr-metadata", type=Path)

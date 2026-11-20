@@ -2,7 +2,7 @@
  "code": {
   "modules/viral_annotation/module.yaml": "6da93f2367d751271a734a99d2e267dd7928a0dac36369910554544d8300c4d2",
   "modules/viral_annotation/scripts/native_tables.py": "1e5a195d4fe8ca9934fdfa7b8010765d9d9ead7f2d26702c69fc9299697a05db",
-  "modules/viral_annotation/scripts/publish.py": "1931241c5debf0d6ad4bcd0adcba0dc5d1c9fbeabe4ffadc6799c58f10a76251",
+  "modules/viral_annotation/scripts/publish.py": "927cd51e40df32d4994bcf8383313f269c480ef1eb83942c136ed8a374066b23",
   "workflow/scripts/annotation/context.py": "e5ea31a97a5f28803c7d640d8e40134e307fd6d82e02f937c7487add823246aa",
   "workflow/scripts/annotation/dramv_context.py": "4a206afca93bb66cc04ac5e6aeaec2b1eeafa012938cadc10619306a6a746400",
   "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
@@ -14,8 +14,8 @@
   "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
-  "workflow/scripts/lib/publish_products.py": "d225bd99c07f0aca9846eebd8140b9ebd294d2de4f76dc0c55ed1bdce08311cb",
+  "workflow/scripts/lib/feature_products.py": "ae7ffb0f6a42aab28a69c8606f93b055ab9bad420edf67dc4cb012c9288f46d5",
+  "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },

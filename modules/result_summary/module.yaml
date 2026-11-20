@@ -4,11 +4,16 @@
 name: result_summary
 order: 26
 moved_parameters:
+  table_adapters:
+    to: null
+    after: [imports.tpm]
+    template_before: [feature_products]
   taxonomy_policy:
     to: taxonomy_consensus.policy
     after: [table_adapters, feature_products, feature_imports]
 # These values are used only when rendering historical records without the new owner.
 moved_parameter_display_defaults:
+  table_adapters: []
   taxonomy_policy: legacy
 compatibility_deliver:
   - results/result_summary/lifestyle_summary.tsv

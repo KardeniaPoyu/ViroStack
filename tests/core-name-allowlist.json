@@ -415,13 +415,6 @@
     "microbial_profiles": 1,
     "report": 1
   },
-  "workflow/scripts/lib/result_adapters.py": {
-    "dramv": 2,
-    "genomad": 4,
-    "imgvr": 3,
-    "iphop": 11,
-    "phabox": 4
-  },
   "workflow/scripts/lib/states.py": {
     "result_summary": 1
   }

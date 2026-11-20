@@ -634,6 +634,20 @@ Product type is `sequence_identity@1`.
 
 - `table` is `products/sequence_identity.tsv`.
 
+### `viral_catalog.membership`
+
+Product type is `votu_features@1`.
+
+- `status` is `products/membership_features.status.json`.
+- `table` is `products/membership_features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `length` | `integer` | bp |  | Representative sequence length |
+| `cluster_member_count` | `integer` | sequence | `cluster_member_count` | Recorded member count |
+| `cluster_source_sample_count` | `integer` | sample | `cluster_source_sample_count` | Distinct recorded sample origins |
+| `cluster_source_samples` | `string` | identifier list | `cluster_source_samples` | Recorded sample origins in lexical order |
+
 ### `viral_detection.candidate_identities`
 
 Product type is `sequence_identity@1`.
@@ -879,7 +893,7 @@ run leaves its columns empty and says so in `TOOL_state`. `TOOL_state` (`genomad
 `sources.tsv` gives its `origin`), `disabled` for a source that was not selected. Before 2026-11-20
 (decision B5-D4) the words were `succeeded`, `no_candidates`, `all_filtered`, `provided` (any
 import) and `not_run`; the readers in this repository translate them (`lib/states.py`).
-<!-- columns: workflow/scripts/summary/build.py -->
+<!-- columns: modules/result_summary/legacy-columns.json,modules/viral_annotation/module.yaml,modules/host_prediction/module.yaml,modules/catalog_quality/module.yaml -->
 
 | Column | Meaning |
 |---|---|
@@ -918,7 +932,7 @@ DRAM-v gene counts of `annotation.tsv` (from the flag-corrected DRAM-v table, be
 
 `abundance.tsv`: the abundance matrices in long form, every vOTU x sample pair including zeros
 (key `sample_id` + `votu`), plus any sample metadata columns that were supplied.
-<!-- columns: workflow/scripts/summary/build.py -->
+<!-- columns: modules/result_summary/scripts/abundance_table.py -->
 
 | Column | Meaning |
 |---|---|
@@ -945,7 +959,7 @@ were computed, `empty_candidates` when their sources were selected but there was
 `sources.tsv`: one row per source of the summary (key `source`): the tools of `TOOL_state`,
 `imgvr_metadata`, `contamination_flags`, and since 2026-11-20 the four abundance matrices `counts`,
 `tpm`, `rpkm`, `mean_depth`.
-<!-- columns: workflow/scripts/summary/build.py -->
+<!-- columns: modules/result_summary/scripts/assemble.py -->
 
 | Column | Meaning |
 |---|---|

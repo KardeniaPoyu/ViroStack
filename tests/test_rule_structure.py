@@ -234,6 +234,13 @@ def reached(tmp_path_factory) -> set[str]:
         directory = tmp_path_factory.mktemp(case.removeprefix("alone/"))
         config = inventory["make_project"](directory, scenarios[case])
         found |= dry_run_rules(directory, config)
+    directory = tmp_path_factory.mktemp("summary_retained_inputs")
+    config = inventory["make_project"](
+        directory,
+        {"result_summary": {"enabled": True, "parameters": {"imports": {"checkv": "saved_quality.tsv"}}}},
+    )
+    (directory / "saved_quality.tsv").write_text("contig_id\tcheckv_quality\n")
+    found |= dry_run_rules(directory, config)
     directory = tmp_path_factory.mktemp("amg_summary_optional")
     settings = {
         **scenarios["alone/amg_summary"]["amg_summary"]["parameters"],

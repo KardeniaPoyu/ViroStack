@@ -105,6 +105,15 @@ def run(text: str) -> None:
     assert done.returncode == 0, text + done.stdout + done.stderr
 
 
+def retained_summary_paths(command):
+    argv = shlex.split(command)
+    binding = json.loads(argv[argv.index("--retained-inputs") + 1])
+    sources = {name: table["path"] for name, table in binding["tables"].items()}
+    for bundle in binding["bundles"].values():
+        sources.update(bundle["files"])
+    return sources, binding["statuses"]
+
+
 def read(path: Path) -> list[dict]:
     with path.open(newline="") as handle:
         return list(csv.DictReader(handle, delimiter="\t"))
@@ -125,9 +134,8 @@ def test_a_path_under_a_disabled_feature_does_not_replace_the_runs_dramv(tmp_pat
     stdout = plan(config)
     flags = command(stdout, "dramv_flag_correction", "dramv_flags.py")
     assert str(run_dir / RUN_NATIVE) in flags and "old_dramv.tsv" not in flags
-    summary = command(stdout, "build_result_summary", "summary/build.py")
-    sources = json.loads(summary.split("--sources ")[1].split("' --statuses")[0].strip("'"))
-    statuses = json.loads(summary.split("--statuses ")[1].split("' --metadata")[0].strip("'"))
+    summary = command(stdout, "build_result_summary", "result_summary/scripts/retained_build.py")
+    sources, statuses = retained_summary_paths(summary)
     assert sources["dramv"] == str(run_dir / RUN_TABLE)
     assert statuses["dramv"] == str(run_dir / RUN_STATUS)
     assert IMPORT_TABLE not in stdout
@@ -156,9 +164,8 @@ def test_an_active_feature_keeps_its_import_and_the_state_follows_the_table(tmp_
     stdout = plan(config)
     flags = command(stdout, "dramv_flag_correction", "dramv_flags.py")
     assert str(tmp_path / "old_dramv.tsv") in flags and "--producer-status" not in flags
-    summary = command(stdout, "build_result_summary", "summary/build.py")
-    sources = json.loads(summary.split("--sources ")[1].split("' --statuses")[0].strip("'"))
-    statuses = json.loads(summary.split("--statuses ")[1].split("' --metadata")[0].strip("'"))
+    summary = command(stdout, "build_result_summary", "result_summary/scripts/retained_build.py")
+    sources, statuses = retained_summary_paths(summary)
     assert sources["dramv"] == str(run_dir / IMPORT_TABLE)
     # Before the fix the summary paired this imported table with the run's own DRAM-v status.
     assert "dramv" not in statuses

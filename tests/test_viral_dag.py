@@ -201,7 +201,7 @@ def test_result_summary_reads_the_default_matrices_and_follows_default_policy(tm
     modules = {"viral_abundance": {"enabled": True}, "result_summary": {"enabled": True}}
     result = run_dag(tmp_path, modules, reads=True)
     assert result.returncode == 0, result.stdout + result.stderr
-    block = abundance_block(result.stdout, "build_result_summary")
+    block = abundance_block(result.stdout, "publish_typed_summary")
     for name in ("votu_counts_breadth_filtered", "votu_tpm", "votu_rpkm", "votu_mean_depth"):
         assert f"results/viral_abundance/coverm_primary/{name}.tsv" in block
     params = {"default_policy": "strict", "coverm_policies": ["strict"]}
@@ -211,5 +211,5 @@ def test_result_summary_reads_the_default_matrices_and_follows_default_policy(tm
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "results/viral_abundance/coverm_strict/votu_tpm.tsv" in abundance_block(
-        result.stdout, "build_result_summary"
+        result.stdout, "publish_typed_summary"
     )

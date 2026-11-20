@@ -1,6 +1,7 @@
 """Route complete source groups through the same result-summary rule and output contracts."""
 
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,16 @@ import pytest
 import yaml
 
 from test_result_summary import ROOT, read, run_summary
+
+
+def planned_retained_binding(output):
+    line = next(
+        line
+        for line in output.splitlines()
+        if line.startswith("Shell command: ") and "--retained-inputs " in line
+    )
+    argv = shlex.split(line.removeprefix("Shell command: "))
+    return json.loads(argv[argv.index("--retained-inputs") + 1]), argv
 
 
 def inputs_for_summary(tmp_path, *, empty=False):
@@ -90,7 +101,6 @@ def test_plan_declares_input_files_and_routes_all_selected_adapters(tmp_path):
                 "enabled": True,
                 "parameters": {
                     "imports": inputs,
-                    "table_adapters": ["iphop", "imgvr", "dramv", "abundance", "genomad", "phabox"],
                 },
             },
         },
@@ -104,8 +114,13 @@ def test_plan_declares_input_files_and_routes_all_selected_adapters(tmp_path):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     job_block = result.stdout.split("rule build_result_summary:", 1)[1]
-    for label in ("iphop", "imgvr", "dramv", "abundance"):
-        assert f"--adapter {label}" in job_block
+    binding, argv = planned_retained_binding(job_block)
+    assert set(binding["bundles"]) == {"iphop", "imgvr", "dramv", "abundance"}
+    assert {name for name, entry in binding["tables"].items() if entry["reader"] == "native"} == {
+        "genomad",
+        "phabox",
+    }
+    assert {"--sources", "--table", "--adapter", "--statuses"}.isdisjoint(argv)
     assert all(str(path) in job_block for name, path in inputs.items() if name != "dramv")
     assert "work/dramv_import/annotations.tsv" in job_block
     correction = result.stdout.split("rule dramv_flag_correction:", 1)[1].split("Shell command:", 1)[0]
@@ -140,7 +155,6 @@ def test_plan_binds_native_iphop_directory_and_abundance_status(tmp_path, blank_
                     "result_summary": {
                         "enabled": True,
                         "parameters": {
-                            "table_adapters": ["iphop", "abundance"],
                             "imports": {"counts": ""} if blank_import else {},
                         },
                     },
@@ -159,10 +173,12 @@ def test_plan_binds_native_iphop_directory_and_abundance_status(tmp_path, blank_
     for key in (
         "host_prediction/prediction/native",
         "host_prediction/prediction/predictions.json",
-        "viral_abundance/coverm_primary/status.json",
+        "viral_abundance/coverm_primary/abundance-set.product.json",
     ):
         assert key in inputs
-    assert "--adapter iphop" in block and "--abundance-status " in block
+    binding, argv = planned_retained_binding(block)
+    assert "iphop" in binding["bundles"] and "--abundance-json" in argv
+    assert {"--sources", "--table", "--adapter"}.isdisjoint(argv)
 
 
 def test_no_source_stays_disabled_with_bundle_adapter_selected(tmp_path):
@@ -203,7 +219,6 @@ def test_check_declares_external_abundance_marker_as_a_real_input(tmp_path):
                         "enabled": True,
                         "parameters": {
                             "imports": {key: str(imported / name) for key, name in filenames.items()},
-                            "table_adapters": ["abundance"],
                         },
                     },
                 },

@@ -155,7 +155,7 @@ def test_default_plan_computes_coverm_primary_and_every_consumer_reads_it(tmp_pa
     for rule in ("viral_coverm_profiles", "summarize_viral_coverm", "summarize_viral_abundance"):
         assert f"rule {rule}:" in stdout
     assert "coverm_strict" not in stdout and "mapping_policy_sensitivity" not in stdout
-    summary = block(stdout, "build_result_summary")
+    summary = block(stdout, "publish_typed_summary")
     for name in ("votu_counts_breadth_filtered", "votu_tpm", "votu_rpkm", "votu_mean_depth"):
         assert f"{PRIMARY}/{name}.tsv" in summary
         assert f"results/viral_abundance/{name}.tsv" not in summary
@@ -174,8 +174,8 @@ def test_consumers_follow_a_changed_default_and_diversity_can_name_another_polic
         "viral_diversity": {"enabled": True, "parameters": {"policy": "primary"}},
     }
     stdout = dry_run(tmp_path, modules)
-    assert "results/viral_abundance/breadth_filtered/votu_tpm.tsv" in block(stdout, "build_result_summary")
-    assert PRIMARY not in block(stdout, "build_result_summary")
+    assert "results/viral_abundance/breadth_filtered/votu_tpm.tsv" in block(stdout, "publish_typed_summary")
+    assert PRIMARY not in block(stdout, "publish_typed_summary")
     diversity = block(stdout, "viral_diversity")
     assert f"{PRIMARY}/votu_tpm.tsv" in diversity and "--policy primary" in diversity
 

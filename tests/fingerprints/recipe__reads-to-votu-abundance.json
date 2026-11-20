@@ -1,6 +1,8 @@
 {
  "code": {
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
+  "modules/viral_catalog/module.yaml": "12ad163189c2a6e412723f52ff4649fc6fd4572b5302a47b771ab9c61d3cbcb4",
+  "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",
   "modules/viral_detection/scripts/publish_identity.py": "28a7daf43577de4ec0e48dcfb7174f5f325b01ecbbf7179af9cb8f6d031316cb",
   "workflow/scripts/abundance/aggregate_coverm.py": "2b50026c32ea11b1e05fa22742c42466aec094fd3abc7dca6cd0d6e09abcef2c",
@@ -28,6 +30,8 @@
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/feature_products.py": "ae7ffb0f6a42aab28a69c8606f93b055ab9bad420edf67dc4cb012c9288f46d5",
+  "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
@@ -68,6 +72,7 @@
   "prepare_dvf_script": 1,
   "publish_abundance_set_product": 2,
   "publish_candidate_identities": 1,
+  "publish_catalog_membership_features": 1,
   "publish_catalog_products": 1,
   "publish_default_abundance_set_product": 1,
   "publish_viral_abundance_default": 1,
@@ -100,6 +105,8 @@
     "<PROJECT>/runs/a/results/viral_abundance/status.json",
     "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
     "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",
@@ -988,6 +995,40 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/membership_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_catalog/scripts/compatibility_features.py --manifest <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --member-ledger <PROJECT>/runs/a/results/viral_catalog/members.tsv --source-status <PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json --table <PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv --status <PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json > <PROJECT>/runs/a/logs/viral_catalog/shared/membership_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/clusters.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/representatives.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<REPO>/modules/viral_catalog/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/membership_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv"
+   ],
+   "resources": {
+    "mem": "512 MB",
+    "mem_mb": "512",
+    "mem_mib": "489",
+    "runtime": "15"
+   },
+   "rule": "publish_catalog_membership_features",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/products.benchmark.tsv"
    ],
    "command": "python <REPO>/modules/viral_catalog/scripts/publish_products.py --sequence-file <PROJECT>/runs/a/results/viral_catalog/representatives.fna --clusters <PROJECT>/runs/a/results/viral_catalog/clusters.tsv --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --membership <PROJECT>/runs/a/results/viral_catalog/membership.tsv --status <PROJECT>/runs/a/results/viral_catalog/status.json --output <PROJECT>/runs/a/results/viral_catalog > <PROJECT>/runs/a/logs/viral_catalog/shared/products.log 2>&1",
@@ -1172,6 +1213,8 @@
     "<PROJECT>/runs/a/results/viral_abundance/status.json",
     "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
     "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",

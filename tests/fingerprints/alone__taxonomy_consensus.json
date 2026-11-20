@@ -2,12 +2,13 @@
  "code": {
   "modules/taxonomy_consensus/module.yaml": "0fd74e3037050cef6e2f29c6437e8957a900d0125ae1cf0c5c3f16b84a427b0c",
   "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
-  "modules/taxonomy_consensus/scripts/project.py": "5e43423e028dff554bc3ad847c44818318542f41a714b8807979a92f10ccb60b",
+  "modules/taxonomy_consensus/scripts/policies.py": "0b7915f515295f7384708242cdeb334217f9a75f65ab226af4217324d32383db",
+  "modules/taxonomy_consensus/scripts/project.py": "eee878702df55155988f1b8effbdf3f2bd6286f1c460370ead9a167103071739",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
-  "workflow/scripts/lib/publish_products.py": "d225bd99c07f0aca9846eebd8140b9ebd294d2de4f76dc0c55ed1bdce08311cb",
+  "workflow/scripts/lib/feature_products.py": "ae7ffb0f6a42aab28a69c8606f93b055ab9bad420edf67dc4cb012c9288f46d5",
+  "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
  },
  "environments": {
