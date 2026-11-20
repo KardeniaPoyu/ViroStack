@@ -74,6 +74,20 @@ def modules(tmp_path, output="results/reuse_example/table.tsv"):
     return producer, consumer
 
 
+def test_dynamic_contributed_input_requires_every_possible_type(tmp_path):
+    producer, consumer = modules(tmp_path)
+    rules = producer / "rules.smk"
+    rules.write_text(
+        rules.read_text().replace(
+            'CTX.input_product("sample_assembly", "S1")', 'CTX.input_product(kind, "S1")'
+        )
+    )
+    output = tmp_path / "release"
+    result = cli(ROOT, "release", "--output", output, "--module-dir", producer, "--module-dir", consumer)
+    assert result.returncode == 2 and "dynamic reusable typed inputs" in result.stderr
+    assert not output.exists()
+
+
 def finish_fixture(release, config, use_features=False):
     command = """
 import shutil

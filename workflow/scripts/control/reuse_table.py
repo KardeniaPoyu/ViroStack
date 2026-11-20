@@ -17,7 +17,7 @@ PRODUCT_DEPENDENCIES = {
     "sample_assembly": ("contigs", "assembly"),
 }
 TYPED_INPUT_CALL = re.compile(r"\bCTX\.input_product\s*\(")
-TYPED_INPUT_LITERAL = re.compile(r"""\bCTX\.input_product\s*\(\s*['"]([a-z_]+)['"]""")
+TYPED_INPUT_LITERAL = re.compile(r"""\bCTX\.input_product\s*\(\s*['"]([a-z_]+)['"]\s*(?=[,)])""")
 
 
 @dataclass(frozen=True)
@@ -242,9 +242,14 @@ def load_table(repo: Path) -> dict[str, ModuleEntry]:
         except ValueError as exc:
             raise malformed(str(exc), origin) from exc
         rules = (module["dir"] / "rules.smk").read_text()
-        literal = set(TYPED_INPUT_LITERAL.findall(rules))
-        if (TYPED_INPUT_CALL.search(rules) and not requires) or literal - set(requires):
+        literal = TYPED_INPUT_LITERAL.findall(rules)
+        if set(literal) - set(requires):
             raise malformed(f"{name}: reusable typed inputs must be listed in requires", origin)
+        if len(TYPED_INPUT_CALL.findall(rules)) > len(literal) and set(requires) != set(PRODUCT_DEPENDENCIES):
+            raise malformed(
+                f"{name}: dynamic reusable typed inputs must declare every supported input type in requires",
+                origin,
+            )
         entry = parse_entry(name, module.get("reuse", {}), names, defaults, origin, requires, features)
         dependencies = list(entry.upstream)
         for kind in requires:
