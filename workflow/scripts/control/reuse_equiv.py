@@ -19,9 +19,9 @@ import re
 import sys
 from pathlib import Path
 
-from control.config import BUILTIN_MODULES, ConfigError, Context, resolve
+from control.config import ConfigError, Context, resolve
 from control.identity import IdentityError, digest, file_hash, identify_path
-from control.modules import environment_index, environment_path, is_environment_file
+from control.modules import builtin_names, environment_index, environment_path, is_environment_file
 from control.release import source_files, verify_release
 from control.reuse_routing import routing_differences
 from control.reuse_source import Source
@@ -365,8 +365,10 @@ def contributed_reasons(source: Source, repo: Path, modules: list[str]) -> list[
 
     The ordinary equivalence checks still cover the upstream chain and shared rule helpers.
     """
-    local = set(modules) - set(BUILTIN_MODULES)
-    if not local or source.release_dir is None:
+    if source.release_dir is None:
+        return []
+    local = set(modules) - set(builtin_names(repo))
+    if not local:
         return []
     try:
         recorded = verify_release(source.release_dir)["files"]

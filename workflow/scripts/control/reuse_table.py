@@ -6,8 +6,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import re
 
-from control.config import BUILTIN_MODULES, INPUTS, SAMPLE_COLUMNS, ConfigError, keys, read_yaml
-from control.modules import discover
+from control.config import INPUTS, SAMPLE_COLUMNS, ConfigError, keys, read_yaml
+from control.modules import builtin_names, discover
 from lib.feature_products import declared_products, declared_requirements
 
 TABLE_RELATIVE = "config/reuse.yaml"
@@ -208,15 +208,16 @@ def load_table(repo: Path) -> dict[str, ModuleEntry]:
         or not isinstance(raw.get("modules"), dict)
     ):
         raise malformed("schema_version must be 1 and modules a mapping")
-    modules = {item["name"]: item for item in discover(repo, BUILTIN_MODULES)}
-    names = set(BUILTIN_MODULES) | set(modules)
+    builtin = builtin_names(repo)
+    modules = {item["name"]: item for item in discover(repo, builtin)}
+    names = set(builtin) | set(modules)
     templates = {}
 
     def defaults(name):
         if name not in templates:
             path = (
                 repo / "config/modules" / f"{name}.yaml"
-                if name in BUILTIN_MODULES
+                if name in builtin
                 else modules[name]["dir"] / "config.yaml"
             )
             templates[name] = read_yaml(path)

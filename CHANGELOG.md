@@ -4,6 +4,8 @@
 
 ### Refactor: decoupling (no method change)
 
+- Discover staged modules and bind product types to explicit inputs or eligible producers. Move module-specific context hooks to their owners and keep the old import and adoption interfaces.
+
 - Define ten versioned product contracts, validate their types, key relations and file receipts, and generate the data dictionary from declarations. Historical result validation keeps its existing output.
 
 - Freeze the original workflow plans, synthetic outputs and archive replay hashes in a private baseline. Add a committed-revision replay comparison and a check that prevents new hard-coded module or tool names in the core.

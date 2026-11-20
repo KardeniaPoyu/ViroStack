@@ -10,15 +10,13 @@ import yaml
 
 from control import lock
 from control.identity import IdentityError, file_hash
-from control.modules import NAME, all_rule_files, check_module, discover, rule_bodies
+from control.modules import NAME, all_rule_files, builtin_names, check_module, discover, rule_bodies
 from control.release import create_release, source_files, verify_release
 from control.stages import load_stages
 
 
 def release_with_modules(repo: Path, destination: Path, modules: list[Path]) -> Path:
     """Copy trusted local source into modules/ and use the ordinary release manifest."""
-    from control.config import BUILTIN_MODULES
-
     repo, destination = Path(repo).resolve(), Path(destination).resolve()
     if destination.is_relative_to(repo):
         raise IdentityError("Release destination must be outside the source repository", code="REL002")
@@ -38,6 +36,7 @@ def release_with_modules(repo: Path, destination: Path, modules: list[Path]) -> 
             if file_hash(target) != base_manifest[relative]:
                 raise IdentityError(f"Release source changed while copying: {relative}", code="REL003")
 
+        builtin = builtin_names(staged)
         added = set()
         for module in modules:
             module = module.expanduser()
@@ -50,7 +49,7 @@ def release_with_modules(repo: Path, destination: Path, modules: list[Path]) -> 
                 )
             if staged.is_relative_to(module):
                 raise IdentityError(f"Expected a dedicated module source directory: {module}", code="CFG017")
-            if not NAME.fullmatch(module.name) or module.name in BUILTIN_MODULES:
+            if not NAME.fullmatch(module.name) or module.name in builtin:
                 raise IdentityError(
                     f"Invalid or reserved module directory name: {module.name}", code="CFG017"
                 )
@@ -77,7 +76,7 @@ def release_with_modules(repo: Path, destination: Path, modules: list[Path]) -> 
 
         # Enforce the same separation from symlinks, data and run state before reading copied YAML.
         source_files(staged)
-        verify_modules(staged, added, BUILTIN_MODULES)
+        verify_modules(staged, added, builtin)
         return create_release(staged, destination)
 
 

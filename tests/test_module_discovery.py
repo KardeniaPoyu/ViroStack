@@ -10,10 +10,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from control.config import BUILTIN_MODULES, DISCOVERED, MODULES  # noqa: E402
+from control.config import DISCOVERED, MODULES  # noqa: E402
+from control.modules import builtin_names  # noqa: E402
 
 EXAMPLE = ROOT / "examples/modules/contig_stats"
-COPIED = ("workflow", "config", "scripts", "resources", "profiles")
+COPIED = ("workflow", "config", "scripts", "resources", "profiles", "schemas")
 
 
 def checkout_with_example(tmp_path):
@@ -34,7 +35,7 @@ def python(copy, code):
 
 def test_this_checkout_ships_only_the_builtin_modules():
     # modules/ holds built-in modules that moved into directories (work plan E3), never an added one.
-    assert MODULES == BUILTIN_MODULES and DISCOVERED == []
+    assert MODULES == builtin_names(ROOT) and DISCOVERED == []
 
 
 def test_a_copied_directory_becomes_a_module(tmp_path):

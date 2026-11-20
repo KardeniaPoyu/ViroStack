@@ -1,0 +1,50 @@
+"""Configuration hooks owned by the viral_annotation module."""
+
+from control.config import ConfigError
+
+
+def dramv_native(self):
+    """DRAM-v table before flag correction: one explicit import, else the enabled producer, else None.
+
+    An import counts only where something reads it: its module is enabled and, for a key that belongs
+    to one feature of the module, that feature is on (functional_summary.mge.enabled,
+    result_summary.extensions.amg_context). A path left under a disabled feature takes no part in
+    the choice; otherwise it would replace the run's own DRAM-v for every consumer (audit V49).
+    """
+    keys = (
+        ("amg_evidence", None, ("annotations",)),
+        ("result_summary", None, ("imports", "dramv")),
+        ("result_summary", ("extensions", "amg_context"), ("extensions", "dramv_annotations")),
+        ("functional_summary", ("mge", "enabled"), ("mge", "annotations")),
+        ("contamination_flags", None, ("dramv_annotations",)),
+    )
+    imported = set()
+    for module, feature, path in keys:
+        if not self.enabled(module):
+            continue
+        if feature and not self.module(module)[feature[0]][feature[1]]:
+            continue
+        value = self.module(module)
+        for key in path:
+            value = value.get(key) if isinstance(value, dict) else None
+        if value:
+            imported.add(self.data_path(value))
+    if len(imported) > 1:
+        raise ConfigError("DRAM-v annotation imports name different files; supply one table", code="CFG016")
+    if imported:
+        return imported.pop()
+    if self.enabled("viral_annotation") and self.module("viral_annotation")["tools"]["dramv"]:
+        return self.result("viral_annotation", "dramv", "native.tsv")
+    return None
+
+
+def dramv_annotations(self):
+    """Flag-corrected DRAM-v annotations: the only DRAM-v table downstream rules may read."""
+    native = self.dramv_native()
+    if native is None:
+        raise ConfigError(
+            "Select DRAM-v in viral_annotation or import one DRAM-v annotation table", code="CFG016"
+        )
+    if native == self.result("viral_annotation", "dramv", "native.tsv"):
+        return self.result("viral_annotation", "dramv", "annotations.tsv")
+    return self.work("dramv_import", "annotations.tsv")

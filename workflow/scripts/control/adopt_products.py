@@ -11,16 +11,21 @@ from pathlib import Path
 from typing import Any
 
 from control.config import ConfigError, imported_membership_error
+from control.import_products import (
+    CATALOG_ROLE,
+    CLUSTER_ROLE,
+    MATRIX_FILENAMES,
+    MATRIX_ROLES,
+    MEMBER_ROLE,
+    RECIPE_BINDINGS,
+    by_kind_role,
+    product_key,
+)
 
 CODE = "CFG006"
-MATRICES = ("counts", "tpm", "rpkm", "mean_depth")
-ABUNDANCE_DIR_FILES = {
-    "counts": "votu_counts_breadth_filtered.tsv",
-    "tpm": "votu_tpm.tsv",
-    "rpkm": "votu_rpkm.tsv",
-    "mean_depth": "votu_mean_depth.tsv",
-}
-FLAGS = ("catalog", "abundance_dir", *MATRICES, "members", "clusters")
+MATRICES = MATRIX_ROLES
+ABUNDANCE_DIR_FILES = MATRIX_FILENAMES
+FLAGS = (CATALOG_ROLE, "abundance_dir", *MATRICES, MEMBER_ROLE, CLUSTER_ROLE)
 
 
 def _flag(name: str) -> str:
@@ -88,11 +93,8 @@ def _read_matrix(path: Path) -> tuple[list[str], list[str]]:
 
 def check_recipe(recipe: dict[str, Any]) -> None:
     declared = [entry["name"] for entry in recipe.get("inputs") or []]
-    if "viral_catalog" not in declared:
-        _fail(
-            "--catalog fits only a recipe that starts from inputs.viral_catalog; "
-            f"{recipe['name']!r} does not (use catalog-to-virome-ecology)"
-        )
+    if RECIPE_BINDINGS["catalog_input"] not in declared:
+        _fail(RECIPE_BINDINGS["catalog_error"].format(recipe=recipe["name"]))
 
 
 def collect(args: Any) -> dict[str, Any] | None:
@@ -100,12 +102,12 @@ def collect(args: Any) -> dict[str, Any] | None:
     given = {name: getattr(args, name, None) for name in FLAGS}
     if not any(given.values()):
         return None
-    if not given["catalog"]:
+    if not given[CATALOG_ROLE]:
         used = ", ".join(_flag(name) for name, value in given.items() if value)
         _fail(f"{used} needs --catalog: the matrices are checked against the catalog's sequence ids")
-    catalog = _existing(given["catalog"], "--catalog")
+    catalog = _existing(given[CATALOG_ROLE], "--catalog")
     expected = set(catalog_ids(catalog))
-    products: dict[str, Any] = {"catalog": catalog, "imports": {}, "samples": []}
+    products: dict[str, Any] = {CATALOG_ROLE: catalog, "imports": {}, "samples": []}
 
     matrices = {name: given[name] for name in MATRICES if given[name]}
     if given["abundance_dir"]:
@@ -134,13 +136,13 @@ def collect(args: Any) -> dict[str, Any] | None:
     if first:
         products["samples"] = first[1]
 
-    if bool(given["members"]) != bool(given["clusters"]):
+    if bool(given[MEMBER_ROLE]) != bool(given[CLUSTER_ROLE]):
         _fail("--members and --clusters are given together or not at all")
-    if given["clusters"]:
+    if given[CLUSTER_ROLE]:
         if not matrices:
             _fail("--members/--clusters are imported together with the four abundance matrices")
-        members = _existing(given["members"], "--members")
-        clusters = _existing(given["clusters"], "--clusters")
+        members = _existing(given[MEMBER_ROLE], "--members")
+        clusters = _existing(given[CLUSTER_ROLE], "--clusters")
         with open(clusters) as handle:
             representatives = [line.rstrip("\r\n").split("\t")[0] for line in handle if line.strip()]
         _compare_ids(clusters, representatives, expected, "cluster representatives")
@@ -150,35 +152,31 @@ def collect(args: Any) -> dict[str, Any] | None:
         message = imported_membership_error(members, clusters, id_column) if id_column else None
         if message:
             raise ConfigError(message, code="CFG021")
-        products["imports"]["members"] = members
-        products["imports"]["clusters"] = clusters
+        products["imports"][MEMBER_ROLE] = members
+        products["imports"][CLUSTER_ROLE] = clusters
     return products
 
 
 def apply(recipe: dict[str, Any], products: dict[str, Any]) -> dict[str, Any]:
     """Return a copy of the recipe data with the catalog and imports written in."""
     check_recipe(recipe)
-    recipe = dict(recipe, input_values={"viral_catalog": str(products["catalog"])})
+    recipe = dict(recipe, input_values={RECIPE_BINDINGS["catalog_input"]: str(products[CATALOG_ROLE])})
     imports = {name: str(path) for name, path in products["imports"].items()}
     if not imports:
         return recipe
+    typed = by_kind_role(imports)
     modules = []
     for entry in recipe["modules"]:
         entry = dict(entry)
         parameters = dict(entry.get("parameters") or {})
-        if entry["name"] == "viral_abundance":
-            entry["enabled"] = False
-            entry["comment"] = (
-                "Off: the abundance matrices were imported by `init` (see result_summary.imports).\n"
-                "To map reads instead: enable this, fill read1/read2 in samples.tsv and remove the\n"
-                "`abundance` and `imports` parameters below."
-            )
-        elif entry["name"] in ("viral_diversity", "amg_evidence"):
-            parameters["abundance"] = imports["tpm"]
-        elif entry["name"] == "result_summary":
-            # Added to the recipe's own imports (its DRAM-v, CheckV ... tables stay); a key both name
-            # takes the product given to `init`, as for every other value `init` writes (audit V36).
-            parameters["imports"] = {**(parameters.get("imports") or {}), **imports}
+        target = RECIPE_BINDINGS["targets"].get(entry["name"], {})
+        if comment := target.get("disable_comment"):
+            entry.update(enabled=False, comment=comment)
+        if binding := target.get("bind"):
+            parameters[binding["parameter"]] = typed[product_key(binding)]
+        if parameter := target.get("merge_imports"):
+            # Existing imports stay unless init explicitly provided the same key (audit V36).
+            parameters[parameter] = {**(parameters.get(parameter) or {}), **imports}
         if parameters:
             entry["parameters"] = parameters
         modules.append(entry)

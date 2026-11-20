@@ -18,11 +18,11 @@ from pathlib import Path
 
 from control.config import (
     BREADTH_POLICY,
-    BUILTIN_MODULES,
     ConfigError,
     recorded_default_policy,
     recorded_policy_file,
 )
+from control.modules import builtin_names
 
 # tool key -> (display name, package names to look up, citation key or None)
 TOOLS = {
@@ -1327,7 +1327,7 @@ def contributed_methods(data, enabled):
         raise ConfigError(
             "Contributed module methods source differs from the run's recorded code", code="RUN003"
         )
-    declarations = {item["name"]: item for item in discover(release, BUILTIN_MODULES)}
+    declarations = {item["name"]: item for item in discover(release, builtin_names(release))}
     statements, references = {}, {}
     shared = bibliography(release / "docs/references/references.bib")
     for name in enabled:
@@ -1358,11 +1358,12 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     if data["snakemake"]:
         versions["snakemake"] = {data["snakemake"]}
     modules = data["effective"]["modules"]
+    builtin = builtin_names(repo)
     contributed = sorted(
-        name for name, entry in modules.items() if name not in BUILTIN_MODULES and entry.get("enabled")
+        name for name, entry in modules.items() if name not in builtin and entry.get("enabled")
     )
     statements, references = contributed_methods(data, contributed)
-    enabled = [name for name in BUILTIN_MODULES if modules.get(name, {}).get("enabled")] + contributed
+    enabled = [name for name in builtin if modules.get(name, {}).get("enabled")] + contributed
     used = ["snakemake"] + [
         tool
         for name in enabled

@@ -1,0 +1,52 @@
+# Compatibility bindings for existing init flags, layout imports, and recipe keys.
+schema_version: 1
+run_roles:
+  catalog:
+    kind: votu_catalog@1
+    role: representative_sequences
+    checksum: false
+  clusters:
+    kind: votu_catalog@1
+    role: clusters
+  members:
+    kind: votu_catalog@1
+    role: members
+  counts:
+    kind: abundance_set@1
+    role: counts
+    filename: votu_counts_breadth_filtered.tsv
+  tpm:
+    kind: abundance_set@1
+    role: tpm
+    filename: votu_tpm.tsv
+  rpkm:
+    kind: abundance_set@1
+    role: rpkm
+    filename: votu_rpkm.tsv
+  mean_depth:
+    kind: abundance_set@1
+    role: mean_depth
+    filename: votu_mean_depth.tsv
+recipe:
+  catalog_input: viral_catalog
+  catalog_error: >-
+    --catalog fits only a recipe that starts from inputs.viral_catalog;
+    {recipe!r} does not (use catalog-to-virome-ecology)
+  targets:
+    viral_abundance:
+      disable_comment: |-
+        Off: the abundance matrices were imported by `init` (see result_summary.imports).
+        To map reads instead: enable this, fill read1/read2 in samples.tsv and remove the
+        `abundance` and `imports` parameters below.
+    amg_evidence:
+      bind: {parameter: abundance, kind: abundance_set@1, role: tpm}
+    viral_diversity:
+      bind: {parameter: abundance, kind: abundance_set@1, role: tpm}
+    result_summary:
+      merge_imports: imports
+layout:
+  candidate_column: viral_candidates
+  candidate_readers: [viral_quality, viral_catalog]
+  candidate_note: ViroStack runs its own CheckV (viral_quality) and clustering (viral_catalog) on the candidates.
+  no_mags_prefix: mag_
+  unbound_import_note: clusters, members and matrices (the recipe has no result_summary)

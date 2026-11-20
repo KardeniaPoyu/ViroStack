@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts")
 from control import errors
 from control.config import ConfigError
 from control.identity import IdentityError
+from lib.contracts import schema_registry
 
 CONTROL = ROOT / "workflow/scripts/control"
 NAMES = (
@@ -57,6 +58,7 @@ NAMES = (
     "inspection",
 )
 SCOPE = [CONTROL / f"{name}.py" for name in NAMES]
+SCOPE.extend(sorted((ROOT / "modules").glob("*/hooks.py")))
 SCOPE.append(ROOT / "scripts/pipeline.py")
 ERROR_CLASSES = {"ConfigError", "IdentityError"}
 
@@ -67,12 +69,25 @@ def error_calls():
     for path in SCOPE:
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, ast.Call) and getattr(node.func, "id", None) in ERROR_CLASSES:
-                codes = [
-                    k.value.value
-                    for k in node.keywords
-                    if k.arg == "code" and isinstance(k.value, ast.Constant)
-                ]
-                found.append((path.name, node.lineno, codes[0] if codes else None))
+                keyword = next((item.value for item in node.keywords if item.arg == "code"), None)
+                code = None
+                if isinstance(keyword, ast.Constant):
+                    code = keyword.value
+                elif (
+                    isinstance(keyword, ast.Call)
+                    and getattr(keyword.func, "id", None) == "getattr"
+                    and len(keyword.args) == 3
+                    and isinstance(keyword.args[1], ast.Constant)
+                    and keyword.args[1].value == "code"
+                    and isinstance(keyword.args[2], ast.Constant)
+                ):
+                    code = keyword.args[2].value
+                found.append((path.name, node.lineno, code))
+    found.extend(
+        (kind, "binding_error_code", schema["binding_error_code"])
+        for kind, schema in schema_registry(ROOT / "schemas").items()
+        if "binding_error_code" in schema
+    )
     return found
 
 

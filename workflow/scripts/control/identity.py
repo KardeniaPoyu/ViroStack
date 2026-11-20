@@ -441,8 +441,14 @@ def scientific_identity(ctx):
         record = json.loads((Path(source).parent / "configuration.json").read_text())
         assets = sorted(digest(files) for files in record.get("source_assets", {}).values())
     methods = normalize({name: item for name, item in ctx.config["modules"].items() if item["enabled"]})
-    roles = normalize({key: value for key, value in ctx.config["inputs"].items() if value in inputs})
-    return {
+    roles = normalize(
+        {
+            key: value
+            for key, value in ctx.config["inputs"].items()
+            if isinstance(value, dict) or value in inputs
+        }
+    )
+    identity = {
         "code": digest(code),
         "assay": ctx.config["assay"],
         "project_id": ctx.config["project"]["id"],
@@ -454,6 +460,22 @@ def scientific_identity(ctx):
         "databases": resources,
         "imports": sorted(imports, key=lambda item: (item["content_identity"], item["run_identity"])),
     }
+
+    bound = getattr(ctx, "bound_products", {})
+    if bound:
+        identity["product_sources"] = {
+            name: {
+                "type": product.kind,
+                "origin": product.origin,
+                "files": normalize(product.files)
+                if product.origin == "imported"
+                else {
+                    role: Path(path).relative_to(ctx.run).as_posix() for role, path in product.files.items()
+                },
+            }
+            for name, product in sorted(bound.items())
+        }
+    return identity
 
 
 def reconcile_environments(current, prior, append=False):

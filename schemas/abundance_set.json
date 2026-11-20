@@ -114,5 +114,6 @@
         }
       ]
     }
-  }
+  },
+  "binding_error_code": "CFG022"
 }

@@ -2,3 +2,4 @@
 # is config/modules/reference_comparison.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: reference_comparison
+order: 30

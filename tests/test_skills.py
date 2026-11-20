@@ -231,10 +231,12 @@ def test_scripts_named_in_skills_exist_and_take_the_named_flags():
 def test_ctx_helpers_named_in_skills_exist():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
     from control.config import Context
+    from control.module_hooks import hook_paths
 
     names = {name for path in skill_files() for name in CTX_CALL.findall(path.read_text())}
     assert names, "skills name CTX helpers"
-    assert sorted(name for name in names if not hasattr(Context, name)) == []
+    hooks = hook_paths(Path(__file__).resolve().parents[1])
+    assert sorted(name for name in names if not hasattr(Context, name) and name not in hooks) == []
 
 
 def test_skills_cover_the_features_agents_must_not_rewrite():

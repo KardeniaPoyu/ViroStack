@@ -6,13 +6,14 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from control.config import BUILTIN_MODULES, ConfigError, rule_files  # noqa: E402
+from control.config import ConfigError, rule_files  # noqa: E402
 from control import modules  # noqa: E402
 
-COPIED = ("workflow", "config", "scripts", "resources", "profiles", "modules")
+COPIED = ("workflow", "config", "scripts", "resources", "profiles", "modules", "schemas")
 MOVED = "gene_sharing"
 
 
@@ -26,12 +27,10 @@ def checkout(tmp_path, move=True):
             shutil.copytree(ROOT / name, copy / name, ignore=ignore)
     directory, shared = copy / "modules" / MOVED, copy / f"workflow/rules/{MOVED}.smk"
     if move and shared.is_file():
-        directory.mkdir(parents=True)
+        directory.mkdir(parents=True, exist_ok=True)
         shared.rename(directory / "rules.smk")
-        (directory / "module.yaml").write_text(f"name: {MOVED}\nstage: annotate\n")
-    elif not move and directory.is_dir():
+    elif not move and (directory / "rules.smk").is_file():
         (directory / "rules.smk").rename(shared)
-        shutil.rmtree(directory)
     return copy
 
 
@@ -53,9 +52,10 @@ def test_a_builtin_module_may_live_in_a_directory(tmp_path):
         copy,
         "import sys; sys.path.insert(0, 'workflow/scripts')\n"
         "from pathlib import Path\n"
-        "from control.config import BUILTIN_MODULES, DISCOVERED, MODULES, load_module_defaults\n"
+        "from control.config import DISCOVERED, MODULES, load_module_defaults\n"
+        "from control.modules import builtin_names\n"
         "from control.stages import load_stages\n"
-        "print(MODULES == BUILTIN_MODULES, DISCOVERED)\n"
+        "print(MODULES == builtin_names(Path('.')), DISCOVERED)\n"
         "print([name for name, members in load_stages(Path('.'), MODULES) if 'gene_sharing' in members])\n"
         "print(sorted(load_module_defaults(Path('.'))) == sorted(MODULES))",
     )
@@ -67,13 +67,16 @@ def test_a_builtin_module_may_live_in_a_directory(tmp_path):
 def test_its_rules_are_included_where_its_rule_file_was(tmp_path):
     copy = tmp_path / "tree"
     entries = ("common", "genes", MOVED, "report")
+    (copy / "config").mkdir(parents=True)
+    (copy / "config/stages.yaml").write_text(f"stages:\n  annotate: [{MOVED}]\n")
     (copy / "workflow/rules").mkdir(parents=True)
     for name in ("common", "genes", "report"):
         (copy / f"workflow/rules/{name}.smk").touch()
     (copy / "modules" / MOVED).mkdir(parents=True)
     (copy / "modules" / MOVED / "module.yaml").write_text(f"name: {MOVED}\n")
     (copy / "modules" / MOVED / "rules.smk").touch()
-    paths = [str(path.relative_to(copy)) for path in modules.rule_paths(copy, entries, BUILTIN_MODULES)]
+    builtin = modules.builtin_names(copy)
+    paths = [str(path.relative_to(copy)) for path in modules.rule_paths(copy, entries, builtin)]
     assert paths == [
         "workflow/rules/common.smk",
         "workflow/rules/genes.smk",
@@ -82,12 +85,12 @@ def test_its_rules_are_included_where_its_rule_file_was(tmp_path):
     ]
     (copy / f"workflow/rules/{MOVED}.smk").touch()
     with pytest.raises(ValueError, match="has rules in both"):
-        modules.rule_paths(copy, entries, BUILTIN_MODULES)
+        modules.rule_paths(copy, entries, builtin)
     (copy / f"workflow/rules/{MOVED}.smk").unlink()
     with pytest.raises(ValueError, match="not an entry of the Snakefile"):
-        modules.rule_paths(copy, ("common", "genes", "report"), BUILTIN_MODULES)
+        modules.rule_paths(copy, ("common", "genes", "report"), builtin)
     with pytest.raises(ValueError, match="neither"):
-        modules.rule_paths(copy, (*entries, "missing"), BUILTIN_MODULES)
+        modules.rule_paths(copy, (*entries, "missing"), builtin)
     with pytest.raises(ConfigError, match="neither") as raised:
         rule_files(copy, (*entries, "missing"))
     assert raised.value.code == "CFG017"
@@ -97,12 +100,14 @@ def test_its_other_records_stay_in_one_place(tmp_path):
     copy = checkout(tmp_path)
     directory = copy / "modules" / MOVED
     stages = ["reads", "viruses", "quantify", "annotate", "mags"]
-    assert modules.check_module(directory, copy, stages, BUILTIN_MODULES) == []
-    (directory / "module.yaml").write_text(
-        f"name: {MOVED}\nstage: mags\nmethods: x\nevidence: {{level: L4}}\n"
-    )
+    builtin = modules.builtin_names(copy)
+    assert modules.check_module(directory, copy, stages, builtin) == []
+    manifest = directory / "module.yaml"
+    metadata = yaml.safe_load(manifest.read_text())
+    metadata.update(stage="mags", methods="x", evidence={"level": "L4"})
+    manifest.write_text(yaml.safe_dump(metadata))
     (directory / "config.yaml").write_text("{}\n")
-    problems = "\n".join(modules.check_module(directory, copy, stages, BUILTIN_MODULES))
+    problems = "\n".join(modules.check_module(directory, copy, stages, builtin))
     assert "stage must be annotate" in problems
     assert "evidence of a built-in module is recorded in docs/development/evidence.md" in problems
     assert "methods of a built-in module is recorded in" in problems

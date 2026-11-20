@@ -36,6 +36,19 @@ import yaml
 
 from control.config import MODULES, ConfigError, imported_membership_error
 from control.identity import file_hash
+from control.import_products import (
+    CATALOG_ROLE,
+    CLUSTER_ROLE,
+    LAYOUT_BINDINGS,
+    MATRIX_ROLES,
+    MEMBER_ROLE,
+    RECIPE_BINDINGS,
+    ROLE_DECLARATIONS,
+    RUN_ROLES,
+    TPM_ROLE,
+    by_kind_role,
+    product_key,
+)
 from lib.fasta import read_fasta
 
 DEFAULT_RECIPE = "reads-to-virome-ecology"
@@ -45,9 +58,8 @@ STAGE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 SAMPLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")  # control.config: samples-table ids
 COLUMNS = ("read1", "read2", "contigs", "viral_candidates")
 FASTA_COLUMNS = ("contigs", "viral_candidates")
-MATRIX_ROLES = ("counts", "tpm", "rpkm", "mean_depth")
-RUN_ROLES = ("catalog", "clusters", "members", *MATRIX_ROLES)
-CANDIDATE_READERS = ("viral_quality", "viral_catalog")  # the modules that read samples.tsv viral_candidates
+CANDIDATE_READERS = tuple(LAYOUT_BINDINGS["candidate_readers"])
+CANDIDATE_COLUMN = LAYOUT_BINDINGS["candidate_column"]
 RECORD_FORMAT = "virostack-layout-import/1"
 SHOWN = 8
 
@@ -301,7 +313,7 @@ def _run_products(reader: _Reader, value: Any) -> tuple[dict[str, str], tuple[st
     members = None
     for role, spec in data.items():
         where = f"run_products.{role}"
-        if role == "members":
+        if role == MEMBER_ROLE:
             spec = reader.mapping(spec, where, ("path", "id_column", "sample_column"))
             members = (
                 reader.text(spec["id_column"], f"{where}.id_column"),
@@ -370,14 +382,14 @@ def _check_roles(reader: _Reader, where: str, roles: set[str]) -> None:
     """The combinations `init --catalog` accepts (control.adopt_products.collect)."""
     if not roles:
         return
-    if "catalog" not in roles:
+    if CATALOG_ROLE not in roles:
         reader.fail(where, "run products need the catalog: tables are checked against its sequence ids")
     matrices = roles & set(MATRIX_ROLES)
     if matrices and matrices != set(MATRIX_ROLES):
         reader.fail(where, f"the abundance matrices come all four or none ({', '.join(MATRIX_ROLES)})")
-    if ("members" in roles) != ("clusters" in roles):
+    if (MEMBER_ROLE in roles) != (CLUSTER_ROLE in roles):
         reader.fail(where, "members and clusters come together or not at all")
-    if "clusters" in roles and not matrices:
+    if CLUSTER_ROLE in roles and not matrices:
         reader.fail(where, "members and clusters come with the four abundance matrices")
 
 
@@ -423,7 +435,7 @@ def check_options(args: Any, project: Path) -> Layout:
             f"{', '.join(layout.stages)}",
             code="IMP004",
         )
-    if args.pilot_votus and "catalog" not in layout.stages[args.from_stage].run_products:
+    if args.pilot_votus and CATALOG_ROLE not in layout.stages[args.from_stage].run_products:
         raise ConfigError(
             f"--pilot-votus needs a stage that imports the vOTU catalog; {args.from_stage} has no vOTUs",
             code="IMP004",
@@ -730,7 +742,7 @@ def scan(layout: Layout, from_run: Path, stage_name: str) -> Found:
             found.samples = list(found.products["samples"])
         for role in stage.run_products:
             path = run / layout.run_products[role]
-            found.files.append(_record(role, path, digest=role != "catalog"))
+            found.files.append(_record(role, path, digest=ROLE_DECLARATIONS[role].get("checksum", True)))
     return found
 
 
@@ -756,15 +768,16 @@ def _run_tables(layout: Layout, run: Path, stage: Stage, folders: list[str]) -> 
             f"{', '.join(folders)} (differing: {', '.join(odd)})",
             code="IMP003",
         )
-    if "members" in paths:
+    if MEMBER_ROLE in paths:
         id_column, sample_column = layout.members
         members: set[str] = set()
         named: set[str] = set()
-        with paths["members"].open(newline="") as handle:
+        member_table, cluster_table = paths[MEMBER_ROLE], paths[CLUSTER_ROLE]
+        with member_table.open(newline="") as handle:
             reader = csv.DictReader(handle, delimiter="\t")
             if not {id_column, sample_column} <= set(reader.fieldnames or []):
                 raise ConfigError(
-                    f"{paths['members']}: needs {id_column} and {sample_column} columns", code="IMP003"
+                    f"{member_table}: needs {id_column} and {sample_column} columns", code="IMP003"
                 )
             for row in reader:
                 members.add(row[id_column])
@@ -772,24 +785,24 @@ def _run_tables(layout: Layout, run: Path, stage: Stage, folders: list[str]) -> 
         foreign = sorted(named - set(folders))
         if foreign:
             raise ConfigError(
-                f"{paths['members']} names samples without a folder: {', '.join(foreign)}", code="IMP003"
+                f"{member_table} names samples without a folder: {', '.join(foreign)}", code="IMP003"
             )
-        with paths["clusters"].open() as handle:
+        with cluster_table.open() as handle:
             listed = [
                 m for line in handle if line.strip() for m in line.rstrip("\r\n").split("\t")[-1].split(",")
             ]
         unknown = sorted(set(listed) - members)
         if unknown:
             raise ConfigError(
-                f"{paths['clusters']}: {len(unknown)} cluster members are not in {paths['members'].name}: "
+                f"{cluster_table}: {len(unknown)} cluster members are not in {member_table.name}: "
                 f"{', '.join(unknown[:5])}",
                 code="IMP003",
             )
         # The rest of the catalog's membership rules: no member twice, one manifest row each (audit V54).
-        message = imported_membership_error(paths["members"], paths["clusters"], id_column)
+        message = imported_membership_error(member_table, cluster_table, id_column)
         if message:
             raise ConfigError(f"the run-level tables of {run} do not agree: {message}", code="IMP003")
-    products["votu_ids"] = adopt_products.catalog_ids(Path(products["catalog"]))
+    products["votu_ids"] = adopt_products.catalog_ids(Path(products[CATALOG_ROLE]))
     products["votus"] = len(products["votu_ids"])
     return products
 
@@ -801,7 +814,7 @@ def _run_tables(layout: Layout, run: Path, stage: Stage, folders: list[str]) -> 
 def _pilot_tables(found: Found, keep_samples: list[str], votus: int | None, out: Path) -> dict[str, Any]:
     """Write the pilot subset of the run-level tables to `out`; returns products naming the subsets."""
     products = found.products
-    catalog = Path(products["catalog"])
+    catalog = Path(products[CATALOG_ROLE])
     order = products["votu_ids"]
     wanted = set(order[:votus] if votus else order)
     out.mkdir(parents=True)
@@ -813,12 +826,12 @@ def _pilot_tables(found: Found, keep_samples: list[str], votus: int | None, out:
             if keep:
                 target.write(line)
     imports: dict[str, Any] = {}
-    if "clusters" in products["imports"]:
-        clusters = Path(products["imports"]["clusters"])
+    if CLUSTER_ROLE in products["imports"]:
+        clusters = Path(products["imports"][CLUSTER_ROLE])
         with clusters.open() as source, (out / clusters.name).open("w") as target:
             target.writelines(line for line in source if line.strip() and line.split("\t", 1)[0] in wanted)
-        imports = {"members": products["imports"]["members"], "clusters": out / clusters.name}
-    for role in MATRIX_ROLES if "tpm" in products["imports"] else ():
+        imports = {MEMBER_ROLE: products["imports"][MEMBER_ROLE], CLUSTER_ROLE: out / clusters.name}
+    for role in MATRIX_ROLES if TPM_ROLE in products["imports"] else ():
         path = Path(products["imports"][role])
         with path.open(newline="") as handle:
             rows = list(csv.reader(handle, delimiter="\t"))
@@ -830,7 +843,7 @@ def _pilot_tables(found: Found, keep_samples: list[str], votus: int | None, out:
                     writer.writerow([row[c] for c in columns])
         imports[role] = out / path.name
     samples = keep_samples if products["samples"] else []
-    return {"catalog": out / catalog.name, "imports": imports, "samples": samples, "votus": len(wanted)}
+    return {CATALOG_ROLE: out / catalog.name, "imports": imports, "samples": samples, "votus": len(wanted)}
 
 
 def configure(recipe: dict[str, Any], found: Found, products: dict | None, no_mags: bool) -> dict:
@@ -840,11 +853,12 @@ def configure(recipe: dict[str, Any], found: Found, products: dict | None, no_ma
     layout, stage = found.layout, found.stage
     done = f"Off: {stage.title} of {layout.name} did this; imported, not rerun (top of this file)."
     if products:
-        inputs = [entry for entry in recipe.get("inputs") or [] if entry["name"] != "viral_catalog"]
+        input_name = RECIPE_BINDINGS["catalog_input"]
+        inputs = [entry for entry in recipe.get("inputs") or [] if entry["name"] != input_name]
         comment = (
             f"The vOTU representatives from {stage.title} of {layout.name}, read in place (top of this file)."
         )
-        recipe = dict(recipe, inputs=[{"name": "viral_catalog", "comment": comment}, *inputs])
+        recipe = dict(recipe, inputs=[{"name": input_name, "comment": comment}, *inputs])
         recipe = adopt_products.apply(recipe, products)
     modules = []
     for entry in recipe["modules"]:
@@ -852,7 +866,7 @@ def configure(recipe: dict[str, Any], found: Found, products: dict | None, no_ma
         if entry["name"] in stage.replaces:
             # Settings of a step the earlier run did would describe work that did not happen here.
             entry = {"name": entry["name"], "enabled": False, "comment": done}
-        elif no_mags and entry["name"].startswith("mag_"):
+        elif no_mags and entry["name"].startswith(LAYOUT_BINDINGS["no_mags_prefix"]):
             entry.update(enabled=False, comment="Off: --no-mags.")
         modules.append(entry)
     return dict(recipe, modules=modules)
@@ -861,7 +875,7 @@ def configure(recipe: dict[str, Any], found: Found, products: dict | None, no_ma
 def check_recipe(configured: dict[str, Any], found: Found) -> None:
     """Imported candidates need a module that reads them (IMP004)."""
     enabled = {entry["name"] for entry in configured["modules"] if entry["enabled"]}
-    if "viral_candidates" in found.stage.columns(found.layout) and not enabled & set(CANDIDATE_READERS):
+    if CANDIDATE_COLUMN in found.stage.columns(found.layout) and not enabled & set(CANDIDATE_READERS):
         raise ConfigError(
             f"recipe {configured['name']!r} uses no viral candidates ({' and '.join(CANDIDATE_READERS)} are "
             f"off), but stage {found.stage.name} imports them; import a later stage or choose a recipe that "
@@ -965,29 +979,36 @@ def _preamble(
     if products:
         imports = products["imports"]
         lines.append(
-            item("inputs.viral_catalog", f"{shown(products['catalog'])} ({products['votus']} vOTUs)")
+            item(
+                f"inputs.{RECIPE_BINDINGS['catalog_input']}",
+                f"{shown(products[CATALOG_ROLE])} ({products['votus']} vOTUs)",
+            )
         )
         consumers = {entry["name"] for entry in recipe["modules"]}
-        if "tpm" in imports and "result_summary" in consumers:
-            tables = [
-                shown(imports[role]) for role in ("clusters", "members", *MATRIX_ROLES) if role in imports
+        targets = RECIPE_BINDINGS["targets"]
+        selected = {name: targets[name] for name in sorted(consumers & targets.keys())}
+        if TPM_ROLE in imports:
+            merge_targets = [
+                f"{name}.{spec['merge_imports']}"
+                for name, spec in selected.items()
+                if "merge_imports" in spec
             ]
-            lines.append(item("result_summary.imports", ", ".join(tables[:2]) + ","))
-            lines += [item("", ", ".join(tables[i : i + 2]) + ",") for i in range(2, len(tables), 2)]
-            lines[-1] = lines[-1].rstrip(",")
-        elif "tpm" in imports:
-            lines.append(
-                item("not bound", "clusters, members and matrices (the recipe has no result_summary)")
-            )
-        for name in sorted(consumers & {"viral_diversity", "amg_evidence"}) if "tpm" in imports else ():
-            lines.append(item(f"{name} abundance", shown(imports["tpm"])))
+            tables = [shown(imports[role]) for role in RUN_ROLES if role in imports]
+            for label in merge_targets:
+                lines.append(item(label, ", ".join(tables[:2]) + ","))
+                lines += [item("", ", ".join(tables[i : i + 2]) + ",") for i in range(2, len(tables), 2)]
+                lines[-1] = lines[-1].rstrip(",")
+            if not merge_targets:
+                lines.append(item("not bound", LAYOUT_BINDINGS["unbound_import_note"]))
+            sources = by_kind_role(imports)
+            for name, spec in selected.items():
+                if binding := spec.get("bind"):
+                    lines.append(item(f"{name} {binding['parameter']}", shown(sources[product_key(binding)])))
     if off:
         lines.append(f"Off because {stage.title} of {layout.name} did them: {', '.join(off)}.")
     enabled = {e["name"] for e in recipe["modules"] if e["enabled"]}
-    if "viral_candidates" in stage.columns(layout) and set(CANDIDATE_READERS) <= enabled:
-        lines.append(
-            "ViroStack runs its own CheckV (viral_quality) and clustering (viral_catalog) on the candidates."
-        )
+    if CANDIDATE_COLUMN in stage.columns(layout) and set(CANDIDATE_READERS) <= enabled:
+        lines.append(LAYOUT_BINDINGS["candidate_note"])
     return [f"# {line}".rstrip() for line in lines]
 
 
@@ -1105,7 +1126,7 @@ def write_project(
         "pilot": None,
     }
     if pilot:
-        subsets = [products["catalog"], *products["imports"].values()] if products else []
+        subsets = [products[CATALOG_ROLE], *products["imports"].values()] if products else []
         record["pilot"] = {
             "samples": pilot_samples,
             "votus": pilot_votus,

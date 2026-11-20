@@ -19,9 +19,12 @@ import ast
 import copy
 import functools
 import re
+import symtable
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from control.module_hooks import hook_paths
 from control.modules import all_rule_files
 
 CONTROL = "workflow/scripts/control"
@@ -36,9 +39,10 @@ UNREADABLE = "<not found>"
 class Code:
     """The routing code of one tree (a checkout or a frozen release)."""
 
-    methods: dict[str, ast.AST] = field(default_factory=dict)  # Context class body, by name
+    methods: dict[str, ast.AST] = field(default_factory=dict)  # Context and module hooks, by name
     context_file: str | None = None
-    # control file -> its top-level functions and assignments; and its ``from control.X import`` names
+    hook_files: dict[str, str] = field(default_factory=dict)
+    # Source file -> its top-level functions and assignments; and its ``from control.X import`` names
     definitions: dict[str, dict[str, ast.AST]] = field(default_factory=dict)
     imports: dict[str, dict[str, tuple[str, str]]] = field(default_factory=dict)
     rule_functions: dict[str, list[ast.AST | str]] = field(default_factory=dict)  # rule files, by name
@@ -110,6 +114,29 @@ def rule_functions(root: Path) -> dict[str, list[ast.AST | str]]:
     return found
 
 
+def read_hooks(code: Code, root: Path) -> None:
+    """Read the hooks a Context can bind, without executing Python from either release."""
+    if "__getattr__" not in code.methods or code.imports[code.context_file].get("bind_hook") != (
+        "module_hooks.py",
+        "bind_hook",
+    ):
+        return  # Releases before hook dispatch may contain unrelated module files of this name.
+    try:
+        owners = hook_paths(root)
+        sources = {path: path.relative_to(root).as_posix() for path in owners.values()}
+        for path, scope in sources.items():
+            tree = ast.parse(path.read_bytes(), filename=str(path))
+            code.definitions[scope] = top_level(tree)
+            code.imports[scope] = control_imports(tree)
+        for name, path in owners.items():
+            if name not in code.methods:  # Context methods take precedence over __getattr__.
+                scope = sources[path]
+                code.methods[name] = code.definitions[scope][name]
+                code.hook_files[name] = scope
+    except (OSError, SyntaxError, ValueError, KeyError) as exc:
+        code.problem = f"module hooks cannot be read: {exc}"
+
+
 @functools.lru_cache(maxsize=8)
 def read_code(root: str) -> Code:
     code = Code(rule_functions=rule_functions(Path(root)))
@@ -137,45 +164,98 @@ def read_code(root: str) -> Code:
             for target in node.targets:
                 if isinstance(target, ast.Name):
                     code.methods[target.id] = node
+    read_hooks(code, Path(root).resolve())
     return code
 
 
 def locate(code: Code, file: str | None, name: str, seen: frozenset = frozenset()):
-    """(defining file, node) of a module-level name as ``file`` sees it: defined there, or imported from
-    another control file; None for anything else (builtins, other imports, local names)."""
+    """Find a module-level name as ``file`` sees it and return its defining file, symbol and node.
+
+    Follow imports from other control files. Return None for builtins, other imports and local names."""
     if file is None:
         return None
     if name in code.definitions.get(file, {}):
-        return file, code.definitions[file][name]
+        return file, name, code.definitions[file][name]
     target = code.imports.get(file, {}).get(name)
     if target is None or target in seen or target[0] not in code.definitions:
         return None
     return locate(code, target[0], target[1], seen | {target})
 
 
+def scope_label(code: Code, scope: str) -> str:
+    owners = sorted(f"Context.{name}" for name, file in code.hook_files.items() if file == scope)
+    return ", ".join(owners) if owners else scope
+
+
 def closure(code: Code, methods: set[str], functions: set[str]) -> dict[str, str]:
     """Label -> normalized code of the named Context methods and rule-file functions and all they call.
 
-    Labels carry no file name, so code that moved between files keeps its label."""
-    found: dict[str, str] = {}
+    Unique symbols keep their names when they move. A shadowed module-level name gets a
+    label for each owner, so independent helpers with the same name are all compared."""
+    definitions: dict[str, dict[tuple[str, str] | None, tuple[str, set[str]]]] = defaultdict(dict)
     pending = [("method", name, None) for name in methods] + [("rule", name, None) for name in functions]
     while pending:
         kind, name, file = pending.pop()
         label = {"method": f"Context.{name}", "module": name, "rule": f"{name} (rule files)"}[kind]
-        if label in found:
-            continue
         scope = code.context_file
+        binding = None
         if kind == "method":
             nodes = [code.methods[name]] if name in code.methods else []
+            scope = code.hook_files.get(name, scope)
         elif kind == "module":
-            scope, node = locate(code, file, name)
+            scope, symbol, node = locate(code, file, name)
+            binding = scope, symbol
             nodes = [node]
         else:
             nodes = code.rule_functions.get(name, [])
-        found[label] = "\n".join(normalized(node) for node in nodes) if nodes else UNREADABLE
+        variants = definitions[label]
+        if binding in variants:
+            if file is not None:
+                variants[binding][1].add(file)
+            continue
+        body = "\n".join(normalized(node) for node in nodes) if nodes else UNREADABLE
+        variants[binding] = (body, {file} if file is not None else set())
         for node in nodes:
             pending += references(code, kind, node, scope)
+    symbol_scopes: dict[str, set[str]] = defaultdict(set)
+    for variants in definitions.values():
+        for binding in variants:
+            if binding is not None:
+                scope, symbol = binding
+                symbol_scopes[symbol].add(scope)
+    found = {}
+    for label, variants in definitions.items():
+        ambiguous = len(variants) > 1
+        for binding, (body, callers) in variants.items():
+            if binding is not None:
+                scope, symbol = binding
+                if ambiguous or len(symbol_scopes[symbol]) > 1:
+                    # Identical helper bodies can still read different file-local definitions.
+                    body = f"{scope_label(code, scope)}::{symbol}\n{body}"
+            if ambiguous:
+                for caller in callers:
+                    found[f"{label} ({scope_label(code, caller)})"] = body
+            else:
+                found[label] = body
     return found
+
+
+def referenced_globals(node: ast.AST) -> set[str] | None:
+    """Names actually resolved in a module's scope, including nested function bodies."""
+    try:
+        scopes = [symtable.symtable(ast.unparse(node), "<routing>", "exec")]
+    except SyntaxError:
+        return None  # Keep all names if a parsed fragment cannot compile independently.
+    names = set()
+    while scopes:
+        scope = scopes.pop()
+        names.update(
+            symbol.get_name()
+            for symbol in scope.get_symbols()
+            if symbol.is_global() and symbol.is_referenced()
+        )
+        scopes.extend(scope.get_children())
+    return names
 
 
 def references(code: Code, kind: str, node: ast.AST | str, scope: str | None) -> list[tuple]:
@@ -185,6 +265,7 @@ def references(code: Code, kind: str, node: ast.AST | str, scope: str | None) ->
         return [("method", name, None) for name in CTX_CALL.findall(node)]
     found = []
     owner = "CTX" if kind == "rule" else "self"
+    globals_used = referenced_globals(node) if kind != "rule" else None
     for item in ast.walk(node):
         if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name) and item.value.id == owner:
             if item.attr in code.methods:
@@ -195,7 +276,9 @@ def references(code: Code, kind: str, node: ast.AST | str, scope: str | None) ->
         elif isinstance(item, ast.Name):
             if kind == "method" and isinstance(node, ast.Assign) and item.id in code.methods:
                 found.append(("method", item.id, None))  # an alias such as ``require_db = db``
-            elif locate(code, scope, item.id) is not None:
+            elif (globals_used is None or item.id in globals_used) and locate(
+                code, scope, item.id
+            ) is not None:
                 found.append(("module", item.id, scope))
     return found
 

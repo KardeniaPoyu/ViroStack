@@ -2,3 +2,4 @@
 # that file's docstring and imports. Its parameter template is config/modules/viral_quality.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_quality
+order: 5

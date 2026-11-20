@@ -30,7 +30,7 @@ and, optionally:
                       ``workflow/envs/smoke.yaml``)
       tests/          pytest files named ``test_<name>*.py``, collected by ``pytest`` with ``tests/``
 
-A built-in module (a name in ``control.config.BUILTIN_MODULES``) may live in a directory as well: its
+A built-in module (a name discovered in the staged module manifests) may live in a directory as well: its
 rules move from ``workflow/rules`` to ``modules/<name>/rules.smk`` (included at the place of its entry
 in the Snakefile's rule-file list, so definition order is unchanged) and it may carry the optional files
 above. Its other records stay where projects and tools read them: the parameter template in
@@ -83,6 +83,36 @@ def describe(directory: Path) -> dict:
     return {**data, "dir": directory}
 
 
+def builtin_names(repo: Path) -> tuple[str, ...]:
+    """Find staged module declarations in their recorded presentation order."""
+    repo = Path(repo)
+    path = repo / "config/stages.yaml"
+    example = repo / "config/config.yaml"
+    historical = ()
+    if example.is_file():
+        template = yaml.safe_load(example.read_text())
+        historical = tuple(template.get("modules", {}))
+    if not path.is_file():
+        return historical
+    stages = yaml.safe_load(path.read_text())["stages"]
+    names = [name for members in stages.values() for name in members]
+    if len(set(names)) != len(names):
+        raise ValueError(f"{path}: a module belongs to more than one stage")
+    manifests = {module["name"]: module for module in discover(repo)}
+    positions = {name: manifests.get(name, {}).get("order") for name in names}
+    declared = [value for value in positions.values() if value is not None]
+    if not declared and set(names) == set(historical):
+        return historical
+    missing = sorted(set(names) - manifests.keys())
+    if missing:
+        raise ValueError(f"{path}: missing module declarations for {missing}")
+    if any(type(value) is not int or value < 1 for value in declared):
+        raise ValueError("Module order must use positive integers")
+    if len(declared) != len(set(declared)):
+        raise ValueError("Module order values must be unique")
+    return tuple(sorted(names, key=lambda name: (positions[name] is None, positions[name] or 0)))
+
+
 def discover(repo: Path, builtin: tuple[str, ...] = ()) -> list[dict]:
     """Added modules (not in ``builtin``) in name order; a malformed directory raises with its path."""
     found = []
@@ -115,11 +145,12 @@ def rule_paths(repo: Path, entries: tuple[str, ...], builtin: tuple[str, ...]) -
     repo, directories = Path(repo), builtin_dirs(repo, builtin)
     paths, problems = [], []
     for entry in entries:
-        shared, own = repo / "workflow/rules" / f"{entry}.smk", directories.get(entry)
-        if own is not None and shared.is_file():
-            problems.append(f"{entry} has rules in both {shared} and {own / 'rules.smk'}")
-        elif own is not None:
-            paths.append(own / "rules.smk")
+        shared, directory = repo / "workflow/rules" / f"{entry}.smk", directories.get(entry)
+        own = directory / "rules.smk" if directory is not None else None
+        if own is not None and own.is_file() and shared.is_file():
+            problems.append(f"{entry} has rules in both {shared} and {own}")
+        elif own is not None and own.is_file():
+            paths.append(own)
         elif shared.is_file():
             paths.append(shared)
         else:
@@ -232,7 +263,7 @@ def check_module(
     """Problems that keep a module directory from conforming; empty when it conforms."""
     directory, repo = Path(directory), Path(repo)
     if builtin is None:
-        from control.config import BUILTIN_MODULES as builtin  # lazy: control.config imports this module
+        builtin = builtin_names(repo)
     if directory.name in builtin:
         return check_builtin_module(directory, repo)
     problems = [f"missing {name}" for name in REQUIRED_FILES if not (directory / name).is_file()]

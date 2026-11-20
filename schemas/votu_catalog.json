@@ -140,5 +140,6 @@
       "digest_field": "catalog_sha256",
       "description": "Exact representative sequence-file bytes tied to the catalog digest."
     }
-  }
+  },
+  "binding_error_code": "CFG021"
 }

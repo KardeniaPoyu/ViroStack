@@ -1,0 +1,139 @@
+"""Resolve versioned products from declarations and explicit project imports."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from control.errors import REGISTRY
+from lib.contracts import schema_registry
+
+from lib.feature_products import (
+    FEATURE_TYPE,
+    PRODUCT_TYPES,
+    declared_products,
+    declared_requirements,
+    feature_spec,
+    name_ok,
+    stable_path,
+)
+
+
+@dataclass(frozen=True)
+class Product:
+    name: str
+    kind: str
+    origin: str
+    files: dict[str, str]
+    fields: dict | None = None
+
+
+def files_of(spec):
+    if spec["type"] == FEATURE_TYPE:
+        return {role: spec[role] for role in ("table", "status")}
+    return spec["files"]
+
+
+class BindingError(ValueError):
+    def __init__(self, message, code):
+        super().__init__(message)
+        self.code = code
+
+
+def check_roles(kind, files, schemas):
+    """A bundle is bound as one manifest or one complete set of member roles."""
+    if kind == FEATURE_TYPE:
+        return
+    if schemas is None:
+        schemas = schema_registry(Path(__file__).resolve().parents[3] / "schemas")
+    schema = schemas[kind]
+    roles = set(files)
+    if schema["format"] == "bundle":
+        members = set(schema["members"])
+        if roles == {"manifest"} or members <= roles <= members | {"manifest"}:
+            return
+        code = schema.get("binding_error_code", "CFG006")
+        if code not in REGISTRY:
+            raise ValueError(f"Unknown product binding error code {code!r}")
+        raise BindingError(
+            f"{kind} needs a manifest or all roles together: {', '.join(sorted(members))}", code
+        )
+    if kind != FEATURE_TYPE and len(files) != 1:
+        raise ValueError(f"{kind} needs one file")
+
+
+def explicit_products(raw, external, *, schemas=None):
+    """Validate a config block and bind every path as an ordinary external input."""
+    if not isinstance(raw, dict) or any(not name_ok(name) for name in raw):
+        raise ValueError("inputs.products must map product identifiers to explicit imports")
+    canonical, products = {}, []
+    for name, value in raw.items():
+        if not isinstance(value, dict) or not isinstance(kind := value.get("type"), str):
+            raise ValueError(f"Imported product {name!r} needs a type")
+        if kind not in PRODUCT_TYPES:
+            raise ValueError(f"Unknown product type {kind!r}")
+        if kind == FEATURE_TYPE:
+            spec = feature_spec(value)
+        else:
+            files = value.get("files")
+            if set(value) != {"type", "files"} or not isinstance(files, dict) or not files:
+                raise ValueError(f"Imported product {name!r} needs a nonempty files map")
+            if any(not name_ok(role) for role in files):
+                raise ValueError(f"Invalid file role in imported product {name!r}")
+            spec = {"type": kind, "files": {role: stable_path(path) for role, path in files.items()}}
+        bound = {role: external(path) for role, path in files_of(spec).items()}
+        if len(set(bound.values())) != len(bound):
+            raise ValueError(f"Product {name!r} must bind distinct files to its roles")
+        check_roles(kind, bound, schemas)
+        canonical[name] = (
+            {"type": kind, **bound, "fields": spec["fields"]}
+            if kind == FEATURE_TYPE
+            else {"type": kind, "files": bound}
+        )
+        products.append(Product(f"import.{name}", kind, "imported", bound, spec.get("fields")))
+    return canonical, products
+
+
+def produced_products(descriptions, enabled, output, *, schemas=None):
+    products = []
+    for description in descriptions:
+        module = description["name"]
+        if not enabled(module):
+            continue
+        for name, spec in declared_products(description, include_unrouted=True).items():
+            files = {role: output(module, path) for role, path in files_of(spec).items()}
+            check_roles(spec["type"], files, schemas)
+            products.append(Product(f"{module}.{name}", spec["type"], "this_run", files, spec.get("fields")))
+    return products
+
+
+def select_product(products, kind, *, name=None):
+    if kind not in PRODUCT_TYPES:
+        raise ValueError(f"Unknown product type {kind!r}")
+    selected = [item for item in products if item.kind == kind and (name is None or item.name == name)]
+    imported = [item for item in selected if item.origin == "imported"]
+    selected = imported or selected
+    if not selected:
+        suffix = f" named {name!r}" if name else ""
+        raise ValueError(f"No provider for {kind}{suffix}")
+    if len(selected) != 1:
+        matches = ", ".join(sorted(item.name for item in selected))
+        raise ValueError(f"More than one provider for {kind}: {matches}. Select a product by name")
+    return selected[0]
+
+
+def validate_requirements(descriptions, enabled, products):
+    """Check presence only; consumers bind a particular product before reading it."""
+    for descriptor in descriptions:
+        module = descriptor["name"]
+        if not enabled(module):
+            continue
+        kinds = {item.kind for item in products if not item.name.startswith(module + ".")}
+        for requirement in declared_requirements(descriptor, include_unrouted=True):
+            if isinstance(requirement, str) and requirement in PRODUCT_TYPES:
+                if requirement not in kinds:
+                    raise ValueError(
+                        f"{module} needs {requirement}; import it or enable an eligible provider"
+                    )
+            if isinstance(requirement, dict) and "one_of" in requirement:
+                choices = requirement["one_of"]
+                if all(kind in PRODUCT_TYPES for kind in choices) and not kinds.intersection(choices):
+                    raise ValueError(f"{module} needs one of {', '.join(choices)}")
