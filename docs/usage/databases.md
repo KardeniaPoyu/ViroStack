@@ -114,7 +114,11 @@ single file. Receipts are written outside the resource and never overwritten. Sc
 receipts are not complete: register again to a new receipt path and keep the old one.
 `--structure-only` records no content identity and is not enough for execution. An official
 checksum, when the registry has one, is checked separately from local hashes. DRAM needs content
-checks: a CONFIG with null channels or an empty description database is incomplete.
+checks: a CONFIG with a null search channel other than `kegg` and `uniref`, or an empty description
+table for a channel it sets up, is incomplete. `kegg` and `uniref` may be null (no KEGG licence,
+`--skip_uniref`; their description tables are then empty) when KOfam (`kofam_hmm` and
+`kofam_ko_list`) gives the KO assignments; the receipt's `dram_config` lists the channels set up and
+absent, for the methods text.
 
 ## How runs re-check
 

@@ -292,13 +292,30 @@ def plan(spec: dict, name: str, root: Path) -> dict:
     }
 
 
-def _dram_check(path: Path) -> None:
+# DRAM writes null for a search channel it did not set up. KEGG needs a licence and UniRef is skipped
+# with `--skip_uniref`; DRAM then annotates without them. Every other channel must be set up.
+DRAM_OPTIONAL_CHANNELS = ("kegg", "uniref")
+
+
+def _dram_check(path: Path) -> dict:
+    """Check a DRAM CONFIG; return which search channels it sets up and its KO source."""
     config = json.loads((path / "CONFIG").read_text())
     if not config.get("dram_version"):
         raise ResourceError("DRAM CONFIG has no dram_version; do not rewrite the shared CONFIG")
     databases = config.get("search_databases") or {}
-    if not databases or any(value is None for value in databases.values()):
-        raise ResourceError("DRAM CONFIG has missing/null search database channels")
+    if not databases:
+        raise ResourceError("DRAM CONFIG has no search database channels")
+    missing = sorted(
+        key for key, value in databases.items() if value is None and key not in DRAM_OPTIONAL_CHANNELS
+    )
+    if missing:
+        raise ResourceError(f"DRAM CONFIG has null search database channels: {', '.join(missing)}")
+    if databases.get("kegg") is not None:
+        ko_source = "kegg"
+    elif databases.get("kofam_hmm") is not None and databases.get("kofam_ko_list") is not None:
+        ko_source = "kofam"
+    else:
+        raise ResourceError("DRAM CONFIG has no KO source: set up kegg, or both kofam_hmm and kofam_ko_list")
     # DRAM stores a mapping with loc fields in recent versions.
     for key, value in databases.items():
         location = value.get("loc") if isinstance(value, dict) else value
@@ -308,6 +325,9 @@ def _dram_check(path: Path) -> None:
                 declared = path / declared
             if not declared.exists():
                 raise ResourceError(f"DRAM channel {key} points to a missing file")
+    absent = sorted(key for key in DRAM_OPTIONAL_CHANNELS if databases.get(key) is None)
+    # DRAM keeps a <channel>_description table for every channel; an absent channel's table is empty.
+    may_be_empty = {f"{key}_description" for key in absent}
     sqlite_path = path / "description_db.sqlite"
     try:
         with sqlite3.connect(sqlite_path.resolve().as_uri() + "?mode=ro", uri=True) as db:
@@ -317,10 +337,17 @@ def _dram_check(path: Path) -> None:
             for table in tables:
                 if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table):
                     raise ResourceError("Unexpected DRAM description table name")
-                if db.execute(f'SELECT 1 FROM "{table}" LIMIT 1').fetchone() is None:
+                empty = db.execute(f'SELECT 1 FROM "{table}" LIMIT 1').fetchone() is None
+                if empty and table not in may_be_empty:
                     raise ResourceError(f"DRAM description table {table} is empty")
     except sqlite3.Error as exc:
         raise ResourceError(f"Invalid DRAM description database: {exc}") from exc
+    return {
+        "dram_version": str(config["dram_version"]),
+        "channels_set_up": sorted(key for key, value in databases.items() if value is not None),
+        "channels_absent": absent,
+        "ko_source": ko_source,
+    }
 
 
 def _content_checks(path: Path, spec: dict, name: str, required: list[str], *, deep: bool) -> dict:
@@ -365,8 +392,7 @@ def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = T
         required = validate_dvf_models(path)
         if not required <= required_files:
             raise ResourceError("DVF registry must include every model and calibration file in its receipt")
-    if spec.get("validator") == "dram":
-        _dram_check(path)
+    dram = _dram_check(path) if spec.get("validator") == "dram" else None
     if spec.get("validator") == "fasta":
         for rel in required_files:
             item = path if path.is_file() else path / rel
@@ -380,6 +406,9 @@ def validate_resource(path: Path, spec: dict, name: str, *, hash_files: bool = T
         if hash_files
         else {}
     )
+    if dram is not None:
+        # Which DRAM search channels exist, for the methods text (e.g. annotated without KEGG and UniRef).
+        extra["dram_config"] = dram
     return {
         "schema_version": 2,
         **extra,

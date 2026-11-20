@@ -25,7 +25,7 @@
   "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "workflow/scripts/databases/config_entry.py": "c439064b17fa5dc770327fab6064c9e1b967eaa7f6404f126de24fd69095afaf",
   "workflow/scripts/databases/content_checks.py": "77d0d8d788e77781db3d025286ce7106e667820998317328ef3526b622428c16",
-  "workflow/scripts/databases/manage.py": "e7fec3835032dc72ca241d07b824ee86c91ecbd8d2d8c80034a2f41ee037c59f",
+  "workflow/scripts/databases/manage.py": "e9260d3ad2539894b6e869cd8020fcedcaf3b0fc0883c895854bdba385448ee0",
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
   "workflow/scripts/lib/abundance_bundle.py": "fc41b748d9c4bb44a866dedcc9aacc269db7270f61d38d9aa80720c78d2638fb",

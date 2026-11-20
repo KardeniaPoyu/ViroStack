@@ -2,6 +2,16 @@
 
 ## 0.1.0-dev — development candidate
 
+- **DRAM-v database registration fix.** The DRAM validator refused every CONFIG with a null search
+  channel. A standard DRAM 1.4.6 setup without a KEGG licence and with `--skip_uniref` has
+  `kegg: null` and `uniref: null`, and its `kegg_description` and `uniref_description` tables are
+  empty; those two channels may now be null and their description tables empty, every other channel
+  still must be set up with a non-empty table, and a KO source (`kegg`, or both `kofam_hmm` and
+  `kofam_ko_list`) is required. The receipt's new `dram_config` records the channels set up, the
+  absent ones and the KO source, for the methods text.
+  No result changes for databases that were already accepted; a CONFIG without any KO source, which
+  passed before, is now refused.
+
 - **iPHoP custom-database base hosts.** `custom_database.json` now has a `base_hosts` object. It counts the base `Host_Genomes.tsv` rows that `iphop add_to_db` kept and dropped, split into GTDB-accession rows and other rows, how many GTDB rows were absent from the supplied trees, and up to 20 dropped GTDB IDs. iPHoP drops these rows without an error, for example when the trees come from a different GTDB release than the base database's. Non-GTDB base genomes are expected to drop. The step also prints a one-line summary to its log, and it stops with an error if the base host table is missing or unreadable. A run is never stopped because rows were dropped. Predictions and all other numbers are unchanged.
 - **Local contributed modules.** `release --module-dir` freezes trusted module directories and `upgrade --module-release` selects a verified package. Project initialization exposes contributed templates. Modules can require catalog or sample assembly inputs, provide typed `votu_features@1` tables, and declare methods and references read from the run's frozen package. `result_summary` joins selected contributions with their catalog and table hashes, types, units and source states.
 - **Candidate routing and method choice.** Native candidates use named adapters through the normal DAG. An opt-in geNomad manifest imports previously selected whole contigs tied by exact sequence and hashes to each sample's assembly. The default community caller threshold is two distinct tools. Explicit `community_min_exact_callers` choices change that evidence criterion. With incomplete caller attribution a candidate gains no measured caller vote.
