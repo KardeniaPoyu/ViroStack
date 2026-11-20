@@ -88,6 +88,11 @@ CLEAN = [
     "workflow/scripts/control/layout_import.py",
     "workflow/scripts/control/inspection.py",
     "tests/test_layout_import.py",
+    "workflow/scripts/abundance/compare_policies.py",
+    "workflow/scripts/control/export.py",
+    "tests/test_mapping_policy_undefined.py",
+    "scripts/verify_contracts.py",
+    "tests/test_verify_contracts.py",
 ]
 MAX_LINE = 110
 

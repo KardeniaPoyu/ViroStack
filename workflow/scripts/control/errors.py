@@ -326,6 +326,37 @@ REGISTRY: dict[str, ErrorInfo] = {
         "viral_abundance on. A run whose configuration records the protocol `bwa_coverm_primary_strict`",
         "(a release before abundance policies) is not read as `breadth_filtered`; compare it by hand.",
     ),
+    "SEN004": _info(
+        "A table `compare` reads is missing",
+        "The message names the run and the file. A missing file is not an empty result (an empty catalog",
+        "still writes header-only tables), so nothing is compared: check that the run finished with",
+        "`python scripts/pipeline.py status --run RUN`, finish it with `resume` if it did not, and compare",
+        "again. Do not create the file by hand.",
+    ),
+    "SEN005": _info(
+        "vOTUs cannot be matched by their representative sequences",
+        "`compare` matches vOTUs by the SHA-256 of their representative sequence, read from the run's own",
+        "`results/viral_catalog/representatives.fna` or from the imported `inputs.viral_catalog` its",
+        "recorded configuration names. The message says what is wrong: the imported FASTA changed since",
+        "the run read it (restore that file, or compare a run made from the current one), a matrix row",
+        "has no sequence in the catalog, or two representatives have the same sequence. Ask the user",
+        "before editing a catalog; names are never used instead.",
+    ),
+    # Submission package (pipeline.py export)
+    "EXP001": _info(
+        "The export folder holds files that are not an earlier, unchanged ViroStack package",
+        "`export` writes into an empty folder, or replaces an earlier package only when the folder holds",
+        "exactly the files its `export_manifest.tsv` lists, unchanged. The message names the other or",
+        "edited files. Give a new `--output` folder, or ask the user before moving those files away; an",
+        "edited `data-availability.md` is the user's work.",
+    ),
+    "EXP002": _info(
+        "A product table does not match the run's completed-product record",
+        "The message names each table whose receipt in `provenance/products.json` is missing or no",
+        "longer matches the file (the check `verify_import` applies to imports), or a writer that is",
+        f"still active. Nothing was written. Run `{STATUS}`: finish an unfinished run with `resume`; a",
+        "table changed by hand after the run is not exported, so ask the user how it was changed.",
+    ),
     # Project lock (PROJECT/virostack.lock)
     "LCK001": _info(
         "Project lock is unreadable or malformed",

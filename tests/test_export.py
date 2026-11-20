@@ -5,10 +5,12 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.export import write_export  # noqa: E402
+from control.products import record_products  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("test_methods_fixture", ROOT / "tests/test_methods.py")
 methods_tests = importlib.util.module_from_spec(spec)
@@ -21,6 +23,7 @@ def test_export_writes_methods_databases_audit_and_supplementary(tmp_path):
     table.parent.mkdir(parents=True)
     table.write_text("vOTU\tS1\nv1\t1000000\n")
     out = tmp_path / "export"
+    record_products(SimpleNamespace(run=run), [run / "results"])  # receipts, as a finished attempt records
     written = write_export(run, out, ROOT)
     assert all(path.exists() for path in written)
     databases = list(csv.DictReader((out / "databases.tsv").open(), delimiter="\t"))
@@ -43,6 +46,7 @@ def test_export_copies_paper_tables_and_names_no_local_path(tmp_path):
         table.parent.mkdir(parents=True, exist_ok=True)
         table.write_text("id\tvalue\nx\t1\n")
     out = tmp_path / "export"
+    record_products(SimpleNamespace(run=run), [run / "results"])  # receipts, as a finished attempt records
     write_export(run, out, ROOT)
     manifest = list(csv.DictReader((out / "supplementary/manifest.tsv").open(), delimiter="\t"))
     assert {row["source"] for row in manifest} == {

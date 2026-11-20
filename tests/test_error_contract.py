@@ -52,6 +52,7 @@ NAMES = (
     "lock",
     "adopt",
     "sensitivity",
+    "export",
     "layout_import",
     "inspection",
 )

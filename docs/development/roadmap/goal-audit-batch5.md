@@ -78,12 +78,12 @@ reason. Tasks touching the same files run one after another (F5 first; A5 before
 - [x] M5 MAG and IMG/VR: V51 (one genome list defines both CoverM's input and the delivery; `.fa`,
       `.fna`, `.fasta` all counted), V42 (ANI and admission coverage come from the same de-duplicated
       columns; an all-HSP union, if kept, is a separate column outside the strict admission).
-- [ ] C5 Compare and export: V35 (report states the diversity table's own policy, shared sample count,
+- [x] C5 Compare and export: V35 (report states the diversity table's own policy, shared sample count,
       and whether statistics use shared samples only), V41, V43 (a missing matrix is an error, not an
       empty catalog), V55 (identity from the representative sequences, not vOTU names), V52 (the export
       folder holds exactly the files its manifest lists; a table whose receipt no longer verifies is
       refused).
-- [ ] P5 Paper-route acceptance, prepared here, run by the owner: (1) the route-2 configuration's
+- [x] P5 Paper-route acceptance, prepared here, run by the owner: (1) the route-2 configuration's
       `check` and `plan` list the enabled modules, and every threshold matches the thesis methods
       (`11_方法选择留档.md`; Stage 2 used candidate tiers 2000 bp / 1 viral gene); (2) the four
       contracts of B5-D4 run as an acceptance script against a finished run directory; (3) a pilot of
@@ -92,7 +92,7 @@ reason. Tasks touching the same files run one after another (F5 first; A5 before
       check against the old catalog. The pilot's steps include stopping the controller once and
       running `resume` on the same login host, so the fallback is tried on this cluster before the
       full run. Written, not submitted.
-- [ ] Z5 Merge, full `scripts/check.py`, `risks.md`, work plan, the viral_quality default text (it
+- [x] Z5 Merge, full `scripts/check.py`, `risks.md`, work plan, the viral_quality default text (it
       claims 1000 bp reproduces the original study; Stage 2 used 2000 bp / 1 viral gene), delivery
       records with commits, tests and declared output changes in `10_ViroStack审计进度.md` for the
       re-test.

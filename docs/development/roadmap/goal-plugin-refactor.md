@@ -30,3 +30,13 @@ are outside this pilot.
 - [x] Run the relevant tests and the full repository check (1,835 passed, 9 skipped).
 - [ ] Review before any wider wiring. Leave result_summary, summary/, tables/,
   compare and export alone until Z5 is merged and main is merged into this branch.
+
+## Z5 synchronization
+
+- [x] Verify the Z5 acceptance CLI at 9531048 before synchronizing.
+- [x] Merge the reviewed main baseline into the independent plugin worktree.
+- [x] Rerun the planned legacy command and named-input parity on shared and
+  empty synthetic inputs. FASTA, source TSV, and status JSON are byte-identical.
+- [x] Rerun the adapter and Z5 tests together (24 passed).
+- [x] Run the full repository check (1,886 passed, 9 skipped; 46 planned
+  scenarios and 9 bound evidence rows verified).
