@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -14,6 +15,12 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mag"))
 from fasta_qc import validate
 from lib.fasta import tool_input
+
+# Assumption (no iPHoP source was available to check): iPHoP's Host_Genomes.tsv names GTDB
+# genomes by the GTDB-prefixed accession that GTDB-Tk uses for tree leaves (GB_GCA_…, RS_GCF_…).
+# Rows named otherwise (GEM, IMG and other non-GTDB genomes) are "other" rows.
+GTDB_ACCESSION = re.compile(r"^(GB|RS)_GC[AF]_\d+\.\d+$")
+DROPPED_EXAMPLES = 20
 
 
 def digest(path):
@@ -55,6 +62,105 @@ def validate_tree_manifest(genomes, trees, manifest, database_manifest):
     return files, record
 
 
+def _quoted(text, start):
+    """Read a quoted Newick label starting at text[start]; a doubled quote is a literal quote."""
+    quote, parts, i = text[start], [], start + 1
+    while True:
+        end = text.find(quote, i)
+        if end < 0:
+            raise ValueError("Unterminated quoted label in Newick tree")
+        parts.append(text[i:end])
+        if text.startswith(quote * 2, end):
+            parts.append(quote)
+            i = end + 2
+        else:
+            return "".join(parts), end + 1
+
+
+def tree_leaves(path):
+    """Leaf labels of a Newick file. A label that directly follows ')' names an internal node
+    (GTDB-Tk decorated trees put support and taxonomy there) and is not a leaf; branch lengths
+    after ':' and [comments] are skipped."""
+    text = Path(path).read_text()
+    leaves, i, internal = set(), 0, False
+    while i < len(text):
+        char = text[i]
+        if char in "(,;":
+            internal, i = False, i + 1
+        elif char == ")":
+            internal, i = True, i + 1
+        elif char == "[":
+            end = text.find("]", i)
+            if end < 0:
+                raise ValueError("Unterminated comment in Newick tree: " + str(path))
+            i = end + 1
+        elif char == ":":
+            i += 1
+            while i < len(text) and text[i] not in "(),;[":
+                i += 1
+        elif char.isspace():
+            i += 1
+        else:
+            if char in "'\"":
+                label, i = _quoted(text, i)
+            else:
+                end = i
+                while end < len(text) and text[end] not in "()[],:;'\"" and not text[end].isspace():
+                    end += 1
+                label, i = text[i:end], end
+            if not internal and label:
+                leaves.add(label)
+    return leaves
+
+
+def host_genome_ids(path, error):
+    """The Genome column of an iPHoP db_infos/Host_Genomes.tsv, one entry per row."""
+    with open(path) as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if not reader.fieldnames or "Genome" not in reader.fieldnames:
+            raise ValueError(error)
+        return [row["Genome"] for row in reader]
+
+
+def base_host_rows(database):
+    path = Path(database) / "db_infos/Host_Genomes.tsv"
+    try:
+        return host_genome_ids(path, f"Base iPHoP host table has no Genome column: {path}")
+    except (OSError, UnicodeDecodeError, csv.Error) as error:
+        raise ValueError(
+            f"Cannot audit base iPHoP hosts: {path} is missing or unreadable ({error})"
+        ) from error
+
+
+def audit_base_hosts(base, leaves, custom):
+    """What add_to_db kept of the base host table. iPHoP rewrites Host_Genomes.tsv for the custom
+    database and silently keeps only base rows found in the supplied trees, so GTDB hosts missing
+    from trees of another GTDB release disappear, and non-GTDB base genomes are never carried over.
+    'Absent from trees' is predicted from the Genome column before the run; 'dropped' is what iPHoP
+    actually wrote, and is the figure to trust if the two differ."""
+    kept = set(custom)
+    gtdb = [genome for genome in base if GTDB_ACCESSION.match(genome)]
+    other = [genome for genome in base if not GTDB_ACCESSION.match(genome)]
+    gtdb_dropped = [genome for genome in gtdb if genome not in kept]
+    other_dropped = [genome for genome in other if genome not in kept]
+    return {
+        "base_rows": len(base),
+        "base_gtdb_rows": len(gtdb),
+        "base_other_rows": len(other),
+        "tree_leaves": len(leaves),
+        "gtdb_rows_absent_from_trees": sum(genome not in leaves for genome in gtdb),
+        "gtdb_rows_kept": len(gtdb) - len(gtdb_dropped),
+        "gtdb_rows_dropped": len(gtdb_dropped),
+        "other_rows_kept": len(other) - len(other_dropped),
+        "other_rows_dropped": len(other_dropped),
+        "gtdb_dropped_examples": sorted(set(gtdb_dropped))[:DROPPED_EXAMPLES],
+        "gtdb_accession_pattern": GTDB_ACCESSION.pattern,
+        "interpretation": "Non-GTDB base rows are expected to drop: a custom database holds GTDB genomes "
+        "from the supplied trees plus the added genomes. Dropped GTDB rows usually mean trees from "
+        "a different GTDB release than the base database's.",
+    }
+
+
 def build_custom(args):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -70,6 +176,9 @@ def build_custom(args):
             raise ValueError("Custom-host input changed within an existing run")
         if not target.exists():
             shutil.copyfile(path, target)
+    base = base_host_rows(args.database)
+    trees = Path(args.trees)
+    leaves = set().union(*(tree_leaves(trees / relative) for relative in evidence["trees"]))
     database = out / "database"
     subprocess.run(
         [
@@ -91,11 +200,17 @@ def build_custom(args):
     members = database / "db_infos/Host_Genomes.tsv"
     if not (database / "db").is_dir() or not members.is_file():
         raise ValueError("iPHoP did not produce a valid custom database layout")
-    with members.open() as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        if not reader.fieldnames or "Genome" not in reader.fieldnames:
-            raise ValueError("Unexpected custom database Host_Genomes schema")
-        included = {row["Genome"] for row in reader}
+    custom = host_genome_ids(members, "Unexpected custom database Host_Genomes schema")
+    included = set(custom)
+    base_hosts = audit_base_hosts(base, leaves, custom)
+    print(
+        f"iPHoP custom database kept {base_hosts['gtdb_rows_kept'] + base_hosts['other_rows_kept']} of "
+        f"{base_hosts['base_rows']} base host rows: dropped {base_hosts['gtdb_rows_dropped']} of "
+        f"{base_hosts['base_gtdb_rows']} GTDB-accession rows ({base_hosts['gtdb_rows_absent_from_trees']} "
+        f"absent from the supplied trees) and {base_hosts['other_rows_dropped']} of "
+        f"{base_hosts['base_other_rows']} other rows (expected: non-GTDB base genomes are not carried over)",
+        file=sys.stderr,
+    )
     write(
         out / "custom_database.json",
         status="completed",
@@ -111,6 +226,7 @@ def build_custom(args):
             }
             for p in files
         ],
+        base_hosts=base_hosts,
         interpretation="Custom and default database predictions are separate evidence, not additive confidence.",
     )
 

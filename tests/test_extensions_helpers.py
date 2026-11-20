@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 import pytest
 
@@ -112,13 +113,13 @@ def test_no_spacers_is_data_not_blast_execution(tmp_path, monkeypatch):
     assert json.loads((tmp_path / "result/status.json").read_text())["status"] == "no_spacers_detected"
 
 
-def tree_fixture(tmp_path):
+def tree_fixture(tmp_path, tree="(a:1);"):
     genomes = tmp_path / "genomes"
     trees = tmp_path / "trees"
     genomes.mkdir()
     trees.mkdir()
     (genomes / "a.fa").write_text(">c\nACGT\n")
-    (trees / "bacteria.decorated.tree").write_text("(a:1);")
+    (trees / "bacteria.decorated.tree").write_text(tree)
     base = tmp_path / "base.json"
     base.write_text('{"version":"example"}')
     manifest = tmp_path / "tree.json"
@@ -146,6 +147,128 @@ def test_custom_host_manifest_rejects_other_base(tmp_path):
     base.write_text('{"version":"different"}')
     with pytest.raises(ValueError, match="another iPHoP base"):
         host.validate_tree_manifest(genomes, trees, manifest, base)
+
+
+# Stands in for `iphop add_to_db`: like iPHoP, it keeps the base host rows that are leaves of the
+# supplied trees, adds the new genomes, and drops every other base row without a word.
+FAKE_IPHOP = r"""
+import re
+import sys
+from pathlib import Path
+
+args = sys.argv[1:]
+assert args[0] == "add_to_db"
+option = dict(zip(args[1::2], args[2::2]))
+leaves = set()
+for tree in Path(option["--gtdb_dir"]).glob("*.decorated.tree"):
+    leaves.update(re.findall(r"[(,]\s*'?([^'():,;\s]+)", tree.read_text()))
+out = Path(option["--out_dir"])
+(out / "db").mkdir(parents=True)
+(out / "db_infos").mkdir()
+header, *rows = (Path(option["--db_dir"]) / "db_infos/Host_Genomes.tsv").read_text().splitlines()
+rows = [row for row in rows if row.split("\t")[0] in leaves]
+rows += [path.stem + "\tadded" for path in sorted(Path(option["--fna_dir"]).glob("*.fna"))]
+(out / "db_infos/Host_Genomes.tsv").write_text("\n".join([header, *rows]) + "\n")
+"""
+
+BASE_HOSTS = (
+    "Genome\tTaxonomy\n"
+    "RS_GCF_000005845.2\td__Bacteria;g__Escherichia\n"
+    "GB_GCA_002401495.1\td__Bacteria;g__Pseudomonas\n"
+    "RS_GCF_000195955.2\td__Bacteria;g__Mycobacterium\n"
+    "GEM_3300012345_12\td__Bacteria;g__UBA1\n"
+    "IMG_2501234567\td__Archaea;g__Methanosarcina\n"
+)
+# Same GTDB release as the base: every base GTDB host is a leaf. Internal nodes carry support and
+# quoted GTDB taxonomy (with ';' inside), one leaf is quoted, and all carry branch lengths.
+MATCHING_TREE = (
+    "(('RS_GCF_000005845.2':0.1,GB_GCA_002401495.1:0.2)'100.0:g__Escherichia; s__E coli':0.05,"
+    "(RS_GCF_000195955.2:0.3,a:0.4)95:0.1)'d__Bacteria';\n"
+)
+# Another GTDB release: two base hosts are missing and a host the base does not have appears.
+OTHER_RELEASE_TREE = "((RS_GCF_000005845.2:0.1,GB_GCA_900000001.1:0.2)'100.0:g__Escherichia':0.05,a:0.4);\n"
+
+
+def custom_host_args(tmp_path, monkeypatch, tree, base_hosts=BASE_HOSTS):
+    genomes, trees, manifest, base_manifest = tree_fixture(tmp_path, tree)
+    database = tmp_path / "iphop_db"
+    (database / "db_infos").mkdir(parents=True)
+    if base_hosts is not None:
+        (database / "db_infos/Host_Genomes.tsv").write_text(base_hosts)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake = bin_dir / "iphop"
+    fake.write_text(f"#!{sys.executable}\n{FAKE_IPHOP}")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    return SimpleNamespace(
+        out=str(tmp_path / "custom"),
+        genomes=str(genomes),
+        trees=str(trees),
+        tree_manifest=str(manifest),
+        database_manifest=str(base_manifest),
+        database=str(database),
+        threads=1,
+    )
+
+
+def test_newick_leaves_skip_internal_labels_lengths_and_comments(tmp_path):
+    tree = tmp_path / "t.decorated.tree"
+    tree.write_text("(('it''s':1[&c=1],\n  b)'0.9:p__X; c__Y':2,RS_GCF_000005845.2:3.5e-2)root;")
+    assert host.tree_leaves(tree) == {"it's", "b", "RS_GCF_000005845.2"}
+
+
+def test_custom_database_matching_tree_drops_only_non_gtdb_base_hosts(tmp_path, monkeypatch, capsys):
+    args = custom_host_args(tmp_path, monkeypatch, MATCHING_TREE)
+    host.build_custom(args)
+    record = json.loads((tmp_path / "custom/custom_database.json").read_text())
+    audit = record["base_hosts"]
+    assert {key: audit[key] for key in audit if key.endswith(("rows", "trees"))} == {
+        "base_rows": 5,
+        "base_gtdb_rows": 3,
+        "base_other_rows": 2,
+        "gtdb_rows_absent_from_trees": 0,
+    }
+    assert (audit["gtdb_rows_kept"], audit["gtdb_rows_dropped"]) == (3, 0)
+    # Non-GTDB base genomes never reach a custom database; they are counted on their own.
+    assert (audit["other_rows_kept"], audit["other_rows_dropped"]) == (0, 2)
+    assert audit["gtdb_dropped_examples"] == []
+    assert audit["tree_leaves"] == 4
+    assert record["genomes"][0]["membership"] == "included"
+    assert "dropped 0 of 3 GTDB-accession rows (0 absent from the supplied trees)" in capsys.readouterr().err
+
+
+def test_custom_database_records_gtdb_hosts_lost_to_another_release(tmp_path, monkeypatch, capsys):
+    args = custom_host_args(tmp_path, monkeypatch, OTHER_RELEASE_TREE)
+    host.build_custom(args)  # recorded, not fatal
+    audit = json.loads((tmp_path / "custom/custom_database.json").read_text())["base_hosts"]
+    assert audit["gtdb_rows_absent_from_trees"] == 2
+    assert (audit["gtdb_rows_kept"], audit["gtdb_rows_dropped"]) == (1, 2)
+    assert (audit["other_rows_kept"], audit["other_rows_dropped"]) == (0, 2)
+    assert audit["gtdb_dropped_examples"] == ["GB_GCA_002401495.1", "RS_GCF_000195955.2"]
+    err = capsys.readouterr().err
+    assert "kept 1 of 5 base host rows" in err
+    assert "dropped 2 of 3 GTDB-accession rows (2 absent from the supplied trees)" in err
+
+
+def test_custom_database_dropped_examples_are_capped(tmp_path, monkeypatch):
+    many = "".join(f"GB_GCA_{n:09d}.1\td__Bacteria\n" for n in range(30))
+    args = custom_host_args(tmp_path, monkeypatch, OTHER_RELEASE_TREE, BASE_HOSTS + many)
+    host.build_custom(args)
+    audit = json.loads((tmp_path / "custom/custom_database.json").read_text())["base_hosts"]
+    assert audit["gtdb_rows_dropped"] == 32
+    assert len(audit["gtdb_dropped_examples"]) == 20
+
+
+@pytest.mark.parametrize(
+    "base_hosts,message",
+    [(None, "Cannot audit base iPHoP hosts"), ("Name\tTaxonomy\nx\ty\n", "no Genome column")],
+)
+def test_custom_database_needs_a_readable_base_host_table(tmp_path, monkeypatch, base_hosts, message):
+    args = custom_host_args(tmp_path, monkeypatch, MATCHING_TREE, base_hosts)
+    with pytest.raises(ValueError, match=message):
+        host.build_custom(args)
+    assert not (tmp_path / "custom/database").exists()  # add_to_db never ran
 
 
 def test_empty_host_query_never_claims_prediction(tmp_path, monkeypatch):
