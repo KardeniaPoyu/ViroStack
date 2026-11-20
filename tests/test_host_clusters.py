@@ -122,7 +122,7 @@ def test_native_assignment_evidence_keeps_ids_and_ambiguity(tmp_path):
 @pytest.mark.parametrize("compressed", [False, True])
 def test_vcontact_run_uses_source_cpu_protocol(tmp_path, monkeypatch, compressed):
     sys.path.insert(0, str(ROOT / "workflow/scripts/clusters"))
-    runner = module("vc_runner", "workflow/scripts/clusters/run_vcontact3.py")
+    runner = module("vc_runner", "modules/gene_sharing/scripts/run_vcontact3.py")
     catalog = tmp_path / ("v.fa.gz" if compressed else "v.fa")
     sequence = b">virus\nACGT\n"
     catalog.write_bytes(gzip.compress(sequence) if compressed else sequence)

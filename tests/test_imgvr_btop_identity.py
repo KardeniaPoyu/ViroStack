@@ -24,12 +24,14 @@ from pathlib import Path
 
 import pytest
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from tables import source_functions as source  # noqa: E402
 
 RUN_TOOL = ROOT / "workflow/scripts/annotation/run_tool.py"
-SUMMARY = ROOT / "workflow/scripts/summary/build.py"
+SUMMARY = ROOT / "modules/result_summary/scripts/retained_build.py"
 # The IMG/VR search's fields: the first 14 are what runs before B4-D15 wrote, without a header line.
 FIELDS = "qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qlen slen btop".split()
 
@@ -82,7 +84,11 @@ def target_overlap():
     1..200 again at 99%. The query bases are all different; subject 1..200 is aligned twice."""
     first = hsp("UVIG_A|x", 1, 1, ("15AC" * 48) + "32", 1300)
     second = hsp("UVIG_A|x", 801, 1, every(100, 200), 360)
-    assert (first["length"], first["pident"], second["pident"]) == (800, "94.000", "99.000")
+    assert (first["length"], first["pident"], second["pident"]) == (
+        800,
+        "94.000",
+        "99.000",
+    )
     return [first, second]
 
 
@@ -94,7 +100,10 @@ def test_target_bases_used_twice_count_once_with_btop(tmp_path):
     assert hit["imgvr_identity_method"] == "unique_columns"
     # Coverage from the same counted columns (audit V42): query 801..1000 adds none; the merged span apart.
     assert (hit["imgvr_qcov"], hit["imgvr_scov"]) == (0.8, 800 / 2000)
-    assert (hit["imgvr_qcov_hsp_union"], hit["imgvr_scov_hsp_union"]) == (1.0, 800 / 2000)
+    assert (hit["imgvr_qcov_hsp_union"], hit["imgvr_scov_hsp_union"]) == (
+        1.0,
+        800 / 2000,
+    )
     assert hit["imgvr_best_target_qualifies"] == "false"
     # The same search without btop and without a header line (written before B4-D15): today's value.
     stored = table(tmp_path / "old.tsv", [first, second], FIELDS[:14], header=False)
@@ -128,7 +137,10 @@ def test_columns_are_found_by_name(tmp_path):
     )
     # A header without btop is read by name too, with the query-side rule.
     hit = source.best_imgvr_hits(table(tmp_path / "named.tsv", [first, second], FIELDS[:14]))["v1"]
-    assert (hit["imgvr_pident"], hit["imgvr_identity_method"]) == (95.0, "query_side_bases")
+    assert (hit["imgvr_pident"], hit["imgvr_identity_method"]) == (
+        95.0,
+        "query_side_bases",
+    )
     # A btop that disagrees with its row is an error, not a silently different identity.
     broken = dict(first, pident="95.000")
     with pytest.raises(ValueError, match="btop disagrees"):
@@ -152,14 +164,24 @@ def test_coverage_comes_from_the_columns_the_identity_counts(tmp_path):
     is kept apart, outside the thresholds."""
     hit = source.best_imgvr_hits(table(tmp_path / "new.tsv", two_query_copies_on_one_target_segment()))["v1"]
     assert hit["imgvr_pident"] == 100.0
-    assert (hit["imgvr_qcov"], hit["imgvr_scov"]) == (0.5, 1.0)  # 500 of 1,000 query bases counted
+    assert (hit["imgvr_qcov"], hit["imgvr_scov"]) == (
+        0.5,
+        1.0,
+    )  # 500 of 1,000 query bases counted
     assert (hit["imgvr_qcov_hsp_union"], hit["imgvr_scov_hsp_union"]) == (1.0, 1.0)
     # Before: identity 100% over the union's 100% query coverage, so the pair qualified (95/85).
     assert hit["imgvr_best_target_qualifies"] == "false"
-    assert (hit["imgvr_any_target_qualifies"], hit["imgvr_qualifying_target_count"]) == ("false", 0)
+    assert (
+        hit["imgvr_any_target_qualifies"],
+        hit["imgvr_qualifying_target_count"],
+    ) == ("false", 0)
     # target_overlap: subject 1..200 is aligned twice, so query 801..1000 adds no counted column.
     hit = source.best_imgvr_hits(table(tmp_path / "overlap.tsv", target_overlap()))["v1"]
-    assert (hit["imgvr_qcov"], hit["imgvr_scov"], hit["imgvr_qcov_hsp_union"]) == (0.8, 800 / 2000, 1.0)
+    assert (hit["imgvr_qcov"], hit["imgvr_scov"], hit["imgvr_qcov_hsp_union"]) == (
+        0.8,
+        800 / 2000,
+        1.0,
+    )
 
 
 def test_a_stored_search_without_btop_keeps_the_merged_span(tmp_path):
@@ -167,9 +189,16 @@ def test_a_stored_search_without_btop_keeps_the_merged_span(tmp_path):
     and the merged span as qcov; the union columns then equal qcov/scov."""
     rows = two_query_copies_on_one_target_segment()
     hit = source.best_imgvr_hits(table(tmp_path / "old.tsv", rows, FIELDS[:14], header=False))["v1"]
-    assert (hit["imgvr_pident"], hit["imgvr_qcov"], hit["imgvr_scov"]) == (100.0, 1.0, 1.0)
+    assert (hit["imgvr_pident"], hit["imgvr_qcov"], hit["imgvr_scov"]) == (
+        100.0,
+        1.0,
+        1.0,
+    )
     assert (hit["imgvr_qcov_hsp_union"], hit["imgvr_scov_hsp_union"]) == (1.0, 1.0)
-    assert (hit["imgvr_identity_method"], hit["imgvr_best_target_qualifies"]) == ("query_side_bases", "true")
+    assert (hit["imgvr_identity_method"], hit["imgvr_best_target_qualifies"]) == (
+        "query_side_bases",
+        "true",
+    )
 
 
 def summary(tmp_path, imgvr):
@@ -183,8 +212,7 @@ def summary(tmp_path, imgvr):
             SUMMARY,
             "--catalog",
             tmp_path / "catalog.fna",
-            "--sources",
-            json.dumps(files),
+            *retained_input_args(files),
             "--out",
             out,
         ],
@@ -202,35 +230,57 @@ def test_a_stored_search_without_btop_is_still_read_and_labelled(tmp_path):
     (tmp_path / "new").mkdir()
     # result_summary.imports.imgvr of an extend run names the earlier run's native.tsv: no header, 14 columns.
     old = summary(
-        tmp_path / "old", table(tmp_path / "old/native.tsv", [first, second], FIELDS[:14], header=False)
+        tmp_path / "old",
+        table(tmp_path / "old/native.tsv", [first, second], FIELDS[:14], header=False),
     )
     new = summary(tmp_path / "new", table(tmp_path / "new/native.tsv", [first, second]))
-    assert (old["imgvr_pident"], old["imgvr_identity_method"], old["consensus_source"]) == (
+    assert (
+        old["imgvr_pident"],
+        old["imgvr_identity_method"],
+        old["consensus_source"],
+    ) == (
         "95.0",
         "query_side_bases",
         "IMGVR_strict",
     )
-    assert (new["imgvr_pident"], new["imgvr_identity_method"], new["consensus_source"]) == (
+    assert (
+        new["imgvr_pident"],
+        new["imgvr_identity_method"],
+        new["consensus_source"],
+    ) == (
         "94.0",
         "unique_columns",
         "unclassified",
     )
 
 
-def test_a_pair_whose_counted_columns_cover_half_the_query_is_not_imgvr_strict(tmp_path):
+def test_a_pair_whose_counted_columns_cover_half_the_query_is_not_imgvr_strict(
+    tmp_path,
+):
     """Audit V42 through result_summary: the pair no longer enters the taxonomy as IMGVR_strict."""
     rows = two_query_copies_on_one_target_segment()
     (tmp_path / "old").mkdir()
     (tmp_path / "new").mkdir()
-    old = summary(tmp_path / "old", table(tmp_path / "old/native.tsv", rows, FIELDS[:14], header=False))
+    old = summary(
+        tmp_path / "old",
+        table(tmp_path / "old/native.tsv", rows, FIELDS[:14], header=False),
+    )
     new = summary(tmp_path / "new", table(tmp_path / "new/native.tsv", rows))
-    assert (new["imgvr_qcov"], new["imgvr_qcov_hsp_union"], new["imgvr_best_target_qualifies"]) == (
+    assert (
+        new["imgvr_qcov"],
+        new["imgvr_qcov_hsp_union"],
+        new["imgvr_best_target_qualifies"],
+    ) == (
         "0.5",
         "1.0",
         "false",
     )
     assert new["consensus_source"] == "unclassified"
-    assert (old["imgvr_qcov"], old["imgvr_qcov_hsp_union"], old["consensus_source"]) == (
+    assert (
+        old["imgvr_qcov"],
+        old["imgvr_qcov_hsp_union"],
+        old["consensus_source"],
+    ) == (
         "1.0",
         "1.0",
         "IMGVR_strict",
@@ -239,7 +289,11 @@ def test_a_pair_whose_counted_columns_cover_half_the_query_is_not_imgvr_strict(t
 
 def run_imgvr(tmp_path, catalog, database, prefix="IMGVR_all_nucleotides"):
     out = tmp_path / "result"
-    settings = {"imgvr_index_prefix": prefix, "imgvr_max_targets": 10, "imgvr_evalue": 1e-5}
+    settings = {
+        "imgvr_index_prefix": prefix,
+        "imgvr_max_targets": 10,
+        "imgvr_evalue": 1e-5,
+    }
     subprocess.run(
         [
             sys.executable,
@@ -313,7 +367,15 @@ def test_real_blast_counts_a_repeated_target_region_once(tmp_path):
     db.mkdir()
     (tmp_path / "imgvr.fna").write_text(f">UVIG_A|meta\n{x + z}\n>UVIG_B|meta\n{rnd(1500)}\n")
     subprocess.run(
-        [MAKEBLASTDB, "-in", tmp_path / "imgvr.fna", "-dbtype", "nucl", "-out", db / "IMGVR_all_nucleotides"],
+        [
+            MAKEBLASTDB,
+            "-in",
+            tmp_path / "imgvr.fna",
+            "-dbtype",
+            "nucl",
+            "-out",
+            db / "IMGVR_all_nucleotides",
+        ],
         check=True,
         capture_output=True,
     )

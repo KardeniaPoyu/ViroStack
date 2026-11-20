@@ -33,3 +33,12 @@ method_tools:
     - KofamScan
     - - kofamscan
     - kofamkoala
+
+configuration_hooks:
+  validate: _config_validate
+compatibility_exports:
+  config:
+    source: hooks.py
+    names:
+    - ANNOTATED_SETS
+legacy_method_api: true

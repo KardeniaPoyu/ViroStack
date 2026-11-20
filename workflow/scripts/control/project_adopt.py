@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from lib.legacy_routing import route_for_method
+
 READS = (".fastq", ".fq", ".fastq.gz", ".fq.gz")
 SEQUENCES = (".fa", ".fna", ".fasta", ".fa.gz", ".fna.gz", ".fasta.gz")
 TABLES = (".tsv", ".csv", ".txt")
@@ -83,7 +85,7 @@ def write_report(
         f"`python scripts/pipeline.py intake scan {' '.join(read_dirs) or 'DELIVERY_DIR'} --project {project}`, "
         "review `report.md` with the people who know the samples, then `intake build`.",
         "2. Existing assemblies go in the `contigs` column of `samples.tsv`; an existing viral catalog goes "
-        "in `inputs.viral_catalog` of the configuration; old result folders are not ViroStack products.",
+        f"in `inputs.{route_for_method('catalog')['name']}` of the configuration; old result folders are not ViroStack products.",
         f"3. Edit `{config.relative_to(project) if config else 'configs/NAME/config.yaml'}`, then "
         f"`python scripts/pipeline.py check --config {config or 'CONFIG'}`.",
         "4. Put the project under git if it is not (`git init`): commit `configs/`, `samples.tsv`, "

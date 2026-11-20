@@ -1,8 +1,6 @@
 {
  "code": {
-  "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
-  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558"
+  "modules/qc/scripts/process.py": "edc81cfb40fc69f0ae6983de122e39e1b66fc5360a8c161a76e14099cd5811dd"
  },
  "environments": {
   "workflow/envs/bwa.linux-64.pin.txt": "425879fa34433b171f9c9157243a4ae4b40f5954c6613cbc328132f29e9eb734",
@@ -26,7 +24,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/host_filter/S1/bwa.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/reads/process.py --task host_filter --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --reference <PROJECT>/contigs.fa --output <PROJECT>/runs/a/results/host_filter/S1 --work <PROJECT>/runs/a/work/host_filter/S1 --log <PROJECT>/runs/a/logs/host_filter/S1/bwa.log --threads 1 --settings '{\"reference\": \"contigs.fa\"}'",
+   "command": "python <REPO>/modules/qc/scripts/process.py --task host_filter --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --reference <PROJECT>/contigs.fa --output <PROJECT>/runs/a/results/host_filter/S1 --work <PROJECT>/runs/a/work/host_filter/S1 --log <PROJECT>/runs/a/logs/host_filter/S1/bwa.log --threads 1 --settings '{\"reference\": \"contigs.fa\"}'",
    "environments": [
     "bwa"
    ],
@@ -58,7 +56,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/host_filter/S2/bwa.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/reads/process.py --task host_filter --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --reference <PROJECT>/contigs.fa --output <PROJECT>/runs/a/results/host_filter/S2 --work <PROJECT>/runs/a/work/host_filter/S2 --log <PROJECT>/runs/a/logs/host_filter/S2/bwa.log --threads 1 --settings '{\"reference\": \"contigs.fa\"}'",
+   "command": "python <REPO>/modules/qc/scripts/process.py --task host_filter --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --reference <PROJECT>/contigs.fa --output <PROJECT>/runs/a/results/host_filter/S2 --work <PROJECT>/runs/a/work/host_filter/S2 --log <PROJECT>/runs/a/logs/host_filter/S2/bwa.log --threads 1 --settings '{\"reference\": \"contigs.fa\"}'",
    "environments": [
     "bwa"
    ],

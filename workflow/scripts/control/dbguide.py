@@ -14,6 +14,7 @@ from typing import Any
 
 import yaml
 
+from control.resource_metadata import REPO, licence_notes
 from databases import manage, tool_setup
 
 MANAGER = "python workflow/scripts/databases/manage.py"
@@ -28,16 +29,7 @@ ACCESS_TEXT = {
     "manual": "manual (obtain it yourself, then register it)",
 }
 # Extra guidance for resources whose licence the user must accept before acquisition.
-LICENCE_NOTES = {
-    "dvf_models": (
-        "Source: models/ of https://github.com/secdio/DeepVirFinder_protocol at commit "
-        "6bc7895b9f0cb99c352ffa234caefd04b299dc61; no other address or model format. "
-        "Licence USC-RL v1.0 (academic or non-commercial only): the user confirms before any download "
-        "and it is recorded in PLAN.md. Check workflow/scripts/vendor/deepvirfinder/models.sha256. "
-        "Keep dvf.py of the same clone next to models/ (it is not bundled; the run checks and patches it). "
-        "Not needed with deepvirfinder: false."
-    ),
-}
+LICENCE_NOTES = licence_notes()
 
 
 def _slug(heading: str) -> str:
@@ -103,8 +95,9 @@ def _commands(
     ]
 
 
-def _notes(name: str, route: str, spec: dict[str, Any]) -> list[str]:
-    notes = [LICENCE_NOTES[name]] if name in LICENCE_NOTES else []
+def _notes(name: str, route: str, spec: dict[str, Any], *, repo: Path = REPO) -> list[str]:
+    recorded = LICENCE_NOTES if Path(repo).resolve() == REPO else licence_notes(repo)
+    notes = [recorded[name]] if name in recorded else []
     if route == "tool-setup":
         setup = tool_setup.TOOL_SETUPS[name]
         notes.append(setup.summary)
@@ -142,7 +135,7 @@ def guidance_item(
         "access": route,
         "access_text": _access_text(name, route),
         "commands": _commands(name, route, spec, databases_file, configured),
-        "notes": _notes(name, route, spec),
+        "notes": _notes(name, route, spec, repo=repo),
         "docs": doc_anchor(repo, name),
         "databases_file": str(databases_file),
     }

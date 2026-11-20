@@ -28,7 +28,7 @@ def load(name):
 
 pf = load("plan_fingerprint")
 ed = load("evidence_digest")
-VERIFIED_SCRIPT = "workflow/scripts/catalogs/merge_candidates.py"  # viral_detection
+VERIFIED_SCRIPT = "modules/viral_detection/scripts/merge_candidates.py"  # viral_detection
 UNVERIFIED_SCRIPT = "modules/viral_diversity/scripts/compute.py"  # viral_diversity (<=L2)
 
 
@@ -92,9 +92,10 @@ def test_digest_changes_with_a_command_parameter():
 
 def test_digest_ignores_where_a_file_lives():
     """A moved script with the same content (and no local imports) keeps the digest."""
-    old, new = "workflow/scripts/catalogs/prepare_dvf.py", "workflow/scripts/vendor/prepare_dvf_moved.py"
-    assert not pf.module_map.helper_closure({old[len("workflow/scripts/") :]})
     original = record("verified/viral_detection_dvf")
+    old = next(path for path in original["code"] if Path(path).name == "prepare_dvf.py")
+    new = "workflow/scripts/vendor/prepare_dvf_moved.py"
+    assert not pf.module_map.repo_helper_closure({old})
     moved = json.loads(json.dumps(original).replace(old, new))
     assert moved != original
     assert pf.module_digest(moved, "viral_detection") == pf.module_digest(original, "viral_detection")
@@ -193,7 +194,16 @@ def test_a_row_marked_as_changed_still_compares_its_digest():
 @pytest.mark.skipif(shutil.which("snakemake") is None, reason="needs snakemake on PATH")
 def test_a_changed_verified_module_fails_and_an_unverified_one_does_not(tmp_path):
     copy_root = tmp_path / "checkout"
-    for part in ("workflow", "config", "scripts", "resources", "modules", "schemas", "tests/fingerprints"):
+    for part in (
+        "workflow",
+        "config",
+        "scripts",
+        "resources",
+        "modules",
+        "schemas",
+        "tests/fingerprints",
+        "tests/fixtures",
+    ):
         if (ROOT / part).is_dir():
             shutil.copytree(ROOT / part, copy_root / part, ignore=shutil.ignore_patterns("__pycache__"))
     (copy_root / "docs/development").mkdir(parents=True)

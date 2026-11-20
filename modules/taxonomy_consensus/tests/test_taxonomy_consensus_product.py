@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 MODULE = ROOT / "modules/taxonomy_consensus"
 SCRIPT = MODULE / "scripts/project.py"
-LEGACY = ROOT / "workflow/scripts/summary/build.py"
+LEGACY = ROOT / "modules/result_summary/scripts/retained_build.py"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.product_bindings import Product  # noqa: E402
@@ -43,7 +43,13 @@ def product(tmp_path, name, records, aliases, *, origin="this_run", catalog=None
     status = tmp_path / f"{name}.status.json"
     state = "completed" if records else "empty_candidates" if not catalog.read_bytes() else "no_hits"
     publish_features(catalog, table, status, fields, records, state)
-    return Product(name, "votu_features@1", origin, {"table": str(table), "status": str(status)}, fields)
+    return Product(
+        name,
+        "votu_features@1",
+        origin,
+        {"table": str(table), "status": str(status)},
+        fields,
+    )
 
 
 def checked(command):
@@ -127,8 +133,18 @@ def test_feature_projection_matches_the_saved_legacy_taxonomy_values(tmp_path, p
             str(LEGACY),
             "--catalog",
             str(catalog),
-            "--sources",
-            json.dumps({"genomad": str(a), "phabox": str(b)}),
+            "--retained-inputs",
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "tables": {
+                        "genomad": {"path": str(a), "reader": "saved"},
+                        "phabox": {"path": str(b), "reader": "saved"},
+                    },
+                    "bundles": {},
+                    "statuses": {},
+                }
+            ),
             "--out",
             str(legacy),
             "--taxonomy-policy",
@@ -138,7 +154,10 @@ def test_feature_projection_matches_the_saved_legacy_taxonomy_values(tmp_path, p
     prior = read_table(legacy / "annotation.tsv")
     fields = yaml.safe_load((MODULE / "module.yaml").read_text())["provides"]["taxonomy"]["fields"]
     assert projected == {
-        votu: {"votu": votu, **{field: row[spec["compatibility_name"]] for field, spec in fields.items()}}
+        votu: {
+            "votu": votu,
+            **{field: row[spec["compatibility_name"]] for field, spec in fields.items()},
+        }
         for votu, row in prior.items()
     }
 

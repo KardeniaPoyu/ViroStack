@@ -1012,7 +1012,7 @@ def main(argv=None):
             if problems:
                 report_problems(problems[1:], source)
                 raise problems[0]
-        biological = any(ctx.enabled(name) for name in ctx.config["modules"] if name != "report")
+        biological = ctx.needs_native_runtime()
         if biological and (
             platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}
         ):

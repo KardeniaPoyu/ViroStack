@@ -46,9 +46,19 @@ def core_text(source, relative):
     return "".join(lines)
 
 
+# A generic display report is used by many controllers. Treat it as the module
+# name when the code addresses a literal name, directory, or Snakemake rule.
+REPORT_REFERENCE = re.compile(
+    r"""(?P<quote>["'])report(?P=quote)|(?:/|["'])report/|^\s*(?:rule|checkpoint)\s+report\s*:""",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
 def scan(root, vocabulary):
     names = set(vocabulary)
     names.update(path.parent.name for path in (root / "modules").glob("*/module.yaml"))
+    report_module = "report" in names
+    names.discard("report")
     ordered = sorted(names, key=lambda name: (-len(name), name))
     pattern = re.compile(
         r"(?<![a-z0-9])(?:" + "|".join(re.escape(name) for name in ordered) + r")(?![a-z0-9])",
@@ -58,7 +68,9 @@ def scan(root, vocabulary):
     for path in source_files(root):
         relative = path.relative_to(root).as_posix()
         source = core_text(path.read_text(encoding="utf-8"), relative)
-        hits = Counter(hit.group().lower() for hit in pattern.finditer(source))
+        hits = Counter(hit.group().lower() for hit in pattern.finditer(source)) if ordered else Counter()
+        if report_module and (references := len(REPORT_REFERENCE.findall(source))):
+            hits["report"] = references
         if hits:
             matches[relative] = dict(sorted(hits.items()))
     return dict(sorted(matches.items()))
@@ -91,6 +103,18 @@ def test_core_name_scan_exempts_only_plan_scenario_declarations(tmp_path):
     location.parent.mkdir()
     location.write_text('def scenarios():\n    return {"genomad": {}}\nname = "genomad"\n')
     assert scan(tmp_path, ["genomad"]) == {PLAN_FIXTURE: {"genomad": 1}}
+
+
+def test_core_scan_counts_literal_module_addresses_without_ordinary_reports(tmp_path):
+    path = tmp_path / "workflow/scripts/control/example.py"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        "def report(payload):\n"
+        '    return f"Status report: {payload}"\n'
+        'enabled = Context.enabled("report")\n'
+        'target = "results/report/index.html"\n'
+    )
+    assert scan(tmp_path, ["report"]) == {"workflow/scripts/control/example.py": {"report": 2}}
 
 
 if __name__ == "__main__":

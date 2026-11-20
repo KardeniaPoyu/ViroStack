@@ -11,6 +11,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from control.run_layout import output_owners
+
 from control.errors import ControlError
 from lib.atomic_json import atomic_json
 
@@ -232,7 +234,7 @@ def begin_attempt(run, scientific_identity, effective_config, release, accept_ch
             },
         )
         atomic_json(directory / "effective-config.json", effective_config)
-        for name in ("results", "work", "logs", "report"):
+        for name in ("results", "work", "logs", *output_owners(Path(release))):
             (run / name).mkdir(exist_ok=True)
     except BaseException:
         # Leave owner evidence on unexpected initialization failure; no blind recovery.
@@ -307,6 +309,7 @@ def finish_attempt(run, attempt, state):
 
 def scientific_identity(ctx):
     from control.release import source_files
+    from control.resource_metadata import check_database_receipt
     from control.config import ConfigError, SAMPLE_COLUMNS
 
     code = {str(p.relative_to(ctx.repo)): file_hash(p) for p in source_files(ctx.repo, execution_only=True)}
@@ -363,18 +366,7 @@ def scientific_identity(ctx):
                     f"Database receipt is not a complete-directory schema 2 receipt: {req['name']}; register again to a new receipt path",
                     code="RES003",
                 )
-            if req["name"] == "dvf_models":
-                from databases.manage import validate_dvf_models, ResourceError
-
-                try:
-                    required = validate_dvf_models(path)
-                except ResourceError as exc:
-                    raise ConfigError(str(exc), code="RES003") from exc
-                if not required <= set(files):
-                    raise ConfigError(
-                        "DVF receipt is missing the selected models or calibration files; register again",
-                        code="RES003",
-                    )
+            check_database_receipt(ctx.repo, req["name"], path, files)
             payload = {"files": files, "directories": identity.get("directories")}
             if (
                 not isinstance(payload["directories"], list)

@@ -249,3 +249,10 @@ method_tools:
 database_citations:
   imgvr: imgvr
   genomad: genomad
+configuration_hooks:
+  reuse: _validate_reuse
+compatibility_exports:
+  reuse_write:
+    source: hooks.py
+    names:
+    - has_dramv

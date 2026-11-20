@@ -12,21 +12,48 @@
 """
 
 import csv
-import json
 import subprocess
 import sys
 from pathlib import Path
+
+from retained_summary_test_support import retained_input_args
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from tables import source_functions as source  # noqa: E402
 
-SUMMARY = ROOT / "workflow/scripts/summary/build.py"
+SUMMARY = ROOT / "modules/result_summary/scripts/retained_build.py"
 
 
-def hsp(subject, pident, qstart, qend, sstart, send, bitscore, qlen=1000, slen=2000, query="v1"):
+def hsp(
+    subject,
+    pident,
+    qstart,
+    qend,
+    sstart,
+    send,
+    bitscore,
+    qlen=1000,
+    slen=2000,
+    query="v1",
+):
     length = abs(qend - qstart) + 1
-    fields = [query, subject, pident, length, 0, 0, qstart, qend, sstart, send, "1e-50", bitscore, qlen, slen]
+    fields = [
+        query,
+        subject,
+        pident,
+        length,
+        0,
+        0,
+        qstart,
+        qend,
+        sstart,
+        send,
+        "1e-50",
+        bitscore,
+        qlen,
+        slen,
+    ]
     return "\t".join(map(str, fields))
 
 
@@ -45,7 +72,10 @@ def test_an_exact_duplicate_hsp_changes_nothing(tmp_path):
 
 def test_hsps_on_the_same_query_bases_do_not_weight_identity_twice(tmp_path):
     # Two HSPs of one pair on query 1..900: a 97% one and a weaker 80% one onto another subject region.
-    lines = [hsp("UVIG_A|x", 97.0, 1, 900, 1, 900, 1500), hsp("UVIG_A|x", 80.0, 1, 900, 1001, 1900, 900)]
+    lines = [
+        hsp("UVIG_A|x", 97.0, 1, 900, 1, 900, 1500),
+        hsp("UVIG_A|x", 80.0, 1, 900, 1001, 1900, 900),
+    ]
     hit = hits(tmp_path, lines)
     # Before: (97 * 900 + 80 * 900) / 1800 = 88.5, below 95, so IMG/VR could not set the taxonomy.
     assert hit["imgvr_pident"] == 97.0
@@ -54,7 +84,10 @@ def test_hsps_on_the_same_query_bases_do_not_weight_identity_twice(tmp_path):
 
 
 def test_a_partial_overlap_counts_only_the_new_query_bases(tmp_path):
-    lines = [hsp("UVIG_A|x", 98.0, 1, 500, 1, 500, 900), hsp("UVIG_A|x", 96.0, 451, 900, 501, 950, 800)]
+    lines = [
+        hsp("UVIG_A|x", 98.0, 1, 500, 1, 500, 900),
+        hsp("UVIG_A|x", 96.0, 451, 900, 501, 950, 800),
+    ]
     hit = hits(tmp_path, lines)
     assert hit["imgvr_qcov"] == 0.9
     # The second HSP adds query 501..900 (400 bases), not its 450.
@@ -68,16 +101,25 @@ def test_first_ranked_target_fails_while_another_qualifies(tmp_path):
         hsp("UVIG_B|y", 96.0, 451, 950, 451, 950, 790),  # B: coverage 0.95, identity about 96.5
     ]
     hit = hits(tmp_path, lines)
-    assert (hit["imgvr_uvig"], hit["imgvr_qcov"]) == ("UVIG_A", 0.5)  # the designated best target
+    assert (hit["imgvr_uvig"], hit["imgvr_qcov"]) == (
+        "UVIG_A",
+        0.5,
+    )  # the designated best target
     assert hit["imgvr_best_target_qualifies"] == "false"
     assert hit["imgvr_any_target_qualifies"] == "true"
-    assert (hit["imgvr_qualifying_target_count"], hit["imgvr_qualifying_uvig"]) == (1, "UVIG_B")
+    assert (hit["imgvr_qualifying_target_count"], hit["imgvr_qualifying_uvig"]) == (
+        1,
+        "UVIG_B",
+    )
     # The taxonomy priority reads the designated best target, as before.
     rec = {**hit, "imgvr_lineage": "r__R;p__P", "genomad_class": "Unclassified"}
     assert source.choose_consensus(rec)[0] == "unclassified"
     # The thresholds are parameters: at 50% coverage the designated target qualifies too.
     loose = hits(tmp_path, lines, query_coverage_percent=50.0)
-    assert (loose["imgvr_best_target_qualifies"], loose["imgvr_qualifying_target_count"]) == ("true", 2)
+    assert (
+        loose["imgvr_best_target_qualifies"],
+        loose["imgvr_qualifying_target_count"],
+    ) == ("true", 2)
     assert loose["imgvr_qualifying_uvig"] == "UVIG_A"
 
 
@@ -112,7 +154,10 @@ def test_two_tools_reaching_different_ranks_keep_the_priority_and_show_it():
     # PhaBOX chosen (no geNomad class): its genus is the consensus rank.
     rec = {**genomad(""), **phabox("family:Straboviridae;genus:Tequatrovirus")}
     chosen = source.choose_consensus(rec)[0]
-    assert (chosen, source.consensus_rank_evidence(rec, chosen)["consensus_rank"]) == ("PhaBOX2", "genus")
+    assert (chosen, source.consensus_rank_evidence(rec, chosen)["consensus_rank"]) == (
+        "PhaBOX2",
+        "genus",
+    )
 
 
 def test_annotation_table_carries_the_target_and_rank_columns(tmp_path):
@@ -138,8 +183,7 @@ def test_annotation_table_carries_the_target_and_rank_columns(tmp_path):
             str(SUMMARY),
             "--catalog",
             str(tmp_path / "catalog.fna"),
-            "--sources",
-            json.dumps(files),
+            *retained_input_args(files),
             "--out",
             str(out),
         ],
@@ -150,6 +194,15 @@ def test_annotation_table_carries_the_target_and_rank_columns(tmp_path):
     with (out / "annotation.tsv").open() as handle:
         row = next(csv.DictReader(handle, delimiter="\t"))
     assert (row["imgvr_uvig"], row["imgvr_best_target_qualifies"]) == ("u1", "false")
-    assert (row["imgvr_any_target_qualifies"], row["imgvr_qualifying_uvig"]) == ("true", "u2")
-    assert (row["consensus_source"], row["consensus_family"]) == ("geNomAD", "class_Unclassified")
-    assert (row["consensus_rank"], row["consensus_finer_rank_sources"]) == ("class", "PhaBOX2:family")
+    assert (row["imgvr_any_target_qualifies"], row["imgvr_qualifying_uvig"]) == (
+        "true",
+        "u2",
+    )
+    assert (row["consensus_source"], row["consensus_family"]) == (
+        "geNomAD",
+        "class_Unclassified",
+    )
+    assert (row["consensus_rank"], row["consensus_finer_rank_sources"]) == (
+        "class",
+        "PhaBOX2:family",
+    )

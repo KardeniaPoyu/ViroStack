@@ -43,7 +43,7 @@ if CTX.enabled("viral_quality"):
             runtime=720,
             sample_slots=1,
         params:
-            script=CTX.script("catalogs/quality.py"),
+            script=str(CTX.repo / "modules/viral_quality/scripts/quality.py"),
             database=_quality_db,
             source=lambda wc: (
                 shlex.join([_quality_source_flag, _quality_sources[wc.sample]])

@@ -348,6 +348,7 @@ def resume_with(tmp_path, monkeypatch, run, release):
         work=lambda *parts: str(run / "work/tmp"),
         config=REPORT_ONLY,
         enabled=lambda name: True,
+        needs_native_runtime=lambda: False,
     )
     monkeypatch.setattr(cli, "inspect_configuration", lambda source, args: (ctx, {"missing_paths": []}))
     monkeypatch.setattr(cli, "disk_errors", lambda ctx: [])

@@ -8,7 +8,7 @@ replace [failures-and-recovery](failures-and-recovery.md) for deciding what to d
 
 ## Words
 
-- Rule: a recipe in `workflow/rules/*.smk` that turns input files into output files.
+- Rule: a recipe that turns input files into output files. Module rules live in `modules/NAME/`.
 - Job: one use of a rule, for example rule `qc_reads` for sample `S1`.
 - Wildcard: the variable part of a file name, for example `{sample}`.
 - DAG: the graph of all jobs needed for the targets of the enabled modules.

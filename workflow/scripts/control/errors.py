@@ -88,11 +88,6 @@ _CORE_REGISTRY: dict[str, ErrorInfo] = {
         "Add rows to the samples table, or disable the listed modules in CONFIG. For a global-input-only",
         "analysis use `samples: null`; never invent a placeholder sample.",
     ),
-    "CFG013": _info(
-        "Selected modules do not fit the assay",
-        "Set `assay: metagenome` in CONFIG if the data are whole-community metagenomes, otherwise",
-        "disable mag_binning and microbial_profiles. Ask the user if the assay is unclear.",
-    ),
     "CFG014": _info(
         "Unknown module name",
         "Use a module declared by this release in CONFIG. See the available names in config/config.yaml.",
@@ -104,9 +99,8 @@ _CORE_REGISTRY: dict[str, ErrorInfo] = {
     ),
     "CFG017": _info(
         "A rule file is missing, or a built-in module's rules are in two places",
-        "This checkout is incomplete or a module move is unfinished. Keep each built-in module's rules in",
-        "exactly one of workflow/rules/NAME.smk and modules/NAME/rules.smk, with NAME listed in the",
-        "Snakefile's RULE_FILES; ask the user before restoring files. Then rerun",
+        "Check the module directory and its rule_order declaration for a missing or duplicate rule",
+        "file. For a historical checkout, check the Snakefile's recorded rule inventory. Then rerun",
         "`python scripts/module_conformance.py`.",
     ),
     # Resources, databases and external inputs
@@ -274,29 +268,12 @@ _CORE_REGISTRY: dict[str, ErrorInfo] = {
         "The message names the table and cell. Values are numbers, or `NA` for a missing value; check",
         "that the run finished (`status --run RUN`) and that its tables were not edited by hand.",
     ),
-    "SEN003": _info(
-        "A run's abundance policy cannot be named from its records",
-        "`compare` reads each run's TPM from its own `viral_abundance.default_policy`, taken from the",
-        "effective configuration its latest attempt recorded; a configuration that names none is read as",
-        "`breadth_filtered`. The message says what is missing: give runs with a recorded configuration and",
-        "viral_abundance on. A run whose configuration records the protocol `bwa_coverm_primary_strict`",
-        "(a release before abundance policies) is not read as `breadth_filtered`; compare it by hand.",
-    ),
     "SEN004": _info(
         "A table `compare` reads is missing",
         "The message names the run and the file. A missing file is not an empty result (an empty catalog",
         "still writes header-only tables), so nothing is compared: check that the run finished with",
         "`python scripts/pipeline.py status --run RUN`, finish it with `resume` if it did not, and compare",
         "again. Do not create the file by hand.",
-    ),
-    "SEN005": _info(
-        "vOTUs cannot be matched by their representative sequences",
-        "`compare` matches vOTUs by the SHA-256 of their representative sequence, read from the run's own",
-        "`results/viral_catalog/representatives.fna` or from the imported `inputs.viral_catalog` its",
-        "recorded configuration names. The message says what is wrong: the imported FASTA changed since",
-        "the run read it (restore that file, or compare a run made from the current one), a matrix row",
-        "has no sequence in the catalog, or two representatives have the same sequence. Ask the user",
-        "before editing a catalog; names are never used instead.",
     ),
     # Submission package (pipeline.py export)
     "EXP001": _info(

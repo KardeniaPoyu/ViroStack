@@ -21,7 +21,7 @@ docs/development/roadmap/work-plan.md).
     python scripts/evidence_digest.py check              # dry-runs the scenarios the table names
     python scripts/evidence_digest.py check --baseline   # uses tests/fingerprints instead (no Snakemake)
     python scripts/evidence_digest.py show               # the current cell of every bound row
-    python scripts/evidence_digest.py compute alone/qc:qc --listing out.json
+    python scripts/evidence_digest.py compute SCENARIO:MODULE --listing out.json
 
 ``scripts/check.py`` runs ``check``. The digest is only as wide as the plan fingerprint: database
 content, files read without being named and branches no scenario selects are not covered

@@ -3,21 +3,42 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path
 import re
 
-from control.config import INPUTS, SAMPLE_COLUMNS, ConfigError, keys, read_yaml
-from control.modules import builtin_names, discover
+from control.config import INPUTS, SAMPLE_COLUMNS, SHARED_INPUTS, ConfigError, keys, read_yaml
+from control.modules import builtin_names, configured_input_names, discover
+from control.owner_declarations import REPO, ordered_owner_data
 from lib.feature_products import declared_products, declared_requirements
 
 TABLE_RELATIVE = "config/reuse.yaml"
 BIND_KINDS = {"sample_column", "input", "module_param"}
-PRODUCT_DEPENDENCIES = {
-    "viral_catalog": ("catalog", "viral_catalog"),
-    "sample_assembly": ("contigs", "assembly"),
-}
 TYPED_INPUT_CALL = re.compile(r"\bCTX\.input_product\s*\(")
 TYPED_INPUT_LITERAL = re.compile(r"""\bCTX\.input_product\s*\(\s*['"]([a-z_]+)['"]\s*(?=[,)])""")
+
+
+def product_dependencies(repo=REPO, *, descriptions=None):
+    """Return the input helper and provider for each reuse input type."""
+    dependencies = {}
+    for kind, (owner, spec) in ordered_owner_data(repo, "reuse_inputs", descriptions=descriptions).items():
+        helper = spec.get("helper")
+        if not isinstance(helper, str) or not helper.isidentifier():
+            raise ValueError(f"{owner}: reuse_inputs.{kind} needs a helper name")
+        dependencies[kind] = (helper, owner)
+    return dependencies
+
+
+PRODUCT_DEPENDENCIES = product_dependencies()
+
+
+@cache
+def feature_consumers(repo=REPO):
+    """Return the owner and parameter of each historical feature selector."""
+    return tuple(
+        (owner, parameter)
+        for parameter, (owner, _) in ordered_owner_data(repo, "reuse_feature_consumers").items()
+    )
 
 
 @dataclass(frozen=True)
@@ -30,7 +51,7 @@ class Bind:
     when_path: tuple[str, ...] = ()
     when_equals: object = None
     # A condition on the source run's own settings of the reused module (for example the
-    # viral_abundance policy its consumers read), checked against its effective configuration.
+    # policy its consumers read), checked against its effective configuration.
     source_path: tuple[str, ...] = ()
     source_equals: object = None
 
@@ -61,8 +82,13 @@ class FeaturePair:
     def paths(self, module):
         return {key: f"results/{module}/{getattr(self, key)}" for key in ("table", "status")}
 
-    def target(self, module):
-        return f"modules.result_summary.feature_products.{module}.{self.name}"
+    def target(self, module, *, consumer=None):
+        if consumer is None:
+            consumer = next(iter(feature_consumers()), None)
+        if consumer is None:
+            raise ValueError("No feature reuse consumer is declared")
+        owner, parameter = consumer
+        return f"modules.{owner}.{parameter}.{module}.{self.name}"
 
 
 @dataclass(frozen=True)
@@ -112,7 +138,7 @@ def condition(raw, label, defaults, module, origin):
     return path, raw["equals"]
 
 
-def parse_bind(raw, module, names, defaults, per_sample, origin) -> Bind:
+def parse_bind(raw, module, names, defaults, per_sample, origin, *, input_names=INPUTS) -> Bind:
     allowed = {"kind", "column", "key", "module", "path", "when", "when_source"}
     check_keys(raw, allowed, "reuse bind", origin)
     kind = raw.get("kind")
@@ -125,7 +151,7 @@ def parse_bind(raw, module, names, defaults, per_sample, origin) -> Bind:
     check_keys(raw, common | fields[kind], kind, origin)
     target, column, key = raw.get("module"), raw.get("column"), raw.get("key")
     path, when_path, when_equals = (), (), None
-    if kind == "input" and (not isinstance(key, str) or key not in INPUTS):
+    if kind == "input" and (not isinstance(key, str) or key not in input_names):
         raise malformed(f"unknown inputs key {key!r}", origin)
     if kind == "sample_column" and (not isinstance(column, str) or column not in SAMPLE_COLUMNS - {"sample"}):
         raise malformed(f"unknown or non-product sample column {column!r}", origin)
@@ -153,7 +179,7 @@ def parse_bind(raw, module, names, defaults, per_sample, origin) -> Bind:
     )
 
 
-def parse_product(raw, module, names, defaults, origin) -> Product:
+def parse_product(raw, module, names, defaults, origin, *, input_names=INPUTS) -> Product:
     check_keys(raw, {"id", "path", "per_sample", "group", "when_tool", "binds"}, "reuse product", origin)
     product_id, path = raw.get("id"), raw.get("path")
     if any(not isinstance(value, str) or not value.strip() for value in (product_id, path)):
@@ -178,16 +204,23 @@ def parse_product(raw, module, names, defaults, origin) -> Product:
     raw_binds = raw.get("binds")
     if not isinstance(raw_binds, list) or not raw_binds:
         raise malformed("every product needs at least one bind", origin)
-    binds = tuple(parse_bind(item, module, names, defaults, per_sample, origin) for item in raw_binds)
+    binds = tuple(
+        parse_bind(item, module, names, defaults, per_sample, origin, input_names=input_names)
+        for item in raw_binds
+    )
     return Product(product_id, Path(path).as_posix(), per_sample, group, when_tool, binds)
 
 
-def parse_entry(name, item, names, defaults, origin, requires=(), features=()) -> ModuleEntry:
+def parse_entry(
+    name, item, names, defaults, origin, requires=(), features=(), *, input_names=INPUTS
+) -> ModuleEntry:
     check_keys(item, {"upstream", "omitted_consumers", "products"}, f"reuse {name}", origin)
     raw_products = item.get("products", [])
     if not isinstance(raw_products, list) or not (raw_products or features):
         raise malformed(f"{name} lists no products", origin)
-    products = tuple(parse_product(entry, name, names, defaults, origin) for entry in raw_products)
+    products = tuple(
+        parse_product(entry, name, names, defaults, origin, input_names=input_names) for entry in raw_products
+    )
     ids = [p.id for p in products] + [f"{pair.name}.{key}" for pair in features for key in pair.paths(name)]
     if len(set(ids)) != len(ids):
         raise malformed(f"{name}: duplicate or reserved product ID", origin)
@@ -231,7 +264,9 @@ def ordered_declarations(modules):
     return (modules[name] for name in names)
 
 
-def module_entry(module, builtin, names, defaults, table):
+def module_entry(
+    module, builtin, names, defaults, table, *, input_names=INPUTS, dependencies=PRODUCT_DEPENDENCIES
+):
     name = module["name"]
     if "reuse" not in module and (name in builtin or not module.get("provides")):
         return None
@@ -259,19 +294,21 @@ def module_entry(module, builtin, names, defaults, table):
         literal = TYPED_INPUT_LITERAL.findall(rules)
         if set(literal) - set(requires):
             raise malformed(f"{name}: reusable typed inputs must be listed in requires", origin)
-        if len(TYPED_INPUT_CALL.findall(rules)) > len(literal) and set(requires) != set(PRODUCT_DEPENDENCIES):
+        if len(TYPED_INPUT_CALL.findall(rules)) > len(literal) and set(requires) != set(dependencies):
             raise malformed(
                 f"{name}: dynamic reusable typed inputs must declare every supported input type in requires",
                 origin,
             )
-    entry = parse_entry(name, module.get("reuse", {}), names, defaults, origin, requires, features)
-    dependencies = list(entry.upstream)
+    entry = parse_entry(
+        name, module.get("reuse", {}), names, defaults, origin, requires, features, input_names=input_names
+    )
+    upstream = list(entry.upstream)
     for kind in requires:
-        _, producer = PRODUCT_DEPENDENCIES[kind]
+        producer = dependencies.get(kind, (None, None))[1]
         if producer not in table:
             raise malformed(f"{name}: no reuse declaration for the {kind} provider", origin)
-        dependencies.extend((producer, *table[producer].upstream))
-    return replace(entry, upstream=tuple(dict.fromkeys(dependencies)))
+        upstream.extend((producer, *table[producer].upstream))
+    return replace(entry, upstream=tuple(dict.fromkeys(upstream)))
 
 
 def load_table(repo: Path) -> dict[str, ModuleEntry]:
@@ -280,6 +317,11 @@ def load_table(repo: Path) -> dict[str, ModuleEntry]:
     builtin = builtin_names(repo)
     modules = {item["name"]: item for item in discover(repo)}
     names = set(builtin) | set(modules)
+    try:
+        input_names = configured_input_names(repo, list(modules.values()), SHARED_INPUTS, fallback=INPUTS)
+        dependencies = product_dependencies(repo, descriptions=modules.values())
+    except ValueError as exc:
+        raise malformed(str(exc), str(repo)) from exc
     templates = {}
 
     def defaults(name):
@@ -295,9 +337,11 @@ def load_table(repo: Path) -> dict[str, ModuleEntry]:
     for name, item in raw.items():
         if name not in names:
             raise malformed(f"unknown module {name}")
-        table[name] = parse_entry(name, item, names, defaults, TABLE_RELATIVE)
+        table[name] = parse_entry(name, item, names, defaults, TABLE_RELATIVE, input_names=input_names)
     for module in ordered_declarations(modules):
-        entry = module_entry(module, builtin, names, defaults, table)
+        entry = module_entry(
+            module, builtin, names, defaults, table, input_names=input_names, dependencies=dependencies
+        )
         if entry is not None:
             table[entry.name] = entry
     return table

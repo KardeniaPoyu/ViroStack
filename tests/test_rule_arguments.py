@@ -5,8 +5,8 @@ run (found by the end-to-end HPC test: --settings became required while three st
 """
 
 import argparse
-import importlib.util
 import re
+import runpy
 import sys
 from pathlib import Path
 
@@ -16,8 +16,11 @@ from control.modules import all_rule_files  # noqa: E402
 
 SCRIPTS = ROOT / "workflow/scripts"
 RULE = re.compile(r"^\s*rule (\w+):", re.MULTILINE)
-SCRIPT = re.compile(r'script=(?:CTX\.script\("([^"]+)"\)|(\w+))')
-ASSIGNED = re.compile(r'^\s*(\w+)\s*=\s*CTX\.script\("([^"]+)"\)', re.MULTILINE)
+SCRIPT_PATH = r'(?:CTX\.script\("([^"]+)"\)|str\((\w+(?:\.repo)?) / "([^"]+\.py)"\))'
+SCRIPT = re.compile(rf"^\s*script\s*=\s*(?:{SCRIPT_PATH}|(\w+))\s*,", re.MULTILINE)
+ASSIGNED = re.compile(rf"^\s*(\w+)\s*=\s*{SCRIPT_PATH}\s*$", re.MULTILINE)
+DIRECTORIES = re.compile(r'^\s*(\w+)\s*=\s*(?:CTX\.repo|REPO) / "([^"]+)"\s*$', re.MULTILINE)
+FLAGS = re.compile(r"--[a-z][\w-]*")
 
 
 class Captured(Exception):
@@ -26,50 +29,83 @@ class Captured(Exception):
 
 
 def required_options(relative: str):
-    """Option strings argparse marks required in the script's main(), or None if it cannot be loaded."""
-    path = SCRIPTS / relative
+    """Option strings argparse marks required at the script's command-line entry point."""
+    path = ROOT / relative
+    original_path = sys.path[:]
     sys.path[:0] = [str(path.parent), str(SCRIPTS)]
-    original, argv = argparse.ArgumentParser.parse_args, sys.argv
+    parse_args = argparse.ArgumentParser.parse_args
+    parse_known_args = argparse.ArgumentParser.parse_known_args
+    argv = sys.argv
 
     def stop(self, args=None, namespace=None):
         raise Captured(self)
 
     argparse.ArgumentParser.parse_args = stop
+    argparse.ArgumentParser.parse_known_args = stop
     sys.argv = [str(path)]
     try:
-        spec = importlib.util.spec_from_file_location("rulecheck_" + path.stem, path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        module.main()
+        runpy.run_path(str(path), run_name="__main__")
     except Captured as captured:
         return {a.option_strings[0] for a in captured.parser._actions if a.required and a.option_strings}
     except (ImportError, SystemExit, AttributeError, TypeError):
         return None
     finally:
-        argparse.ArgumentParser.parse_args, sys.argv = original, argv
-        del sys.path[:2]
+        argparse.ArgumentParser.parse_args = parse_args
+        argparse.ArgumentParser.parse_known_args = parse_known_args
+        sys.argv = argv
+        sys.path[:] = original_path
     return None
+
+
+def script_path(legacy, base, relative, directories):
+    if legacy:
+        return f"workflow/scripts/{legacy}"
+    if base in {"CTX.repo", "REPO"}:
+        return relative
+    if base in directories:
+        return f"{directories[base]}/{relative}"
+    return None
+
+
+def shell_flags(text, block, shell):
+    flags = set(FLAGS.findall(shell))
+    for param in re.findall(r"{params\.(\w+)(?::\w+)?}", shell):
+        binding = re.search(rf"^\s*{param}\s*=\s*(\w+)\s*,", block, re.MULTILINE)
+        if binding:
+            variable = binding.group(1)
+            # A rule can interpolate a string of options through a shell parameter.
+            for value in re.findall(
+                rf'^\s*{variable}\s*=\s*(\(\n(?:[ \t]+f?"[^"\n]*"\n)+[ \t]+\)|f?"[^"\n]*")',
+                text,
+                re.MULTILINE,
+            ):
+                flags.update(FLAGS.findall(value))
+    return flags
 
 
 def rule_calls():
     """(rule file, rule name, script, flags used in its shell command)."""
     for smk in all_rule_files(ROOT):
         text = smk.read_text()
-        variables = dict(ASSIGNED.findall(text))
+        directories = dict(DIRECTORIES.findall(text))
+        variables = {}
+        for variable, legacy, base, relative in ASSIGNED.findall(text):
+            script = script_path(legacy, base, relative, directories)
+            if script:
+                variables.setdefault(variable, set()).add(script)
         starts = [m.start() for m in RULE.finditer(text)] + [len(text)]
         for start, end in zip(starts, starts[1:]):
             block = text[start:end]
             found = SCRIPT.search(block)
-            script = found and (found.group(1) or variables.get(found.group(2)))
-            if not script or "shell:" not in block:
+            if not found or "shell:" not in block:
                 continue
+            legacy, base, relative, variable = found.groups()
+            direct = script_path(legacy, base, relative, directories)
+            scripts = {direct} if direct else variables.get(variable, ())
             shell = block[block.index("shell:") :]
-            yield (
-                str(smk.relative_to(ROOT)),
-                RULE.match(block).group(1),
-                script,
-                set(re.findall(r"(--[a-z][\w-]*)", shell)),
-            )
+            flags = shell_flags(text, block, shell)
+            for script in sorted(scripts):
+                yield str(smk.relative_to(ROOT)), RULE.match(block).group(1), script, flags
 
 
 def test_rules_pass_every_required_option():

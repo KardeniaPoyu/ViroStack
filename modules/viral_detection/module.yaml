@@ -42,7 +42,7 @@ evidence:
     phiX174 contig score 0.99999 (p 0.0005) selected, synthetic non-viral contig score 0.60 rejected; prediction
     table passed the new completeness check. VIBRANT and VirSorter2 not run'
   next_gate: VIBRANT and VirSorter2 runs, candidate comparisons
-  execution_content: '`verified/viral_detection_dvf` `436d961caacc` verified at `f01a6ed` (run 86599; equal digest
+  execution_content: '`verified/viral_detection_dvf` `3f9d22a4a48d` verified at `f01a6ed` (run 86599; equal digest
     at that commit); DeepVirFinder only with module defaults, not yet compared with the run''s effective configuration;
     on 2026-11-16 the bundled `dvf.py` was replaced by the pinned upstream file plus `viro-stack.patch` (new job
     `prepare_dvf_script`, new script path, new `deepvirfinder_upstream` key) and the script that runs has the same
@@ -88,3 +88,42 @@ method_tools:
     extra_citations:
     - deepvirfinder_protocol
     protocol: version 1.2, github.com/secdio/DeepVirFinder_protocol commit 6bc7895
+
+sample_required: true
+
+config_inputs:
+- viral_candidates
+
+compatibility_exports:
+  context:
+    source: hooks.py
+    names:
+    - candidates
+    - candidate_fallback_samples
+    - per_sample_candidates
+  methods:
+    source: method_exports.py
+    names:
+    - DVF_PROTOCOL
+snapshot_assets:
+  order: 20
+  scripts:
+  - setting: deepvirfinder_script
+    when:
+      setting: tools.deepvirfinder
+recipe_resource_shortcuts:
+  virsorter2:
+    order: 2
+    text: "   - virsorter2 (Linux x86_64 + conda): `python workflow/scripts/databases/manage.py tool-setup\n   \
+      \  --resource virsorter2 --root REF_ROOT --write-config {dbfile}`; add `--dry-run` first\n"
+recipe_sample_columns:
+  viral_candidates:
+    order: 2
+database_metadata:
+  dvf_models:
+    licence_note: 'Source: models/ of https://github.com/secdio/DeepVirFinder_protocol at commit 6bc7895b9f0cb99c352ffa234caefd04b299dc61;
+      no other address or model format. Licence USC-RL v1.0 (academic or non-commercial only): the user confirms
+      before any download and it is recorded in PLAN.md. Check workflow/scripts/vendor/deepvirfinder/models.sha256.
+      Keep dvf.py of the same clone next to models/ (it is not bundled; the run checks and patches it). Not needed
+      with deepvirfinder: false.'
+    receipt_validator: validate_receipt

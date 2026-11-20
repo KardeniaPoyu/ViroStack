@@ -18,7 +18,7 @@ evidence:
   record: Two real Snakemake rules in a prebuilt `core-python` environment; opt-in test, needs `VIROME_TEST_CONDA_PREFIX`
     (skipped otherwise, including in CI); passed on Linux
   next_gate: MAG science tools
-  execution_content: '`alone/mag_virus_integration` `c7d90133cf5c` watched from `ea9648c` (2026-11-16); the opt-in
+  execution_content: '`alone/mag_virus_integration` `ac04aa4e7f8d` watched from `ea9648c` (2026-11-16); the opt-in
     test uses its own configuration, whose content was not recorded; execution content changed since (audits V15
     and V40, function table adapters and audit R28 join status, see CHANGELOG; local CLI tests cover typed/legacy
     and empty/no-edge/with-edge states)'

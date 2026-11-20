@@ -250,7 +250,7 @@ def test_skills_cover_the_features_agents_must_not_rewrite():
         "equal_when_split",
         "benchmark:",
         "scattergather",
-        "RULE_FILES",
+        "rule_order",
         "modules/NAME/",
         "risks.md",
     ):

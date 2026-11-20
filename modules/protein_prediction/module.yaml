@@ -19,3 +19,5 @@ method_tools:
     - Prodigal
     - - prodigal
     - prodigal
+controller_apis:
+  protein_method_inputs: scripts/method_inputs.py

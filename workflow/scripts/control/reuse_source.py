@@ -8,7 +8,7 @@ from pathlib import Path
 from control.identity import IdentityError, digest, file_hash
 from control.modules import describe
 from control.products import verify_import
-from control.reuse_table import FeaturePair
+from control.reuse_table import FeaturePair, feature_consumers
 from control.status import (
     DEAD,
     code_digest,
@@ -142,8 +142,8 @@ def verify_product(source: Source, relative: str) -> tuple[Verified | None, str 
     return Verified(relative, path, files[relative]["sha256"], files[relative]["size"]), None
 
 
-def reused_feature_paths(record, module, product, spec) -> dict[str, str]:
-    """Resolve the paired feature inputs selected by extend, checking both exact run receipts again."""
+def reused_feature_paths(record, module, product, spec, *, repo=None, consumer=None) -> dict[str, str]:
+    """Verify paired receipts and the requesting consumer's declared feature binding."""
     qualified = f"{module}.{product}"
     disabled = record.get("modules_disabled") if isinstance(record, dict) else None
     if not isinstance(disabled, list) or module not in disabled:
@@ -166,6 +166,10 @@ def reused_feature_paths(record, module, product, spec) -> dict[str, str]:
     if module not in source.enabled_modules():
         raise ValueError(f"{qualified}: feature provider was not enabled in its source run")
     verify_feature_declaration(source, module, product, spec)
+    consumers = feature_consumers() if repo is None else feature_consumers(repo)
+    declared = [pair.target(module, consumer=target) for target in consumers]
+    requested = pair.target(module, consumer=consumer) if consumer is not None else next(iter(declared), None)
+    pair_binds = None
     paths = {}
     for key, relative in pair.paths(module).items():
         entries = [
@@ -176,14 +180,19 @@ def reused_feature_paths(record, module, product, spec) -> dict[str, str]:
         if len(entries) != 1:
             raise ValueError(f"{qualified}: expected exactly one verified feature {key} reuse entry")
         entry = entries[0]
+        binds = entry.get("binds")
         if (
             entry.get("relative_path") != relative
             or entry.get("path") != str(source.run / relative)
-            or entry.get("binds") != [pair.target(module)]
+            or not isinstance(binds, list)
+            or requested not in binds
+            or binds != [target for target in declared if target in binds]
+            or (pair_binds is not None and binds != pair_binds)
         ):
             raise ValueError(
                 f"{qualified}: reused feature {key} path or binding differs from its declaration"
             )
+        pair_binds = binds
         verified, error = verify_product(source, relative)
         if verified is None:
             raise ValueError(f"{qualified}: cannot verify reused feature {key}: {error}")

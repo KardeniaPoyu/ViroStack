@@ -54,3 +54,9 @@ legacy_verification:
   representative_columns:
   - votu
   - scaffold
+
+configuration_hooks:
+  initialize: _config_initialize
+reuse_feature_consumers:
+  feature_products:
+    order: 1

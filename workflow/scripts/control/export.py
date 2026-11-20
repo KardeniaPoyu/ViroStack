@@ -36,6 +36,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from lib.legacy_routing import route_for_method
+
 from control.audit import write_audit
 from control.config import ConfigError
 from control.delivery_registry import REPO, delivery_name, delivery_source, supplementary_paths
@@ -200,7 +202,8 @@ def write_data_availability(record: dict, path: Path) -> Path:
         "",
         f"Raw sequencing reads of the {len(samples)} samples ({', '.join(samples) or 'none recorded'}) are "
         "available from [archive] under [accessions].",
-        "The vOTU representative sequences (`results/viral_catalog/representatives.fna`) are available from "
+        "The vOTU representative sequences "
+        f"(`{route_for_method('catalog')['relative_file']}`) are available from "
         "[archive] under [accession].",
         "The workflow code is available at [repository URL], release [tag], archived at [DOI]; this run used "
         f"run identity `{record.get('identity', '?')[:12]}`.",

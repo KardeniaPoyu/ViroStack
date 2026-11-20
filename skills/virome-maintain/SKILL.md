@@ -62,9 +62,9 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 
 ## Facts that are easy to get wrong
 
-- Rule files are included in the order of `RULE_FILES` in `workflow/Snakefile` (each entry is
-  `workflow/rules/ENTRY.smk` or `modules/ENTRY/rules.smk`); added modules follow. The Snakefile, not your
-  rule, sets `shell.prefix` (strict bash, thread caps, `TMPDIR`, release and snapshot checks).
+- Rule files with a declared `rule_order` load first. The rank lives in `module.yaml` or in an
+  additional rule file's `*.rules.yaml` sidecar. Unranked contributed modules follow in name order.
+  The Snakefile sets `shell.prefix` (strict bash, thread caps, `TMPDIR`, release and snapshot checks).
 - `CTX` (from `workflow/scripts/control/config.py`) is the only way to build paths and read settings.
 - Register module-specific errors under `errors:` in their `module.yaml`. Register controller-wide
   errors in `workflow/scripts/control/errors.py`. Regenerate `docs/usage/errors.md` with

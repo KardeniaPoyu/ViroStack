@@ -5,7 +5,7 @@ if CTX.enabled("host_prediction"):
     HOST_MODE = HOST_SETTINGS["mode"]
     if HOST_MODE not in ("default", "custom", "both"):
         raise ValueError("host_prediction.mode must be default, custom or both")
-    HOST_SCRIPT = CTX.script("host/iphop.py")
+    HOST_SCRIPT = str(CTX.repo / "modules/host_prediction/scripts/iphop.py")
     HOST_QUERY = CTX.catalog()
     HOST_DATABASE = CTX.db("iphop")
     HOST_CUSTOM_RECORD = None

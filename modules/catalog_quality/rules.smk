@@ -26,7 +26,7 @@ if CTX.enabled("catalog_quality"):
             runtime=1440,
             sample_slots=1,
         params:
-            script=CTX.script("summary/catalog_quality.py"),
+            script=str(CTX.repo / "modules/catalog_quality/scripts/catalog_quality.py"),
             database=_catalog_quality_db,
             out=CTX.result("catalog_quality"),
             work=CTX.work("catalog_quality"),

@@ -8,7 +8,7 @@ WORKFLOW_SCRIPTS = Path(__file__).resolve().parents[3] / "workflow/scripts"
 sys.path.insert(0, str(WORKFLOW_SCRIPTS / "catalogs"))
 sys.path.insert(0, str(WORKFLOW_SCRIPTS))
 from catalogs import pair_ani  # noqa: E402
-from control.module_hooks import load_hooks  # noqa: E402
+from control.module_api import load_api  # noqa: E402
 from lib.cells import ko_ids  # noqa: E402
 
 
@@ -247,10 +247,7 @@ def parse_genomad_lineage(lineage):
 
 
 def _phabox_reader():
-    path = WORKFLOW_SCRIPTS.parents[1] / "modules/phabox/scripts/saved_table.py"
-    if not path.is_file():
-        raise ValueError("The selected saved PhaBOX table requires the phabox module directory")
-    return load_hooks(path)
+    return load_api(WORKFLOW_SCRIPTS.parents[1], "phabox_table_reader")
 
 
 def parse_phabox_lineage(lineage):

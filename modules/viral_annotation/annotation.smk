@@ -37,7 +37,7 @@ if DRAMV_NATIVE is not None:
             mem_mb=4000,
             runtime=60,
         params:
-            script=CTX.script("annotation/dramv_flags.py"),
+            script=str(CTX.repo / "modules/viral_annotation/scripts/dramv_flags.py"),
             audit=DRAMV_AUDIT,
             # Leading space so the command of an imported table stays as it was.
             producer_status=(

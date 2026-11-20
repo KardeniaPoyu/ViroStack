@@ -1,0 +1,12 @@
+{
+  "reads": {
+    "order": 2,
+    "skip_before": [
+      "qc"
+    ],
+    "files": [
+      "reads_1.fq.gz",
+      "reads_2.fq.gz"
+    ]
+  }
+}

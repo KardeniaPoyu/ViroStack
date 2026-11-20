@@ -29,7 +29,14 @@ from control.reuse_equiv import (
     settings_reasons,
 )
 from control.reuse_source import Source, Verified, completion_problem, verify_product
-from control.reuse_table import Bind, FeaturePair, ModuleEntry, PRODUCT_DEPENDENCIES, Product
+from control.reuse_table import (
+    Bind,
+    FeaturePair,
+    ModuleEntry,
+    Product,
+    feature_consumers,
+    product_dependencies,
+)
 from lib.feature_products import UNAVAILABLE
 
 Reason = tuple[str, str]
@@ -149,9 +156,17 @@ def plan_product(ctx: Context, source: Source, product: Product, decision: Decis
 
 def plan_feature(ctx: Context, source: Source, feature: FeaturePair, decision: Decision) -> None:
     qualified = f"{decision.module}.{feature.name}"
-    if not ctx.enabled("result_summary") or qualified not in ctx.module("result_summary")["feature_products"]:
+    consumers = [
+        (owner, parameter)
+        for owner, parameter in feature_consumers(ctx.repo)
+        if owner in ctx.config["modules"]
+        and ctx.enabled(owner)
+        and qualified in ctx.module(owner).get(parameter, ())
+    ]
+    if not consumers:
         decision.notes.append(f"{qualified}: no enabled consumer in the new configuration")
         return
+    targets = tuple(feature.target(decision.module, consumer=consumer) for consumer in consumers)
     verified = []
     for key, relative in feature.paths(decision.module).items():
         found, error = verify_product(source, relative)
@@ -161,9 +176,7 @@ def plan_feature(ctx: Context, source: Source, feature: FeaturePair, decision: D
         if not found.path.is_file():
             decision.reasons.append(("REU004", f"{qualified}: expected a feature {key} file: {found.path}"))
             return
-        verified.append(
-            Reused(decision.module, f"{feature.name}.{key}", found, (feature.target(decision.module),))
-        )
+        verified.append(Reused(decision.module, f"{feature.name}.{key}", found, targets))
     decision.reused.extend(verified)
 
 
@@ -201,7 +214,9 @@ def equivalence_reasons(
     chain = [entry.name, *entry.upstream]
     enabled = [name for name in chain if name in source.enabled_modules()]
     files, databases, helpers = code_files(repo, enabled)
-    helpers.update(PRODUCT_DEPENDENCIES[kind][0] for kind in entry.requires)
+    if entry.requires:
+        dependencies = product_dependencies(repo)
+        helpers.update(dependencies[kind][0] for kind in entry.requires)
     texts = list(shared.reasons)
     texts += settings_reasons(source, ctx, chain)
     texts += input_reasons(source, ctx, helpers)

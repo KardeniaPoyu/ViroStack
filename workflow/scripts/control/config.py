@@ -16,9 +16,15 @@ from pathlib import Path
 import yaml
 
 from control.errors import ControlError
-from control.module_hooks import bind_hook
+from control.module_hooks import (
+    bind_hook,
+    compatibility_export,
+    compatibility_export_paths,
+    run_configuration_hooks,
+)
 from control.modules import discover as _discover
 from control.modules import ordered_rule_paths
+from control.run_layout import layout
 from control.product_bindings import (
     explicit_products,
     produced_products,
@@ -26,63 +32,31 @@ from control.product_bindings import (
     validate_requirements,
 )
 from control.modules import (
+    archived_configuration_set,
     builtin_names,
+    configuration_records,
+    configured_input_names,
     environment_index,
     environment_path,
     legacy_module_template,
     module_template,
     module_templates,
     rule_paths,
+    sample_requirements,
 )
 from lib.feature_products import PRODUCT_TYPES, declared_requirements, name_ok
 from lib.abundance_bundle import ABUNDANCE_METRICS
+from lib.legacy_routing import legacy_routes
 
-BUILTIN_ORDER = builtin_names(Path(__file__).resolve().parents[3])
+REPO = Path(__file__).resolve().parents[3]
+BUILTIN_ORDER = builtin_names(REPO)
 # Modules added as directories under modules/ (control/modules.py), after the built-in ones.
-DISCOVERED = _discover(Path(__file__).resolve().parents[3], BUILTIN_ORDER)
+DISCOVERED = _discover(REPO, BUILTIN_ORDER)
 MODULES = BUILTIN_ORDER + tuple(module["name"] for module in DISCOVERED)
-INPUTS = {"viral_catalog", "viral_candidates", "proteins", "gff", "mags"}
-SAMPLE_MODULES = {
-    "qc",
-    "host_filter",
-    "assembly",
-    "viral_detection",
-    "viral_quality",
-    "viral_catalog",
-    "viral_abundance",
-    "mag_binning",
-    "mag_abundance",
-    "microbial_profiles",
-    "crispr",
-    "microdiversity",
-    "euk_rrna",
-}
+SHARED_INPUTS = frozenset({"proteins", "gff"})
+INPUTS = configured_input_names(REPO, _discover(REPO), SHARED_INPUTS)
+SAMPLE_MODULES = sample_requirements(REPO, _discover(REPO))
 SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates", "viral_candidates_provenance"}
-BREADTH_POLICY = "breadth_filtered"
-# viral_abundance.protocol since abundance policies (and default_policy) were introduced; a release before
-# them recorded bwa_coverm_primary_strict and wrote CoverM primary at the unprefixed names.
-BREADTH_PROTOCOL = "bwa_samtools_breadth_filtered"
-COVERM_POLICIES = ("primary", "strict")
-_COVERM_FILES = {
-    "counts": "votu_counts_breadth_filtered.tsv",
-    "tpm": "votu_tpm.tsv",
-    "rpkm": "votu_rpkm.tsv",
-    "mean_depth": "votu_mean_depth.tsv",
-    "breadth": "votu_reference_breadth_fraction.tsv",
-    "summary": "sample_mapping_summary.tsv",
-    "status": "status.json",
-}
-# Product -> file name per abundance policy. Every policy writes its own subdirectory
-# (abundance_folder); the default policy's tables are also copied to the unprefixed names.
-ABUNDANCE_FILES = {
-    BREADTH_POLICY: _COVERM_FILES | {"breadth": "votu_reference_breadth_percent.tsv"},
-    "primary": _COVERM_FILES,
-    "strict": _COVERM_FILES,
-}
-# Products of the default policy copied to results/viral_abundance/ itself (with a status.json that
-# names the policy): the run's main abundance tables, under the policy's own file names.
-DEFAULT_ABUNDANCE_COPIES = ("counts", "tpm", "rpkm", "mean_depth", "breadth", "summary")
-# The four matrices result_summary joins into one long abundance table, from one set (audit V48).
 SUMMARY_MATRICES = ABUNDANCE_METRICS
 # A configuration written before defaults_contract was retired may still name it; it is ignored
 # because each run records its materialised effective configuration (module defaults merged).
@@ -93,140 +67,14 @@ class ConfigError(ControlError):
     """An actionable configuration or input-contract error."""
 
 
-def abundance_policies(settings):
-    """Policies a viral_abundance configuration computes; breadth_filtered is always one."""
-    extra = settings["coverm_policies"]
-    if not isinstance(extra, list) or any(name not in COVERM_POLICIES for name in extra):
-        raise ConfigError(
-            f"viral_abundance.coverm_policies may only list {list(COVERM_POLICIES)}", code="CFG015"
-        )
-    if len(set(extra)) != len(extra):
-        raise ConfigError("viral_abundance.coverm_policies lists a policy twice", code="CFG015")
-    return [BREADTH_POLICY] + extra
-
-
-def abundance_default(settings):
-    """The policy consumers read when they name none; it must be one the configuration computes."""
-    policies = abundance_policies(settings)
-    default = settings["default_policy"]
-    if default not in policies:
-        raise ConfigError(
-            f"viral_abundance.default_policy {default!r} is not computed (computed: {policies}); "
-            f"list it in viral_abundance.coverm_policies or choose a computed default_policy",
-            code="CFG015",
-        )
-    return default
-
-
-def abundance_folder(policy):
-    """A policy's own subdirectory of results/viral_abundance/: breadth_filtered/ or coverm_<policy>/."""
-    if policy == BREADTH_POLICY:
-        return BREADTH_POLICY
-    if policy in COVERM_POLICIES:
-        return f"coverm_{policy}"
-    raise ConfigError(f"Unknown viral_abundance policy {policy!r}", code="CFG015")
-
-
-def abundance_file(settings, metric, policy=None):
-    """A matrix's path relative to results/viral_abundance/; policy None means default_policy.
-
-    The only rule that maps a policy to its files in a run of this release: every policy in its own
-    subdirectory (abundance_folder). The workflow's consumers (Context.viral_abundance) read these;
-    the unprefixed copies of the default policy (default_abundance_file) are for people and exports."""
-    policies = abundance_policies(settings)
-    policy = policy or abundance_default(settings)
-    if policy not in policies:
-        raise ConfigError(
-            f"viral_abundance policy {policy!r} is not computed; computed: {policies}", code="CFG015"
-        )
-    if metric not in ABUNDANCE_FILES[policy]:
-        raise ConfigError(f"Unknown abundance product {metric!r} for policy {policy}", code="CFG015")
-    return f"{abundance_folder(policy)}/{ABUNDANCE_FILES[policy][metric]}"
-
-
-def default_abundance_file(settings, metric):
-    """The unprefixed copy of a default-policy product, relative to results/viral_abundance/ (B4-D5).
-
-    The file keeps the policy's own name (the breadth table is ..._percent for breadth_filtered,
-    ..._fraction for CoverM); ``status`` is the record that names the policy the copies came from."""
-    policy = abundance_default(settings)
-    if metric != "status" and metric not in DEFAULT_ABUNDANCE_COPIES:
-        raise ConfigError(f"{metric!r} is not copied to the unprefixed abundance names", code="CFG015")
-    return ABUNDANCE_FILES[policy][metric]
-
-
-def abundance_layout_split(folder):
-    """True when a run's results/viral_abundance/ has one subdirectory per policy (B4-D5 on).
-
-    Runs of earlier releases kept breadth_filtered at the unprefixed names and had no breadth_filtered/
-    subdirectory; their unprefixed status.json is breadth_filtered's own record. From B4-D5 on, the
-    unprefixed status.json is the record of the default-policy copies and names ``default_policy``."""
-    folder = Path(folder)
-    if (folder / BREADTH_POLICY).is_dir():
-        return True
-    try:
-        record = json.loads((folder / "status.json").read_text())
-    except (OSError, ValueError):
-        return False
-    return isinstance(record, dict) and "default_policy" in record
-
-
-def recorded_policy_file(run, policy, metric):
-    """Path of one policy's ``metric`` in a finished run, whichever release wrote it.
-
-    A CoverM policy is under coverm_<policy>/ in every release. breadth_filtered is under
-    breadth_filtered/ in a run with per-policy subdirectories (abundance_layout_split) and at the
-    unprefixed names in a run of an earlier release."""
-    if policy not in ABUNDANCE_FILES:
-        raise ValueError(f"unknown viral_abundance policy {policy!r}")
-    if metric not in ABUNDANCE_FILES[policy]:
-        raise ValueError(f"unknown abundance product {metric!r} for policy {policy}")
-    folder = Path(run) / "results/viral_abundance"
-    name = ABUNDANCE_FILES[policy][metric]
-    if policy == BREADTH_POLICY and not abundance_layout_split(folder):
-        return folder / name
-    return folder / abundance_folder(policy) / name
-
-
-def recorded_default_policy(effective):
-    """The default abundance policy a finished run's consumers read, from its recorded configuration.
-
-    ``effective`` is the run's recorded effective configuration (``provenance/attempts/ID/
-    effective-config.json``), so the answer is the run's own policy, not today's template. A run
-    whose configuration names no ``default_policy`` is read as breadth_filtered (decision B4-D5: its
-    default at the time), unless the configuration itself contradicts that: a recorded protocol other
-    than the breadth_filtered one (bwa_coverm_primary_strict, a release before abundance policies, wrote
-    CoverM primary at the unprefixed names). ValueError with the reason when the record cannot say: no
-    configuration, viral_abundance not enabled, or such a protocol."""
-    if not isinstance(effective, dict):
-        raise ValueError("the run records no effective configuration")
-    module = (effective.get("modules") or {}).get("viral_abundance") or {}
-    if not module.get("enabled"):
-        raise ValueError("viral_abundance is not enabled in the run's recorded configuration")
-    settings = module.get("parameters") or {}
-    if "default_policy" not in settings:
-        protocol = settings.get("protocol", BREADTH_PROTOCOL)
-        if protocol != BREADTH_PROTOCOL:
-            raise ValueError(
-                "the run's recorded configuration names no viral_abundance.default_policy and records "
-                f"protocol {protocol!r} (a release before abundance policies, whose unprefixed matrices are "
-                "CoverM's), so it is not read as breadth_filtered"
-            )
-        return BREADTH_POLICY
-    policy = settings["default_policy"]
-    if policy not in ABUNDANCE_FILES:
-        raise ValueError(f"the run's recorded viral_abundance.default_policy {policy!r} is not a policy")
-    return policy
-
-
-def recorded_abundance(effective, run, metric, policy=None):
-    """(policy, path) of the matrix a finished run's consumers read for ``metric``.
-
-    Policy None is the run's recorded default (recorded_default_policy: breadth_filtered when the
-    configuration names none); the path is that policy's own file (recorded_policy_file), so a run of
-    an earlier release, whose unprefixed files were always breadth_filtered, is read correctly too."""
-    policy = policy or recorded_default_policy(effective)
-    return policy, recorded_policy_file(run, policy, metric)
+def __getattr__(name):
+    """Resolve a previously public configuration symbol from its declared owner."""
+    if name == "__all__":
+        current = {symbol for symbol in globals() if not symbol.startswith("_")}
+        return sorted(current | compatibility_export_paths(REPO, "config").keys())
+    if name.startswith("_"):
+        raise AttributeError(name)
+    return compatibility_export(REPO, "config", name)
 
 
 def rule_files(repo, entries=None):
@@ -441,13 +289,10 @@ def load_reuse_record(value, base, sources):
     return value
 
 
-# mag_annotation.annotated_set: which representative MAGs get proteins predicted and annotated.
-ANNOTATED_SETS = ("hq_marker_candidate", "all_representatives")
-
-
 class Context:
     def __init__(self, raw, source, repo):
         self.repo = Path(repo).resolve()
+        self._legacy_products, self._read_routes = legacy_routes(self.repo)
         self.source = Path(source).resolve()
         self.config_sources = [self.source]
         keys(
@@ -496,10 +341,19 @@ class Context:
         self.input_paths = set()
         self.sample_rows = {}
         self._modules = {}
+        descriptions = _discover(self.repo)
+        inherited = _discover(REPO) if self.repo != REPO else []
+        guard_descriptions = (
+            [] if archived_configuration_set(self.repo, "INPUTS") is not None else descriptions
+        )
+        try:
+            allowed_inputs = configured_input_names(self.repo, descriptions, SHARED_INPUTS, fallback=INPUTS)
+        except ValueError as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
         supplied = raw.get("inputs") or {}
-        keys(supplied, INPUTS | {"products"}, "inputs")
+        keys(supplied, allowed_inputs | {"products"}, "inputs")
         self._inputs = {
-            key: self._external(supplied[key]) for key in supplied if key in INPUTS and supplied[key]
+            key: self._external(supplied[key]) for key in supplied if key in allowed_inputs and supplied[key]
         }
         try:
             typed_imports, imported_products = explicit_products(supplied.get("products", {}), self._external)
@@ -539,7 +393,6 @@ class Context:
         self.samples = list(self.sample_rows)
         choices = raw.get("modules") or {}
         keys(choices, module_defaults, "modules")
-        descriptions = _discover(self.repo)
         declarations = {module["name"]: module for module in descriptions}
         for name in module_defaults:
             entry = choices.get(name, {"enabled": False})
@@ -578,39 +431,37 @@ class Context:
             }
         except ValueError as exc:
             raise ConfigError(str(exc), code=getattr(exc, "code", "CFG006")) from exc
-        annotated = self._modules["mag_annotation"]["parameters"].get("annotated_set")
-        if annotated not in ANNOTATED_SETS:
-            raise ConfigError(
-                f"modules.mag_annotation.annotated_set must be one of {', '.join(ANNOTATED_SETS)} "
-                f"(got {annotated!r})",
-                code="CFG006",
-            )
+        run_configuration_hooks(self, guard_descriptions, inherited, "validate")
         if not self.samples:
+            try:
+                required_samples = sample_requirements(self.repo, descriptions, fallback=SAMPLE_MODULES)
+            except ValueError as exc:
+                raise ConfigError(str(exc), code="CFG006") from exc
             needing_samples = sorted(
-                {name for name in SAMPLE_MODULES if self.enabled(name)}
-                | {name for name, needs in self._product_needs.items() if "sample_assembly" in needs}
+                {name for name in self._modules if name in required_samples and self.enabled(name)}
+                | {
+                    name
+                    for name, needs in self._product_needs.items()
+                    if any(self._legacy_products.get(kind, {}).get("scope") == "sample" for kind in needs)
+                }
             )
             if needing_samples:
                 raise ConfigError(
                     "These enabled modules require at least one sample: " + ", ".join(needing_samples),
                     code="CFG012",
                 )
-        catalog = self._modules["viral_catalog"]
-        if (
-            catalog["enabled"]
-            and catalog["parameters"].get("anicalc_script")
-            and catalog["parameters"].get("ani_method") == "unique_columns"
-        ):
-            # Owner decision B4-D16 (10): a warning, not an error; the rule neither reads nor snapshots it.
-            self.notices.append(
-                "WARNING: modules.viral_catalog.parameters.anicalc_script is set, but ani_method is "
-                "unique_columns: the script is ignored (it runs only with ani_method: checkv_anicalc)."
-            )
-        if raw["assay"] == "virome" and any(self.enabled(x) for x in ("mag_binning", "microbial_profiles")):
-            raise ConfigError(
-                "MAG construction/community profiling require assay: metagenome; do not infer community representation from enriched viromes",
-                code="CFG013",
-            )
+        run_configuration_hooks(self, guard_descriptions, inherited, "notice")
+        for name, module in configuration_records(guard_descriptions, inherited, "assay_requirement").items():
+            if name in self._modules and self.enabled(name):
+                requirement = module["assay_requirement"]
+                if (
+                    not isinstance(requirement, dict)
+                    or set(requirement) != {"assay", "message"}
+                    or not all(isinstance(value, str) and value for value in requirement.values())
+                ):
+                    raise ConfigError(f"{name}: invalid assay_requirement", code="CFG006")
+                if raw["assay"] != requirement["assay"]:
+                    raise ConfigError(requirement["message"], code="CFG013")
         self.databases = {}
         # Names a selected tool asked for without a configured path, in the order asked (db()).
         self.missing_databases = []
@@ -641,14 +492,12 @@ class Context:
         if self.reuse is not None:
             self.config["reuse"] = self.reuse
         requirements = {kind for needs in self._product_needs.values() for kind in needs}
-        if "viral_catalog" in requirements:
-            self.input_product("viral_catalog")
-        if "sample_assembly" in requirements:
-            for sample in self.samples:
-                self.input_product("sample_assembly", sample)
-        self._summary_features = (
-            self.collect_summary_feature_inputs() if self.enabled("result_summary") else ({}, [])
-        )
+        for kind, spec in self._legacy_products.items():
+            if kind not in requirements:
+                continue
+            for sample in self.samples if spec["scope"] == "sample" else (None,):
+                self.input_product(kind, sample)
+        run_configuration_hooks(self, guard_descriptions, inherited, "initialize")
 
     def __getattr__(self, name):
         if name.startswith("_"):
@@ -754,10 +603,9 @@ class Context:
     require_db = db
 
     def reads(self, sample, before=None):
-        if self.enabled("host_filter") and before not in {"qc", "host_filter"}:
-            return tuple(self.result("host_filter", sample, f"reads_{i}.fq.gz") for i in (1, 2))
-        if self.enabled("qc") and before != "qc":
-            return tuple(self.result("qc", sample, f"reads_{i}.fq.gz") for i in (1, 2))
+        for module, spec in self._read_routes:
+            if module in self._modules and self.enabled(module) and before not in spec["skip_before"]:
+                return tuple(self.result(module, sample, file) for file in spec["files"])
         row = self.sample_rows[sample]
         if not row.get("read1") or not row.get("read2"):
             raise ConfigError(
@@ -765,95 +613,22 @@ class Context:
             )
         return tuple(self.data_path(row[key]) for key in ("read1", "read2"))
 
-    def contigs(self, sample):
-        if self.enabled("assembly"):
-            return self.result("assembly", sample, "contigs.fna")
-        path = self.sample_rows[sample].get("contigs")
-        if not path:
-            raise ConfigError(f"sample {sample}: provide contigs or enable assembly", code="CFG015")
-        return self.data_path(path)
-
     def input_product(self, kind, sample=None):
         """Resolve a declared product through the existing native or explicit import routes."""
-        if kind == "viral_catalog" and sample is None:
-            return self.catalog()
-        if kind == "sample_assembly" and sample in self.sample_rows:
-            return self.contigs(sample)
+        route = self._legacy_products.get(kind)
+        if route:
+            if route["scope"] == "run" and sample is None:
+                return getattr(self, route["method"])()
+            if route["scope"] == "sample" and sample in self.sample_rows:
+                return getattr(self, route["method"])(sample)
         raise ConfigError(f"Unknown requested product or missing sample for {kind!r}", code="CFG015")
 
-    def candidates(self, sample):
-        if self.enabled("viral_detection"):
-            return self.result("viral_detection", sample, "candidates.fna")
-        path = self.sample_rows[sample].get("viral_candidates") or self._inputs.get("viral_candidates")
-        if not path:
-            raise ConfigError(
-                f"sample {sample}: provide viral_candidates or enable viral_detection", code="CFG015"
-            )
-        return self.data_path(path)
-
-    def candidate_provenance(self, sample):
-        """Selected caller support for viral_quality. Only the imported opt-in reads external evidence."""
-        imported = self.module("viral_quality")["use_imported_candidate_support"]
-        if self.enabled("viral_detection"):
-            if imported:
-                raise ConfigError(
-                    "Imported candidate support requires viral_detection to be disabled", code="CFG015"
-                )
-            return self.result("viral_detection", sample, "sources.tsv")
-        if not imported:
-            return None
-        path = self.sample_rows[sample].get("viral_candidates_provenance")
-        if not path:
-            raise ConfigError(
-                f"sample {sample}: imported candidate support requires viral_candidates_provenance",
-                code="CFG015",
-            )
-        return self.data_path(path)
-
-    def candidate_fallback_samples(self):
-        """Samples whose ``candidates`` is inputs.viral_candidates, in sample order (audit V50).
-
-        That file names no sample, so it is not any one sample's candidates: viral_catalog collects it once,
-        without a sample, and viral_quality refuses it (``per_sample_candidates``).
-        """
-        if self.enabled("viral_detection") or not self._inputs.get("viral_candidates"):
-            return []
-        return [s for s in self.samples if not self.sample_rows[s].get("viral_candidates")]
-
-    def per_sample_candidates(self, module):
-        """CFG015 when a sample would judge inputs.viral_candidates as its own candidates (audit V50)."""
-        fallback = self.candidate_fallback_samples()
-        if fallback:
-            raise ConfigError(
-                f"samples {', '.join(fallback)}: {module} judges each sample's own candidates, but "
-                "inputs.viral_candidates names no sample, so it cannot stand for theirs. Fill their "
-                "viral_candidates column in the samples table (a merged FASTA of unknown samples gets a "
-                "samples-table row of its own) and leave inputs.viral_candidates empty, enable viral_detection, "
-                f"or disable {module} so that viral_catalog collects inputs.viral_candidates once, without a sample",
-                code="CFG015",
-            )
-
-    def imported_membership(self, members, clusters):
-        """CFG021 when imported clusters and members break the vOTU membership rules (audit V54).
-
-        Checked once both files exist; the summary applies the same rules when it reads them. The summary
-        reads a member by `joint_id` and its sample from `sample_id` (or `sample`): a manifest with other
-        column names (an import layout may name its own) is refused here too, not left to fail in the
-        summary job or to count no source sample.
-        """
-        if not (Path(members).is_file() and Path(clusters).is_file()):
-            return
-        message = imported_membership_error(members, clusters)
-        if message:
-            raise ConfigError(message, code="CFG021")
-
-    def catalog(self):
-        if self.enabled("viral_catalog"):
-            return self.result("viral_catalog", "representatives.fna")
-        path = self._inputs.get("viral_catalog")
-        if not path:
-            raise ConfigError("Provide inputs.viral_catalog or enable viral_catalog", code="CFG015")
-        return self.data_path(path)
+    def needs_native_runtime(self):
+        layouts = layout(self.repo)
+        return any(
+            self.enabled(name) and not (name in layouts and layouts[name]["portable"])
+            for name in self._modules
+        )
 
     def proteins(self):
         path = self._inputs.get("proteins")
@@ -935,7 +710,7 @@ def module_file_error(exc, rule_path, repo):
 
 
 def database_inputs(ctx, rules):
-    """Fixed rule inputs inside a configured database directory (e.g. vConTACT3's reference parquet).
+    """Fixed rule inputs inside a configured database directory.
 
     No rule makes them, so they must exist before the run; recording them in ctx.input_paths lets
     check and plan list them as RES005 instead of Snakemake failing on a missing input. Input

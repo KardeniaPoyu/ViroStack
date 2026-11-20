@@ -58,7 +58,7 @@ if CTX.enabled("viral_catalog"):
     _db_dir = CTX.work("viral_catalog", "blastdb")
     _queries = [CTX.work("viral_catalog", "queries", f"query_{i}.fa") for i in _catalog_shard_ids]
     _blasts = [CTX.work("viral_catalog", "blast", f"query_{i}.tsv") for i in _catalog_shard_ids]
-    _script = CTX.script("catalogs/build_catalog.py")
+    _script = str(CTX.repo / "modules/viral_catalog/scripts/build_catalog.py")
     _settings = json.dumps(_catalog_settings)
     CTX.targets.append(CTX.result("viral_catalog", "status.json"))
     CTX.targets.extend(
@@ -98,7 +98,7 @@ if CTX.enabled("viral_catalog"):
         conda:
             CTX.env("catalog")
         params:
-            script=CTX.script("catalogs/split_fasta_balanced.py"),
+            script=str(CTX.repo / "modules/viral_catalog/scripts/split_fasta_balanced.py"),
             out=_query_dir,
             shard_count=_catalog_shard_count,
         shell:

@@ -7,7 +7,7 @@ if CTX.enabled("crispr_host_prediction"):
     _crispr_cli = CTX.data_path(_crispr["cli"])
     _crispr_db = CTX.db("crispropendb")
     _crispr_catalog = CTX.catalog()
-    _crispr_script = CTX.script("host/crispropendb.py")
+    _crispr_script = str(CTX.repo / "modules/crispr_host_prediction/scripts/crispropendb.py")
     CTX.env("crispropendb")
     CTX.env("core-python")
     CTX.targets.extend(

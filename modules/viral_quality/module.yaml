@@ -21,7 +21,7 @@ evidence:
     run); mixed reference/synthetic input gave 2 candidates, 1 retained; empty input gave `no_candidates`; independent
     checker passed'
   next_gate: Completeness accuracy, no-hit behaviour, upstream checksum, other database versions
-  execution_content: '`alone/viral_quality` `21c0bdbb221d` watched from `ea9648c` (2026-11-16); the CheckV pilot''s
+  execution_content: '`alone/viral_quality` `b93d7a8676c9` watched from `ea9648c` (2026-11-16); the CheckV pilot''s
     content was not recorded; execution content changed since (2026-11-17: `checkv_policy.py` writes `NA` instead
     of `0.0` in the `contamination` column of `decisions.tsv` when CheckV gave no estimate; tier decisions unchanged.
     2026-11-19, audit V22: a parent with several CheckV viral regions, which used to stop the step, is split and
@@ -51,3 +51,16 @@ method_tools:
     - checkv
 database_citations:
   checkv: checkv
+
+sample_required: true
+
+compatibility_exports:
+  context:
+    source: hooks.py
+    names:
+    - candidate_provenance
+recipe_resource_shortcuts:
+  checkv:
+    order: 1
+    text: "   - checkv: `python workflow/scripts/databases/manage.py build --resource checkv\n     --root REF_ROOT\
+      \ --write-config {dbfile}`\n"

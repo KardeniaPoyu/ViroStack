@@ -59,6 +59,20 @@ NAMES = (
 )
 SCOPE = [CONTROL / f"{name}.py" for name in NAMES]
 SCOPE.extend(sorted((ROOT / "modules").glob("*/hooks.py")))
+from control.modules import describe, module_dirs
+
+for directory in module_dirs(ROOT):
+    for file in describe(directory).get("controller_apis", {}).values():
+        SCOPE.append(directory / file)
+for path in tuple(SCOPE):
+    if not path.is_file():
+        continue
+    source = path.read_text()
+    if "from runpy import run_path" in source:
+        for candidate in re.findall(r'"(modules/[^"\n]+\.py)"', source):
+            SCOPE.append(ROOT / candidate)
+
+
 SCOPE.append(ROOT / "scripts/pipeline.py")
 ERROR_CLASSES = {"ConfigError", "IdentityError"}
 

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOGS = ROOT / "workflow/scripts/catalogs"
 ANICALC = ROOT / "workflow/scripts/vendor/checkv/anicalc.py"
 ANICLUST = ROOT / "workflow/scripts/vendor/checkv/aniclust.py"
-BUILD = CATALOGS / "build_catalog.py"
+BUILD = ROOT / "modules/viral_catalog/scripts/build_catalog.py"
 sys.path.insert(0, str(CATALOGS))
 
 # BLAST field names of the catalog search (`std`, qlen, slen, btop), in BLAST's output order.

@@ -53,7 +53,7 @@ if CTX.enabled("viral_detection"):
             conda:
                 CTX.env("core-python")
             params:
-                script=CTX.script("catalogs/prepare_dvf.py"),
+                script=str(CTX.repo / "modules/viral_detection/scripts/prepare_dvf.py"),
                 patch=CTX.script("vendor/deepvirfinder/viro-stack.patch"),
                 checksums=CTX.script("vendor/deepvirfinder/dvf.sha256"),
             shell:
@@ -81,7 +81,7 @@ if CTX.enabled("viral_detection"):
             runtime=1440,
             sample_slots=1,
         params:
-            script=CTX.script("catalogs/call_viruses.py"),
+            script=str(CTX.repo / "modules/viral_detection/scripts/call_viruses.py"),
             work=lambda wc: CTX.work("viral_detection", wc.sample, wc.tool, "native"),
             database=lambda wc: _call_dbs[wc.tool],
             models=lambda wc: (
@@ -118,8 +118,8 @@ if CTX.enabled("viral_detection"):
         conda:
             CTX.env("core-python")
         params:
-            script=CTX.script("catalogs/merge_candidates.py"),
-            callers=lambda wc: caller_merge_args(wc.sample, _call_tools, _genomad_receipt, _genomad_calls),
+            script=str(CTX.repo / "modules/viral_detection/scripts/merge_candidates.py"),
+            callers=lambda wc: CTX.caller_merge_args(wc.sample, _call_tools, _genomad_receipt, _genomad_calls),
             minimum=_call_settings["deepvirfinder_min_length_bp"],
             score=_call_settings["deepvirfinder_score"],
             pvalue=_call_settings["deepvirfinder_pvalue"],

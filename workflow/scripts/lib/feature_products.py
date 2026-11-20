@@ -11,6 +11,8 @@ from pathlib import Path, PurePosixPath
 from lib.states import COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, public_state
 from lib.content_hash import file_sha256
 
+from lib.legacy_routing import legacy_routes
+
 FEATURE_TYPE = "votu_features@1"
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 INTEGER = re.compile(r"[+-]?[0-9]+\Z")
@@ -30,7 +32,7 @@ PRODUCT_TYPES = frozenset(
         "status@1",
     }
 )
-LEGACY_INPUT_PRODUCTS = frozenset({"viral_catalog", "sample_assembly"})
+LEGACY_INPUT_PRODUCTS = frozenset(legacy_routes(Path(__file__).resolve().parents[3])[0])
 INPUT_PRODUCTS = PRODUCT_TYPES | LEGACY_INPUT_PRODUCTS
 FIELD_TYPES = {"string", "integer", "number", "boolean"}
 REQUIRED_METADATA = {"type", "unit"}

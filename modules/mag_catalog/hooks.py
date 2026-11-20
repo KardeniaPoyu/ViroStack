@@ -37,3 +37,11 @@ def drep_quality_filters(self):
             )
         explicit[name] = value
     return explicit
+
+
+def mag_external_genomes(self, module):
+    """Genome directory given to a MAG stage that has no enabled upstream module."""
+    configured = self.module(module).get("genomes") or self.config.get("inputs", {}).get("mags")
+    if not configured:
+        raise ValueError(f"modules.{module}: provide genomes or enable the required upstream module")
+    return self.data_path(configured)

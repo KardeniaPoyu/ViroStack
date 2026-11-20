@@ -66,7 +66,7 @@ if CTX.enabled("microbial_profiles"):
                 runtime=60,
                 sample_slots=1,
             params:
-                script=CTX.script("microbial/kraken_summary.py"),
+                script=str(CTX.repo / "modules/microbial_profiles/scripts/kraken_summary.py"),
                 samples=CTX.samples,
                 rank=KRAKEN_RANK,
             shell:
@@ -149,7 +149,7 @@ if CTX.enabled("microbial_profiles"):
                 runtime=60,
                 sample_slots=1,
             params:
-                script=CTX.script("microbial/profile_merge.py"),
+                script=str(CTX.repo / "modules/microbial_profiles/scripts/profile_merge.py"),
                 samples=CTX.samples,
             shell:
                 "python {params.script:q} metaphlan --samples {params.samples:q} --profiles {input.profiles:q} --statuses {input.statuses:q} --output {output:q} > {log:q} 2>&1"
@@ -227,7 +227,7 @@ if CTX.enabled("microbial_profiles"):
                 runtime=120,
                 sample_slots=1,
             params:
-                script=CTX.script("microbial/profile_merge.py"),
+                script=str(CTX.repo / "modules/microbial_profiles/scripts/profile_merge.py"),
                 samples=CTX.samples,
                 out=CTX.result("microbial_profiles", "humann"),
             shell:

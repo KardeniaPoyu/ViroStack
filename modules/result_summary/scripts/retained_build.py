@@ -3,7 +3,6 @@
 from __future__ import annotations
 import argparse
 import csv
-import hashlib
 import json
 import math
 import sys
@@ -13,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / "workflow/scripts"
 sys.path[:0] = [
     str(Path(__file__).resolve().parent),
+    str(ROOT),
     str(SCRIPTS / "tables"),
     str(SCRIPTS / "catalogs"),
     str(SCRIPTS / "summary"),
@@ -23,16 +23,23 @@ from common import fasta, status, table
 from abundance_table import abundance_rows
 from catalog_input import verified_catalog
 from compatibility_view import LAYOUT
-from retained_inputs import BUNDLE_SOURCES, NATIVE_TABLE_COLUMNS, bound_adapters, decode_retained_inputs
+from retained_inputs import NATIVE_TABLE_COLUMNS, decode_retained_inputs
 from retained_views import write_retained_annotation
 import source_functions as source
 import source_branches as branches
 from lib.abundance_bundle import ABUNDANCE_METRICS, check_external_policies
-from lib.feature_products import load_features
+from modules.host_prediction.scripts.prediction_record import iphop_from_record
 
 from policies import LEGACY_TAXONOMY, PHABOX_WITHOUT_GENOMAD_CLASS, TAXONOMY_POLICIES
 from lib.tables import read_tsv
-from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, public_state
+from lib.states import (
+    COMPLETED,
+    DISABLED,
+    EMPTY_CANDIDATES,
+    FILTERED_ALL,
+    NO_HITS,
+    public_state,
+)
 
 RETAINED_LAYOUT = json.loads(LAYOUT.read_text())
 FLAG_SOURCE = "contamination_flags"
@@ -72,7 +79,14 @@ LIFESTYLE_SUMMARY_FIELDS = [
     "evidence",
 ]
 HOST_FIELDS = ["source", "host", "votu", "score", "method", "max_tpm"]
-HOST_SUMMARY_FIELDS = ["source", "host", "votu_count", "positive_sample_count", "max_tpm", "evidence"]
+HOST_SUMMARY_FIELDS = [
+    "source",
+    "host",
+    "votu_count",
+    "positive_sample_count",
+    "max_tpm",
+    "evidence",
+]
 
 
 def read_rows(path):
@@ -84,29 +98,6 @@ def read_rows(path):
         if any(None in row or any(v is None for v in row.values()) for row in rows):
             raise ValueError(f"Malformed table: {path}")
         return rows
-
-
-def iphop_from_record(path):
-    record = json.loads(Path(path).read_text())
-    state = record.get("status")
-    if state == "no_viral_sequences":
-        return {}, EMPTY_CANDIDATES
-    if state != "completed":
-        raise ValueError("iPHoP prediction record is not completed")
-    matches = [
-        row for row in record.get("files", []) if Path(row["path"]).name == "Host_prediction_to_genus_m90.tsv"
-    ]
-    if len(matches) != 1:
-        raise ValueError("iPHoP genus prediction must have exactly one recorded file")
-    item = matches[0]
-    file = Path(item["path"]).resolve()
-    root = Path(path).resolve().parent
-    if not file.is_relative_to(root) or not file.is_file():
-        raise ValueError("Missing or unsafe iPHoP output")
-    digest = hashlib.sha256(file.read_bytes()).hexdigest()
-    if digest != item.get("sha256"):
-        raise ValueError("iPHoP genus prediction checksum changed")
-    return source.read_iphop(file), COMPLETED
 
 
 def matrix(path, expected):
@@ -186,41 +177,6 @@ def fields(rows, required):
     return result
 
 
-def input_tables(parser, args):
-    """Resolve opted-in file adapters into the same source names used by the existing CLI."""
-    inputs = path_options(parser, "{}" if args.sources is None else args.sources, "--sources")
-    named = set()
-    for spec in args.table:
-        name, sep, path = spec.partition("=")
-        if not sep or not path.strip():
-            parser.error("--table requires NAME=PATH")
-        if name not in NATIVE_TABLE_COLUMNS:
-            parser.error(f"unknown table adapter {name!r}; choose from {', '.join(NATIVE_TABLE_COLUMNS)}")
-        if name in inputs:
-            parser.error(f"table source listed twice: {name}")
-        inputs[name] = path
-        named.add(name)
-    if len(args.adapter) != len(set(args.adapter)):
-        parser.error("bundle adapter listed twice")
-    try:
-        bundles = set(bound_adapters(args.adapter, inputs))
-    except ValueError as exc:
-        parser.error(str(exc))
-    return inputs, named, bundles
-
-
-def path_options(parser, raw, flag):
-    try:
-        values = json.loads(raw)
-    except ValueError as exc:
-        parser.error(f"{flag} requires a JSON object: {exc}")
-    if not isinstance(values, dict) or any(
-        not isinstance(path, str) or not path.strip() for path in values.values()
-    ):
-        parser.error(f"{flag} requires an object mapping names to nonempty paths")
-    return values
-
-
 def read_adapted_table(tool, path):
     """Validate the native table at the adapter boundary and reuse the established normalization."""
     columns = NATIVE_TABLE_COLUMNS[tool]
@@ -231,64 +187,39 @@ def read_adapted_table(tool, path):
     return getattr(source, f"{tool}_records")(rows)
 
 
-def main(*, archived=False):
+def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--catalog", required=True)
     p.add_argument("--catalog-manifest")
     p.add_argument(
-        "--retained-inputs", required=not archived, help="Versioned binding for retained tables and bundles"
+        "--retained-inputs",
+        required=True,
+        help="Versioned binding for retained tables and bundles",
     )
     p.add_argument("--abundance-json", type=json.loads)
-    if archived:
-        # The frozen fixture launcher is the only entry that registers these switches.
-        p.add_argument("--sources", help=argparse.SUPPRESS)
-        p.add_argument("--table", action="append", default=[], metavar="NAME=PATH", help=argparse.SUPPRESS)
-        p.add_argument(
-            "--adapter", action="append", choices=tuple(BUNDLE_SOURCES), default=[], help=argparse.SUPPRESS
-        )
-        p.add_argument("--abundance-status", help=argparse.SUPPRESS)
-        p.add_argument("--abundance-markers", help=argparse.SUPPRESS)
-        p.add_argument("--statuses", help=argparse.SUPPRESS)
     p.add_argument("--metadata", default="")
     p.add_argument("--out", required=True)
     p.add_argument("--imgvr-identity", type=float, default=95.0)
     p.add_argument("--imgvr-coverage", type=float, default=85.0)
     p.add_argument("--taxonomy-policy", choices=TAXONOMY_POLICIES, default=LEGACY_TAXONOMY)
     p.add_argument("--feature-products", default="{}", help="Declared catalog-bound vOTU features")
+    p.add_argument(
+        "--merge-products-json",
+        type=json.loads,
+        help="Publish one primary merge with these declared features",
+    )
     a = p.parse_args()
     a.catalog = str(verified_catalog(a.catalog, manifest=a.catalog_manifest))
-    if a.retained_inputs is None:
-        inputs, named, bundles = input_tables(p, a)
-        statuses = path_options(p, "{}" if a.statuses is None else a.statuses, "--statuses")
-        markers = path_options(
-            p, "{}" if a.abundance_markers is None else a.abundance_markers, "--abundance-markers"
-        )
-        abundance_status = a.abundance_status
-    else:
-        if archived and (
-            a.table
-            or a.adapter
-            or any(
-                value is not None
-                for value in (a.sources, a.statuses, a.abundance_status, a.abundance_markers)
-            )
-        ):
-            p.error("--retained-inputs cannot be combined with archived source flags")
-        try:
-            binding = decode_retained_inputs(a.retained_inputs)
-        except ValueError as exc:
-            p.error(str(exc))
-        inputs, named, bundles = binding.sources, binding.named, binding.bundles
-        statuses, markers = binding.statuses, binding.abundance_markers
-        abundance_status = binding.abundance_status
-    if named or a.retained_inputs is not None or a.adapter:
-        for tool in statuses:
-            if tool not in (*HISTORICAL_SOURCES, FLAG_SOURCE) or tool not in inputs:
-                p.error(f"status for {tool} has no selected source")
-    if (abundance_status or markers) and "abundance" not in bundles:
-        p.error("abundance provenance options require a selected abundance adapter")
-    if abundance_status and markers:
-        p.error("choose native or external abundance provenance")
+    try:
+        binding = decode_retained_inputs(a.retained_inputs)
+    except ValueError as exc:
+        p.error(str(exc))
+    inputs, named, bundles = binding.sources, binding.named, binding.bundles
+    statuses, markers = binding.statuses, binding.abundance_markers
+    abundance_status = binding.abundance_status
+    for tool in statuses:
+        if tool not in (*HISTORICAL_SOURCES, FLAG_SOURCE):
+            p.error(f"status for {tool} has no selected source")
     if a.abundance_json and any(name in inputs for name in MATRICES):
         p.error("choose one typed abundance bundle or retained abundance paths")
     out = Path(a.out)
@@ -297,13 +228,6 @@ def main(*, archived=False):
     lengths = {item[0]: len(item[2]) for item in records}
     expected = set(lengths)
     explicit_features = json.loads(a.feature_products)
-    features, feature_columns, feature_sources = load_features(
-        explicit_features,
-        a.catalog,
-        expected,
-        (*HISTORICAL_SOURCES, FLAG_SOURCE, *MATRICES),
-        results=out.parent,
-    )
     states = {
         tool: (COMPLETED if tool in inputs else DISABLED) for tool in (*HISTORICAL_SOURCES, FLAG_SOURCE)
     }
@@ -405,9 +329,18 @@ def main(*, archived=False):
             raise ValueError("Cluster representatives and catalog IDs differ")
     if "imgvr_metadata" in inputs and "imgvr" not in bundles:
         imgvr_meta = source.imgvr_metadata(
-            Path(inputs["imgvr_metadata"]), {row["imgvr_uvig"] for row in loaded.get("imgvr", {}).values()}
+            Path(inputs["imgvr_metadata"]),
+            {row["imgvr_uvig"] for row in loaded.get("imgvr", {}).values()},
         )
-    observation_order = ("genomad", "phabox", "iphop", "dramv", "eggnog", "imgvr", "crispropendb")
+    observation_order = (
+        "genomad",
+        "phabox",
+        "iphop",
+        "dramv",
+        "eggnog",
+        "imgvr",
+        "crispropendb",
+    )
     observations = {
         "membership": clusters,
         **{tool: loaded.get(tool, {}) for tool in observation_order},
@@ -459,7 +392,11 @@ def main(*, archived=False):
             rec.update(rank_evidence)
             family_evidence = source.consensus_family_evidence(rec, provenance, taxonomy)
             rec.update(family_evidence)
-            observations["consensus"][votu] = {**selected, **rank_evidence, **family_evidence}
+            observations["consensus"][votu] = {
+                **selected,
+                **rank_evidence,
+                **family_evidence,
+            }
         else:
             rec["consensus_source"] = ""
             rec["consensus_confidence"] = ""
@@ -467,7 +404,6 @@ def main(*, archived=False):
             rec[f"{tool}_state"] = states[tool]
         rec.update(flags.get(votu, {}))
         rec[f"{FLAG_SOURCE}_state"] = states[FLAG_SOURCE]
-        rec.update(features.get(votu, {}))
         annotation.append(rec)
     abundance = []
     if any(k in inputs for k in MATRICES) and not all(k in inputs for k in MATRICES):
@@ -483,7 +419,11 @@ def main(*, archived=False):
             origin=selected["origin"],
             bound_files=selected["files"],
         )
-        abundance_origin, abundance_policy, matrix_paths = bound.origin, bound.legacy_policy, bound.paths
+        abundance_origin, abundance_policy, matrix_paths = (
+            bound.origin,
+            bound.legacy_policy,
+            bound.paths,
+        )
         abundance = list(long_rows)
     elif has_abundance:
         if "abundance" in bundles:
@@ -496,7 +436,11 @@ def main(*, archived=False):
                 status_path=abundance_status,
                 external_status_paths=markers,
             )
-            abundance_origin, abundance_policy, matrix_paths = bundle.origin, bundle.policy, bundle.paths
+            abundance_origin, abundance_policy, matrix_paths = (
+                bundle.origin,
+                bundle.policy,
+                bundle.paths,
+            )
             matrices, samples = bundle.matrices, bundle.sample_ids
         else:
             abundance_origin, abundance_policy, matrix_paths = abundance_set(inputs, out)
@@ -527,18 +471,22 @@ def main(*, archived=False):
                     mean_depth=matrices["mean_depth"][votu][sample],
                 )
                 abundance.append(row)
-    write_retained_annotation(
+    feature_columns, feature_sources = write_retained_annotation(
         a.catalog,
         out / "annotation.tsv",
         observations,
         states,
         explicit=explicit_features,
-        legacy_columns=feature_columns,
         results=out.parent,
+        planned=a.merge_products_json,
+        binding=binding,
     )
     table(
         out / "abundance.tsv",
-        fields(abundance, ["sample_id", "sample", "votu", "count", "tpm", "rpkm", "mean_depth"]),
+        fields(
+            abundance,
+            ["sample_id", "sample", "votu", "count", "tpm", "rpkm", "mean_depth"],
+        ),
         abundance,
     )
     tables = [
@@ -598,7 +546,11 @@ def main(*, archived=False):
         )
         for name in MATRICES
     ]
-    table(out / "sources.tsv", ["source", "state", "path", "origin"], [*source_rows, *feature_sources])
+    table(
+        out / "sources.tsv",
+        ["source", "state", "path", "origin"],
+        [*source_rows, *feature_sources],
+    )
 
     def branch_state(selected, ready):
         return COMPLETED if ready else EMPTY_CANDIDATES if selected else DISABLED
@@ -619,4 +571,4 @@ def main(*, archived=False):
 
 
 if __name__ == "__main__":
-    main(archived=globals().get("REPLAY_ARCHIVED_ARGUMENTS", False))
+    main()

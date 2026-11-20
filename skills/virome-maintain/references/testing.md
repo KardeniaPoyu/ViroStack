@@ -24,7 +24,7 @@ Verification levels and the per-module record: [evidence](../../../docs/developm
    project. CI calls the same script on several Python and Snakemake versions, so a local pass is
    the CI result for your versions. Expected last line: `All checks passed.`
 2. While working: `python scripts/check.py --quick`, or one test file:
-   `python -m pytest -q -p no:cacheprovider tests/test_viral_diversity.py`.
+   `python -m pytest -q -p no:cacheprovider modules/viral_diversity/tests/test_viral_diversity.py`.
 
    Quick mode runs the static steps and then only the test files related to what changed since the
    merge-base with `origin/main` (`--base REF` for another point), uncommitted files included: a
@@ -49,10 +49,10 @@ Verification levels and the per-module record: [evidence](../../../docs/developm
 
 | Layer | What it shows | Example |
 |---|---|---|
-| Script unit tests | The computation on hand-computed inputs | `tests/test_viral_diversity.py::test_alpha_hand_computed` |
+| Script unit tests | The computation on hand-computed inputs | `modules/viral_diversity/tests/test_viral_diversity.py::test_alpha_hand_computed` |
 | Script end-to-end | CLI arguments, output files and `status.json` | `execute(...)` helpers that call the script with `subprocess` |
 | Configuration | Context loading, schema, error codes | `tests/test_control_config.py`, `tests/test_error_contract.py` |
-| DAG dry-run | Rules exist only when enabled, inputs come from the right producer | `dry_run(...)` in `tests/test_viral_diversity.py` |
+| DAG dry-run | Rules exist only when enabled, inputs come from the right producer | `dry_run(...)` in `modules/viral_diversity/tests/test_viral_diversity.py` |
 | Contract/ratchet | Generated docs current, style kept | `tests/test_module_map.py`, `tests/test_style_ratchet.py`, `tests/test_skills.py` |
 | Linux-only real execution | Real Snakemake jobs in a prepared Conda env | `tests/test_mag_delivery.py` (needs `VIROME_TEST_CONDA_PREFIX`) |
 
@@ -60,7 +60,7 @@ These layers reach L2 (L3 for the Linux-only test); a real tool on real data is 
 
 ## Write a DAG dry-run test
 
-Copy the `dry_run` helper from `tests/test_viral_diversity.py` and adapt it:
+Copy the `dry_run` helper from `modules/viral_diversity/tests/test_viral_diversity.py` and adapt it:
 
 1. Write tiny input files into `tmp_path` (FASTA, FASTQ, tables) and a `databases.yaml`
    (`{}` when no database is needed; for a database, a real directory path in `tmp_path`).

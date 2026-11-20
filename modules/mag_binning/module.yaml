@@ -47,3 +47,16 @@ method_tools:
     - RefineM
     - - refinem
     - refinem
+
+sample_required: true
+
+assay_requirement:
+  assay: metagenome
+  message: 'MAG construction/community profiling require assay: metagenome; do not infer community representation
+    from enriched viromes'
+errors:
+- code: CFG013
+  title: Selected modules do not fit the assay
+  next_step: 'Set `assay: metagenome` in CONFIG if the data are whole-community metagenomes, otherwise disable mag_binning
+    and microbial_profiles. Ask the user if the assay is unclear.'
+  after: CFG012

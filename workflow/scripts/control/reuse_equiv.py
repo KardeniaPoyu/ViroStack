@@ -19,6 +19,8 @@ import re
 import sys
 from pathlib import Path
 
+from lib.legacy_routing import route_for_method
+
 from control.config import ConfigError, Context, resolve
 from control.identity import IdentityError, digest, file_hash, identify_path
 from control.modules import builtin_names, environment_index, environment_path, is_environment_file
@@ -32,7 +34,7 @@ from control.status import code_digest, read_json
 ANY_DATABASE = "*"
 
 INPUT_HELPERS = {
-    "catalog": "viral_catalog",
+    "catalog": route_for_method("catalog")["name"],
     "candidates": "viral_candidates",
     "mags": "mags",
     "proteins": "proteins",

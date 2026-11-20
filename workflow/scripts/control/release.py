@@ -6,7 +6,7 @@ import json
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -125,6 +125,71 @@ def source_files(repo, execution_only=False):
     return sorted(files)
 
 
+def compatibility_script_sources(repo: Path, files: dict[str, str]) -> dict[str, str]:
+    """Validate tracked script mirrors and return their authoritative copy sources."""
+
+    def script_path(value, prefix):
+        if not isinstance(value, str) or any(char in value for char in ("\\", "\x00", "\r", "\n")):
+            return None
+        path = PurePosixPath(value)
+        if (
+            path.as_posix() != value
+            or ".." in path.parts
+            or path.suffix != ".py"
+            or path.parts[: len(prefix)] != prefix
+            or len(path.parts) <= len(prefix)
+        ):
+            return None
+        return path
+
+    def unique_mapping(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate compatibility path")
+        return result
+
+    copies = {}
+    for relative in files:
+        declaration = PurePosixPath(relative)
+        if (
+            len(declaration.parts) != 3
+            or declaration.parts[0] != "modules"
+            or declaration.name != "compatibility-scripts.json"
+        ):
+            continue
+        if declaration.as_posix() != relative or ".." in declaration.parts:
+            raise ValueError(f"Invalid script compatibility declaration path: {relative}")
+        try:
+            mapping = json.loads((repo / relative).read_bytes(), object_pairs_hook=unique_mapping)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Unreadable script compatibility declaration: {relative}: {exc}") from exc
+        if not isinstance(mapping, dict) or not mapping:
+            raise ValueError(f"Expected a nonempty script compatibility mapping: {relative}")
+        for legacy, source in mapping.items():
+            target = script_path(legacy, ("workflow", "scripts"))
+            local = script_path(source, ("scripts",))
+            if target is None or local is None:
+                raise ValueError(f"Invalid script compatibility path in {relative}: {legacy!r}")
+            owner = (declaration.parent / local).as_posix()
+            if legacy in copies or legacy not in files or owner not in files:
+                raise ValueError(f"Missing or repeated script compatibility path: {legacy} -> {owner}")
+            if files[legacy] != files[owner]:
+                raise ValueError(f"Script mirror bytes differ from their owner: {legacy} -> {owner}")
+            copies[legacy] = owner
+    return copies
+
+
+def release_inventory(repo: Path) -> tuple[dict[str, str], dict[str, str]]:
+    """Return the exact lock inventory and the validated copy source for each mirror."""
+    repo = Path(repo).resolve()
+    files = {path.relative_to(repo).as_posix(): file_hash(path) for path in source_files(repo)}
+    try:
+        mirrors = compatibility_script_sources(repo, files)
+    except ValueError as exc:
+        raise IdentityError(str(exc), code="REL003") from exc
+    return files, mirrors
+
+
 def create_release(repo, destination):
     repo = Path(repo).resolve()
     destination = Path(destination).resolve()
@@ -138,7 +203,7 @@ def create_release(repo, destination):
     for required in ("workflow/Snakefile", "scripts/pipeline.py"):
         if not (repo / required).is_file():
             raise IdentityError(f"Required release source missing: {required}", code="REL003")
-    files = {str(p.relative_to(repo)): file_hash(p) for p in source_files(repo)}
+    files, mirrors = release_inventory(repo)
     if not files:
         raise IdentityError("No execution sources to freeze", code="REL003")
     release_id = digest(files)
@@ -154,7 +219,10 @@ def create_release(repo, destination):
         for relative, expected in files.items():
             target = staging / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(repo / relative, target)
+            source = mirrors.get(relative, relative)
+            if relative in mirrors and file_hash(repo / relative) != expected:
+                raise IdentityError(f"Script mirror changed during freeze: {relative}", code="REL003")
+            shutil.copyfile(repo / source, target)
             if file_hash(target) != expected:
                 raise IdentityError(f"Source changed during freeze: {relative}", code="REL003")
         atomic_json(staging / "release.json", {"schema_version": 1, "release_id": release_id, "files": files})
@@ -192,6 +260,10 @@ def verify_release(repo):
             raise IdentityError(f"Unsafe or missing release source: {relative}", code="REL004")
         if file_hash(path) != expected:
             raise IdentityError(f"Release source modified: {relative}", code="REL004")
+    try:
+        compatibility_script_sources(repo, record["files"])
+    except ValueError as exc:
+        raise IdentityError(str(exc), code="REL004") from exc
     extra = {str(p.relative_to(repo)) for p in source_files(repo)} - set(record["files"])
     if extra:
         raise IdentityError(f"Unexpected execution files in release: {sorted(extra)}", code="REL004")

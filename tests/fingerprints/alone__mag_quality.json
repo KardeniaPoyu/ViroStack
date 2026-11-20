@@ -1,13 +1,13 @@
 {
  "code": {
+  "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
-  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
-  "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
-  "workflow/scripts/mag/operations.py": "feb2602c7b6c84e581d352cff7f22ff5c4174abee980eacfe253ea276f99df3f"
+  "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933"
  },
  "environments": {
   "modules/mag_quality/envs/checkm2.linux-64.pin.txt": "16efc99784e2d6f85309d44d4b7bec0b11ef257b0d9eb6fdc606ba711a59ab43",
@@ -41,7 +41,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/checkm2.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py checkm2 --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/checkm2 --threads 1 --expected <PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py checkm2 --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/checkm2 --threads 1 --expected <PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log 2>&1",
    "environments": [
     "checkm2"
    ],
@@ -87,7 +87,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/gunc.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py gunc --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/gunc --threads 1 --expected <PROJECT>/runs/a/work/mag/gunc/gunc.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/gunc.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py gunc --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/gunc --threads 1 --expected <PROJECT>/runs/a/work/mag/gunc/gunc.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/gunc.log 2>&1",
    "environments": [
     "gunc"
    ],
@@ -115,7 +115,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/import.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py import --source <PROJECT>/mags --out <PROJECT>/runs/a/work/mag/imported_candidates/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/import.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py import --source <PROJECT>/mags --out <PROJECT>/runs/a/work/mag/imported_candidates/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/import.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -136,7 +136,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/delivery.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py publish --source <PROJECT>/runs/a/work/mag/select/bins --out <PROJECT>/runs/a/results/mag_quality/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/results/mag_quality/quality.tsv; cp <PROJECT>/runs/a/work/mag/select/status.json <PROJECT>/runs/a/results/mag_quality/status.json",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py publish --source <PROJECT>/runs/a/work/mag/select/bins --out <PROJECT>/runs/a/results/mag_quality/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/results/mag_quality/quality.tsv; cp <PROJECT>/runs/a/work/mag/select/status.json <PROJECT>/runs/a/results/mag_quality/status.json",
    "environments": [
     "core-python"
    ],
@@ -161,7 +161,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/selection.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py select --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/select --expected <PROJECT>/runs/a/work/mag/select/bins <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/work/mag/select/genomeInfo.csv <PROJECT>/runs/a/work/mag/select/status.json > <PROJECT>/runs/a/logs/mag_quality/shared/selection.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py select --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/select --expected <PROJECT>/runs/a/work/mag/select/bins <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/work/mag/select/genomeInfo.csv <PROJECT>/runs/a/work/mag/select/status.json > <PROJECT>/runs/a/logs/mag_quality/shared/selection.log 2>&1",
    "environments": [
     "core-python"
    ],

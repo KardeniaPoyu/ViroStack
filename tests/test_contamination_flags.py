@@ -15,6 +15,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from contamination import flags  # noqa: E402
@@ -34,7 +36,11 @@ def read(path):
 
 
 def scores(virus, chromosome, plasmid):
-    return {"virus_score": virus, "chromosome_score": chromosome, "plasmid_score": plasmid}
+    return {
+        "virus_score": virus,
+        "chromosome_score": chromosome,
+        "plasmid_score": plasmid,
+    }
 
 
 def test_template_holds_the_original_rule():
@@ -72,7 +78,11 @@ def test_ribosomal_pattern_is_the_original_expression(text, expected):
 )
 def test_rule_with_both_sources(values, genes, likely, plasmid, flag_text):
     row = flags.classify("v1", {"v1": values}, {"v1": genes}, 3)
-    assert (row["likely_bacterial"], row["plasmid_like"], row["flags"]) == (likely, plasmid, flag_text)
+    assert (row["likely_bacterial"], row["plasmid_like"], row["flags"]) == (
+        likely,
+        plasmid,
+        flag_text,
+    )
     assert row["genomad_criterion"] == row["ribosomal_criterion"] == "completed"
     assert row["ribosomal_protein_genes"] == genes
 
@@ -92,7 +102,11 @@ def test_dramv_unavailable_is_unresolved_not_negative():
     row = flags.classify("v1", {"v1": scores(0.9, 0.05, 0.05)}, None, 3)
     assert row["ribosomal_criterion"] == "not_applicable"
     assert row["ribosomal_protein_genes"] is None
-    assert (row["likely_bacterial"], row["plasmid_like"], row["flags"]) == ("unresolved", "false", "none")
+    assert (row["likely_bacterial"], row["plasmid_like"], row["flags"]) == (
+        "unresolved",
+        "false",
+        "none",
+    )
     plasmid = flags.classify("v1", {"v1": scores(0.2, 0.1, 0.7)}, None, 3)
     assert plasmid["plasmid_like"] == "unresolved"
     chromosome = flags.classify("v1", {"v1": scores(0.2, 0.7, 0.1)}, None, 3)
@@ -118,7 +132,11 @@ def test_vOTU_absent_from_dramv_is_not_applicable_not_zero():
 
 def test_count_ribosomal_keeps_annotated_zero(tmp_path):
     dram = tmp_path / "dram.tsv"
-    rows = [("v1", "terminase", ""), ("v1", "", "Ribosomal_L2"), ("v2", "portal protein", "")]
+    rows = [
+        ("v1", "terminase", ""),
+        ("v1", "", "Ribosomal_L2"),
+        ("v2", "portal protein", ""),
+    ]
     lines = [f"g{i}\t{v}\t{i}\t1\t3\t{k}\t{p}" for i, (v, k, p) in enumerate(rows)]
     dram.write_text(DRAM_HEADER + "\n".join(lines) + "\n")
     counts = flags.count_ribosomal(dram, {"v1", "v2", "v3"}, PATTERN, ["kegg_hit", "pfam_hits"])
@@ -177,7 +195,10 @@ def test_cli_both_sources(tmp_path):
     assert result.returncode == 0, result.stderr
     rows = {row["votu"]: row for row in read(out / "votu_flags.tsv")}
     assert list(read(out / "votu_flags.tsv")[0]) == flags.FIELDS
-    assert (rows["v4"]["likely_bacterial"], rows["v4"]["ribosomal_protein_genes"]) == ("unresolved", "NA")
+    assert (rows["v4"]["likely_bacterial"], rows["v4"]["ribosomal_protein_genes"]) == (
+        "unresolved",
+        "NA",
+    )
     assert (rows["v4"]["plasmid_like"], rows["v4"]["flags"]) == ("false", "none")
     assert rows["v1"]["flags"] == "likely_bacterial" and rows["v1"]["ribosomal_protein_genes"] == "0"
     assert rows["v2"]["flags"] == "likely_bacterial" and rows["v2"]["ribosomal_protein_genes"] == "3"
@@ -186,7 +207,11 @@ def test_cli_both_sources(tmp_path):
     assert rows["v3"]["genomad_plasmid_score"] == "0.6"
     status = json.loads((out / "status.json").read_text())
     assert status["state"] == "completed" and status["likely_bacterial"] == 2 and status["plasmid_like"] == 1
-    assert (status["unresolved"], status["genomad_scored"], status["dramv_annotated"]) == (1, 4, 3)
+    assert (
+        status["unresolved"],
+        status["genomad_scored"],
+        status["dramv_annotated"],
+    ) == (1, 4, 3)
 
 
 def test_cli_one_source_marks_the_other_not_applicable(tmp_path):
@@ -236,13 +261,10 @@ def run_summary(tmp_path, sources, statuses):
     out = tmp_path / "summary"
     command = [
         sys.executable,
-        str(SCRIPTS / "summary/build.py"),
+        str(ROOT / "modules/result_summary/scripts/retained_build.py"),
         "--catalog",
         str(catalog),
-        "--sources",
-        json.dumps(sources),
-        "--statuses",
-        json.dumps(statuses),
+        *retained_input_args(sources, statuses),
         "--metadata",
         "",
         "--out",
@@ -330,7 +352,14 @@ def amg_inputs(tmp_path):
     return tuple(paths)
 
 
-def run_amg(tmp_path, catalog="", flag_table="", end_window=None, mobile_window=None, demote=False):
+def run_amg(
+    tmp_path,
+    catalog="",
+    flag_table="",
+    end_window=None,
+    mobile_window=None,
+    demote=False,
+):
     _, annotation, quality, abundance, _ = amg_inputs(tmp_path)
     out = tmp_path / "amg"
     command = [
@@ -402,7 +431,10 @@ def test_amg_context_columns(tmp_path):
         )
         assert got == (distance, at_end, mobile, near), start
         assert row["contig_length"] == "10000"
-        assert (row["votu_likely_bacterial"], row["votu_plasmid_like"]) == ("true", "false")
+        assert (row["votu_likely_bacterial"], row["votu_plasmid_like"]) == (
+            "true",
+            "false",
+        )
     # default 5000 bp window: the gene 4400 bp from the end is at the end too
     result, out = run_amg(tmp_path, catalog, flag_table)
     assert result.returncode == 0, result.stderr
@@ -421,12 +453,19 @@ def test_amg_context_is_report_only(tmp_path):
     assert {row["evidence_tier"] for row in with_context} == {"high_confidence"}
     assert (out / "votu.tsv").read_text().count("high_confidence") >= 1
     row = without[0]
-    assert (row["contig_length"], row["distance_to_contig_end_bp"], row["at_contig_end"]) == (
+    assert (
+        row["contig_length"],
+        row["distance_to_contig_end_bp"],
+        row["at_contig_end"],
+    ) == (
         "NA",
         "NA",
         "not_applicable",
     )
-    assert (row["votu_likely_bacterial"], row["votu_plasmid_like"]) == ("not_run", "not_run")
+    assert (row["votu_likely_bacterial"], row["votu_plasmid_like"]) == (
+        "not_run",
+        "not_run",
+    )
 
 
 def test_amg_context_rejects_mismatched_catalog_and_flags(tmp_path):
@@ -522,7 +561,11 @@ def job(stdout, rule):
 
 
 def test_dag_enabled_feeds_summary_and_amg_evidence(tmp_path):
-    amg = {"annotations": "dram.tsv", "quality_summary": "quality.tsv", "abundance": "tpm.tsv"}
+    amg = {
+        "annotations": "dram.tsv",
+        "quality_summary": "quality.tsv",
+        "abundance": "tpm.tsv",
+    }
     modules = {
         "contamination_flags": {
             "enabled": True,
@@ -545,7 +588,10 @@ def test_dag_enabled_feeds_summary_and_amg_evidence(tmp_path):
 def test_dag_genomad_from_viral_annotation(tmp_path):
     modules = {
         "contamination_flags": {"enabled": True},
-        "viral_annotation": {"enabled": True, "parameters": {"tools": {"genomad": True}}},
+        "viral_annotation": {
+            "enabled": True,
+            "parameters": {"tools": {"genomad": True}},
+        },
     }
     result = dry_run(tmp_path, modules, {"genomad": {"path": "db", "version": "fixture"}})
     assert result.returncode == 0, result.stdout + result.stderr
@@ -555,8 +601,15 @@ def test_dag_genomad_from_viral_annotation(tmp_path):
 
 
 def test_dag_disabled_runs_nothing_and_consumers_say_not_run(tmp_path):
-    amg = {"annotations": "dram.tsv", "quality_summary": "quality.tsv", "abundance": "tpm.tsv"}
-    modules = {"result_summary": {"enabled": True}, "amg_evidence": {"enabled": True, "parameters": amg}}
+    amg = {
+        "annotations": "dram.tsv",
+        "quality_summary": "quality.tsv",
+        "abundance": "tpm.tsv",
+    }
+    modules = {
+        "result_summary": {"enabled": True},
+        "amg_evidence": {"enabled": True, "parameters": amg},
+    }
     result = dry_run(tmp_path, modules)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "rule contamination_flags" not in result.stdout

@@ -10,9 +10,9 @@ if CTX.enabled("functional_summary"):
         raise ValueError("functional_summary requires mge or kegg")
     if FS_SETTINGS["mge"]["enabled"]:
         MGE_GENE = CTX.functional_gene_inputs("mge_annotations")
-        MGE_ANNOTATIONS = MGE_GENE["artifact"] if MGE_GENE else evidence_annotations(FS_SETTINGS["mge"])
+        MGE_ANNOTATIONS = MGE_GENE["artifact"] if MGE_GENE else CTX.evidence_annotations(FS_SETTINGS["mge"])
         MGE_SET = None if FS_SETTINGS["mge"].get("abundance") else CTX.functional_abundance_inputs()
-        MGE_ABUNDANCE = MGE_SET["tpm"] if MGE_SET else evidence_abundance(FS_SETTINGS["mge"])
+        MGE_ABUNDANCE = MGE_SET["tpm"] if MGE_SET else CTX.evidence_abundance(FS_SETTINGS["mge"])
         MGE_VALIDATION = []
         if MGE_GENE or MGE_SET:
             _functional_validation["mge"] = {"gene": MGE_GENE, "abundance": MGE_SET}
@@ -39,7 +39,7 @@ if CTX.enabled("functional_summary"):
                 runtime=60,
                 sample_slots=1,
             params:
-                script=CTX.script("evidence/build_mge_evidence.py"),
+                script=str(CTX.repo / "modules/functional_summary/scripts/build_mge_evidence.py"),
                 out=CTX.result("functional_summary", "mge"),
             shell:
                 "python {params.script:q} --annotation {input.annotations:q} --abundance {input.abundance:q} --outdir {params.out:q} > {log:q} 2>&1"
@@ -104,7 +104,7 @@ if CTX.enabled("functional_summary"):
                     runtime=60,
                     sample_slots=1,
                 params:
-                    script=CTX.script("evidence/abundance_adapter.py"),
+                    script=str(CTX.repo / "modules/functional_summary/scripts/abundance_adapter.py"),
                 shell:
                     "python {params.script:q} --tpm {input.tpm:q} --counts {input.counts:q} --sample-table {input.samples:q} --abundance-out {output.abundance:q} --metadata-out {output.metadata:q} > {log:q} 2>&1"
 
@@ -144,8 +144,8 @@ if CTX.enabled("functional_summary"):
                 runtime=60,
                 sample_slots=1,
             params:
-                script=CTX.script("evidence/guarded_evidence.py"),
-                helper=CTX.script("evidence/aggregate_kegg_modules.py"),
+                script=str(CTX.repo / "modules/amg_evidence/scripts/guarded_evidence.py"),
+                helper=str(CTX.repo / "modules/functional_summary/scripts/aggregate_kegg_modules.py"),
                 database=KEGG_DB,
                 out=CTX.result("functional_summary", "kegg"),
                 carriers=KEGG_CARRIERS,

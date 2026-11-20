@@ -83,3 +83,17 @@ def annotation_projection_options(self, tool):
             )
         )
     return shlex.join(args)
+
+
+def _has_dramv(record: dict) -> bool:
+    return any(
+        item["module"] == "viral_annotation" and item["product"] == "dramv" for item in record["entries"]
+    )
+
+
+has_dramv = _has_dramv
+
+
+def _validate_reuse(self):
+    if _has_dramv(self.reuse):
+        self.dramv_native()

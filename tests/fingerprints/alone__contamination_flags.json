@@ -1,12 +1,13 @@
 {
  "code": {
+  "modules/contamination_flags/scripts/flags.py": "6cc2690ba4a20c9b9946beb2d537a86cdd84e302091d0578659aa027980084e5",
   "modules/contamination_flags/scripts/products.py": "ba65cd4fa81da9c46910319bd4dc665a9dabeb2aec3e0278c81cdbfa07271b89",
-  "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/feature_products.py": "1e380f9dc8009febddf8ec90c9128284f2e7e82b0dd3f053837d3bec30919543",
+  "workflow/scripts/lib/feature_products.py": "a986575753a6d6cbfb2ede538725f685a67b6e707f2e9ae0dc702cf7827f8758",
+  "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
-  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },
  "environments": {
@@ -34,7 +35,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/contamination_flags/shared/flags.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/contamination/flags.py --catalog <PROJECT>/catalog.fna --genomad=<PROJECT>/table.tsv --dramv= --min-ribosomal-genes 3 --ribosomal-pattern 'ribosomal protein [LS][0-9]|Ribosomal_[LS]' --ribosomal-columns kegg_hit pfam_hits --outdir <PROJECT>/runs/a/results/contamination_flags > <PROJECT>/runs/a/logs/contamination_flags/shared/flags.log 2>&1",
+   "command": "python <REPO>/modules/contamination_flags/scripts/flags.py --catalog <PROJECT>/catalog.fna --genomad=<PROJECT>/table.tsv --dramv= --min-ribosomal-genes 3 --ribosomal-pattern 'ribosomal protein [LS][0-9]|Ribosomal_[LS]' --ribosomal-columns kegg_hit pfam_hits --outdir <PROJECT>/runs/a/results/contamination_flags > <PROJECT>/runs/a/logs/contamination_flags/shared/flags.log 2>&1",
    "environments": [
     "core-python"
    ],

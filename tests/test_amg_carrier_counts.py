@@ -20,6 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts"
 sys.path.insert(0, str(SCRIPTS / "tables"))
@@ -66,7 +68,11 @@ def dramv_table(tmp_path):
     )
 
 
-COUNTS = ("dramv_flagged_gene_count", "dramv_metabolic_gene_count", "dramv_amg_gene_count")
+COUNTS = (
+    "dramv_flagged_gene_count",
+    "dramv_metabolic_gene_count",
+    "dramv_amg_gene_count",
+)
 
 
 def test_annotation_counts_flagged_metabolic_and_amg_genes_apart(tmp_path):
@@ -84,11 +90,10 @@ def test_annotation_table_carries_the_three_counts(tmp_path):
     result = subprocess.run(
         [
             sys.executable,
-            str(SCRIPTS / "summary/build.py"),
+            str(ROOT / "modules/result_summary/scripts/retained_build.py"),
             "--catalog",
             str(catalog),
-            "--sources",
-            json.dumps({"dramv": str(dramv_table(tmp_path))}),
+            *retained_input_args({"dramv": str(dramv_table(tmp_path))}),
             "--out",
             str(out),
         ],
@@ -115,10 +120,26 @@ def test_host_table_keeps_amg_carriers_only_and_states_their_best_tier(tmp_path)
     tpm = {"vM": "4", "vR": "0", "vT": "9"}
     genes = write(
         tmp_path / "genes.tsv",
-        ["scaffold", "gene_position", "amg_flags", "evidence_tier", "counted_as_amg_gene"]
+        [
+            "scaffold",
+            "gene_position",
+            "amg_flags",
+            "evidence_tier",
+            "counted_as_amg_gene",
+        ]
         + ["max_tpm", "mean_tpm", "sample_count", "detected_in_samples"],
         [
-            [s, p, f, tier, counted, tpm[s], tpm[s], str(int(tpm[s] != "0")), str(tpm[s] != "0").lower()]
+            [
+                s,
+                p,
+                f,
+                tier,
+                counted,
+                tpm[s],
+                tpm[s],
+                str(int(tpm[s] != "0")),
+                str(tpm[s] != "0").lower(),
+            ]
             for s, p, f, tier, counted in GENES
         ],
     )

@@ -58,7 +58,7 @@ if CTX.enabled("viral_annotation"):
                 mem_mb=128000,
                 runtime=1440,
             params:
-                script=CTX.script("annotation/context.py"),
+                script=str(CTX.repo / "modules/viral_annotation/scripts/context.py"),
                 database=_context_db,
                 out=CTX.work("dramv_context"),
                 work=CTX.work("dramv_context", "native"),
@@ -100,7 +100,7 @@ if CTX.enabled("viral_annotation"):
                 mem_mb=96000,
                 runtime=1440,
             params:
-                script=CTX.script("annotation/run_tool.py"),
+                script=str(CTX.repo / "modules/viral_annotation/scripts/run_tool.py"),
                 database=lambda wc: _annotation_dbs[wc.tool],
                 proteins=lambda wc: _annotation_proteins if wc.tool == "eggnog" else "",
                 out=lambda wc: CTX.result("viral_annotation", wc.tool),
@@ -145,7 +145,7 @@ if CTX.enabled("viral_annotation"):
                 mem_mb=96000,
                 runtime=1440,
             params:
-                script=CTX.script("annotation/run_tool.py"),
+                script=str(CTX.repo / "modules/viral_annotation/scripts/run_tool.py"),
                 database=_annotation_dbs["genomad"],
                 out=CTX.result("viral_annotation", "genomad"),
                 work=CTX.work("viral_annotation", "genomad"),
@@ -207,7 +207,7 @@ if CTX.enabled("viral_annotation"):
         conda:
             CTX.env("core-python")
         params:
-            script=CTX.script("annotation/summarize.py"),
+            script=str(CTX.repo / "modules/viral_annotation/scripts/summarize.py"),
             root=CTX.result("viral_annotation"),
             tools=_annotation_tools,
         shell:

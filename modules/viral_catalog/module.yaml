@@ -66,16 +66,21 @@ errors:
 - code: CFG021
   after: CFG020
   title: Imported vOTU clusters and member manifest break the membership rules
-  next_step: Every member must appear in one vOTU, once, with exactly one row in the
-    member manifest, and every representative must be among its own members (as ViroStack's
-    own clusters.tsv and members.tsv are). The manifest names each member in a `joint_id`
-    column and its sample in `sample_id` (or `sample`), the columns the summary reads;
-    a manifest with other column names (an import layout may name its own) needs a
-    copy with these names, given as result_summary.imports.members in CONFIG. Ask
-    the user for corrected tables from the workflow or run that wrote them; never
-    delete, add or rename rows to make them agree. Then rerun the same `init` command,
-    or `python scripts/pipeline.py check --config CONFIG` for a configuration that
-    names the tables.
+  next_step: Every member must appear in one vOTU, once, with exactly one row in the member manifest, and every
+    representative must be among its own members (as ViroStack's own clusters.tsv and members.tsv are). The manifest
+    names each member in a `joint_id` column and its sample in `sample_id` (or `sample`), the columns the summary
+    reads; a manifest with other column names (an import layout may name its own) needs a copy with these names,
+    given as result_summary.imports.members in CONFIG. Ask the user for corrected tables from the workflow or run
+    that wrote them; never delete, add or rename rows to make them agree. Then rerun the same `init` command, or
+    `python scripts/pipeline.py check --config CONFIG` for a configuration that names the tables.
+- code: SEN005
+  title: vOTUs cannot be matched by their representative sequences
+  next_step: '`compare` matches vOTUs by the SHA-256 of their representative sequence, read from the run''s own
+    `results/viral_catalog/representatives.fna` or from the imported `inputs.viral_catalog` its recorded configuration
+    names. The message says what is wrong: the imported FASTA changed since the run read it (restore that file,
+    or compare a run made from the current one), a matrix row has no sequence in the catalog, or two representatives
+    have the same sequence. Ask the user before editing a catalog; names are never used instead.'
+  after: SEN004
 deliver:
 - path: membership.tsv
   order: 1
@@ -105,7 +110,7 @@ evidence:
     in `tests/test_catalog_pair_ani.py`)'
   next_gate: Pinned-environment run (BLAST 2.17.0) of the changed protocol through `pipeline.py`; viral identity,
     concurrent reference-database use
-  execution_content: '`alone/viral_catalog` `37c4393dc57f` watched from `ea9648c` (2026-11-16); the pilot projects''
+  execution_content: '`alone/viral_catalog` `a912f9d88b43` watched from `ea9648c` (2026-11-16); the pilot projects''
     content was not recorded; execution content changed since (2026-11-19: pair ANI by unique columns as the default,
     `btop` in the BLAST output. 2026-11-19, decision B4-D3: `pair_ani_audit.tsv` is a declared result in `results/viral_catalog/`,
     and aniclust runs a second time with the outcomes of all order-sensitive pairs reversed, reported in `status.json`;
@@ -134,3 +139,32 @@ method_tools:
     - SeqKit
     - - seqkit
     - seqkit
+
+sample_required: true
+
+configuration_hooks:
+  notice: _config_notice
+config_inputs:
+- viral_catalog
+
+compatibility_exports:
+  context:
+    source: hooks.py
+    names:
+    - imported_membership
+    - catalog
+snapshot_assets:
+  order: 10
+  scripts:
+  - setting: anicalc_script
+    when:
+      setting: ani_method
+      equals: checkv_anicalc
+  - setting: aniclust_script
+reuse_inputs:
+  viral_catalog:
+    order: 1
+    helper: catalog
+
+controller_apis:
+  catalog_acceptance_inputs: acceptance_inputs.py

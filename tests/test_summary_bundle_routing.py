@@ -55,13 +55,13 @@ def test_complete_source_groups_preserve_every_summary_product(tmp_path, empty):
     inputs = inputs_for_summary(tmp_path, empty=empty)
     result, baseline = run_summary(tmp_path, inputs)
     assert result.returncode == 0, result.stderr
-    additional = []
-    for label in ("iphop", "imgvr", "dramv", "abundance"):
-        additional.extend(("--adapter", label))
-    for label in ("genomad", "phabox"):
-        additional.extend(("--table", f"{label}={inputs.pop(label)}"))
     upgraded = tmp_path / "upgraded"
-    result, _ = run_summary(tmp_path, inputs, extra=(*additional, "--out", str(upgraded)))
+    result, _ = run_summary(
+        tmp_path,
+        inputs,
+        readers=("iphop", "imgvr", "dramv", "abundance", "genomad", "phabox"),
+        extra=("--out", str(upgraded)),
+    )
     assert result.returncode == 0, result.stderr
     assert {p.name: p.read_bytes() for p in upgraded.iterdir()} == {
         p.name: p.read_bytes() for p in baseline.iterdir()
@@ -80,7 +80,13 @@ def test_complete_source_groups_preserve_every_summary_product(tmp_path, empty):
     ],
 )
 def test_incomplete_or_ambiguous_groups_refuse_before_publishing(tmp_path, inputs, flag, message):
-    result, out = run_summary(tmp_path, inputs, extra=("--adapter", flag))
+    binding = {
+        "schema_version": 1,
+        "tables": {},
+        "bundles": {flag: {"files": {role: str(tmp_path / path) for role, path in inputs.items()}}},
+        "statuses": {},
+    }
+    result, out = run_summary(tmp_path, {}, binding=json.dumps(binding))
     assert result.returncode == 2 and message in result.stderr
     assert not out.exists()
 
@@ -108,7 +114,15 @@ def test_plan_declares_input_files_and_routes_all_selected_adapters(tmp_path):
     config = tmp_path / "config.yaml"
     config.write_text(yaml.safe_dump(project))
     result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/pipeline.py"), "plan", "--cores", "1", "--config", str(config)],
+        [
+            sys.executable,
+            str(ROOT / "scripts/pipeline.py"),
+            "plan",
+            "--cores",
+            "1",
+            "--config",
+            str(config),
+        ],
         capture_output=True,
         text=True,
     )
@@ -163,7 +177,15 @@ def test_plan_binds_native_iphop_directory_and_abundance_status(tmp_path, blank_
         )
     )
     result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/pipeline.py"), "plan", "--cores", "1", "--config", str(config)],
+        [
+            sys.executable,
+            str(ROOT / "scripts/pipeline.py"),
+            "plan",
+            "--cores",
+            "1",
+            "--config",
+            str(config),
+        ],
         capture_output=True,
         text=True,
     )
@@ -182,7 +204,7 @@ def test_plan_binds_native_iphop_directory_and_abundance_status(tmp_path, blank_
 
 
 def test_no_source_stays_disabled_with_bundle_adapter_selected(tmp_path):
-    result, out = run_summary(tmp_path, {}, extra=("--adapter", "iphop", "--adapter", "dramv"))
+    result, out = run_summary(tmp_path, {}, readers=("iphop", "dramv"))
     assert result.returncode == 0, result.stderr
     rows = {row["source"]: row for row in read(out / "sources.tsv")}
     for name in ("iphop", "dramv"):
@@ -225,7 +247,13 @@ def test_check_declares_external_abundance_marker_as_a_real_input(tmp_path):
             }
         )
     )
-    command = [sys.executable, str(ROOT / "scripts/pipeline.py"), "check", "--config", str(config)]
+    command = [
+        sys.executable,
+        str(ROOT / "scripts/pipeline.py"),
+        "check",
+        "--config",
+        str(config),
+    ]
     result = subprocess.run(command, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert str(status) in json.loads(result.stdout)["input_paths"]
@@ -234,9 +262,13 @@ def test_check_declares_external_abundance_marker_as_a_real_input(tmp_path):
 def test_status_cannot_turn_an_unbound_source_into_an_observation(tmp_path):
     producer = tmp_path / "status.json"
     producer.write_text(json.dumps({"state": "no_hits"}))
-    result, out = run_summary(
-        tmp_path, {}, extra=("--adapter", "imgvr", "--statuses", json.dumps({"imgvr": str(producer)}))
-    )
+    binding = {
+        "schema_version": 1,
+        "tables": {},
+        "bundles": {},
+        "statuses": {"imgvr": str(producer)},
+    }
+    result, out = run_summary(tmp_path, {}, binding=json.dumps(binding))
     assert result.returncode == 2 and "no selected source" in result.stderr
     assert not out.exists()
 
@@ -249,7 +281,8 @@ def test_empty_typed_dramv_cannot_mask_stale_gene_rows(tmp_path):
     result, out = run_summary(
         tmp_path,
         {"dramv": str(path)},
-        extra=("--adapter", "dramv", "--statuses", json.dumps({"dramv": str(status)})),
+        statuses={"dramv": str(status)},
+        readers=("dramv",),
     )
     assert result.returncode != 0 and "empty_candidates" in result.stderr
     assert not (out / "status.json").exists()

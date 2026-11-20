@@ -1,44 +1,10 @@
-"""Combine declared completed reference search receipts without guessing files."""
+"""Compatibility entry for the module-owned data writer."""
 
-import argparse, csv
+import sys
 from pathlib import Path
+from runpy import run_path
 
-FIELDS = [
-    "catalog",
-    "version",
-    "reference_fasta",
-    "blast",
-    "query_sha256",
-    "reference_sha256",
-    "search_evalue",
-    "search_status",
-]
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--receipts", nargs="+", required=True)
-    parser.add_argument("--output", required=True)
-    args = parser.parse_args()
-    rows = []
-    seen = set()
-    for path in args.receipts:
-        with Path(path).open(newline="") as handle:
-            reader = csv.DictReader(handle, delimiter="\t")
-            if reader.fieldnames != FIELDS:
-                raise ValueError(f"Invalid search receipt: {path}")
-            data = list(reader)
-        if len(data) != 1 or data[0]["search_status"] != "completed" or data[0]["catalog"] in seen:
-            raise ValueError(f"Invalid or duplicate search receipt: {path}")
-        seen.add(data[0]["catalog"])
-        rows.extend(data)
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS, delimiter="\t")
-        writer.writeheader()
-        writer.writerows(rows)
-
-
-if __name__ == "__main__":
-    main()
+source = Path(__file__).resolve().parents[3] / "modules/reference_comparison/scripts/merge_receipts.py"
+sys.path.insert(0, str(source.parent))
+namespace = run_path(str(source), run_name=__name__)
+globals().update({key: value for key, value in namespace.items() if not key.startswith("_")})

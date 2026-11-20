@@ -68,7 +68,7 @@ if CTX.enabled("functional_annotation"):
                 runtime=720,
                 sample_slots=1,
             params:
-                script=CTX.script("extensions/run_diamond_panel.py"),
+                script=str(CTX.repo / "modules/functional_annotation/scripts/run_diamond_panel.py"),
                 database=lambda wc: FUNCTION_DATABASES[wc.database],
                 evalue=FUNCTION_SETTINGS["evalue"],
                 identity=FUNCTION_SETTINGS["min_identity"],
@@ -103,7 +103,7 @@ if CTX.enabled("functional_annotation"):
                 runtime=60,
                 sample_slots=1,
             params:
-                script=CTX.script("functional_summary/summarize.py"),
+                script=str(CTX.repo / "modules/functional_summary/scripts/summarize.py"),
                 databases=FUNCTION_DIAMOND,
                 evidence=json.dumps(FUNCTION_DIAMOND_EVIDENCE),
             shell:
@@ -131,7 +131,7 @@ if CTX.enabled("functional_annotation"):
                 runtime=720,
                 sample_slots=1,
             params:
-                script=CTX.script("extensions/run_hmm_profile.py"),
+                script=str(CTX.repo / "modules/functional_annotation/scripts/run_hmm_profile.py"),
                 database=lambda wc: FUNCTION_DATABASES[wc.database],
             shell:
                 # With the setting off the command is exactly the one earlier releases ran.
@@ -154,7 +154,7 @@ if CTX.enabled("functional_annotation"):
             conda:
                 CTX.env("core-python")
             params:
-                script=CTX.script("functional_summary/summarize.py"),
+                script=str(CTX.repo / "modules/functional_summary/scripts/summarize.py"),
             shell:
                 "python {params.script:q} hmm --label {wildcards.database:q} --hits {input.hits:q} --status {input.status:q} --output {output:q} > {log:q} 2>&1"
 
@@ -177,7 +177,7 @@ if CTX.enabled("functional_annotation"):
             conda:
                 CTX.env("core-python")
             params:
-                script=CTX.script("functional_summary/summarize.py"),
+                script=str(CTX.repo / "modules/functional_summary/scripts/summarize.py"),
                 labels=FUNCTION_HMM,
                 evidence=json.dumps(FUNCTION_HMM_EVIDENCE),
             shell:
@@ -219,7 +219,7 @@ if CTX.enabled("functional_annotation"):
             conda:
                 CTX.env("core-python")
             params:
-                script=CTX.script("functional_summary/summarize.py"),
+                script=str(CTX.repo / "modules/functional_summary/scripts/summarize.py"),
             shell:
                 "python {params.script:q} amr --hits {input:q} --output {output:q} > {log:q} 2>&1"
 

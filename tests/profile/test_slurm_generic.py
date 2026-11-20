@@ -112,6 +112,8 @@ def test_configure_quotes_adapter_path_and_refuses_overwrite(tmp_path):
         "profiles/slurm-generic/jobscript.sh",
         "workflow/scripts/control/__init__.py",
         "workflow/scripts/control/identity.py",
+        "workflow/scripts/control/run_layout.py",
+        "workflow/scripts/control/modules.py",
         "workflow/scripts/lib/atomic_json.py",
         "workflow/scripts/control/errors.py",
         "workflow/scripts/control/release.py",
@@ -143,7 +145,8 @@ def test_configure_quotes_adapter_path_and_refuses_overwrite(tmp_path):
         "--set-resource",
         "qc_reads:mem_mb=4000",
     ]
-    subprocess.run(cmd, check=True, capture_output=True)
+    configured = subprocess.run(cmd, capture_output=True, text=True)
+    assert configured.returncode == 0, configured.stdout + configured.stderr
     config = yaml.safe_load((out / "config.yaml").read_text())
     assert shlex.split(config["cluster-generic-submit-cmd"]) == [sys.executable, str(adapter / "submit.py")]
     assert shlex.split(config["cluster-generic-status-cmd"]) == ["bash", str(adapter / "status-sacct.sh")]

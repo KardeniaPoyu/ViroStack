@@ -19,3 +19,11 @@ method_tools:
     - Snakemake
     - - snakemake
     - snakemake
+run_layout:
+  portable: true
+  root: report
+  page: index.html
+
+method_paragraph: false
+controller_apis:
+  run_landing_renderer: scripts/render.py

@@ -1,0 +1,9 @@
+{
+  "product": {
+    "order": 2,
+    "name": "sample_assembly",
+    "scope": "sample",
+    "method": "contigs",
+    "storage_note": "free space or choose another location; assembly and mapping need hundreds of GB"
+  }
+}

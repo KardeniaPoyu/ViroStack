@@ -6,26 +6,30 @@ from pathlib import Path
 import pytest
 import yaml
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
-SUMMARY = ROOT / "workflow/scripts/summary/build.py"
+SUMMARY = ROOT / "modules/result_summary/scripts/retained_build.py"
 sys.path.insert(0, str(ROOT / "workflow/scripts/catalogs"))
 
 
-def run_summary(tmp_path, files, metadata="", extra=()):
+def run_summary(tmp_path, files, metadata="", extra=(), *, readers=(), statuses=None, binding=None):
     catalog = tmp_path / "catalog.fna"
     if not catalog.exists():
         catalog.write_text(">v1\nACGT\n>v2\nAAAA\n")
     out = tmp_path / "out"
+    args = (
+        retained_input_args(files, statuses, readers=readers)
+        if binding is None
+        else ("--retained-inputs", binding)
+    )
     result = subprocess.run(
         [
             sys.executable,
             str(SUMMARY),
             "--catalog",
             str(catalog),
-            "--sources",
-            json.dumps(files),
-            "--statuses",
-            "{}",
+            *args,
             "--metadata",
             metadata,
             "--out",
@@ -58,7 +62,12 @@ def test_unselected_sources_remain_disabled(tmp_path):
         for row in rows
     )
     status = json.loads((out / "status.json").read_text())
-    assert (status["state"], status["abundance"], status["lifestyle"], status["host"]) == (
+    assert (
+        status["state"],
+        status["abundance"],
+        status["lifestyle"],
+        status["host"],
+    ) == (
         "completed",
         "disabled",
         "disabled",
@@ -82,7 +91,12 @@ def test_source_priority_and_host_lifestyle_summaries(tmp_path):
     )
     files = {
         k: str(v)
-        for k, v in [("phabox", phabox), ("genomad", genomad), ("imgvr", imgvr), ("imgvr_metadata", meta)]
+        for k, v in [
+            ("phabox", phabox),
+            ("genomad", genomad),
+            ("imgvr", imgvr),
+            ("imgvr_metadata", meta),
+        ]
     }
     for name in ("counts", "tpm", "rpkm", "mean_depth"):
         path = tmp_path / (name + ".tsv")
@@ -99,7 +113,10 @@ def test_source_priority_and_host_lifestyle_summaries(tmp_path):
         ("S1", "v2", "0"),
     ]
     host = read(out / "host_coupling.tsv")
-    assert {(x["source"], x["host"]) for x in host} == {("phabox2", "HostA"), ("imgvr", "HostB")}
+    assert {(x["source"], x["host"]) for x in host} == {
+        ("phabox2", "HostA"),
+        ("imgvr", "HostB"),
+    }
     lifestyle = read(out / "lifestyle_by_sample.tsv")
     assert {x["lifestyle"] for x in lifestyle} == {"temperate", "Unresolved"}
     assert all("not confirmed infection" in x["evidence"] for x in read(out / "host_coupling_aggregates.tsv"))
@@ -149,7 +166,7 @@ def test_rejects_unmatched_matrix_ids(tmp_path):
 
 def test_catalog_quality_uses_same_catalog_ids(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location(
-        "catalog_quality", ROOT / "workflow/scripts/summary/catalog_quality.py"
+        "catalog_quality", ROOT / "modules/catalog_quality/scripts/catalog_quality.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -253,7 +270,12 @@ def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path)
         tmp_path,
         {
             k: str(v)
-            for k, v in [("phabox", phabox), ("genomad", genomad), ("imgvr", imgvr), ("imgvr_metadata", meta)]
+            for k, v in [
+                ("phabox", phabox),
+                ("genomad", genomad),
+                ("imgvr", imgvr),
+                ("imgvr_metadata", meta),
+            ]
         },
     )
     assert result.returncode == 0, result.stdout + result.stderr
@@ -262,7 +284,12 @@ def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path)
     # the same 94% hit is taken once the identity setting is 90, and dropped again by a 100.5% coverage.
     files = {
         k: str(v)
-        for k, v in [("phabox", phabox), ("genomad", genomad), ("imgvr", imgvr), ("imgvr_metadata", meta)]
+        for k, v in [
+            ("phabox", phabox),
+            ("genomad", genomad),
+            ("imgvr", imgvr),
+            ("imgvr_metadata", meta),
+        ]
     }
     (tmp_path / "lower").mkdir()
     (tmp_path / "lower/catalog.fna").write_text(">v1\nACGT\n>v2\nAAAA\n")
@@ -272,7 +299,9 @@ def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path)
     (tmp_path / "stricter").mkdir()
     (tmp_path / "stricter/catalog.fna").write_text(">v1\nACGT\n>v2\nAAAA\n")
     result, out = run_summary(
-        tmp_path / "stricter", files, extra=["--imgvr-identity", "90", "--imgvr-coverage", "100.5"]
+        tmp_path / "stricter",
+        files,
+        extra=["--imgvr-identity", "90", "--imgvr-coverage", "100.5"],
     )
     assert read(out / "annotation.tsv")[0]["consensus_source"] == "geNomAD"
 
@@ -302,7 +331,10 @@ def test_summary_dag_uses_only_selected_annotation_source(tmp_path):
         "databases": "databases.yaml",
         "modules": {
             "result_summary": {"enabled": True},
-            "viral_annotation": {"enabled": True, "parameters": {"tools": {"phabox": True}}},
+            "viral_annotation": {
+                "enabled": True,
+                "parameters": {"tools": {"phabox": True}},
+            },
         },
     }
     file = tmp_path / "config.yaml"
@@ -336,7 +368,7 @@ def test_summary_dag_uses_only_selected_annotation_source(tmp_path):
 
 def test_genomad_producer_taxonomy_supplies_consensus(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location(
-        "genomad_test_adapter", ROOT / "workflow/scripts/annotation/run_tool.py"
+        "genomad_test_adapter", ROOT / "modules/viral_annotation/scripts/run_tool.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -398,8 +430,20 @@ def test_low_breadth_count_and_tpm_are_both_filtered(tmp_path):
     spec.loader.exec_module(module)
     data = {
         "S1": {
-            "v1": {"counts": 25, "tpm": 10, "rpkm": 8, "mean_depth": 3, "breadth_fraction": 0.2},
-            "v2": {"counts": 5, "tpm": 2, "rpkm": 1, "mean_depth": 1, "breadth_fraction": 0.9},
+            "v1": {
+                "counts": 25,
+                "tpm": 10,
+                "rpkm": 8,
+                "mean_depth": 3,
+                "breadth_fraction": 0.2,
+            },
+            "v2": {
+                "counts": 5,
+                "tpm": 2,
+                "rpkm": 1,
+                "mean_depth": 1,
+                "breadth_fraction": 0.9,
+            },
         }
     }
     files = {}
@@ -447,7 +491,10 @@ def test_dag_declares_genomad_taxonomy_and_breadth_filtered_counts(tmp_path):
         "modules": {
             "result_summary": {"enabled": True},
             "viral_abundance": {"enabled": True},
-            "viral_annotation": {"enabled": True, "parameters": {"tools": {"genomad": True}}},
+            "viral_annotation": {
+                "enabled": True,
+                "parameters": {"tools": {"genomad": True}},
+            },
         },
     }
     file = tmp_path / "config.yaml"
@@ -506,7 +553,16 @@ CRISPR_ROWS = [
         "database_spacer_based_host_prediction",
         "x",
     ],
-    ["v3", "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"],
+    [
+        "v3",
+        "",
+        "",
+        "",
+        "CrisprOpenDB",
+        "no_alignment_hit_reported",
+        "no_supported_host",
+        "x",
+    ],
 ]
 
 
@@ -545,7 +601,10 @@ def test_crispropendb_columns_state_and_parallel_host_edges(tmp_path):
     )
     assert all(r["crispropendb_state"] == "completed" for r in rows.values())
     states = {r["source"]: (r["state"], r["origin"]) for r in read(out / "sources.tsv")}
-    assert states["crispropendb"] == ("completed", "imported") and states["phabox"] == ("disabled", "")
+    assert states["crispropendb"] == ("completed", "imported") and states["phabox"] == (
+        "disabled",
+        "",
+    )
     edges = read(out / "host_coupling.tsv")
     assert {(e["source"], e["host"], e["votu"]) for e in edges} == {
         ("crispropendb", "Escherichia", "v1"),
@@ -558,9 +617,36 @@ def test_crispropendb_columns_state_and_parallel_host_edges(tmp_path):
 def test_crispropendb_unresolved_host_keeps_method_status_without_edge(tmp_path):
     (tmp_path / "catalog.fna").write_text(CATALOG3)
     rows = [
-        ["v1", "UNKNOWN", "3", "", "CrisprOpenDB", "unresolved_host", "no_supported_host", "x"],
-        ["v2", "", "", "", "CrisprOpenDB", "no_spacer_match_at_threshold", "no_supported_host", "x"],
-        ["v3", "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"],
+        [
+            "v1",
+            "UNKNOWN",
+            "3",
+            "",
+            "CrisprOpenDB",
+            "unresolved_host",
+            "no_supported_host",
+            "x",
+        ],
+        [
+            "v2",
+            "",
+            "",
+            "",
+            "CrisprOpenDB",
+            "no_spacer_match_at_threshold",
+            "no_supported_host",
+            "x",
+        ],
+        [
+            "v3",
+            "",
+            "",
+            "",
+            "CrisprOpenDB",
+            "no_alignment_hit_reported",
+            "no_supported_host",
+            "x",
+        ],
     ]
     result, out = run_summary(tmp_path, crispr_files(tmp_path, rows))
     assert result.returncode == 0, result.stdout + result.stderr
@@ -578,7 +664,16 @@ def test_crispropendb_unresolved_host_keeps_method_status_without_edge(tmp_path)
 def test_crispropendb_no_hits_state_is_distinct_from_not_run(tmp_path):
     (tmp_path / "catalog.fna").write_text(CATALOG3)
     rows = [
-        [v, "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"]
+        [
+            v,
+            "",
+            "",
+            "",
+            "CrisprOpenDB",
+            "no_alignment_hit_reported",
+            "no_supported_host",
+            "x",
+        ]
         for v in ("v1", "v2", "v3")
     ]
     files = crispr_files(tmp_path, rows)
@@ -591,10 +686,7 @@ def test_crispropendb_no_hits_state_is_distinct_from_not_run(tmp_path):
             str(SUMMARY),
             "--catalog",
             str(tmp_path / "catalog.fna"),
-            "--sources",
-            json.dumps(files),
-            "--statuses",
-            json.dumps({"crispropendb": str(status)}),
+            *retained_input_args(files, {"crispropendb": str(status)}),
             "--metadata",
             "",
             "--out",
@@ -643,7 +735,10 @@ def test_summary_dag_takes_crispr_evidence_as_input(tmp_path):
     )
     modules = {
         "result_summary": {"enabled": True},
-        "crispr_host_prediction": {"enabled": True, "parameters": {"cli": "cli/CL_Interface.py"}},
+        "crispr_host_prediction": {
+            "enabled": True,
+            "parameters": {"cli": "cli/CL_Interface.py"},
+        },
     }
     config = {
         "schema_version": 1,
@@ -689,10 +784,21 @@ def test_result_summary_template_has_null_flag_and_crispr_imports():
     assert imports["crispropendb"] is None and imports["contamination_flags"] is None
 
 
-def test_imported_flags_and_crispr_evidence_are_completed_imports_without_a_status(tmp_path):
+def test_imported_flags_and_crispr_evidence_are_completed_imports_without_a_status(
+    tmp_path,
+):
     (tmp_path / "catalog.fna").write_text(CATALOG3)
     rows = [
-        [v, "", "", "", "CrisprOpenDB", "no_alignment_hit_reported", "no_supported_host", "x"]
+        [
+            v,
+            "",
+            "",
+            "",
+            "CrisprOpenDB",
+            "no_alignment_hit_reported",
+            "no_supported_host",
+            "x",
+        ]
         for v in ("v1", "v2", "v3")
     ]
     files = crispr_files(tmp_path, rows)
@@ -727,7 +833,10 @@ def test_summary_dag_reads_imported_crispr_evidence_and_flags(tmp_path):
     (tmp_path / "databases.yaml").write_text(
         yaml.safe_dump({"crispropendb": {"path": "db", "version": "fixture"}})
     )
-    imports = {"crispropendb": "old/host_evidence.tsv", "contamination_flags": "old/votu_flags.tsv"}
+    imports = {
+        "crispropendb": "old/host_evidence.tsv",
+        "contamination_flags": "old/votu_flags.tsv",
+    }
     config = {
         "schema_version": 1,
         "project": {"id": "fixture", "root": str(tmp_path)},
@@ -738,7 +847,10 @@ def test_summary_dag_reads_imported_crispr_evidence_and_flags(tmp_path):
         "modules": {
             "result_summary": {"enabled": True, "parameters": {"imports": imports}},
             # an enabled producer is not read when its import is set
-            "crispr_host_prediction": {"enabled": True, "parameters": {"cli": "cli/CL_Interface.py"}},
+            "crispr_host_prediction": {
+                "enabled": True,
+                "parameters": {"cli": "cli/CL_Interface.py"},
+            },
         },
     }
     config_file = tmp_path / "config.yaml"
@@ -781,7 +893,7 @@ def test_named_result_table_adapters_match_legacy_outputs(tmp_path, empty):
         (tmp_path / "catalog.fna").touch()
     status = tmp_path / "geNomad state.json"
     status.write_text(json.dumps({"state": "empty_candidates" if empty else "completed"}))
-    options = ("--statuses", json.dumps({"genomad": str(status)}))
+    statuses = {"genomad": str(status)}
     files = {}
     if not empty:
         for metric in ("counts", "tpm", "rpkm", "mean_depth"):
@@ -790,35 +902,50 @@ def test_named_result_table_adapters_match_legacy_outputs(tmp_path, empty):
             files[metric] = str(matrix)
 
     legacy, expected = run_summary(
-        tmp_path, {**files, "phabox": str(phabox), "genomad": str(genomad)}, extra=options
+        tmp_path,
+        {**files, "phabox": str(phabox), "genomad": str(genomad)},
+        statuses=statuses,
     )
     assert legacy.returncode == 0, legacy.stderr
     baseline = {path.name: path.read_bytes() for path in expected.iterdir()}
     for names in (("phabox",), ("phabox", "genomad")):
         specific = {"phabox": str(phabox), "genomad": str(genomad)}
         named = tmp_path / "-".join(names)
-        flags = []
-        for name in reversed(names):
-            flags.extend(("--table", f"{name}={specific.pop(name)}"))
         result, _ = run_summary(
-            tmp_path, {**files, **specific}, extra=(*options, *flags, "--out", str(named))
+            tmp_path,
+            {**files, **specific},
+            statuses=statuses,
+            readers=names,
+            extra=("--out", str(named)),
         )
         assert result.returncode == 0, result.stderr
         assert {p.name: p.read_bytes() for p in named.iterdir()} == baseline
 
 
 @pytest.mark.parametrize(
-    "files,flags,error",
+    "tables,bundles,error",
     [
-        ({}, ("phabox",), "requires NAME=PATH"),
-        ({}, ("tool=source.tsv",), "unknown table adapter"),
-        ({}, ("phabox=one.tsv", "phabox=two.tsv"), "listed twice"),
-        ({"genomad": "legacy.tsv"}, ("genomad=other.tsv",), "listed twice"),
+        ('{"phabox":{"reader":"native"}}', "{}", "requires path and reader"),
+        (
+            '{"tool":{"path":"/source.tsv","reader":"native"}}',
+            "{}",
+            "no named native table reader",
+        ),
+        (
+            '{"phabox":{"path":"/one.tsv","reader":"native"},"phabox":{"path":"/two.tsv","reader":"native"}}',
+            "{}",
+            "duplicate JSON key",
+        ),
+        (
+            '{"iphop":{"path":"/genus.tsv","reader":"saved"}}',
+            '{"iphop":{"files":{"iphop_record":"/predictions.json"}}}',
+            "listed twice",
+        ),
     ],
 )
-def test_invalid_adapter_selection_leaves_no_result_directory(tmp_path, files, flags, error):
-    extra = tuple(arg for spec in flags for arg in ("--table", spec))
-    result, out = run_summary(tmp_path, files, extra=extra)
+def test_invalid_adapter_selection_leaves_no_result_directory(tmp_path, tables, bundles, error):
+    binding = f'{{"schema_version":1,"tables":{tables},"bundles":{bundles},"statuses":{{}}}}'
+    result, out = run_summary(tmp_path, {}, binding=binding)
     assert result.returncode == 2 and error in result.stderr
     assert not out.exists()
 
@@ -826,7 +953,7 @@ def test_invalid_adapter_selection_leaves_no_result_directory(tmp_path, files, f
 def test_named_adapter_rejects_wrong_native_header(tmp_path):
     malformed = tmp_path / "phabox.tsv"
     malformed.write_text("Unrelated\tStatus\nv1\tprevious tool failure\n")
-    process, out = run_summary(tmp_path, {}, extra=("--table", f"phabox={malformed}"))
+    process, out = run_summary(tmp_path, {"phabox": str(malformed)}, readers=("phabox",))
     assert process.returncode != 0 and "Accession" in process.stderr
     assert not (out / "status.json").exists()
 
@@ -839,13 +966,9 @@ def test_named_empty_catalog_status_cannot_mask_stale_taxonomy_rows(tmp_path):
     status.write_text(json.dumps({"state": "empty_candidates"}))
     process, out = run_summary(
         tmp_path,
-        {},
-        extra=(
-            "--table",
-            f"genomad={table}",
-            "--statuses",
-            json.dumps({"genomad": str(status)}),
-        ),
+        {"genomad": str(table)},
+        statuses={"genomad": str(status)},
+        readers=("genomad",),
     )
     assert process.returncode != 0 and "empty_candidates disagrees" in process.stderr
     assert not (out / "status.json").exists()
@@ -876,7 +999,11 @@ def test_opt_in_phabox_fallback_keeps_source_fields_distinct(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     first, second = read(alternative / "annotation.tsv")
-    assert (first["genomad_class"], first["consensus_family"], first["consensus_family_source"]) == (
+    assert (
+        first["genomad_class"],
+        first["consensus_family"],
+        first["consensus_family_source"],
+    ) == (
         "Phylum_Unclassified",
         "Fam",
         "PhaBOX2",
@@ -891,6 +1018,6 @@ def test_opt_in_phabox_fallback_keeps_source_fields_distinct(tmp_path):
 def test_genomad_virus_summary_is_not_a_taxonomy_table(tmp_path):
     virus_summary = tmp_path / "query_virus_summary.tsv"
     virus_summary.write_text("seq_name\ttaxonomy\tdummy_column\nv1\tViruses;R;K;P;Class\t0.8\n")
-    result, out = run_summary(tmp_path, {}, extra=("--table", f"genomad={virus_summary}"))
+    result, out = run_summary(tmp_path, {"genomad": str(virus_summary)}, readers=("genomad",))
     assert result.returncode != 0 and "lineage" in result.stderr
     assert not (out / "status.json").exists()

@@ -22,6 +22,8 @@ from pathlib import Path
 
 import pytest
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts"
 DRAMV_HEADER = "scaffold\tgene_position\tstart_position\tend_position\tamg_flags\tko_id\tkegg_hit\n"
@@ -50,8 +52,13 @@ def master(tmp_path: Path, votus: list[str], dramv_rows: str | None, dramv_state
         statuses["dramv"] = str(tmp_path / "dramv_status.json")
     out = tmp_path / "summary"
     result = run(
-        [sys.executable, SCRIPTS / "summary/build.py", "--catalog", catalog, "--sources", json.dumps(sources)]
-        + ["--statuses", json.dumps(statuses), "--metadata", "", "--out", out]
+        [
+            sys.executable,
+            ROOT / "modules/result_summary/scripts/retained_build.py",
+            "--catalog",
+            catalog,
+        ]
+        + [*retained_input_args(sources, statuses), "--metadata", "", "--out", out]
     )
     assert result.returncode == 0, result.stderr
     return out / "annotation.tsv"
@@ -64,7 +71,11 @@ def kegg_inputs(tmp_path: Path, votus: list[str]) -> tuple[Path, Path, Path]:
     metadata.write_text("sample_id\nS1\n")
     mapping = tmp_path / "mapping"
     mapping.mkdir()
-    for layer, target in (("pathway", "map00001"), ("module", "M00001"), ("brite", "br00001")):
+    for layer, target in (
+        ("pathway", "map00001"),
+        ("module", "M00001"),
+        ("brite", "br00001"),
+    ):
         (mapping / f"ko_to_{layer}.tsv").write_text(f"K00001\t{target}\n")
         (mapping / f"{layer}_list.tsv").write_text(f"{target}\tname\n")
     return abundance, metadata, mapping
@@ -76,8 +87,22 @@ def guarded_kegg(
     abundance, metadata, mapping = kegg_inputs(tmp_path, votus)
     out = tmp_path / "kegg"
     command = [sys.executable, SCRIPTS / "evidence/guarded_evidence.py", "kegg"]
-    command += ["--script", SCRIPTS / "evidence/aggregate_kegg_modules.py", "--master", annotation]
-    command += ["--abundance", abundance, "--metadata", metadata, "--kofam-dir", mapping, "--outdir", out]
+    command += [
+        "--script",
+        SCRIPTS / "evidence/aggregate_kegg_modules.py",
+        "--master",
+        annotation,
+    ]
+    command += [
+        "--abundance",
+        abundance,
+        "--metadata",
+        metadata,
+        "--kofam-dir",
+        mapping,
+        "--outdir",
+        out,
+    ]
     command += ["--likely-bacterial-carriers", carriers]
     return run(command), out
 
@@ -88,7 +113,12 @@ def lines(path: Path) -> list[str]:
 
 CASES = {
     "zero_representatives": ([], "", "empty_candidates", "empty_candidates"),
-    "dramv_ran_without_a_ko": (["v1"], "v1\t1\t1\t300\tM\t\thit\n", "completed", "no_hits"),
+    "dramv_ran_without_a_ko": (
+        ["v1"],
+        "v1\t1\t1\t300\tM\t\thit\n",
+        "completed",
+        "no_hits",
+    ),
     "dramv_no_hits": (["v1"], "", "no_hits", "no_hits"),
     "no_ko_source": (["v1"], None, None, "unavailable"),
 }
@@ -117,7 +147,12 @@ def test_the_helper_alone_takes_an_empty_catalog(tmp_path):
     annotation = master(tmp_path, [], "", "empty_candidates")
     abundance, metadata, mapping = kegg_inputs(tmp_path, [])
     result = run(
-        [sys.executable, SCRIPTS / "evidence/aggregate_kegg_modules.py", "--master", annotation]
+        [
+            sys.executable,
+            SCRIPTS / "evidence/aggregate_kegg_modules.py",
+            "--master",
+            annotation,
+        ]
         + [
             "--abundance",
             abundance,

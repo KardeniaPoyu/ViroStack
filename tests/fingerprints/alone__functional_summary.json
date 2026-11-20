@@ -1,9 +1,9 @@
 {
  "code": {
-  "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
-  "workflow/scripts/evidence/build_mge_evidence.py": "ce946918a431aab42876cb60a24958a1d18d21d2d05bda8848680cea08287cda",
-  "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
-  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "modules/functional_summary/scripts/build_mge_evidence.py": "bc63876bb45bf9cc34b26b85beb25e8a6319159983374731a73eedeb654a8057",
+  "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",
+  "workflow/scripts/lib/cells.py": "0276e3ae81e99ea87780b8d37954dd25b1bff364fe4004c0a2c1cbe04bbffe43",
+  "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },
  "environments": {
@@ -33,7 +33,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/table.tsv --output <PROJECT>/runs/a/work/dramv_import/annotations.tsv --audit <PROJECT>/runs/a/work/dramv_import/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
+   "command": "python <REPO>/modules/viral_annotation/scripts/dramv_flags.py --native <PROJECT>/table.tsv --output <PROJECT>/runs/a/work/dramv_import/annotations.tsv --audit <PROJECT>/runs/a/work/dramv_import/flag_correction > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
    "environments": [
     "dramv"
    ],
@@ -62,7 +62,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/functional_summary/shared/mge.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/evidence/build_mge_evidence.py --annotation <PROJECT>/runs/a/work/dramv_import/annotations.tsv --abundance <PROJECT>/table.tsv --outdir <PROJECT>/runs/a/results/functional_summary/mge > <PROJECT>/runs/a/logs/functional_summary/shared/mge.log 2>&1",
+   "command": "python <REPO>/modules/functional_summary/scripts/build_mge_evidence.py --annotation <PROJECT>/runs/a/work/dramv_import/annotations.tsv --abundance <PROJECT>/table.tsv --outdir <PROJECT>/runs/a/results/functional_summary/mge > <PROJECT>/runs/a/logs/functional_summary/shared/mge.log 2>&1",
    "environments": [
     "core-python"
    ],

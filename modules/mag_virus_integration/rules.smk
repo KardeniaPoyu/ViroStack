@@ -5,12 +5,12 @@ import json
 if CTX.enabled("mag_virus_integration"):
     _mvi = CTX.module("mag_virus_integration")
     _mvi_saved, _mvi_saved_plan, _mvi_saved_files = CTX.mag_report_saved_bindings(_mvi)
-    _mvi_meta = mvi_input(_mvi, "metadata")
+    _mvi_meta = CTX.mvi_input(_mvi, "metadata")
 
     _mvi_tax = CTX.mag_report_input(
         _mvi,
         _mvi_saved,
-        mvi_input,
+        CTX.mvi_input,
         "taxonomy",
         lambda: (
             CTX.result("mag_catalog", "taxonomy", "mag_taxonomy.tsv")
@@ -21,14 +21,14 @@ if CTX.enabled("mag_virus_integration"):
     _mvi_virus = CTX.mag_report_input(
         _mvi,
         _mvi_saved,
-        mvi_input,
+        CTX.mvi_input,
         "virus_abundance",
         lambda: CTX.result("result_summary", "abundance.tsv") if CTX.enabled("result_summary") else None,
     )
     _mvi_host = CTX.mag_report_input(
         _mvi,
         _mvi_saved,
-        mvi_input,
+        CTX.mvi_input,
         "host_evidence",
         lambda: (
             CTX.result("host_prediction", "virus_host_evidence.tsv")
@@ -39,7 +39,7 @@ if CTX.enabled("mag_virus_integration"):
     _mvi_func = CTX.mag_report_input(
         _mvi,
         _mvi_saved,
-        mvi_input,
+        CTX.mvi_input,
         "mag_function",
         lambda: CTX.result("mag_annotation", "mag_function.tsv") if CTX.enabled("mag_annotation") else None,
     )

@@ -108,6 +108,7 @@ def test_pipeline_run_rejects_profile_from_different_release(tmp_path, monkeypat
         work=lambda *parts: str(tmp_path / "run/work/tmp"),
         config={"modules": {"report": {"enabled": True}}},
         enabled=lambda name: True,
+        needs_native_runtime=lambda: False,
     )
     monkeypatch.setattr(pipeline, "inspect_configuration", lambda source, args: (ctx, {"missing_paths": []}))
     monkeypatch.setattr(pipeline, "freeze_configuration", lambda ctx: tmp_path / "frozen.yaml")
@@ -141,6 +142,7 @@ def test_pipeline_from_frozen_release_keeps_bound_location(tmp_path, monkeypatch
         work=lambda *parts: str(tmp_path / "run/work/tmp"),
         config={"modules": {"report": {"enabled": True}}},
         enabled=lambda name: True,
+        needs_native_runtime=lambda: False,
     )
     monkeypatch.setattr(pipeline, "REPO", release_a)
     monkeypatch.setattr(pipeline, "inspect_configuration", lambda source, args: (ctx, {"missing_paths": []}))

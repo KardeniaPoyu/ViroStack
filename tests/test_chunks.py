@@ -88,6 +88,7 @@ def test_every_shipped_template_defaults_its_chunks_to_one():
 
 def checkout(tmp_path):
     copy = tmp_path / "checkout"
+    shutil.copytree(ROOT / "tests/fixtures", copy / "tests/fixtures")
     for name in COPIED:
         if (ROOT / name).is_dir():
             shutil.copytree(

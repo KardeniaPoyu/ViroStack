@@ -25,8 +25,8 @@ def load(name, path):
     return module
 
 
-annotation = load("annotation_adapter", ROOT / "workflow/scripts/annotation/run_tool.py")
-catalog = load("catalog_adapter", ROOT / "workflow/scripts/catalogs/build_catalog.py")
+annotation = load("annotation_adapter", ROOT / "modules/viral_annotation/scripts/run_tool.py")
+catalog = load("catalog_adapter", ROOT / "modules/viral_catalog/scripts/build_catalog.py")
 split = load("split_adapter", ROOT / "workflow/scripts/catalogs/split_fasta_balanced.py")
 
 
@@ -201,7 +201,7 @@ elif name=='coverm': pathlib.Path(args[args.index('--output-file')+1]).write_tex
 def test_quality_wrapper_applies_source_evidence_gate(tmp_path, monkeypatch):
     import json
 
-    wrapper = load("quality_wrapper_test", ROOT / "workflow/scripts/catalogs/quality.py")
+    wrapper = load("quality_wrapper_test", ROOT / "modules/viral_quality/scripts/quality.py")
     source = tmp_path / "candidates.fna"
     source.write_text(">one\n" + "A" * 2000 + "\n")
 
@@ -244,7 +244,7 @@ def test_quality_wrapper_applies_source_evidence_gate(tmp_path, monkeypatch):
 def test_provirus_decision_audits_parent_evidence(tmp_path, monkeypatch):
     import csv
 
-    wrapper = load("quality_provirus_audit", ROOT / "workflow/scripts/catalogs/quality.py")
+    wrapper = load("quality_provirus_audit", ROOT / "modules/viral_quality/scripts/quality.py")
     source = tmp_path / "candidates.fna"
     source.write_text(">parent\n" + "A" * 2010 + "\n")
     provenance = tmp_path / "sources.tsv"
@@ -334,7 +334,7 @@ def test_imported_candidate_support_drives_quality_only_when_verified(tmp_path, 
     import csv
     import hashlib
 
-    wrapper = load("quality_imported_support", ROOT / "workflow/scripts/catalogs/quality.py")
+    wrapper = load("quality_imported_support", ROOT / "modules/viral_quality/scripts/quality.py")
     seq = "ACGT" * 500
     source = tmp_path / "candidates.fna"
     source.write_text(f">v1\n{seq}\n")

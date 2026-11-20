@@ -1,7 +1,7 @@
 {
  "code": {
-  "workflow/scripts/extensions/run_diamond_panel.py": "73c5bd7bf91918e88feabca83be6032e2e1be9366b26a7fc83b15d23260b75ef",
-  "workflow/scripts/functional_summary/summarize.py": "4f61eb0e12ec4f77179d38e63ce4bca23d34373e4612df9aa33b3db2afc6f775",
+  "modules/functional_annotation/scripts/run_diamond_panel.py": "f44357169c9abbb7f9300f0e62bdf6b84c76b5f76642705b88ed6e91da76d879",
+  "modules/functional_summary/scripts/summarize.py": "4f61eb0e12ec4f77179d38e63ce4bca23d34373e4612df9aa33b3db2afc6f775",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3"
  },
  "environments": {
@@ -30,7 +30,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/reference_annotation/refseq_viral.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/extensions/run_diamond_panel.py --query <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv --status <PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv --database-id refseq_viral --threads 1 --evalue 1e-05 --min-id 30 --query-cover 50 --subject-cover 50 > <PROJECT>/runs/a/logs/reference_annotation/refseq_viral.log 2>&1",
+   "command": "python <REPO>/modules/functional_annotation/scripts/run_diamond_panel.py --query <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv --status <PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv --database-id refseq_viral --threads 1 --evalue 1e-05 --min-id 30 --query-cover 50 --subject-cover 50 > <PROJECT>/runs/a/logs/reference_annotation/refseq_viral.log 2>&1",
    "environments": [
     "diamond"
    ],
@@ -58,7 +58,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/reference_annotation/refseq_viral_summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/functional_summary/summarize.py refseq --hits <PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv --status <PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/reference_annotation/refseq_viral/summary.tsv > <PROJECT>/runs/a/logs/reference_annotation/refseq_viral_summary.log 2>&1",
+   "command": "python <REPO>/modules/functional_summary/scripts/summarize.py refseq --hits <PROJECT>/runs/a/results/reference_annotation/refseq_viral/hits.tsv --status <PROJECT>/runs/a/results/reference_annotation/refseq_viral/status.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/reference_annotation/refseq_viral/summary.tsv > <PROJECT>/runs/a/logs/reference_annotation/refseq_viral_summary.log 2>&1",
    "environments": [
     "core-python"
    ],

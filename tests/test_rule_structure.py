@@ -244,6 +244,11 @@ def reached(tmp_path_factory) -> set[str]:
         directory = tmp_path_factory.mktemp(case.removeprefix("alone/"))
         config = inventory["make_project"](directory, scenarios[case])
         found |= dry_run_rules(directory, config)
+    directory = tmp_path_factory.mktemp("phabox_native")
+    config = inventory["make_project"](
+        directory, {"phabox": {"enabled": True, "parameters": {"source": "native"}}}
+    )
+    found |= dry_run_rules(directory, config)
     directory = tmp_path_factory.mktemp("summary_retained_inputs")
     config = inventory["make_project"](
         directory,

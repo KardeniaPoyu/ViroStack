@@ -31,7 +31,7 @@ if CTX.enabled("crispr"):
             conda:
                 CTX.env("core-python")
             params:
-                script=CTX.script("extensions/import_crispr_arrays.py"),
+                script=str(CTX.repo / "modules/crispr/scripts/import_arrays.py"),
                 out=lambda wc: CTX.result("crispr", wc.sample),
                 repeats=CRISPR_SETTINGS["min_repeats"],
             shell:

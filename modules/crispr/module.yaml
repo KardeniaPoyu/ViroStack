@@ -26,3 +26,5 @@ method_tools:
     - MinCED
     - - minced
     - crt
+
+sample_required: true

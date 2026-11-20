@@ -2,7 +2,45 @@
 
 ## 0.1.0-dev — development candidate
 
+### New declared result files
+
+The following typed files and receipts are additional to the frozen legacy outputs.
+
+- `results/assembly/` — `products/sample_features.status.json`, `products/sample_features.tsv`
+- `results/catalog_quality/` — `products/quality.status.json`, `products/quality.tsv`
+- `results/contamination_flags/` — `products/flags.status.json`, `products/flags.tsv`
+- `results/crispr_host_prediction/` — `products/features.status.json`, `products/features.tsv`, `products/host_links.status.json`, `products/host_links.tsv`
+- `results/host_prediction/` — `products/features.status.json`, `products/features.tsv`, `products/host_links.status.json`, `products/host_links.tsv`
+- `results/lifestyle_summary/` — `status.json`
+- `results/microbial_profiles/` — `kraken2/kraken2_taxonomy_table.tsv.table.json`
+- `results/phabox/` — `features.tsv`, `status.json`
+- `results/protein_prediction/` — `products/proteins.faa`, `products/proteins.json`
+- `results/qc/` — `products/sample_features.status.json`, `products/sample_features.tsv`
+- `results/result_summary/` — `feature_sources.tsv`, `feature_status.json`, `features.columns.tsv`, `features.tsv`, `retained_inputs/`
+- `results/taxonomy_consensus/` — `status.json`, `taxonomy.tsv`
+- `results/viral_abundance/` — `abundance-set.product.json`, `abundance-status.product.json`, `breadth_filtered/abundance-set.product.json`, `breadth_filtered/abundance-status.product.json`, `coverm_primary/abundance-set.product.json`, `coverm_primary/abundance-status.product.json`, `coverm_strict/abundance-set.product.json`, `coverm_strict/abundance-status.product.json`
+- `results/viral_annotation/` — `dramv/features.status.json`, `dramv/features.tsv`, `eggnog/features.status.json`, `eggnog/features.tsv`, `genomad/features.status.json`, `genomad/features.tsv`, `imgvr/features.status.json`, `imgvr/features.tsv`, `phabox/features.status.json`, `phabox/features.tsv`
+- `results/viral_catalog/` — `catalog.product.json`, `products/catalog_status.json`, `products/clusters.tsv`, `products/members.tsv`, `products/membership_features.status.json`, `products/membership_features.tsv`, `products/representatives.tsv`, `products/sequence_identity.tsv`
+- `results/viral_detection/` — `products/identity_status.json`, `products/sample_features.status.json`, `products/sample_features.tsv`, `products/sequence_identity.tsv`
+- `results/viral_quality/` — `products/sample_features.status.json`, `products/sample_features.tsv`
+
+- `results/sample_summary/` — `sample_features.tsv`, `sample_features.status.json`
+
+In `results/result_summary/retained_inputs/`, the frozen comparison adds:
+- `manifest.json`
+- `result_summary.checkv.tsv` and `result_summary.checkv.status.json`
+- `result_summary.contamination_flags.tsv` and `result_summary.contamination_flags.status.json`
+- `result_summary.crispropendb.tsv` and `result_summary.crispropendb.status.json`
+- `result_summary.dramv.tsv` and `result_summary.dramv.status.json`
+- `result_summary.eggnog.tsv` and `result_summary.eggnog.status.json`
+- `result_summary.iphop.tsv` and `result_summary.iphop.status.json`
+- `result_summary.membership.tsv` and `result_summary.membership.status.json`
+
 ### Refactor: decoupling (no method change)
+
+- Resolve workflow helpers and product declarations through their owner modules. The plan fingerprints record relocated entry points, their current dependencies and the declared product jobs. The retained CRISPR native level is read as a string to preserve both historical tokens such as genus and numeric labels verbatim. Historical evidence rows identify the revision measured and retain the execution-content change note.
+- Use one retained-input binding for the representative feature table and compatibility annotation view. Remove the old result-summary adapter option and command interface. Legacy commands outside result summary keep their own arguments.
+- Freeze five legacy script paths from byte-identical module-owned copies. The recorded script path and script contents stay available to archived receipts and to callers of the old path.
 
 - Publish named representative features and a field dictionary from declared products. The historical annotation view retains its column order and source states. A typed abundance manifest binds its four matrices for the long table. Existing projects can remove `result_summary.table_adapters` and move the saved taxonomy policy to `taxonomy_consensus.policy`.
 

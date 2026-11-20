@@ -1094,7 +1094,7 @@ def write_project(
             + (f" ({columns})" if columns else "")
             + f". Do not edit files of that run; the import is recorded in `{record_file}`."
         )
-        steps.write_text(render_next_steps(configured, project, config, databases, first))
+        steps.write_text(render_next_steps(configured, project, config, databases, first, repo=repo))
         written.append(steps)
 
     keep = set(samples)

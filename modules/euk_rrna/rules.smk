@@ -27,7 +27,7 @@ if CTX.enabled("euk_rrna"):
             runtime=240,
             sample_slots=1,
         params:
-            check=CTX.script("euk_rrna/barrnap_check.py"),
+            check=str(CTX.repo / "modules/euk_rrna/scripts/barrnap_check.py"),
         shell:
             r"""
             barrnap --kingdom fun --threads {threads} --quiet --outseq {output.fasta:q} {input.contigs:q} \
@@ -41,9 +41,9 @@ if CTX.enabled("euk_rrna"):
     CTX.targets.extend(expand(CTX.result("euk_rrna", "{sample}.euk_rrna.gff"), sample=CTX.samples))
     if EUK_SETTINGS["classify"]:
         EUK_SILVA = CTX.db("silva_ssu")
-        EUK_CHUNKS = euk_chunk_ids(EUK_SETTINGS["silva_chunks"])
-        EUK_LCA_FRACTION, EUK_LCA_COVERAGE = euk_lca_settings(EUK_SETTINGS)
-        EUK_SCRIPT = CTX.script("euk_rrna/silva.py")
+        EUK_CHUNKS = CTX.euk_chunk_ids(EUK_SETTINGS["silva_chunks"])
+        EUK_LCA_FRACTION, EUK_LCA_COVERAGE = CTX.euk_lca_settings(EUK_SETTINGS)
+        EUK_SCRIPT = str(CTX.repo / "modules/euk_rrna/scripts/silva.py")
         # blastn's target cap; the LCA step reads it to flag kept sets the cap may have cut.
         EUK_SILVA_MAX_TARGETS = 10
         EUK_QUERY_CHUNKS = expand(

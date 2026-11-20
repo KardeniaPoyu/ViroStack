@@ -163,9 +163,9 @@ def checkout_files(repo: Path) -> dict[str, str]:
     recorded = repo / "release.json"
     if recorded.is_file():
         return json.loads(recorded.read_text())["files"]
-    from control.release import source_files
+    from control.release import release_inventory
 
-    return {str(path.relative_to(repo)): file_hash(path) for path in source_files(repo)}
+    return release_inventory(repo)[0]
 
 
 def release_id_of(repo: Path) -> str:

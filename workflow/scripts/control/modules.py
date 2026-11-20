@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import ast
 import re
+from functools import cache
 from pathlib import Path
 
 import yaml
@@ -125,6 +126,69 @@ def discover(repo: Path, builtin: tuple[str, ...] = ()) -> list[dict]:
         if name not in builtin:
             found.append(module)
     return found
+
+
+@cache
+def archived_configuration_set(repo: Path, symbol: str) -> frozenset[str] | None:
+    """Read a published literal configuration set from an earlier checkout."""
+    source = repo / "workflow/scripts/control/config.py"
+    if not source.is_file():
+        return None
+    for node in ast.parse(source.read_bytes(), filename=str(source)).body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, (ast.Set, ast.List, ast.Tuple)):
+            if not any(isinstance(target, ast.Name) and target.id == symbol for target in node.targets):
+                continue
+            values = ast.literal_eval(node.value)
+            if all(isinstance(name, str) and NAME.fullmatch(name) for name in values):
+                return frozenset(values)
+            raise ValueError(f"{source}: invalid archived configuration set {symbol}")
+    return None
+
+
+def archived_sample_requirements(repo: Path) -> frozenset[str] | None:
+    return archived_configuration_set(repo, "SAMPLE_MODULES")
+
+
+def sample_requirements(repo: Path, descriptions: list[dict], *, fallback=()) -> set[str]:
+    """Read sample requirements from the selected source layout."""
+    archived = archived_sample_requirements(Path(repo))
+    if archived is not None:
+        return set(archived)
+    declared = {
+        module["name"]: module["sample_required"] for module in descriptions if "sample_required" in module
+    }
+    for name, required in declared.items():
+        if type(required) is not bool:
+            raise ValueError(f"{name}: sample_required must be true or false")
+    return {name for name, required in declared.items() if required} if declared else set(fallback)
+
+
+def configuration_records(descriptions, inherited, field):
+    """Index an owner's declared config field, using an installed record for earlier manifests."""
+    return {module["name"]: module for module in [*inherited, *descriptions] if field in module}
+
+
+def configured_input_names(repo: Path, descriptions, shared, *, fallback=()) -> set[str]:
+    """Input keys declared by the selected layout, with archived literals intact."""
+    archived = archived_configuration_set(Path(repo), "INPUTS")
+    if archived is not None:
+        return set(archived)
+    owners = configuration_records(descriptions, [], "config_inputs")
+    if not owners and fallback:
+        return set(fallback)
+    result = set(shared)
+    for module in owners.values():
+        fields = module["config_inputs"]
+        if not isinstance(fields, list) or not all(
+            isinstance(key, str) and NAME.fullmatch(key) for key in fields
+        ):
+            raise ValueError(f"{module['name']}: config_inputs must list input names")
+        if "products" in fields:
+            raise ValueError(
+                f"{module['name']}: config_inputs cannot declare the reserved typed products key"
+            )
+        result.update(fields)
+    return result
 
 
 def legacy_module_template(repo: Path, name: str) -> Path:

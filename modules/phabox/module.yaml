@@ -45,3 +45,6 @@ rule_mappings:
   viral_annotation:
     _annotation_envs: {phabox: phabox}
     _annotation_database_names: {phabox: phabox}
+controller_apis:
+  native_annotation: scripts/native_operation.py
+  phabox_table_reader: scripts/saved_table.py

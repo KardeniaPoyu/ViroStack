@@ -15,7 +15,7 @@ if CTX.enabled("gene_sharing"):
     VC_ACCEPTED = CTX.work("gene_sharing", "accepted")
     VC_RECEIPT = CTX.work("gene_sharing", "input.json")
     VC_LOG = CTX.log("gene_sharing", "shared", "vcontact3-native.log")
-    VC_PRODUCT_SCRIPT = CTX.script("clusters/vcontact3_products.py")
+    VC_PRODUCT_SCRIPT = str(CTX.repo / "modules/gene_sharing/scripts/vcontact3_products.py")
 
     rule gene_sharing_references:
         input:
@@ -29,7 +29,7 @@ if CTX.enabled("gene_sharing"):
         conda:
             CTX.env("vcontact3")
         params:
-            script=CTX.script("clusters/prepare_references.py"),
+            script=str(CTX.repo / "modules/gene_sharing/scripts/prepare_references.py"),
         shell:
             "python {params.script:q} {input:q} {output:q} > {log:q} 2>&1"
 
@@ -53,7 +53,7 @@ if CTX.enabled("gene_sharing"):
             runtime=2880,
             sample_slots=1,
         params:
-            script=CTX.script("clusters/run_vcontact3.py"),
+            script=str(CTX.repo / "modules/gene_sharing/scripts/run_vcontact3.py"),
             database=VC_DATABASE,
             native_log=VC_LOG,
             accepted=VC_ACCEPTED,

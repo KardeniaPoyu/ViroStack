@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -31,7 +33,10 @@ def summary(tmp_path):
     (tmp_path / "phabox.tsv").write_text("Accession\tLineage\tTYPE\nv1\tfamily:F\tvirulent\n")
     (tmp_path / "genomad.tsv").write_text("seq_name\tlineage\tagreement\ttaxid\n")
     statuses = {}
-    for tool, word in (("phabox", "succeeded"), ("genomad", "no_hits")):  # an earlier and a public word
+    for tool, word in (
+        ("phabox", "succeeded"),
+        ("genomad", "no_hits"),
+    ):  # an earlier and a public word
         (tmp_path / f"{tool}_status.json").write_text(json.dumps({"state": word}))
         statuses[tool] = str(tmp_path / f"{tool}_status.json")
     for name in ("counts", "tpm", "rpkm", "mean_depth"):
@@ -39,8 +44,13 @@ def summary(tmp_path):
     sources = {t: str(tmp_path / f"{t}.tsv") for t in ("dramv", "phabox", "genomad")}
     sources |= {name: str(tmp_path / f"{name}.tsv") for name in ("counts", "tpm", "rpkm", "mean_depth")}
     out = tmp_path / "out"
-    command = [sys.executable, str(SCRIPTS / "summary/build.py"), "--catalog", str(tmp_path / "catalog.fna")]
-    command += ["--sources", json.dumps(sources), "--statuses", json.dumps(statuses), "--metadata", ""]
+    command = [
+        sys.executable,
+        str(ROOT / "modules/result_summary/scripts/retained_build.py"),
+        "--catalog",
+        str(tmp_path / "catalog.fna"),
+    ]
+    command += [*retained_input_args(sources, statuses), "--metadata", ""]
     result = subprocess.run(command + ["--out", str(out)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     return out
@@ -75,7 +85,12 @@ def test_every_state_word_is_public_and_the_origin_is_apart(tmp_path):
 
 def test_an_extension_reads_the_words_and_writes_public_states(tmp_path):
     out = summary(tmp_path)
-    command = [sys.executable, str(SCRIPTS / "summary/extensions.py"), "--mode", "lifestyle"]
+    command = [
+        sys.executable,
+        str(SCRIPTS / "summary/extensions.py"),
+        "--mode",
+        "lifestyle",
+    ]
     for flag, name in (
         ("annotation", "annotation.tsv"),
         ("abundance", "abundance.tsv"),

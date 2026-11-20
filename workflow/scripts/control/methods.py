@@ -19,13 +19,22 @@ from pathlib import Path
 from control.config import (
     ConfigError,
     moved_parameters,
-    recorded_default_policy,
 )
 from control.modules import builtin_names, describe
 from control.method_registry import load_method_registry
+from control.module_api import load_api
+from control.module_hooks import compatibility_export, compatibility_export_paths
+from control.owner_declarations import ordered_owner_data
+from control.modules import module_dirs
 
-TOOLS, DATABASE_CITATIONS, VERSION_PREFIX, EXTRA_CITATIONS, DVF_PROTOCOL = load_method_registry(
-    Path(__file__).resolve().parents[3]
+_REPO = Path(__file__).resolve().parents[3]
+TOOLS, DATABASE_CITATIONS, VERSION_PREFIX, EXTRA_CITATIONS, _ = load_method_registry(_REPO)
+_METHOD_OWNERS = [describe(directory) for directory in module_dirs(_REPO)]
+_READ_SOURCES = tuple(
+    (owner, record["text"])
+    for owner, record in ordered_owner_data(
+        _REPO, "method_read_sources", descriptions=_METHOD_OWNERS
+    ).values()
 )
 
 # tool key -> (display name, package names to look up, citation key or None)
@@ -51,15 +60,14 @@ class RunContext:
         return (self.modules.get(module) or {}).get("parameters")
 
     def predicts_proteins(self) -> bool:
-        """workflow/rules/genes.smk runs Prodigal unless inputs.proteins names a protein file."""
+        """Whether the run used protein prediction instead of a supplied protein file."""
         return not self.inputs.get("proteins")
 
     def reads(self) -> str:
         """The reads CTX.reads() hands to read-based modules."""
-        if self.enabled("host_filter"):
-            return "host-depleted reads"
-        if self.enabled("qc"):
-            return "quality-filtered reads"
+        for owner, label in _READ_SOURCES:
+            if self.enabled(owner):
+                return label
         return "the supplied reads"
 
 
@@ -78,16 +86,6 @@ def module_tools(module: str, p: dict, config: dict | None = None) -> list[str]:
     """The recorded software choices of a module's own formatter."""
     selection = _owned_method(module, "tools")
     return selection(p, RunContext(config)) if selection is not None else []
-
-
-def mag_annotation(p, n, run):
-    """Compatibility call for the module-owned method formatter."""
-    return _owned_method("mag_annotation", "paragraph")(p, n, run)
-
-
-def microdiversity(p, n, run):
-    """Compatibility call for the module-owned method formatter."""
-    return _owned_method("microdiversity", "paragraph")(p, n, run)
 
 
 def load_run(run: Path) -> dict:
@@ -131,10 +129,6 @@ def installed_versions(environments: dict) -> dict[str, set[str]]:
     return versions
 
 
-# Further citations for a tool: DeepVirFinder is cited for the method and for the protocol it runs.
-# Upstream of the pinned and patched script (workflow/scripts/vendor/deepvirfinder/README.md).
-
-
 def version_of(tool: str, versions: dict[str, set[str]]) -> str:
     for name in TOOLS[tool][1]:
         found = versions.get(name.lower())
@@ -157,39 +151,32 @@ def listing(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def proteins_of_catalog(n, run: RunContext) -> str:
-    if run.predicts_proteins():
-        return f"proteins predicted from the vOTU representatives with {n('prodigal')} (metagenome mode)"
-    return "the supplied protein file"
-
-
-def run_default_policy(parameters: dict | None) -> str | None:
-    """The default abundance policy of a run's recorded viral_abundance settings (B4-D5: breadth_filtered
-    when a configuration of the breadth_filtered protocol names none); None when they do not say."""
-    if parameters is None:
-        return None
-    effective = {"modules": {"viral_abundance": {"enabled": True, "parameters": parameters}}}
-    try:
-        return recorded_default_policy(effective)
-    except ValueError:
-        return None
-
-
-def tpm_source(explicit, run: RunContext, policy: str | None = None) -> str:
-    """Where an evidence module reads vOTU TPM: an explicit table first, else viral_abundance.
-
-    No policy (or "default") is the run's own default policy (run_default_policy), which the consumers'
-    rules resolved in that run."""
-    if explicit:
-        return "the supplied abundance table"
-    if policy in (None, "default"):
-        policy = run_default_policy(run.parameters("viral_abundance")) or policy
-    if policy is None:
-        return "the vOTU TPM matrix of viral_abundance"
-    return f"the vOTU TPM matrix of viral_abundance ({policy} policy)"
-
-
 # The rules refuse to enable these modules with nothing selected; the sentence only covers a bare template.
+_abundance_inputs = load_api(_REPO, "abundance_method_inputs")
+run_default_policy = _abundance_inputs.run_default_policy
+tpm_source = _abundance_inputs.tpm_source
+proteins_of_catalog = load_api(_REPO, "protein_method_inputs").proteins_of_catalog
+
+
+def __getattr__(name):
+    if name == "__all__":
+        public = {key for key in globals() if not key.startswith("_")}
+        return sorted(public | compatibility_export_paths(_REPO, "methods").keys())
+    if name.startswith("_"):
+        raise AttributeError(name)
+    if name in compatibility_export_paths(_REPO, "methods"):
+        return compatibility_export(_REPO, "methods", name)
+    for directory in module_dirs(_REPO):
+        if directory.name == name and describe(directory).get("legacy_method_api"):
+
+            def legacy(p, n, run):
+                return _owned_method(name, "paragraph")(p, n, run)
+
+            legacy.__name__ = name
+            return legacy
+    raise AttributeError(name)
+
+
 NOTHING_SELECTED = "No step of this module was selected."
 
 
@@ -199,11 +186,8 @@ NOTHING_SELECTED = "No step of this module was selected."
 # predictions are computational associations, AMG and other annotations are genes carried, not expressed.
 
 
-# What CoverM genome reports per MAG and sample, with its unit (audit V12).
-
-
 # The offline HTML preview renders products that exist; it computes nothing, so it has no methods paragraph.
-NO_PARAGRAPH = {"report"}
+NO_PARAGRAPH = {owner["name"] for owner in _METHOD_OWNERS if owner.get("method_paragraph") is False}
 
 
 def paragraph(

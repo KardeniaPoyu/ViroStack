@@ -7,7 +7,7 @@ MAG_MODULES = ("mag_binning", "mag_quality", "mag_catalog", "mag_abundance", "ma
 if any(CTX.enabled(m) for m in MAG_MODULES):
     MAG_ROOT = CTX.work("mag")
     MAG_CONFIG = CTX.work("mag", "effective.json")
-    MAG_SCRIPT = CTX.script("mag/operations.py")
+    MAG_SCRIPT = str(CTX.repo / "modules/mag_catalog/scripts/operations.py")
     MAG_PARAMETERS = {}
     for module in MAG_MODULES:
         if CTX.enabled(module):
@@ -50,7 +50,7 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
     elif CTX.enabled("mag_quality") and MAG_COLLECTION_MODE == "candidates":
         raise ValueError("Select mag_quality.source=collection for the candidate collection")
     if CTX.enabled("mag_quality") and not MAG_CANDIDATES:
-        MAG_EXTERNAL_CANDIDATES = mag_external_genomes("mag_quality")
+        MAG_EXTERNAL_CANDIDATES = CTX.mag_external_genomes("mag_quality")
         MAG_CANDIDATES = CTX.work("mag", "imported_candidates", "genomes")
     MAG_SELECTED = CTX.work("mag", "select", "bins") if CTX.enabled("mag_quality") else None
     MAG_QUALITY = CTX.result("mag_quality", "quality.tsv") if CTX.enabled("mag_quality") else None
@@ -86,7 +86,7 @@ if any(CTX.enabled(m) for m in MAG_MODULES):
         ):
             raise ValueError("Conflicting MAG catalog sources")
     if CTX.enabled("mag_catalog") and not MAG_SELECTED:
-        MAG_EXTERNAL_SELECTED = mag_external_genomes("mag_catalog")
+        MAG_EXTERNAL_SELECTED = CTX.mag_external_genomes("mag_catalog")
         MAG_SELECTED = CTX.work("mag", "imported_selected", "genomes")
         value = CTX.module("mag_catalog").get("quality_table")
         if not value:

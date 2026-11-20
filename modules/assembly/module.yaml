@@ -35,7 +35,7 @@ evidence:
     environments built from pin files): two contigs (5,380 and 4,990 bp), each a substring of its known source (phiX174,
     synthetic); independent checker passed'
   next_gate: Representative data, memory sizing
-  execution_content: '`verified/e2e_86599` `0be735a5d7da` verified at `f01a6ed` (run 86599; equal digest at that
+  execution_content: '`verified/e2e_86599` `69753f66ec77` verified at `f01a6ed` (run 86599; equal digest at that
     commit; module selection and settings from that run''s recorded methods); execution content changed since (2026-11-20,
     audit V37: the shared helper `catalogs/common.py` changed (its FASTA reader also reads gzip); this module reads
     no FASTA through it, so commands and outputs are unchanged) D6 adds a projection or receipt for saved output.
@@ -47,3 +47,18 @@ method_tools:
     - MEGAHIT
     - - megahit
     - megahit
+
+sample_required: true
+
+compatibility_exports:
+  context:
+    source: hooks.py
+    names:
+    - contigs
+recipe_sample_columns:
+  contigs:
+    order: 1
+reuse_inputs:
+  sample_assembly:
+    order: 2
+    helper: contigs

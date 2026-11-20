@@ -70,3 +70,10 @@ method_tools:
     - HUMAnN
     - - humann
     - humann
+
+sample_required: true
+
+assay_requirement:
+  assay: metagenome
+  message: 'MAG construction/community profiling require assay: metagenome; do not infer community representation
+    from enriched viromes'

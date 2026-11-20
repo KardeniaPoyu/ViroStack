@@ -12,8 +12,10 @@ from pathlib import Path
 
 import yaml
 
-from control.config import Context, MODULES, read_yaml, resolve
+from control.config import Context, MODULES, REPO, read_yaml, resolve
 from control.identity import now
+from control.module_hooks import compatibility_export, run_configuration_hooks
+from control.modules import discover
 from control.reuse import Assignment, Decision
 from control.reuse_source import Source
 
@@ -152,15 +154,15 @@ def validate(proposed: dict, samples_text: str | None, record: dict, output: Pat
             table.write_text(samples_text)
             trial["samples"] = str(table)
         candidate = Context(trial, output, repo)
-        if has_dramv(record):
-            candidate.dramv_native()
+        inherited = discover(REPO) if candidate.repo != REPO else []
+        run_configuration_hooks(candidate, discover(candidate.repo), inherited, "reuse")
     return candidate
 
 
-def has_dramv(record: dict) -> bool:
-    return any(
-        item["module"] == "viral_annotation" and item["product"] == "dramv" for item in record["entries"]
-    )
+def __getattr__(name):
+    if name.startswith("_"):
+        raise AttributeError(name)
+    return compatibility_export(REPO, "reuse_write", name)
 
 
 def write_all(

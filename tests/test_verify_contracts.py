@@ -21,6 +21,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts"
 spec = importlib.util.spec_from_file_location("verify_contracts", ROOT / "scripts/verify_contracts.py")
@@ -37,8 +39,16 @@ CANDIDATES = {
 # Per sample and vOTU (V1, V2, V3): CoverM read count, TPM (summing to 1e6 before the breadth rule), RPKM,
 # mean depth and covered fraction; V3 in S1 is below the 0.75 breadth, so S1's TPM sums to 800000 (R14).
 PROFILES = {
-    "S1": [(100, 500000, 9000, 5.0, 0.9), (50, 300000, 5000, 3.0, 0.8), (2, 200000, 3000, 0.1, 0.1)],
-    "S2": [(70, 700000, 8000, 4.0, 0.95), (0, 0, 0, 0, 0), (30, 300000, 4000, 2.0, 0.8)],
+    "S1": [
+        (100, 500000, 9000, 5.0, 0.9),
+        (50, 300000, 5000, 3.0, 0.8),
+        (2, 200000, 3000, 0.1, 0.1),
+    ],
+    "S2": [
+        (70, 700000, 8000, 4.0, 0.95),
+        (0, 0, 0, 0, 0),
+        (30, 300000, 4000, 2.0, 0.8),
+    ],
     "S3": [(0, 0, 0, 0, 0)] * 3,
 }
 # Per sample and vOTU: primary alignments, samtools coverage percent and mean depth (breadth_filtered).
@@ -93,7 +103,9 @@ def write_rows(path, header, rows):
 
 def python(script, *args):
     done = subprocess.run(
-        [sys.executable, str(SCRIPTS / script), *map(str, args)], capture_output=True, text=True
+        [sys.executable, str(SCRIPTS / script), *map(str, args)],
+        capture_output=True,
+        text=True,
     )
     assert done.returncode == 0, done.stderr + done.stdout
 
@@ -112,13 +124,30 @@ def viral_quality(results, candidates):
             header,
             [[p, 60, "Yes" if p == "c2" else "No", "High"] for p in parents],
         )
-        header = ["contig_id", "parent_contig_id", "length", "coordinates", "region_start", "region_end"]
+        header = [
+            "contig_id",
+            "parent_contig_id",
+            "length",
+            "coordinates",
+            "region_start",
+            "region_end",
+        ]
         decisions = [
-            [name, parent, end - start + 1, "" if name == parent else f"{start}-{end}/60", start, end]
+            [
+                name,
+                parent,
+                end - start + 1,
+                "" if name == parent else f"{start}-{end}/60",
+                start,
+                end,
+            ]
             for name, parent, start, end, _ in rows
         ]
         tsv(folder / "decisions.tsv", header, decisions)
-        write(folder / "community.fna", "".join(f">{name}\n{sequence}\n" for name, *_, sequence in rows))
+        write(
+            folder / "community.fna",
+            "".join(f">{name}\n{sequence}\n" for name, *_, sequence in rows),
+        )
         status(folder / "status.json", "succeeded" if rows else "no_candidates")
 
 
@@ -128,7 +157,10 @@ def viral_catalog(run, results, project, candidates):
     samples = {sample: str(results / "viral_quality" / sample / "community.fna") for sample in candidates}
     extra = []
     if any(candidates.values()):  # a global candidate of no sample (inputs.viral_candidates, audit V50)
-        extra = ["--unattributed", write(project / "global_candidates.fna", f">g1\n{C3}\n")]
+        extra = [
+            "--unattributed",
+            write(project / "global_candidates.fna", f">g1\n{C3}\n"),
+        ]
     command = [
         "--step",
         "collect",
@@ -137,7 +169,13 @@ def viral_catalog(run, results, project, candidates):
         "--allseq",
         run / "work/viral_catalog/all.fna",
     ]
-    command += ["--members", folder / "members.tsv", "--log", run / "logs/viral_catalog/collect.log", *extra]
+    command += [
+        "--members",
+        folder / "members.tsv",
+        "--log",
+        run / "logs/viral_catalog/collect.log",
+        *extra,
+    ]
     python("catalogs/build_catalog.py", *command)
     ids = {
         (row["sample_id"], row["original_id"]): row["joint_id"]
@@ -152,10 +190,16 @@ def viral_catalog(run, results, project, candidates):
             votus[2]: [votus[2], ids["", "g1"]],
         }
         sequences = dict(zip(votus, (C1, C2[10:50], C3)))
-    write(folder / "clusters.tsv", "".join(f"{rep}\t{','.join(names)}\n" for rep, names in clusters.items()))
+    write(
+        folder / "clusters.tsv",
+        "".join(f"{rep}\t{','.join(names)}\n" for rep, names in clusters.items()),
+    )
     pairs = [[rep, name] for rep, names in clusters.items() for name in names]
     tsv(folder / "membership.tsv", ["representative_id", "member_id"], pairs)
-    write(folder / "representatives.fna", "".join(f">{name} x\n{seq}\n" for name, seq in sequences.items()))
+    write(
+        folder / "representatives.fna",
+        "".join(f">{name} x\n{seq}\n" for name, seq in sequences.items()),
+    )
     status(
         folder / "status.json",
         "succeeded" if clusters else "no_candidates",
@@ -169,9 +213,16 @@ def viral_abundance(run, results, samples, votus, sequences):
     catalog = results / "viral_catalog/representatives.fna"
     profiles = run / "work/viral_abundance/profiles"
     for sample in SAMPLES:
-        header = ["Contig", *(f"{sample} {label}" for label in ("Read Count", "TPM", "RPKM", "Mean"))]
+        header = [
+            "Contig",
+            *(f"{sample} {label}" for label in ("Read Count", "TPM", "RPKM", "Mean")),
+        ]
         rows = [[votu, *PROFILES[sample][index]] for index, votu in enumerate(votus)]
-        tsv(profiles / f"{sample}.primary.coverm.tsv", [*header, f"{sample} Covered Fraction"], rows)
+        tsv(
+            profiles / f"{sample}.primary.coverm.tsv",
+            [*header, f"{sample} Covered Fraction"],
+            rows,
+        )
         mapping = folder / "mapping" / sample
         if not votus:
             status(mapping / "status.json", "no_candidates")
@@ -179,7 +230,8 @@ def viral_abundance(run, results, samples, votus, sequences):
         lengths = [len(sequences[votu]) for votu in votus]
         stats = [(votu, length, *MAPPING[sample][i]) for i, (votu, length) in enumerate(zip(votus, lengths))]
         write(
-            mapping / "idxstats.tsv", "".join(f"{v}\t{n}\t{r}\t0\n" for v, n, r, *_ in stats) + "*\t0\t0\t0\n"
+            mapping / "idxstats.tsv",
+            "".join(f"{v}\t{n}\t{r}\t0\n" for v, n, r, *_ in stats) + "*\t0\t0\t0\n",
         )
         header = [
             "#rname",
@@ -194,14 +246,47 @@ def viral_abundance(run, results, samples, votus, sequences):
         rows = [[v, 1, n, r, int(n * c / 100), c, d, 30] for v, n, r, c, d in stats]
         tsv(mapping / "coverage.tsv", header, rows)
         status(mapping / "status.json", "succeeded", counted_records="primary")
-    command = ["--samples", samples, "--catalog", catalog, "--profiles", profiles, "--policy", "primary"]
-    command += ["--output", folder / "coverm_primary", "--log", run / "logs/viral_abundance/coverm.log"]
+    command = [
+        "--samples",
+        samples,
+        "--catalog",
+        catalog,
+        "--profiles",
+        profiles,
+        "--policy",
+        "primary",
+    ]
+    command += [
+        "--output",
+        folder / "coverm_primary",
+        "--log",
+        run / "logs/viral_abundance/coverm.log",
+    ]
     python("abundance/summarize.py", *command, "--breadth", "0.75")
-    command = ["--samples", samples, "--catalog", catalog, "--mapping-dir", folder / "mapping"]
-    command += ["--output", folder / "breadth_filtered", "--min-reference-coverage-percent", "90"]
+    command = [
+        "--samples",
+        samples,
+        "--catalog",
+        catalog,
+        "--mapping-dir",
+        folder / "mapping",
+    ]
+    command += [
+        "--output",
+        folder / "breadth_filtered",
+        "--min-reference-coverage-percent",
+        "90",
+    ]
     python("abundance/breadth_filtered.py", *command)
     tables = [folder / "coverm_primary" / name for name in COPIES]
-    command = ["--tables", *tables, "--status", folder / "coverm_primary/status.json", "--output", folder]
+    command = [
+        "--tables",
+        *tables,
+        "--status",
+        folder / "coverm_primary/status.json",
+        "--output",
+        folder,
+    ]
     python("abundance/publish_default.py", "--policy", "primary", *command)
 
 
@@ -231,24 +316,44 @@ def finished_run(tmp_path, empty=False, imported=False):
         "clusters": results / "viral_catalog/clusters.tsv",
     }
     sources = {name: str(path) for name, path in {**members, **matrices}.items()}
-    command = ["--catalog", results / "viral_catalog/representatives.fna", "--sources", json.dumps(sources)]
-    command += ["--statuses", "{}", "--metadata", samples, "--out", results / "result_summary"]
-    python("summary/build.py", *command)
-    header = ["scaffold", "gene_position", "evidence_tier", "abundance_policy", "positive_samples"]
+    command = [
+        "--catalog",
+        results / "viral_catalog/representatives.fna",
+        *retained_input_args(sources),
+    ]
+    command += ["--metadata", samples, "--out", results / "result_summary"]
+    python(ROOT / "modules/result_summary/scripts/retained_build.py", *command)
+    header = [
+        "scaffold",
+        "gene_position",
+        "evidence_tier",
+        "abundance_policy",
+        "positive_samples",
+    ]
     tsv(
         results / "amg_evidence/genes.tsv",
         header,
         [] if empty else [[votus[0], 1, "review", "primary", "S1;S2"]],
     )
     status(results / "amg_evidence/status.json", "completed")
-    spans = [("NA", "NA"), ("viral", "1-40"), ("host,viral", "1-20,21-60")]  # CheckV contamination.tsv
+    spans = [
+        ("NA", "NA"),
+        ("viral", "1-40"),
+        ("host,viral", "1-20,21-60"),
+    ]  # CheckV contamination.tsv
     regions = [[votu, len(sequences[votu]), *span] for votu, span in zip(votus, spans)]
     header = ["contig_id", "contig_length", "region_types", "region_coords_bp"]
     tsv(results / "catalog_quality/contamination.tsv", header, regions)
     status(results / "catalog_quality/status.json", "succeeded")
     modules = {name: {"enabled": True, "parameters": {}} for name in MODULES}
-    modules["viral_abundance"]["parameters"] = {"default_policy": "primary", "coverm_policies": ["primary"]}
-    modules["result_summary"]["parameters"] = {"imports": imports, "extensions": {"amg_genes": None}}
+    modules["viral_abundance"]["parameters"] = {
+        "default_policy": "primary",
+        "coverm_policies": ["primary"],
+    }
+    modules["result_summary"]["parameters"] = {
+        "imports": imports,
+        "extensions": {"amg_genes": None},
+    }
     effective = {
         "schema_version": 1,
         "project": {"id": "study", "root": str(project)},
@@ -260,9 +365,13 @@ def finished_run(tmp_path, empty=False, imported=False):
     attempt = run / "provenance/attempts/a1"
     write(attempt / "effective-config.json", json.dumps(effective))
     write(
-        attempt / "record.json", json.dumps({"attempt": "a1", "state": "succeeded", "started": "2026-11-20"})
+        attempt / "record.json",
+        json.dumps({"attempt": "a1", "state": "succeeded", "started": "2026-11-20"}),
     )
-    write(run / "provenance/run.json", json.dumps({"identity": "f" * 64, "scientific_identity": {}}))
+    write(
+        run / "provenance/run.json",
+        json.dumps({"identity": "f" * 64, "scientific_identity": {}}),
+    )
     return SimpleNamespace(run=run, project=project, results=results, votus=votus, ids=ids)
 
 
@@ -320,7 +429,13 @@ def set_cell(path, row_name, column, value):
 
 
 def unknown_votu_in_matrix(fixture):
-    add_row(fixture.results / "viral_abundance/breadth_filtered/votu_mean_depth.tsv", "vX", "0", "0", "0")
+    add_row(
+        fixture.results / "viral_abundance/breadth_filtered/votu_mean_depth.tsv",
+        "vX",
+        "0",
+        "0",
+        "0",
+    )
 
 
 def duplicated_member(fixture):
@@ -332,7 +447,9 @@ def duplicated_member(fixture):
 
 def extra_sample_column(fixture):
     add_column(
-        fixture.results / "viral_abundance/breadth_filtered/votu_reference_breadth_percent.tsv", "S9", "0"
+        fixture.results / "viral_abundance/breadth_filtered/votu_reference_breadth_percent.tsv",
+        "S9",
+        "0",
     )
 
 
@@ -351,7 +468,10 @@ def mixed_abundance_origins(fixture):
 
 def tpm_column_does_not_sum(fixture):
     set_cell(
-        fixture.results / "viral_abundance/breadth_filtered/votu_tpm.tsv", fixture.votus[0], "S1", "500000"
+        fixture.results / "viral_abundance/breadth_filtered/votu_tpm.tsv",
+        fixture.votus[0],
+        "S1",
+        "500000",
     )
 
 
@@ -375,15 +495,30 @@ def summary_sources_missing(fixture):
 
 
 BREAKS = [
-    (unknown_votu_in_matrix, "votu_ids_known", "viral_abundance/breadth_filtered/votu_mean_depth.tsv", "vX"),
-    (duplicated_member, "membership_rules", "viral_catalog/clusters.tsv", "listed more than once"),
+    (
+        unknown_votu_in_matrix,
+        "votu_ids_known",
+        "viral_abundance/breadth_filtered/votu_mean_depth.tsv",
+        "vX",
+    ),
+    (
+        duplicated_member,
+        "membership_rules",
+        "viral_catalog/clusters.tsv",
+        "listed more than once",
+    ),
     (
         extra_sample_column,
         "matrix_sample_columns",
         "breadth_filtered/votu_reference_breadth_percent.tsv",
         "S9",
     ),
-    (mixed_abundance_origins, "summary_abundance_set", "result_summary/sources.tsv", "not one set"),
+    (
+        mixed_abundance_origins,
+        "summary_abundance_set",
+        "result_summary/sources.tsv",
+        "not one set",
+    ),
     (
         tpm_column_does_not_sum,
         "tpm_column_sums",
@@ -396,14 +531,24 @@ BREAKS = [
         "viral_quality/S1/decisions.tsv",
         "not within its parent",
     ),
-    (non_public_status_word, "status_records", "viral_quality/S1/status.json", "'done'"),
+    (
+        non_public_status_word,
+        "status_records",
+        "viral_quality/S1/status.json",
+        "'done'",
+    ),
     (
         older_word_in_a_summary_table,
         "summary_state_words",
         "result_summary/annotation.tsv",
         "provided for completed",
     ),
-    (summary_sources_missing, "summary_abundance_set", "result_summary/sources.tsv", "missing"),
+    (
+        summary_sources_missing,
+        "summary_abundance_set",
+        "result_summary/sources.tsv",
+        "missing",
+    ),
 ]
 
 
@@ -436,7 +581,12 @@ def test_an_empty_catalog_and_an_imported_abundance_set_meet_the_contracts(tmp_p
 
 def test_a_run_without_the_modules_says_not_applicable(tmp_path, capsys):
     fixture = finished_run(tmp_path)
-    for module in ("viral_abundance", "result_summary", "amg_evidence", "catalog_quality"):
+    for module in (
+        "viral_abundance",
+        "result_summary",
+        "amg_evidence",
+        "catalog_quality",
+    ):
         shutil.rmtree(fixture.results / module)
     config = fixture.run / "provenance/attempts/a1/effective-config.json"
     effective = json.loads(config.read_text())
@@ -483,16 +633,28 @@ def test_a_run_whose_samples_table_is_gone_fails_the_sample_checks(tmp_path):
     samples = fixture.project / ".workflow/configurations/c1/samples.tsv"
     samples.unlink()
     report = verify.build_report(fixture.run)
-    assert failing(report) == {"matrix_sample_columns", "member_samples", "amg_positive_samples"}
+    assert failing(report) == {
+        "matrix_sample_columns",
+        "member_samples",
+        "amg_positive_samples",
+    }
     for name in failing(report):
         assert results_by_check(report)[name]["failures"] == [
-            {"file": str(samples), "reason": f"the run's samples table is not readable: {samples}"}
+            {
+                "file": str(samples),
+                "reason": f"the run's samples table is not readable: {samples}",
+            }
         ]
 
 
 def test_a_directory_that_is_not_a_run_is_refused(tmp_path):
     done = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/verify_contracts.py"), "--run", str(tmp_path)],
+        [
+            sys.executable,
+            str(ROOT / "scripts/verify_contracts.py"),
+            "--run",
+            str(tmp_path),
+        ],
         capture_output=True,
         text=True,
     )

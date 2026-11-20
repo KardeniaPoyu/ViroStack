@@ -26,7 +26,7 @@ if CTX.enabled("host_filter"):
             mem_mb=16000,
             runtime=240,
         params:
-            script=CTX.script("reads/process.py"),
+            script=str(CTX.repo / "modules/qc/scripts/process.py"),
             out=lambda wc: CTX.result("host_filter", wc.sample),
             work=lambda wc: CTX.work("host_filter", wc.sample),
             settings=json.dumps(CTX.module("host_filter")),

@@ -1,9 +1,6 @@
-"""Multi-value table cells, read the same way by every script that reads the same field (audit V45).
+"""Read multiple ortholog identifiers from one recorded table cell.
 
-A KO cell can name several KEGG orthologs: DRAM-v joins the hits of one gene with commas
-(``K00001,K00002``; KOfam without ``--top_hit``, KEGG), eggNOG-mapper writes ``ko:K00001,ko:K00002``,
-and the vOTU tables join a vOTU's KOs with ``;``. A composite string is never one KO. Used by
-``read_dramv`` (``annotation.tsv``), the KEGG tables and the AMG KO summaries.
+Values may use commas or semicolons and may repeat the `ko:` prefix.
 """
 
 from __future__ import annotations

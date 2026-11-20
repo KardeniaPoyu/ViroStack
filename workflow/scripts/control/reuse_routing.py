@@ -1,10 +1,8 @@
 """The code of the shared input routing a module's rules call, for the reuse check (audit V47).
 
-A rule reaches its inputs through ``CTX`` methods (``Context.candidates`` chooses a sample's own
-candidate file or ``inputs.viral_candidates``) and through functions of the rule files (``common.smk``'s
-``contamination_genomad`` chooses an explicit geNomAD table or viral_annotation's). That code lives
-outside the module's own files, so ``extend`` compares it here between the source run's release and
-this checkout: every ``Context`` method and rule-file function the module's rule code calls, with the
+A rule reaches its inputs through ``CTX`` methods and named functions in the rule files.
+Those helpers may be shared or owned by other modules. ``extend`` compares the source release with this
+checkout: every ``Context`` method and rule-file function the module's rule code calls, with the
 methods and functions those call, by syntax tree. Comments, docstrings and layout do not count, and a
 function is found by name wherever it is defined, so moving it to another file is not a change.
 
@@ -24,8 +22,9 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from control.module_hooks import hook_paths
+from control.module_hooks import compatibility_export_paths, hook_paths
 from control.modules import all_rule_files
+from lib.legacy_routing import legacy_routes
 
 CONTROL = "workflow/scripts/control"
 CTX_CALL = re.compile(r"\bCTX\.([A-Za-z_]\w*)\s*\(")
@@ -46,6 +45,8 @@ class Code:
     definitions: dict[str, dict[str, ast.AST]] = field(default_factory=dict)
     imports: dict[str, dict[str, tuple[str, str]]] = field(default_factory=dict)
     rule_functions: dict[str, list[ast.AST | str]] = field(default_factory=dict)  # rule files, by name
+    input_routes: tuple[tuple[str, str, str], ...] | None = None
+    read_routes: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] | None = None
     problem: str | None = None
 
 
@@ -137,6 +138,59 @@ def read_hooks(code: Code, root: Path) -> None:
         code.problem = f"module hooks cannot be read: {exc}"
 
 
+def read_exports(code: Code, root: Path) -> None:
+    """Resolve declared compatibility aliases without importing a release's code."""
+    try:
+        for scope in tuple(code.definitions):
+            imports = code.imports[scope]
+            if "__getattr__" not in code.definitions[scope] or imports.get("compatibility_export") != (
+                "module_hooks.py",
+                "compatibility_export",
+            ):
+                continue
+            for name, path in compatibility_export_paths(root, scope.removesuffix(".py")).items():
+                owner = path.relative_to(root).as_posix()
+                if owner not in code.definitions:
+                    tree = ast.parse(path.read_bytes(), filename=str(path))
+                    code.definitions[owner] = top_level(tree)
+                    code.imports[owner] = control_imports(tree)
+                if name not in imports:
+                    imports[name] = (owner, name)
+    except (OSError, SyntaxError, ValueError) as exc:
+        code.problem = f"module compatibility exports cannot be read: {exc}"
+
+
+def read_input_routes(code: Code, root: Path) -> None:
+    """Capture route data when the selected dispatcher delegates through declarations."""
+
+    def uses(method, attribute):
+        dispatcher = code.methods.get(method)
+        return dispatcher is not None and any(
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "self"
+            and node.attr == attribute
+            for node in ast.walk(dispatcher)
+        )
+
+    products_declared = uses("input_product", "_legacy_products")
+    reads_declared = uses("reads", "_read_routes")
+    if not products_declared and not reads_declared:
+        return
+    try:
+        routes, reads = legacy_routes(root)
+        if products_declared:
+            code.input_routes = tuple(
+                (kind, entry["scope"], entry["method"]) for kind, entry in routes.items()
+            )
+        if reads_declared:
+            code.read_routes = tuple(
+                (owner, tuple(entry["files"]), tuple(entry["skip_before"])) for owner, entry in reads
+            )
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        code.problem = f"declared input routes cannot be read: {exc}"
+
+
 @functools.lru_cache(maxsize=8)
 def read_code(root: str) -> Code:
     code = Code(rule_functions=rule_functions(Path(root)))
@@ -164,7 +218,12 @@ def read_code(root: str) -> Code:
             for target in node.targets:
                 if isinstance(target, ast.Name):
                     code.methods[target.id] = node
-    read_hooks(code, Path(root).resolve())
+    source = Path(root).resolve()
+    read_hooks(code, source)
+    if code.problem is None:
+        read_exports(code, source)
+    if code.problem is None:
+        read_input_routes(code, source)
     return code
 
 
@@ -214,6 +273,11 @@ def closure(code: Code, methods: set[str], functions: set[str]) -> dict[str, str
                 variants[binding][1].add(file)
             continue
         body = "\n".join(normalized(node) for node in nodes) if nodes else UNREADABLE
+        if kind == "method" and name == "input_product" and code.input_routes is not None:
+            body += f"\nDeclared input routes: {code.input_routes!r}"
+            pending.extend(("method", helper, None) for _, _, helper in code.input_routes)
+        if kind == "method" and name == "reads" and code.read_routes is not None:
+            body += f"\nDeclared read routes: {code.read_routes!r}"
         variants[binding] = (body, {file} if file is not None else set())
         for node in nodes:
             pending += references(code, kind, node, scope)

@@ -135,7 +135,7 @@ ATTEMPT = {}
 
 onstart:
     verify_release(REPO)
-    biological = any(CTX.enabled(name) for name in CTX.config["modules"] if name != "report")
+    biological = CTX.needs_native_runtime()
     if biological and (
         platform.system() != "Linux" or platform.machine().lower() not in {"x86_64", "amd64"}
     ):

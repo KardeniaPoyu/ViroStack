@@ -1,14 +1,26 @@
 {
  "code": {
-  "workflow/scripts/extensions/operations.py": "298cc803e0247fe7e42ee935da1fb3ea70831360fde4d87dd9686aadfb22f703",
-  "workflow/scripts/extensions/run_diamond_panel.py": "73c5bd7bf91918e88feabca83be6032e2e1be9366b26a7fc83b15d23260b75ef",
-  "workflow/scripts/extensions/run_hmm_profile.py": "cf3a42388017bc03b4b89227b0d447606981ba3d507baa34885f3c21ed622bee",
-  "workflow/scripts/functional_summary/summarize.py": "4f61eb0e12ec4f77179d38e63ce4bca23d34373e4612df9aa33b3db2afc6f775",
+  "modules/crispr/extension-cli.json": "1353383d2360bf8f611dca730a97a61a71ac1510415ceba77545400110d2b50f",
+  "modules/crispr/scripts/extension_operations.py": "4ae0be5931478239bb09ea68a0ebe4f8787b1c29a9ac9df8d103f28e8e9d52f1",
+  "modules/defense/extension-cli.json": "1353383d2360bf8f611dca730a97a61a71ac1510415ceba77545400110d2b50f",
+  "modules/defense/scripts/extension_operations.py": "e3f2afa135da70edc71f15cee574c4267d3319236474e60d62ab16ac9376b284",
+  "modules/functional_annotation/extension-cli.json": "1353383d2360bf8f611dca730a97a61a71ac1510415ceba77545400110d2b50f",
+  "modules/functional_annotation/scripts/extension_operations.py": "2aab9a4ed135b5dff078f5e100f51ccb99903f16fa1e4b7b603fdaeaf5e36d61",
+  "modules/functional_annotation/scripts/run_diamond_panel.py": "f44357169c9abbb7f9300f0e62bdf6b84c76b5f76642705b88ed6e91da76d879",
+  "modules/functional_annotation/scripts/run_hmm_profile.py": "cf3a42388017bc03b4b89227b0d447606981ba3d507baa34885f3c21ed622bee",
+  "modules/functional_summary/scripts/summarize.py": "4f61eb0e12ec4f77179d38e63ce4bca23d34373e4612df9aa33b3db2afc6f775",
+  "modules/microbial_profiles/extension-cli.json": "1353383d2360bf8f611dca730a97a61a71ac1510415ceba77545400110d2b50f",
+  "modules/microbial_profiles/scripts/extension_operations.py": "03f0a4336f0e798348a4640e26eb1a2541120fdc780f5318bc1d53324c5b2246",
+  "modules/microdiversity/extension-cli.json": "1353383d2360bf8f611dca730a97a61a71ac1510415ceba77545400110d2b50f",
+  "modules/microdiversity/scripts/extension_operations.py": "82afcc34ef791c8105c293248f347672629a223d73b6e4d360a5b11c68e126a4",
+  "workflow/scripts/extensions/operations.py": "213177ae148f7e564df90e58563e0188d799d519c596539965c26d07cfca34d3",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/declared_python.py": "ce5a1134eb7182d7b81eea8a6a714679339127d5d599198ff3a60f70547881aa",
+  "workflow/scripts/lib/extension_runtime.py": "1f2bdab0eeed7b692bfcc78072678b539d07257927d34d4e6cc915134313d442",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
-  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
+  "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
@@ -70,7 +82,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/functional_annotation/shared/custom.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/extensions/run_diamond_panel.py --query <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv --status <PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv --database-id custom --threads 1 --evalue 1e-05 --min-id 30.0 --query-cover 50.0 --subject-cover 50.0 > <PROJECT>/runs/a/logs/functional_annotation/shared/custom.log 2>&1",
+   "command": "python <REPO>/modules/functional_annotation/scripts/run_diamond_panel.py --query <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv --status <PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv --database-id custom --threads 1 --evalue 1e-05 --min-id 30.0 --query-cover 50.0 --subject-cover 50.0 > <PROJECT>/runs/a/logs/functional_annotation/shared/custom.log 2>&1",
    "environments": [
     "diamond"
    ],
@@ -100,7 +112,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/functional_annotation/shared/diamond_summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/functional_summary/summarize.py diamond --databases custom --hits <PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv --statuses <PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv --detail <PROJECT>/runs/a/results/functional_annotation/summary/functional_hits_detail.tsv --summary <PROJECT>/runs/a/results/functional_annotation/summary/functional_database_summary.tsv --manifest <PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_manifest.tsv --index <PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_index.tsv --evidence '{}' > <PROJECT>/runs/a/logs/functional_annotation/shared/diamond_summary.log 2>&1",
+   "command": "python <REPO>/modules/functional_summary/scripts/summarize.py diamond --databases custom --hits <PROJECT>/runs/a/results/functional_annotation/diamond/custom.tsv --statuses <PROJECT>/runs/a/results/functional_annotation/diamond/custom.status.tsv --detail <PROJECT>/runs/a/results/functional_annotation/summary/functional_hits_detail.tsv --summary <PROJECT>/runs/a/results/functional_annotation/summary/functional_database_summary.tsv --manifest <PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_manifest.tsv --index <PROJECT>/runs/a/results/functional_annotation/summary/functional_panel_index.tsv --evidence '{}' > <PROJECT>/runs/a/logs/functional_annotation/shared/diamond_summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -131,7 +143,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/functional_annotation/shared/hmm.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/extensions/run_hmm_profile.py --query <PROJECT>/proteins.faa --profile <PROJECT>/db --tblout <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl --status <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --label hmm --threads 1 > <PROJECT>/runs/a/logs/functional_annotation/shared/hmm.log 2>&1",
+   "command": "python <REPO>/modules/functional_annotation/scripts/run_hmm_profile.py --query <PROJECT>/proteins.faa --profile <PROJECT>/db --tblout <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl --status <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --label hmm --threads 1 > <PROJECT>/runs/a/logs/functional_annotation/shared/hmm.log 2>&1",
    "environments": [
     "hmmer"
    ],
@@ -161,7 +173,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/functional_annotation/shared/profile_manifest.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/functional_summary/summarize.py hmm-manifest --labels hmm --summaries <PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv --statuses <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --output <PROJECT>/runs/a/results/functional_annotation/hmm/profile_panel_manifest.tsv --evidence '{}' > <PROJECT>/runs/a/logs/functional_annotation/shared/profile_manifest.log 2>&1",
+   "command": "python <REPO>/modules/functional_summary/scripts/summarize.py hmm-manifest --labels hmm --summaries <PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv --statuses <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --output <PROJECT>/runs/a/results/functional_annotation/hmm/profile_panel_manifest.tsv --evidence '{}' > <PROJECT>/runs/a/logs/functional_annotation/shared/profile_manifest.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -183,7 +195,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/functional_annotation/shared/hmm.hmm_summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/functional_summary/summarize.py hmm --label hmm --hits <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl --status <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --output <PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv > <PROJECT>/runs/a/logs/functional_annotation/shared/hmm.hmm_summary.log 2>&1",
+   "command": "python <REPO>/modules/functional_summary/scripts/summarize.py hmm --label hmm --hits <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.tbl --status <PROJECT>/runs/a/results/functional_annotation/hmm/hmm.status.tsv --output <PROJECT>/runs/a/results/functional_annotation/hmm/summary/hmm.tsv > <PROJECT>/runs/a/logs/functional_annotation/shared/hmm.hmm_summary.log 2>&1",
    "environments": [
     "core-python"
    ],

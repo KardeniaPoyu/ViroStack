@@ -26,3 +26,6 @@ method_tools:
     - inStrain
     - - instrain
     - instrain
+
+sample_required: true
+legacy_method_api: true

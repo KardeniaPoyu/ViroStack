@@ -11,6 +11,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tarfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -140,6 +141,42 @@ def write_differences(path, rows, failed):
         writer.writerows((case, f"execution-failed:{status}", "", "") for case, status in failed)
 
 
+def replay_adapters(manifest, frozen_runners, known_cases):
+    if manifest is None:
+        return {}, None, None
+    root = manifest.resolve().parent
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or set(data) - {"cases", "prepare"}:
+        raise ValueError("Expected a replay adapter manifest")
+    groups = data.get("cases", {})
+    if not isinstance(groups, dict) or set(groups) - set(known_cases):
+        raise ValueError("Replay adapter case is unknown")
+
+    def resolve_adapter(entry):
+        if not isinstance(entry, dict) or set(entry) != {"file", "sha256"}:
+            raise ValueError("Each replay adapter needs a Python file and SHA-256")
+        relative = Path(entry["file"])
+        path = (root / relative).resolve()
+        if (
+            relative.is_absolute()
+            or ".." in relative.parts
+            or not path.is_relative_to(root)
+            or path.suffix != ".py"
+            or not path.is_file()
+            or digest(path) != entry["sha256"]
+        ):
+            raise ValueError(f"Replay adapter differs from its declared file and digest: {relative}")
+        return path
+
+    substitutions = {}
+    for name, mapping in groups.items():
+        if not isinstance(mapping, dict) or set(mapping) - set(frozen_runners):
+            raise ValueError(f"{name}: adapter does not replace a frozen replay driver")
+        substitutions[name] = {key: str(resolve_adapter(value)) for key, value in mapping.items()}
+    prepare = resolve_adapter(data["prepare"]) if "prepare" in data else None
+    return substitutions, prepare, digest(manifest)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -168,6 +205,9 @@ def main(argv=None):
         help="Compare only a named case; repeat to select a subset when another case is deferred",
     )
     parser.add_argument("--controller", type=Path, help="Use this interpreter for replayed Python lanes")
+    parser.add_argument(
+        "--replay-adapters", type=Path, help="Hash-bound adapters for a changed candidate layout"
+    )
     args = parser.parse_args(argv)
     controller = args.controller.absolute() if args.controller else None
     if controller is not None and not (controller.is_file() and os.access(controller, os.X_OK)):
@@ -180,7 +220,7 @@ def main(argv=None):
     runner_hashes = {str(path): digest(path) for path in runners}
     index = baseline / "hashes.json"
     if args.record:
-        if args.output or args.allow_new or args.case or controller:
+        if args.output or args.allow_new or args.case or controller or args.replay_adapters:
             parser.error("--record does not accept --output, --allow-new, --case, or --controller")
         document(
             index,
@@ -202,6 +242,16 @@ def main(argv=None):
     if expected["files"] != collect(baseline, cases, strict=True):
         parser.error("Baseline products changed since they were indexed")
     all_cases = {case["name"] for case in cases}
+    try:
+        adapters, prepare, adapter_hash = replay_adapters(args.replay_adapters, runner_hashes, all_cases)
+        for case in cases:
+            mapping = adapters.get(case["name"], {})
+            if mapping.keys() - set(case["argv"]):
+                raise ValueError(f"{case['name']}: adapter does not replace a driver in this case")
+            case["argv"] = [mapping.get(word, word) for word in case["argv"]]
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+
     omitted = sorted(all_cases - set(args.case)) if args.case else []
     if args.case:
         missing = set(args.case) - all_cases
@@ -217,6 +267,11 @@ def main(argv=None):
     output.mkdir(parents=True)
     checkout = output / "checkout"
     commit = checkout_revision(args.revision, checkout)
+    if prepare is not None:
+        subprocess.run(
+            [str(controller or sys.executable), "-B", str(prepare), "--checkout", str(checkout)], check=True
+        )
+
     document(
         output / "revision.json",
         {
@@ -224,6 +279,7 @@ def main(argv=None):
             "baseline": expected["revision"],
             "omitted_cases": omitted,
             "controller": str(controller) if controller else None,
+            **({"adapter_manifest_sha256": adapter_hash} if adapter_hash else {}),
         },
     )
     failed = []

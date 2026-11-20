@@ -13,10 +13,11 @@ Clean examples to copy from: `modules/viral_diversity/rules.smk`, `modules/sampl
 ## How a rule file is loaded
 
 1. `workflow/Snakefile` builds `CTX` from the one configuration file, sets `shell.prefix`, then
-   includes the rule files named in `RULE_FILES` (from `workflow/rules/` or a built-in module's directory),
-   then each added module's `rules.smk`. A new shared file must be listed there.
-   `common.smk` comes first: it holds every helper function, so rule files contain only rules
-   (Snakemake's linter flags files that mix `def` and `rule`).
+   includes ranked files in ascending `rule_order`. A module declares the rank of its `rules.smk`
+   in `module.yaml`. Shared files and additional module rule files declare their rank in a
+   sibling `*.rules.yaml` sidecar. Unranked contributed modules follow in name order.
+   `common.smk` holds the shared `selected_outputs` helper. Module-specific helpers live with
+   their module (Snakemake's linter flags files that mix `def` and `rule`).
 2. `shell.prefix` runs before every `shell:` command: `set -euo pipefail`, thread caps
    (`OMP_NUM_THREADS=1` and others), `TMPDIR=RUN/work/tmp`, and release and snapshot verification.
    Do not repeat these in a rule. A `run:` block does not get the prefix.
@@ -25,26 +26,19 @@ Clean examples to copy from: `modules/viral_diversity/rules.smk`, `modules/sampl
 
 ## Annotated example (shortened from `modules/viral_diversity/rules.smk`; read the real file too)
 
-The helpers live in `workflow/rules/common.smk` under a `# viral_diversity` heading:
-
-```python
-def diversity_settings(settings):
-    """Validated copy of the module settings; explicit values only, no defaults here."""
-    policy = settings['policy']                   # settings[key]: a missing key is an error
-    if policy not in ('breadth_filtered', 'primary', 'strict'):
-        raise ValueError('viral_diversity.policy must be breadth_filtered, primary or strict')
-    return policy
-```
-
-The rule file holds only the guarded rules:
+The guarded rule calls the module's settings and input-routing helpers through `CTX`:
 
 ```python
 """Design-free descriptive diversity of the viral catalog from one abundance matrix."""
 
 if CTX.enabled('viral_diversity'):                # everything for the module lives under this guard
     DIVERSITY_SETTINGS = CTX.module('viral_diversity')   # merged template + project settings (a copy)
-    DIVERSITY_POLICY = diversity_settings(DIVERSITY_SETTINGS)
-    DIVERSITY_MATRIX = diversity_abundance(DIVERSITY_SETTINGS, DIVERSITY_POLICY)  # helper in common.smk
+    DIVERSITY_POLICY, DIVERSITY_AXES, DIVERSITY_PERMUTATIONS, DIVERSITY_SEED, DIVERSITY_THRESHOLDS = (
+        CTX.diversity_settings(DIVERSITY_SETTINGS)
+    )
+    DIVERSITY_MATRIX, DIVERSITY_RECORDED_POLICY, DIVERSITY_BUNDLE = CTX.diversity_abundance(
+        DIVERSITY_SETTINGS, DIVERSITY_POLICY
+    )
 
     rule viral_diversity:                         # rule name: module-related, unique in the workflow
         input:
@@ -53,8 +47,8 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
             alpha=CTX.result('viral_diversity', 'alpha.tsv'),
             status=CTX.result('viral_diversity', 'status.json')   # every module writes status.json
         params:
-            script=CTX.script('diversity/compute.py'),   # path under workflow/scripts/
-            policy=DIVERSITY_POLICY,
+            script=str(CTX.repo / 'modules/viral_diversity/scripts/compute.py'),
+            policy=DIVERSITY_RECORDED_POLICY,
             outdir=CTX.result('viral_diversity')
         threads: 1
         resources:
@@ -135,8 +129,8 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
     `CTX.targets.extend(selected_outputs({'x': option}))`. snakefmt 2.1 silently re-nests the first form.
 11. Path built with `+`. Wrong: `CTX.result('m') + '/out.tsv'` or `sample + '.tsv'`. Right:
     `CTX.result('m', 'out.tsv')` or `f'{sample}.tsv'`.
-12. `def` in a rule file. Wrong: a helper above or inside the guard. Right: put it in `common.smk`
-    under the module's heading and pass block-local values as arguments.
+12. `def` in a rule file. Put the helper in the owning module's Python code and pass block-local
+    values as arguments.
 13. Required-looking environment variable. Wrong: `os.environ['X']` in a `.smk` file. Right: a
     value from the configuration; an optional variable is read with `os.environ.get('X')`.
 

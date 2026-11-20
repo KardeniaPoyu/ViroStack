@@ -18,7 +18,7 @@ provides:
     status: products/features.status.json
     fields:
       host: {type: string, unit: identifier, description: Reported host label, compatibility_name: crispropendb_host}
-      native_level: {type: integer, unit: source_level, description: Native method level, compatibility_name: crispropendb_native_level}
+      native_level: {type: string, unit: source_level, description: Native method level, compatibility_name: crispropendb_native_level}
       host_rank: {type: string, unit: label, description: Native reported rank including unresolved combinations, compatibility_name: crispropendb_host_rank}
       status: {type: string, unit: label, description: Per-vOTU native prediction status, compatibility_name: crispropendb_status}
 
@@ -62,3 +62,8 @@ method_tools:
     - CrisprOpenDB
     - []
     - crispropendb
+snapshot_assets:
+  order: 30
+  scripts:
+  - setting: cli
+    required: true

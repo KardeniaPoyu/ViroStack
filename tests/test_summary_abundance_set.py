@@ -21,9 +21,11 @@ from pathlib import Path
 import pytest
 import yaml
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 PIPELINE = ROOT / "scripts/pipeline.py"
-SUMMARY = ROOT / "workflow/scripts/summary/build.py"
+SUMMARY = ROOT / "modules/result_summary/scripts/retained_build.py"
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control import errors  # noqa: E402
 
@@ -74,7 +76,9 @@ def project(tmp_path: Path, imports: dict) -> Path:
 
 def pipeline(command: str, config: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, str(PIPELINE), command, "--config", str(config)], capture_output=True, text=True
+        [sys.executable, str(PIPELINE), command, "--config", str(config)],
+        capture_output=True,
+        text=True,
     )
 
 
@@ -104,7 +108,11 @@ def test_check_and_plan_stop_a_partial_import_with_cfg022(tmp_path, named):
     strict = write_set(tmp_path / "strict", STRICT)
     config = project(tmp_path, {name: strict[name] for name in named})
     for command in ("check", "plan"):
-        refused(pipeline(command, config), "result_summary.imports sets " + ", ".join(named), "primary")
+        refused(
+            pipeline(command, config),
+            "result_summary.imports sets " + ", ".join(named),
+            "primary",
+        )
 
 
 @needs_snakemake
@@ -129,7 +137,7 @@ def run_summary(tmp_path: Path, sources: dict) -> tuple[subprocess.CompletedProc
     (tmp_path / "catalog.fna").write_text(">v1\nACGTACGT\n")
     out = tmp_path / "run/results/result_summary"
     command = [sys.executable, str(SUMMARY), "--catalog", str(tmp_path / "catalog.fna")]
-    command += ["--sources", json.dumps(sources), "--statuses", "{}", "--metadata", "", "--out", str(out)]
+    command += [*retained_input_args(sources), "--metadata", "", "--out", str(out)]
     return subprocess.run(command, capture_output=True, text=True), out
 
 
@@ -167,7 +175,11 @@ def test_one_row_carries_one_set_and_says_which(tmp_path, case, values, origin, 
     # Every value of the row comes from the set's own matrices (the values written above).
     assert {name: float(row[name if name != "counts" else "count"]) for name in MATRICES} == values
     status = json.loads((out / "status.json").read_text())
-    assert (status["abundance"], status["abundance_origin"], status["abundance_policy"]) == (
+    assert (
+        status["abundance"],
+        status["abundance_origin"],
+        status["abundance_policy"],
+    ) == (
         "completed",
         origin,
         policy,
@@ -182,7 +194,11 @@ def test_without_abundance_the_set_is_disabled(tmp_path):
     result, out = run_summary(tmp_path, {})
     assert result.returncode == 0, result.stderr
     status = json.loads((out / "status.json").read_text())
-    assert (status["abundance"], status["abundance_origin"], status["abundance_policy"]) == (
+    assert (
+        status["abundance"],
+        status["abundance_origin"],
+        status["abundance_policy"],
+    ) == (
         "disabled",
         "",
         "",

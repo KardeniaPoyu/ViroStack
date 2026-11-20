@@ -25,3 +25,9 @@ method_tools:
     - mmseqs2
 database_citations:
   silva_ssu: silva
+snapshot_assets:
+  order: 40
+  scripts:
+  - setting: faprotax.script
+    when:
+      setting: faprotax.enabled

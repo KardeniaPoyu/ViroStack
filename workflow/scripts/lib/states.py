@@ -32,7 +32,7 @@ LEGACY = {
     "no_candidates": EMPTY_CANDIDATES,
     "all_filtered": FILTERED_ALL,
     "not_run": DISABLED,
-    # result_summary before 2026-11-20 wrote an imported source's state as `provided`: the table was read
+    # The summary view before 2026-11-20 wrote an imported source's state as `provided`: the table was read
     # and checked, so completed; it now writes completed and says `imported` apart (decision B5-D4).
     "provided": COMPLETED,
 }

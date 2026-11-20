@@ -19,7 +19,7 @@ Usage::
 
     python scripts/plan_fingerprint.py update          # write the baseline for this Snakemake version
     python scripts/plan_fingerprint.py check           # compare with the baseline; exit 1 on a difference
-    python scripts/plan_fingerprint.py check --scenario alone/qc
+    python scripts/plan_fingerprint.py check --scenario SCENARIO
     python scripts/plan_fingerprint.py list
 
 The baseline lives in ``tests/fingerprints`` and records the Snakemake version that made it; the check
@@ -268,24 +268,25 @@ def fixture_inputs(root, modules):
 
 def make_project(root: Path, modules: dict) -> Path:
     """A small project with every kind of input the structural tests use; nothing is executed."""
+    fixture = json.loads((REPO / "tests/fixtures/plan-inputs.json").read_text())
     root.mkdir(parents=True, exist_ok=True)
     # Two samples, so rules that combine samples (matrices, catalogs, summaries) see more than one.
     (root / "samples.tsv").write_text(
         "sample\tread1\tread2\tcontigs\tviral_candidates\n"
         + "".join(
-            f"{name}\t{name}_r1.fq\t{name}_r2.fq\t{name}_assembly.fna\t{name}_candidates.fna\n"
+            f"{name}\t{name}_r1.fq\t{name}_r2.fq\t{name}_{fixture['contig_suffix']}\t{name}_candidates.fna\n"
             for name in SAMPLES
         )
     )
     for name in ("catalog.fna", "contigs.fa", "viruses.fa"):
         (root / name).write_text(">v1\nACGTACGT\n")
     for sample in SAMPLES:
-        for name in (f"{sample}_assembly.fna", f"{sample}_candidates.fna"):
+        for name in (f"{sample}_{fixture['contig_suffix']}", f"{sample}_candidates.fna"):
             (root / name).write_text(f">{sample}_v1\nACGTACGT\n")
         for name in (f"{sample}_r1.fq", f"{sample}_r2.fq"):
             (root / name).write_text("@read\nACGT\n+\nIIII\n")
     (root / "proteins.faa").write_text(">v_1\nMAA\n")
-    for name in ("anicalc.py", "aniclust.py", "dvf.py", "CL_Interface.py"):
+    for name in fixture["stub_scripts"]:
         (root / name).write_text("# structural fixture only\n")
     for name in ("refs.fa", "public.fa"):
         (root / name).write_text(">r1\nACGTACGT\n")
@@ -300,19 +301,22 @@ def make_project(root: Path, modules: dict) -> Path:
     from databases.manage import load_registry  # with the recipes of module directories
 
     registry = load_registry(REPO / "resources/databases/registry.yaml")
-    names = sorted(set(registry) | {"custom", "hmm", "vcontact3"})
+    names = sorted(set(registry) | set(fixture["additional_databases"]))
     (root / "db/v232").mkdir(parents=True)
     (root / "db/v232/RefSeq.232.g2g.parquet").write_bytes(b"fixture")
     (root / "databases.yaml").write_text(
         yaml.safe_dump(
             {
-                name: {"path": "db", "version": "232" if name == "vcontact3" else "fixture-not-a-real-db"}
+                name: {
+                    "path": "db",
+                    "version": fixture["fixture_versions"].get(name, "fixture-not-a-real-db"),
+                }
                 for name in names
             }
         )
     )
     modules, products = fixture_inputs(root, modules)
-    inputs = {"viral_catalog": "catalog.fna", "proteins": "proteins.faa", "mags": "mags"}
+    inputs = dict(fixture["project_inputs"])
     if products:
         inputs["products"] = products
     config = {

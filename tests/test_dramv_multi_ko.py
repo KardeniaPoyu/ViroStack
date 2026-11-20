@@ -13,12 +13,13 @@ DRAM-v rows of the fixture and the counts worked out by hand (distinct single KO
 """
 
 import csv
-import json
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+from retained_summary_test_support import retained_input_args
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts"
@@ -66,11 +67,10 @@ def summarize(tmp_path: Path) -> Path:
     result = subprocess.run(
         [
             sys.executable,
-            str(SCRIPTS / "summary/build.py"),
+            str(ROOT / "modules/result_summary/scripts/retained_build.py"),
             "--catalog",
             str(catalog),
-            "--sources",
-            json.dumps({"dramv": str(dramv)}),
+            *retained_input_args({"dramv": str(dramv)}),
             "--metadata",
             "",
             "--out",
@@ -124,7 +124,11 @@ def test_kegg_branch_counts_the_same_kos_from_the_same_field(tmp_path):
     (tmp_path / "metadata.tsv").write_text("sample_id\ns1\n")
     kegg = tmp_path / "mapping"
     kegg.mkdir()
-    for layer, prefix in (("pathway", "map0000"), ("module", "M0000"), ("brite", "br0000")):
+    for layer, prefix in (
+        ("pathway", "map0000"),
+        ("module", "M0000"),
+        ("brite", "br0000"),
+    ):
         (kegg / f"ko_to_{layer}.tsv").write_text("".join(f"{ko}\t{prefix}1\n" for ko in KOS))
         (kegg / f"{layer}_list.tsv").write_text(f"{prefix}1\tname\n")
     out = tmp_path / "kegg"

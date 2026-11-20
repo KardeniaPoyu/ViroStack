@@ -375,7 +375,7 @@ Product type is `votu_features@1`.
 | Field | Type | Unit | Compatibility name | Meaning |
 | --- | --- | --- | --- | --- |
 | `host` | `string` | identifier | `crispropendb_host` | Reported host label |
-| `native_level` | `integer` | source_level | `crispropendb_native_level` | Native method level |
+| `native_level` | `string` | source_level | `crispropendb_native_level` | Native method level |
 | `host_rank` | `string` | label | `crispropendb_host_rank` | Native reported rank including unresolved combinations |
 | `status` | `string` | label | `crispropendb_status` | Per-vOTU native prediction status |
 
@@ -780,7 +780,7 @@ length.
 
 `viral_detection/<sample>/sources.tsv`: one row per distinct candidate sequence (key `candidate_id`, the
 FASTA ID in `candidates.fna`).
-<!-- columns: workflow/scripts/catalogs/merge_candidates.py -->
+<!-- columns: modules/viral_detection/scripts/merge_candidates.py -->
 
 | Column | Meaning |
 |---|---|
@@ -793,7 +793,7 @@ FASTA ID in `candidates.fna`).
 
 `viral_quality/<sample>/decisions.tsv`: one row per sequence CheckV returned (key `contig_id`, the ID in
 `community.fna`, `genome_quality.fna` or `uncertain.fna`).
-<!-- columns: workflow/scripts/catalogs/quality.py -->
+<!-- columns: modules/viral_quality/scripts/quality.py -->
 
 | Column | Meaning |
 |---|---|
@@ -851,7 +851,7 @@ pair's forward row; the other direction is its reverse row.
 | `passes_only_in_reverse` | `true` on a reverse row that passes `ani_percent` with `shorter_sequence_coverage` at or above `shorter_sequence_coverage_percent`, when the pair's forward row does not pass or is absent: the pair meets the thresholds only in the direction aniclust does not use, so the two sequences are in different vOTUs. Reported only; whether such pairs should join is an open rule (V33 part (b)). Since 2026-11-20 |
 
 `membership.tsv`: one row per catalog input sequence (key `member_id`).
-<!-- columns: workflow/scripts/catalogs/build_catalog.py -->
+<!-- columns: modules/viral_catalog/scripts/build_catalog.py -->
 
 | Column | Meaning |
 |---|---|
@@ -863,7 +863,7 @@ pair's forward row; the other direction is its reverse row.
 samples without their own, names no sample: it is collected once, however many sample rows use it, and its
 sequences have an empty `sample_id` (since 2026-11-20, audit V50; before, each such sample row added a copy
 of every sequence under its own name).
-<!-- columns: workflow/scripts/catalogs/build_catalog.py -->
+<!-- columns: modules/viral_catalog/scripts/build_catalog.py -->
 
 | Column | Meaning |
 |---|---|
@@ -942,7 +942,7 @@ Policy `breadth_filtered` (`breadth_filtered/`; the unprefixed names in runs of 
 | `unfiltered/votu_raw_mapped_reads.tsv` | mapped reads before the filter (audit only) |
 
 `sample_mapping_summary.tsv` of `breadth_filtered`: one row per sample (key `sample_id`).
-<!-- columns: workflow/scripts/abundance/breadth_filtered.py -->
+<!-- columns: modules/viral_abundance/scripts/breadth_filtered.py -->
 
 | Column | Meaning |
 |---|---|
@@ -956,7 +956,7 @@ Policy `breadth_filtered` (`breadth_filtered/`; the unprefixed names in runs of 
 `mapping_policy_sensitivity.tsv` (only when both CoverM policies are listed): one row per sample (key
 `sample_id`) comparing the `primary` and `strict` TPM matrices; a vOTU is detected where its TPM is
 above 0. A reason column is empty when its value is a number.
-<!-- columns: workflow/scripts/abundance/compare_policies.py -->
+<!-- columns: modules/viral_abundance/scripts/compare_policies.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1073,7 +1073,7 @@ One row per sample (key `sample`), from the relative abundance of the TPM matrix
 ### vOTU flags (`results/contamination_flags/votu_flags.tsv`)
 
 One row per vOTU (key `votu`). Flags inform; they never remove a vOTU.
-<!-- columns: workflow/scripts/contamination/flags.py -->
+<!-- columns: modules/contamination_flags/scripts/flags.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1087,7 +1087,7 @@ One row per vOTU (key `votu`). Flags inform; they never remove a vOTU.
 ### AMG candidates (`results/amg_evidence/genes.tsv`)
 
 One row per DRAM-v auxiliary gene candidate (key `scaffold` + `gene_position`).
-<!-- columns: workflow/scripts/evidence/build_joint_amg_evidence.py -->
+<!-- columns: modules/amg_evidence/scripts/build_joint_amg_evidence.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1109,7 +1109,7 @@ One row per DRAM-v auxiliary gene candidate (key `scaffold` + `gene_position`).
 ### AMG carriers (`results/amg_evidence/carrier_selection.tsv`)
 
 One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with either `likely_bacterial_carriers` choice; the KEGG summary writes the same sets per vOTU with a KO in `results/functional_summary/kegg/kegg_carrier_selection.tsv` (key `votu`, with `ko_count`).
-<!-- columns: workflow/scripts/evidence/guarded_evidence.py -->
+<!-- columns: modules/amg_evidence/scripts/guarded_evidence.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1121,7 +1121,7 @@ One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with e
 ### MAG catalog (`results/mag_catalog/`)
 
 `candidate_to_representative.tsv`: dRep's membership, one row per selected MAG (key `candidate_id`).
-<!-- columns: workflow/scripts/mag/operations.py -->
+<!-- columns: modules/mag_catalog/scripts/operations.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1149,7 +1149,7 @@ with candidate and focus provenance); in every other mode it is the quality tabl
 (`mag_quality`'s `quality.tsv`, `mag_collection`'s, or the supplied `quality_table`) restricted to the
 representatives, columns and values unchanged. A representative with no row in the quality table fails
 the rule.
-<!-- columns: workflow/scripts/mag/operations.py -->
+<!-- columns: modules/mag_catalog/scripts/operations.py -->
 
 ### MAG abundance (`results/mag_abundance/mag_abundance.tsv`)
 
@@ -1297,7 +1297,7 @@ are header-only; before, an empty catalog and a master table without a KO source
 `kegg_layer_totals.tsv`: one row per layer and sample (key `layer` + `sample`); each carrier vOTU
 counts once. Header-only for `empty_candidates` and `unavailable` (no carrier count is known); after
 a search without a KO (`no_hits`) the rows give 0 carriers.
-<!-- columns: workflow/scripts/evidence/aggregate_kegg_modules.py -->
+<!-- columns: modules/functional_summary/scripts/aggregate_kegg_modules.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1310,7 +1310,7 @@ a search without a KO (`no_hits`) the rows give 0 carriers.
 
 `kegg_ko_pathway_module_brite_detail.tsv`: one row per sample, vOTU, KO and target (key all four plus
 `layer`); the evidence behind the matrices, never summed.
-<!-- columns: workflow/scripts/evidence/aggregate_kegg_modules.py -->
+<!-- columns: modules/functional_summary/scripts/aggregate_kegg_modules.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1405,7 +1405,7 @@ including samples where neither side was detected; for comparing abundances, not
 One row per selected DIAMOND panel (key `database`). Counts are hit rows of a protein-similarity screen,
 not gene calls of the source database. Per-hit rows are in `functional_hits_detail.tsv` (`strict` 1 or 0);
 HMM profile searches have their own tables under `results/functional_annotation/hmm/` (below).
-<!-- columns: workflow/scripts/functional_summary/summarize.py -->
+<!-- columns: modules/functional_summary/scripts/summarize.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1425,7 +1425,7 @@ HMM profile searches have their own tables under `results/functional_annotation/
 threshold (E-value at most 10) unless `hmm_gathering_cutoff` is on. Without the gathering cutoff a hit is not
 a family assignment. The ResFinder branch (`functional_annotation/resfinder/hits.tsv`, headerless blastn
 output) is likewise a list of similarity hits at E-value at most 1e-5, not ResFinder gene calls.
-<!-- columns: workflow/scripts/functional_summary/summarize.py -->
+<!-- columns: modules/functional_summary/scripts/summarize.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1442,7 +1442,7 @@ with `CFG019` before any search (and the search script checks again when the fil
 One row per sample (key `sample_id`): the denominators of the Kraken2 counts, in the same unit. With
 `--paired` (the rule's mode) every count is a read pair; `kraken2_taxonomy_table.tsv` values divided by
 `total_fragments` give the proportions Kraken2 reports as `percent`.
-<!-- columns: workflow/scripts/microbial/kraken_summary.py -->
+<!-- columns: modules/microbial_profiles/scripts/kraken_summary.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1472,7 +1472,7 @@ KX852317` or `MK000001, MK000002`) is matched by each of them as well as by the 
 ### HUMAnN joined tables (`results/microbial_profiles/humann/table_structure.tsv`)
 
 One row per joined table (key `table`). The joined tables keep HUMAnN's values and stratified rows.
-<!-- columns: workflow/scripts/microbial/profile_merge.py -->
+<!-- columns: modules/microbial_profiles/scripts/profile_merge.py -->
 
 | Column | Meaning |
 |---|---|

@@ -27,7 +27,7 @@ if CTX.enabled("qc"):
             mem_mb=4000,
             runtime=120,
         params:
-            script=CTX.script("reads/process.py"),
+            script=str(CTX.repo / "modules/qc/scripts/process.py"),
             out=lambda wc: CTX.result("qc", wc.sample),
             work=lambda wc: CTX.work("qc", wc.sample),
             settings=json.dumps(CTX.module("qc")),

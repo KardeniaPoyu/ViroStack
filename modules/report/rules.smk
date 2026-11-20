@@ -19,7 +19,7 @@ if CTX.enabled("report"):
             runtime=10,
         params:
             python=sys.executable,
-            script=CTX.script("control/report.py"),
+            script=str(CTX.repo / "modules/report/scripts/render.py"),
             run=str(CTX.run),
             title=CTX.module("report")["title"],
             max_rows=CTX.module("report")["max_rows"],

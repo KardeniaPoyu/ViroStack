@@ -17,8 +17,8 @@ import yaml
 
 from control.config import MODULES, ConfigError
 from control.identity import file_hash
+from control.owner_declarations import REPO, ordered_owner_data
 
-SAMPLE_HEADER = ["sample", "read1", "read2", "contigs", "viral_candidates"]
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]*")
 SUFFIXES = (".yaml", ".yml")
 # Top-level fields of a recipe file; `origin` and `input_values` are added by the code, never read.
@@ -27,6 +27,13 @@ OPTIONAL_FIELDS = ("sample_columns", "inputs")
 MODULE_FIELDS = {"name", "enabled", "comment", "parameters"}
 RESOURCE_FIELDS = ("id", "tool", "how")
 INPUT_FIELDS = {"name", "comment"}
+
+
+def sample_header(repo: Path = REPO) -> list[str]:
+    return ["sample", "read1", "read2", *ordered_owner_data(repo, "recipe_sample_columns")]
+
+
+SAMPLE_HEADER = sample_header()
 
 
 def recipe_dir(repo: Path) -> Path:
@@ -55,7 +62,7 @@ def load_recipe(repo: Path, value: str) -> dict[str, Any]:
             raise ConfigError(f"--recipe: no recipe file {path}", code="PRJ006")
         if path.suffix not in SUFFIXES:
             raise ConfigError(f"--recipe: a recipe file ends in .yaml, not {path.name}", code="PRJ006")
-        data = validate_recipe(_read(path), path)
+        data = validate_recipe(_read(path), path, repo=repo)
         return dict(data, origin={"path": str(path), "sha256": file_hash(path)})
     names = available_recipes(repo)
     if not NAME_PATTERN.fullmatch(value) or value not in names:
@@ -66,7 +73,7 @@ def load_recipe(repo: Path, value: str) -> dict[str, Any]:
             code="PRJ003",
         )
     path = recipe_dir(repo) / f"{value}.yaml"
-    data = validate_recipe(_read(path), path)
+    data = validate_recipe(_read(path), path, repo=repo)
     if data["name"] != value:
         raise ConfigError(
             f"Recipe file {path.name} is malformed: its name is {data['name']!r}", code="PRJ004"
@@ -96,7 +103,7 @@ def _items(data: Any, field: str, allowed: set[str], required: tuple[str, ...], 
     return data
 
 
-def validate_recipe(data: Any, path: Path) -> dict[str, Any]:
+def validate_recipe(data: Any, path: Path, *, repo: Path = REPO) -> dict[str, Any]:
     """The structure every recipe has (the fields render_config and render_next_steps read)."""
 
     def fail(detail: str) -> None:
@@ -132,8 +139,10 @@ def validate_recipe(data: Any, path: Path) -> dict[str, Any]:
             fail("each resource needs id, tool and how as texts")
     _items(data.get("inputs") or [], "inputs", INPUT_FIELDS, ("name",), path)
     columns = data.get("sample_columns")
-    if columns is not None and (not isinstance(columns, list) or not set(columns) <= set(SAMPLE_HEADER)):
-        fail(f"sample_columns must be a list of {', '.join(SAMPLE_HEADER)}")
+    if columns is not None:
+        header = sample_header(repo)
+        if not isinstance(columns, list) or not set(columns) <= set(header):
+            fail(f"sample_columns must be a list of {', '.join(header)}")
     return data
 
 
@@ -177,21 +186,18 @@ def _input_step(recipe: dict[str, Any], config: Path) -> str:
 REGISTER_LINE = "   - any other, from existing data: `python workflow/scripts/databases/manage.py register"
 
 
-def _database_shortcuts(recipe: dict[str, Any], dbfile: Path) -> str:
-    """The automatic routes, only for databases this recipe lists."""
+def _database_shortcuts(recipe: dict[str, Any], dbfile: Path, *, repo: Path = REPO) -> str:
+    """Present owner shortcuts for resources this recipe lists, in declared order."""
     ids = {item["id"] for item in recipe["resources"]}
-    text = ""
-    if "checkv" in ids:
-        text += f"""   - checkv: `python workflow/scripts/databases/manage.py build --resource checkv
-     --root REF_ROOT --write-config {dbfile}`
-"""
-    if "virsorter2" in ids:
-        text += (
-            "   - virsorter2 (Linux x86_64 + conda): "
-            "`python workflow/scripts/databases/manage.py tool-setup\n"
-            f"     --resource virsorter2 --root REF_ROOT --write-config {dbfile}`; add `--dry-run` first\n"
-        )
-    return text
+    lines = []
+    for name, (owner, spec) in ordered_owner_data(repo, "recipe_resource_shortcuts").items():
+        if name not in ids:
+            continue
+        text = spec.get("text")
+        if not isinstance(text, str) or not text:
+            raise ValueError(f"{owner}: recipe_resource_shortcuts.{name} requires text")
+        lines.append(text.replace("{dbfile}", str(dbfile)))
+    return "".join(lines)
 
 
 def render_config(
@@ -261,6 +267,8 @@ def render_next_steps(
     config: Path | None = None,
     databases: Path | None = None,
     first_step: str | None = None,
+    *,
+    repo: Path = REPO,
 ) -> str:
     """NEXT-STEPS.md; an import passes its own config, databases file and first step."""
     config = config or project / "configs" / recipe["name"] / "config.yaml"
@@ -280,7 +288,7 @@ Real execution needs Linux x86_64; steps 1-4 also work elsewhere.
 2. Set up the databases (resources: {ids}). Do not hand-edit `{dbfile}`:
    step 3 prints, for each missing database, what it is, how to get it and the exact commands.
    In short (REF_ROOT = a directory outside this checkout; downloads need the user's approval):
-{_database_shortcuts(recipe, dbfile)}{REGISTER_LINE}
+{_database_shortcuts(recipe, dbfile, repo=repo)}{REGISTER_LINE}
      --resource ID --source EXISTING_DIR --receipt RECEIPT.json --write-config {dbfile}`
      (add `--version LABEL` when the registry says user-supplied)
    Every command above writes the entry's path, version and receipt into databases.yaml itself.
@@ -315,19 +323,20 @@ def write_recipe_project(
     """
     recipe = load_recipe(repo, value)
     name = recipe["name"]
+    header = sample_header(repo)
     sample_rows = ""
     if products:
         from control import adopt_products
 
         recipe = adopt_products.apply(recipe, products)
-        blanks = "\t" * (len(SAMPLE_HEADER) - 1)
+        blanks = "\t" * (len(header) - 1)
         sample_rows = "".join(f"{sample}{blanks}\n" for sample in products["samples"])
     config_dir = project / "configs" / name
     targets = {
         config_dir / "config.yaml": render_config(recipe, project_id),
         config_dir / "databases.yaml": render_databases(recipe),
-        project / "NEXT-STEPS.md": render_next_steps(recipe, project),
-        project / "samples.tsv": "\t".join(SAMPLE_HEADER) + "\n" + sample_rows,
+        project / "NEXT-STEPS.md": render_next_steps(recipe, project, repo=repo),
+        project / "samples.tsv": "\t".join(header) + "\n" + sample_rows,
     }
     existing = [str(path) for path in targets if path.exists()]
     if existing:

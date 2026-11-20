@@ -105,6 +105,15 @@ def run(text: str) -> None:
     assert done.returncode == 0, text + done.stdout + done.stderr
 
 
+def publish_saved_features(stdout, run_dir, table, *, native):
+    projection = command(stdout, "publish_annotation_features", "viral_annotation/scripts/publish.py")
+    argv = shlex.split(projection)
+    assert argv[argv.index("--native") + 1] == str(table)
+    assert ("--source-status" in argv) is native
+    (run_dir / "logs/viral_annotation/shared").mkdir(parents=True, exist_ok=True)
+    run(projection)
+
+
 def retained_summary_paths(command):
     argv = shlex.split(command)
     binding = json.loads(argv[argv.index("--retained-inputs") + 1])
@@ -147,6 +156,7 @@ def test_a_path_under_a_disabled_feature_does_not_replace_the_runs_dramv(tmp_pat
     (run_dir / RUN_STATUS).write_text(json.dumps({"state": "completed"}))
     for folder in ("logs/result_summary/shared", "logs/functional_summary/shared"):
         (run_dir / folder).mkdir(parents=True, exist_ok=True)
+    publish_saved_features(stdout, run_dir, table, native=True)
     run(summary)
     (row,) = read(run_dir / "results/result_summary/annotation.tsv")
     assert (row["dramv_ko_ids"], row["dramv_state"]) == ("K00002", "completed")
@@ -173,6 +183,7 @@ def test_an_active_feature_keeps_its_import_and_the_state_follows_the_table(tmp_
     table.parent.mkdir(parents=True)
     table.write_text(DRAMV_HEADER + "v1\t1\t1\t300\tM\tK00001\told\n")
     (run_dir / "logs/result_summary/shared").mkdir(parents=True)
+    publish_saved_features(stdout, run_dir, table, native=False)
     run(summary)
     (row,) = read(run_dir / "results/result_summary/annotation.tsv")
     assert (row["dramv_ko_ids"], row["dramv_state"]) == ("K00001", "completed")

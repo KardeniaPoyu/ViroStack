@@ -12,6 +12,8 @@ from pathlib import Path
 
 import yaml
 
+from control.run_layout import output_owners
+
 RULE_PREFIX = "stage_"
 
 
@@ -82,13 +84,15 @@ def stages_from_manifests(repo, modules):
 
 
 def module_of_target(target: str, run: Path) -> str:
-    """Module that delivers a target: RUN/results/MODULE/... or the report under RUN/report."""
+    """Find the module that delivers a run-relative target."""
     parts = Path(target).relative_to(run).parts
     if parts[0] == "results" and len(parts) > 1:
         return parts[1]
-    if parts[0] == "report":
-        return "report"
-    raise ValueError(f"Target outside results/ and report/ cannot be assigned to a stage: {target}")
+    owners = output_owners()
+    if parts[0] in owners:
+        return owners[parts[0]]
+    roots = " and ".join(f"{root}/" for root in owners)
+    raise ValueError(f"Target outside results/ and {roots} cannot be assigned to a stage: {target}")
 
 
 def stage_targets(stages, targets: list[str], run: Path) -> dict[str, list[str]]:

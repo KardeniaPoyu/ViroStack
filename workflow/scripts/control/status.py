@@ -15,6 +15,8 @@ import socket
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+
+from control.run_layout import landing_page
 from typing import Callable
 
 from control.failures import (
@@ -387,7 +389,7 @@ DECISIONS = {
         "check those results, then continue the same run",
     ),
     "succeeded": (
-        "results are under {run}/results; report at {run}/report/index.html",
+        f"results are under {{run}}/results; report at {{run}}/{landing_page()}",
         "latest attempt succeeded; module states are recorded, not scientific acceptance",
     ),
     "unknown": (

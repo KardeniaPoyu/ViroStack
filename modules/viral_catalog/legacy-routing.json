@@ -1,0 +1,9 @@
+{
+  "product": {
+    "order": 1,
+    "name": "viral_catalog",
+    "scope": "run",
+    "method": "catalog",
+    "relative_file": "results/viral_catalog/representatives.fna"
+  }
+}

@@ -10,21 +10,30 @@ import pytest
 from test_summary_bundle_routing import inputs_for_summary
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "workflow/scripts/summary/build.py"
+SCRIPT = ROOT / "modules/result_summary/scripts/retained_build.py"
 sys.path.insert(0, str(ROOT / "modules/result_summary/scripts"))
 from retained_inputs import decode_retained_inputs, encode_retained_inputs  # noqa: E402
 
 
 def invoke(root, out, *args):
     return subprocess.run(
-        [sys.executable, "-B", str(SCRIPT), "--catalog", str(root / "catalog.fna"), "--out", str(out), *args],
+        [
+            sys.executable,
+            "-B",
+            str(SCRIPT),
+            "--catalog",
+            str(root / "catalog.fna"),
+            "--out",
+            str(out),
+            *args,
+        ],
         capture_output=True,
         text=True,
     )
 
 
 @pytest.mark.parametrize("empty", [False, True], ids=["populated", "empty"])
-def test_single_binding_replaces_archived_flags_without_changing_outputs(tmp_path, empty):
+def test_single_binding_keeps_saved_and_native_reader_outputs_equal(tmp_path, empty):
     sources = inputs_for_summary(tmp_path, empty=empty)
     receipt = tmp_path / "saved receipt.json"
     receipt.write_text(json.dumps({"state": "empty_candidates" if empty else "completed"}))
@@ -38,17 +47,12 @@ def test_single_binding_replaces_archived_flags_without_changing_outputs(tmp_pat
     assert binding.bundles == {"iphop", "imgvr", "dramv", "abundance"}
     assert set(binding.dependencies) == {*sources.values(), *statuses.values()}
     policy = ("--taxonomy-policy", "phabox_without_genomad_class")
-    archived = tmp_path / "archive"
-    archived_tables = {name: path for name, path in sources.items() if name not in binding.named}
+    saved = tmp_path / "saved"
     old = invoke(
         tmp_path,
-        archived,
-        "--sources",
-        json.dumps(archived_tables),
-        "--statuses",
-        json.dumps(statuses),
-        *(item for name in binding.named for item in ("--table", f"{name}={sources[name]}")),
-        *(item for name in binding.bundles for item in ("--adapter", name)),
+        saved,
+        "--retained-inputs",
+        encode_retained_inputs(sources, [], statuses),
         *policy,
     )
     assert old.returncode == 0, old.stdout + old.stderr
@@ -56,7 +60,7 @@ def test_single_binding_replaces_archived_flags_without_changing_outputs(tmp_pat
     new = invoke(tmp_path, modern, "--retained-inputs", raw, *policy)
     assert new.returncode == 0, new.stdout + new.stderr
     assert {path.name: path.read_bytes() for path in modern.iterdir()} == {
-        path.name: path.read_bytes() for path in archived.iterdir()
+        path.name: path.read_bytes() for path in saved.iterdir()
     }
 
 
@@ -81,13 +85,19 @@ def test_abundance_receipt_paths_survive_encoding(tmp_path, source_kind):
     "change,error",
     [
         ({"schema_version": True}, "schema_version 1"),
-        ({"tables": {"genomad": {"reader": "native", "path": "relative.tsv"}}}, "bound absolute path"),
+        (
+            {"tables": {"genomad": {"reader": "native", "path": "relative.tsv"}}},
+            "bound absolute path",
+        ),
         (
             {"tables": {"genomad": {"reader": "native", "path": "/root/../relative.tsv"}}},
             "bound absolute path",
         ),
         ({"statuses": {"phabox": "/fixture/status.json"}}, "no selected source"),
-        ({"bundles": {"imgvr": {"files": {"imgvr": "/fixture/native.tsv"}}}}, "imgvr_metadata"),
+        (
+            {"bundles": {"imgvr": {"files": {"imgvr": "/fixture/native.tsv"}}}},
+            "imgvr_metadata",
+        ),
         (
             {
                 "tables": {"iphop": {"reader": "saved", "path": "/fixture/genus.tsv"}},
@@ -111,7 +121,13 @@ def test_abundance_receipt_paths_survive_encoding(tmp_path, source_kind):
     ],
 )
 def test_invalid_bindings_fail_before_using_any_source_files(tmp_path, change, error):
-    document = {"schema_version": 1, "tables": {}, "bundles": {}, "statuses": {}, **change}
+    document = {
+        "schema_version": 1,
+        "tables": {},
+        "bundles": {},
+        "statuses": {},
+        **change,
+    }
     with pytest.raises(ValueError, match=error):
         decode_retained_inputs(json.dumps(document))
     (tmp_path / "catalog.fna").touch()
@@ -121,12 +137,24 @@ def test_invalid_bindings_fail_before_using_any_source_files(tmp_path, change, e
     assert not out.exists()
 
 
-def test_duplicate_json_and_mixed_cli_routes_are_rejected(tmp_path):
+def test_duplicate_json_and_retired_flags_are_rejected(tmp_path):
     with pytest.raises(ValueError, match="duplicate JSON key"):
         decode_retained_inputs('{"schema_version":1,"tables":{},"tables":{},"bundles":{},"statuses":{}}')
     (tmp_path / "catalog.fna").touch()
     out = tmp_path / "results"
     raw = encode_retained_inputs({}, [], {})
-    result = invoke(tmp_path, out, "--retained-inputs", raw, "--sources", "{}")
-    assert result.returncode == 2 and "archived source flags" in result.stderr
+    result = invoke(
+        tmp_path,
+        out,
+        "--retained-inputs",
+        raw,
+        "--sources",
+        "{}",
+        "--table",
+        "genomad=unused.tsv",
+        "--adapter",
+        "abundance",
+    )
+    assert result.returncode == 2 and "unrecognized arguments" in result.stderr
+    assert all(flag in result.stderr for flag in ("--sources", "--table", "--adapter"))
     assert not out.exists()

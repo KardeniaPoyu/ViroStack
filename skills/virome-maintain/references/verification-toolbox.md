@@ -61,4 +61,4 @@ Users rely on three comparisons between releases; a refactor should keep them qu
 - `rule text differs`: the move changed bytes; diff the files, or use `--ignore-headers` for a cut.
 - `N only because files moved`: the fingerprint passed; run `update` to record the new paths.
 - `uses __file__`: a moved script finds files relative to itself; check it still finds them.
-- `CFG017`: a built-in module's rules are in both `workflow/rules/` and `modules/NAME/`, or in neither.
+- `CFG017`: check for a missing or duplicate rule file, or a missing or invalid rule order declaration.

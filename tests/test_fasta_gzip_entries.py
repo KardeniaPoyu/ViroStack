@@ -18,6 +18,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -48,7 +50,10 @@ def both_forms(directory: Path) -> dict[str, Path]:
 
 def run(script: str, *args, env=None) -> None:
     result = subprocess.run(
-        [sys.executable, str(SCRIPTS / script), *map(str, args)], capture_output=True, text=True, env=env
+        [sys.executable, str(SCRIPTS / script), *map(str, args)],
+        capture_output=True,
+        text=True,
+        env=env,
     )
     assert result.returncode == 0, result.stdout + result.stderr
 
@@ -99,12 +104,21 @@ def test_result_summary_entry(tmp_path):
         matrices[name] = str(path)
     dramv = tmp_path / "dramv.tsv"
     dramv.write_text("scaffold\tko_id\tamg_flags\nv1\tK00001\tM\nv3\t\t\n")
-    sources = json.dumps({**matrices, "dramv": str(dramv)})
+    sources = {**matrices, "dramv": str(dramv)}
     names = ("annotation.tsv", "abundance.tsv", "sources.tsv", "status.json")
     results = {}
     for form, catalog in both_forms(tmp_path).items():
         out = catalog.parent / "out"
-        run("summary/build.py", "--catalog", catalog, "--sources", sources, "--metadata", "", "--out", out)
+        run(
+            ROOT / "modules/result_summary/scripts/retained_build.py",
+            "--catalog",
+            catalog,
+            *retained_input_args(sources),
+            "--metadata",
+            "",
+            "--out",
+            out,
+        )
         results[form] = outputs(out, names)
     assert results["gzip"] == results["plain"]
     assert b"v1\t14\t" in results["plain"]["annotation.tsv"]
@@ -230,7 +244,11 @@ def fake_tools(directory: Path, seen: Path) -> dict:
         path = folder / tool
         path.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n')
         path.chmod(0o755)
-    return dict(os.environ, PATH=f"{folder}{os.pathsep}{os.environ['PATH']}", FAKE_SEEN=str(seen))
+    return dict(
+        os.environ,
+        PATH=f"{folder}{os.pathsep}{os.environ['PATH']}",
+        FAKE_SEEN=str(seen),
+    )
 
 
 def tool_runs(tmp_path: Path, script: str, arguments) -> dict[str, tuple[bytes, str]]:
@@ -248,7 +266,14 @@ def test_gene_prediction_gives_prodigal_plain_text(tmp_path):
     given = tool_runs(
         tmp_path,
         "annotation/genes.py",
-        lambda catalog, folder: ["--input", catalog, "--output", folder / "genes", "--log", folder / "log"],
+        lambda catalog, folder: [
+            "--input",
+            catalog,
+            "--output",
+            folder / "genes",
+            "--log",
+            folder / "log",
+        ],
     )
     assert given["gzip"][0] == given["plain"][0] == FASTA.encode()
     # A plain input reaches Prodigal as before: the same path.

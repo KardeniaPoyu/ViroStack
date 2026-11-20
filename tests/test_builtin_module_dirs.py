@@ -21,6 +21,7 @@ def checkout(tmp_path, move=True):
     """A copy of this checkout with gene_sharing's rules in modules/gene_sharing/ (``move``) or in
     workflow/rules/gene_sharing.smk, whichever place this checkout has them in."""
     copy = tmp_path / ("moved" if move else "original")
+    shutil.copytree(ROOT / "tests/fixtures", copy / "tests/fixtures")
     for name in COPIED:
         if (ROOT / name).is_dir():
             ignore = shutil.ignore_patterns("__pycache__", ".snakemake")

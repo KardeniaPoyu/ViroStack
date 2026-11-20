@@ -4,7 +4,7 @@ from control.retained_feature_inputs import bind_retained_feature
 
 if CTX.enabled("amg_evidence"):
     AMG_SETTINGS = CTX.module("amg_evidence")
-    AMG_ANNOTATIONS = evidence_annotations(AMG_SETTINGS)
+    AMG_ANNOTATIONS = CTX.evidence_annotations(AMG_SETTINGS)
     # Every AMG deliverable takes detection from this matrix and names its policy (B4-D6).
     AMG_ABUNDANCE, AMG_ABUNDANCE_POLICY = CTX.amg_abundance()
     AMG_FEATURE = None
@@ -19,7 +19,7 @@ if CTX.enabled("amg_evidence"):
         AMG_REGIONS = CTX.data_path(AMG_SETTINGS["checkv_contamination"])
     else:
         AMG_REGIONS = AMG_FEATURE.files["regions"] if AMG_FEATURE else None
-    AMG_CATALOG, AMG_FLAGS, AMG_CONTEXT = amg_context_settings(AMG_SETTINGS)
+    AMG_CATALOG, AMG_FLAGS, AMG_CONTEXT = CTX.amg_context_settings(AMG_SETTINGS)
 
     AMG_QUALITY_VERIFICATION = []
     if AMG_FEATURE:
@@ -70,8 +70,8 @@ if CTX.enabled("amg_evidence"):
             runtime=60,
             sample_slots=1,
         params:
-            script=CTX.script("evidence/guarded_evidence.py"),
-            helper=CTX.script("evidence/build_joint_amg_evidence.py"),
+            script=str(CTX.repo / "modules/amg_evidence/scripts/guarded_evidence.py"),
+            helper=str(CTX.repo / "modules/amg_evidence/scripts/build_joint_amg_evidence.py"),
             contamination=AMG_SETTINGS["max_contamination"],
             catalog=AMG_CATALOG or "",
             regions=AMG_REGIONS or "",

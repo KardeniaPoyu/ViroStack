@@ -35,9 +35,10 @@ from control.acceptance_helpers import FAIL, PASS, SKIP, number, result, rows_of
 from control.acceptance_helpers import EXAMPLES as EXAMPLES  # noqa: E402
 from control.acceptance_helpers import module_table as module_table  # noqa: E402
 from control.acceptance_registry import load_checks  # noqa: E402
-from control.config import MODULES, recorded_abundance  # noqa: E402
+from control.config import MODULES  # noqa: E402
 from control.errors import render_error  # noqa: E402
 from control.identity import IdentityError, file_hash, identify_path  # noqa: E402
+from control.module_api import load_api  # noqa: E402
 from control.stage_acceptance import ACCEPTED_STATES, accept_stage  # noqa: E402
 from control.stages import load_stages  # noqa: E402
 from control.status import (  # noqa: E402
@@ -54,9 +55,13 @@ from lib.states import COMPLETED  # noqa: E402
 SCHEMA = "virostack.acceptance/1"
 
 
+@cache
+def _input_api(name):
+    return load_api(ROOT, name)
+
+
 def fasta_ids(path):
-    with Path(path).open(encoding="utf-8") as handle:
-        return [line[1:].split()[0] for line in handle if line.startswith(">") and line[1:].strip()]
+    return _input_api("catalog_acceptance_inputs").fasta_ids(path)
 
 
 def inside(run, path):
@@ -81,25 +86,13 @@ class Run:
         return name in self.modules
 
     def abundance(self, metric):
-        """(policy, path) of the run's own default-policy matrix (its recorded configuration; breadth_filtered
-        when it names none, B4-D5), the one its consumers read; ValueError with the reason when there is no
-        recorded configuration or viral_abundance is not enabled in it."""
-        return recorded_abundance(self.effective, self.run, metric)
+        return _input_api("abundance_acceptance_inputs").abundance(self, metric)
 
     def catalog_path(self):
-        if self.enabled("viral_catalog"):
-            return self.results / "viral_catalog/representatives.fna"
-        value = (self.effective.get("inputs") or {}).get("viral_catalog")
-        return Path(value) if value else None
+        return _input_api("catalog_acceptance_inputs").catalog_path(self)
 
     def catalog(self):
-        """(vOTU ids, None) or (None, why they cannot be read)."""
-        path = self.catalog_path()
-        if path is None:
-            return None, "no catalog: viral_catalog is not enabled and inputs.viral_catalog is not set"
-        if not path.is_file():
-            return None, f"catalog not found: {path}"
-        return fasta_ids(path), None
+        return _input_api("catalog_acceptance_inputs").catalog(self)
 
     def samples(self):
         try:
@@ -176,7 +169,7 @@ def __getattr__(name):
 
 
 def tool_versions(run, module):
-    """["megahit 1.2.9", ...] for the tools the module ran, from the run's environment records."""
+    """["tool 1.2.9", ...] for the tools the module ran, from the run's environment records."""
     environments = run.identity.get("environments") or {}
     versions = {}
     for record in environments.values():

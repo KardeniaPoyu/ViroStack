@@ -24,7 +24,7 @@ if CTX.enabled("assembly"):
             mem_mb=128000,
             runtime=1440,
         params:
-            script=CTX.script("reads/process.py"),
+            script=str(CTX.repo / "modules/qc/scripts/process.py"),
             out=lambda wc: CTX.result("assembly", wc.sample),
             work=lambda wc: CTX.work("assembly", wc.sample),
             settings=json.dumps(CTX.module("assembly")),

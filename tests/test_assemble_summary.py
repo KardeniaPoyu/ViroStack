@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from retained_summary_test_support import retained_input_args
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "modules/result_summary/scripts/assemble.py"
 
@@ -43,9 +45,10 @@ def test_summary_assembles_compatibility_view_without_tool_inputs(tmp_path):
         [
             sys.executable,
             "-B",
-            str(ROOT / "workflow/scripts/summary/build.py"),
+            str(ROOT / "modules/result_summary/scripts/retained_build.py"),
             "--catalog",
             str(catalog),
+            *retained_input_args({}),
             "--out",
             str(previous),
         ],
@@ -94,8 +97,16 @@ def test_summary_reconstructs_sparse_legacy_header_from_the_merged_receipt(tmp_p
                     "table": str(table),
                     "status": str(receipt),
                     "fields": {
-                        "first": {"type": "number", "unit": "records", "compatibility_name": "first"},
-                        "second": {"type": "number", "unit": "records", "compatibility_name": "second"},
+                        "first": {
+                            "type": "number",
+                            "unit": "records",
+                            "compatibility_name": "first",
+                        },
+                        "second": {
+                            "type": "number",
+                            "unit": "records",
+                            "compatibility_name": "second",
+                        },
                     },
                 }
             }

@@ -49,7 +49,7 @@ def load(name, relative):
 
 
 extensions = load("o1_ext_operations", "workflow/scripts/extensions/operations.py")
-mag = load("o1_mag_operations", "workflow/scripts/mag/operations.py")
+mag = load("o1_mag_operations", "modules/mag_catalog/scripts/operations.py")
 
 
 def producer_words(relative, function):
@@ -68,8 +68,8 @@ def producer_words(relative, function):
 
 
 def test_every_word_a_producer_writes_has_a_public_state():
-    written = producer_words("workflow/scripts/extensions/operations.py", "state")
-    written |= producer_words("workflow/scripts/mag/operations.py", "write_status")
+    written = set().union(*(producer_words(source, "state") for source in extensions.OWNER_SOURCES))
+    written |= producer_words("modules/mag_catalog/scripts/operations.py", "write_status")
     assert {"no_spacers_detected", "no_matches", "no_species_detected", "no_bins", "no_proteins"} <= written
     for word in written:
         assert producer_states.producer_state(word) in states.PUBLIC, word

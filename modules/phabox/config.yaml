@@ -1,3 +1,5 @@
 # Previously saved table and optional state receipt. Paths are relative to the project.
 table: null
 source_status: null
+source: saved
+phabox_min_length_bp: 1500

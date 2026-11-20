@@ -70,7 +70,7 @@ if CTX.enabled("reference_comparison"):
         conda:
             CTX.env("core-python")
         params:
-            script=CTX.script("comparison/merge_receipts.py"),
+            script=str(CTX.repo / "modules/reference_comparison/scripts/merge_receipts.py"),
         shell:
             "python {params.script:q} --receipts {input:q} --output {output:q} > {log:q} 2>&1"
 

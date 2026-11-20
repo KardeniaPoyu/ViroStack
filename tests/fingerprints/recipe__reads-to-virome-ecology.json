@@ -1,5 +1,7 @@
 {
  "code": {
+  "modules/amg_evidence/scripts/build_joint_amg_evidence.py": "0aed27e6caa9088000596ae966611cb566263ccdcdc38e79abd069c1c18cb20a",
+  "modules/amg_evidence/scripts/guarded_evidence.py": "5838c7793414c2dddda4b941810489dd3adbeee7e5b312291bac1a01b03170be",
   "modules/amg_summary/scripts/amg_context.py": "43216c8ed51b2c0d2fac954285fe542d8aeb898074cb6073b4f44531934345b5",
   "modules/amg_summary/scripts/amg_tables.py": "582e651ae3ca37df1b5d7bc645e272f1f3f030a18dfff244e26674e614d9a5ca",
   "modules/amg_summary/scripts/context.py": "f749c41312f84c4a4dcee0e44dcdb0602163c678a85aee5b538dbd0a49ef775c",
@@ -7,79 +9,95 @@
   "modules/amg_summary/scripts/report.py": "f7e12ae01467f334f8d9f76a9add194c19c2203dc84a537b4fae8e51e3e48210",
   "modules/amg_summary/scripts/tiers.py": "ab5d374719e71850a5be2b4f75e0917ccc18b389dde24c26b4be494c88184046",
   "modules/assembly/scripts/project_sample_features.py": "589046cb0fa618ca1b286948825f56909a6a7327d14f461a0c3615e2eae15793",
+  "modules/catalog_quality/scripts/catalog_quality.py": "1cee03a93767362054a6914a846bdc519e933218fb2724029021b74173f09ea2",
   "modules/catalog_quality/scripts/products.py": "2826c4b49e6e4bec26d61104f6b7c27c512a5e84be8a0e267ad4f53ee92439e8",
+  "modules/contamination_flags/scripts/flags.py": "6cc2690ba4a20c9b9946beb2d537a86cdd84e302091d0578659aa027980084e5",
   "modules/contamination_flags/scripts/products.py": "ba65cd4fa81da9c46910319bd4dc665a9dabeb2aec3e0278c81cdbfa07271b89",
-  "modules/host_prediction/scripts/products.py": "d23ed528c0937c54a0c755a495654523adb7aaba2b767b59824489482b93a360",
+  "modules/gene_sharing/scripts/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
+  "modules/gene_sharing/scripts/run_vcontact3.py": "39d0386e8576cf678def1acf723aeb1170c4fa44bfc80eb010dd85aff57eef3e",
+  "modules/gene_sharing/scripts/vcontact3_products.py": "110d4c500e87b27a735dc377d5ea2fafd915192ea00b7958ed88ac9905eff8d9",
+  "modules/host_prediction/scripts/iphop.py": "87e6f5dc74bd9d9656b16d3b39fb00261f4eb58fb9d05fe552deb217642b0797",
+  "modules/host_prediction/scripts/prediction_record.py": "cfcaa6f95dde37ad18d7e691ac4c21ecd5b71084f26a46a5bac62bc5ee996e94",
+  "modules/host_prediction/scripts/products.py": "03ce5964ae1f7512171991e50367b16e773889c904e3348b21a03866c8aac111",
   "modules/host_summary/scripts/evidence.py": "8a10adde80aea3880b02111539b8ce3610fb95f842aa3f889bcda6740176ce4c",
   "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
   "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
   "modules/lifestyle_summary/scripts/evidence.py": "1ecf174e0e6e42b53bc63a4fdd734952ac4d11b491dd117f53a32f2bda77b8ce",
+  "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
+  "modules/phabox/module.yaml": "a9cb66dab1d1a059b8bb2be8b751680426bcf74528386f259d9edeb87dd66aae",
+  "modules/phabox/scripts/native_operation.py": "49586847d76325d0732f116ca18565b9f8edf629627d89d11f5d174d951c66d2",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
+  "modules/qc/scripts/process.py": "edc81cfb40fc69f0ae6983de122e39e1b66fc5360a8c161a76e14099cd5811dd",
   "modules/qc/scripts/project_sample_features.py": "1105b8b6f769997aa0ff88a7e5b02c7163ec21bfafc95773efd397739a0915ec",
   "modules/reference_novelty/scripts/build.py": "fa0eb65bd203f205da4122df3f9d6f82944a87f460f71e0daa15086c755eb6c1",
   "modules/reference_novelty/scripts/run.py": "7127460710b8f2d12fd1ce148a66720163231a660e7fed85af3ed267ed4e4553",
+  "modules/report/scripts/render.py": "a85ce23caf1e4d8f78a2ce4987af7305cb30256b8a2082ffb57a0fae525dd75e",
   "modules/result_summary/scripts/abundance_table.py": "92c276ad4211da39653680c7c1be56c1b636777adb780c3f857a16fc2b68180c",
   "modules/result_summary/scripts/catalog_input.py": "71318fb2bfb5eed1be528782064d9951259eef88b1bafdbc3a080208164398f5",
   "modules/result_summary/scripts/compatibility_history.py": "2ad26314783dd23609a21216bd33a4934fbff8e6a7b81eb34b417221ae47b6ee",
   "modules/result_summary/scripts/compatibility_view.py": "ffb4a450b802cddd9b7efebc277648f54f456bc9c25645d21433d4d671271f31",
   "modules/result_summary/scripts/merge_features.py": "e00f71d606f5d53105324eecf97bffd56d24541b9ff0769f80f1dfb057a0ea5f",
-  "modules/result_summary/scripts/retained_build.py": "2f39f667217fb48b8414805454b088b4cda70a43a084d3842ce0dc592900b193",
+  "modules/result_summary/scripts/retained_build.py": "c69fcfa16b7e52f8e8c13b75ec8a2236dc9e8c5177010b9741d34cee5595473c",
   "modules/result_summary/scripts/retained_inputs.py": "a81c047f5c941af3e60becc43f13d79bfeb3728ba24870e4eee21d8dc932f380",
   "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
-  "modules/result_summary/scripts/retained_views.py": "fa2a417d6b096588fc7f0ecc530f2d01214afa76b1840b745a1130bf51e04c2e",
+  "modules/result_summary/scripts/retained_views.py": "7c553c5a7d44fd9b983a8759e7636244ffeeae0c4ffe0136a1ad349b576a216a",
   "modules/sample_summary/scripts/build.py": "5a98884f47b4a69d59bc64b4569ebc59212501f499468e5223950d644027c946",
   "modules/sample_summary/scripts/merge_sample_features.py": "db45b9a3a4cec28a3df99187903deb546d44760382d1505be08d0fe756b7df8f",
   "modules/sample_summary/scripts/route_sample_summary.py": "88e2160400ea4ce84f20968ed9618c629328aecba3d1d438be1a1b78976dc85b",
   "modules/taxonomy_composition/scripts/build.py": "c7bb90c61b6bdc6b3ce8fca91d81b364903ba2e502fd672e5f2bd8f745f30724",
   "modules/taxonomy_composition/scripts/run.py": "eadb838ff8c1a6293a048ea88a60949bc816dd196a70bcf0886f32dffd35f45d",
+  "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "49cdfa0ea5c97ae36b7c8340836d5dc959bc854c6f1b266c04edfb6b3e911f59",
+  "modules/viral_abundance/scripts/breadth_filtered.py": "1e1de98bd66f7283fe2324443aef814a77e760bf8c7ad9ef05b6f1092e2891bb",
+  "modules/viral_abundance/scripts/map_reads.py": "e9d65694c987f6a93b9fe166f523679ac943748ae2cd383b60c680f64bf53eb4",
+  "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
-  "modules/viral_annotation/module.yaml": "6ec8d99d317bd18c0a59c9261c6ff62a065ce3c80e45ce0e6bf1dbc030321e5a",
-  "modules/viral_annotation/scripts/native_tables.py": "9a519e1d0b0defa496eaa302c3c997b71ed00115cefad3e6598171487be88d73",
+  "modules/viral_abundance/scripts/summarize.py": "1847a4a34435648a7bd2dd802df8b9d1f989b32f1b298c6e8b6bea36c425df30",
+  "modules/viral_annotation/module.yaml": "2e99bb82820f6bd95c4db3ec78a1aa9a8dbb79517bbeb8decfd852dbea061582",
+  "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",
+  "modules/viral_annotation/scripts/native_tables.py": "96549d780dc8d7500da6484a9b3fe5d6d35e53b3d50b9566035d6f885b768e3a",
   "modules/viral_annotation/scripts/publish.py": "927cd51e40df32d4994bcf8383313f269c480ef1eb83942c136ed8a374066b23",
-  "modules/viral_catalog/module.yaml": "26d1a9d0f7f79b239640e5370b696b6f4ba7a9b01db7663ebed9b705cad828d6",
+  "modules/viral_annotation/scripts/run_tool.py": "fe0d130d5f753979716a6d141654a6caf1ccf22b1b0c145ba0d6d7e389040feb",
+  "modules/viral_annotation/scripts/summarize.py": "0733d1ae28fd76b3eb38f0c3f319c5a76d97c9cbc55698109f583f0fc3021834",
+  "modules/viral_catalog/module.yaml": "7f66be77bf74a956a4ca31f45e18d174e816c366cfefe8dd8ec6c40c2c7753e5",
+  "modules/viral_catalog/scripts/build_catalog.py": "af5dd1e2052c2eeb9b7c203c085a1195ddc83bcf42677eb9f4195140eef38630",
   "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",
+  "modules/viral_catalog/scripts/split_fasta_balanced.py": "699743719cfae8461e98ab90cdf3c7e8c779d72ff6ff5fc2e97b4847b472be38",
+  "modules/viral_detection/python-apis.json": "1e70d9177a9ce50f3b106d422300a31646626826726b0c7247592bf1598c7115",
+  "modules/viral_detection/scripts/call_viruses.py": "4265b889399034a1f0c19cb595eb8a50d3991743181f7b78f657b28ce5577388",
+  "modules/viral_detection/scripts/candidate_import.py": "e9c2a0cf9da695120d2617bfa1169eeebdcd0c1c12801feaab32747b6f1ae372",
+  "modules/viral_detection/scripts/merge_candidates.py": "441ff0cdde77c8f2955effe6b603c424c2834bfac777db80e1e235117b1e003b",
+  "modules/viral_detection/scripts/prepare_dvf.py": "5ded46156bee14849241e59885ef46014b970c6eb0b2d1adca68da3f530f3ce1",
   "modules/viral_detection/scripts/project_sample_features.py": "e246a179400bb19fb740be400cfe8f3abedf03b276c069091b70be8fac242360",
   "modules/viral_detection/scripts/publish_identity.py": "28a7daf43577de4ec0e48dcfb7174f5f325b01ecbbf7179af9cb8f6d031316cb",
   "modules/viral_diversity/scripts/compute.py": "70112c968168eed5b3a3a4f4c714566c7d63ccab9aaa8277d14925884187f4cf",
   "modules/viral_diversity/scripts/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",
   "modules/viral_quality/scripts/project_sample_features.py": "51c8256a6d84e6144f2aafc74c9f9b721879e67e4152057027d0e8225cdc9ef4",
+  "modules/viral_quality/scripts/quality.py": "f7dcf3055688ff2431984fe45987cc5a535b179c1f9979265e0bd236001f10cc",
   "workflow/scripts/abundance/aggregate_coverm.py": "2b50026c32ea11b1e05fa22742c42466aec094fd3abc7dca6cd0d6e09abcef2c",
-  "workflow/scripts/abundance/breadth_filtered.py": "cc857f9422db10d439337ef1052fd7a59e45009eff7b781e864f3d8f4bb9fa9c",
-  "workflow/scripts/abundance/map_reads.py": "9003921932520e40ac81b0ebf171880905e1dacefbfe437189e34d7f731ea1f7",
-  "workflow/scripts/abundance/publish_default.py": "9a524695ab95db33be7f21b20a5955bda8569dea27878d5fd77a92d9e90328af",
-  "workflow/scripts/abundance/summarize.py": "cb0ef0cccceb4c520da3f8707ebc1d89f9ebebf67f7a146c5f88785b011862a8",
   "workflow/scripts/annotation/dramv_context.py": "4a206afca93bb66cc04ac5e6aeaec2b1eeafa012938cadc10619306a6a746400",
-  "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
-  "workflow/scripts/annotation/run_tool.py": "b000e7fc581959edb6e175a70187a5d21368332e726a9a92b51c083e27c5ecdb",
+  "workflow/scripts/annotation/run_tool.py": "0ef68db33a99a2965baeda7f8930b527a9947a116ad8691151ddc91aaf1616ec",
   "workflow/scripts/annotation/sequence_io.py": "9bbe218704a835db83a24a0bde12140e2976afbd9229a634616c8ba7cf5bebc7",
-  "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
-  "workflow/scripts/catalogs/build_catalog.py": "4e3845092c453e6c16d909311ffa7dc1f48a5c8b532813d85334bb3d96c2b081",
-  "workflow/scripts/catalogs/call_viruses.py": "a96dbee768b941d0389e398082700af37467cededcc40d7901ff5968b41b47e6",
   "workflow/scripts/catalogs/caller_adapters.py": "3eb4cba587a05e36d4debe3d7cf555c830c5d9ef5bdbe83ca2a85888ad51522e",
   "workflow/scripts/catalogs/checkv_policy.py": "27c613e8fc152612e57c24f8be8e8c6771041b741032b7f84c92655cb78acaff",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/catalogs/membership.py": "383fefacbd7ca8d8a02fdedb1182991d88c343fa27643043975553eb19d94a3b",
-  "workflow/scripts/catalogs/merge_candidates.py": "1a9de43c7f3d0a67cccb0310ba201f9d1927048ee94a4c22bc43e3d4ca946272",
   "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
-  "workflow/scripts/catalogs/prepare_dvf.py": "5ded46156bee14849241e59885ef46014b970c6eb0b2d1adca68da3f530f3ce1",
-  "workflow/scripts/catalogs/quality.py": "74db960aa7e4289c4346b29c49709b35a62637ed76398aeb00def15245c189e3",
-  "workflow/scripts/catalogs/split_fasta_balanced.py": "699743719cfae8461e98ab90cdf3c7e8c779d72ff6ff5fc2e97b4847b472be38",
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
-  "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
-  "workflow/scripts/clusters/run_vcontact3.py": "f6bf438d5e6cd445b96cf94c31da25c6d139c14775b80719468c64f1673b0e77",
-  "workflow/scripts/clusters/vcontact3_products.py": "8c6906fc84d0648f43a8ed47b3d786c14d247d6854a12049c9fe4d8b9ddc891c",
-  "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
-  "workflow/scripts/control/config.py": "95d24aa8fa394e363bc87517faaae4b3fcbd0f9bb5bddae39c03f74a6d30a883",
-  "workflow/scripts/control/errors.py": "3b9e3f38e7c7532a55043e82f2035f6ce0b21db68c959ab4c72b8467e99305ba",
-  "workflow/scripts/control/identity.py": "80a03ea73968306cac395e4b73a4865828a867f9b86c2b6ed4f5582bc1a28e84",
-  "workflow/scripts/control/module_hooks.py": "7e0fb9925fea74e3c9fbd80b142f32732afccba8f1814ca83e08c08074fdc2d6",
-  "workflow/scripts/control/modules.py": "2553862d768712f1757e9b033fa0566cf9e2cd5869ed0282463c4764e2a6a906",
+  "workflow/scripts/clusters/vcontact3_products.py": "e60a7d16806cc592425d09d251c3a4c9c83631fea848c622fe6ab499f7ce69de",
+  "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",
+  "workflow/scripts/control/errors.py": "cf810c8a5330f9eeb8182fccd754598447311c7737f5b8f65ff20bd83cd2089b",
+  "workflow/scripts/control/identity.py": "95c862994c7a6c67cebda802b4dacda5e27cc4c70bde161aae3b67618f40ba3c",
+  "workflow/scripts/control/module_api.py": "ff70853914e34d3ffdc544a54a34f35e554cb203ee7b48f50b338d8a7de821db",
+  "workflow/scripts/control/module_hooks.py": "3a24ffa0c525e9f235257feae210369b58c8b9d082750138b13df9cc0a131863",
+  "workflow/scripts/control/modules.py": "5ee36fb89fed09fa280f980c6cfeb61a3f785568e73f0af54c8aca177b36723f",
   "workflow/scripts/control/product_bindings.py": "8111ee0c0b31d1cb6a4cd0df3cca335a0d3be5053e1829bdf7bf8f7112b5271c",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
-  "workflow/scripts/control/release.py": "dbd0c1c3ae3fb0c7772e88ca298b87be64a77259e7f293861761cb76687950ad",
-  "workflow/scripts/control/report.py": "b6754fedb9dddd914709c0cc80a4a998693f7b573fd01785209af5f026008e76",
+  "workflow/scripts/control/release.py": "6b6d9feee4e483c68ed4fb7dedaf8de9106062db62c58c6f945169299a858c3c",
+  "workflow/scripts/control/resource_metadata.py": "1a790e703d598d76ef78c1cad82fe38c45bc5f0e3ff11f6bfc87665e6ad94897",
+  "workflow/scripts/control/run_layout.py": "2177ede8a485abcbabd4f7193c94f24ed4d7fe98d89b3f0e24a36693646c462a",
   "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",
   "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "workflow/scripts/databases/config_entry.py": "c439064b17fa5dc770327fab6064c9e1b967eaa7f6404f126de24fd69095afaf",
@@ -88,33 +106,29 @@
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
   "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
-  "workflow/scripts/evidence/build_joint_amg_evidence.py": "0aed27e6caa9088000596ae966611cb566263ccdcdc38e79abd069c1c18cb20a",
-  "workflow/scripts/evidence/guarded_evidence.py": "323b3ef1cbdcca509e2e90204b864e016b17eee2fdc2e1097bc5058f49a34627",
-  "workflow/scripts/host/iphop.py": "bb0efce33c42d3621fd320d3dc1eb5c2cae6044f2463ef7ef21799027481924a",
+  "workflow/scripts/evidence/build_joint_amg_evidence.py": "ff0f7e18bf934810890bfbfc5ddb41c2a839376586e92d339b22982ed18480af",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
-  "workflow/scripts/lib/abundance_bundle.py": "49cdfa0ea5c97ae36b7c8340836d5dc959bc854c6f1b266c04edfb6b3e911f59",
+  "workflow/scripts/lib/abundance_bundle.py": "d34c3baa35cc0c50959bc4716cd6ca06c938d0112a19b71111ca16e9659d522b",
   "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
-  "workflow/scripts/lib/candidate_import.py": "e9c2a0cf9da695120d2617bfa1169eeebdcd0c1c12801feaab32747b6f1ae372",
+  "workflow/scripts/lib/candidate_import.py": "d34c3baa35cc0c50959bc4716cd6ca06c938d0112a19b71111ca16e9659d522b",
   "workflow/scripts/lib/candidate_sources.py": "373f1950f77dd05edd504f50f205e18ad3e4afc80e873b1e49f32a059d6182e9",
   "workflow/scripts/lib/categorical_sample_features.py": "0e6f76bb381648208cf61f66af5fbb4a04a912ecf3990816663dd0bae31cba10",
-  "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
+  "workflow/scripts/lib/cells.py": "0276e3ae81e99ea87780b8d37954dd25b1bff364fe4004c0a2c1cbe04bbffe43",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/declared_python.py": "ce5a1134eb7182d7b81eea8a6a714679339127d5d599198ff3a60f70547881aa",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/feature_products.py": "1e380f9dc8009febddf8ec90c9128284f2e7e82b0dd3f053837d3bec30919543",
+  "workflow/scripts/lib/feature_products.py": "a986575753a6d6cbfb2ede538725f685a67b6e707f2e9ae0dc702cf7827f8758",
+  "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
   "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/retained_feature_receipt.py": "35ae5062bcac8adab7242c4c4689153dc2772c9d67ade2ea4aefdb71ad720d98",
   "workflow/scripts/lib/retained_projection.py": "028eb7f6bbc3c8ad9b8a25ef9b541c082b1c9976615ba963105d76c79ec2d863",
-  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
-  "workflow/scripts/mag/operations.py": "feb2602c7b6c84e581d352cff7f22ff5c4174abee980eacfe253ea276f99df3f",
-  "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558",
-  "workflow/scripts/summary/build.py": "623bd72c501df77f66b598b4303badd8b0b958eb766760e3f9289ec95a66cb5e",
-  "workflow/scripts/summary/catalog_quality.py": "dfbead3fcb3f315322e9207b14444704ca5bee36b7269643c9976ad42869a7b8",
   "workflow/scripts/summary/extensions.py": "d9e0c44f4ddfeba41575a5768fae20f89c5557dacc571d61ea573b4bd73cf3f5",
   "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5",
   "workflow/scripts/summary/source_extensions.py": "78bfbdc3337efe44f36a3318c87c1c1813b4007e8fd210717abf22ad8cc0e639",
@@ -209,7 +223,6 @@
   "mag_representative_quality": 1,
   "mag_select": 1,
   "mag_taxonomy": 1,
-  "merge_result_features": 1,
   "merge_viral_candidates": 2,
   "prepare_dvf_script": 1,
   "publish_abundance_set_product": 2,
@@ -388,7 +401,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/assembly/S1/megahit.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/reads/process.py --task assembly --read1 <PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz --output <PROJECT>/runs/a/results/assembly/S1 --work <PROJECT>/runs/a/work/assembly/S1 --log <PROJECT>/runs/a/logs/assembly/S1/megahit.log --threads 1 --memory-mb 128000 --settings '{\"min_count\": 2, \"k_list\": \"27,37,47,57,67,77,87,97,107,117,127,137\", \"min_contig_length_bp\": 1000}'",
+   "command": "python <REPO>/modules/qc/scripts/process.py --task assembly --read1 <PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz --output <PROJECT>/runs/a/results/assembly/S1 --work <PROJECT>/runs/a/work/assembly/S1 --log <PROJECT>/runs/a/logs/assembly/S1/megahit.log --threads 1 --memory-mb 128000 --settings '{\"min_count\": 2, \"k_list\": \"27,37,47,57,67,77,87,97,107,117,127,137\", \"min_contig_length_bp\": 1000}'",
    "environments": [
     "megahit"
    ],
@@ -418,7 +431,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/assembly/S2/megahit.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/reads/process.py --task assembly --read1 <PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz --output <PROJECT>/runs/a/results/assembly/S2 --work <PROJECT>/runs/a/work/assembly/S2 --log <PROJECT>/runs/a/logs/assembly/S2/megahit.log --threads 1 --memory-mb 128000 --settings '{\"min_count\": 2, \"k_list\": \"27,37,47,57,67,77,87,97,107,117,127,137\", \"min_contig_length_bp\": 1000}'",
+   "command": "python <REPO>/modules/qc/scripts/process.py --task assembly --read1 <PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz --output <PROJECT>/runs/a/results/assembly/S2 --work <PROJECT>/runs/a/work/assembly/S2 --log <PROJECT>/runs/a/logs/assembly/S2/megahit.log --threads 1 --memory-mb 128000 --settings '{\"min_count\": 2, \"k_list\": \"27,37,47,57,67,77,87,97,107,117,127,137\", \"min_contig_length_bp\": 1000}'",
    "environments": [
     "megahit"
    ],
@@ -448,7 +461,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/catalog_quality/shared/checkv.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/catalog_quality.py --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --output <PROJECT>/runs/a/results/catalog_quality --work <PROJECT>/runs/a/work/catalog_quality --log <PROJECT>/runs/a/logs/catalog_quality/shared/checkv.log --threads 1",
+   "command": "python <REPO>/modules/catalog_quality/scripts/catalog_quality.py --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --output <PROJECT>/runs/a/results/catalog_quality --work <PROJECT>/runs/a/work/catalog_quality --log <PROJECT>/runs/a/logs/catalog_quality/shared/checkv.log --threads 1",
    "environments": [
     "checkv"
    ],
@@ -478,7 +491,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_quality/S1/checkv.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/runs/a/results/viral_detection/S1/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S1 --work <PROJECT>/runs/a/work/viral_quality/S1 --log <PROJECT>/runs/a/logs/viral_quality/S1/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true, \"community_min_exact_callers\": 2}'",
+   "command": "python <REPO>/modules/viral_quality/scripts/quality.py --input <PROJECT>/runs/a/results/viral_detection/S1/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S1 --work <PROJECT>/runs/a/work/viral_quality/S1 --log <PROJECT>/runs/a/logs/viral_quality/S1/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true, \"community_min_exact_callers\": 2}'",
    "environments": [
     "checkv"
    ],
@@ -516,7 +529,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_quality/S2/checkv.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/runs/a/results/viral_detection/S2/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S2 --work <PROJECT>/runs/a/work/viral_quality/S2 --log <PROJECT>/runs/a/logs/viral_quality/S2/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true, \"community_min_exact_callers\": 2}'",
+   "command": "python <REPO>/modules/viral_quality/scripts/quality.py --input <PROJECT>/runs/a/results/viral_detection/S2/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S2 --work <PROJECT>/runs/a/work/viral_quality/S2 --log <PROJECT>/runs/a/logs/viral_quality/S2/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true, \"community_min_exact_callers\": 2}'",
    "environments": [
     "checkv"
    ],
@@ -554,35 +567,53 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/result_summary/scripts/retained_build.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --catalog-manifest <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --retained-inputs '{\"bundles\":{\"dramv\":{\"files\":{\"dramv\":\"<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv\"}},\"iphop\":{\"files\":{\"iphop_native\":\"<PROJECT>/runs/a/results/host_prediction/prediction/native\",\"iphop_record\":\"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\"}}},\"schema_version\":1,\"statuses\":{\"checkv\":\"<PROJECT>/runs/a/results/catalog_quality/status.json\",\"contamination_flags\":\"<PROJECT>/runs/a/results/contamination_flags/status.json\",\"dramv\":\"<PROJECT>/runs/a/results/viral_annotation/dramv/status.json\",\"eggnog\":\"<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json\",\"genomad\":\"<PROJECT>/runs/a/results/viral_annotation/genomad/status.json\",\"imgvr\":\"<PROJECT>/runs/a/results/viral_annotation/imgvr/status.json\",\"phabox\":\"<PROJECT>/runs/a/results/viral_annotation/phabox/status.json\"},\"tables\":{\"checkv\":{\"path\":\"<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv\",\"reader\":\"saved\"},\"clusters\":{\"path\":\"<PROJECT>/runs/a/results/viral_catalog/clusters.tsv\",\"reader\":\"saved\"},\"contamination_flags\":{\"path\":\"<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv\",\"reader\":\"saved\"},\"eggnog\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv\",\"reader\":\"saved\"},\"genomad\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/genomad/taxonomy.tsv\",\"reader\":\"native\"},\"imgvr\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv\",\"reader\":\"saved\"},\"members\":{\"path\":\"<PROJECT>/runs/a/results/viral_catalog/members.tsv\",\"reader\":\"saved\"},\"phabox\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv\",\"reader\":\"native\"}}}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary --imgvr-identity 95.0 --imgvr-coverage 85.0 --abundance-json '{\"files\": {\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv\", \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv\"}, \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"origin\": \"this_run\"}' > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/result_summary/scripts/retained_build.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --catalog-manifest <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --retained-inputs '{\"bundles\":{\"dramv\":{\"files\":{\"dramv\":\"<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv\"}},\"iphop\":{\"files\":{\"iphop_native\":\"<PROJECT>/runs/a/results/host_prediction/prediction/native\",\"iphop_record\":\"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\"}}},\"schema_version\":1,\"statuses\":{\"checkv\":\"<PROJECT>/runs/a/results/catalog_quality/status.json\",\"contamination_flags\":\"<PROJECT>/runs/a/results/contamination_flags/status.json\",\"dramv\":\"<PROJECT>/runs/a/results/viral_annotation/dramv/status.json\",\"eggnog\":\"<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json\",\"genomad\":\"<PROJECT>/runs/a/results/viral_annotation/genomad/status.json\",\"imgvr\":\"<PROJECT>/runs/a/results/viral_annotation/imgvr/status.json\",\"phabox\":\"<PROJECT>/runs/a/results/viral_annotation/phabox/status.json\"},\"tables\":{\"checkv\":{\"path\":\"<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv\",\"reader\":\"saved\"},\"clusters\":{\"path\":\"<PROJECT>/runs/a/results/viral_catalog/clusters.tsv\",\"reader\":\"saved\"},\"contamination_flags\":{\"path\":\"<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv\",\"reader\":\"saved\"},\"eggnog\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv\",\"reader\":\"saved\"},\"genomad\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/genomad/taxonomy.tsv\",\"reader\":\"native\"},\"imgvr\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv\",\"reader\":\"saved\"},\"members\":{\"path\":\"<PROJECT>/runs/a/results/viral_catalog/members.tsv\",\"reader\":\"saved\"},\"phabox\":{\"path\":\"<PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv\",\"reader\":\"native\"}}}' --merge-products-json '{\"catalog_quality.quality\": {\"fields\": {\"checkv_quality\": {\"compatibility_name\": \"checkv_quality\", \"description\": \"Reported quality class\", \"type\": \"string\", \"unit\": \"label\"}, \"completeness\": {\"compatibility_name\": \"checkv_completeness\", \"description\": \"Reported completeness estimate\", \"type\": \"number\", \"unit\": \"percent\"}, \"completeness_method\": {\"compatibility_name\": \"checkv_completeness_method\", \"description\": \"Recorded completeness method and confidence\", \"type\": \"string\", \"unit\": \"label\"}, \"contamination\": {\"compatibility_name\": \"checkv_contamination\", \"description\": \"Reported contamination estimate\", \"type\": \"number\", \"unit\": \"percent\"}, \"contig_length\": {\"compatibility_name\": \"checkv_contig_length\", \"description\": \"Reported representative length\", \"type\": \"integer\", \"unit\": \"bp\"}, \"gene_count\": {\"compatibility_name\": \"checkv_gene_count\", \"description\": \"Reported gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"host_genes\": {\"compatibility_name\": \"checkv_host_genes\", \"description\": \"Reported host gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"kmer_freq\": {\"compatibility_name\": \"checkv_kmer_freq\", \"description\": \"Reported k-mer frequency\", \"type\": \"number\", \"unit\": \"frequency\"}, \"miuvig_quality\": {\"compatibility_name\": \"checkv_miuvig_quality\", \"description\": \"Reported MIUViG quality class\", \"type\": \"string\", \"unit\": \"label\"}, \"proviral_length\": {\"compatibility_name\": \"checkv_proviral_length\", \"description\": \"Reported proviral length\", \"type\": \"integer\", \"unit\": \"bp\"}, \"provirus\": {\"compatibility_name\": \"checkv_provirus\", \"description\": \"Recorded provirus flag\", \"type\": \"string\", \"unit\": \"label\"}, \"viral_genes\": {\"compatibility_name\": \"checkv_viral_genes\", \"description\": \"Reported viral gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"warnings\": {\"compatibility_name\": \"checkv_warnings\", \"description\": \"Reported quality warnings\", \"type\": \"string\", \"unit\": \"text\"}}, \"status\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json\", \"table\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv\", \"type\": \"votu_features@1\"}, \"contamination_flags.flags\": {\"fields\": {\"flags\": {\"compatibility_name\": \"contamination_flags\", \"description\": \"Recorded contamination flag list\", \"type\": \"string\", \"unit\": \"label\"}, \"likely_bacterial\": {\"compatibility_name\": \"likely_bacterial\", \"description\": \"Recorded likely-bacterial flag\", \"type\": \"string\", \"unit\": \"label\"}, \"plasmid_like\": {\"compatibility_name\": \"plasmid_like\", \"description\": \"Recorded plasmid-like flag\", \"type\": \"string\", \"unit\": \"label\"}, \"reason\": {\"compatibility_name\": \"contamination_flag_reason\", \"description\": \"Recorded flag evidence or unresolved reason\", \"type\": \"string\", \"unit\": \"text\"}}, \"status\": \"<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json\", \"table\": \"<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv\", \"type\": \"votu_features@1\"}, \"host_prediction.features\": {\"fields\": {\"aai_closest_ref\": {\"compatibility_name\": \"iphop_aai_closest_ref\", \"description\": \"Reported nearest-reference AAI text\", \"type\": \"string\", \"unit\": \"source_score\"}, \"candidate_count\": {\"compatibility_name\": \"iphop_candidate_count\", \"description\": \"Count in the existing summary\", \"type\": \"integer\", \"unit\": \"records\"}, \"candidates\": {\"compatibility_name\": \"iphop_candidates\", \"description\": \"Reported candidates and scores\", \"type\": \"string\", \"unit\": \"text\"}, \"confidence_score\": {\"compatibility_name\": \"iphop_confidence_score\", \"description\": \"Reported confidence text\", \"type\": \"string\", \"unit\": \"source_score\"}, \"host_class\": {\"compatibility_name\": \"iphop_host_class\", \"description\": \"Recorded host lineage class\", \"type\": \"string\", \"unit\": \"label\"}, \"host_domain\": {\"compatibility_name\": \"iphop_host_domain\", \"description\": \"Recorded host lineage domain\", \"type\": \"string\", \"unit\": \"label\"}, \"host_family\": {\"compatibility_name\": \"iphop_host_family\", \"description\": \"Recorded host lineage family\", \"type\": \"string\", \"unit\": \"label\"}, \"host_genus\": {\"compatibility_name\": \"iphop_host_genus\", \"description\": \"Recorded host lineage genus\", \"type\": \"string\", \"unit\": \"label\"}, \"host_lineage\": {\"compatibility_name\": \"iphop_host_lineage\", \"description\": \"Reported lineage in the existing summary\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_order\": {\"compatibility_name\": \"iphop_host_order\", \"description\": \"Recorded host lineage order\", \"type\": \"string\", \"unit\": \"label\"}, \"host_phylum\": {\"compatibility_name\": \"iphop_host_phylum\", \"description\": \"Recorded host lineage phylum\", \"type\": \"string\", \"unit\": \"label\"}, \"methods\": {\"compatibility_name\": \"iphop_methods\", \"description\": \"Reported evidence methods\", \"type\": \"string\", \"unit\": \"label\"}, \"shared_lineage\": {\"compatibility_name\": \"iphop_shared_lineage\", \"description\": \"Shared lineage in the existing summary\", \"type\": \"string\", \"unit\": \"lineage\"}}, \"status\": \"<PROJECT>/runs/a/results/host_prediction/products/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/host_prediction/products/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.dramv\": {\"fields\": {\"amg_flags\": {\"compatibility_name\": \"dramv_amg_flags\", \"type\": \"string\", \"unit\": \"source_values\"}, \"amg_gene_count\": {\"compatibility_name\": \"dramv_amg_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cazy_count\": {\"compatibility_name\": \"dramv_cazy_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cazy_ids\": {\"compatibility_name\": \"dramv_cazy_ids\", \"type\": \"string\", \"unit\": \"source_values\"}, \"flagged_gene_count\": {\"compatibility_name\": \"dramv_flagged_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"gene_count\": {\"compatibility_name\": \"dramv_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"kegg_hits\": {\"compatibility_name\": \"dramv_kegg_hits\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko_count\": {\"compatibility_name\": \"dramv_ko_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"ko_ids\": {\"compatibility_name\": \"dramv_ko_ids\", \"type\": \"string\", \"unit\": \"source_values\"}, \"metabolic_gene_count\": {\"compatibility_name\": \"dramv_metabolic_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"pfam_count\": {\"compatibility_name\": \"dramv_pfam_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"pfam_hits\": {\"compatibility_name\": \"dramv_pfam_hits\", \"type\": \"string\", \"unit\": \"source_values\"}, \"rank_summary\": {\"compatibility_name\": \"dramv_rank_summary\", \"type\": \"string\", \"unit\": \"source_values\"}, \"transposon_count\": {\"compatibility_name\": \"dramv_transposon_count\", \"type\": \"integer\", \"unit\": \"count\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.eggnog\": {\"fields\": {\"cazy\": {\"compatibility_name\": \"eggnog_cazy\", \"type\": \"string\", \"unit\": \"source_values\"}, \"cazy_count\": {\"compatibility_name\": \"eggnog_cazy_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cog_categories\": {\"compatibility_name\": \"eggnog_cog_categories\", \"type\": \"string\", \"unit\": \"source_values\"}, \"cog_category_count\": {\"compatibility_name\": \"eggnog_cog_category_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"ec\": {\"compatibility_name\": \"eggnog_ec\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ec_count\": {\"compatibility_name\": \"eggnog_ec_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"gene_count\": {\"compatibility_name\": \"eggnog_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"go_terms\": {\"compatibility_name\": \"eggnog_go_terms\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko\": {\"compatibility_name\": \"eggnog_ko\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko_count\": {\"compatibility_name\": \"eggnog_ko_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"modules\": {\"compatibility_name\": \"eggnog_modules\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pathways\": {\"compatibility_name\": \"eggnog_pathways\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pfam\": {\"compatibility_name\": \"eggnog_pfam\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pfam_count\": {\"compatibility_name\": \"eggnog_pfam_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"preferred_names\": {\"compatibility_name\": \"eggnog_preferred_names\", \"type\": \"string\", \"unit\": \"source_values\"}, \"reactions\": {\"compatibility_name\": \"eggnog_reactions\", \"type\": \"string\", \"unit\": \"source_values\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.genomad\": {\"fields\": {\"agreement\": {\"compatibility_name\": \"genomad_agreement\", \"type\": \"string\", \"unit\": \"source_value\"}, \"class\": {\"compatibility_name\": \"genomad_class\", \"type\": \"string\", \"unit\": \"lineage\"}, \"family\": {\"compatibility_name\": \"genomad_family\", \"type\": \"string\", \"unit\": \"lineage\"}, \"genus\": {\"compatibility_name\": \"genomad_genus\", \"type\": \"string\", \"unit\": \"lineage\"}, \"kingdom\": {\"compatibility_name\": \"genomad_kingdom\", \"type\": \"string\", \"unit\": \"lineage\"}, \"lineage\": {\"compatibility_name\": \"genomad_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"order\": {\"compatibility_name\": \"genomad_order\", \"type\": \"string\", \"unit\": \"lineage\"}, \"phylum\": {\"compatibility_name\": \"genomad_phylum\", \"type\": \"string\", \"unit\": \"lineage\"}, \"realm\": {\"compatibility_name\": \"genomad_realm\", \"type\": \"string\", \"unit\": \"lineage\"}, \"taxid\": {\"compatibility_name\": \"genomad_taxid\", \"type\": \"string\", \"unit\": \"identifier\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/genomad/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/genomad/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.imgvr\": {\"fields\": {\"any_target_qualifies\": {\"compatibility_name\": \"imgvr_any_target_qualifies\", \"type\": \"boolean\", \"unit\": \"boolean\"}, \"best_target_qualifies\": {\"compatibility_name\": \"imgvr_best_target_qualifies\", \"type\": \"boolean\", \"unit\": \"boolean\"}, \"bitscore\": {\"compatibility_name\": \"imgvr_bitscore\", \"type\": \"number\", \"unit\": \"score\"}, \"evalue\": {\"compatibility_name\": \"imgvr_evalue\", \"type\": \"string\", \"unit\": \"source_value\"}, \"identity_method\": {\"compatibility_name\": \"imgvr_identity_method\", \"type\": \"string\", \"unit\": \"label\"}, \"pident\": {\"compatibility_name\": \"imgvr_pident\", \"type\": \"number\", \"unit\": \"percent\"}, \"qcov\": {\"compatibility_name\": \"imgvr_qcov\", \"type\": \"number\", \"unit\": \"fraction\"}, \"qcov_hsp_union\": {\"compatibility_name\": \"imgvr_qcov_hsp_union\", \"type\": \"number\", \"unit\": \"fraction\"}, \"qualifying_target_count\": {\"compatibility_name\": \"imgvr_qualifying_target_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"qualifying_uvig\": {\"compatibility_name\": \"imgvr_qualifying_uvig\", \"type\": \"string\", \"unit\": \"identifier\"}, \"scov\": {\"compatibility_name\": \"imgvr_scov\", \"type\": \"number\", \"unit\": \"fraction\"}, \"scov_hsp_union\": {\"compatibility_name\": \"imgvr_scov_hsp_union\", \"type\": \"number\", \"unit\": \"fraction\"}, \"subject\": {\"compatibility_name\": \"imgvr_subject\", \"type\": \"string\", \"unit\": \"identifier\"}, \"uvig\": {\"compatibility_name\": \"imgvr_uvig\", \"type\": \"string\", \"unit\": \"identifier\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/imgvr/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/imgvr/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.phabox\": {\"fields\": {\"class\": {\"compatibility_name\": \"phabox_class\", \"type\": \"string\", \"unit\": \"lineage\"}, \"family\": {\"compatibility_name\": \"phabox_family\", \"type\": \"string\", \"unit\": \"lineage\"}, \"genus\": {\"compatibility_name\": \"phabox_genus\", \"type\": \"string\", \"unit\": \"lineage\"}, \"genus_cluster\": {\"compatibility_name\": \"phabox_genus_cluster\", \"type\": \"string\", \"unit\": \"label\"}, \"host\": {\"compatibility_name\": \"phabox_host\", \"type\": \"string\", \"unit\": \"label\"}, \"host_gtdb_lineage\": {\"compatibility_name\": \"phabox_host_gtdb_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_method\": {\"compatibility_name\": \"phabox_host_method\", \"type\": \"string\", \"unit\": \"label\"}, \"host_ncbi_lineage\": {\"compatibility_name\": \"phabox_host_ncbi_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_score\": {\"compatibility_name\": \"phabox_host_score\", \"type\": \"string\", \"unit\": \"source_value\"}, \"kingdom\": {\"compatibility_name\": \"phabox_kingdom\", \"type\": \"string\", \"unit\": \"lineage\"}, \"lifestyle\": {\"compatibility_name\": \"phabox_lifestyle\", \"type\": \"string\", \"unit\": \"label\"}, \"lifestyle_score\": {\"compatibility_name\": \"phabox_lifestyle_score\", \"type\": \"string\", \"unit\": \"source_value\"}, \"lineage\": {\"compatibility_name\": \"phabox_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"order\": {\"compatibility_name\": \"phabox_order\", \"type\": \"string\", \"unit\": \"lineage\"}, \"phylum\": {\"compatibility_name\": \"phabox_phylum\", \"type\": \"string\", \"unit\": \"lineage\"}, \"realm\": {\"compatibility_name\": \"phabox_realm\", \"type\": \"string\", \"unit\": \"lineage\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_catalog.membership\": {\"fields\": {\"cluster_member_count\": {\"compatibility_name\": \"cluster_member_count\", \"description\": \"Recorded member count\", \"type\": \"integer\", \"unit\": \"sequence\"}, \"cluster_source_sample_count\": {\"compatibility_name\": \"cluster_source_sample_count\", \"description\": \"Distinct recorded sample origins\", \"type\": \"integer\", \"unit\": \"sample\"}, \"cluster_source_samples\": {\"compatibility_name\": \"cluster_source_samples\", \"description\": \"Recorded sample origins in lexical order\", \"type\": \"string\", \"unit\": \"identifier list\"}, \"length\": {\"description\": \"Representative sequence length\", \"type\": \"integer\", \"unit\": \"bp\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv\", \"type\": \"votu_features@1\"}}' --metadata <PROJECT>/samples.tsv --out <PROJECT>/runs/a/results/result_summary --imgvr-identity 95.0 --imgvr-coverage 85.0 --abundance-json '{\"files\": {\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv\", \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv\"}, \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"origin\": \"this_run\"}' > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
    "input": [
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv",
     "<PROJECT>/runs/a/results/contamination_flags/status.json",
     "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
     "<PROJECT>/runs/a/results/host_prediction/prediction/native",
     "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/genomad/status.json",
     "<PROJECT>/runs/a/results/viral_annotation/genomad/taxonomy.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/imgvr/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/phabox/status.json",
     "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
     "<PROJECT>/runs/a/results/viral_catalog/clusters.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv",
     "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
     "<PROJECT>/samples.tsv"
    ],
@@ -592,10 +623,15 @@
    "output": [
     "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
     "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/results/result_summary/feature_sources.tsv",
+    "<PROJECT>/runs/a/results/result_summary/feature_status.json",
+    "<PROJECT>/runs/a/results/result_summary/features.columns.tsv",
+    "<PROJECT>/runs/a/results/result_summary/features.tsv",
     "<PROJECT>/runs/a/results/result_summary/host_coupling.tsv",
     "<PROJECT>/runs/a/results/result_summary/host_coupling_aggregates.tsv",
     "<PROJECT>/runs/a/results/result_summary/lifestyle_by_sample.tsv",
     "<PROJECT>/runs/a/results/result_summary/lifestyle_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/retained_inputs",
     "<PROJECT>/runs/a/results/result_summary/sources.tsv",
     "<PROJECT>/runs/a/results/result_summary/status.json"
    ],
@@ -607,7 +643,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/catalog.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step finish --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --shards <PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv --output <PROJECT>/runs/a/results/viral_catalog --work <PROJECT>/runs/a/work/viral_catalog/clustering --log <PROJECT>/runs/a/logs/viral_catalog/shared/catalog.log --settings '{\"query_shards\": 16, \"ani_percent\": 95, \"shorter_sequence_coverage_percent\": 85, \"ani_method\": \"unique_columns\", \"anicalc_script\": \"<REPO>/workflow/scripts/vendor/checkv/anicalc.py\", \"aniclust_script\": \"<REPO>/workflow/scripts/vendor/checkv/aniclust.py\"}'",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step finish --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --shards <PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv <PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv --output <PROJECT>/runs/a/results/viral_catalog --work <PROJECT>/runs/a/work/viral_catalog/clustering --log <PROJECT>/runs/a/logs/viral_catalog/shared/catalog.log --settings '{\"query_shards\": 16, \"ani_percent\": 95, \"shorter_sequence_coverage_percent\": 85, \"ani_method\": \"unique_columns\", \"anicalc_script\": \"<REPO>/workflow/scripts/vendor/checkv/anicalc.py\", \"aniclust_script\": \"<REPO>/workflow/scripts/vendor/checkv/aniclust.py\"}'",
    "environments": [
     "catalog"
    ],
@@ -655,7 +691,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/makeblastdb.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step database --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --output <PROJECT>/runs/a/work/viral_catalog/blastdb --log <PROJECT>/runs/a/logs/viral_catalog/shared/makeblastdb.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step database --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --output <PROJECT>/runs/a/work/viral_catalog/blastdb --log <PROJECT>/runs/a/logs/viral_catalog/shared/makeblastdb.log",
    "environments": [
     "catalog"
    ],
@@ -676,7 +712,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_000.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_000.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_000.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_000.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_000.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_000.log",
    "environments": [
     "catalog"
    ],
@@ -706,7 +742,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_001.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_001.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_001.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_001.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_001.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_001.log",
    "environments": [
     "catalog"
    ],
@@ -736,7 +772,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_002.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_002.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_002.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_002.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_002.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_002.log",
    "environments": [
     "catalog"
    ],
@@ -766,7 +802,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_003.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_003.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_003.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_003.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_003.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_003.log",
    "environments": [
     "catalog"
    ],
@@ -796,7 +832,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_004.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_004.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_004.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_004.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_004.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_004.log",
    "environments": [
     "catalog"
    ],
@@ -826,7 +862,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_005.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_005.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_005.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_005.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_005.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_005.log",
    "environments": [
     "catalog"
    ],
@@ -856,7 +892,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_006.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_006.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_006.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_006.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_006.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_006.log",
    "environments": [
     "catalog"
    ],
@@ -886,7 +922,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_007.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_007.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_007.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_007.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_007.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_007.log",
    "environments": [
     "catalog"
    ],
@@ -916,7 +952,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_008.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_008.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_008.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_008.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_008.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_008.log",
    "environments": [
     "catalog"
    ],
@@ -946,7 +982,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_009.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_009.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_009.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_009.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_009.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_009.log",
    "environments": [
     "catalog"
    ],
@@ -976,7 +1012,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_010.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_010.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_010.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_010.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_010.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_010.log",
    "environments": [
     "catalog"
    ],
@@ -1006,7 +1042,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_011.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_011.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_011.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_011.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_011.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_011.log",
    "environments": [
     "catalog"
    ],
@@ -1036,7 +1072,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_012.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_012.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_012.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_012.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_012.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_012.log",
    "environments": [
     "catalog"
    ],
@@ -1066,7 +1102,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_013.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_013.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_013.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_013.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_013.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_013.log",
    "environments": [
     "catalog"
    ],
@@ -1096,7 +1132,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_014.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_014.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_014.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_014.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_014.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_014.log",
    "environments": [
     "catalog"
    ],
@@ -1126,7 +1162,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/blast_015.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_015.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_015.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step shard --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --query <PROJECT>/runs/a/work/viral_catalog/queries/query_015.fa --database <PROJECT>/runs/a/work/viral_catalog/blastdb --output <PROJECT>/runs/a/work/viral_catalog/blast/query_015.tsv --threads 1 --log <PROJECT>/runs/a/logs/viral_catalog/shared/blast_015.log",
    "environments": [
     "catalog"
    ],
@@ -1156,7 +1192,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/collect.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/build_catalog.py --step collect --samples '{\"S1\": \"<PROJECT>/runs/a/results/viral_quality/S1/community.fna\", \"S2\": \"<PROJECT>/runs/a/results/viral_quality/S2/community.fna\"}' --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --log <PROJECT>/runs/a/logs/viral_catalog/shared/collect.log",
+   "command": "python <REPO>/modules/viral_catalog/scripts/build_catalog.py --step collect --samples '{\"S1\": \"<PROJECT>/runs/a/results/viral_quality/S1/community.fna\", \"S2\": \"<PROJECT>/runs/a/results/viral_quality/S2/community.fna\"}' --allseq <PROJECT>/runs/a/work/viral_catalog/candidates.fna --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --log <PROJECT>/runs/a/logs/viral_catalog/shared/collect.log",
    "environments": [
     "catalog"
    ],
@@ -1179,7 +1215,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/contamination_flags/shared/flags.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/contamination/flags.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --genomad=<PROJECT>/runs/a/results/viral_annotation/genomad/classification.tsv --dramv=<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --min-ribosomal-genes 3 --ribosomal-pattern 'ribosomal protein [LS][0-9]|Ribosomal_[LS]' --ribosomal-columns kegg_hit pfam_hits --outdir <PROJECT>/runs/a/results/contamination_flags > <PROJECT>/runs/a/logs/contamination_flags/shared/flags.log 2>&1",
+   "command": "python <REPO>/modules/contamination_flags/scripts/flags.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --genomad=<PROJECT>/runs/a/results/viral_annotation/genomad/classification.tsv --dramv=<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --min-ribosomal-genes 3 --ribosomal-pattern 'ribosomal protein [LS][0-9]|Ribosomal_[LS]' --ribosomal-columns kegg_hit pfam_hits --outdir <PROJECT>/runs/a/results/contamination_flags > <PROJECT>/runs/a/logs/contamination_flags/shared/flags.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1208,7 +1244,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction --producer-status <PROJECT>/runs/a/results/viral_annotation/dramv/status.json > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
+   "command": "python <REPO>/modules/viral_annotation/scripts/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction --producer-status <PROJECT>/runs/a/results/viral_annotation/dramv/status.json > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
    "environments": [
     "dramv"
    ],
@@ -1238,7 +1274,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/amg_evidence/shared/evidence.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/evidence/guarded_evidence.py amg --script <REPO>/workflow/scripts/evidence/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --checkv <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --abundance <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv --abundance-policy primary --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --carriers <PROJECT>/runs/a/results/amg_evidence/carrier_selection.tsv --status <PROJECT>/runs/a/results/amg_evidence/status.json --max-contamination 5.0 --catalog=<PROJECT>/runs/a/results/viral_catalog/representatives.fna --checkv-regions=<PROJECT>/runs/a/results/catalog_quality/contamination.tsv --flags=<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false --likely-bacterial-carriers keep > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
+   "command": "python <REPO>/modules/amg_evidence/scripts/guarded_evidence.py amg --script <REPO>/modules/amg_evidence/scripts/build_joint_amg_evidence.py --annotations <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --checkv <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --abundance <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv --abundance-policy primary --output <PROJECT>/runs/a/results/amg_evidence/genes.tsv --votu-summary <PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv --qc-summary <PROJECT>/runs/a/results/amg_evidence/qc_summary.tsv --carriers <PROJECT>/runs/a/results/amg_evidence/carrier_selection.tsv --status <PROJECT>/runs/a/results/amg_evidence/status.json --max-contamination 5.0 --catalog=<PROJECT>/runs/a/results/viral_catalog/representatives.fna --checkv-regions=<PROJECT>/runs/a/results/catalog_quality/contamination.tsv --flags=<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv --end-window 5000 --mobile-window 2 --mobile-pattern 'transpos|integrase' --demote-likely-bacterial false --likely-bacterial-carriers keep > <PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1275,7 +1311,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/gene_sharing/shared/references.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/clusters/prepare_references.py <PROJECT>/db/v232/RefSeq.232.g2g.parquet <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt > <PROJECT>/runs/a/logs/gene_sharing/shared/references.log 2>&1",
+   "command": "python <REPO>/modules/gene_sharing/scripts/prepare_references.py <PROJECT>/db/v232/RefSeq.232.g2g.parquet <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt > <PROJECT>/runs/a/logs/gene_sharing/shared/references.log 2>&1",
    "environments": [
     "vcontact3"
    ],
@@ -1296,7 +1332,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/gene_sharing/shared/run.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/clusters/run_vcontact3.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --database <PROJECT>/db --native <PROJECT>/runs/a/work/gene_sharing/native --accepted <PROJECT>/runs/a/work/gene_sharing/accepted --input-receipt <PROJECT>/runs/a/work/gene_sharing/input.json --log <PROJECT>/runs/a/logs/gene_sharing/shared/vcontact3-native.log --threads 1 > <PROJECT>/runs/a/logs/gene_sharing/shared/run.log 2>&1",
+   "command": "python <REPO>/modules/gene_sharing/scripts/run_vcontact3.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --database <PROJECT>/db --native <PROJECT>/runs/a/work/gene_sharing/native --accepted <PROJECT>/runs/a/work/gene_sharing/accepted --input-receipt <PROJECT>/runs/a/work/gene_sharing/input.json --log <PROJECT>/runs/a/logs/gene_sharing/shared/vcontact3-native.log --threads 1 > <PROJECT>/runs/a/logs/gene_sharing/shared/run.log 2>&1",
    "environments": [
     "vcontact3"
    ],
@@ -1326,7 +1362,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/gene_sharing/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/clusters/vcontact3_products.py summarize --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --native <PROJECT>/runs/a/work/gene_sharing/native --manifest <PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --output <PROJECT>/runs/a/results/gene_sharing/summary > <PROJECT>/runs/a/logs/gene_sharing/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/gene_sharing/scripts/vcontact3_products.py summarize --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --native <PROJECT>/runs/a/work/gene_sharing/native --manifest <PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --output <PROJECT>/runs/a/results/gene_sharing/summary > <PROJECT>/runs/a/logs/gene_sharing/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1376,7 +1412,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/host_prediction/shared/iphop.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/host/iphop.py predict --query <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
+   "command": "python <REPO>/modules/host_prediction/scripts/iphop.py predict --query <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
    "environments": [
     "iphop"
    ],
@@ -1427,7 +1463,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_abundance/S1/coverm.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S1/coverm.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S1/coverm.log 2>&1",
    "environments": [
     "coverm"
    ],
@@ -1459,7 +1495,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_abundance/S2/coverm.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S2/coverm.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S2/coverm.log 2>&1",
    "environments": [
     "coverm"
    ],
@@ -1491,7 +1527,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/shared/concoct.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/concoct --threads 1 --key concoct --expected <PROJECT>/runs/a/work/mag/binning/concoct/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/concoct.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/concoct --threads 1 --key concoct --expected <PROJECT>/runs/a/work/mag/binning/concoct/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/concoct.log 2>&1",
    "environments": [
     "mag-binning"
    ],
@@ -1535,7 +1571,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/shared/maxbin2.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/maxbin2 --threads 1 --key maxbin2 --expected <PROJECT>/runs/a/work/mag/binning/maxbin2/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/maxbin2.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/maxbin2 --threads 1 --key maxbin2 --expected <PROJECT>/runs/a/work/mag/binning/maxbin2/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/maxbin2.log 2>&1",
    "environments": [
     "mag-binning"
    ],
@@ -1579,7 +1615,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/shared/metabat2.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/metabat2 --threads 1 --key metabat2 --expected <PROJECT>/runs/a/work/mag/binning/metabat2/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/metabat2.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py binning --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/binning/metabat2 --threads 1 --key metabat2 --expected <PROJECT>/runs/a/work/mag/binning/metabat2/contigs2bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/metabat2.log 2>&1",
    "environments": [
     "mag-binning"
    ],
@@ -1623,7 +1659,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/shared/delivery.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py publish --source <PROJECT>/runs/a/work/mag/dastool/bins --out <PROJECT>/runs/a/results/mag_binning/genomes > <PROJECT>/runs/a/logs/mag_binning/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/dastool/contig_to_bin.tsv <PROJECT>/runs/a/results/mag_binning/contig_to_bin.tsv",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py publish --source <PROJECT>/runs/a/work/mag/dastool/bins --out <PROJECT>/runs/a/results/mag_binning/genomes > <PROJECT>/runs/a/logs/mag_binning/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/dastool/contig_to_bin.tsv <PROJECT>/runs/a/results/mag_binning/contig_to_bin.tsv",
    "environments": [
     "core-python"
    ],
@@ -1646,7 +1682,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_catalog/shared/delivery.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py publish --source <PROJECT>/runs/a/work/mag/drep/dereplicated_genomes --out <PROJECT>/runs/a/results/mag_catalog/genomes --mapping <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/delivery.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py publish --source <PROJECT>/runs/a/work/mag/drep/dereplicated_genomes --out <PROJECT>/runs/a/results/mag_catalog/genomes --mapping <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/delivery.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1669,7 +1705,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/checkm2.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py checkm2 --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/checkm2 --threads 1 --expected <PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py checkm2 --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/checkm2 --threads 1 --expected <PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log 2>&1",
    "environments": [
     "checkm2"
    ],
@@ -1697,7 +1733,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/shared/coverage.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py coverage --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/coverage --threads 1 --expected <PROJECT>/runs/a/work/mag/coverage/metabat.tsv <PROJECT>/runs/a/work/mag/coverage/concoct.tsv <PROJECT>/runs/a/work/mag/coverage/maxbin_abund_list.txt <PROJECT>/runs/a/work/mag/coverage/contig_coverage_matrix.tsv <PROJECT>/runs/a/work/mag/coverage/S1.abund <PROJECT>/runs/a/work/mag/coverage/S2.abund > <PROJECT>/runs/a/logs/mag_binning/shared/coverage.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py coverage --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/coverage --threads 1 --expected <PROJECT>/runs/a/work/mag/coverage/metabat.tsv <PROJECT>/runs/a/work/mag/coverage/concoct.tsv <PROJECT>/runs/a/work/mag/coverage/maxbin_abund_list.txt <PROJECT>/runs/a/work/mag/coverage/contig_coverage_matrix.tsv <PROJECT>/runs/a/work/mag/coverage/S1.abund <PROJECT>/runs/a/work/mag/coverage/S2.abund > <PROJECT>/runs/a/logs/mag_binning/shared/coverage.log 2>&1",
    "environments": [
     "mag-binning"
    ],
@@ -1742,7 +1778,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_catalog/shared/drep.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py drep --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/drep --threads 1 --expected <PROJECT>/runs/a/work/mag/drep/dereplicated_genomes <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv <PROJECT>/runs/a/work/mag/drep/status.json > <PROJECT>/runs/a/logs/mag_catalog/shared/drep.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py drep --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/drep --threads 1 --expected <PROJECT>/runs/a/work/mag/drep/dereplicated_genomes <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv <PROJECT>/runs/a/work/mag/drep/status.json > <PROJECT>/runs/a/logs/mag_catalog/shared/drep.log 2>&1",
    "environments": [
     "drep"
    ],
@@ -1791,7 +1827,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_annotation/shared/eggnog.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py eggnog --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_annotation/eggnog --threads 1 --expected <PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations > <PROJECT>/runs/a/logs/mag_annotation/shared/eggnog.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py eggnog --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_annotation/eggnog --threads 1 --expected <PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations > <PROJECT>/runs/a/logs/mag_annotation/shared/eggnog.log 2>&1",
    "environments": [
     "eggnog"
    ],
@@ -1819,7 +1855,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/shared/dastool.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py dastool --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/dastool --threads 1 --expected <PROJECT>/runs/a/work/mag/dastool/bins <PROJECT>/runs/a/work/mag/dastool/contig_to_bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/dastool.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py dastool --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/dastool --threads 1 --expected <PROJECT>/runs/a/work/mag/dastool/bins <PROJECT>/runs/a/work/mag/dastool/contig_to_bin.tsv > <PROJECT>/runs/a/logs/mag_binning/shared/dastool.log 2>&1",
    "environments": [
     "mag-binning"
    ],
@@ -1911,7 +1947,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py orfs --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/orfs --expected <PROJECT>/runs/a/work/mag/orfs/proteins.faa <PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv <PROJECT>/runs/a/work/mag/orfs/orf_status.tsv <PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv > <PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py orfs --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/orfs --expected <PROJECT>/runs/a/work/mag/orfs/proteins.faa <PROJECT>/runs/a/work/mag/orfs/protein_to_mag.tsv <PROJECT>/runs/a/work/mag/orfs/orf_status.tsv <PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv > <PROJECT>/runs/a/logs/mag_annotation/shared/prodigal.log 2>&1",
    "environments": [
     "prodigal"
    ],
@@ -1937,7 +1973,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_catalog/shared/genome-info.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py genome-info --source <PROJECT>/runs/a/work/mag/select/bins --quality-table <PROJECT>/runs/a/results/mag_quality/quality.tsv --out <PROJECT>/runs/a/work/mag/genomeInfo.csv > <PROJECT>/runs/a/logs/mag_catalog/shared/genome-info.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py genome-info --source <PROJECT>/runs/a/work/mag/select/bins --quality-table <PROJECT>/runs/a/results/mag_quality/quality.tsv --out <PROJECT>/runs/a/work/mag/genomeInfo.csv > <PROJECT>/runs/a/logs/mag_catalog/shared/genome-info.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1959,7 +1995,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/gunc.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py gunc --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/gunc --threads 1 --expected <PROJECT>/runs/a/work/mag/gunc/gunc.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/gunc.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py gunc --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/gunc --threads 1 --expected <PROJECT>/runs/a/work/mag/gunc/gunc.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/gunc.log 2>&1",
    "environments": [
     "gunc"
    ],
@@ -1987,7 +2023,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/S1/mapping.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py mapping --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/mapping/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/work/mag/mapping/S1/reads.bam <PROJECT>/runs/a/work/mag/mapping/S1/reads.bam.bai > <PROJECT>/runs/a/logs/mag_binning/S1/mapping.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py mapping --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/mapping/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/work/mag/mapping/S1/reads.bam <PROJECT>/runs/a/work/mag/mapping/S1/reads.bam.bai > <PROJECT>/runs/a/logs/mag_binning/S1/mapping.log 2>&1",
    "environments": [
     "mag-binning"
    ],
@@ -2028,7 +2064,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/S2/mapping.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py mapping --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/mapping/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/work/mag/mapping/S2/reads.bam <PROJECT>/runs/a/work/mag/mapping/S2/reads.bam.bai > <PROJECT>/runs/a/logs/mag_binning/S2/mapping.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py mapping --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/mapping/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/work/mag/mapping/S2/reads.bam <PROJECT>/runs/a/work/mag/mapping/S2/reads.bam.bai > <PROJECT>/runs/a/logs/mag_binning/S2/mapping.log 2>&1",
    "environments": [
     "mag-binning"
    ],
@@ -2069,7 +2105,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/delivery.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py publish --source <PROJECT>/runs/a/work/mag/select/bins --out <PROJECT>/runs/a/results/mag_quality/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/results/mag_quality/quality.tsv; cp <PROJECT>/runs/a/work/mag/select/status.json <PROJECT>/runs/a/results/mag_quality/status.json",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py publish --source <PROJECT>/runs/a/work/mag/select/bins --out <PROJECT>/runs/a/results/mag_quality/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/results/mag_quality/quality.tsv; cp <PROJECT>/runs/a/work/mag/select/status.json <PROJECT>/runs/a/results/mag_quality/status.json",
    "environments": [
     "core-python"
    ],
@@ -2094,7 +2130,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_binning/shared/reference.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py reference --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/reference --threads 1 --expected <PROJECT>/runs/a/work/mag/reference/contigs.fa <PROJECT>/runs/a/work/mag/reference/cut.fa <PROJECT>/runs/a/work/mag/reference/cut.bed <PROJECT>/runs/a/work/mag/reference/contig_sources.tsv <PROJECT>/runs/a/work/mag/reference/contigs.fa.amb <PROJECT>/runs/a/work/mag/reference/contigs.fa.ann <PROJECT>/runs/a/work/mag/reference/contigs.fa.bwt <PROJECT>/runs/a/work/mag/reference/contigs.fa.pac <PROJECT>/runs/a/work/mag/reference/contigs.fa.sa > <PROJECT>/runs/a/logs/mag_binning/shared/reference.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py reference --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/reference --threads 1 --expected <PROJECT>/runs/a/work/mag/reference/contigs.fa <PROJECT>/runs/a/work/mag/reference/cut.fa <PROJECT>/runs/a/work/mag/reference/cut.bed <PROJECT>/runs/a/work/mag/reference/contig_sources.tsv <PROJECT>/runs/a/work/mag/reference/contigs.fa.amb <PROJECT>/runs/a/work/mag/reference/contigs.fa.ann <PROJECT>/runs/a/work/mag/reference/contigs.fa.bwt <PROJECT>/runs/a/work/mag/reference/contigs.fa.pac <PROJECT>/runs/a/work/mag/reference/contigs.fa.sa > <PROJECT>/runs/a/logs/mag_binning/shared/reference.log 2>&1",
    "environments": [
     "mag-binning"
    ],
@@ -2131,7 +2167,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py representative-quality --source <PROJECT>/runs/a/results/mag_catalog/genomes --quality-table <PROJECT>/runs/a/results/mag_quality/quality.tsv --out <PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py representative-quality --source <PROJECT>/runs/a/results/mag_catalog/genomes --quality-table <PROJECT>/runs/a/results/mag_quality/quality.tsv --out <PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/representative-quality.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -2153,7 +2189,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_quality/shared/selection.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py select --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/select --expected <PROJECT>/runs/a/work/mag/select/bins <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/work/mag/select/genomeInfo.csv <PROJECT>/runs/a/work/mag/select/status.json > <PROJECT>/runs/a/logs/mag_quality/shared/selection.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py select --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/select --expected <PROJECT>/runs/a/work/mag/select/bins <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/work/mag/select/genomeInfo.csv <PROJECT>/runs/a/work/mag/select/status.json > <PROJECT>/runs/a/logs/mag_quality/shared/selection.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -2180,7 +2216,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_catalog/shared/taxonomy.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py taxonomy --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_catalog/taxonomy --threads 1 --expected <PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/taxonomy.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py taxonomy --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_catalog/taxonomy --threads 1 --expected <PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/taxonomy.log 2>&1",
    "environments": [
     "gtdbtk"
    ],
@@ -2206,52 +2242,9 @@
   },
   {
    "benchmark": [
-    "<PROJECT>/runs/a/logs/result_summary/shared/merge_features.benchmark.tsv"
-   ],
-   "command": "python <REPO>/modules/result_summary/scripts/merge_features.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --catalog-manifest <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --products '{\"catalog_quality.quality\": {\"fields\": {\"checkv_quality\": {\"compatibility_name\": \"checkv_quality\", \"description\": \"Reported quality class\", \"type\": \"string\", \"unit\": \"label\"}, \"completeness\": {\"compatibility_name\": \"checkv_completeness\", \"description\": \"Reported completeness estimate\", \"type\": \"number\", \"unit\": \"percent\"}, \"completeness_method\": {\"compatibility_name\": \"checkv_completeness_method\", \"description\": \"Recorded completeness method and confidence\", \"type\": \"string\", \"unit\": \"label\"}, \"contamination\": {\"compatibility_name\": \"checkv_contamination\", \"description\": \"Reported contamination estimate\", \"type\": \"number\", \"unit\": \"percent\"}, \"contig_length\": {\"compatibility_name\": \"checkv_contig_length\", \"description\": \"Reported representative length\", \"type\": \"integer\", \"unit\": \"bp\"}, \"gene_count\": {\"compatibility_name\": \"checkv_gene_count\", \"description\": \"Reported gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"host_genes\": {\"compatibility_name\": \"checkv_host_genes\", \"description\": \"Reported host gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"kmer_freq\": {\"compatibility_name\": \"checkv_kmer_freq\", \"description\": \"Reported k-mer frequency\", \"type\": \"number\", \"unit\": \"frequency\"}, \"miuvig_quality\": {\"compatibility_name\": \"checkv_miuvig_quality\", \"description\": \"Reported MIUViG quality class\", \"type\": \"string\", \"unit\": \"label\"}, \"proviral_length\": {\"compatibility_name\": \"checkv_proviral_length\", \"description\": \"Reported proviral length\", \"type\": \"integer\", \"unit\": \"bp\"}, \"provirus\": {\"compatibility_name\": \"checkv_provirus\", \"description\": \"Recorded provirus flag\", \"type\": \"string\", \"unit\": \"label\"}, \"viral_genes\": {\"compatibility_name\": \"checkv_viral_genes\", \"description\": \"Reported viral gene count\", \"type\": \"integer\", \"unit\": \"genes\"}, \"warnings\": {\"compatibility_name\": \"checkv_warnings\", \"description\": \"Reported quality warnings\", \"type\": \"string\", \"unit\": \"text\"}}, \"status\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json\", \"table\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv\", \"type\": \"votu_features@1\"}, \"contamination_flags.flags\": {\"fields\": {\"flags\": {\"compatibility_name\": \"contamination_flags\", \"description\": \"Recorded contamination flag list\", \"type\": \"string\", \"unit\": \"label\"}, \"likely_bacterial\": {\"compatibility_name\": \"likely_bacterial\", \"description\": \"Recorded likely-bacterial flag\", \"type\": \"string\", \"unit\": \"label\"}, \"plasmid_like\": {\"compatibility_name\": \"plasmid_like\", \"description\": \"Recorded plasmid-like flag\", \"type\": \"string\", \"unit\": \"label\"}, \"reason\": {\"compatibility_name\": \"contamination_flag_reason\", \"description\": \"Recorded flag evidence or unresolved reason\", \"type\": \"string\", \"unit\": \"text\"}}, \"status\": \"<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json\", \"table\": \"<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv\", \"type\": \"votu_features@1\"}, \"host_prediction.features\": {\"fields\": {\"aai_closest_ref\": {\"compatibility_name\": \"iphop_aai_closest_ref\", \"description\": \"Reported nearest-reference AAI text\", \"type\": \"string\", \"unit\": \"source_score\"}, \"candidate_count\": {\"compatibility_name\": \"iphop_candidate_count\", \"description\": \"Count in the existing summary\", \"type\": \"integer\", \"unit\": \"records\"}, \"candidates\": {\"compatibility_name\": \"iphop_candidates\", \"description\": \"Reported candidates and scores\", \"type\": \"string\", \"unit\": \"text\"}, \"confidence_score\": {\"compatibility_name\": \"iphop_confidence_score\", \"description\": \"Reported confidence text\", \"type\": \"string\", \"unit\": \"source_score\"}, \"host_class\": {\"compatibility_name\": \"iphop_host_class\", \"description\": \"Recorded host lineage class\", \"type\": \"string\", \"unit\": \"label\"}, \"host_domain\": {\"compatibility_name\": \"iphop_host_domain\", \"description\": \"Recorded host lineage domain\", \"type\": \"string\", \"unit\": \"label\"}, \"host_family\": {\"compatibility_name\": \"iphop_host_family\", \"description\": \"Recorded host lineage family\", \"type\": \"string\", \"unit\": \"label\"}, \"host_genus\": {\"compatibility_name\": \"iphop_host_genus\", \"description\": \"Recorded host lineage genus\", \"type\": \"string\", \"unit\": \"label\"}, \"host_lineage\": {\"compatibility_name\": \"iphop_host_lineage\", \"description\": \"Reported lineage in the existing summary\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_order\": {\"compatibility_name\": \"iphop_host_order\", \"description\": \"Recorded host lineage order\", \"type\": \"string\", \"unit\": \"label\"}, \"host_phylum\": {\"compatibility_name\": \"iphop_host_phylum\", \"description\": \"Recorded host lineage phylum\", \"type\": \"string\", \"unit\": \"label\"}, \"methods\": {\"compatibility_name\": \"iphop_methods\", \"description\": \"Reported evidence methods\", \"type\": \"string\", \"unit\": \"label\"}, \"shared_lineage\": {\"compatibility_name\": \"iphop_shared_lineage\", \"description\": \"Shared lineage in the existing summary\", \"type\": \"string\", \"unit\": \"lineage\"}}, \"status\": \"<PROJECT>/runs/a/results/host_prediction/products/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/host_prediction/products/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.dramv\": {\"fields\": {\"amg_flags\": {\"compatibility_name\": \"dramv_amg_flags\", \"type\": \"string\", \"unit\": \"source_values\"}, \"amg_gene_count\": {\"compatibility_name\": \"dramv_amg_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cazy_count\": {\"compatibility_name\": \"dramv_cazy_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cazy_ids\": {\"compatibility_name\": \"dramv_cazy_ids\", \"type\": \"string\", \"unit\": \"source_values\"}, \"flagged_gene_count\": {\"compatibility_name\": \"dramv_flagged_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"gene_count\": {\"compatibility_name\": \"dramv_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"kegg_hits\": {\"compatibility_name\": \"dramv_kegg_hits\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko_count\": {\"compatibility_name\": \"dramv_ko_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"ko_ids\": {\"compatibility_name\": \"dramv_ko_ids\", \"type\": \"string\", \"unit\": \"source_values\"}, \"metabolic_gene_count\": {\"compatibility_name\": \"dramv_metabolic_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"pfam_count\": {\"compatibility_name\": \"dramv_pfam_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"pfam_hits\": {\"compatibility_name\": \"dramv_pfam_hits\", \"type\": \"string\", \"unit\": \"source_values\"}, \"rank_summary\": {\"compatibility_name\": \"dramv_rank_summary\", \"type\": \"string\", \"unit\": \"source_values\"}, \"transposon_count\": {\"compatibility_name\": \"dramv_transposon_count\", \"type\": \"integer\", \"unit\": \"count\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.eggnog\": {\"fields\": {\"cazy\": {\"compatibility_name\": \"eggnog_cazy\", \"type\": \"string\", \"unit\": \"source_values\"}, \"cazy_count\": {\"compatibility_name\": \"eggnog_cazy_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"cog_categories\": {\"compatibility_name\": \"eggnog_cog_categories\", \"type\": \"string\", \"unit\": \"source_values\"}, \"cog_category_count\": {\"compatibility_name\": \"eggnog_cog_category_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"ec\": {\"compatibility_name\": \"eggnog_ec\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ec_count\": {\"compatibility_name\": \"eggnog_ec_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"gene_count\": {\"compatibility_name\": \"eggnog_gene_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"go_terms\": {\"compatibility_name\": \"eggnog_go_terms\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko\": {\"compatibility_name\": \"eggnog_ko\", \"type\": \"string\", \"unit\": \"source_values\"}, \"ko_count\": {\"compatibility_name\": \"eggnog_ko_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"modules\": {\"compatibility_name\": \"eggnog_modules\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pathways\": {\"compatibility_name\": \"eggnog_pathways\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pfam\": {\"compatibility_name\": \"eggnog_pfam\", \"type\": \"string\", \"unit\": \"source_values\"}, \"pfam_count\": {\"compatibility_name\": \"eggnog_pfam_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"preferred_names\": {\"compatibility_name\": \"eggnog_preferred_names\", \"type\": \"string\", \"unit\": \"source_values\"}, \"reactions\": {\"compatibility_name\": \"eggnog_reactions\", \"type\": \"string\", \"unit\": \"source_values\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.genomad\": {\"fields\": {\"agreement\": {\"compatibility_name\": \"genomad_agreement\", \"type\": \"string\", \"unit\": \"source_value\"}, \"class\": {\"compatibility_name\": \"genomad_class\", \"type\": \"string\", \"unit\": \"lineage\"}, \"family\": {\"compatibility_name\": \"genomad_family\", \"type\": \"string\", \"unit\": \"lineage\"}, \"genus\": {\"compatibility_name\": \"genomad_genus\", \"type\": \"string\", \"unit\": \"lineage\"}, \"kingdom\": {\"compatibility_name\": \"genomad_kingdom\", \"type\": \"string\", \"unit\": \"lineage\"}, \"lineage\": {\"compatibility_name\": \"genomad_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"order\": {\"compatibility_name\": \"genomad_order\", \"type\": \"string\", \"unit\": \"lineage\"}, \"phylum\": {\"compatibility_name\": \"genomad_phylum\", \"type\": \"string\", \"unit\": \"lineage\"}, \"realm\": {\"compatibility_name\": \"genomad_realm\", \"type\": \"string\", \"unit\": \"lineage\"}, \"taxid\": {\"compatibility_name\": \"genomad_taxid\", \"type\": \"string\", \"unit\": \"identifier\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/genomad/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/genomad/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.imgvr\": {\"fields\": {\"any_target_qualifies\": {\"compatibility_name\": \"imgvr_any_target_qualifies\", \"type\": \"boolean\", \"unit\": \"boolean\"}, \"best_target_qualifies\": {\"compatibility_name\": \"imgvr_best_target_qualifies\", \"type\": \"boolean\", \"unit\": \"boolean\"}, \"bitscore\": {\"compatibility_name\": \"imgvr_bitscore\", \"type\": \"number\", \"unit\": \"score\"}, \"evalue\": {\"compatibility_name\": \"imgvr_evalue\", \"type\": \"string\", \"unit\": \"source_value\"}, \"identity_method\": {\"compatibility_name\": \"imgvr_identity_method\", \"type\": \"string\", \"unit\": \"label\"}, \"pident\": {\"compatibility_name\": \"imgvr_pident\", \"type\": \"number\", \"unit\": \"percent\"}, \"qcov\": {\"compatibility_name\": \"imgvr_qcov\", \"type\": \"number\", \"unit\": \"fraction\"}, \"qcov_hsp_union\": {\"compatibility_name\": \"imgvr_qcov_hsp_union\", \"type\": \"number\", \"unit\": \"fraction\"}, \"qualifying_target_count\": {\"compatibility_name\": \"imgvr_qualifying_target_count\", \"type\": \"integer\", \"unit\": \"count\"}, \"qualifying_uvig\": {\"compatibility_name\": \"imgvr_qualifying_uvig\", \"type\": \"string\", \"unit\": \"identifier\"}, \"scov\": {\"compatibility_name\": \"imgvr_scov\", \"type\": \"number\", \"unit\": \"fraction\"}, \"scov_hsp_union\": {\"compatibility_name\": \"imgvr_scov_hsp_union\", \"type\": \"number\", \"unit\": \"fraction\"}, \"subject\": {\"compatibility_name\": \"imgvr_subject\", \"type\": \"string\", \"unit\": \"identifier\"}, \"uvig\": {\"compatibility_name\": \"imgvr_uvig\", \"type\": \"string\", \"unit\": \"identifier\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/imgvr/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/imgvr/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_annotation.phabox\": {\"fields\": {\"class\": {\"compatibility_name\": \"phabox_class\", \"type\": \"string\", \"unit\": \"lineage\"}, \"family\": {\"compatibility_name\": \"phabox_family\", \"type\": \"string\", \"unit\": \"lineage\"}, \"genus\": {\"compatibility_name\": \"phabox_genus\", \"type\": \"string\", \"unit\": \"lineage\"}, \"genus_cluster\": {\"compatibility_name\": \"phabox_genus_cluster\", \"type\": \"string\", \"unit\": \"label\"}, \"host\": {\"compatibility_name\": \"phabox_host\", \"type\": \"string\", \"unit\": \"label\"}, \"host_gtdb_lineage\": {\"compatibility_name\": \"phabox_host_gtdb_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_method\": {\"compatibility_name\": \"phabox_host_method\", \"type\": \"string\", \"unit\": \"label\"}, \"host_ncbi_lineage\": {\"compatibility_name\": \"phabox_host_ncbi_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_score\": {\"compatibility_name\": \"phabox_host_score\", \"type\": \"string\", \"unit\": \"source_value\"}, \"kingdom\": {\"compatibility_name\": \"phabox_kingdom\", \"type\": \"string\", \"unit\": \"lineage\"}, \"lifestyle\": {\"compatibility_name\": \"phabox_lifestyle\", \"type\": \"string\", \"unit\": \"label\"}, \"lifestyle_score\": {\"compatibility_name\": \"phabox_lifestyle_score\", \"type\": \"string\", \"unit\": \"source_value\"}, \"lineage\": {\"compatibility_name\": \"phabox_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"order\": {\"compatibility_name\": \"phabox_order\", \"type\": \"string\", \"unit\": \"lineage\"}, \"phylum\": {\"compatibility_name\": \"phabox_phylum\", \"type\": \"string\", \"unit\": \"lineage\"}, \"realm\": {\"compatibility_name\": \"phabox_realm\", \"type\": \"string\", \"unit\": \"lineage\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv\", \"type\": \"votu_features@1\"}, \"viral_catalog.membership\": {\"fields\": {\"cluster_member_count\": {\"compatibility_name\": \"cluster_member_count\", \"description\": \"Recorded member count\", \"type\": \"integer\", \"unit\": \"sequence\"}, \"cluster_source_sample_count\": {\"compatibility_name\": \"cluster_source_sample_count\", \"description\": \"Distinct recorded sample origins\", \"type\": \"integer\", \"unit\": \"sample\"}, \"cluster_source_samples\": {\"compatibility_name\": \"cluster_source_samples\", \"description\": \"Recorded sample origins in lexical order\", \"type\": \"string\", \"unit\": \"identifier list\"}, \"length\": {\"description\": \"Representative sequence length\", \"type\": \"integer\", \"unit\": \"bp\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv\", \"type\": \"votu_features@1\"}}' --outdir <PROJECT>/runs/a/results/result_summary --results <PROJECT>/runs/a/results --sources-name feature_sources.tsv --status-name feature_status.json > <PROJECT>/runs/a/logs/result_summary/shared/merge_features.log 2>&1",
-   "environments": [
-    "core-python"
-   ],
-   "input": [
-    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
-    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv",
-    "<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json",
-    "<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv",
-    "<PROJECT>/runs/a/results/host_prediction/products/features.status.json",
-    "<PROJECT>/runs/a/results/host_prediction/products/features.tsv",
-    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json",
-    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv",
-    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
-    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv",
-    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.status.json",
-    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.tsv",
-    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.status.json",
-    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.tsv",
-    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json",
-    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv",
-    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
-    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.status.json",
-    "<PROJECT>/runs/a/results/viral_catalog/products/membership_features.tsv",
-    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
-   ],
-   "log": [
-    "<PROJECT>/runs/a/logs/result_summary/shared/merge_features.log"
-   ],
-   "output": [
-    "<PROJECT>/runs/a/results/result_summary/feature_sources.tsv",
-    "<PROJECT>/runs/a/results/result_summary/feature_status.json",
-    "<PROJECT>/runs/a/results/result_summary/features.columns.tsv",
-    "<PROJECT>/runs/a/results/result_summary/features.tsv"
-   ],
-   "resources": {},
-   "rule": "merge_result_features",
-   "wildcards": {}
-  },
-  {
-   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S1/merge.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/merge_candidates.py --caller vibrant=<PROJECT>/runs/a/work/viral_detection/S1/vibrant/candidates.tsv --caller virsorter2=<PROJECT>/runs/a/work/viral_detection/S1/virsorter2/candidates.tsv --caller deepvirfinder=<PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv --assembly <PROJECT>/runs/a/results/assembly/S1/contigs.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S1/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S1/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S1/merge.log 2>&1",
+   "command": "python <REPO>/modules/viral_detection/scripts/merge_candidates.py --caller vibrant=<PROJECT>/runs/a/work/viral_detection/S1/vibrant/candidates.tsv --caller virsorter2=<PROJECT>/runs/a/work/viral_detection/S1/virsorter2/candidates.tsv --caller deepvirfinder=<PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv --assembly <PROJECT>/runs/a/results/assembly/S1/contigs.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S1/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S1/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S1/merge.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -2282,7 +2275,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S2/merge.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/merge_candidates.py --caller vibrant=<PROJECT>/runs/a/work/viral_detection/S2/vibrant/candidates.tsv --caller virsorter2=<PROJECT>/runs/a/work/viral_detection/S2/virsorter2/candidates.tsv --caller deepvirfinder=<PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv --assembly <PROJECT>/runs/a/results/assembly/S2/contigs.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S2/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S2/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S2/merge.log 2>&1",
+   "command": "python <REPO>/modules/viral_detection/scripts/merge_candidates.py --caller vibrant=<PROJECT>/runs/a/work/viral_detection/S2/vibrant/candidates.tsv --caller virsorter2=<PROJECT>/runs/a/work/viral_detection/S2/virsorter2/candidates.tsv --caller deepvirfinder=<PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv --assembly <PROJECT>/runs/a/results/assembly/S2/contigs.fna --output-fasta <PROJECT>/runs/a/results/viral_detection/S2/candidates.fna --provenance <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --status <PROJECT>/runs/a/results/viral_detection/S2/status.json --min-length 2000 --min-score 0.7 --max-pvalue 0.05 > <PROJECT>/runs/a/logs/viral_detection/S2/merge.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -2313,7 +2306,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/prepare_dvf.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/prepare_dvf.py --upstream <PROJECT>/dvf.py --patch <REPO>/workflow/scripts/vendor/deepvirfinder/viro-stack.patch --checksums <REPO>/workflow/scripts/vendor/deepvirfinder/dvf.sha256 --output <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py > <PROJECT>/runs/a/logs/viral_detection/prepare_dvf.log 2>&1",
+   "command": "python <REPO>/modules/viral_detection/scripts/prepare_dvf.py --upstream <PROJECT>/dvf.py --patch <REPO>/workflow/scripts/vendor/deepvirfinder/viro-stack.patch --checksums <REPO>/workflow/scripts/vendor/deepvirfinder/dvf.sha256 --output <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py > <PROJECT>/runs/a/logs/viral_detection/prepare_dvf.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -2855,7 +2848,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/shared/default_copies.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/publish_default.py --policy primary --tables <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_reference_breadth_fraction.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/sample_mapping_summary.tsv --status <PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json --output <PROJECT>/runs/a/results/viral_abundance > <PROJECT>/runs/a/logs/viral_abundance/shared/default_copies.log 2>&1",
+   "command": "python <REPO>/modules/viral_abundance/scripts/publish_default.py --policy primary --tables <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_reference_breadth_fraction.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/sample_mapping_summary.tsv --status <PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json --output <PROJECT>/runs/a/results/viral_abundance > <PROJECT>/runs/a/logs/viral_abundance/shared/default_copies.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -2893,7 +2886,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/qc/S1/fastp.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/reads/process.py --task qc --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --output <PROJECT>/runs/a/results/qc/S1 --work <PROJECT>/runs/a/work/qc/S1 --log <PROJECT>/runs/a/logs/qc/S1/fastp.log --threads 1 --settings '{\"min_length_bp\": 50, \"qualified_quality_phred\": 20, \"n_base_limit\": 0}'",
+   "command": "python <REPO>/modules/qc/scripts/process.py --task qc --read1 <PROJECT>/S1_r1.fq --read2 <PROJECT>/S1_r2.fq --output <PROJECT>/runs/a/results/qc/S1 --work <PROJECT>/runs/a/work/qc/S1 --log <PROJECT>/runs/a/logs/qc/S1/fastp.log --threads 1 --settings '{\"min_length_bp\": 50, \"qualified_quality_phred\": 20, \"n_base_limit\": 0}'",
    "environments": [
     "fastp"
    ],
@@ -2926,7 +2919,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/qc/S2/fastp.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/reads/process.py --task qc --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --output <PROJECT>/runs/a/results/qc/S2 --work <PROJECT>/runs/a/work/qc/S2 --log <PROJECT>/runs/a/logs/qc/S2/fastp.log --threads 1 --settings '{\"min_length_bp\": 50, \"qualified_quality_phred\": 20, \"n_base_limit\": 0}'",
+   "command": "python <REPO>/modules/qc/scripts/process.py --task qc --read1 <PROJECT>/S2_r1.fq --read2 <PROJECT>/S2_r2.fq --output <PROJECT>/runs/a/results/qc/S2 --work <PROJECT>/runs/a/work/qc/S2 --log <PROJECT>/runs/a/logs/qc/S2/fastp.log --threads 1 --settings '{\"min_length_bp\": 50, \"qualified_quality_phred\": 20, \"n_base_limit\": 0}'",
    "environments": [
     "fastp"
    ],
@@ -2959,7 +2952,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/report/render.benchmark.tsv"
    ],
-   "command": "<PYTHON> <REPO>/workflow/scripts/control/report.py --run <PROJECT>/runs/a --title 'Virome workflow results' --max-rows 20 > <PROJECT>/runs/a/logs/report/render.log 2>&1",
+   "command": "<PYTHON> <REPO>/modules/report/scripts/render.py --run <PROJECT>/runs/a --title 'Virome workflow results' --max-rows 20 > <PROJECT>/runs/a/logs/report/render.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -3153,7 +3146,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/split.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/split_fasta_balanced.py --input <PROJECT>/runs/a/work/viral_catalog/candidates.fna --output-dir <PROJECT>/runs/a/work/viral_catalog/queries --shards 16 --prefix query --manifest <PROJECT>/runs/a/work/viral_catalog/queries/manifest.tsv > <PROJECT>/runs/a/logs/viral_catalog/shared/split.log 2>&1",
+   "command": "python <REPO>/modules/viral_catalog/scripts/split_fasta_balanced.py --input <PROJECT>/runs/a/work/viral_catalog/candidates.fna --output-dir <PROJECT>/runs/a/work/viral_catalog/queries --shards 16 --prefix query --manifest <PROJECT>/runs/a/work/viral_catalog/queries/manifest.tsv > <PROJECT>/runs/a/logs/viral_catalog/shared/split.log 2>&1",
    "environments": [
     "catalog"
    ],
@@ -3190,7 +3183,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/breadth_filtered.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --mapping-dir <PROJECT>/runs/a/results/viral_abundance/mapping --output <PROJECT>/runs/a/results/viral_abundance/breadth_filtered --min-reference-coverage-percent 90 > <PROJECT>/runs/a/logs/viral_abundance/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/viral_abundance/scripts/breadth_filtered.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --mapping-dir <PROJECT>/runs/a/results/viral_abundance/mapping --output <PROJECT>/runs/a/results/viral_abundance/breadth_filtered --min-reference-coverage-percent 90 > <PROJECT>/runs/a/logs/viral_abundance/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -3226,7 +3219,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/summarize.py --root <PROJECT>/runs/a/results/viral_annotation --selected genomad phabox imgvr eggnog dramv > <PROJECT>/runs/a/logs/viral_annotation/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/viral_annotation/scripts/summarize.py --root <PROJECT>/runs/a/results/viral_annotation --selected genomad phabox imgvr eggnog dramv > <PROJECT>/runs/a/logs/viral_annotation/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -3263,7 +3256,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/summarize.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --profiles <PROJECT>/runs/a/work/viral_abundance/profiles --output <PROJECT>/runs/a/results/viral_abundance/coverm_primary --log <PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_summary.log --policy primary --breadth 0.75",
+   "command": "python <REPO>/modules/viral_abundance/scripts/summarize.py --samples <PROJECT>/samples.tsv --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --profiles <PROJECT>/runs/a/work/viral_abundance/profiles --output <PROJECT>/runs/a/results/viral_abundance/coverm_primary --log <PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_summary.log --policy primary --breadth 0.75",
    "environments": [
     "core-python"
    ],
@@ -3512,7 +3505,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/genomad.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool genomad --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/genomad --work <PROJECT>/runs/a/work/viral_annotation/genomad --log <PROJECT>/runs/a/logs/viral_annotation/shared/genomad.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "command": "python <REPO>/modules/viral_annotation/scripts/run_tool.py --tool genomad --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/genomad --work <PROJECT>/runs/a/work/viral_annotation/genomad --log <PROJECT>/runs/a/logs/viral_annotation/shared/genomad.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
    "environments": [
     "genomad"
    ],
@@ -3542,7 +3535,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool dramv --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/dramv --work <PROJECT>/runs/a/work/viral_annotation/dramv --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "command": "python <REPO>/modules/viral_annotation/scripts/run_tool.py --tool dramv --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/dramv --work <PROJECT>/runs/a/work/viral_annotation/dramv --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
    "environments": [
     "dramv"
    ],
@@ -3572,7 +3565,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool eggnog --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/eggnog --work <PROJECT>/runs/a/work/viral_annotation/eggnog --log <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "command": "python <REPO>/modules/viral_annotation/scripts/run_tool.py --tool eggnog --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/eggnog --work <PROJECT>/runs/a/work/viral_annotation/eggnog --log <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
    "environments": [
     "eggnog"
    ],
@@ -3603,7 +3596,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool imgvr --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/imgvr --work <PROJECT>/runs/a/work/viral_annotation/imgvr --log <PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "command": "python <REPO>/modules/viral_annotation/scripts/run_tool.py --tool imgvr --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/imgvr --work <PROJECT>/runs/a/work/viral_annotation/imgvr --log <PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
    "environments": [
     "catalog"
    ],
@@ -3633,7 +3626,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/phabox.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool phabox --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/phabox --work <PROJECT>/runs/a/work/viral_annotation/phabox --log <PROJECT>/runs/a/logs/viral_annotation/shared/phabox.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "command": "python <REPO>/modules/viral_annotation/scripts/run_tool.py --tool phabox --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/phabox --work <PROJECT>/runs/a/work/viral_annotation/phabox --log <PROJECT>/runs/a/logs/viral_annotation/shared/phabox.log --threads 1 --settings '{\"tools\": {\"genomad\": true, \"phabox\": true, \"imgvr\": true, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": false, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
    "environments": [
     "phabox"
    ],
@@ -3663,7 +3656,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S1/deepvirfinder.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool deepvirfinder --input <PROJECT>/runs/a/results/assembly/S1/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py --output <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/native --log <PROJECT>/runs/a/logs/viral_detection/S1/deepvirfinder.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool deepvirfinder --input <PROJECT>/runs/a/results/assembly/S1/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py --output <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/deepvirfinder/native --log <PROJECT>/runs/a/logs/viral_detection/S1/deepvirfinder.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "dvf"
    ],
@@ -3695,7 +3688,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S1/vibrant.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool vibrant --input <PROJECT>/runs/a/results/assembly/S1/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script  --output <PROJECT>/runs/a/work/viral_detection/S1/vibrant/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/vibrant/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/vibrant/native --log <PROJECT>/runs/a/logs/viral_detection/S1/vibrant.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool vibrant --input <PROJECT>/runs/a/results/assembly/S1/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script  --output <PROJECT>/runs/a/work/viral_detection/S1/vibrant/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/vibrant/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/vibrant/native --log <PROJECT>/runs/a/logs/viral_detection/S1/vibrant.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "vibrant"
    ],
@@ -3726,7 +3719,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S1/virsorter2.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool virsorter2 --input <PROJECT>/runs/a/results/assembly/S1/contigs.fna --database <PROJECT>/db --models  --script  --output <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/native --log <PROJECT>/runs/a/logs/viral_detection/S1/virsorter2.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool virsorter2 --input <PROJECT>/runs/a/results/assembly/S1/contigs.fna --database <PROJECT>/db --models  --script  --output <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/native --log <PROJECT>/runs/a/logs/viral_detection/S1/virsorter2.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "virsorter2"
    ],
@@ -3757,7 +3750,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S2/deepvirfinder.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool deepvirfinder --input <PROJECT>/runs/a/results/assembly/S2/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py --output <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/native --log <PROJECT>/runs/a/logs/viral_detection/S2/deepvirfinder.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool deepvirfinder --input <PROJECT>/runs/a/results/assembly/S2/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script <PROJECT>/runs/a/work/viral_detection/deepvirfinder/dvf.py --output <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/deepvirfinder/native --log <PROJECT>/runs/a/logs/viral_detection/S2/deepvirfinder.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "dvf"
    ],
@@ -3789,7 +3782,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S2/vibrant.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool vibrant --input <PROJECT>/runs/a/results/assembly/S2/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script  --output <PROJECT>/runs/a/work/viral_detection/S2/vibrant/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/vibrant/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/vibrant/native --log <PROJECT>/runs/a/logs/viral_detection/S2/vibrant.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool vibrant --input <PROJECT>/runs/a/results/assembly/S2/contigs.fna --database <PROJECT>/db --models <PROJECT>/db --script  --output <PROJECT>/runs/a/work/viral_detection/S2/vibrant/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/vibrant/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/vibrant/native --log <PROJECT>/runs/a/logs/viral_detection/S2/vibrant.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "vibrant"
    ],
@@ -3820,7 +3813,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S2/virsorter2.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/call_viruses.py --tool virsorter2 --input <PROJECT>/runs/a/results/assembly/S2/contigs.fna --database <PROJECT>/db --models  --script  --output <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/native --log <PROJECT>/runs/a/logs/viral_detection/S2/virsorter2.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool virsorter2 --input <PROJECT>/runs/a/results/assembly/S2/contigs.fna --database <PROJECT>/db --models  --script  --output <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/native --log <PROJECT>/runs/a/logs/viral_detection/S2/virsorter2.log --threads 1 --settings '{\"tools\": {\"vibrant\": true, \"virsorter2\": true, \"deepvirfinder\": true}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "virsorter2"
    ],
@@ -3851,7 +3844,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/S1/coverm.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task coverm --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/profiles --work <PROJECT>/runs/a/work/viral_abundance/coverm/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --policies primary --log <PROJECT>/runs/a/logs/viral_abundance/S1/coverm.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "command": "python <REPO>/modules/viral_abundance/scripts/map_reads.py --task coverm --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/profiles --work <PROJECT>/runs/a/work/viral_abundance/coverm/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --policies primary --log <PROJECT>/runs/a/logs/viral_abundance/S1/coverm.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
    "environments": [
     "abundance"
    ],
@@ -3881,7 +3874,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/S2/coverm.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task coverm --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/profiles --work <PROJECT>/runs/a/work/viral_abundance/coverm/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --policies primary --log <PROJECT>/runs/a/logs/viral_abundance/S2/coverm.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "command": "python <REPO>/modules/viral_abundance/scripts/map_reads.py --task coverm --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/profiles --work <PROJECT>/runs/a/work/viral_abundance/coverm/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --policies primary --log <PROJECT>/runs/a/logs/viral_abundance/S2/coverm.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
    "environments": [
     "abundance"
    ],
@@ -3955,7 +3948,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/shared/index.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task index --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --output <PROJECT>/runs/a/work/viral_abundance/index --work <PROJECT>/runs/a/work/viral_abundance/index-attempts --log <PROJECT>/runs/a/logs/viral_abundance/shared/index.log",
+   "command": "python <REPO>/modules/viral_abundance/scripts/map_reads.py --task index --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --output <PROJECT>/runs/a/work/viral_abundance/index --work <PROJECT>/runs/a/work/viral_abundance/index-attempts --log <PROJECT>/runs/a/logs/viral_abundance/shared/index.log",
    "environments": [
     "abundance"
    ],
@@ -3981,7 +3974,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/S1/mapping.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --log <PROJECT>/runs/a/logs/viral_abundance/S1/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "command": "python <REPO>/modules/viral_abundance/scripts/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/qc/S1/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S1/reads_2.fq.gz --sample S1 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S1 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S1 --log <PROJECT>/runs/a/logs/viral_abundance/S1/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
    "environments": [
     "abundance"
    ],
@@ -4013,7 +4006,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/S2/mapping.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/abundance/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --log <PROJECT>/runs/a/logs/viral_abundance/S2/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
+   "command": "python <REPO>/modules/viral_abundance/scripts/map_reads.py --task map --reference <PROJECT>/runs/a/results/viral_catalog/representatives.fna --prefix <PROJECT>/runs/a/work/viral_abundance/index/reference.fna --read1 <PROJECT>/runs/a/results/qc/S2/reads_1.fq.gz --read2 <PROJECT>/runs/a/results/qc/S2/reads_2.fq.gz --sample S2 --output <PROJECT>/runs/a/work/viral_abundance/mapping-tmp --work <PROJECT>/runs/a/work/viral_abundance/S2 --mapping-output <PROJECT>/runs/a/results/viral_abundance/mapping/S2 --log <PROJECT>/runs/a/logs/viral_abundance/S2/mapping.log --threads 1 --settings '{\"protocol\": \"bwa_samtools_breadth_filtered\", \"default_policy\": \"primary\", \"breadth_filtered\": {\"min_reference_coverage_percent\": 90}, \"coverm_policies\": [\"primary\"], \"primary\": {\"identity_percent\": 90, \"aligned_percent\": 75, \"mapq\": 0, \"breadth_fraction\": 0.75}, \"strict\": {\"identity_percent\": 95, \"aligned_percent\": 75, \"mapq\": 10, \"breadth_fraction\": 0.9}}'",
    "environments": [
     "abundance"
    ],

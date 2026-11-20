@@ -19,3 +19,5 @@ method_tools:
     - barrnap
     - - barrnap
     - null
+
+sample_required: true

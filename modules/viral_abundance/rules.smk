@@ -53,7 +53,7 @@ if CTX.enabled("viral_abundance"):
             mem_mb=16000,
             runtime=240,
         params:
-            script=CTX.script("abundance/map_reads.py"),
+            script=str(CTX.repo / "modules/viral_abundance/scripts/map_reads.py"),
             work=CTX.work("viral_abundance", "index-attempts"),
         shell:
             "python {params.script:q} --task index --reference {input:q} --output {output:q} --work {params.work:q} --log {log:q}"
@@ -78,7 +78,7 @@ if CTX.enabled("viral_abundance"):
             runtime=720,
             sample_slots=1,
         params:
-            script=CTX.script("abundance/map_reads.py"),
+            script=str(CTX.repo / "modules/viral_abundance/scripts/map_reads.py"),
             prefix=CTX.work("viral_abundance", "index", "reference.fna"),
             out=CTX.work("viral_abundance", "mapping-tmp"),
             work=lambda wc: CTX.work("viral_abundance", wc.sample),
@@ -110,7 +110,7 @@ if CTX.enabled("viral_abundance"):
             mem_mb=8000,
             runtime=120,
         params:
-            script=CTX.script("abundance/breadth_filtered.py"),
+            script=str(CTX.repo / "modules/viral_abundance/scripts/breadth_filtered.py"),
             mapping=CTX.result("viral_abundance", "mapping"),
             out=CTX.result("viral_abundance", "breadth_filtered"),
             floor=_abundance_floor,
@@ -141,7 +141,7 @@ if CTX.enabled("viral_abundance"):
                 runtime=240,
                 sample_slots=1,
             params:
-                script=CTX.script("abundance/map_reads.py"),
+                script=str(CTX.repo / "modules/viral_abundance/scripts/map_reads.py"),
                 out=CTX.work("viral_abundance", "profiles"),
                 work=lambda wc: CTX.work("viral_abundance", "coverm", wc.sample),
                 settings=json.dumps(_abundance_settings),
@@ -177,7 +177,7 @@ if CTX.enabled("viral_abundance"):
                 mem_mb=8000,
                 runtime=120,
             params:
-                script=CTX.script("abundance/summarize.py"),
+                script=str(CTX.repo / "modules/viral_abundance/scripts/summarize.py"),
                 profiles=CTX.work("viral_abundance", "profiles"),
                 out=CTX.result("viral_abundance", "coverm_{policy}"),
                 breadth=lambda wc: _abundance_settings[wc.policy]["breadth_fraction"],
@@ -202,7 +202,7 @@ if CTX.enabled("viral_abundance"):
             mem_mb=2000,
             runtime=30,
         params:
-            script=CTX.script("abundance/publish_default.py"),
+            script=str(CTX.repo / "modules/viral_abundance/scripts/publish_default.py"),
             policy=_abundance_default,
             out=CTX.result("viral_abundance"),
         shell:
@@ -281,7 +281,7 @@ if CTX.enabled("viral_abundance"):
             conda:
                 CTX.env("core-python")
             params:
-                script=CTX.script("abundance/compare_policies.py"),
+                script=str(CTX.repo / "modules/viral_abundance/scripts/compare_policies.py"),
             shell:
                 "python {params.script:q} --primary {input.primary:q} --strict {input.strict:q} "
                 "--output {output:q} > {log:q} 2>&1"

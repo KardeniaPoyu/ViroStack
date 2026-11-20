@@ -1,31 +1,51 @@
 {
  "code": {
+  "modules/phabox/module.yaml": "a9cb66dab1d1a059b8bb2be8b751680426bcf74528386f259d9edeb87dd66aae",
+  "modules/phabox/scripts/native_operation.py": "49586847d76325d0732f116ca18565b9f8edf629627d89d11f5d174d951c66d2",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
-  "modules/viral_annotation/module.yaml": "6ec8d99d317bd18c0a59c9261c6ff62a065ce3c80e45ce0e6bf1dbc030321e5a",
-  "modules/viral_annotation/scripts/native_tables.py": "9a519e1d0b0defa496eaa302c3c997b71ed00115cefad3e6598171487be88d73",
+  "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "49cdfa0ea5c97ae36b7c8340836d5dc959bc854c6f1b266c04edfb6b3e911f59",
+  "modules/viral_annotation/module.yaml": "2e99bb82820f6bd95c4db3ec78a1aa9a8dbb79517bbeb8decfd852dbea061582",
+  "modules/viral_annotation/scripts/context.py": "e4c0bc58919c504189d78daab7260604d644dc6ba7067212e018e4a76f8fa1fd",
+  "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",
+  "modules/viral_annotation/scripts/native_tables.py": "96549d780dc8d7500da6484a9b3fe5d6d35e53b3d50b9566035d6f885b768e3a",
   "modules/viral_annotation/scripts/publish.py": "927cd51e40df32d4994bcf8383313f269c480ef1eb83942c136ed8a374066b23",
-  "workflow/scripts/annotation/context.py": "e5ea31a97a5f28803c7d640d8e40134e307fd6d82e02f937c7487add823246aa",
+  "modules/viral_annotation/scripts/run_tool.py": "fe0d130d5f753979716a6d141654a6caf1ccf22b1b0c145ba0d6d7e389040feb",
+  "modules/viral_annotation/scripts/summarize.py": "0733d1ae28fd76b3eb38f0c3f319c5a76d97c9cbc55698109f583f0fc3021834",
   "workflow/scripts/annotation/dramv_context.py": "4a206afca93bb66cc04ac5e6aeaec2b1eeafa012938cadc10619306a6a746400",
-  "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
-  "workflow/scripts/annotation/run_tool.py": "b000e7fc581959edb6e175a70187a5d21368332e726a9a92b51c083e27c5ecdb",
+  "workflow/scripts/annotation/run_tool.py": "0ef68db33a99a2965baeda7f8930b527a9947a116ad8691151ddc91aaf1616ec",
   "workflow/scripts/annotation/sequence_io.py": "9bbe218704a835db83a24a0bde12140e2976afbd9229a634616c8ba7cf5bebc7",
-  "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
-  "workflow/scripts/control/module_hooks.py": "7e0fb9925fea74e3c9fbd80b142f32732afccba8f1814ca83e08c08074fdc2d6",
-  "workflow/scripts/control/modules.py": "2553862d768712f1757e9b033fa0566cf9e2cd5869ed0282463c4764e2a6a906",
+  "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",
+  "workflow/scripts/control/errors.py": "cf810c8a5330f9eeb8182fccd754598447311c7737f5b8f65ff20bd83cd2089b",
+  "workflow/scripts/control/identity.py": "95c862994c7a6c67cebda802b4dacda5e27cc4c70bde161aae3b67618f40ba3c",
+  "workflow/scripts/control/module_api.py": "ff70853914e34d3ffdc544a54a34f35e554cb203ee7b48f50b338d8a7de821db",
+  "workflow/scripts/control/module_hooks.py": "3a24ffa0c525e9f235257feae210369b58c8b9d082750138b13df9cc0a131863",
+  "workflow/scripts/control/modules.py": "5ee36fb89fed09fa280f980c6cfeb61a3f785568e73f0af54c8aca177b36723f",
+  "workflow/scripts/control/product_bindings.py": "8111ee0c0b31d1cb6a4cd0df3cca335a0d3be5053e1829bdf7bf8f7112b5271c",
+  "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
+  "workflow/scripts/control/release.py": "6b6d9feee4e483c68ed4fb7dedaf8de9106062db62c58c6f945169299a858c3c",
+  "workflow/scripts/control/resource_metadata.py": "1a790e703d598d76ef78c1cad82fe38c45bc5f0e3ff11f6bfc87665e6ad94897",
+  "workflow/scripts/control/run_layout.py": "2177ede8a485abcbabd4f7193c94f24ed4d7fe98d89b3f0e24a36693646c462a",
+  "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",
   "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "workflow/scripts/databases/config_entry.py": "c439064b17fa5dc770327fab6064c9e1b967eaa7f6404f126de24fd69095afaf",
   "workflow/scripts/databases/content_checks.py": "77d0d8d788e77781db3d025286ce7106e667820998317328ef3526b622428c16",
   "workflow/scripts/databases/manage.py": "910ed423067fc1d36c58f890292f9728dfefe8238c5565fe74701d013fac6abf",
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
-  "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
+  "workflow/scripts/lib/abundance_bundle.py": "d34c3baa35cc0c50959bc4716cd6ca06c938d0112a19b71111ca16e9659d522b",
+  "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
+  "workflow/scripts/lib/cells.py": "0276e3ae81e99ea87780b8d37954dd25b1bff364fe4004c0a2c1cbe04bbffe43",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/declared_python.py": "ce5a1134eb7182d7b81eea8a6a714679339127d5d599198ff3a60f70547881aa",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/feature_products.py": "1e380f9dc8009febddf8ec90c9128284f2e7e82b0dd3f053837d3bec30919543",
+  "workflow/scripts/lib/feature_products.py": "a986575753a6d6cbfb2ede538725f685a67b6e707f2e9ae0dc702cf7827f8758",
+  "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
-  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },
  "environments": {
@@ -67,7 +87,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv_context.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/context.py --input <PROJECT>/catalog.fna --database <PROJECT>/db --output <PROJECT>/runs/a/work/dramv_context --work <PROJECT>/runs/a/work/dramv_context/native --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv_context.log --threads 1 --min-length 1500",
+   "command": "python <REPO>/modules/viral_annotation/scripts/context.py --input <PROJECT>/catalog.fna --database <PROJECT>/db --output <PROJECT>/runs/a/work/dramv_context --work <PROJECT>/runs/a/work/dramv_context/native --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv_context.log --threads 1 --min-length 1500",
    "environments": [
     "virsorter2"
    ],
@@ -95,7 +115,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction --producer-status <PROJECT>/runs/a/results/viral_annotation/dramv/status.json > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
+   "command": "python <REPO>/modules/viral_annotation/scripts/dramv_flags.py --native <PROJECT>/runs/a/results/viral_annotation/dramv/native.tsv --output <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --audit <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction --producer-status <PROJECT>/runs/a/results/viral_annotation/dramv/status.json > <PROJECT>/runs/a/logs/dramv_flag_correction/flag_correction.log 2>&1",
    "environments": [
     "dramv"
    ],
@@ -179,7 +199,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/summarize.py --root <PROJECT>/runs/a/results/viral_annotation --selected eggnog dramv > <PROJECT>/runs/a/logs/viral_annotation/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/viral_annotation/scripts/summarize.py --root <PROJECT>/runs/a/results/viral_annotation --selected eggnog dramv > <PROJECT>/runs/a/logs/viral_annotation/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -207,7 +227,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool dramv --input <PROJECT>/catalog.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/dramv --work <PROJECT>/runs/a/work/viral_annotation/dramv --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}' --context-fasta <PROJECT>/runs/a/work/dramv_context/context.fna --affi <PROJECT>/runs/a/work/dramv_context/affi.tab",
+   "command": "python <REPO>/modules/viral_annotation/scripts/run_tool.py --tool dramv --input <PROJECT>/catalog.fna --proteins  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/dramv --work <PROJECT>/runs/a/work/viral_annotation/dramv --log <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}' --context-fasta <PROJECT>/runs/a/work/dramv_context/context.fna --affi <PROJECT>/runs/a/work/dramv_context/affi.tab",
    "environments": [
     "dramv"
    ],
@@ -240,7 +260,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/annotation/run_tool.py --tool eggnog --input <PROJECT>/catalog.fna --proteins <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/eggnog --work <PROJECT>/runs/a/work/viral_annotation/eggnog --log <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
+   "command": "python <REPO>/modules/viral_annotation/scripts/run_tool.py --tool eggnog --input <PROJECT>/catalog.fna --proteins <PROJECT>/proteins.faa --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_annotation/eggnog --work <PROJECT>/runs/a/work/viral_annotation/eggnog --log <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.log --threads 1 --settings '{\"tools\": {\"genomad\": false, \"phabox\": false, \"imgvr\": false, \"eggnog\": true, \"dramv\": true}, \"phabox_min_length_bp\": 1500, \"imgvr_index_prefix\": \"IMGVR_all_nucleotides\", \"imgvr_max_targets\": 10, \"imgvr_evalue\": 1e-05, \"dramv_context\": true, \"dramv_min_length_bp\": 1000, \"context_min_length_bp\": 1500}'",
    "environments": [
     "eggnog"
    ],

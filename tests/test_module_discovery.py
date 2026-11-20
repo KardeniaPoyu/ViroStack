@@ -19,6 +19,7 @@ COPIED = ("workflow", "config", "scripts", "resources", "profiles", "schemas")
 
 def checkout_with_example(tmp_path):
     copy = tmp_path / "checkout"
+    shutil.copytree(ROOT / "tests/fixtures", copy / "tests/fixtures")
     for name in COPIED:
         shutil.copytree(ROOT / name, copy / name, ignore=shutil.ignore_patterns("__pycache__", ".snakemake"))
     if (ROOT / "modules").is_dir():  # built-in modules that live in directories
@@ -240,7 +241,7 @@ def test_a_module_claim_id_must_start_with_the_module_name(tmp_path):
 def test_module_tests_are_collected_by_pytest(tmp_path):
     copy = checkout_with_example(tmp_path)
     shutil.copy(ROOT / "pyproject.toml", copy / "pyproject.toml")
-    (copy / "tests").mkdir()
+    (copy / "tests").mkdir(exist_ok=True)
     (copy / "tests/test_core_stub.py").write_text("def test_stub():\n    pass\n")
     collected = subprocess.run(
         [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],

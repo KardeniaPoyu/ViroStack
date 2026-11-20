@@ -2,10 +2,10 @@
 
 if CTX.enabled("contamination_flags"):
     CONTAMINATION_SETTINGS = CTX.module("contamination_flags")
-    CONTAMINATION_MINIMUM, CONTAMINATION_COLUMNS, CONTAMINATION_PATTERN = contamination_settings(
+    CONTAMINATION_MINIMUM, CONTAMINATION_COLUMNS, CONTAMINATION_PATTERN = CTX.contamination_settings(
         CONTAMINATION_SETTINGS
     )
-    CONTAMINATION_GENOMAD = contamination_genomad(CONTAMINATION_SETTINGS)
+    CONTAMINATION_GENOMAD = CTX.contamination_genomad(CONTAMINATION_SETTINGS)
     CONTAMINATION_DRAMV = CTX.dramv_annotations() if CTX.dramv_native() is not None else None
     if CONTAMINATION_GENOMAD is None and CONTAMINATION_DRAMV is None:
         raise ValueError(
@@ -32,7 +32,7 @@ if CTX.enabled("contamination_flags"):
             mem_mb=4000,
             runtime=60,
         params:
-            script=CTX.script("contamination/flags.py"),
+            script=str(CTX.repo / "modules/contamination_flags/scripts/flags.py"),
             genomad=CONTAMINATION_GENOMAD or "",
             dramv=CONTAMINATION_DRAMV or "",
             minimum=CONTAMINATION_MINIMUM,

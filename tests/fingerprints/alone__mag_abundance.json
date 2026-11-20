@@ -1,15 +1,15 @@
 {
  "code": {
+  "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
-  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
-  "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
-  "workflow/scripts/mag/operations.py": "feb2602c7b6c84e581d352cff7f22ff5c4174abee980eacfe253ea276f99df3f"
+  "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933"
  },
  "environments": {
   "modules/mag_abundance/envs/coverm.linux-64.pin.txt": "956a393aa68fc0ea4e646abdd32d21caa091dcbf9403423d0c8a034171cc3dc7",
@@ -62,7 +62,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_abundance/S1/coverm.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S1/coverm.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S1 --threads 1 --key S1 --expected <PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S1/coverm.log 2>&1",
    "environments": [
     "coverm"
    ],
@@ -94,7 +94,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_abundance/S2/coverm.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/mag/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S2/coverm.log 2>&1",
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py abundance --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_abundance/S2 --threads 1 --key S2 --expected <PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv > <PROJECT>/runs/a/logs/mag_abundance/S2/coverm.log 2>&1",
    "environments": [
     "coverm"
    ],

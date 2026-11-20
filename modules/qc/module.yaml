@@ -20,7 +20,7 @@ evidence:
     cluster-generic with a Slurm child job (2 CPUs, 4000 MB, 10 min); 8 reads retained, 5 product identities recorded,
     sealed jobscript matched the scheduler copy by SHA256
   next_gate: Representative reads
-  execution_content: '`alone/qc` `d8f25d28939f` watched from `ea9648c` (2026-11-16); the QC pilots ran an earlier
+  execution_content: '`alone/qc` `5cd8704de55e` watched from `ea9648c` (2026-11-16); the QC pilots ran an earlier
     release whose content was not recorded; execution content changed since (2026-11-20, audit V37: the shared helper
     `catalogs/common.py` changed (its FASTA reader also reads gzip); this module reads no FASTA through it, so commands
     and outputs are unchanged). D6 adds a sample feature projection tested on inert saved reports.'
@@ -31,3 +31,10 @@ method_tools:
     - fastp
     - - fastp
     - fastp
+
+sample_required: true
+
+method_read_sources:
+  quality_filtered:
+    order: 2
+    text: quality-filtered reads

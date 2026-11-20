@@ -93,3 +93,13 @@ def mag_report_input(self, settings, saved, resolve, role, fallback):
     if role in saved:
         return saved[role]
     return resolve(settings, role, None if settings[role] else fallback())
+
+
+def mvi_input(self, settings, key, fallback=None):
+    """Explicit input first, then the enabled upstream product; otherwise a configuration error."""
+    value = settings.get(key)
+    if value:
+        return self.data_path(value)
+    if fallback:
+        return fallback
+    raise ValueError(f"mag_virus_integration requires {key}")

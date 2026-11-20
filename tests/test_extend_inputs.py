@@ -11,6 +11,7 @@ routing their rules evaluate, so the comparison reads the identity material real
 import ast
 import json
 import shutil
+import textwrap
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -20,7 +21,9 @@ from test_extend import CATALOG_FILES, ROOT, World, file_hash, refusal, release 
 
 from control.config import load_context  # noqa: E402
 from control.identity import begin_attempt, finish_attempt, scientific_identity  # noqa: E402
+from control.module_hooks import hook_paths  # noqa: E402
 from control.products import record_products  # noqa: E402
+from control.reuse_routing import read_code, routing_differences  # noqa: E402
 import control.reuse_equiv as equiv  # noqa: E402
 from lib.states import write_status  # noqa: E402
 
@@ -196,10 +199,10 @@ def test_sample_fallbacks_match_the_routing_of_context(tmp_path, release):
     # listed (the constructor only builds them; a query over all samples such as
     # candidate_fallback_samples routes nothing), and chooses the sample's own file first, the global
     # input otherwise.
-    tree = ast.parse((ROOT / "workflow/scripts/control/config.py").read_text())
-    context = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Context")
+    code = read_code(str(ROOT))
+    assert code.problem is None
     both = set()
-    for method in context.body:
+    for method in code.methods.values():
         attributes = {
             item.attr
             for item in ast.walk(method)
@@ -252,7 +255,7 @@ def replace_in(path, old, new):
 
 
 def swap_routing(copy):
-    replace_in(copy / CONFIG_PY, ROUTE, SWAPPED)
+    replace_in(hook_paths(copy)["candidates"], ROUTE, SWAPPED)
 
 
 def world_with(tmp_path, release, edit, kind=World, **kwargs):
@@ -297,8 +300,7 @@ def test_a_method_the_routing_calls_is_compared_too(tmp_path, release):
 
 
 def move_context(copy):
-    """A pure move: Context leaves config.py for a file of its own, importing what it used there; its
-    ``candidates`` method moves to the end of the class and gains a comment and a docstring."""
+    """A pure move: place Context and its former owner hook together in another control file."""
     source = copy / CONFIG_PY
     text = source.read_text()
     tree = ast.parse(text)
@@ -315,12 +317,25 @@ def move_context(copy):
             names += [target.id for target in node.targets if isinstance(target, ast.Name)]
     start, end = text.index("class Context:"), text.index("\ndef load_context(")
     body = text[start:end].rstrip() + "\n"
-    first, after = body.index("    def candidates(self, sample):"), body.index("    def catalog(self):")
-    method = body[first:after].replace(
-        "    def candidates(self, sample):\n",
-        '    def candidates(self, sample):\n        """Moved."""\n        # the samples column first\n',
+    owner = hook_paths(copy)["candidates"]
+    owner_text = owner.read_text()
+    method = next(
+        node
+        for node in ast.parse(owner_text).body
+        if isinstance(node, ast.FunctionDef) and node.name == "candidates"
     )
-    body = body[:first] + body[after:] + "\n" + method
+    method_text = ast.get_source_segment(owner_text, method).replace(
+        "def candidates(self, sample):\n",
+        'def candidates(self, sample):\n    """Moved."""\n    # the samples column first\n',
+        1,
+    )
+    owner_lines = owner_text.splitlines(keepends=True)
+    owner.write_text("".join(owner_lines[: method.lineno - 1] + owner_lines[method.end_lineno :]))
+    manifest = owner.parent / "module.yaml"
+    declaration = yaml.safe_load(manifest.read_text())
+    declaration["compatibility_exports"]["context"]["names"].remove(method.name)
+    manifest.write_text(yaml.safe_dump(declaration, sort_keys=False))
+    body += "\n" + textwrap.indent(method_text, "    ") + "\n"
     source.write_text(text[:start] + text[end:])
     header = "\n".join(imports) + f"\nfrom control.config import ({', '.join(names)})\n\n\n"
     (copy / "workflow/scripts/control/context.py").write_text(header + body)
@@ -427,16 +442,56 @@ def test_parameter_comparison_follows_nested_settings_and_lists(tmp_path):
     ]
 
 
-def test_changed_shared_rule_function_is_not_reused(tmp_path, release):
-    # contamination_flags chooses its geNomAD table through common.smk's contamination_genomad.
+def test_changed_owned_input_hook_is_not_reused(tmp_path, release):
+    # Changing the source selection in the owner hook invalidates reuse.
     def edit(copy):
         old = '    if settings["genomad_classification"]:\n'
-        new = '    if settings["genomad_classification"] and not CTX.enabled("viral_annotation"):\n'
-        replace_in(copy / "workflow/rules/common.smk", old, new)
+        new = '    if settings["genomad_classification"] and not self.enabled("viral_annotation"):\n'
+        replace_in(hook_paths(copy)["contamination_genomad"], old, new)
 
     world = world_with(tmp_path, release, edit, FlaggedWorld)
     message = refusal(world, "REU007", ["contamination_flags"], config=world.summary(), dry_run=True)
-    assert "contamination_genomad" in message
+    assert "shared input routing differs from the source run's release" in message
+    assert "Context.contamination_genomad" in message
+
+
+def test_declared_input_dispatch_tracks_its_owner_helper(tmp_path, release):
+    def edit(copy):
+        path = hook_paths(copy)["contigs"]
+        old = '    if self.enabled("assembly"):\n'
+        replace_in(path, old, '    if self.enabled("assembly") and sample in self.sample_rows:\n')
+
+    changed = edited_release(tmp_path, release, edit)
+    reasons = routing_differences(changed, ROOT, 'CTX.input_product("sample_assembly", sample)')
+    assert "Context.contigs" in reasons
+
+
+def test_changed_read_declaration_is_not_reused(tmp_path, release):
+    def edit(copy):
+        path = copy / "modules/host_filter/legacy-routing.json"
+        declaration = json.loads(path.read_text())
+        declaration["reads"]["files"][0] = "another.fq.gz"
+        path.write_text(json.dumps(declaration))
+
+    changed = edited_release(tmp_path, release, edit)
+    assert "Context.reads" in routing_differences(changed, ROOT, "CTX.reads(sample)")
+
+
+def test_legacy_shared_rule_helper_remains_in_the_routing_closure(tmp_path, release):
+    earlier, revised = tmp_path / "earlier", tmp_path / "revised"
+    earlier.mkdir()
+    revised.mkdir()
+
+    def record(copy, expression):
+        (copy / "workflow/rules/reuse_fixture.smk").write_text(
+            f"def saved_input(value):\n    return {expression}\n"
+        )
+
+    original = edited_release(earlier, release, lambda copy: record(copy, "value"))
+    changed = edited_release(revised, release, lambda copy: record(copy, "value.strip()"))
+    callers = "saved_input(path)"
+    assert routing_differences(original, original, callers) == []
+    assert routing_differences(original, changed, callers) == ["saved_input (rule files)"]
 
 
 def test_routing_reasons_without_a_source_release_leave_it_to_the_code_check():

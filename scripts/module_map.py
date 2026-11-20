@@ -406,6 +406,17 @@ def import_targets(path: Path) -> set[Path]:
     except SyntaxError:
         return set()
     roots = [path.parent, SCRIPTS]
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign) or not any(
+            isinstance(target, ast.Name) and target.id == "_SOURCE_CONTEXT" for target in node.targets
+        ):
+            continue
+        if isinstance(node.value, ast.BinOp) and isinstance(node.value.right, ast.Constant):
+            name = node.value.right.value
+            if isinstance(name, str) and name.startswith("workflow/scripts/"):
+                context = (REPO / name).resolve()
+                if context.is_relative_to(SCRIPTS):
+                    roots.append(context.parent)
     roots += [path.parent.parent / d for d in re.findall(r"parents\[1\]\s*/\s*['\"](\w+)['\"]", source)]
     names: list[str] = []
     for node in ast.walk(tree):
@@ -424,6 +435,48 @@ def import_targets(path: Path) -> set[Path]:
             candidate = (REPO / node.value).resolve()
             if candidate.is_relative_to(MODULE_DIRS) and candidate.is_file() and candidate != path:
                 found.add(candidate)
+    if "lib.declared_python.load_owner" in names and path.is_relative_to(SCRIPTS):
+        from lib.declared_python import owner_declaration
+
+        name = ".".join(path.relative_to(SCRIPTS).with_suffix("").parts)
+        found.update(owner_declaration(REPO, name))
+    if "lib.declared_python.owner_declarations" in names:
+        from lib.declared_python import owner_declarations
+
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "owner_declarations"
+                and 2 <= len(node.args) <= 3
+                and all(
+                    isinstance(argument, ast.Constant) and isinstance(argument.value, str)
+                    for argument in node.args[1:]
+                )
+            ):
+                values = [argument.value for argument in node.args[1:]]
+                for declaration, entry in owner_declarations(REPO, *values):
+                    found.update((declaration, entry))
+    api_names = {
+        node.args[1].value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "load_api"
+        and len(node.args) >= 2
+        and isinstance(node.args[1], ast.Constant)
+        and isinstance(node.args[1].value, str)
+    }
+    if api_names:
+        from control.modules import describe, module_dirs
+
+        for directory in module_dirs(REPO):
+            for name, relative in describe(directory).get("controller_apis", {}).items():
+                if name in api_names:
+                    candidate = (directory / relative).resolve()
+                    if candidate.is_relative_to(directory.resolve()) and candidate.is_file():
+                        found.add(candidate)
+                        found.add(directory / "module.yaml")
     for name in names:
         parts = name.split(".")
         for root in roots:
@@ -566,7 +619,7 @@ literal arguments of `CTX.script`, `CTX.env`, `CTX.db`/`CTX.require_db` and `CTX
 that guard (plus module-level script variables of the same file). "Imported" files are local
 helpers found from the scripts' `import` statements. "tests (grep)" lists test files that mention one
 of the module's rules, scripts or config template; a second line lists tests that only quote the
-module name (short names such as `qc` over-match). Tests that build paths dynamically are missed.
+module name (short names may over-match). Tests that build paths dynamically are missed.
 Rules outside any single-module guard are in "Shared rules". Whatever cannot be read from
 literals is listed under "Not statically resolved"; three non-literal forms are resolved to
 candidates and listed under "Resolved from literals" (see `scripts/module_map.py`).

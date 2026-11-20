@@ -92,6 +92,7 @@ CLEAN = [
     "workflow/scripts/control/inspection.py",
     "tests/test_layout_import.py",
     "workflow/scripts/abundance/compare_policies.py",
+    "modules/viral_abundance/scripts/compare_policies.py",
     "workflow/scripts/control/export.py",
     "tests/test_mapping_policy_undefined.py",
     "scripts/verify_contracts.py",

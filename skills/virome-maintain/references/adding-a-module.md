@@ -14,18 +14,19 @@ Every module is a directory `modules/NAME/` (rules of `workflow/scripts/control/
 
 | File | Holds | Required |
 |---|---|---|
-| `module.yaml` | `name`, `stage` (one of the stage declarations in module manifests), `summary`, `methods` (one sentence for the methods draft), `evidence: {level, record, next_gate}` | yes (a built-in module holds only `name`, optionally `stage`) |
+| `module.yaml` | Module name, stage and evidence. Contributed modules include `summary` and `methods`. Ranked modules declare `rule_order`. Add `provides` for versioned products and `deliver` for supplementary export files. | yes |
 | `config.yaml` | Parameter template: every setting the code reads, with its default and a comment | yes |
 | `rules.smk` | Rules under `if CTX.enabled("NAME"):` | yes |
 | `skill.md` | What an assistant needs to know to use the module | yes for an added module |
 | `envs/NAME.yaml` + `envs/NAME.PLATFORM.pin.txt` | The module's own Conda environments (`CTX.env("NAME")`); names are unique across the repository | no |
 | `scripts/` | Its scripts, named by a literal path (`str(REPO / "modules/NAME/scripts/x.py")`) | no |
+| `hooks.py` | Module-owned settings and input-routing functions where needed | no |
 | `claims.yaml` | What its products may and may not be taken to mean (ids start with `NAME.`) | no |
 | `databases.yaml` | Preparation recipes in the format of `resources/databases/registry.yaml` | no |
 | `smoke.yaml` | Smoke commands for its own environments | no |
 | `tests/test_NAME*.py` | Its tests, collected by `pytest` | no |
 
-The 35 built-in modules all live in `modules/` (moved in 2026-11); their parameter templates stay in
+Built-in modules live in `modules/`; their parameter templates stay in
 `modules/NAME/config.yaml`, their stage in the stage declarations in module manifests, their methods sentence in
 `workflow/scripts/control/methods.py` and their level in the evidence table. That methods paragraph restates
 the thresholds and choices of the module's rules and scripts, so a method change updates it and its test in
@@ -34,8 +35,8 @@ the thresholds and choices of the module's rules and scripts, so a method change
 
 ## Add a new module
 
-1. Copy `examples/modules/contig_stats/` to `modules/NAME/` and rename everything. Nothing in the core
-   needs editing: discovery adds it after the built-in modules (`control.config.MODULES`).
+1. Copy `examples/modules/contig_stats/` to `modules/NAME/` and rename everything. Discovery loads
+   its unranked `rules.smk` after the ranked files.
 2. `config.yaml`: every setting with its default; code reads `settings["key"]`, never `.get`. A slow step
    that may be split: `chunks: {STEP: 1}` ([chunking](chunking.md)).
 3. `rules.smk`: everything under the guard; every rule has `log:`, `benchmark:` (the log path with
@@ -75,14 +76,13 @@ after an existing code when migrating its documentation. Regenerate the error do
 
 A move is a refactor: no other edit in the same commit, proven unchanged.
 
-1. A whole rule file: `git mv workflow/rules/FILE.smk modules/NAME/rules.smk`, add `module.yaml` with
-   `name`, rename the `RULE_FILES` entry in `workflow/Snakefile` to `NAME` (it is included at the same
-   place). Check: `python scripts/rule_text.py check` (byte-identical).
+1. A whole rule file: move it to `modules/NAME/rules.smk` and transfer its `rule_order` from the
+   shared sidecar to `modules/NAME/module.yaml`. Check with `python scripts/rule_text.py check`.
 2. A block of a shared file: cut the module's block, starting at its guard, into `modules/NAME/rules.smk`
-   behind a verbatim copy of the file's docstring and imports; take the first block and list `NAME` before
-   the file in `RULE_FILES`, or take the last block and list it right after, so the definition order is
-   kept. Check: `python scripts/rule_text.py check --ignore-headers`. Code that several modules read stays
-   in the shared file.
+   behind a verbatim copy of the file's docstring and imports. Assign a unique `rule_order` immediately
+   before the shared file for its first block or after it for its last block to preserve definition
+   order. Check with `python scripts/rule_text.py check --ignore-headers`. Shared helpers stay in the
+   shared file.
 3. Then `python scripts/plan_fingerprint.py check` (every scenario identical) and the targeted tests.
    Finished runs stay reusable: reuse compares a module's own rule blocks wherever they live.
 
@@ -96,7 +96,7 @@ tests, and note it in `docs/modules/README.md`. Read the value with `settings["k
 
 - `CFG002`: a built-in template is missing at `modules/NAME/config.yaml`.
 - `CFG014` unknown module: misspelled in the guard, or the directory has no `module.yaml`.
-- `CFG017`: a built-in module's rules are in both `workflow/rules/` and `modules/NAME/`, or in neither.
+- `CFG017`: check for a missing or duplicate rule file, or a missing or invalid rule order declaration.
 - `ENV004`: an environment name is defined twice, or a module used `controller` or `smoke`.
 - A conformance line naming `ensure()`, `benchmark:` or `CTX.result`: fix the rule as step 3 says.
 - `test_checked_in_map_is_current` fails: run `python scripts/module_map.py` and commit the result.

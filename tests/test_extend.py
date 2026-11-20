@@ -359,7 +359,7 @@ def altered(tmp_path, release, files=None, edit=None):
 
 
 CATALOG_RULES = "workflow/rules/catalog.smk"
-BUILD = "workflow/scripts/catalogs/build_catalog.py"
+BUILD = "modules/viral_catalog/scripts/build_catalog.py"
 
 
 def rules_of(root):
@@ -423,15 +423,16 @@ def test_rules_that_moved_into_another_file_are_reused(tmp_path, release):
 def test_code_that_only_moved_is_reused(tmp_path, release):
     # The source release had build_catalog.py elsewhere (a path gone here): same content, so unchanged.
     sha = file_hash(ROOT / BUILD)
-    moved = altered(tmp_path, release, files={BUILD: None, "workflow/scripts/catalogs/old_build.py": sha})
+    old_build = "workflow/scripts/catalogs/old_build.py"
+    moved = altered(tmp_path, release, files={BUILD: None, old_build: sha})
     lines = moved.extend(["viral_catalog"])
-    assert f"workflow/scripts/catalogs/old_build.py -> {BUILD}" in "\n".join(lines)
+    assert f"{old_build} -> {BUILD}" in "\n".join(lines)
 
 
 def test_code_copied_to_a_path_that_still_exists_is_not_a_move(tmp_path, release):
     # split_fasta_balanced.py exists here, so build_catalog.py's content recorded under it is a change.
     sha = file_hash(ROOT / BUILD)
-    other = "workflow/scripts/catalogs/split_fasta_balanced.py"
+    other = "modules/viral_catalog/scripts/split_fasta_balanced.py"
     changed = altered(tmp_path, release, files={BUILD: None, other: sha})
     assert BUILD in refusal(changed, "REU007", ["viral_catalog"])
 
@@ -535,9 +536,14 @@ def test_binding_table_matches_the_code_base():
     for name, entry in table.items():
         rules = " ".join((ROOT / path).read_text() for path in entries[name].rules)
         # a file inside a directory output (iPHoP's native tables) is named by the module's script
-        rules += " ".join((ROOT / "workflow/scripts" / path).read_text() for path in entries[name].scripts)
-        # abundance file names are owned by the resolver table in the control code
-        rules += (ROOT / "workflow/scripts/control/config.py").read_text()
+        rules += " ".join(
+            (ROOT / path if path.startswith("modules/") else ROOT / "workflow/scripts" / path).read_text()
+            for path in entries[name].scripts
+        )
+        import inspect
+
+        config = importlib.import_module("control.config")
+        rules += Path(inspect.getsourcefile(config.abundance_file)).read_text()
         for product in entry.products:
             assert Path(product.path).name.replace("{sample}", "") in rules or product.id in rules
             for bind in product.binds:

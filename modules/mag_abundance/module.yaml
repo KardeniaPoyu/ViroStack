@@ -16,3 +16,5 @@ evidence:
   record: ''
   next_gate: CoverM on MAGs
   execution_content: ''
+
+sample_required: true

@@ -1,0 +1,41 @@
+"""Load ordered data from module owners, with the installed records for older releases."""
+
+from pathlib import Path
+
+from control.modules import discover
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _declared(descriptions, field):
+    records, positions = {}, set()
+    configured = False
+    for module in descriptions:
+        if field not in module:
+            continue
+        configured = True
+        entries = module[field]
+        owner = module["name"]
+        if not isinstance(entries, dict):
+            raise ValueError(f"{owner}: {field} must be a mapping")
+        for name, spec in entries.items():
+            if not isinstance(name, str) or not name or not isinstance(spec, dict):
+                raise ValueError(f"{owner}: {field} needs named records")
+            order = spec.get("order")
+            if name in records or type(order) is not int or order < 1 or order in positions:
+                raise ValueError(f"{owner}: {field}.{name} needs a unique name and positive order")
+            positions.add(order)
+            records[name] = (owner, spec)
+    return dict(sorted(records.items(), key=lambda item: item[1][1]["order"])) if configured else None
+
+
+def ordered_owner_data(repo, field, *, descriptions=None):
+    """Read one table and fall back only when the older checkout has no declarations."""
+    root = Path(repo).resolve()
+    registry = root / "workflow/scripts/control/owner_declarations.py"
+    if root != REPO and registry.parent.is_dir() and not registry.is_file():
+        return _declared(discover(REPO), field) or {}
+    values = _declared(discover(root) if descriptions is None else descriptions, field)
+    if values is None and root != REPO:
+        values = _declared(discover(REPO), field)
+    return {} if values is None else values

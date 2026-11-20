@@ -30,7 +30,7 @@ User-facing commands for the same features: [snakemake-native](../../virome-use/
 
 | Feature | Why not | Instead |
 |---|---|---|
-| `module` directive (`use rule ... from`) | Every module shares the `CTX` context (paths, identity, products, targets); separate namespaces would mean rewriting all modules and redoing their verification (owner, 2026-11-17: not before publication) | Module directories included in order (`RULE_FILES`, discovery) |
+| `module` directive (`use rule ... from`) | Every module shares the `CTX` context (paths, identity, products, targets); separate namespaces would mean rewriting all modules and redoing their verification (owner, 2026-11-17: not before publication) | Rule files included by `rule_order`, followed by unranked contributed modules in name order |
 | `pathvars` | A second place for paths next to `CTX.result`/`CTX.work`/`CTX.log` | The `CTX` helpers |
 | `--set-scatter` | Would change chunk counts outside the recorded configuration | `chunks.STEP` in the project configuration (refused with `RUN008`) |
 | Remote storage plugins, staging to node-local disk | Several rules hand a results directory to their script; it must be the directory the job writes to | A shared filesystem ([running](../../../docs/usage/running.md)) |

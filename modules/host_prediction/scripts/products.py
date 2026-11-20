@@ -9,14 +9,14 @@ import sys
 import yaml
 
 SCRIPTS = Path(__file__).resolve().parents[3] / "workflow/scripts"
-sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "summary")]
+sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "summary"), str(SCRIPTS / "tables")]
 from lib.content_hash import file_sha256  # noqa: E402
 from lib.feature_products import declared_products  # noqa: E402
 from lib.publish_products import publish_features  # noqa: E402
 from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, write_status  # noqa: E402
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 from source_branches import is_host_prediction  # noqa: E402
-from summary.build import iphop_from_record  # noqa: E402
+from prediction_record import iphop_from_record  # noqa: E402
 
 LINK_FIELDS = ("votu", "host_id", "host_rank", "source", "method", "score")
 HOST_COLUMNS = {

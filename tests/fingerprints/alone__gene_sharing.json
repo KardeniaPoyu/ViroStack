@@ -1,8 +1,9 @@
 {
  "code": {
-  "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
-  "workflow/scripts/clusters/run_vcontact3.py": "f6bf438d5e6cd445b96cf94c31da25c6d139c14775b80719468c64f1673b0e77",
-  "workflow/scripts/clusters/vcontact3_products.py": "8c6906fc84d0648f43a8ed47b3d786c14d247d6854a12049c9fe4d8b9ddc891c",
+  "modules/gene_sharing/scripts/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
+  "modules/gene_sharing/scripts/run_vcontact3.py": "39d0386e8576cf678def1acf723aeb1170c4fa44bfc80eb010dd85aff57eef3e",
+  "modules/gene_sharing/scripts/vcontact3_products.py": "110d4c500e87b27a735dc377d5ea2fafd915192ea00b7958ed88ac9905eff8d9",
+  "workflow/scripts/clusters/vcontact3_products.py": "e60a7d16806cc592425d09d251c3a4c9c83631fea848c622fe6ab499f7ce69de",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
@@ -33,7 +34,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/gene_sharing/shared/references.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/clusters/prepare_references.py <PROJECT>/db/v232/RefSeq.232.g2g.parquet <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt > <PROJECT>/runs/a/logs/gene_sharing/shared/references.log 2>&1",
+   "command": "python <REPO>/modules/gene_sharing/scripts/prepare_references.py <PROJECT>/db/v232/RefSeq.232.g2g.parquet <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt > <PROJECT>/runs/a/logs/gene_sharing/shared/references.log 2>&1",
    "environments": [
     "vcontact3"
    ],
@@ -54,7 +55,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/gene_sharing/shared/run.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/clusters/run_vcontact3.py --catalog <PROJECT>/catalog.fna --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --database <PROJECT>/db --native <PROJECT>/runs/a/work/gene_sharing/native --accepted <PROJECT>/runs/a/work/gene_sharing/accepted --input-receipt <PROJECT>/runs/a/work/gene_sharing/input.json --log <PROJECT>/runs/a/logs/gene_sharing/shared/vcontact3-native.log --threads 1 > <PROJECT>/runs/a/logs/gene_sharing/shared/run.log 2>&1",
+   "command": "python <REPO>/modules/gene_sharing/scripts/run_vcontact3.py --catalog <PROJECT>/catalog.fna --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --database <PROJECT>/db --native <PROJECT>/runs/a/work/gene_sharing/native --accepted <PROJECT>/runs/a/work/gene_sharing/accepted --input-receipt <PROJECT>/runs/a/work/gene_sharing/input.json --log <PROJECT>/runs/a/logs/gene_sharing/shared/vcontact3-native.log --threads 1 > <PROJECT>/runs/a/logs/gene_sharing/shared/run.log 2>&1",
    "environments": [
     "vcontact3"
    ],
@@ -84,7 +85,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/gene_sharing/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/clusters/vcontact3_products.py summarize --catalog <PROJECT>/catalog.fna --native <PROJECT>/runs/a/work/gene_sharing/native --manifest <PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --output <PROJECT>/runs/a/results/gene_sharing/summary > <PROJECT>/runs/a/logs/gene_sharing/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/gene_sharing/scripts/vcontact3_products.py summarize --catalog <PROJECT>/catalog.fna --native <PROJECT>/runs/a/work/gene_sharing/native --manifest <PROJECT>/runs/a/work/gene_sharing/accepted/vcontact3_accepted.json --references <PROJECT>/runs/a/work/gene_sharing/reference_ids.txt --output <PROJECT>/runs/a/results/gene_sharing/summary > <PROJECT>/runs/a/logs/gene_sharing/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],

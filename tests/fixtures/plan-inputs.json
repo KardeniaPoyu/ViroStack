@@ -1,0 +1,22 @@
+{
+  "stub_scripts": [
+    "anicalc.py",
+    "aniclust.py",
+    "dvf.py",
+    "CL_Interface.py"
+  ],
+  "additional_databases": [
+    "custom",
+    "hmm",
+    "vcontact3"
+  ],
+  "fixture_versions": {
+    "vcontact3": "232"
+  },
+  "project_inputs": {
+    "viral_catalog": "catalog.fna",
+    "proteins": "proteins.faa",
+    "mags": "mags"
+  },
+  "contig_suffix": "assembly.fna"
+}

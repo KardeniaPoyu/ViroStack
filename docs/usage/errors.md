@@ -78,7 +78,7 @@ NEXT: Either enable DRAM-v in viral_annotation or import exactly one DRAM-v anno
 <a id="cfg017"></a>
 ## CFG017: A rule file is missing, or a built-in module's rules are in two places
 
-NEXT: This checkout is incomplete or a module move is unfinished. Keep each built-in module's rules in exactly one of workflow/rules/NAME.smk and modules/NAME/rules.smk, with NAME listed in the Snakefile's RULE_FILES; ask the user before restoring files. Then rerun `python scripts/module_conformance.py`.
+NEXT: Check the module directory and its rule_order declaration for a missing or duplicate rule file. For a historical checkout, check the Snakefile's recorded rule inventory. Then rerun `python scripts/module_conformance.py`.
 
 <a id="cfg018"></a>
 ## CFG018: A dRep quality filter in mag_catalog.dereplication is 0

@@ -59,3 +59,6 @@ method_tools:
     - dRep
     - - drep
     - drep
+
+config_inputs:
+- mags

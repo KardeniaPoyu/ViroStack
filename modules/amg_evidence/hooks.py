@@ -35,3 +35,55 @@ def amg_summary_abundance(self, summary_tpm):
             code="CFG020",
         )
     return policy
+
+
+def evidence_annotations(self, settings):
+    """Flag-corrected DRAM-v annotations; explicit imports are corrected the same way."""
+    return self.dramv_annotations()
+
+
+def evidence_abundance(self, settings):
+    if settings.get("abundance"):
+        return self.data_path(settings["abundance"])
+    if self.enabled("viral_abundance"):
+        return self.viral_abundance("tpm")
+    raise ValueError("Select viral abundance or provide abundance explicitly")
+
+
+def amg_context_settings(self, settings):
+    """Catalog for contig lengths (None when no catalog is configured), flags table, context windows
+    and the two likely-bacterial choices (demote, keep or exclude carriers)."""
+    try:
+        catalog = self.catalog()
+    except ConfigError:
+        catalog = None
+    if settings["contamination_flags"]:
+        flags = self.data_path(settings["contamination_flags"])
+    elif self.enabled("contamination_flags"):
+        flags = self.result("contamination_flags", "votu_flags.tsv")
+    else:
+        flags = None
+    end_window, mobile_window = settings["contig_end_window_bp"], settings["mobile_gene_window"]
+    pattern, demote = settings["mobile_gene_pattern"], settings["demote_likely_bacterial"]
+    carriers = settings["likely_bacterial_carriers"]
+    if type(demote) is not bool:
+        raise ValueError("amg_evidence.demote_likely_bacterial must be true or false")
+    if carriers not in ("keep", "exclude"):
+        raise ValueError("amg_evidence.likely_bacterial_carriers must be keep or exclude")
+    if carriers == "exclude" and flags is None:
+        raise ValueError(
+            "amg_evidence.likely_bacterial_carriers: exclude needs contamination flags: enable "
+            "contamination_flags or set amg_evidence.contamination_flags"
+        )
+    if demote and flags is None:
+        raise ValueError(
+            "amg_evidence.demote_likely_bacterial needs contamination flags: enable contamination_flags "
+            "or set amg_evidence.contamination_flags"
+        )
+    if type(end_window) is not int or end_window < 0:
+        raise ValueError("amg_evidence.contig_end_window_bp must be a non-negative integer")
+    if type(mobile_window) is not int or mobile_window < 1:
+        raise ValueError("amg_evidence.mobile_gene_window must be a positive integer")
+    if not isinstance(pattern, str) or not pattern:
+        raise ValueError("amg_evidence.mobile_gene_pattern must be a nonempty expression")
+    return catalog, flags, (end_window, mobile_window, pattern, str(demote).lower(), carriers)

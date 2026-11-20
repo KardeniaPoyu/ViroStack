@@ -12,28 +12,94 @@ import yaml
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control.identity import IdentityError, atomic_json, digest, file_hash
+from control.modules import discover
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _setting_name(value):
+    return isinstance(value, str) and all(part.isidentifier() for part in value.split("."))
+
+
+def _valid_script(entry):
+    if (
+        not isinstance(entry, dict)
+        or not {"setting"} <= entry.keys() <= {"setting", "required", "when"}
+        or not _setting_name(entry["setting"])
+        or type(entry.get("required", False)) is not bool
+    ):
+        return False
+    if "when" not in entry:
+        return True
+    condition = entry["when"]
+    return (
+        isinstance(condition, dict)
+        and {"setting"} <= condition.keys() <= {"setting", "equals"}
+        and _setting_name(condition["setting"])
+    )
+
+
+def snapshot_asset_specs(repo):
+    """Read the registered owner paths in their original snapshot order."""
+    specs, orders = [], set()
+    for module in discover(Path(repo)):
+        if "snapshot_assets" not in module:
+            continue
+        spec = module["snapshot_assets"]
+        if (
+            not isinstance(spec, dict)
+            or set(spec) != {"order", "scripts"}
+            or type(spec["order"]) is not int
+            or spec["order"] < 1
+            or spec["order"] in orders
+            or not isinstance(spec["scripts"], list)
+            or not spec["scripts"]
+            or not all(map(_valid_script, spec["scripts"]))
+        ):
+            raise IdentityError(f"{module['name']}: invalid snapshot asset declaration", code="SNP001")
+        orders.add(spec["order"])
+        specs.append((spec["order"], module["name"], spec["scripts"]))
+    return sorted(specs)
+
+
+def _setting(values, name, *, required=False):
+    for part in name.split("."):
+        if not isinstance(values, dict):
+            return None
+        values = values[part] if required else values.get(part)
+    return values
+
+
+def asset_candidates(ctx):
+    """Collect eligible source paths, using installed metadata for older releases."""
+    repo = Path(ctx.repo).resolve()
+    specs = snapshot_asset_specs(repo)
+    if not specs and repo != REPO:
+        specs = snapshot_asset_specs(REPO)
+    candidates = []
+    for _, owner, scripts in specs:
+        if not ctx.enabled(owner):
+            continue
+        settings = ctx.module(owner)
+        for script in scripts:
+            condition = script.get("when")
+            if condition:
+                observed = _setting(settings, condition["setting"])
+                if "equals" in condition:
+                    if observed != condition["equals"]:
+                        continue
+                elif not observed:
+                    continue
+            required = script.get("required", False)
+            selected = _setting(settings, script["setting"], required=required)
+            if required or selected:
+                candidates.append(selected)
+    return candidates
 
 
 def source_assets(ctx):
     """Bind the entire local source directory, including non-Python dependencies."""
-    candidates = []
-    if ctx.enabled("viral_catalog"):
-        settings = ctx.module("viral_catalog")
-        # anicalc_script runs only with ani_method: checkv_anicalc; otherwise it is ignored (with a warning).
-        names = ("anicalc_script", "aniclust_script")
-        if settings.get("ani_method") != "checkv_anicalc":
-            names = ("aniclust_script",)
-        candidates.extend(settings[k] for k in names if settings.get(k))
-    if ctx.enabled("viral_detection"):
-        settings = ctx.module("viral_detection")
-        if settings.get("tools", {}).get("deepvirfinder") and settings.get("deepvirfinder_script"):
-            candidates.append(settings["deepvirfinder_script"])
-    if ctx.enabled("crispr_host_prediction"):
-        candidates.append(ctx.module("crispr_host_prediction")["cli"])
-    if ctx.enabled("reference_annotation"):
-        settings = ctx.module("reference_annotation").get("faprotax", {})
-        if settings.get("enabled") and settings.get("script"):
-            candidates.append(settings["script"])
+    candidates = asset_candidates(ctx)
     directories = {}
     for value in candidates:
         if not value:
@@ -45,7 +111,8 @@ def source_assets(ctx):
         root = script.parent
         if root in {Path("/"), ctx.project, ctx.run, ctx.repo}:
             raise IdentityError(
-                f"Place external source scripts in a dedicated source directory: {root}", code="SNP002"
+                f"Place external source scripts in a dedicated source directory: {root}",
+                code="SNP002",
             )
         directories[str(root)] = asset_members(root)
     return directories
@@ -98,7 +165,12 @@ def freeze_configuration(ctx):
         files = {name: file_hash(staging / name) for name in ("config.yaml", "samples.tsv", "databases.yaml")}
         atomic_json(
             staging / "configuration.json",
-            {"schema_version": 1, "identity": identity, "files": files, "source_assets": assets},
+            {
+                "schema_version": 1,
+                "identity": identity,
+                "files": files,
+                "source_assets": assets,
+            },
         )
         try:
             staging.rename(destination)
@@ -122,7 +194,8 @@ def verify_configuration(source):
         record = json.loads((source.parent / "configuration.json").read_text())
     except (OSError, ValueError) as exc:
         raise IdentityError(
-            "Execution requires a frozen configuration; use pipeline.py run", code="SNP003"
+            "Execution requires a frozen configuration; use pipeline.py run",
+            code="SNP003",
         ) from exc
     if (
         source.name != "config.yaml"

@@ -130,3 +130,9 @@ def summary_catalog_binding(self):
         return load_hooks(path).bind_catalog(self)
     except BindingError as exc:
         raise ConfigError(str(exc), code=getattr(exc, "code", "CFG021")) from exc
+
+
+def _config_initialize(self):
+    self._summary_features = (
+        self.collect_summary_feature_inputs() if self.enabled("result_summary") else ({}, [])
+    )

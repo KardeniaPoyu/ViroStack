@@ -16,6 +16,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from lib.legacy_routing import route_for_method
+
 import yaml
 
 from control.config import ConfigError, check_controller_version
@@ -269,9 +271,7 @@ def check_disk(project: Path | None, site: dict) -> list[Finding]:
                 state,
                 "disk",
                 f"{free:.0f} GB free at {existing}",
-                ""
-                if state == OK
-                else "free space or choose another location; assembly and mapping need hundreds of GB",
+                "" if state == OK else route_for_method("contigs")["storage_note"],
             )
         )
     return findings

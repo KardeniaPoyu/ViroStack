@@ -34,7 +34,7 @@ if CTX.enabled("reference_annotation"):
                 runtime=30,
                 sample_slots=1,
             params:
-                script=CTX.script("extensions/phrog_metadata.py"),
+                script=str(CTX.repo / "modules/reference_annotation/scripts/phrog_metadata.py"),
                 hhm=PHROG_HHM,
             shell:
                 "python {params.script:q} --source {input.source:q} --table {output.table:q} --manifest {output.manifest:q} --hhm-dir {params.hhm:q} > {log:q} 2>&1"
@@ -98,7 +98,7 @@ if CTX.enabled("reference_annotation"):
                 runtime=720,
                 sample_slots=1,
             params:
-                script=CTX.script("extensions/run_diamond_panel.py"),
+                script=str(CTX.repo / "modules/functional_annotation/scripts/run_diamond_panel.py"),
                 database=REFSEQ_DB,
                 evalue=REF["refseq_viral"]["evalue"],
                 identity=REF["refseq_viral"]["min_identity"],
@@ -120,7 +120,7 @@ if CTX.enabled("reference_annotation"):
             conda:
                 CTX.env("core-python")
             params:
-                script=CTX.script("functional_summary/summarize.py"),
+                script=str(CTX.repo / "modules/functional_summary/scripts/summarize.py"),
                 database=REFSEQ_DB,
             shell:
                 "python {params.script:q} refseq --hits {input.hits:q} --status {input.status:q} --database {params.database:q} --output {output:q} > {log:q} 2>&1"
