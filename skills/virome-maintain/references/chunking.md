@@ -5,7 +5,7 @@ module with such a step, or a user asks to spread one step over several nodes. U
 a new splitter.
 
 You need: the module's rule file, its template (`config.yaml` in `modules/NAME/`, or
-`config/modules/NAME.yaml`), the tool's documentation, and [testing](testing.md).
+`modules/NAME/config.yaml`), the tool's documentation, and [testing](testing.md).
 
 ## Decide first: may this step be split?
 

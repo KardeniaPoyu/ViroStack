@@ -10,6 +10,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import ConfigError
+from control.envlock import rule_environments
 from control.errors import REGISTRY, render_error
 from control.smoke import (
     RECORD,
@@ -68,8 +69,7 @@ def paths(repo, *names):
 
 def test_shipped_spec_covers_every_rule_environment():
     spec = load_spec(ROOT)
-    environments = {path.stem for path in (ROOT / "workflow/envs").glob("*.yaml")}
-    environments -= {"smoke", "controller"}
+    environments = {path.stem for path in rule_environments(ROOT)}
     assert environments - set(spec) == set()
     assert set(spec) - environments == set()
 

@@ -8,7 +8,7 @@ You need: a configuration `CONFIG` that passes `check`, and for Slurm a working 
 
 ## What a stage is
 
-A stage is a named stop. `config/stages.yaml` in the checkout lists them in order, each with its
+A stage is a named stop. the stage declarations in module manifests in the checkout lists them in order, each with its
 modules:
 
 `reads` (qc, host_filter, assembly) -> `viruses` (detection, quality, catalog, catalog checks) ->
@@ -117,5 +117,5 @@ stages; raise its `runtime` in the profile's `set-resources` up to the site's ma
 
 - Any rule or file: `run --config CONFIG -- --until RULE` ([snakemake-native](snakemake-native.md)).
   `status` treats it like a stage stop.
-- Different groupings: edit `config/stages.yaml` in the checkout. It is part of the code release,
+- Different groupings: edit the stage declarations in module manifests in the checkout. It is part of the code release,
   so a change applies to new runs; resuming an existing run with a changed file is refused (`IDN002`).

@@ -6,13 +6,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+import build
 from merge_sample_features import merge_sample_features
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 
 from lib.content_hash import file_sha256  # noqa: E402
-from sample_summary import build  # noqa: E402
 
 
 def main(argv=None):

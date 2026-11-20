@@ -18,7 +18,7 @@ from control.identity import (  # noqa: E402
 )
 
 MODULES = ["qc", "viral_diversity"]
-DIVERSITY = "workflow/scripts/diversity/compute.py"
+DIVERSITY = "modules/viral_diversity/scripts/compute.py"
 
 
 def release(tmp_path, name, files):

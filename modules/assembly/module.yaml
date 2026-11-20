@@ -1,5 +1,5 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/reads.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/assembly.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/assembly/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: assembly
 order: 3
@@ -10,3 +10,40 @@ provides:
     files:
       table: products/sample_features.tsv
       status: products/sample_features.status.json
+
+reuse_order: 1
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  omitted_consumers:
+  - sample_summary
+  products:
+  - id: contigs
+    path: results/assembly/{sample}/contigs.fna
+    per_sample: true
+    binds:
+    - kind: sample_column
+      column: contigs
+rule_order: 40
+stage: reads
+stage_order: 1
+stage_member_order: 3
+evidence:
+  level: L4 (synthetic)
+  record: 'MEGAHIT 1.2.9 in end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation,
+    environments built from pin files): two contigs (5,380 and 4,990 bp), each a substring of its known source (phiX174,
+    synthetic); independent checker passed'
+  next_gate: Representative data, memory sizing
+  execution_content: '`verified/e2e_86599` `0be735a5d7da` verified at `f01a6ed` (run 86599; equal digest at that
+    commit; module selection and settings from that run''s recorded methods); execution content changed since (2026-11-20,
+    audit V37: the shared helper `catalogs/common.py` changed (its FASTA reader also reads gzip); this module reads
+    no FASTA through it, so commands and outputs are unchanged) D6 adds a projection or receipt for saved output.
+    Its compatibility tables were checked on inert fixtures.'
+method_tools:
+  megahit:
+    order: 5
+    display:
+    - MEGAHIT
+    - - megahit
+    - megahit

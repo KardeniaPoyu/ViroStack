@@ -1,5 +1,5 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/crispr_host.smk (work plan E3). Its parameter template
-# is config/modules/crispr_host_prediction.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/crispr_host_prediction/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: crispr_host_prediction
 order: 34
@@ -21,3 +21,44 @@ provides:
       native_level: {type: integer, unit: source_level, description: Native method level, compatibility_name: crispropendb_native_level}
       host_rank: {type: string, unit: label, description: Native reported rank including unresolved combinations, compatibility_name: crispropendb_host_rank}
       status: {type: string, unit: label, description: Per-vOTU native prediction status, compatibility_name: crispropendb_status}
+
+reuse_order: 8
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  - viral_detection
+  - viral_quality
+  - viral_catalog
+  omitted_consumers: []
+  products:
+  - id: crispropendb_host_evidence
+    path: results/crispr_host_prediction/host_evidence.tsv
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - crispropendb
+deliver:
+- path: host_evidence.tsv
+  order: 36
+rule_order: 390
+stage: annotate
+stage_order: 4
+stage_member_order: 4
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: CrisprOpenDB checkout run
+  execution_content: ''
+database_order:
+  crispropendb: 27
+method_tools:
+  crispropendb:
+    order: 19
+    display:
+    - CrisprOpenDB
+    - []
+    - crispropendb

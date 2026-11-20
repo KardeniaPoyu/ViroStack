@@ -1,6 +1,6 @@
 # Recipe data for `pipeline.py init --recipe reads-to-virome-ecology`.
 # A recipe is only a generated project config: it sets module selections and the
-# few non-default values it needs. It never changes config/modules/*.yaml.
+# few non-default values it needs. It never changes modules/*/config.yaml.
 # This one starts from the module selection of the soil virome study the workflow was migrated from
 # (viral line, annotation, host, gene sharing, AMG evidence, MAG line); every setting not written here
 # is the module template's default.
@@ -100,7 +100,7 @@ modules:
     comment: |
       Similarity panels against your own protein databases (ARG, metal resistance, nutrient cycling...).
       Off here because each database is named in `parameters: {diamond_databases: [ID, ...]}`; see
-      config/modules/functional_annotation.yaml.
+      modules/functional_annotation/config.yaml.
   - name: report
     enabled: true
 resources:

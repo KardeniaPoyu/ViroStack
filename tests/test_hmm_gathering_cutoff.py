@@ -176,7 +176,7 @@ def test_the_setting_must_be_true_or_false(tmp_path):
 
 
 def test_default_is_off_and_cfg019_is_documented():
-    defaults = yaml.safe_load((ROOT / "config/modules/functional_annotation.yaml").read_text())
+    defaults = yaml.safe_load((ROOT / "modules/functional_annotation/config.yaml").read_text())
     assert defaults["hmm_gathering_cutoff"] is False
     assert (
         "set modules.functional_annotation.hmm_gathering_cutoff to false"

@@ -1,5 +1,21 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/euk_rrna.smk (work plan E3). Its parameter template
-# is config/modules/euk_rrna.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/euk_rrna/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: euk_rrna
 order: 23
+rule_order: 270
+stage: quantify
+stage_order: 3
+stage_member_order: 6
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: barrnap/SILVA runs
+  execution_content: ''
+method_tools:
+  barrnap:
+    order: 41
+    display:
+    - barrnap
+    - - barrnap
+    - null

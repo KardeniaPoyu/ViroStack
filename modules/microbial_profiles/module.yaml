@@ -1,5 +1,5 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/extensions.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/microbial_profiles.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/microbial_profiles/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: microbial_profiles
 order: 18
@@ -9,3 +9,64 @@ provides:
     when: {setting: tools.kraken2, equals: true}
     files:
       microbial_taxonomy: kraken2/kraken2_taxonomy_table.tsv.table.json
+
+deliver:
+- path: kraken2/kraken2_taxonomy_table.tsv
+  order: 59
+- path: kraken2/kraken2_sample_totals.tsv
+  order: 60
+- path: metaphlan/summary/merged_abundance_table.tsv
+  order: 61
+- path: humann/genefamilies_joined.tsv
+  order: 62
+- path: humann/pathabundance_joined.tsv
+  order: 63
+- path: humann/pathcoverage_joined.tsv
+  order: 64
+- path: humann/table_structure.tsv
+  order: 65
+status_docs:
+  words:
+    no_species_detected: MetaPhlAn reported only UNCLASSIFIED.
+  nested_example:
+  - metaphlan/S1.status.json
+  - humann/S1/status.json
+rule_order: 220
+stage: quantify
+stage_order: 3
+stage_member_order: 5
+evidence:
+  level: <=L2
+  record: Bracken is not implemented
+  next_gate: Kraken2/MetaPhlAn/HUMAnN runs
+  execution_content: ''
+database_order:
+  humann_nucleotide: 21
+  humann_protein: 22
+  kraken2: 19
+  metaphlan: 20
+method_tools:
+  kraken2:
+    order: 32
+    display:
+    - Kraken 2
+    - - kraken2
+    - kraken2
+  bracken:
+    order: 33
+    display:
+    - Bracken
+    - - bracken
+    - bracken
+  metaphlan:
+    order: 34
+    display:
+    - MetaPhlAn
+    - - metaphlan
+    - metaphlan
+  humann:
+    order: 35
+    display:
+    - HUMAnN
+    - - humann
+    - humann

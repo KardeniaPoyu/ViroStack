@@ -1,15 +1,17 @@
 {
  "code": {
   "workflow/scripts/extensions/operations.py": "298cc803e0247fe7e42ee935da1fb3ea70831360fde4d87dd9686aadfb22f703",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
+  "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
  },
  "environments": {
+  "modules/crispr/envs/minced.linux-64.pin.txt": "2fd72a86a523632d4c68f51830a2ac497bb87ae8c05612e927c236280b04172e",
+  "modules/crispr/envs/minced.yaml": "50f5048427bf81b799e4b6a73326bb0dd459bcafa322768a71abf5d1a6ccd9e3",
   "workflow/envs/blast.linux-64.pin.txt": "a10ea08e63cd2a834949190633bf03d7c1b03a0f6c9d967977c0bc982ebb68ab",
-  "workflow/envs/blast.yaml": "173a52b65e455bb8bded8f9fc3d0ef7b5d11702f3c4d18ef0d6694cf417181c7",
-  "workflow/envs/minced.linux-64.pin.txt": "2fd72a86a523632d4c68f51830a2ac497bb87ae8c05612e927c236280b04172e",
-  "workflow/envs/minced.yaml": "50f5048427bf81b799e4b6a73326bb0dd459bcafa322768a71abf5d1a6ccd9e3"
+  "workflow/envs/blast.yaml": "173a52b65e455bb8bded8f9fc3d0ef7b5d11702f3c4d18ef0d6694cf417181c7"
  },
  "job_counts": {
   "all": 1,

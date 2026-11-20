@@ -29,4 +29,4 @@ done
 - `src/make_figures.py`: entry point, overview and run lifecycle.
 - `src/detail_figures.py`: viral discovery, annotation and host, MAG track.
 
-Conventions: one white rounded plate per figure (readable on GitHub dark theme), text at 22 px in a 1640 px wide viewBox (12 px at the README width of 900 px), node colour = node type (input, software, output, viral sequences, threshold, and command/safety check in the lifecycle), dashed outline = optional module or explicit external input. Tool names and thresholds are the defaults in `config/modules/*.yaml`; when a default changes, change the figure source in the same commit.
+Conventions: one white rounded plate per figure (readable on GitHub dark theme), text at 22 px in a 1640 px wide viewBox (12 px at the README width of 900 px), node colour = node type (input, software, output, viral sequences, threshold, and command/safety check in the lifecycle), dashed outline = optional module or explicit external input. Tool names and thresholds are the defaults in `modules/*/config.yaml`; when a default changes, change the figure source in the same commit.

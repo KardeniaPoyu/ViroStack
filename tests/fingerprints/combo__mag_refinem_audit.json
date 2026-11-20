@@ -1,23 +1,25 @@
 {
  "code": {
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
+  "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
   "workflow/scripts/mag/operations.py": "feb2602c7b6c84e581d352cff7f22ff5c4174abee980eacfe253ea276f99df3f"
  },
  "environments": {
-  "workflow/envs/checkm2.linux-64.pin.txt": "16efc99784e2d6f85309d44d4b7bec0b11ef257b0d9eb6fdc606ba711a59ab43",
-  "workflow/envs/checkm2.yaml": "7e0553141c3d471fba478951b4014e429e5806e31242c63d9e49025997ab1808",
+  "modules/mag_binning/envs/mag-binning.linux-64.pin.txt": "78248c3b2fcc3e82f4d5d308d77dd9fae1611a39144786a9d0aae0b57b052cc7",
+  "modules/mag_binning/envs/mag-binning.yaml": "30b5c4f69402d3a23582cefd57d62f0d739526b8f448d6db3a85a7a2b6542f6c",
+  "modules/mag_binning/envs/refinem.linux-64.pin.txt": "b6a97dff8d599a49588b80461c5d0e38d39cca58f167312ed14c96f6ca78da1a",
+  "modules/mag_binning/envs/refinem.yaml": "6ecf39072140d401113dc7e7650fe07278fd12395b9d6537c258140e8eaf89fb",
+  "modules/mag_quality/envs/checkm2.linux-64.pin.txt": "16efc99784e2d6f85309d44d4b7bec0b11ef257b0d9eb6fdc606ba711a59ab43",
+  "modules/mag_quality/envs/checkm2.yaml": "7e0553141c3d471fba478951b4014e429e5806e31242c63d9e49025997ab1808",
+  "modules/mag_quality/envs/gunc.linux-64.pin.txt": "5ae8dd07bdb354ae0f171b6c99be3d9a37564f9df10ec23d09d4882c61cd824b",
+  "modules/mag_quality/envs/gunc.yaml": "a69a58ae96314e724efdff5f342f14808c61b4c85d48e60bd8e6ff575dc06e2a",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
-  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
-  "workflow/envs/gunc.linux-64.pin.txt": "5ae8dd07bdb354ae0f171b6c99be3d9a37564f9df10ec23d09d4882c61cd824b",
-  "workflow/envs/gunc.yaml": "a69a58ae96314e724efdff5f342f14808c61b4c85d48e60bd8e6ff575dc06e2a",
-  "workflow/envs/mag-binning.linux-64.pin.txt": "78248c3b2fcc3e82f4d5d308d77dd9fae1611a39144786a9d0aae0b57b052cc7",
-  "workflow/envs/mag-binning.yaml": "30b5c4f69402d3a23582cefd57d62f0d739526b8f448d6db3a85a7a2b6542f6c",
-  "workflow/envs/refinem.linux-64.pin.txt": "b6a97dff8d599a49588b80461c5d0e38d39cca58f167312ed14c96f6ca78da1a",
-  "workflow/envs/refinem.yaml": "6ecf39072140d401113dc7e7650fe07278fd12395b9d6537c258140e8eaf89fb"
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },
  "job_counts": {
   "all": 1,

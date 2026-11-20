@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "words": {
+    "selected": {
+      "state": "completed",
+      "order": 10
+    },
+    "no_qualifying_genomes": {
+      "state": "filtered_all",
+      "order": 20
+    }
+  }
+}

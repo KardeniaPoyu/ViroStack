@@ -1,5 +1,35 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/mag.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/mag_annotation.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/mag_annotation/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_annotation
 order: 14
+
+deliver:
+- path: mag_function.tsv
+  order: 54
+- path: mag_function_status.tsv
+  order: 55
+- path: mag_function_summary.tsv
+  order: 56
+status_docs:
+  words:
+    no_proteins: no protein was predicted, so annotation did not run.
+rule_order: 190
+stage: mags
+stage_order: 5
+stage_member_order: 6
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: eggNOG/KOfam/DIAMOND runs
+  execution_content: ''
+database_order:
+  kofam_ko_list: 17
+  kofam_profiles: 16
+method_tools:
+  kofamscan:
+    order: 29
+    display:
+    - KofamScan
+    - - kofamscan
+    - kofamkoala

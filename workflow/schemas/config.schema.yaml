@@ -167,6 +167,7 @@ properties:
       mag_annotation: *id002
       host_prediction: *id002
       gene_sharing: *id002
+      protein_prediction: *id002
       functional_annotation: *id002
       microbial_profiles: *id002
       crispr: *id002

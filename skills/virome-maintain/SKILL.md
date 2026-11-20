@@ -32,7 +32,7 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
   tests); its rules and targets sit inside `if CTX.enabled('NAME'):`, so a disabled module cannot run.
 - Snakemake already does scheduling, multi-node jobs, splitting, retries and timing; check
   [snakemake-features](references/snakemake-features.md) before writing a mechanism.
-- Defaults live only in `config/modules/NAME.yaml`; code reads `settings['key']`, so a missing key
+- Defaults live only in `modules/NAME/config.yaml`; code reads `settings['key']`, so a missing key
   fails loudly instead of silently using a second default.
 - Outputs, markers and receipts come from real runs, and checks are fixed rather than relaxed:
   downstream users trust them.
@@ -66,8 +66,9 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
   `workflow/rules/ENTRY.smk` or `modules/ENTRY/rules.smk`); added modules follow. The Snakefile, not your
   rule, sets `shell.prefix` (strict bash, thread caps, `TMPDIR`, release and snapshot checks).
 - `CTX` (from `workflow/scripts/control/config.py`) is the only way to build paths and read settings.
-- Control-plane errors (`workflow/scripts/control/*.py`, `scripts/pipeline.py`) need a registered
-  code in `workflow/scripts/control/errors.py`; then regenerate `docs/usage/errors.md`.
+- Register module-specific errors under `errors:` in their `module.yaml`. Register controller-wide
+  errors in `workflow/scripts/control/errors.py`. Regenerate `docs/usage/errors.md` with
+  `python scripts/generate_error_docs.py`.
 - `docs/development/module-map.md` and `docs/usage/errors.md` are generated. Never edit them by hand.
 
 ## Report precisely

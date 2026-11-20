@@ -41,6 +41,7 @@ from control.config import (
     read_yaml,
     resolve,
 )
+from control.modules import module_templates
 from control.dbguide import REQUIRED_MARKER, build_guidance, render_guidance
 from control.detach import follow_instructions, start_detached
 from control.errors import REGISTRY, render_error
@@ -332,10 +333,9 @@ def initialize(args):
     if (config_dir / "config.yaml").exists():
         raise ConfigError("Configuration already exists; refusing overwrite", code="PRJ001")
     config_dir.mkdir(parents=True, exist_ok=True)
-    templates = {path.name: path for path in (REPO / "config/modules").glob("*.yaml")}
-    templates.update({f"{mod['name']}.yaml": mod["dir"] / "config.yaml" for mod in DISCOVERED})
+    templates = module_templates(REPO)
     for name, path in templates.items():
-        target = config_dir / "modules" / name
+        target = config_dir / "modules" / f"{name}.yaml"
         target.parent.mkdir(exist_ok=True)
         if target.exists():
             raise ConfigError(f"Refusing overwrite: {target}", code="PRJ001")
@@ -349,11 +349,7 @@ def initialize(args):
         "run": {"directory": "runs/run-001"},
         "databases": "databases.yaml",
         "inputs": {},
-        "modules": {
-            name: {"enabled": False, "config": f"modules/{name}.yaml"}
-            for name in MODULES
-            if (config_dir / f"modules/{name}.yaml").exists()
-        },
+        "modules": {name: {"enabled": False, "config": f"modules/{name}.yaml"} for name in templates},
     }
     (config_dir / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
     (config_dir / "databases.yaml").write_text("# Add only resources required by selected tools.\n{}\n")

@@ -21,7 +21,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts/evidence"
-AMG = yaml.safe_load((ROOT / "config/modules/amg_evidence.yaml").read_text())
+AMG = yaml.safe_load((ROOT / "modules/amg_evidence/config.yaml").read_text())
 EXACT = "exact_sequence_verified"
 NEW_REASON = "checkv_contamination_without_host_coordinates"
 CONTAMINATION = [

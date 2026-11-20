@@ -1,5 +1,47 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/extensions.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/functional_annotation.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/functional_annotation/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: functional_annotation
 order: 17
+
+errors:
+- code: CFG019
+  after: CFG018
+  title: An HMM profile database has no gathering cutoffs, but hmm_gathering_cutoff
+    is on
+  next_step: 'hmmsearch --cut_ga needs a GA line in every profile and refuses the
+    file otherwise. Edit CONFIG: set modules.functional_annotation.hmm_gathering_cutoff
+    to false (hits are then similarity hits at E-value 10, not family assignments),
+    or select a profile database whose profiles all define GA (for example a Pfam
+    release). Then rerun `python scripts/pipeline.py check --config CONFIG`.'
+rule_order: 210
+stage: annotate
+stage_order: 4
+stage_member_order: 7
+evidence:
+  level: L4 (resource preparation, toy)
+  record: 'Real DIAMOND 2.0.4 build and search on a 69-amino-acid toy resource: exact query gave a unique 100% hit,
+    no-hit query no row; schema 2 registration, read-only attachment, reuse of a ready version, rejection of truncated
+    and wrong-checksum downloads, same-version lock (the loser cleaned up before the winner published; the reverse
+    order is untested). The module''s own rules are <=L2'
+  next_gate: Official databases
+  execution_content: 'Not bound: the record covers database preparation, which no plan scenario runs; the module''s
+    own rules are <=L2'
+database_order:
+  amrfinderplus: 24
+  functional_proteins: 29
+  phrogs: 25
+  vogdb: 26
+method_tools:
+  hmmer:
+    order: 30
+    display:
+    - HMMER
+    - - hmmer
+    - hmmer
+  amrfinderplus:
+    order: 31
+    display:
+    - AMRFinderPlus
+    - - ncbi-amrfinderplus
+    - amrfinderplus

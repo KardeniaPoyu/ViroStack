@@ -1,5 +1,61 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/mag.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/mag_catalog.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/mag_catalog/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_catalog
 order: 12
+
+reuse_order: 10
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  - mag_binning
+  - mag_quality
+  - mag_collection
+  omitted_consumers:
+  - mag_virus_integration.taxonomy
+  products:
+  - id: genomes
+    path: results/mag_catalog/genomes
+    binds:
+    - kind: input
+      key: mags
+errors:
+- code: CFG018
+  after: CFG017
+  title: A dRep quality filter in mag_catalog.dereplication is 0
+  next_step: 'dRep skips a filter of 0 (it keeps every genome), so 0 cannot mean ''no
+    contamination''. Edit CONFIG: give modules.mag_catalog.dereplication.min_completeness
+    or max_contamination a percentage above 0, or null to use mag_quality''s threshold;
+    to switch the contamination filter off use max_contamination: 100. Then rerun
+    `python scripts/pipeline.py check --config CONFIG`.'
+deliver:
+- path: mag_quality.tsv
+  order: 51
+- path: taxonomy/mag_taxonomy.tsv
+  order: 52
+rule_order: 170
+stage: mags
+stage_order: 5
+stage_member_order: 4
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: Dereplication and taxonomy runs
+  execution_content: ''
+database_order:
+  gtdb: 15
+method_tools:
+  gtdbtk:
+    order: 18
+    display:
+    - GTDB-Tk
+    - - gtdbtk
+    - gtdbtk
+  drep:
+    order: 28
+    display:
+    - dRep
+    - - drep
+    - drep

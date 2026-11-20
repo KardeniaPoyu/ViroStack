@@ -157,7 +157,7 @@ def test_breadth_filtered_abundance_entry(tmp_path):
 
 def test_contamination_flags_entry(tmp_path):
     # Flags read the catalog through `lib/fasta.py`, the other shared reader.
-    template = yaml.safe_load((ROOT / "config/modules/contamination_flags.yaml").read_text())
+    template = yaml.safe_load((ROOT / "modules/contamination_flags/config.yaml").read_text())
     genomad = tmp_path / "genomad.tsv"
     genomad.write_text(
         "seq_name\tchromosome_score\tplasmid_score\tvirus_score\tn_genes\n"

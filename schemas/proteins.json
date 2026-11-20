@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "kind": "proteins@1",
+  "description": "Exact saved protein FASTA and its SHA-256.",
+  "format": "bundle",
+  "fields": [
+    {
+      "name": "fasta_sha256",
+      "type": "string",
+      "unit": "sha256",
+      "nullable": false,
+      "description": "SHA-256 of the selected FASTA bytes.",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  ],
+  "members": {
+    "fasta": {
+      "format": "bytes",
+      "digest_field": "fasta_sha256",
+      "description": "Selected unmodified FASTA."
+    }
+  },
+  "binding_error_code": "CFG006"
+}

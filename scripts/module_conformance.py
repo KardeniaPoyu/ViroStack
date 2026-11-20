@@ -25,7 +25,10 @@ from control.modules import check_module, module_dirs  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
-    stages = list(yaml.safe_load((REPO / "config/stages.yaml").read_text())["stages"])
+    from control.config import MODULES
+    from control.stages import load_stages
+
+    stages = [name for name, _ in load_stages(REPO, MODULES)]
     directories = [Path(item).resolve() for item in argv] or module_dirs(REPO)
     failed = 0
     for directory in directories:

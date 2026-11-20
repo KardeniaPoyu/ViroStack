@@ -1,5 +1,30 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/extensions.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/defense.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/defense/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: defense
 order: 20
+rule_order: 240
+stage: annotate
+stage_order: 4
+stage_member_order: 12
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: Tool runs
+  execution_content: ''
+database_order:
+  defensefinder: 23
+method_tools:
+  defensefinder:
+    order: 37
+    display:
+    - DefenseFinder
+    - - defense-finder
+      - mdmparis-defense-finder
+    - defensefinder
+  pyrodigal:
+    order: 45
+    display:
+    - Pyrodigal
+    - - pyrodigal
+    - pyrodigal

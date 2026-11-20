@@ -1,5 +1,5 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/host.smk (work plan E3). Its parameter template
-# is config/modules/host_prediction.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/host_prediction/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: host_prediction
 order: 15
@@ -30,3 +30,49 @@ provides:
       host_order: {type: string, unit: label, description: Recorded host lineage order, compatibility_name: iphop_host_order}
       host_family: {type: string, unit: label, description: Recorded host lineage family, compatibility_name: iphop_host_family}
       host_genus: {type: string, unit: label, description: Recorded host lineage genus, compatibility_name: iphop_host_genus}
+
+reuse_order: 7
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  - viral_detection
+  - viral_quality
+  - viral_catalog
+  - mag_binning
+  - mag_quality
+  - mag_collection
+  - mag_catalog
+  omitted_consumers:
+  - mag_virus_integration.host_evidence
+  products:
+  - id: iphop_genus
+    path: results/host_prediction/prediction/native/Host_prediction_to_genus_m90.tsv
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - iphop
+deliver:
+- path: virus_host_evidence.tsv
+  order: 35
+rule_order: 280
+stage: annotate
+stage_order: 4
+stage_member_order: 3
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: iPHoP, WiSH, RaFAH runs
+  execution_content: ''
+database_order:
+  iphop: 18
+method_tools:
+  iphop:
+    order: 17
+    display:
+    - iPHoP
+    - - iphop
+    - iphop

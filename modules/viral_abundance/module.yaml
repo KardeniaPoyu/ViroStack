@@ -1,5 +1,5 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/abundance.smk (work plan E3). Its parameter template
-# is config/modules/viral_abundance.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/viral_abundance/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: viral_abundance
 order: 7
@@ -53,3 +53,380 @@ provides:
     type: status@1
     when: {setting: coverm_policies, contains: strict}
     files: {record: coverm_strict/abundance-status.product.json}
+
+reuse_order: 4
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  - viral_detection
+  - viral_quality
+  - viral_catalog
+  omitted_consumers:
+  - functional_summary.kegg
+  products:
+  - id: counts
+    path: results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv
+    group: matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - counts
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
+  - id: tpm
+    path: results/viral_abundance/breadth_filtered/votu_tpm.tsv
+    group: matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - tpm
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
+    - kind: module_param
+      module: amg_evidence
+      path:
+      - abundance
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
+    - kind: module_param
+      module: functional_summary
+      path:
+      - mge
+      - abundance
+      when:
+        path:
+        - mge
+        - enabled
+        equals: true
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
+    - kind: module_param
+      module: viral_diversity
+      path:
+      - abundance
+      when:
+        path:
+        - policy
+        equals: default
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
+    - kind: module_param
+      module: viral_diversity
+      path:
+      - abundance
+      when:
+        path:
+        - policy
+        equals: breadth_filtered
+  - id: rpkm
+    path: results/viral_abundance/breadth_filtered/votu_rpkm.tsv
+    group: matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - rpkm
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
+  - id: mean_depth
+    path: results/viral_abundance/breadth_filtered/votu_mean_depth.tsv
+    group: matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - mean_depth
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
+  - id: primary_counts
+    path: results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv
+    group: primary_matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - counts
+      when_source:
+        path:
+        - default_policy
+        equals: primary
+  - id: primary_tpm
+    path: results/viral_abundance/coverm_primary/votu_tpm.tsv
+    group: primary_matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - tpm
+      when_source:
+        path:
+        - default_policy
+        equals: primary
+    - kind: module_param
+      module: amg_evidence
+      path:
+      - abundance
+      when_source:
+        path:
+        - default_policy
+        equals: primary
+    - kind: module_param
+      module: functional_summary
+      path:
+      - mge
+      - abundance
+      when:
+        path:
+        - mge
+        - enabled
+        equals: true
+      when_source:
+        path:
+        - default_policy
+        equals: primary
+    - kind: module_param
+      module: viral_diversity
+      path:
+      - abundance
+      when:
+        path:
+        - policy
+        equals: default
+      when_source:
+        path:
+        - default_policy
+        equals: primary
+    - kind: module_param
+      module: viral_diversity
+      path:
+      - abundance
+      when:
+        path:
+        - policy
+        equals: primary
+  - id: primary_rpkm
+    path: results/viral_abundance/coverm_primary/votu_rpkm.tsv
+    group: primary_matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - rpkm
+      when_source:
+        path:
+        - default_policy
+        equals: primary
+  - id: primary_mean_depth
+    path: results/viral_abundance/coverm_primary/votu_mean_depth.tsv
+    group: primary_matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - mean_depth
+      when_source:
+        path:
+        - default_policy
+        equals: primary
+  - id: strict_counts
+    path: results/viral_abundance/coverm_strict/votu_counts_breadth_filtered.tsv
+    group: strict_matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - counts
+      when_source:
+        path:
+        - default_policy
+        equals: strict
+  - id: strict_tpm
+    path: results/viral_abundance/coverm_strict/votu_tpm.tsv
+    group: strict_matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - tpm
+      when_source:
+        path:
+        - default_policy
+        equals: strict
+    - kind: module_param
+      module: amg_evidence
+      path:
+      - abundance
+      when_source:
+        path:
+        - default_policy
+        equals: strict
+    - kind: module_param
+      module: functional_summary
+      path:
+      - mge
+      - abundance
+      when:
+        path:
+        - mge
+        - enabled
+        equals: true
+      when_source:
+        path:
+        - default_policy
+        equals: strict
+    - kind: module_param
+      module: viral_diversity
+      path:
+      - abundance
+      when:
+        path:
+        - policy
+        equals: default
+      when_source:
+        path:
+        - default_policy
+        equals: strict
+    - kind: module_param
+      module: viral_diversity
+      path:
+      - abundance
+      when:
+        path:
+        - policy
+        equals: strict
+  - id: strict_rpkm
+    path: results/viral_abundance/coverm_strict/votu_rpkm.tsv
+    group: strict_matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - rpkm
+      when_source:
+        path:
+        - default_policy
+        equals: strict
+  - id: strict_mean_depth
+    path: results/viral_abundance/coverm_strict/votu_mean_depth.tsv
+    group: strict_matrices
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - mean_depth
+      when_source:
+        path:
+        - default_policy
+        equals: strict
+deliver:
+- path: votu_counts_breadth_filtered.tsv
+  order: 4
+- path: votu_tpm.tsv
+  order: 5
+- path: votu_rpkm.tsv
+  order: 6
+- path: votu_mean_depth.tsv
+  order: 7
+- path: sample_mapping_summary.tsv
+  order: 8
+- path: coverm_primary/votu_counts_breadth_filtered.tsv
+  order: 9
+- path: coverm_primary/votu_tpm.tsv
+  order: 10
+- path: coverm_primary/votu_rpkm.tsv
+  order: 11
+- path: coverm_primary/votu_mean_depth.tsv
+  order: 12
+- path: coverm_primary/sample_mapping_summary.tsv
+  order: 13
+- path: breadth_filtered/votu_counts_breadth_filtered.tsv
+  order: 14
+- path: breadth_filtered/votu_tpm.tsv
+  order: 15
+- path: breadth_filtered/votu_rpkm.tsv
+  order: 16
+- path: breadth_filtered/votu_mean_depth.tsv
+  order: 17
+- path: breadth_filtered/sample_mapping_summary.tsv
+  order: 18
+rule_order: 120
+stage: quantify
+stage_order: 3
+stage_member_order: 1
+audit:
+  order: 30
+  check: read_proportion
+  exports:
+  - tpm_shares
+  - total_reads
+  - read_proportion
+evidence:
+  level: L3 (synthetic; L4 before the 2026-11-19 default change)
+  record: 'Breadth-filtered matrices equal a direct re-implementation and the source aggregator byte for byte on
+    a hand-computed fixture. In end-to-end HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation,
+    environments built from pin files), BWA-MEM and samtools ran in the abundance environment and the split breadth-filtered
+    rules mapped all 2,018 phiX174 reads to its vOTU (TPM 10^6); that run''s viral_abundance settings were the template
+    of f01a6ed (`default_policy: breadth_filtered`, `coverm_policies: []`; the scenario `verified/e2e_86599` takes
+    module selection and non-default settings from the run''s recorded methods), so CoverM did not run. Before abundance
+    policies existed (protocol `bwa_coverm_primary_strict`, records of 2026-11-10, before commit e35b01e), a two-sample
+    BWA/CoverM run with a verified catalog input passed an independent check of every alignment, a true-zero reference,
+    unmapped reads, both policy matrices and 28 product identities; its effective settings are not recorded in this
+    repository (that template had primary identity 90 %, aligned 75 %, MAPQ 0, breadth 0.75) and it ran the CoverM
+    rules before the policy split. Lowered (decision B4-D16 item 9) because no recorded real run is shown to have
+    used the default policy since B3-D3, CoverM `primary` (identity 90 %, aligned 75 %, MAPQ 0, breadth 0.75) through
+    `viral_coverm_profiles` and `summarize_viral_coverm`: run 86599 computed breadth_filtered only, and the two-sample
+    run''s settings cannot be compared'
+  next_gate: Pinned-environment run of the default plan (CoverM `primary`) through `pipeline.py`; representative
+    data
+  execution_content: '`verified/e2e_86599` `018507171303` verified at `f01a6ed` (run 86599; equal digest at that
+    commit; module selection and settings from that run''s recorded methods); execution content changed since (2026-11-19,
+    audit V04: `breadth_filtered` counts, breadth and depth come from primary alignments only, checked with samtools
+    1.22 on macOS on a synthetic SAM, not in the pinned environment; decision B3-D3: the default policy is CoverM
+    `primary`, so the default plan adds `viral_coverm_profiles` and `summarize_viral_coverm`, which run 86599 did
+    not run; decision B4-D5: breadth_filtered writes `breadth_filtered/` and the new job `publish_viral_abundance_default`
+    copies the default policy''s tables to the unprefixed names, run with the summary jobs'' planned commands on
+    hand-written mapping and CoverM tables, not with the tools; none of these changes repeated on HPC. 2026-11-20,
+    audit V37: the FASTA reader shared through `catalogs/common.py` and `lib/fasta.py` also reads gzip, and a script
+    that hands the FASTA to a tool hands it the plain text; a plain FASTA gives the same records and reaches the
+    tools as the same file as before (`tests/test_fasta_gzip_entries.py`), rule commands unchanged. 2026-11-20,
+    goal audit-batch5 A5: the shared `lib/states.py` also reads result_summary''s earlier word `provided` as `completed`
+    (decision B5-D4); viral_abundance writes no such word, so commands and outputs are unchanged D3 adds typed abundance
+    manifests after the existing matrix jobs. Synthetic tests confirm the default and enabled-policy matrix bindings
+    without changing the native commands or matrices.)'
+method_tools:
+  coverm:
+    order: 11
+    display:
+    - CoverM
+    - - coverm
+    - coverm

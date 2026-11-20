@@ -512,7 +512,7 @@ def config_difference(old: dict, new: dict, repo: Path | None = None) -> list[st
 
 def file_owners(repo: Path) -> dict[str, set[str]]:
     """Repository-relative file -> modules that use it (module map), empty when it cannot be read."""
-    from control.modules import builtin_names, discover
+    from control.modules import builtin_names, discover, module_template
     from control.reuse_equiv import code_files
 
     owners: dict[str, set[str]] = {}
@@ -530,7 +530,7 @@ def file_owners(repo: Path) -> dict[str, set[str]]:
             files = code_files(repo, [name])[0]
         except Exception:  # an older release's module map may not load with this code
             files = set()
-        template = f"config/modules/{name}.yaml" if name in builtin else f"modules/{name}/config.yaml"
+        template = module_template(repo, name).relative_to(repo).as_posix()
         for item in files | {template}:
             owners.setdefault(item, set()).add(name)
     for module in added:

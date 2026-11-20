@@ -8,11 +8,14 @@ value means, needs ``virostack.status/2``.
 
 from __future__ import annotations
 
+from pathlib import Path, PurePosixPath
+
 from lib.producer_states import PRODUCER_WORDS, producer_state
 from lib.states import PUBLIC
 
 SCHEMA = "virostack.status/1"
 DOCS_PATH = "docs/usage/status-schema.md"
+REPO = Path(__file__).resolve().parents[3]
 ACTIVE_PHASES = ("running", "failing")
 
 PHASES = {
@@ -97,7 +100,18 @@ ENUMS = {
 # Paths whose object keys are not fixed by this contract (described, but free to grow).
 OPEN = {"guard.owner", "attempts.latest", "attempts.all[]", "identity", "config_drift", "reuse", "controller"}
 
-R, O = True, False  # required / optional key
+
+def module_states_description(example=""):
+    return (
+        "Module name -> public state of its `status.json` (`unknown` if none, `unreadable` if it has no "
+        "known word): its `state`; for a record from an earlier run that has only `status`, that word "
+        "translated as in Module states. A module without `results/MODULE/status.json` shows the states "
+        "of its per-sample or per-step records (`status.json`, `*.status.json`, `*_status.json` at any "
+        f"depth below `results/MODULE/`{example}), as `mixed: a=1, b=2` when they differ."
+    )
+
+
+R, OPTIONAL = True, False  # required / optional key
 FIELDS: list[tuple[str, str, bool, str]] = [
     ("schema", "string", R, f"Always `{SCHEMA}` for this contract. Compare the whole string."),
     ("generated", "string", R, "When the report was made (ISO 8601, UTC)."),
@@ -215,10 +229,15 @@ FIELDS: list[tuple[str, str, bool, str]] = [
     ("timing.eta_basis", "string|null", R, "How `eta_seconds` was estimated; null when there is none."),
     ("guard", "object", R, "The writer guard `RUN/.writer` (docs/usage/recovery.md#writer-guard)."),
     ("guard.present", "boolean", R, "Whether a guard exists."),
-    ("guard.owner", "object|null", O, "Owner record: attempt, pid, hostname, slurm_job_id, started."),
-    ("guard.liveness", "string", O, "`alive`, `dead`, `unknown_other_host` or `unreadable`."),
-    ("guard.checked_on", "string", O, "Host where liveness was checked."),
-    ("guard.scheduler_state", "string|null", O, "Controller job state from `sacct` (other host only)."),
+    ("guard.owner", "object|null", OPTIONAL, "Owner record: attempt, pid, hostname, slurm_job_id, started."),
+    ("guard.liveness", "string", OPTIONAL, "`alive`, `dead`, `unknown_other_host` or `unreadable`."),
+    ("guard.checked_on", "string", OPTIONAL, "Host where liveness was checked."),
+    (
+        "guard.scheduler_state",
+        "string|null",
+        OPTIONAL,
+        "Controller job state from `sacct` (other host only).",
+    ),
     ("attempts", "object", R, "Every attempt of the run, failed ones included."),
     ("attempts.count", "integer", R, "Number of attempts."),
     ("attempts.latest", "object|null", R, "The newest attempt (same keys as an entry of `all`)."),
@@ -233,17 +252,7 @@ FIELDS: list[tuple[str, str, bool, str]] = [
         "`conda_prefix`: an explicit `--conda-prefix`, each null when not given; the whole value is null "
         "for an attempt that did not record them, such as one started before this field existed).",
     ),
-    (
-        "modules",
-        "object",
-        R,
-        "Module name -> public state of its `status.json` (`unknown` if none, `unreadable` if it has no "
-        "known word): its `state`; for a record from an earlier run that has only `status`, that word "
-        "translated as in Module states. A module without `results/MODULE/status.json` shows the states "
-        "of its per-sample or per-step records (`status.json`, `*.status.json`, `*_status.json` at any "
-        "depth below `results/MODULE/`, for example microbial_profiles' `metaphlan/S1.status.json` and "
-        "`humann/S1/status.json`), as `mixed: a=1, b=2` when they differ.",
-    ),
+    ("modules", "object", R, module_states_description()),
     ("modules.*", "string", R, ""),
     ("identity", "object", R, "Project, creation time, release and frozen configuration checks."),
     (
@@ -347,20 +356,54 @@ BRIEF_FORMAT = (
 )
 
 
-PRODUCER_MEANINGS = {
-    "selected": "mag_quality: genomes passed the selection.",
-    "no_qualifying_genomes": "mag_quality: candidates were assessed, none passed.",
-    "no_spacers_detected": "crispr: MinCED found no array in the sample, or in the shared step "
-    "no sample had a spacer to search.",
-    "no_matches": "crispr: spacers were searched and no hit met the identity, coverage and difference rules.",
-    "no_species_detected": "microbial_profiles: MetaPhlAn reported only UNCLASSIFIED.",
-    "no_bins": "mag_binning: a binner formed no bin.",
-    "no_proteins": "mag_annotation: no protein was predicted, so annotation did not run.",
-}
+def module_status_docs(repo=REPO):
+    """Read producer descriptions and path examples without affecting runtime status."""
+    from control.modules import discover
+
+    meanings, examples = {}, []
+    for module in discover(repo):
+        name = module["name"]
+        section = module.get("status_docs", {})
+        if not isinstance(section, dict) or set(section) - {"words", "nested_example"}:
+            raise ValueError(f"{name}: status_docs must map words and nested_example")
+        words = section.get("words", {})
+        if not isinstance(words, dict):
+            raise ValueError(f"{name}: status_docs.words must be a mapping")
+        for word, description in words.items():
+            if word not in PRODUCER_WORDS or word in meanings:
+                raise ValueError(f"{name}: unknown or duplicate producer status word {word!r}")
+            if (
+                not isinstance(description, str)
+                or not description.strip()
+                or any(character in description for character in "|\r\n")
+            ):
+                raise ValueError(f"{name}: invalid description of status word {word!r}")
+            meanings[word] = f"{name}: {description}"
+        paths = section.get("nested_example", [])
+        if not isinstance(paths, list) or any(
+            not isinstance(path, str)
+            or len(PurePosixPath(path).parts) < 2
+            or PurePosixPath(path).is_absolute()
+            or ".." in PurePosixPath(path).parts
+            or any(character in path for character in "`|\\\r\n")
+            for path in paths
+        ):
+            raise ValueError(f"{name}: status_docs.nested_example must list relative nested paths")
+        if paths:
+            examples.append(f"{name}' " + " and ".join(f"`{path}`" for path in paths))
+    example = ", for example " + "; ".join(examples) if examples else ""
+    return meanings, example
 
 
-def render_markdown() -> str:
-    """The checked-in docs/usage/status-schema.md."""
+def render_markdown(repo=REPO) -> str:
+    """Render this contract or return an earlier checkout's frozen status documentation."""
+    repo = Path(repo).resolve()
+    meanings, example = module_status_docs(repo)
+    previous = repo / DOCS_PATH
+    if repo != REPO and not meanings and not example and previous.is_file():
+        return previous.read_bytes().decode("utf-8")
+    if missing := PRODUCER_WORDS.keys() - meanings.keys():
+        raise ValueError(f"Missing descriptions of producer status words: {', '.join(sorted(missing))}")
     lines = [
         f"# Status report schema (`{SCHEMA}`)",
         "",
@@ -408,7 +451,7 @@ def render_markdown() -> str:
         "",
         "| Word in `status` | Public `state` | Producer and meaning |",
         "|---|---|---|",
-        *[f"| `{word}` | `{producer_state(word)}` | {PRODUCER_MEANINGS[word]} |" for word in PRODUCER_WORDS],
+        *[f"| `{word}` | `{producer_state(word)}` | {meanings[word]} |" for word in PRODUCER_WORDS],
         "",
         "## Suggestions",
         "",
@@ -471,5 +514,7 @@ def render_markdown() -> str:
     ]
     for path, kind, required, meaning in FIELDS:
         flag = "" if required else " (optional)"
+        if path == "modules":
+            meaning = module_states_description(example)
         lines.append(f"| `{path}` | {kind}{flag} | {meaning} |")
     return "\n".join(lines) + "\n"

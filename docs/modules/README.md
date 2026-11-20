@@ -3,7 +3,7 @@ description: "The module parameter files are the primary editable instructions; 
 ---
 # Module guide
 
-The module parameter files in [config/modules](../../config/modules/) are the primary editable instructions. Modules are selected in the main configuration; tool selection and parameters are local to each module. No module is implicitly enabled to satisfy another module's needs.
+The module parameter files in [module directories](../../modules/) are the primary editable instructions. Modules are selected in the main configuration; tool selection and parameters are local to each module. No module is implicitly enabled to satisfy another module's needs.
 
 | Module family | Inputs and formal purpose | Important boundary |
 |---|---|---|
@@ -62,7 +62,7 @@ For viral quality, the source CheckV `evidence_tiers` policy controls community 
 
 Viral candidates and CheckV regions: `viral_detection` unions the callers' candidates by exact sequence (`sources.tsv` `source_tools`, `exact_tool_count`) and also places each call on its assembly contig (`parent_id`, `region_start`, `region_end`; VIBRANT `CONTIG_fragment_N` and VirSorter2 `CONTIG||...` calls are found in their contig by sequence), so `overlap_tool_count` counts the tools whose calls overlap a candidate there by at least 1 bp: a whole-contig call and a caller-trimmed region of it share support. That column is reported only; `viral_quality`'s `multi_tool` still reads exact-sequence support, and at the default `min_viral_genes: 0` neither changes a decision. In `viral_quality` a candidate in which CheckV finds viral regions (`proviruses.fna` `PARENT_1`, `PARENT_2`, ...) is represented by them; every region, also the only one of its candidate, goes through `checkv end_to_end` a second time with the same database and is selected on its own row (`region_quality_summary.tsv`, header-only when no candidate has a host region; `decisions.tsv` `quality_evidence_scope` `region_checkv_rerun`), so its contamination describes the region, not the parent's host share. The kept sequence is the region as the first pass cut it, also when the second pass finds a host flank in it: it is not cut again, and `decisions.tsv` `proviral_in_rerun` flags it (counted in `status.json` `regions_proviral_in_rerun`). A sequence without host region keeps its own first-pass row. A CheckV contamination of `NA` still passes the contamination limits (it is read as 0) and is written as `NA` with `contamination_known` `false`; `status.json` counts such rows (`contamination_unknown`, `contamination_unknown_in_community`).
 
-For custom iPHoP prediction, either supply existing trees with their manifest or set `build_trees: true`. Tree building requires MAGs, a `mag_id`/`taxonomy` table, matching GTDB and iPHoP resource manifests, a configured GTDB release and an outgroup for each represented domain. `compatibility_evidence` is a JSON document containing `gtdb_release`, `database_manifest_sha256` (iPHoP), `gtdb_manifest_sha256`, and a nonempty `basis` supplied by the user. The workflow checks those identities and records the basis; it does not independently establish that the references are biologically or technically compatible. See [host parameters](../../config/modules/host_prediction.yaml).
+For custom iPHoP prediction, either supply existing trees with their manifest or set `build_trees: true`. Tree building requires MAGs, a `mag_id`/`taxonomy` table, matching GTDB and iPHoP resource manifests, a configured GTDB release and an outgroup for each represented domain. `compatibility_evidence` is a JSON document containing `gtdb_release`, `database_manifest_sha256` (iPHoP), `gtdb_manifest_sha256`, and a nonempty `basis` supplied by the user. The workflow checks those identities and records the basis; it does not independently establish that the references are biologically or technically compatible. See [host parameters](../../modules/host_prediction/config.yaml).
 
 ## Inputs and evidence layers in summaries
 
@@ -160,7 +160,7 @@ into the project and update its lock. The old package remains available for runs
 A built-in module may live in a directory too (`modules/<name>/` with `module.yaml` holding `name`,
 optionally `stage`, and `rules.smk`; the optional files above may join it). Its rules are included where
 its rule file was in the Snakefile's `RULE_FILES`, so the order of the module list and of the rules is
-unchanged. Its parameter template stays `config/modules/<name>.yaml`, its stage `config/stages.yaml`, its
+unchanged. Its parameter template stays `modules/<name>/config.yaml`, its stage `config/stages.yaml`, its
 methods sentence `workflow/scripts/control/methods.py` and its level the evidence table, so a directory
 with `config.yaml`, `methods` or `evidence` does not conform. All 35 have moved (work plan E3, 2026-11-17). `workflow/rules/` keeps only shared code: `common.smk` and `genes.smk` (helpers and the shared gene calls), `databases.smk`, `annotation.smk` (the DRAM-v flag correction), `extensions.smk` (`EXT_SCRIPT`) and `mag.smk` (the MAG setup that every MAG stage reads).
 

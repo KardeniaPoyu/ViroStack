@@ -121,8 +121,8 @@ status paths resolve relative to the manifest. Its columns are prefixed by `impo
 run when that run selects `catalog_stats.composition`. Both native files, the
 source catalog, the providing code and the declaration must still match. The new
 summary retains the qualified columns and records `origin=imported`. An ordinary
-contributed module can also declare `reuse` using the existing file-to-configuration
-binding format in [the reuse table](../../../config/reuse.yaml).
+contributed module can also declare `reuse` in its manifest, using the same file-to-configuration
+binding format as [the abundance declaration](../../../modules/viral_abundance/module.yaml).
 
 ## Caller inputs and selection
 

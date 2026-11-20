@@ -1,7 +1,26 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/diversity.smk (work plan E3). Its parameter template
-# is config/modules/viral_diversity.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/viral_diversity/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: viral_diversity
 order: 33
 requires:
   - {optional: abundance_set@1}
+
+deliver:
+- path: alpha.tsv
+  order: 22
+- path: richness_estimates.tsv
+  order: 28
+- path: bray_curtis.tsv
+  order: 29
+- path: pcoa_scores.tsv
+  order: 30
+rule_order: 380
+stage: quantify
+stage_order: 3
+stage_member_order: 2
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: Real abundance matrix
+  execution_content: ''

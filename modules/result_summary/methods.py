@@ -1,6 +1,7 @@
 """Methods text for the recorded summary configuration."""
 
-from control.methods import imgvr_coverage_description
+from pathlib import Path
+import csv
 
 
 def paragraph(p, n, run, source_run=None):
@@ -71,3 +72,34 @@ def paragraph(p, n, run, source_run=None):
             "evidence read."
         )
     return text
+
+
+def imgvr_coverage_description(source_run):
+    if source_run is not None:
+        table = source_run / "results/result_summary/annotation.tsv"
+        if not table.is_file():
+            return " The recorded run has no summary annotation table documenting the IMG/VR coverage rule."
+        if (source_run / "provenance/products.json").exists():
+            from control.identity import IdentityError
+            from control.products import verify_import
+
+            try:
+                product = verify_import(table)
+            except IdentityError:
+                product = None
+            if not product or Path(product["run"]).resolve() != source_run.resolve():
+                return " The IMG/VR coverage rule could not be verified from the recorded annotation table."
+        with table.open(newline="", encoding="utf-8") as handle:
+            columns = set(next(csv.reader(handle, delimiter="\t"), ()))
+        if not {"imgvr_qcov_hsp_union", "imgvr_scov_hsp_union"} <= columns:
+            if "imgvr_identity_method" in columns:
+                return (
+                    " IMG/VR coverage for thresholding was the merged HSP span on each sequence. "
+                    "The annotation table states the separate identity rule."
+                )
+            return " The recorded annotation table does not identify the IMG/VR coverage rule."
+    return (
+        " With btop, query and subject coverage were the query and subject bases of the same counted "
+        "columns; without btop, coverage was the merged span of the HSPs (the merged span is "
+        "reported in both cases, outside the thresholds)."
+    )

@@ -1,42 +1,68 @@
 #!/usr/bin/env python3
-"""The rule text Snakemake reads: the rule files of the Snakefile's ``RULE_FILES``, in order, joined.
+"""Compare the text of the ranked workflow rule sources in inclusion order.
 
-    python scripts/rule_text.py check                 # working tree against HEAD; exit 1 on a difference
-    python scripts/rule_text.py check --against REV   # working tree against another commit
-    python scripts/rule_text.py check --ignore-headers  # a cut: same bodies, only known headers
+    python scripts/rule_text.py check --against REV
+    python scripts/rule_text.py check --ignore-headers
 
-A built-in module that moves into ``modules/<name>/`` (work plan E3) must leave this text byte-identical:
-the same rules, in the same bytes and the same order, only read from another file. That is stronger than
-the plan fingerprint, which compares what the rules run, not their text. Each entry of ``RULE_FILES`` is
-``workflow/rules/ENTRY.smk`` or ``modules/ENTRY/rules.smk``, as ``control.modules.rule_paths`` resolves
-it; modules added as directories are included after these and are not part of the text.
+The ranked inventory includes the built-in and shared rule sources, or the recorded
+tuple in earlier releases. Unranked contributed modules follow at execution time.
 """
 
 from __future__ import annotations
 
 import argparse
-import ast
-import re
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-ENTRIES = re.compile(r"^RULE_FILES = \((.*?)^\)", re.S | re.M)
+sys.path.insert(0, str(REPO / "workflow/scripts"))
+from control.modules import declared_rule_entries, legacy_rule_entries, rule_declaration_paths  # noqa: E402
 
 
 def entries(snakefile: str) -> tuple[str, ...]:
-    """The ``RULE_FILES`` tuple of a Snakefile's text."""
-    found = ENTRIES.search(snakefile)
-    if not found:
-        raise ValueError("the Snakefile has no RULE_FILES tuple")
-    return tuple(ast.literal_eval("(" + found.group(1) + ")"))
+    """The rule inventory from a historical Snakefile."""
+    return legacy_rule_entries(snakefile)
+
+
+def ranked_entries(paths, read) -> tuple[str, ...]:
+    names = legacy_rule_entries(read("workflow/Snakefile"), required=False) or declared_rule_entries(
+        paths, read
+    )
+    if not names:
+        raise ValueError("The workflow has no rule order declarations or historical rule inventory")
+    return names
+
+
+def commit_declarations(repo: Path, rev: str) -> list[str]:
+    listing = subprocess.run(
+        ["git", "-C", str(repo), "ls-tree", "-r", "--name-only", rev, "--", "modules", "workflow/rules"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return [
+        path
+        for path in listing.stdout.splitlines()
+        if (
+            path.startswith("modules/")
+            and path.count("/") == 2
+            and path.endswith(("/module.yaml", ".rules.yaml"))
+        )
+        or (path.startswith("workflow/rules/") and path.count("/") == 2 and path.endswith(".rules.yaml"))
+    ]
 
 
 def rule_text(names: tuple[str, ...], exists: Callable[[str], bool], read: Callable[[str], str]) -> list:
     """(path, text) of each entry in order: ``workflow/rules/NAME.smk`` if it exists, else the module's."""
     found = []
     for name in names:
+        if name.startswith("modules/") and Path(name).suffix == ".smk":
+            if name.count("/") != 2 or ".." in Path(name).parts or not exists(name):
+                raise ValueError(f"unsafe or missing module rule file {name!r}")
+            found.append((name, read(name)))
+            continue
         shared, own = f"workflow/rules/{name}.smk", f"modules/{name}/rules.smk"
         path = shared if exists(shared) else own
         if not exists(path):
@@ -126,9 +152,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     exists, read = commit(REPO, args.against)
-    old = rule_text(entries(read("workflow/Snakefile")), exists, read)
+    old = rule_text(ranked_entries(commit_declarations(REPO, args.against), read), exists, read)
     exists, read = tree(REPO)
-    new = rule_text(entries(read("workflow/Snakefile")), exists, read)
+    paths = [path.relative_to(REPO).as_posix() for path in rule_declaration_paths(REPO)]
+    new = rule_text(ranked_entries(paths, read), exists, read)
     if args.ignore_headers:
         (old_bodies, old_headers), (new_bodies, new_headers) = without_headers(old), without_headers(new)
         problems = compare(old_bodies, new_bodies)

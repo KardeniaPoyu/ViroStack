@@ -5,17 +5,16 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.dbguide import LICENCE_NOTES  # noqa: E402
 from control.methods import DVF_PROTOCOL  # noqa: E402
+from databases.manage import load_registry  # noqa: E402
 
 COMMIT = "6bc7895b9f0cb99c352ffa234caefd04b299dc61"
 REPO = "github.com/secdio/DeepVirFinder_protocol"
 VENDOR = ROOT / "workflow/scripts/vendor/deepvirfinder"
-SPEC = yaml.safe_load((ROOT / "resources/databases/registry.yaml").read_text())["resources"]["dvf_models"]
+SPEC = load_registry(ROOT / "resources/databases/registry.yaml")["dvf_models"]
 
 
 def test_every_place_names_the_same_upstream_commit():

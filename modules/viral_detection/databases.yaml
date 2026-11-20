@@ -1,0 +1,73 @@
+schema_version: 1
+resources:
+  virsorter2:
+    version: user-supplied
+    access: manual
+    summary: VirSorter2 HMM and classifier database for viral contig detection
+    homepage: https://github.com/jiarong/VirSorter2
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.hmm'
+    - '**/*.pkl'
+    builder: none
+    space_bytes: null
+    environment: virsorter2
+  vibrant:
+    version: 1.0.1-reference
+    access: manual
+    summary: VIBRANT KEGG/Pfam/VOG HMM databases for viral contig detection
+    homepage: https://github.com/AnantharamanLab/VIBRANT
+    license: Tool GPL-3.0-or-later; its setup downloads KEGG-derived profiles under KEGG's terms (academic use free, commercial use needs a KEGG licence, no redistribution), Pfam and VOGDB.
+    expected:
+    - '**/KEGG_profiles_prokaryotes.HMM'
+    - '**/KEGG_profiles_prokaryotes.HMM.h3f'
+    - '**/KEGG_profiles_prokaryotes.HMM.h3i'
+    - '**/KEGG_profiles_prokaryotes.HMM.h3m'
+    - '**/KEGG_profiles_prokaryotes.HMM.h3p'
+    - '**/Pfam-A_v32.HMM'
+    - '**/Pfam-A_v32.HMM.h3f'
+    - '**/Pfam-A_v32.HMM.h3i'
+    - '**/Pfam-A_v32.HMM.h3m'
+    - '**/Pfam-A_v32.HMM.h3p'
+    - '**/VOGDB94_phage.HMM'
+    - '**/VOGDB94_phage.HMM.h3f'
+    - '**/VOGDB94_phage.HMM.h3i'
+    - '**/VOGDB94_phage.HMM.h3m'
+    - '**/VOGDB94_phage.HMM.h3p'
+    builder: none
+    space_bytes: null
+    environment: vibrant
+  vibrant_models:
+    version: user-supplied
+    access: manual
+    summary: VIBRANT machine-learning model files (*.sav) for viral contig detection
+    homepage: https://github.com/AnantharamanLab/VIBRANT
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.sav'
+    builder: none
+    space_bytes: null
+    environment: vibrant
+  dvf_models:
+    version: pytorch-protocol
+    access: manual
+    summary: DeepVirFinder PyTorch checkpoints and calibration files for viral contig detection
+      (models/ of the DeepVirFinder PyTorch protocol, upstream commit 6bc7895b9f0cb99c352ffa234caefd04b299dc61)
+    homepage: https://github.com/secdio/DeepVirFinder_protocol/tree/6bc7895b9f0cb99c352ffa234caefd04b299dc61
+    license: USC-RL v1.0, academic or non-commercial use only; the user confirms eligibility before acquisition.
+    expected:
+    - 'model_siamese_varlen_0.15k*.pth'
+    - 'model_siamese_varlen_0.15k*Y_pred*'
+    - 'model_siamese_varlen_0.15k*Y_true*'
+    - 'model_siamese_varlen_0.3k*.pth'
+    - 'model_siamese_varlen_0.3k*Y_pred*'
+    - 'model_siamese_varlen_0.3k*Y_true*'
+    - 'model_siamese_varlen_0.5k*.pth'
+    - 'model_siamese_varlen_0.5k*Y_pred*'
+    - 'model_siamese_varlen_0.5k*Y_true*'
+    - 'model_siamese_varlen_1k*.pth'
+    - 'model_siamese_varlen_1k*Y_pred*'
+    - 'model_siamese_varlen_1k*Y_true*'
+    builder: none
+    space_bytes: null
+    environment: dvf

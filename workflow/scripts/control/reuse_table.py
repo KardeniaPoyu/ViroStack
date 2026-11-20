@@ -1,4 +1,4 @@
-"""Validated reuse bindings from the built-in table and contributed module manifests."""
+"""Validated product reuse bindings from owned and historical declarations."""
 
 from __future__ import annotations
 
@@ -198,9 +198,12 @@ def parse_entry(name, item, names, defaults, origin, requires=(), features=()) -
     return ModuleEntry(name, tuple(dict.fromkeys(upstream)), omitted, products, requires, features)
 
 
-def load_table(repo: Path) -> dict[str, ModuleEntry]:
-    repo = Path(repo)
-    raw = read_yaml(repo / TABLE_RELATIVE)
+def legacy_entries(repo: Path) -> dict:
+    """Read the registry used by releases that predate per-module declarations."""
+    path = repo / TABLE_RELATIVE
+    if not path.exists() and not path.is_symlink():
+        return {}
+    raw = read_yaml(path)
     keys(raw, {"schema_version", "modules"}, "reuse table")
     if (
         type(raw.get("schema_version")) is not int
@@ -208,42 +211,50 @@ def load_table(repo: Path) -> dict[str, ModuleEntry]:
         or not isinstance(raw.get("modules"), dict)
     ):
         raise malformed("schema_version must be 1 and modules a mapping")
-    builtin = builtin_names(repo)
-    modules = {item["name"]: item for item in discover(repo, builtin)}
-    names = set(builtin) | set(modules)
-    templates = {}
+    return raw["modules"]
 
-    def defaults(name):
-        if name not in templates:
-            path = (
-                repo / "config/modules" / f"{name}.yaml"
-                if name in builtin
-                else modules[name]["dir"] / "config.yaml"
-            )
-            templates[name] = read_yaml(path)
-        return templates[name]
 
-    table = {}
-    for name, item in raw["modules"].items():
-        if name not in names:
-            raise malformed(f"unknown module {name}")
-        table[name] = parse_entry(name, item, names, defaults, TABLE_RELATIVE)
+def ordered_declarations(modules):
+    """Retain explicit reuse presentation order ahead of ordinary discovered declarations."""
+    order = {}
     for name, module in modules.items():
-        if "reuse" not in module and not module.get("provides"):
+        if "reuse_order" not in module:
             continue
         origin = str(module["dir"] / "module.yaml")
-        try:
-            features = tuple(
+        position = module["reuse_order"]
+        if "reuse" not in module or type(position) is not int or position < 1:
+            raise malformed("reuse_order needs a reuse declaration and a positive integer", origin)
+        if position in order.values():
+            raise malformed(f"duplicate reuse_order {position}", origin)
+        order[name] = position
+    names = sorted(modules, key=lambda name: (name not in order, order.get(name, 0), name))
+    return (modules[name] for name in names)
+
+
+def module_entry(module, builtin, names, defaults, table):
+    name = module["name"]
+    if "reuse" not in module and (name in builtin or not module.get("provides")):
+        return None
+    origin = str(module["dir"] / "module.yaml")
+    try:
+        # Native typed sidecars are distinct from the existing, explicitly reusable files.
+        # Continue to auto-bind declared feature pairs for contributed modules only.
+        features = (
+            ()
+            if name in builtin
+            else tuple(
                 FeaturePair(key, spec["table"], spec["status"])
                 for key, spec in declared_products(module).items()
             )
-            if "reuse" not in module and not features:
-                continue
-            requires = tuple(declared_requirements(module))
-        except ValueError as exc:
-            raise malformed(str(exc), origin) from exc
-        if name in table:
-            raise malformed(f"{name} already declares reuse in {TABLE_RELATIVE}", origin)
+        )
+        if "reuse" not in module and not features:
+            return None
+        requires = () if name in builtin else tuple(declared_requirements(module))
+    except ValueError as exc:
+        raise malformed(str(exc), origin) from exc
+    if name in table:
+        raise malformed(f"{name} already declares reuse in {TABLE_RELATIVE}", origin)
+    if name not in builtin:
         rules = (module["dir"] / "rules.smk").read_text()
         literal = TYPED_INPUT_LITERAL.findall(rules)
         if set(literal) - set(requires):
@@ -253,10 +264,40 @@ def load_table(repo: Path) -> dict[str, ModuleEntry]:
                 f"{name}: dynamic reusable typed inputs must declare every supported input type in requires",
                 origin,
             )
-        entry = parse_entry(name, module.get("reuse", {}), names, defaults, origin, requires, features)
-        dependencies = list(entry.upstream)
-        for kind in requires:
-            _, producer = PRODUCT_DEPENDENCIES[kind]
-            dependencies.extend((producer, *table[producer].upstream))
-        table[name] = replace(entry, upstream=tuple(dict.fromkeys(dependencies)))
+    entry = parse_entry(name, module.get("reuse", {}), names, defaults, origin, requires, features)
+    dependencies = list(entry.upstream)
+    for kind in requires:
+        _, producer = PRODUCT_DEPENDENCIES[kind]
+        if producer not in table:
+            raise malformed(f"{name}: no reuse declaration for the {kind} provider", origin)
+        dependencies.extend((producer, *table[producer].upstream))
+    return replace(entry, upstream=tuple(dict.fromkeys(dependencies)))
+
+
+def load_table(repo: Path) -> dict[str, ModuleEntry]:
+    repo = Path(repo)
+    raw = legacy_entries(repo)
+    builtin = builtin_names(repo)
+    modules = {item["name"]: item for item in discover(repo)}
+    names = set(builtin) | set(modules)
+    templates = {}
+
+    def defaults(name):
+        if name not in templates:
+            directory = modules[name]["dir"] if name in modules else repo / "modules" / name
+            path = directory / "config.yaml"
+            if name in builtin and not path.is_file():
+                path = repo / "config/modules" / f"{name}.yaml"
+            templates[name] = read_yaml(path)
+        return templates[name]
+
+    table = {}
+    for name, item in raw.items():
+        if name not in names:
+            raise malformed(f"unknown module {name}")
+        table[name] = parse_entry(name, item, names, defaults, TABLE_RELATIVE)
+    for module in ordered_declarations(modules):
+        entry = module_entry(module, builtin, names, defaults, table)
+        if entry is not None:
+            table[entry.name] = entry
     return table

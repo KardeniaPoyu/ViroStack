@@ -9,7 +9,11 @@ Placeholders ``CONFIG`` and ``RUN`` in a next step are replaced by the actual pa
 from __future__ import annotations
 
 import re
+from collections import defaultdict, deque
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
 
 DOCS_PATH = "docs/usage/errors.md"
 STATUS = "python scripts/pipeline.py status --run RUN"
@@ -31,7 +35,7 @@ def _info(title: str, *next_step: str) -> ErrorInfo:
     return ErrorInfo(title, " ".join(next_step))
 
 
-REGISTRY: dict[str, ErrorInfo] = {
+_CORE_REGISTRY: dict[str, ErrorInfo] = {
     # Configuration files and the checkout's defaults
     "CFG001": _info(
         "Configuration file is unreadable",
@@ -40,8 +44,7 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "CFG002": _info(
         "Module defaults templates are missing or unreadable",
-        "This checkout is incomplete or was edited. Ask the user: restore it with `git status` and",
-        "`git checkout -- config/modules`, or reinstall the release.",
+        "Check the template path in the message and reinstall the recorded release if it is missing.",
     ),
     "CFG003": _info(
         "Snakemake is missing or has the wrong version",
@@ -56,7 +59,7 @@ REGISTRY: dict[str, ErrorInfo] = {
     "CFG005": _info(
         "Unknown or malformed configuration field",
         "Edit CONFIG: remove or rename the field named in the message. Valid module fields are in",
-        f"config/modules/NAME.yaml. Then rerun `{CHECK}`.",
+        f"modules/NAME/config.yaml. Then rerun `{CHECK}`.",
     ),
     "CFG006": _info(
         "Configuration value has the wrong type or form",
@@ -92,17 +95,12 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "CFG014": _info(
         "Unknown module name",
-        "Use only module names listed in config/modules/ (file name without .yaml) in CONFIG.",
+        "Use a module declared by this release in CONFIG. See the available names in config/config.yaml.",
     ),
     "CFG015": _info(
         "A required input is not provided",
         "Fill the column or `inputs:` entry named in the message with an existing file, or enable the",
         "module that produces it in CONFIG. Never create placeholder files.",
-    ),
-    "CFG016": _info(
-        "DRAM-v annotation input is ambiguous or missing",
-        "Either enable DRAM-v in viral_annotation or import exactly one DRAM-v annotation table via",
-        f"the inputs named in CONFIG, then rerun `{CHECK}`.",
     ),
     "CFG017": _info(
         "A rule file is missing, or a built-in module's rules are in two places",
@@ -110,48 +108,6 @@ REGISTRY: dict[str, ErrorInfo] = {
         "exactly one of workflow/rules/NAME.smk and modules/NAME/rules.smk, with NAME listed in the",
         "Snakefile's RULE_FILES; ask the user before restoring files. Then rerun",
         "`python scripts/module_conformance.py`.",
-    ),
-    "CFG018": _info(
-        "A dRep quality filter in mag_catalog.dereplication is 0",
-        "dRep skips a filter of 0 (it keeps every genome), so 0 cannot mean 'no contamination'. Edit CONFIG:",
-        "give modules.mag_catalog.dereplication.min_completeness or max_contamination a percentage above 0,",
-        "or null to use mag_quality's threshold; to switch the contamination filter off use",
-        f"max_contamination: 100. Then rerun `{CHECK}`.",
-    ),
-    "CFG019": _info(
-        "An HMM profile database has no gathering cutoffs, but hmm_gathering_cutoff is on",
-        "hmmsearch --cut_ga needs a GA line in every profile and refuses the file otherwise. Edit CONFIG:",
-        "set modules.functional_annotation.hmm_gathering_cutoff to false (hits are then similarity hits at",
-        "E-value 10, not family assignments), or select a profile database whose profiles all define GA",
-        f"(for example a Pfam release). Then rerun `{CHECK}`.",
-    ),
-    "CFG020": _info(
-        "result_summary's AMG tables and amg_evidence read different abundance matrices",
-        "The AMG gene, KO, carrier and host tables take detection, positive samples and maximum TPM from",
-        "the TPM matrix amg_evidence reads. Edit CONFIG so both read one policy: leave",
-        "modules.amg_evidence.parameters.abundance and modules.result_summary.parameters.imports",
-        "(counts, tpm, rpkm, mean_depth) null to read viral_abundance's default_policy, or set",
-        "amg_evidence.abundance to the file of result_summary's imports.tpm (or the reverse). Ask the",
-        f"user which policy the study reports if unsure. Then rerun `{CHECK}`.",
-    ),
-    "CFG021": _info(
-        "Imported vOTU clusters and member manifest break the membership rules",
-        "Every member must appear in one vOTU, once, with exactly one row in the member manifest, and every",
-        "representative must be among its own members (as ViroStack's own clusters.tsv and members.tsv are).",
-        "The manifest names each member in a `joint_id` column and its sample in `sample_id` (or `sample`),",
-        "the columns the summary reads; a manifest with other column names (an import layout may name its",
-        "own) needs a copy with these names, given as result_summary.imports.members in CONFIG.",
-        "Ask the user for corrected tables from the workflow or run that wrote them; never delete, add or",
-        "rename rows to make them agree. Then rerun the same `init` command, or",
-        f"`{CHECK}` for a configuration that names the tables.",
-    ),
-    "CFG022": _info(
-        "result_summary imports an incomplete or conflicting set of abundance matrices",
-        "One abundance.tsv row joins counts, TPM, RPKM and mean depth of one abundance set. Edit CONFIG:",
-        "under modules.result_summary.parameters.imports set all four of counts, tpm, rpkm and mean_depth",
-        "to the matrices of one set (one run and policy), or leave all four null to read viral_abundance's",
-        "default_policy. Ask the user which set the study reports if unsure; never fill the missing ones",
-        f"with matrices of another set. Then rerun `{CHECK}`.",
     ),
     # Resources, databases and external inputs
     "RES001": _info(
@@ -577,7 +533,7 @@ REGISTRY: dict[str, ErrorInfo] = {
     # Extending a finished run (explicit reuse of completed products)
     "REU001": _info(
         "Unknown module, or a module whose products cannot be reused",
-        "Pass `--reuse` module names from the list in the message (table: config/reuse.yaml), or omit",
+        "Pass `--reuse` module names from the list in the message, or omit",
         "`--reuse` to let extend choose and report what it cannot reuse.",
     ),
     "REU002": _info(
@@ -624,8 +580,8 @@ REGISTRY: dict[str, ErrorInfo] = {
     ),
     "REU010": _info(
         "Reuse table or reuse record is malformed",
-        "For config/reuse.yaml restore it from the checkout (`git checkout -- config/reuse.yaml`). For a",
-        "reuse record, regenerate the configuration with `python scripts/pipeline.py extend`.",
+        "Check the reuse declaration named in the message against its release. For a reuse record,",
+        "regenerate the configuration with `python scripts/pipeline.py extend`.",
     ),
     # Read intake and disk preflight
     "INT001": _info(
@@ -728,6 +684,94 @@ REGISTRY: dict[str, ErrorInfo] = {
 }
 
 
+_CODE = re.compile(r"[A-Z]{3}[0-9]{3}")
+_REQUIRED_ERROR_FIELDS = {"code", "title", "next_step"}
+
+
+def _is_code(value: object) -> bool:
+    return isinstance(value, str) and _CODE.fullmatch(value) is not None
+
+
+def _module_errors(module: dict) -> Iterator[tuple[str, ErrorInfo, str | None]]:
+    source = module["dir"] / "module.yaml"
+    declarations = module.get("errors", [])
+    if not isinstance(declarations, list):
+        raise ValueError(f"{source}: errors must be a list")
+    for index, item in enumerate(declarations, 1):
+        location = f"{source}: errors entry {index}"
+        if (
+            not isinstance(item, dict)
+            or not _REQUIRED_ERROR_FIELDS <= item.keys()
+            or item.keys() - (_REQUIRED_ERROR_FIELDS | {"after"})
+        ):
+            raise ValueError(f"{location} needs code, title and next_step, with optional after")
+        code, after = item["code"], item.get("after")
+        if not _is_code(code) or ("after" in item and not _is_code(after)):
+            raise ValueError(f"{location}: code and after must use three capital letters and three digits")
+        title, next_step = item["title"], item["next_step"]
+        if any(
+            not isinstance(value, str) or value != value.strip() or len(value.splitlines()) != 1
+            for value in (title, next_step)
+        ):
+            raise ValueError(f"{location}: title and next_step must each contain one nonempty line")
+        yield code, ErrorInfo(title, next_step), after
+
+
+def load_registry(repo: Path) -> dict[str, ErrorInfo]:
+    """Collect core and module codes, preserving the historical documentation order."""
+    from control.modules import discover
+
+    errors = dict(_CORE_REGISTRY)
+    origins = dict.fromkeys(errors, Path(__file__))
+    followers: dict[str, list[str]] = defaultdict(list)
+    order = deque(errors)
+    for module in discover(repo):
+        source = module["dir"] / "module.yaml"
+        for code, info, after in _module_errors(module):
+            if code in errors:
+                raise ValueError(f"{source}: error code {code} is already declared in {origins[code]}")
+            errors[code] = info
+            origins[code] = source
+            if after is None:
+                order.append(code)
+            else:
+                followers[after].append(code)
+    for anchor, codes in followers.items():
+        if anchor not in errors:
+            raise ValueError(f"{origins[codes[0]]}: unknown error order anchor {anchor}")
+    ordered = {}
+    while order:
+        code = order.popleft()
+        ordered[code] = errors[code]
+        order.extendleft(reversed(followers.get(code, ())))
+    if omitted := errors.keys() - ordered.keys():
+        raise ValueError(f"Cyclic error order anchors: {', '.join(sorted(omitted))}")
+    return ordered
+
+
+@cache
+def _runtime_registry() -> dict[str, ErrorInfo]:
+    return load_registry(Path(__file__).resolve().parents[3])
+
+
+class _Registry(Mapping[str, ErrorInfo]):
+    """Keep core diagnostics available before the project lock dispatches to its release."""
+
+    def __getitem__(self, code: str) -> ErrorInfo:
+        if code in _CORE_REGISTRY:
+            return _CORE_REGISTRY[code]
+        return _runtime_registry()[code]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(_runtime_registry())
+
+    def __len__(self) -> int:
+        return len(_runtime_registry())
+
+
+REGISTRY: Mapping[str, ErrorInfo] = _Registry()
+
+
 class ControlError(ValueError):
     """Base of ConfigError and IdentityError; ``code`` indexes REGISTRY."""
 
@@ -749,9 +793,10 @@ def substitute(text: str, config: object = None, run: object = None) -> str:
 def render_error(exc: BaseException, config: object = None, run: object = None) -> list[str]:
     """The lines pipeline.py prints for an error: ERROR, NEXT and DOCS."""
     code = getattr(exc, "code", None)
-    if code not in REGISTRY:
+    info = REGISTRY.get(code) if code is not None else None
+    if info is None:
         return [f"ERROR: {exc}", "NEXT: " + substitute(FALLBACK_NEXT, config, run), f"DOCS: {DOCS_PATH}"]
-    next_step = getattr(exc, "next_step", None) or REGISTRY[code].next_step
+    next_step = getattr(exc, "next_step", None) or info.next_step
     return [
         f"ERROR [{code}]: {exc}",
         "NEXT: " + substitute(next_step, config, run),
@@ -759,7 +804,7 @@ def render_error(exc: BaseException, config: object = None, run: object = None) 
     ]
 
 
-def render_markdown() -> str:
+def render_markdown(repo: Path | None = None) -> str:
     """The checked-in docs/usage/errors.md, generated from REGISTRY."""
     lines = [
         "# Error codes",
@@ -770,7 +815,8 @@ def render_markdown() -> str:
         "command-line output substitutes them when they are known.",
         "",
     ]
-    for code, info in REGISTRY.items():
+    registry = REGISTRY if repo is None else load_registry(repo)
+    for code, info in registry.items():
         heading = f"## {code}: {info.title}"
         lines += [f'<a id="{code.lower()}"></a>', heading, "", f"NEXT: {info.next_step}", ""]
     return "\n".join(lines)

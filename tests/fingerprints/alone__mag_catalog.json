@@ -1,17 +1,19 @@
 {
  "code": {
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
+  "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
   "workflow/scripts/mag/operations.py": "feb2602c7b6c84e581d352cff7f22ff5c4174abee980eacfe253ea276f99df3f"
  },
  "environments": {
+  "modules/mag_catalog/envs/drep.linux-64.pin.txt": "57bb6107824e91158116c18a505840afa4c0663578d0fc9d9f8cefe6d30414be",
+  "modules/mag_catalog/envs/drep.yaml": "f56a904dfff329e5ae6f4b1fe7ffd72c1854870552a9e611214dda09daa7ce62",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
   "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
-  "workflow/envs/drep.linux-64.pin.txt": "57bb6107824e91158116c18a505840afa4c0663578d0fc9d9f8cefe6d30414be",
-  "workflow/envs/drep.yaml": "f56a904dfff329e5ae6f4b1fe7ffd72c1854870552a9e611214dda09daa7ce62",
   "workflow/envs/gtdbtk.linux-64.pin.txt": "d2b09cc1dbedf277586d83b2df37f8a7b7ec51dbbc45a5672ce3b97c3f85d4f0",
   "workflow/envs/gtdbtk.yaml": "cf59e3d44fb93436ce9b54ec1810860975072d426e5a609bfbe565633f25485d"
  },

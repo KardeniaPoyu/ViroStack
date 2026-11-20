@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "words": {
+    "no_spacers_detected": {
+      "state": "no_hits",
+      "order": 30
+    },
+    "no_matches": {
+      "state": "no_hits",
+      "order": 40
+    }
+  }
+}

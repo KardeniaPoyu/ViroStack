@@ -1,5 +1,5 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/reads.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/qc.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/qc/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: qc
 order: 1
@@ -10,3 +10,24 @@ provides:
     files:
       table: products/sample_features.tsv
       status: products/sample_features.status.json
+rule_order: 20
+stage: reads
+stage_order: 1
+stage_member_order: 1
+evidence:
+  level: L4 (synthetic)
+  record: fastp on synthetic paired reads on Linux, through the local executor inside a Slurm allocation and through
+    cluster-generic with a Slurm child job (2 CPUs, 4000 MB, 10 min); 8 reads retained, 5 product identities recorded,
+    sealed jobscript matched the scheduler copy by SHA256
+  next_gate: Representative reads
+  execution_content: '`alone/qc` `d8f25d28939f` watched from `ea9648c` (2026-11-16); the QC pilots ran an earlier
+    release whose content was not recorded; execution content changed since (2026-11-20, audit V37: the shared helper
+    `catalogs/common.py` changed (its FASTA reader also reads gzip); this module reads no FASTA through it, so commands
+    and outputs are unchanged). D6 adds a sample feature projection tested on inert saved reports.'
+method_tools:
+  fastp:
+    order: 2
+    display:
+    - fastp
+    - - fastp
+    - fastp

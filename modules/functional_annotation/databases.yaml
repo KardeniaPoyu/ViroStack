@@ -1,0 +1,48 @@
+schema_version: 1
+resources:
+  amrfinderplus:
+    version: user-supplied
+    access: manual
+    summary: AMRFinderPlus antimicrobial resistance database
+    homepage: https://github.com/ncbi/amr/wiki
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - AMRProt.fa
+    - AMR.LIB
+    builder: none
+    space_bytes: null
+    environment: amrfinderplus
+  phrogs:
+    version: user-supplied
+    access: manual
+    summary: PHROGs viral protein family annotations
+    homepage: https://phrogs.lmge.uca.fr/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.ffdata'
+    - '*.ffindex'
+    builder: none
+    space_bytes: null
+    environment: hmmer
+  vogdb:
+    version: user-supplied
+    access: manual
+    summary: VOGDB viral orthologous group HMMs
+    homepage: https://vogdb.org/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.hmm'
+    builder: none
+    space_bytes: null
+    environment: hmmer
+  functional_proteins:
+    version: user-supplied
+    access: manual
+    summary: User-selected functional protein reference for DIAMOND search
+    homepage: https://www.ncbi.nlm.nih.gov/protein/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: diamond

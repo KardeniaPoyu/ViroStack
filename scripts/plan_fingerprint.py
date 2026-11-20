@@ -486,6 +486,18 @@ def local_scripts(paths: set[str]) -> set[str]:
     return {path for path in paths if path.startswith(LOCAL_CODE) and path.endswith(".py")}
 
 
+def execution_file_hash(relative: str) -> str:
+    path = REPO / relative
+    if not Path(relative).match("modules/*/module.yaml"):
+        return sha256(path)
+    manifest = yaml.safe_load(path.read_text())
+    if "evidence" not in manifest:
+        return sha256(path)
+    # Verification notes record this digest. They do not configure execution.
+    recorded = {key: value for key, value in manifest.items() if key != "evidence"}
+    return hashlib.sha256(yaml.safe_dump(recorded, sort_keys=True).encode()).hexdigest()
+
+
 def code_closure(jobs: list[dict]) -> dict[str, str]:
     """Hash of every repository file a command names, plus the local helpers of its Python scripts."""
     named: set[str] = set()
@@ -495,7 +507,7 @@ def code_closure(jobs: list[dict]) -> dict[str, str]:
                 if (REPO / relative).is_file():
                     named.add(relative)
     named |= module_map.repo_helper_closure(local_scripts(named))
-    return {relative: sha256(REPO / relative) for relative in sorted(named)}
+    return {relative: execution_file_hash(relative) for relative in sorted(named)}
 
 
 _RULE_ENVIRONMENTS: dict[str, dict] | None = None

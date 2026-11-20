@@ -1,5 +1,49 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/mag.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/mag_binning.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/mag_binning/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_binning
 order: 9
+
+status_docs:
+  words:
+    no_bins: a binner formed no bin.
+rule_order: 150
+stage: mags
+stage_order: 5
+stage_member_order: 1
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: Binning tools
+  execution_content: ''
+method_tools:
+  metabat2:
+    order: 21
+    display:
+    - MetaBAT 2
+    - - metabat2
+    - metabat2
+  concoct:
+    order: 22
+    display:
+    - CONCOCT
+    - - concoct
+    - concoct
+  maxbin2:
+    order: 23
+    display:
+    - MaxBin 2
+    - - maxbin2
+    - maxbin2
+  dastool:
+    order: 24
+    display:
+    - DAS Tool
+    - - das_tool
+    - dastool
+  refinem:
+    order: 25
+    display:
+    - RefineM
+    - - refinem
+    - refinem

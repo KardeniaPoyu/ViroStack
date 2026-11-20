@@ -25,9 +25,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts"
-ANNOTATION = yaml.safe_load((ROOT / "config/modules/viral_annotation.yaml").read_text())
-AMG = yaml.safe_load((ROOT / "config/modules/amg_evidence.yaml").read_text())
-CONTAMINATION = yaml.safe_load((ROOT / "config/modules/contamination_flags.yaml").read_text())
+ANNOTATION = yaml.safe_load((ROOT / "modules/viral_annotation/config.yaml").read_text())
+AMG = yaml.safe_load((ROOT / "modules/amg_evidence/config.yaml").read_text())
+CONTAMINATION = yaml.safe_load((ROOT / "modules/contamination_flags/config.yaml").read_text())
 
 # Column layouts of DRAM-v 1.4.6 annotations.tsv: ordinary, and with a VirSorter2 affi file (-v).
 ORDINARY = [

@@ -40,7 +40,7 @@ def run_summary(tmp_path, files, metadata="", extra=()):
 
 def module_settings(name):
     """The module's template defaults, as the rule passes them to a script."""
-    return json.dumps(yaml.safe_load((ROOT / "config/modules" / f"{name}.yaml").read_text()))
+    return json.dumps(yaml.safe_load((ROOT / "modules" / name / "config.yaml").read_text()))
 
 
 def read(path):
@@ -685,7 +685,7 @@ def test_summary_dag_takes_crispr_evidence_as_input(tmp_path):
 
 
 def test_result_summary_template_has_null_flag_and_crispr_imports():
-    imports = yaml.safe_load((ROOT / "config/modules/result_summary.yaml").read_text())["imports"]
+    imports = yaml.safe_load((ROOT / "modules/result_summary/config.yaml").read_text())["imports"]
     assert imports["crispropendb"] is None and imports["contamination_flags"] is None
 
 

@@ -1,0 +1,21 @@
+name: protein_prediction
+stage: annotate
+summary: Publish the exact FASTA produced by the existing protein prediction rule or supplied by the project.
+methods: The saved protein FASTA is distributed with its exact digest.
+evidence:
+  level: <=L2
+  record: Byte-preserving publication of the selected FASTA.
+  next_gate: Compare the publication of the existing workflow output in the frozen replay.
+provides:
+  proteins:
+    type: proteins@1
+    files:
+      manifest: products/proteins.json
+      fasta: products/proteins.faa
+method_tools:
+  prodigal:
+    order: 44
+    display:
+    - Prodigal
+    - - prodigal
+    - prodigal

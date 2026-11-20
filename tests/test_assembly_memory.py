@@ -47,7 +47,7 @@ def assemble(tmp_path, *extra):
             "--threads",
             "2",
             "--settings",
-            json.dumps(yaml.safe_load((ROOT / "config/modules/assembly.yaml").read_text())),
+            json.dumps(yaml.safe_load((ROOT / "modules/assembly/config.yaml").read_text())),
             *extra,
         ],
         capture_output=True,

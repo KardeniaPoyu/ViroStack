@@ -1,5 +1,27 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/trees.smk (work plan E3). Its parameter template
-# is config/modules/marker_tree.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/marker_tree/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: marker_tree
 order: 31
+rule_order: 360
+stage: annotate
+stage_order: 4
+stage_member_order: 11
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: Tree-tool runs
+  execution_content: ''
+method_tools:
+  mafft:
+    order: 42
+    display:
+    - MAFFT
+    - - mafft
+    - mafft
+  iqtree:
+    order: 43
+    display:
+    - IQ-TREE
+    - - iqtree
+    - iqtree

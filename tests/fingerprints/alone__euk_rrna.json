@@ -3,8 +3,8 @@
   "workflow/scripts/euk_rrna/barrnap_check.py": "c46c258074e1a204d70f65cbefd176b1bf663d0440e86ed4341562e586707b2f"
  },
  "environments": {
-  "workflow/envs/barrnap.linux-64.pin.txt": "e457598e27898aba2a97483217666ea2340e92267f744d3c873c4fab9f4c3ba6",
-  "workflow/envs/barrnap.yaml": "e121a65079c9187c11fc36d8e4e564c3be0f12ee7825ddc6f582c01070aba2ea"
+  "modules/euk_rrna/envs/barrnap.linux-64.pin.txt": "e457598e27898aba2a97483217666ea2340e92267f744d3c873c4fab9f4c3ba6",
+  "modules/euk_rrna/envs/barrnap.yaml": "e121a65079c9187c11fc36d8e4e564c3be0f12ee7825ddc6f582c01070aba2ea"
  },
  "job_counts": {
   "all": 1,

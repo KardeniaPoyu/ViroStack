@@ -219,17 +219,27 @@ def test_effective_configuration_materialises_template_defaults(tmp_path):
 
     file = project(tmp_path, module={"qc": {"enabled": True, "parameters": {"min_length_bp": 60}}})
     ctx = load_context(file, ROOT)
-    template = yaml.safe_load((ROOT / "config/modules/qc.yaml").read_text())
+    template = yaml.safe_load((ROOT / "modules/qc/config.yaml").read_text())
     assert ctx.config["modules"]["qc"]["parameters"] == {**template, "min_length_bp": 60}
     repo = tmp_path / "upgraded"
     shutil.copytree(ROOT / "config", repo / "config")
-    changed = repo / "config/modules/qc.yaml"
+    from control.config import load_module_defaults
+    from control.modules import builtin_names, module_template
+
+    # Reconstruct an archived release with no owner-local template directories.
+    old_templates = repo / "config/modules"
+    old_templates.mkdir()
+    builtins = builtin_names(ROOT)
+    for name in builtins:
+        shutil.copyfile(module_template(ROOT, name), old_templates / f"{name}.yaml")
+    current = load_module_defaults(ROOT)
+    assert load_module_defaults(repo) == {name: current[name] for name in builtins}
+    changed = old_templates / "qc.yaml"
     key = next(name for name, value in template.items() if type(value) is int and name != "min_length_bp")
     changed.write_text(yaml.safe_dump({**template, key: template[key] + 1}))
     upgraded = load_context(file, repo)
-    from control.modules import builtin_names, discover
+    from control.modules import discover
 
-    builtins = builtin_names(ROOT)
     discovered = {item["name"] for item in discover(ROOT, builtins)}
     assert discovered and discovered <= ctx.config["modules"].keys()
     assert set(upgraded.config["modules"]) == set(builtins)
@@ -253,3 +263,19 @@ def test_init_writes_no_defaults_contract(tmp_path):
     jsonschema.validate(config, schema)
     jsonschema.validate({**config, "defaults_contract": 4}, schema)
     assert load_context(destination / "configs/default/config.yaml", ROOT).notices == []
+
+
+def test_moved_checkout_template_accepts_only_its_own_legacy_path(tmp_path):
+    file = project(tmp_path, module={"qc": {"enabled": True}})
+    original = load_context(file, ROOT)
+    cfg = yaml.safe_load(file.read_text())
+    cfg["modules"]["qc"]["config"] = str(ROOT / "config/modules/qc.yaml")
+    file.write_text(yaml.safe_dump(cfg))
+    alias = load_context(file, ROOT)
+    assert alias.config == original.config
+    assert ROOT / "modules/qc/config.yaml" in alias.config_sources
+    cfg["modules"]["qc"]["config"] = str(tmp_path / "config/modules/qc.yaml")
+    file.write_text(yaml.safe_dump(cfg))
+    with pytest.raises(ConfigError, match="Cannot read configuration") as error:
+        load_context(file, ROOT)
+    assert error.value.code == "CFG001"

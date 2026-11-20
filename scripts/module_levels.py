@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Fill the Verification column of README.md's Modules table from docs/development/evidence.md.
+"""Render the verification table and README levels from module-owned evidence.
 
     python scripts/module_levels.py            # rewrite the column in README.md
     python scripts/module_levels.py --check    # exit 1 if README.md is stale (CI, scripts/check.py)
 
-The evidence "By module" table is the only record of how far each module is verified; README
-repeats its Level column so modules without real-tool evidence are not presented as production
-supported. Only the table between the module-levels markers is touched, and only its last
-column. Every built-in module must appear exactly once in that table and in
-the evidence table, so a new module cannot be added without a level.
+A staged module records its verification level, existing execution binding, and next gate in
+its manifest. The evidence page repeats those rows and README repeats their levels. An archived
+checkout without manifest evidence retains its historical evidence table as the fallback.
 """
 
 from __future__ import annotations
@@ -19,7 +17,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
-from control.modules import builtin_names  # noqa: E402
+from control.modules import builtin_names, discover, evidence_fields  # noqa: E402
 
 MODULES = builtin_names(REPO)
 README = REPO / "README.md"
@@ -34,24 +32,96 @@ def cells(line: str) -> list[str]:
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def evidence_levels(text: str | None = None) -> dict[str, str]:
-    """Module -> Level cell of the evidence "By module" table."""
-    text = EVIDENCE.read_text() if text is None else text
+def evidence_row_span(lines: list[str]) -> tuple[int, int]:
+    """The contiguous body of the module evidence table."""
+    header = next(
+        (
+            index
+            for index, line in enumerate(lines)
+            if line.startswith("|") and cells(line)[:2] == ["Module", "Level"]
+        ),
+        None,
+    )
+    if header is None or header + 1 >= len(lines) or not lines[header + 1].startswith("|"):
+        raise ValueError(f"{EVIDENCE.name}: missing the module evidence table")
+    first = header + 2
+    end = next((index for index in range(first, len(lines)) if not lines[index].startswith("|")), len(lines))
+    return first, end
+
+
+def legacy_evidence_records(text: str) -> dict[str, dict[str, str]]:
+    """Read the historical Markdown layout retained by older checkouts."""
     section = text.split("## By module", 1)[1].split("\n## ", 1)[0]
-    levels: dict[str, str] = {}
-    for line in section.splitlines():
-        row = cells(line) if line.startswith("|") else []
-        if len(row) < 2 or not NAME.fullmatch(row[0]):
+    lines = section.splitlines()
+    first, last = evidence_row_span(lines)
+    records = {}
+    for line in lines[first:last]:
+        row = cells(line)
+        name = NAME.fullmatch(row[0]) if row else None
+        if not name:
             continue
-        name = NAME.fullmatch(row[0]).group(1)
-        if name in levels:
-            raise ValueError(f"{EVIDENCE.name}: {name} is listed twice")
-        levels[name] = row[1]
-    missing = sorted(set(MODULES) - set(levels))
-    unknown = sorted(set(levels) - set(MODULES))
+        owner = name[1]
+        if owner in records:
+            raise ValueError(f"{EVIDENCE.name}: {owner} is listed twice")
+        if not 2 <= len(row) <= 5:
+            raise ValueError(f"{EVIDENCE.name}: {owner} has an invalid evidence row")
+        values = [*row[1:], *([""] * (5 - len(row)))]
+        records[owner] = dict(zip(("level", "record", "next_gate", "execution_content"), values))
+    return records
+
+
+def owned_evidence(repo: Path) -> dict[str, dict[str, str]]:
+    """Read a complete staged evidence registry, or an empty registry for a legacy release."""
+    builtins = builtin_names(repo)
+    manifests = {value["name"]: value for value in discover(repo)}
+    found = {
+        name: evidence_fields(manifests[name])
+        for name in builtins
+        if name in manifests and "evidence" in manifests[name]
+    }
+    if found and (missing := sorted(set(builtins) - found.keys())):
+        raise ValueError(f"Missing evidence declarations for {missing}")
+    return found
+
+
+def evidence_records(text: str | None = None, *, repo: Path = REPO) -> dict[str, dict[str, str]]:
+    """Declared module evidence, with explicit text and archived release fallback."""
+    if text is None:
+        records = owned_evidence(repo)
+        if records:
+            return records
+        text = (Path(repo) / "docs/development/evidence.md").read_text(encoding="utf-8")
+    records = legacy_evidence_records(text)
+    expected = set(builtin_names(repo))
+    missing = sorted(expected - records.keys())
+    unknown = sorted(records.keys() - expected)
     if missing or unknown:
         raise ValueError(f"{EVIDENCE.name} By module table: missing {missing}, unknown {unknown}")
-    return levels
+    return records
+
+
+def evidence_levels(text: str | None = None) -> dict[str, str]:
+    """Module -> recorded verification level."""
+    return {name: record["level"] for name, record in evidence_records(text).items()}
+
+
+def render_evidence(text: str, records: dict[str, dict[str, str]]) -> str:
+    """Replace the table rows while preserving the page, headings and table header."""
+    if not records:
+        return text
+    head, marker, tail = text.partition("## By module")
+    section, next_heading, rest = tail.partition("\n## ")
+    lines = section.splitlines(keepends=True)
+    first, last = evidence_row_span(lines)
+    keys = ("level", "record", "next_gate", "execution_content")
+    rows = [
+        "|"
+        + "".join(f" {value} |" if value else " |" for value in [f"`{name}`", *(record[key] for key in keys)])
+        + "\n"
+        for name, record in records.items()
+    ]
+    result = "".join([*lines[:first], *rows, *lines[last:]])
+    return head + marker + result + next_heading + rest
 
 
 def describe(names: list[str], levels: dict[str, str]) -> str:
@@ -92,16 +162,19 @@ def render(readme: str | None = None, levels: dict[str, str] | None = None) -> s
 
 
 def main(argv: list[str]) -> int:
-    text = render()
+    previous = EVIDENCE.read_text(encoding="utf-8")
+    evidence = render_evidence(previous, owned_evidence(REPO))
+    readme = render()
     if argv[1:] == ["--check"]:
-        if README.read_text() != text:
-            print(
-                f"{README} Verification column is stale; run: python scripts/module_levels.py",
-                file=sys.stderr,
-            )
-            return 1
+        for path, expected in ((EVIDENCE, evidence), (README, readme)):
+            if path.read_text(encoding="utf-8") != expected:
+                print(
+                    f"{path} evidence display is stale; run: python scripts/module_levels.py", file=sys.stderr
+                )
+                return 1
         return 0
-    README.write_text(text)
+    EVIDENCE.write_text(evidence, encoding="utf-8")
+    README.write_text(readme, encoding="utf-8")
     print(README)
     return 0
 

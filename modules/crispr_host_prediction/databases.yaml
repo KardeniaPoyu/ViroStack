@@ -1,0 +1,16 @@
+schema_version: 1
+resources:
+  crispropendb:
+    version: user-supplied
+    access: manual
+    summary: CRISPRopenDB spacer database for CRISPR host links
+    homepage: https://github.com/edzuf/CrisprOpenDB
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - CrisprOpenDB.sqlite
+    - SpacersDB*.nhr
+    - SpacersDB*.nin
+    - SpacersDB*.nsq
+    builder: none
+    space_bytes: null
+    environment: crispropendb

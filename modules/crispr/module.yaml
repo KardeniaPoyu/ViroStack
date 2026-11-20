@@ -1,5 +1,28 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/extensions.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/crispr.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/crispr/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: crispr
 order: 19
+
+status_docs:
+  words:
+    no_spacers_detected: MinCED found no array in the sample, or in the shared step
+      no sample had a spacer to search.
+    no_matches: spacers were searched and no hit met the identity, coverage and difference
+      rules.
+rule_order: 230
+stage: quantify
+stage_order: 3
+stage_member_order: 7
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: Tool runs, output contract
+  execution_content: ''
+method_tools:
+  minced:
+    order: 36
+    display:
+    - MinCED
+    - - minced
+    - crt

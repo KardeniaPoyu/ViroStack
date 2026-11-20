@@ -116,7 +116,7 @@ def run_quality(tmp_path, candidates, spec, provenance_rows, settings=None, erro
         handle.write("\t".join(fields) + "\n")
         for row in provenance_rows:
             handle.write("\t".join(str(row[field]) for field in fields) + "\n")
-    defaults = yaml.safe_load((ROOT / "config/modules/viral_quality.yaml").read_text())
+    defaults = yaml.safe_load((ROOT / "modules/viral_quality/config.yaml").read_text())
     out = tmp_path / "out"
     command = [
         sys.executable,
@@ -471,7 +471,7 @@ def test_tool_count_does_not_change_selection_at_default_min_viral_genes():
     spec = importlib.util.spec_from_file_location("v22_policy", SCRIPTS / "checkv_policy.py")
     policy = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(policy)
-    defaults = SimpleNamespace(**yaml.safe_load((ROOT / "config/modules/viral_quality.yaml").read_text()))
+    defaults = SimpleNamespace(**yaml.safe_load((ROOT / "modules/viral_quality/config.yaml").read_text()))
     assert defaults.min_viral_genes == 0
     for row in (
         {"checkv_quality": "Not-determined", "contamination": "NA", "viral_genes": "NA", "host_genes": "NA"},
@@ -488,7 +488,7 @@ def test_caller_threshold_counts_distinct_names_without_changing_the_merge():
     spec = importlib.util.spec_from_file_location("caller_evidence_policy", SCRIPTS / "checkv_policy.py")
     policy = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(policy)
-    defaults = SimpleNamespace(**yaml.safe_load((ROOT / "config/modules/viral_quality.yaml").read_text()))
+    defaults = SimpleNamespace(**yaml.safe_load((ROOT / "modules/viral_quality/config.yaml").read_text()))
     defaults.min_viral_genes = 1
     row = {"checkv_quality": "Low-quality", "contamination": "0", "viral_genes": "0"}
     sequence = "A" * 2000

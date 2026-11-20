@@ -118,7 +118,8 @@ def test_records_of_earlier_runs_with_only_a_word_are_still_read():
 
 
 def test_each_producer_word_is_documented_in_the_status_schema():
-    assert set(status_schema.PRODUCER_MEANINGS) == set(producer_states.PRODUCER_WORDS)
+    meanings, _ = status_schema.module_status_docs()
+    assert set(meanings) == set(producer_states.PRODUCER_WORDS)
     page = (ROOT / "docs/usage/status-schema.md").read_text()
     for word in producer_states.PRODUCER_WORDS:
         assert f"| `{word}` | `{producer_states.producer_state(word)}` |" in page

@@ -1,5 +1,39 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/evidence.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/amg_evidence.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/amg_evidence/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: amg_evidence
 order: 27
+
+errors:
+- code: CFG020
+  after: CFG019
+  title: result_summary's AMG tables and amg_evidence read different abundance matrices
+  next_step: 'The AMG gene, KO, carrier and host tables take detection, positive samples
+    and maximum TPM from the TPM matrix amg_evidence reads. Edit CONFIG so both read
+    one policy: leave modules.amg_evidence.parameters.abundance and modules.result_summary.parameters.imports
+    (counts, tpm, rpkm, mean_depth) null to read viral_abundance''s default_policy,
+    or set amg_evidence.abundance to the file of result_summary''s imports.tpm (or
+    the reverse). Ask the user which policy the study reports if unsure. Then rerun
+    `python scripts/pipeline.py check --config CONFIG`.'
+deliver:
+- path: votu_summary.tsv
+  order: 38
+- path: genes.tsv
+  order: 39
+- path: carrier_selection.tsv
+  order: 40
+rule_order: 320
+stage: annotate
+stage_order: 4
+stage_member_order: 6
+evidence:
+  level: <=L2
+  record: Genome-context columns and the opt-in demotion tested on a hand-made 10 kb contig
+  next_gate: Real DRAM-v/CheckV inputs
+  execution_content: ''
+legacy_verification:
+  order: 2
+  representative_columns:
+  - scaffold
+  non_state_columns:
+  - checkv_contamination_state

@@ -271,14 +271,16 @@ def test_resolver_follows_default_policy_and_rejects_bad_settings(tmp_path):
 
 
 def test_reuse_products_match_the_resolver(tmp_path):
+    from control.reuse_table import load_table
+
     ctx = context(tmp_path, {"coverm_policies": ["primary", "strict"]})
-    table = yaml.safe_load((ROOT / "config/reuse.yaml").read_text())["modules"]["viral_abundance"]
+    entry = load_table(ROOT)["viral_abundance"]
     expected = {
         f"{prefix}{metric}": ctx.viral_abundance(metric, policy)
         for prefix, policy in (("", "breadth_filtered"), ("primary_", "primary"), ("strict_", "strict"))
         for metric in ("counts", "tpm", "rpkm", "mean_depth")
     }
-    products = {item["id"]: item["path"] for item in table["products"]}
+    products = {item.id: item.path for item in entry.products}
     assert products.keys() == expected.keys()
     for name, path in products.items():
         assert expected[name].endswith("/" + path.removeprefix("results/")), name

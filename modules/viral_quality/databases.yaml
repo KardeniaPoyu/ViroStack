@@ -1,0 +1,19 @@
+schema_version: 1
+resources:
+  checkv:
+    version: v1.5
+    access: automatic
+    summary: CheckV genome and HMM reference used to judge viral genome completeness and contamination
+    homepage: https://portal.nersc.gov/CheckV/
+    license: Tool BSD-3-Clause-LBNL; the provider states no terms for the database (unconfirmed, docs/development/licensing.md); do not redistribute.
+    expected:
+    - genome_db/checkv_reps.dmnd
+    - genome_db/checkv_reps.fna
+    - hmm_db/checkv_hmms.tsv
+    builder: none
+    space_bytes: null
+    environment: checkv
+    source_url: https://portal.nersc.gov/CheckV/checkv-db-v1.5.tar.gz
+    archive: tar.gz
+    strip_components: 1
+    archive_name: checkv-db-v1.5.tar.gz

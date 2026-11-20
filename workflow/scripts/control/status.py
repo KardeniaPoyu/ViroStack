@@ -24,11 +24,22 @@ from control.failures import (
     query_sacct,
     snakemake_logs_since,
 )
-from control.identity import IdentityError, atomic_json, finish_attempt, now, readable_execution
+from control.identity import (
+    IdentityError,
+    atomic_json,
+    finish_attempt,
+    now,
+    readable_execution,
+)
 from control.monitor import brief_line, format_duration
 from control.progress import read_log, timing
-from control.status_schema import ACTIVE_PHASES, QUIET_NEXT_RULES, SCHEMA, SUGGESTION_LIMIT
-from lib.producer_states import PRODUCER_WORDS
+from control.status_schema import (
+    ACTIVE_PHASES,
+    QUIET_NEXT_RULES,
+    SCHEMA,
+    SUGGESTION_LIMIT,
+)
+from lib.producer_states import producer_state
 from lib.states import public_state
 
 SCHEMA_VERSION = 1  # of guard-release records; the report itself carries SCHEMA
@@ -123,24 +134,16 @@ def latest_failed_jobs(run: Path) -> list[dict]:
     return failed_jobs(Path(run), attempts[-1] if attempts else None)
 
 
-# Producers that do not write through lib/states.py keep their own word under ``status``: the extensions
-# (workflow/scripts/extensions/operations.py: crispr, MetaPhlAn) and the MAG steps
-# (workflow/scripts/mag/operations.py: mag_quality). They now also write the public ``state``; records of
-# earlier runs have only the word, which lib.producer_states.PRODUCER_WORDS (imported above) translates.
-
-
 def recorded_state(record: dict | None) -> str:
-    """Public state of a producer's status record; ValueError when it has none that can be read.
-
-    The word is ``state`` (lib/states.py and its older words) or, without one, ``status`` (extensions,
-    MAG steps, read through PRODUCER_WORDS); ``state`` wins when a record has both. ``status``,
-    ``acceptance.py --stage`` and the reuse check read module states only through this function."""
+    """Read a public state or translate the original word from older producer records."""
     if not isinstance(record, dict):
         raise ValueError("status record is not a JSON object")
-    for key, words in (("state", {}), ("status", PRODUCER_WORDS)):
-        word = record.get(key)
-        if isinstance(word, str) and word:
-            return public_state(words.get(word, word))
+    word = record.get("state")
+    if isinstance(word, str) and word:
+        return public_state(word)
+    word = record.get("status")
+    if isinstance(word, str) and word:
+        return producer_state(word)
     raise ValueError("status record has neither a state nor a status")
 
 
@@ -167,8 +170,7 @@ def is_status_name(name: str) -> bool:
 
 def status_files(run: Path, module: str) -> list[Path]:
     """A module's status records: its own ``results/MODULE/status.json``, else every per-sample or
-    per-step record below ``results/MODULE/`` at any depth (``S1/status.json``, microbial_profiles'
-    ``metaphlan/S1.status.json`` and ``humann/S1/status.json``)."""
+    per-step status record below ``results/MODULE/`` at any depth."""
     base = Path(run) / "results" / module
     top = base / "status.json"
     if top.is_file():
@@ -296,9 +298,11 @@ def situation_of(guard: dict, attempts: list[dict]) -> str:
             return "running"
         if guard["liveness"] == OTHER_HOST and guard.get("scheduler_state"):
             return "stale_guard"
-        return {ALIVE: "running", DEAD: "stale_guard", OTHER_HOST: "guard_other_host"}.get(
-            guard["liveness"], "guard_unreadable"
-        )
+        return {
+            ALIVE: "running",
+            DEAD: "stale_guard",
+            OTHER_HOST: "guard_other_host",
+        }.get(guard["liveness"], "guard_unreadable")
     if not attempts:
         return "not_started"
     latest = attempts[-1]
@@ -356,7 +360,10 @@ DECISIONS = {
         "guard recorded on {host}; confirm process/Slurm job {slurm} is gone there, "
         "then run `{tool} resume --config {config}{execution}` on that host",
     ),
-    "guard_unreadable": ("inspect_manually", "guard owner record unreadable; see docs/usage/recovery.md"),
+    "guard_unreadable": (
+        "inspect_manually",
+        "guard owner record unreadable; see docs/usage/recovery.md",
+    ),
     "release_not_verified": (
         "{tool} run --config {config}" + NEW_RUN,
         "the recorded release no longer verifies; do not resume this run",
@@ -383,7 +390,10 @@ DECISIONS = {
         "results are under {run}/results; report at {run}/report/index.html",
         "latest attempt succeeded; module states are recorded, not scientific acceptance",
     ),
-    "unknown": ("inspect_manually", "attempt records are incomplete; read provenance/attempts"),
+    "unknown": (
+        "inspect_manually",
+        "attempt records are incomplete; read provenance/attempts",
+    ),
 }
 
 
@@ -659,7 +669,9 @@ def accepted_stage_records(run: Path) -> list[dict]:
 
 
 def recover_stale_guard(
-    run: Path, host: str | None = None, scheduler: Callable[[list[str]], dict[str, str]] | None = None
+    run: Path,
+    host: str | None = None,
+    scheduler: Callable[[list[str]], dict[str, str]] | None = None,
 ) -> Path | None:
     """Record and clear a stale guard; None when no guard is held.
 
@@ -776,7 +788,10 @@ def render_text(report: dict) -> str:
     lines += render_controller(report.get("controller"))
     lines += [f"Config check: {report['config_drift']}"]
     ask = "" if report["next"]["read_only"] else "  # not read-only, ask the user first"
-    lines += [f"Why: {report['next']['why']}", f"NEXT: {report['next']['command']}{ask}"]
+    lines += [
+        f"Why: {report['next']['why']}",
+        f"NEXT: {report['next']['command']}{ask}",
+    ]
     lines += [render_suggestion(item) for item in report["suggestions"]]
     return "\n".join(lines)
 

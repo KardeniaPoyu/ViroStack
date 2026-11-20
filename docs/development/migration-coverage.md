@@ -18,7 +18,7 @@ Internal migration inventory: which source outputs have an implementation path h
 | Catalog quality, source summaries, viral composition and AMG/MGE/KEGG evidence | `modules/result_summary/rules.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `modules/catalog_quality/rules.smk`, `modules/amg_evidence/rules.smk`, `modules/functional_summary/rules.smk`, `workflow/scripts/evidence/` |
 | Explicit public-reference comparison and marker-family trees | `modules/reference_comparison/rules.smk`, `modules/marker_tree/rules.smk`, `workflow/scripts/comparison/` |
 | Likely-bacterial / plasmid-like vOTU flags and AMG genome context | `modules/contamination_flags/rules.smk`, `workflow/scripts/contamination/`, `workflow/scripts/evidence/amg_context.py` |
-| Eukaryotic rRNA extraction, optional chunked SILVA similarity and per-sequence LCA | `modules/euk_rrna/rules.smk`, `workflow/scripts/euk_rrna/`, `config/modules/euk_rrna.yaml` |
+| Eukaryotic rRNA extraction, optional chunked SILVA similarity and per-sequence LCA | `modules/euk_rrna/rules.smk`, `workflow/scripts/euk_rrna/`, `modules/euk_rrna/config.yaml` |
 | Report navigation | `modules/report/rules.smk`, `workflow/scripts/control/report.py` |
 
 ## Executable assets still external

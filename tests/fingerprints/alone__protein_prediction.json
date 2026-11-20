@@ -1,0 +1,51 @@
+{
+ "code": {
+  "modules/protein_prediction/scripts/publish.py": "cc910c744620d74e16869872a72ae7b8c5c15ec964c63c6234c1b3ee8aa27c87",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "publish_protein_fasta": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/protein_prediction/products/proteins.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/protein_prediction/shared/publish.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/protein_prediction/scripts/publish.py --source <PROJECT>/proteins.faa --fasta <PROJECT>/runs/a/results/protein_prediction/products/proteins.faa --manifest <PROJECT>/runs/a/results/protein_prediction/products/proteins.json > <PROJECT>/runs/a/logs/protein_prediction/shared/publish.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/proteins.faa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/protein_prediction/shared/publish.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/protein_prediction/products/proteins.faa",
+    "<PROJECT>/runs/a/results/protein_prediction/products/proteins.json"
+   ],
+   "resources": {},
+   "rule": "publish_protein_fasta",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/protein_prediction",
+ "status": "ok"
+}

@@ -1,6 +1,6 @@
 """Module detail figures for the README: viral discovery, annotation and host, MAG track.
 
-Values shown here are the module defaults in config/modules/*.yaml; change both together.
+Values shown here are the module defaults in modules/*/config.yaml; change both together.
 """
 
 from __future__ import annotations

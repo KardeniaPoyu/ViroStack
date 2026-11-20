@@ -176,7 +176,7 @@ def test_disabled_edit_keeps_identity_on_native_retry(tmp_path):
     cfg = yaml.safe_load(source.read_text())
     cfg["modules"]["qc"] = {"enabled": False, "parameters": {"min_length": 25}}
     # Use an actual template key so only the disabled module configuration changes.
-    qc_defaults = yaml.safe_load((ROOT / "config/modules/qc.yaml").read_text())
+    qc_defaults = yaml.safe_load((ROOT / "modules/qc/config.yaml").read_text())
     key = next(key for key, value in qc_defaults.items() if type(value) is int)
     cfg["modules"]["qc"]["parameters"] = {key: qc_defaults[key] + 1}
     source.write_text(yaml.safe_dump(cfg))

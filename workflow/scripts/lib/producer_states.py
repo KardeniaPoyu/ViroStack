@@ -1,37 +1,71 @@
-"""State words of producers that keep their own word under ``status`` (docs/usage/status-schema.md).
-
-Most producers write ``{"state": PUBLIC_STATE}`` through ``lib.states.write_status``. A few (crispr and
-MetaPhlAn in ``extensions/operations.py``, the MAG steps in ``mag/operations.py``) keep a more specific
-word of their own, because it says more than the public state (``no_spacers_detected``: no CRISPR array
-or no spacer to search; ``no_matches``: spacers were searched and none met the rules). They write both:
-``state`` (public, what ``status``, stage acceptance and the HTML report read) and ``status`` (the word).
-Records of earlier runs have only the word; ``status`` translates it with ``PRODUCER_WORDS``.
-
-This is the single table; ``control/status_schema.py`` documents it and a test checks that every word a
-producer writes appears here.
-"""
+"""Project module-owned producer words into the public state vocabulary."""
 
 from __future__ import annotations
 
-from lib.states import COMPLETED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, public_state
+from pathlib import Path
 
-PRODUCER_WORDS = {
-    "selected": COMPLETED,  # mag_quality: genomes passed the selection
-    "no_qualifying_genomes": FILTERED_ALL,  # mag_quality: candidates were assessed, none passed
-    "no_spacers_detected": NO_HITS,  # crispr: no array in the sample; in the shared step, no spacer to search
-    "no_matches": NO_HITS,  # crispr: no spacer hit met the identity, coverage and difference rules
-    "no_species_detected": NO_HITS,  # microbial_profiles: MetaPhlAn found only UNCLASSIFIED
-    "no_bins": EMPTY_CANDIDATES,  # mag_binning: a binner formed no bin
-    "no_proteins": EMPTY_CANDIDATES,  # mag_annotation: no protein was predicted, annotation not run
-}
+from lib.contracts import read_json
+from lib.states import LEGACY, PUBLIC, public_state
+
+REPO = Path(__file__).resolve().parents[3]
+DECLARATION = "producer-states.json"
+
+
+def _declared_words(repo: Path) -> dict[str, str]:
+    words, positions = {}, set()
+    for file in sorted((repo / "modules").glob(f"*/{DECLARATION}")):
+        if not file.resolve().is_relative_to(repo):
+            raise ValueError(f"{file}: producer state declaration leaves its checkout")
+        document = read_json(file)
+        if (
+            not isinstance(document, dict)
+            or set(document) != {"schema_version", "words"}
+            or type(document["schema_version"]) is not int
+            or document["schema_version"] != 1
+            or not isinstance(document["words"], dict)
+            or not document["words"]
+        ):
+            raise ValueError(f"{file}: expected version 1 producer state words")
+        for word, entry in document["words"].items():
+            if (
+                not word.isidentifier()
+                or word in PUBLIC
+                or word in LEGACY
+                or word in words
+                or not isinstance(entry, dict)
+                or set(entry) != {"state", "order"}
+                or not isinstance(entry["state"], str)
+                or entry["state"] not in PUBLIC
+                or type(entry["order"]) is not int
+                or entry["order"] < 1
+                or entry["order"] in positions
+            ):
+                raise ValueError(f"{file}: invalid or conflicting producer state word {word!r}")
+            words[word] = (entry["order"], entry["state"])
+            positions.add(entry["order"])
+    return {word: state for word, (_, state) in sorted(words.items(), key=lambda item: item[1][0])}
+
+
+def load_producer_words(repo: Path | str = REPO) -> dict[str, str]:
+    """Read the installed declarations, including when an older checkout has none."""
+    repo = Path(repo).resolve()
+    found = _declared_words(repo)
+    return _declared_words(REPO) if not found and repo != REPO else found
+
+
+PRODUCER_WORDS = load_producer_words()
 
 
 def producer_state(word: str) -> str:
-    """Public state of a producer's own ``status`` word (or of a word already public or legacy);
-    an unknown word is an error."""
+    """Translate a producer-specific, public or historical state word."""
     return public_state(PRODUCER_WORDS.get(word, word))
 
 
 def producer_record(word: str, **details: object) -> dict:
-    """The record body of a producer that keeps its own word: ``state`` (public) and ``status`` (the word)."""
-    return {"schema_version": 1, "state": producer_state(word), "status": word, **details}
+    """Record the public state and the original producer vocabulary word."""
+    return {
+        "schema_version": 1,
+        "state": producer_state(word),
+        "status": word,
+        **details,
+    }

@@ -5,8 +5,9 @@
   "workflow/scripts/extensions/run_hmm_profile.py": "cf3a42388017bc03b4b89227b0d447606981ba3d507baa34885f3c21ed622bee",
   "workflow/scripts/functional_summary/summarize.py": "4f61eb0e12ec4f77179d38e63ce4bca23d34373e4612df9aa33b3db2afc6f775",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
+  "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
  },
  "environments": {

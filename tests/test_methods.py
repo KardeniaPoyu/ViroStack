@@ -142,7 +142,7 @@ def test_methods_name_deepvirfinder_only_when_it_ran(tmp_path):
 
 
 # Module paragraphs: each states what the module's rules and scripts do and with which settings. Built
-# from the template defaults (config/modules/NAME.yaml) and from non-default settings where a switch
+# from the template defaults (modules/NAME/config.yaml) and from non-default settings where a switch
 # changes what ran. Without these paragraphs a module fell back to "The NAME module used TOOL.".
 
 DEFAULTS = load_module_defaults(ROOT)

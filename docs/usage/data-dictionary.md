@@ -159,6 +159,26 @@ Additional columns must be declared.
 | `sample_id` | `string` | identifier | yes | yes |  | Source sample of the representative when recorded. |
 | `genome_sha256` | `string` | sha256 | yes | yes | matches `^[0-9a-f]{64}$` | SHA-256 of the representative genome file bytes when available. |
 
+### `proteins@1`
+
+Exact saved protein FASTA and its SHA-256.
+
+Format is `bundle`.
+
+The manifest contains `metadata` and `files`. Each file path is relative to the manifest.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `fasta_sha256` | `string` | sha256 | yes | no | matches `^[0-9a-f]{64}$` | SHA-256 of the selected FASTA bytes. |
+
+#### `fasta`
+
+Selected unmodified FASTA.
+
+Format is `bytes`.
+
+File bytes match the bundle digest `fasta_sha256`.
+
 ### `sample_features@1`
 
 One row per sample within a feature product. Producers declare the additional typed processing metrics, such as read QC, assembly summaries, or candidate support.
@@ -417,6 +437,13 @@ Product type is `status@1`.
 Product type is `status@1`.
 
 - `microbial_taxonomy` is `kraken2/kraken2_taxonomy_table.tsv.table.json`.
+
+### `protein_prediction.proteins`
+
+Product type is `proteins@1`.
+
+- `fasta` is `products/proteins.faa`.
+- `manifest` is `products/proteins.json`.
 
 ### `qc.sample_features`
 
@@ -1006,7 +1033,7 @@ were computed, `empty_candidates` when their sources were selected but there was
 
 One row per sample (key `sample`), from the relative abundance of the TPM matrix of the chosen policy
 (`viral_diversity.policy`; `default` is `viral_abundance.default_policy`).
-<!-- columns: workflow/scripts/diversity/compute.py -->
+<!-- columns: modules/viral_diversity/scripts/compute.py -->
 
 | Column | Meaning |
 |---|---|

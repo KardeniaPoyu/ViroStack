@@ -55,7 +55,7 @@ def rows(path):
 def parameters(**overrides):
     merged = {}
     for name in ("mag_binning", "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation"):
-        merged.update(yaml.safe_load((ROOT / "config/modules" / f"{name}.yaml").read_text()))
+        merged.update(yaml.safe_load((ROOT / "modules" / name / "config.yaml").read_text()))
     merged.update(id_prefix="example", min_contig_bp=4, **overrides)
     return merged
 

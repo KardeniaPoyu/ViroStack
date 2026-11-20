@@ -28,7 +28,7 @@ if CTX.enabled("sample_summary"):
         _summary_skipped["assembly"] = "unavailable"
     _sample_feature_bindings, _sample_feature_views = CTX.sample_summary_bindings(_summary_tables)
     _sample_feature_outputs = []
-    _sample_summary_script = CTX.script("sample_summary/build.py")
+    _sample_summary_script = str(CTX.repo / "modules/sample_summary/scripts/build.py")
     _sample_summary_routing = ""
     if _sample_feature_bindings:
         _summary_inputs.extend(

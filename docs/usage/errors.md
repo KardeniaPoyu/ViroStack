@@ -13,7 +13,7 @@ NEXT: Open the file named in the message, fix the YAML syntax or path, then reru
 <a id="cfg002"></a>
 ## CFG002: Module defaults templates are missing or unreadable
 
-NEXT: This checkout is incomplete or was edited. Ask the user: restore it with `git status` and `git checkout -- config/modules`, or reinstall the release.
+NEXT: Check the template path in the message and reinstall the recorded release if it is missing.
 
 <a id="cfg003"></a>
 ## CFG003: Snakemake is missing or has the wrong version
@@ -28,7 +28,7 @@ NEXT: Remove --config/--configfile style overrides from the command; edit CONFIG
 <a id="cfg005"></a>
 ## CFG005: Unknown or malformed configuration field
 
-NEXT: Edit CONFIG: remove or rename the field named in the message. Valid module fields are in config/modules/NAME.yaml. Then rerun `python scripts/pipeline.py check --config CONFIG`.
+NEXT: Edit CONFIG: remove or rename the field named in the message. Valid module fields are in modules/NAME/config.yaml. Then rerun `python scripts/pipeline.py check --config CONFIG`.
 
 <a id="cfg006"></a>
 ## CFG006: Configuration value has the wrong type or form
@@ -63,7 +63,7 @@ NEXT: Set `assay: metagenome` in CONFIG if the data are whole-community metageno
 <a id="cfg014"></a>
 ## CFG014: Unknown module name
 
-NEXT: Use only module names listed in config/modules/ (file name without .yaml) in CONFIG.
+NEXT: Use a module declared by this release in CONFIG. See the available names in config/config.yaml.
 
 <a id="cfg015"></a>
 ## CFG015: A required input is not provided
@@ -463,7 +463,7 @@ NEXT: Its latest attempt was started by a release older than stage acceptance, s
 <a id="reu001"></a>
 ## REU001: Unknown module, or a module whose products cannot be reused
 
-NEXT: Pass `--reuse` module names from the list in the message (table: config/reuse.yaml), or omit `--reuse` to let extend choose and report what it cannot reuse.
+NEXT: Pass `--reuse` module names from the list in the message, or omit `--reuse` to let extend choose and report what it cannot reuse.
 
 <a id="reu002"></a>
 ## REU002: The source run has a writer guard
@@ -508,7 +508,7 @@ NEXT: Read the reasons printed above for each module. Fix the cause, or run the 
 <a id="reu010"></a>
 ## REU010: Reuse table or reuse record is malformed
 
-NEXT: For config/reuse.yaml restore it from the checkout (`git checkout -- config/reuse.yaml`). For a reuse record, regenerate the configuration with `python scripts/pipeline.py extend`.
+NEXT: Check the reuse declaration named in the message against its release. For a reuse record, regenerate the configuration with `python scripts/pipeline.py extend`.
 
 <a id="int001"></a>
 ## INT001: A read file is corrupt, truncated or not FASTQ

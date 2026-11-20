@@ -1,0 +1,15 @@
+schema_version: 1
+resources:
+  gtdb:
+    version: r232
+    access: manual
+    summary: GTDB-Tk reference data for genome taxonomy
+    homepage: https://ecogenomics.github.io/GTDBTk/installing/index.html
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - metadata/metadata.txt
+    - markers/**/*
+    - msa/**/*
+    builder: none
+    space_bytes: null
+    environment: gtdbtk

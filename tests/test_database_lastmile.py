@@ -17,6 +17,7 @@ PIPELINE = ROOT / "scripts/pipeline.py"
 RECIPE = "reads-to-votu-abundance"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control import dbguide  # noqa: E402
+from control.modules import environment_path  # noqa: E402
 from databases import config_entry, tool_setup  # noqa: E402
 
 MANAGER = ROOT / "workflow/scripts/databases/manage.py"
@@ -299,7 +300,7 @@ def dry_run(root, *extra):
 
 
 def test_plan_command_construction(tmp_path):
-    registry = yaml.safe_load((ROOT / "resources/databases/registry.yaml").read_text())["resources"]
+    registry = manager.load_registry(ROOT / "resources/databases/registry.yaml")
     setup = tool_setup.tool_setup_for("virsorter2")
     plan = tool_setup.build_plan(ROOT, setup, tmp_path / "ref", "2.2.4-x", 4, "/opt/conda/bin/conda")
     prefix = plan["environment_prefix"]
@@ -312,7 +313,7 @@ def test_plan_command_construction(tmp_path):
         "-p",
         prefix,
         "-f",
-        str(ROOT / "workflow/envs/virsorter2.yaml"),
+        str(environment_path(ROOT, setup.environment)),
     ]
     stage = tmp_path / "ref/.staging/virsorter2-2.2.4-x/data"
     assert plan["setup_command"] == [

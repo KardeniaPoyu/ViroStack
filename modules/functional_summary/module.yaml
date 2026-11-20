@@ -1,5 +1,34 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/evidence.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/functional_summary.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/functional_summary/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: functional_summary
 order: 28
+
+deliver:
+- path: kegg/kegg_pathway_tpm.tsv
+  order: 42
+- path: kegg/kegg_pathway_mapped_reads.tsv
+  order: 43
+- path: kegg/kegg_module_tpm.tsv
+  order: 44
+- path: kegg/kegg_module_mapped_reads.tsv
+  order: 45
+- path: kegg/kegg_brite_tpm.tsv
+  order: 46
+- path: kegg/kegg_brite_mapped_reads.tsv
+  order: 47
+- path: kegg/kegg_ko_pathway_module_brite_detail.tsv
+  order: 48
+- path: kegg/kegg_carrier_selection.tsv
+  order: 49
+- path: kegg/kegg_layer_totals.tsv
+  order: 50
+rule_order: 330
+stage: annotate
+stage_order: 4
+stage_member_order: 8
+evidence:
+  level: <=L2
+  record: KEGG argument wiring repaired; no earlier successful run is known
+  next_gate: Real-tool and input-contract checks
+  execution_content: ''

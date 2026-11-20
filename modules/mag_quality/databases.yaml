@@ -1,0 +1,24 @@
+schema_version: 1
+resources:
+  checkm2:
+    version: user-supplied
+    access: manual
+    summary: CheckM2 DIAMOND database for MAG completeness and contamination
+    homepage: https://github.com/chklovski/CheckM2
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: checkm2
+  gunc:
+    version: progenomes2.1
+    access: manual
+    summary: GUNC DIAMOND database for MAG chimerism checks
+    homepage: https://github.com/grp-bork/gunc
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: gunc

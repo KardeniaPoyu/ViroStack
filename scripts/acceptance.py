@@ -26,11 +26,16 @@ import csv
 import json
 import re
 import sys
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from control.config import BREADTH_POLICY, MODULES, recorded_abundance  # noqa: E402
+from control.acceptance_helpers import FAIL, PASS, SKIP, number, result, rows_of  # noqa: E402
+from control.acceptance_helpers import EXAMPLES as EXAMPLES  # noqa: E402
+from control.acceptance_helpers import module_table as module_table  # noqa: E402
+from control.acceptance_registry import load_checks  # noqa: E402
+from control.config import MODULES, recorded_abundance  # noqa: E402
 from control.errors import render_error  # noqa: E402
 from control.identity import IdentityError, file_hash, identify_path  # noqa: E402
 from control.stage_acceptance import ACCEPTED_STATES, accept_stage  # noqa: E402
@@ -45,39 +50,13 @@ from control.status import (  # noqa: E402
     selected_modules,
 )
 from lib.states import COMPLETED  # noqa: E402
-from summary.source_branches import is_host_prediction  # noqa: E402
 
 SCHEMA = "virostack.acceptance/1"
-PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
-SCORE = re.compile(r"\(([^()]*)\)\s*$")
-EXAMPLES = 5
-
-
-def rows_of(path):
-    with Path(path).open(newline="", encoding="utf-8") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        return list(reader), list(reader.fieldnames or [])
 
 
 def fasta_ids(path):
     with Path(path).open(encoding="utf-8") as handle:
         return [line[1:].split()[0] for line in handle if line.startswith(">") and line[1:].strip()]
-
-
-def number(text):
-    try:
-        return float(text)
-    except (TypeError, ValueError):
-        return None
-
-
-def result(check, module, state, detail, examples=()):
-    examples = list(examples)
-    item = {"check": check, "module": module, "state": state, "detail": detail}
-    if examples:
-        item["examples"] = examples[:EXAMPLES]
-        item["count"] = len(examples)
-    return item
 
 
 def inside(run, path):
@@ -147,161 +126,6 @@ def check_module_states(run):
     return out
 
 
-def annotation(run):
-    path = run.results / "result_summary/annotation.tsv"
-    if not run.enabled("result_summary"):
-        return None, None, "result_summary is not enabled"
-    if not path.is_file():
-        return None, None, f"missing {path.relative_to(run.run)}"
-    rows, fields = rows_of(path)
-    return rows, fields, None
-
-
-def check_annotation_rows(run):
-    name = "annotation_one_row_per_votu"
-    rows, fields, why = annotation(run)
-    if rows is None:
-        state = SKIP if not run.enabled("result_summary") else FAIL
-        return [result(name, "result_summary", state, why)]
-    catalog, why = run.catalog()
-    if catalog is None:
-        return [result(name, "result_summary", SKIP, why)]
-    if "votu" not in fields:
-        return [result(name, "result_summary", FAIL, "annotation.tsv has no votu column")]
-    seen = [row["votu"] for row in rows]
-    problems = [f"duplicate {v}" for v in sorted({v for v in seen if seen.count(v) > 1})]
-    problems += [f"missing {v}" for v in sorted(set(catalog) - set(seen))]
-    problems += [f"not in catalog {v}" for v in sorted(set(seen) - set(catalog))]
-    detail = f"{len(rows)} rows, {len(set(catalog))} catalog vOTUs"
-    return [result(name, "result_summary", FAIL if problems else PASS, detail, problems)]
-
-
-def check_iphop(run):
-    name = "iphop_best_score_is_max_candidate"
-    rows, fields, why = annotation(run)
-    if rows is None:
-        return [result(name, "result_summary", SKIP, why)]
-    needed = {"iphop_candidate_count", "iphop_confidence_score", "iphop_candidates"}
-    if not needed <= set(fields):
-        return [result(name, "result_summary", SKIP, "annotation.tsv has no iPHoP candidate columns")]
-    bad, checked = [], 0
-    for row in rows:
-        count = number(row.get("iphop_candidate_count"))
-        if count is None or count <= 1:
-            continue
-        checked += 1
-        scores = []
-        for part in row["iphop_candidates"].split(" | "):
-            match = SCORE.search(part)
-            scores.append(number(match.group(1)) if match else None)
-        best = number(row["iphop_confidence_score"])
-        if None in scores or best is None or len(scores) != int(count):
-            bad.append(f"{row.get('votu')}: unreadable candidates or score ({row['iphop_candidates']})")
-        elif best != max(scores):
-            bad.append(f"{row.get('votu')}: iphop_confidence_score {best:g}, max candidate {max(scores):g}")
-    if not checked:
-        return [result(name, "result_summary", SKIP, "no row has more than one iPHoP candidate")]
-    return [result(name, "result_summary", FAIL if bad else PASS, f"{checked} multi-candidate rows", bad)]
-
-
-def check_imgvr(run):
-    name = "imgvr_coverage_in_unit_interval"
-    rows, fields, why = annotation(run)
-    if rows is None:
-        return [result(name, "result_summary", SKIP, why)]
-    columns = [c for c in ("imgvr_qcov", "imgvr_scov") if c in fields]
-    if not columns:
-        return [result(name, "result_summary", SKIP, "annotation.tsv has no imgvr_qcov/imgvr_scov columns")]
-    bad, checked = [], 0
-    for row in rows:
-        for column in columns:
-            text = (row.get(column) or "").strip()
-            if not text:
-                continue
-            checked += 1
-            value = number(text)
-            if value is None or not 0 <= value <= 1:
-                bad.append(f"{row.get('votu')}: {column}={text}")
-    if not checked:
-        return [result(name, "result_summary", SKIP, "no IMG/VR coverage values present")]
-    return [result(name, "result_summary", FAIL if bad else PASS, f"{checked} values", bad)]
-
-
-def check_host_consensus(run):
-    name = "host_consensus_is_a_prediction"
-    path = run.results / "result_summary/extensions/host_consensus.tsv"
-    if not run.enabled("result_summary"):
-        return [result(name, "result_summary", SKIP, "result_summary is not enabled")]
-    if not path.is_file():
-        return [result(name, "result_summary", SKIP, f"no {path.relative_to(run.run)} in this run")]
-    rows, fields = rows_of(path)
-    if "candidate_host_consensus" not in fields:
-        return [result(name, "result_summary", FAIL, "host_consensus.tsv has no candidate_host_consensus")]
-    # An empty consensus means "sources disagree or none"; any other value must be a real prediction.
-    bad = [
-        f"{row.get('votu')}: {row['candidate_host_consensus']!r}"
-        for row in rows
-        if row["candidate_host_consensus"] and not is_host_prediction(row["candidate_host_consensus"])
-    ]
-    resolved = sum(1 for row in rows if row["candidate_host_consensus"])
-    detail = f"{len(rows)} rows, {resolved} with a consensus"
-    return [result(name, "result_summary", FAIL if bad else PASS, detail, bad)]
-
-
-def abundance_tables(run):
-    """([(module, path, vOTU set, sample set)] for the abundance tables this run has, [SKIP results]).
-
-    The viral_abundance matrix is the TPM of the run's own default policy, from that policy's folder
-    (coverm_primary/ for runs of the current default, breadth_filtered/ for runs configured that way,
-    the unprefixed names for breadth_filtered runs of releases before B4-D5)."""
-    found, skipped = [], []
-    long_table = run.results / "result_summary/abundance.tsv"
-    if run.enabled("result_summary") and long_table.is_file():
-        rows, fields = rows_of(long_table)
-        key = "sample" if "sample" in fields else "sample_id"
-        found.append(("result_summary", long_table, {r["votu"] for r in rows}, {r[key] for r in rows}))
-    if run.enabled("viral_abundance"):
-        try:
-            _, matrix = run.abundance("tpm")
-        except ValueError as exc:
-            skipped.append(result("abundance_votus_and_samples", "viral_abundance", SKIP, str(exc)))
-            matrix = None
-        if matrix is not None and matrix.is_file():
-            rows, fields = rows_of(matrix)
-            found.append(("viral_abundance", matrix, {r[fields[0]] for r in rows}, set(fields[1:])))
-    return found, skipped
-
-
-def check_abundance(run):
-    name = "abundance_votus_and_samples"
-    tables, skipped = abundance_tables(run)
-    if not tables:
-        return skipped or [
-            result(name, "viral_abundance", SKIP, "no abundance.tsv or default-policy votu_tpm.tsv")
-        ]
-    catalog, why = run.catalog()
-    samples = set(run.samples())
-    out = list(skipped)
-    for module, path, votus, columns in tables:
-        relative = path.relative_to(run.run)
-        problems, notes = [], []
-        if catalog is None:
-            notes.append(f"vOTU subset not checked ({why})")
-        else:
-            problems += [f"vOTU not in catalog: {v}" for v in sorted(votus - set(catalog))]
-        if not samples:
-            notes.append("samples not checked (the recorded sample table is not readable)")
-        else:
-            problems += [f"sample without abundance: {s}" for s in sorted(samples - columns)]
-            problems += [f"sample not in the run: {s}" for s in sorted(columns - samples)]
-        detail = f"{relative}: {len(votus)} vOTUs, {len(columns)} samples"
-        if notes:
-            detail += "; " + "; ".join(notes)
-        state = FAIL if problems else (SKIP if len(notes) == 2 else PASS)
-        out.append(result(name, module, state, detail, problems))
-    return out
-
-
 def check_external_inputs(run):
     name = "external_inputs_match_recorded_sha256"
     out = []
@@ -332,186 +156,23 @@ def check_external_inputs(run):
     return out or [result(name, "inputs", SKIP, "the run has no imported external inputs")]
 
 
-def module_table(run, module, relative):
-    """(rows, fields, None) or (None, None, (state, why)) for a table of an enabled module."""
-    if not run.enabled(module):
-        return None, None, (SKIP, f"{module} is not enabled")
-    path = run.results / module / relative
-    if not path.is_file():
-        return None, None, (FAIL, f"missing {path.relative_to(run.run)}")
-    rows, fields = rows_of(path)
-    return rows, fields, None
+@cache
+def _ordered_checks():
+    # Every historical check must still run, including SKIP rows for disabled modules.
+    return load_checks(
+        ROOT, ((0, check_module_states), (60, check_external_inputs)), required_positions=range(0, 101, 10)
+    )
 
 
-def check_catalog_quality(run):
-    name, module = "catalog_quality_rows_and_completeness", "catalog_quality"
-    rows, fields, why = module_table(run, module, "quality_summary.tsv")
-    if rows is None:
-        return [result(name, module, *why)]
-    key = "contig_id" if "contig_id" in fields else fields[0] if fields else None
-    if key is None or "completeness" not in fields:
-        return [result(name, module, FAIL, "quality_summary.tsv has no contig_id or completeness column")]
-    seen = [row[key] for row in rows]
-    problems = [f"duplicate {v}" for v in sorted({v for v in seen if seen.count(v) > 1})]
-    catalog, why = run.catalog()
-    note = ""
-    if catalog is None:
-        note = f"; rows not compared with the catalog ({why})"
-    else:
-        problems += [f"missing {v}" for v in sorted(set(catalog) - set(seen))]
-        problems += [f"not in catalog {v}" for v in sorted(set(seen) - set(catalog))]
-    for row in rows:
-        text = (row.get("completeness") or "").strip()
-        if text and text.upper() != "NA":
-            value = number(text)
-            if value is None or not 0 <= value <= 100:
-                problems.append(f"{row[key]}: completeness={text}")
-    return [result(name, module, FAIL if problems else PASS, f"{len(rows)} rows{note}", problems)]
-
-
-def check_diversity(run):
-    module, out = "viral_diversity", []
-    name = "alpha_one_row_per_sample"
-    rows, fields, why = module_table(run, module, "alpha.tsv")
-    samples = run.samples()
-    if rows is None:
-        out.append(result(name, module, *why))
-    elif "sample" not in fields:
-        out.append(result(name, module, FAIL, "alpha.tsv has no sample column"))
-    elif not samples:
-        out.append(result(name, module, SKIP, "the recorded sample table is not readable"))
-    else:
-        seen = [row["sample"] for row in rows]
-        problems = [f"duplicate {v}" for v in sorted({v for v in seen if seen.count(v) > 1})]
-        problems += [f"missing {v}" for v in sorted(set(samples) - set(seen))]
-        problems += [f"not in the run {v}" for v in sorted(set(seen) - set(samples))]
-        detail = f"{len(rows)} rows, {len(samples)} samples"
-        out.append(result(name, module, FAIL if problems else PASS, detail, problems))
-    name = "bray_curtis_is_a_distance_matrix"
-    rows, fields, why = module_table(run, module, "bray_curtis.tsv")
-    if rows is None:
-        return out + [result(name, module, *why)]
-    if not fields:
-        return out + [result(name, module, FAIL, "bray_curtis.tsv is empty")]
-    columns = fields[1:]
-    labels = [row[fields[0]] for row in rows]
-    problems = []
-    if sorted(labels) != sorted(columns) or len(set(labels)) != len(labels):
-        problems.append(f"not square: {len(labels)} row labels, {len(columns)} columns")
-    if samples:
-        problems += [f"not a sample of the run: {v}" for v in sorted(set(labels) - set(samples))]
-    cells = {(row[fields[0]], c): (row.get(c) or "").strip() for row in rows for c in columns}
-    for (a, b), text in sorted(cells.items()):
-        if not text:  # a sample without abundance has no distance
-            continue
-        value = number(text)
-        if value is None or not -1e-9 <= value <= 1 + 1e-9:
-            problems.append(f"{a},{b}: {text} is outside [0,1]")
-        elif a == b and abs(value) > 1e-9:
-            problems.append(f"{a},{a}: diagonal is {text}")
-        elif a < b and cells.get((b, a)):
-            other = number(cells[(b, a)])
-            if other is None or abs(other - value) > 1e-9:
-                problems.append(f"{a},{b}: {text} but {b},{a}: {cells[(b, a)]}")
-    detail = f"{len(labels)} x {len(columns)}"
-    return out + [result(name, module, FAIL if problems else PASS, detail, problems)]
-
-
-def matrix(path):
-    rows, fields = rows_of(path)
-    return {row[fields[0]]: {c: number(row.get(c)) for c in fields[1:]} for row in rows}, fields[1:]
-
-
-def check_tpm(run):
-    """TPM sums and zero counts of the run's default-policy matrices.
-
-    breadth_filtered renormalises TPM over the retained vOTU-sample pairs, so each sample sums to 1e6
-    (0 without any). A CoverM policy takes CoverM's TPM over all vOTUs and sets it to 0 below the
-    breadth rule without renormalising (risk R14), so a sample sums to at most 1e6: checked are no
-    negative value and no sum above 1e6. In both, a zero count must have zero TPM and RPKM."""
-    name, module = "tpm_sums_and_zero_counts", "viral_abundance"
-    if not run.enabled(module):
-        return [result(name, module, SKIP, f"{module} is not enabled")]
-    try:
-        policy, tpm_path = run.abundance("tpm")
-        _, counts_path = run.abundance("counts")
-        _, rpkm_path = run.abundance("rpkm")
-    except ValueError as exc:
-        return [result(name, module, SKIP, f"default abundance policy unknown: {exc}")]
-    if not tpm_path.is_file():
-        return [result(name, module, FAIL, f"missing {tpm_path.relative_to(run.run)}")]
-    tpm, samples = matrix(tpm_path)
-    renormalised = policy == BREADTH_POLICY
-    problems = []
-    for sample in samples:
-        values = [row[sample] for row in tpm.values()]
-        if None in values:
-            problems.append(f"{sample}: unreadable TPM value")
-            continue
-        total = sum(values)
-        if renormalised and abs(total - 1e6) > 1 and abs(total) > 1e-9:
-            problems.append(f"{sample}: TPM sums to {total:.10g}, expected 1e6 or 0")
-        if not renormalised and (total > 1e6 + 1 or min(values, default=0) < 0):
-            problems.append(f"{sample}: TPM sums to {total:.10g}, expected 0 to 1e6 with no negative value")
-    note = f"; zero counts not checked (no {counts_path.name})"
-    if counts_path.is_file():
-        note = ""
-        counts, _ = matrix(counts_path)
-        others = {"TPM": tpm}
-        if rpkm_path.is_file():
-            others["RPKM"] = matrix(rpkm_path)[0]
-        for votu, row in sorted(counts.items()):
-            for sample, count in sorted(row.items()):
-                if count != 0:
-                    continue
-                for label, table in others.items():
-                    value = table.get(votu, {}).get(sample)
-                    if value:
-                        problems.append(f"{votu} in {sample}: count 0 but {label} {value:g}")
-    rule = "each sample 1e6 or 0" if renormalised else "each sample at most 1e6, not renormalised (R14)"
-    detail = f"{tpm_path.relative_to(run.run)} (policy {policy}; {rule}): {len(tpm)} vOTUs, {len(samples)} samples{note}"
-    return [result(name, module, FAIL if problems else PASS, detail, problems)]
-
-
-AMG_TIERS = {"high_confidence", "review", "not_supported"}
-
-
-def check_amg(run):
-    name, module = "amg_genes_in_catalog_with_known_tier", "amg_evidence"
-    rows, fields, why = module_table(run, module, "genes.tsv")
-    if rows is None:
-        return [result(name, module, *why)]
-    if not {"scaffold", "evidence_tier"} <= set(fields):
-        return [result(name, module, FAIL, "genes.tsv has no scaffold or evidence_tier column")]
-    problems = [
-        f"{row['scaffold']}: evidence_tier {row['evidence_tier']!r}"
-        for row in rows
-        if row["evidence_tier"] not in AMG_TIERS
-    ]
-    catalog, why = run.catalog()
-    note = ""
-    if catalog is None:
-        note = f"; vOTUs not compared with the catalog ({why})"
-    else:
-        problems += [
-            f"vOTU not in catalog: {v}" for v in sorted({r["scaffold"] for r in rows} - set(catalog))
-        ]
-    return [result(name, module, FAIL if problems else PASS, f"{len(rows)} genes{note}", problems)]
-
-
-CHECKS = [
-    check_module_states,
-    check_annotation_rows,
-    check_iphop,
-    check_imgvr,
-    check_host_consensus,
-    check_abundance,
-    check_external_inputs,
-    check_catalog_quality,
-    check_diversity,
-    check_tpm,
-    check_amg,
-]
+def __getattr__(name):
+    if name.startswith("_"):
+        raise AttributeError(name)
+    checks, exports = _ordered_checks()
+    if name == "CHECKS":
+        return checks
+    if name in exports:
+        return exports[name]
+    raise AttributeError(name)
 
 
 def tool_versions(run, module):
@@ -593,7 +254,8 @@ def evidence_draft(run):
 
 def build_report(run_dir):
     run = Run(run_dir)
-    checks = [item for check in CHECKS for item in check(run)]
+    registered = globals()["CHECKS"] if "CHECKS" in globals() else _ordered_checks()[0]
+    checks = [item for check in registered for item in check(run)]
     counts = {state: sum(1 for item in checks if item["state"] == state) for state in (PASS, FAIL, SKIP)}
     return {
         "schema": SCHEMA,

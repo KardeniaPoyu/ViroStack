@@ -4,7 +4,7 @@ Read this when: you write or edit any rule (`modules/NAME/rules.smk` or the shar
 or you are unsure how Snakemake syntax is used here.
 
 You need: the module's entry in the [module map](../../../docs/development/module-map.md), its
-template (`config/modules/NAME.yaml` for a built-in module, `modules/NAME/config.yaml` for an added one),
+template (`modules/NAME/config.yaml`),
 and the CTX code in `workflow/scripts/control/config.py`. Features: [snakemake-features](snakemake-features.md).
 Clean examples to copy from: `modules/viral_diversity/rules.smk`, `modules/sample_summary/rules.smk`,
 `modules/crispr_host_prediction/rules.smk`. All rule files are formatted with `snakefmt workflow/ modules/`
@@ -117,7 +117,7 @@ if CTX.enabled('viral_diversity'):                # everything for the module li
 1. Rule outside the guard. Wrong: `rule my_tool:` at indent 0. Right: indent it under
    `if CTX.enabled('my_module'):`, together with the `CTX.targets` line.
 2. In-code default. Wrong: `CTX.module('m').get('cutoff', 0.5)`. Right: `CTX.module('m')['cutoff']`,
-   with the default written once in `config/modules/NAME.yaml`.
+   with the default written once in `modules/NAME/config.yaml`.
 3. Hard-coded path. Wrong: `'results/m/out.tsv'` or `config['run']['directory']`.
    Right: `CTX.result('m', 'out.tsv')`.
 4. Unquoted path. Wrong: `'tool {input.fa} > {output.tsv}'`. Right: `'tool {input.fa:q} > {output.tsv:q}'`.

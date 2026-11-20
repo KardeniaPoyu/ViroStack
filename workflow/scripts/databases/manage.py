@@ -148,11 +148,26 @@ def load_registry(path: Path) -> dict:
     defined twice is an error. A project's own registry file is read as it is."""
     path = Path(path)
     resources = read_registry_file(path)
+    ranked = {}
     for extra in module_registries(path):
-        for name, spec in read_registry_file(extra).items():
+        recipes = read_registry_file(extra)
+        module = yaml.safe_load((extra.parent / "module.yaml").read_text())
+        order = module.get("database_order", {})
+        if not isinstance(order, dict) or not order.keys() <= recipes.keys():
+            raise ResourceError(f"{extra}: database_order names unknown recipes")
+        for name, spec in recipes.items():
             if name in resources:
                 raise ResourceError(f"{extra}: resource {name} is already defined; resource names are unique")
             resources[name] = spec
+            if name in order:
+                rank = order[name]
+                if type(rank) is not int or rank < 1 or rank in ranked:
+                    raise ResourceError(f"{extra}: resource {name} needs a unique positive order")
+                ranked[rank] = name
+    first = [ranked[rank] for rank in sorted(ranked)]
+    resources = {
+        name: resources[name] for name in (*first, *(name for name in resources if name not in first))
+    }
     return resources
 
 

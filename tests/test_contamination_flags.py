@@ -21,8 +21,8 @@ from contamination import flags  # noqa: E402
 from evidence import amg_context as context  # noqa: E402
 
 SCRIPTS = ROOT / "workflow/scripts"
-TEMPLATE = yaml.safe_load((ROOT / "config/modules/contamination_flags.yaml").read_text())
-AMG_TEMPLATE = yaml.safe_load((ROOT / "config/modules/amg_evidence.yaml").read_text())
+TEMPLATE = yaml.safe_load((ROOT / "modules/contamination_flags/config.yaml").read_text())
+AMG_TEMPLATE = yaml.safe_load((ROOT / "modules/amg_evidence/config.yaml").read_text())
 PATTERN = re.compile(TEMPLATE["ribosomal_protein_pattern"])
 GENOMAD_HEADER = "seq_name\tchromosome_score\tplasmid_score\tvirus_score\tn_genes\n"
 DRAM_HEADER = "\tscaffold\tgene_position\tstart_position\tend_position\tkegg_hit\tpfam_hits\n"

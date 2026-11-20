@@ -1,5 +1,5 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/catalog.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/viral_catalog.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/viral_catalog/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_catalog
 order: 6
@@ -27,3 +27,110 @@ provides:
       cluster_member_count: {type: integer, unit: sequence, description: Recorded member count, compatibility_name: cluster_member_count}
       cluster_source_sample_count: {type: integer, unit: sample, description: Distinct recorded sample origins, compatibility_name: cluster_source_sample_count}
       cluster_source_samples: {type: string, unit: identifier list, description: Recorded sample origins in lexical order, compatibility_name: cluster_source_samples}
+
+reuse_order: 3
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  - viral_detection
+  - viral_quality
+  omitted_consumers:
+  - sample_summary
+  products:
+  - id: representatives
+    path: results/viral_catalog/representatives.fna
+    binds:
+    - kind: input
+      key: viral_catalog
+  - id: members
+    path: results/viral_catalog/members.tsv
+    group: membership
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - members
+  - id: clusters
+    path: results/viral_catalog/clusters.tsv
+    group: membership
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - clusters
+errors:
+- code: CFG021
+  after: CFG020
+  title: Imported vOTU clusters and member manifest break the membership rules
+  next_step: Every member must appear in one vOTU, once, with exactly one row in the
+    member manifest, and every representative must be among its own members (as ViroStack's
+    own clusters.tsv and members.tsv are). The manifest names each member in a `joint_id`
+    column and its sample in `sample_id` (or `sample`), the columns the summary reads;
+    a manifest with other column names (an import layout may name its own) needs a
+    copy with these names, given as result_summary.imports.members in CONFIG. Ask
+    the user for corrected tables from the workflow or run that wrote them; never
+    delete, add or rename rows to make them agree. Then rerun the same `init` command,
+    or `python scripts/pipeline.py check --config CONFIG` for a configuration that
+    names the tables.
+deliver:
+- path: membership.tsv
+  order: 1
+- path: members.tsv
+  order: 2
+- path: pair_ani_audit.tsv
+  order: 3
+rule_order: 70
+stage: viruses
+stage_order: 2
+stage_member_order: 3
+audit:
+  order: 10
+  check: non_viral_votus
+  exports:
+  - non_viral_votus
+evidence:
+  level: L3 (synthetic; L4 before the 2026-11-19 pair ANI change)
+  record: 'Before the change (CheckV anicalc, now `ani_method: checkv_anicalc`): real BLAST 2.17.0 and bundled ANI
+    helpers, one thread per BLAST call; three independent projects (two concurrent on one node, sharing a prepared
+    environment) each gave 3 candidates in the 2 expected clusters; release, environment payload and prefix metadata
+    unchanged. Lowered because the default method changed (audit V03, `ani_method: unique_columns`, BLAST output
+    with `btop`) and that run cannot be repeated locally: the changed code has run with a real tool only at script
+    level, `build_catalog.py` database, shard and finish steps with BLAST+ 2.16.0 on macOS arm64, outside the catalog
+    environment and outside Snakemake, on four synthetic sequences (a tandem duplicate, a minus-strand copy with
+    an insertion and a deletion, an unrelated sequence); each `ani_method` gave its expected clusters (opt-in test
+    in `tests/test_catalog_pair_ani.py`)'
+  next_gate: Pinned-environment run (BLAST 2.17.0) of the changed protocol through `pipeline.py`; viral identity,
+    concurrent reference-database use
+  execution_content: '`alone/viral_catalog` `37c4393dc57f` watched from `ea9648c` (2026-11-16); the pilot projects''
+    content was not recorded; execution content changed since (2026-11-19: pair ANI by unique columns as the default,
+    `btop` in the BLAST output. 2026-11-19, decision B4-D3: `pair_ani_audit.tsv` is a declared result in `results/viral_catalog/`,
+    and aniclust runs a second time with the outcomes of all order-sensitive pairs reversed, reported in `status.json`;
+    clusters unchanged; the opt-in real-BLAST test passed again with BLAST+ 2.16.0 on macOS arm64, outside Snakemake,
+    but its four sequences give no order-sensitive pair, so the second aniclust run has run only on synthetic ANI
+    rows. 2026-11-20, audit V37: the FASTA reader shared through `catalogs/common.py` and `lib/fasta.py` also reads
+    gzip, and a script that hands the FASTA to a tool hands it the plain text; a plain FASTA gives the same records
+    and reaches the tools as the same file as before (`tests/test_fasta_gzip_entries.py`), rule commands unchanged;
+    2026-11-20, goal audit-batch5 K5: `pair_ani_audit.tsv` gains `shorter_sequence_coverage` and `passes_only_in_reverse`
+    (audit V33 part (a)), clusters unchanged, synthetic tests only; `inputs.viral_candidates` is collected once
+    without a sample (audit V50), which changes results only for runs that use it; 2026-11-20: native catalog delivery
+    verifies candidate identities and cluster self-membership, and retries require fresh BLAST products. The new
+    checks ran on deterministic fixtures. D3 adds a typed catalog projection after the existing membership and representative
+    jobs. The projection was exercised with synthetic inputs. D5 publishes saved membership counts and labels as
+    a typed feature sidecar, checked against frozen table fixtures.)'
+method_tools:
+  blast:
+    order: 10
+    display:
+    - BLAST+
+    - - blast
+    - blast
+  seqkit:
+    order: 46
+    display:
+    - SeqKit
+    - - seqkit
+    - seqkit

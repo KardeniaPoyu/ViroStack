@@ -21,13 +21,11 @@ from pathlib import Path
 
 import yaml
 
-from control.config import BREADTH_POLICY, ConfigError, recorded_abundance, recorded_policy_file
-from control.modules import claim_files
+from control.config import ConfigError
+from control.module_hooks import load_hooks
+from control.modules import claim_files, describe, module_dirs
 from control.status import latest_effective_config
-from lib.states import DISABLED, EMPTY_CANDIDATES, public_state
 
-# An unclassified share at or above this is reported as a flag; below it as a caveat.
-UNCLASSIFIED_FLAG = 0.5
 # Fewer samples than this cannot support statements about groups.
 MIN_SAMPLES = 3
 
@@ -55,239 +53,6 @@ def relative(run: Path, path: Path) -> str:
     return str(path.relative_to(run))
 
 
-def tpm_shares(run: Path, context: dict, votus: set[str], evidence: dict, key: str) -> None:
-    """Per sample, the share of TPM carried by ``votus``, added to ``evidence`` under ``key``.
-
-    The TPM matrix is the run's own default abundance policy (its recorded configuration; breadth_filtered
-    when it names none), the one its consumers read; a share is of the sample's TPM total in that matrix
-    (under a CoverM policy the total can be below 1e6, as TPM below the breadth rule is 0 without
-    renormalising). When the matrix cannot be named or is missing, ``tpm_share_not_computed`` says why."""
-    try:
-        policy, path = recorded_abundance(context.get("effective"), run, "tpm")
-    except ValueError as exc:
-        evidence["tpm_share_not_computed"] = str(exc)
-        return
-    rows = read_tsv(path)
-    if rows is None:
-        evidence["tpm_share_not_computed"] = f"missing {relative(run, path)}"
-        return
-    samples = [name for name in (rows[0].keys() if rows else []) if name != "vOTU"]
-    shares = {}
-    for sample in samples:
-        total = sum(float(row[sample] or 0) for row in rows)
-        part = sum(float(row[sample] or 0) for row in rows if row["vOTU"] in votus)
-        shares[sample] = round(part / total, 4) if total else 0.0
-    evidence[key] = shares
-    evidence["tpm_source"] = relative(run, path)
-    evidence["tpm_policy"] = policy
-
-
-def non_viral_votus(run: Path, context: dict) -> Finding:
-    path = run / "results/contamination_flags/votu_flags.tsv"
-    rows = read_tsv(path)
-    if rows is None:
-        return Finding(
-            "non_viral_votus",
-            "not_assessed",
-            "contamination_flags did not run; bacterial or plasmid-like vOTUs were not looked for",
-            {"missing": relative(run, path)},
-            claims=["catalog.candidates"],
-        )
-    bacterial = {row["votu"] for row in rows if row["likely_bacterial"] == "true"}
-    plasmid = {row["votu"] for row in rows if row["plasmid_like"] == "true"}
-    unresolved = {
-        row["votu"] for row in rows if "unresolved" in (row["likely_bacterial"], row["plasmid_like"])
-    }
-    flagged = bacterial | plasmid
-    evidence = {
-        "source": relative(run, path),
-        "votus": len(rows),
-        "likely_bacterial": len(bacterial),
-        "plasmid_like": len(plasmid),
-        "unresolved": len(unresolved),
-    }
-    tpm_shares(run, context, flagged, evidence, "tpm_share_of_flagged_by_sample")
-    if not flagged:
-        return Finding(
-            "non_viral_votus",
-            "ok",
-            f"no vOTU of {len(rows)} is flagged as likely bacterial or plasmid-like"
-            + (f" ({len(unresolved)} unresolved)" if unresolved else ""),
-            evidence,
-            claims=["catalog.candidates"],
-        )
-    share = len(flagged) / len(rows)
-    return Finding(
-        "non_viral_votus",
-        "flag",
-        f"{len(flagged)} of {len(rows)} vOTUs ({share:.1%}) are flagged as likely bacterial or plasmid-like",
-        evidence,
-        "Report vOTU counts and abundance-based results with and without the flagged vOTUs, and state "
-        f"that {len(flagged)} of {len(rows)} vOTUs were flagged as possible bacterial or plasmid sequences.",
-        ["catalog.candidates"],
-    )
-
-
-def provirus_votus(run: Path) -> tuple[set[str], int, str] | None:
-    """Provirus vOTUs, how many vOTUs had a CheckV row, and the source; None without CheckV output."""
-    catalog = run / "results/catalog_quality/quality_summary.tsv"
-    rows = read_tsv(catalog)
-    if rows is not None:
-        return (
-            {row["contig_id"] for row in rows if row["provirus"] == "Yes"},
-            len(rows),
-            relative(run, catalog),
-        )
-    members = read_tsv(run / "results/viral_catalog/members.tsv")
-    membership = read_tsv(run / "results/viral_catalog/membership.tsv")
-    if members is None or membership is None:
-        return None
-    representatives = {row["representative_id"] for row in membership}
-    origin = {row["joint_id"]: (row["sample_id"], row["original_id"]) for row in members}
-    per_sample: dict[str, dict[str, str]] = {}
-    proviruses, seen = set(), 0
-    for votu in sorted(representatives):
-        if votu not in origin:
-            continue
-        sample, original = origin[votu]
-        if sample not in per_sample:
-            table = read_tsv(run / f"results/viral_quality/{sample}/quality_summary.tsv") or []
-            per_sample[sample] = {row["contig_id"]: row["provirus"] for row in table}
-        if original in per_sample[sample]:
-            seen += 1
-            if per_sample[sample][original] == "Yes":
-                proviruses.add(votu)
-    if not seen:
-        return None
-    return (
-        proviruses,
-        seen,
-        "results/viral_quality/<sample>/quality_summary.tsv via results/viral_catalog/members.tsv",
-    )
-
-
-def prophage_reads(run: Path, context: dict) -> Finding:
-    claims = ["catalog.proviruses", "abundance.prophage_reads"]
-    if context.get("assay") == "virome":
-        return Finding(
-            "prophage_reads",
-            "ok",
-            "virome (particle-enriched) assay: reads of integrated prophages are not expected to dominate",
-            {"assay": "virome"},
-            claims=claims,
-        )
-    found = provirus_votus(run)
-    if found is None:
-        return Finding(
-            "prophage_reads",
-            "not_assessed",
-            "no CheckV provirus calls for the vOTUs (catalog_quality or viral_quality output missing)",
-            {"assay": context.get("assay")},
-            claims=claims,
-        )
-    proviruses, assessed, source = found
-    evidence = {"assay": context.get("assay"), "source": source, "votus_assessed": assessed}
-    evidence["provirus_votus"] = len(proviruses)
-    tpm_shares(run, context, proviruses, evidence, "tpm_share_of_proviruses_by_sample")
-    if not proviruses:
-        return Finding(
-            "prophage_reads", "ok", f"no provirus among {assessed} assessed vOTUs", evidence, claims=claims
-        )
-    return Finding(
-        "prophage_reads",
-        "flag",
-        f"{len(proviruses)} of {assessed} assessed vOTUs are proviruses; in total-DNA data their reads also come "
-        "from host genomes",
-        evidence,
-        "State that abundance of provirus vOTUs includes reads from host genomes carrying the prophage and "
-        "is not a measure of free virus particles.",
-        claims,
-    )
-
-
-def total_reads(run: Path, sample: str) -> int | None:
-    path = run / f"results/qc/{sample}/fastp.json"
-    if not path.is_file():
-        return None
-    return int(json.loads(path.read_text())["summary"]["after_filtering"]["total_reads"])
-
-
-def read_proportion(run: Path, context: dict) -> Finding:
-    # Reads mapped to the catalog come from the BWA mapping that every abundance policy reads, before
-    # any policy's filters; only the breadth_filtered summary (computed in every run) counts them, and
-    # they are the same whatever the run's default policy. It is in breadth_filtered/ from B4-D5 on and
-    # at the unprefixed name in runs of earlier releases.
-    path = recorded_policy_file(run, BREADTH_POLICY, "summary")
-    rows = read_tsv(path)
-    claims = ["abundance.dna_reads"]
-    if rows is None:
-        return Finding(
-            "read_proportion",
-            "not_assessed",
-            "viral_abundance did not run; no read proportions",
-            {"missing": relative(run, path)},
-            claims=claims,
-        )
-    proportions = {}
-    for row in rows:
-        reads = total_reads(run, row["sample_id"])
-        if reads:
-            proportions[row["sample_id"]] = round(int(row["raw_mapped_reads_to_catalog"]) / reads, 4)
-    evidence = {
-        "source": relative(run, path),
-        "denominator": "reads after QC (results/qc/<sample>/fastp.json)",
-        "numerator": "reads mapped to the catalog by BWA, before any abundance policy's filters",
-    }
-    evidence["mapped_read_proportion_by_sample"] = proportions
-    if not proportions:
-        evidence["note"] = "no QC read totals; proportions not computed"
-    return Finding(
-        "read_proportion",
-        "caveat",
-        "abundance values are DNA read proportions, not particle counts"
-        + (f"; reads mapped to the catalog per sample: {proportions}" if proportions else ""),
-        evidence,
-        "Describe abundance as the proportion of sequenced DNA reads mapped to each vOTU, not as virus "
-        "particle numbers or activity.",
-        claims,
-    )
-
-
-def unclassified_fraction(run: Path, context: dict) -> Finding:
-    path = run / "results/result_summary/annotation.tsv"
-    rows = read_tsv(path)
-    claims = ["catalog.taxonomy"]
-    # State words: lib/states.py (disabled, empty_candidates); a run before 2026-11-20 wrote not_run and
-    # no_candidates, which public_state translates.
-    state = rows[0].get("genomad_state") if rows else None
-    if not rows or "genomad_lineage" not in rows[0] or state is None or public_state(state) == DISABLED:
-        return Finding(
-            "unclassified_fraction",
-            "not_assessed",
-            "no geNomAD lineages in result_summary (result_summary or geNomAD did not run)",
-            {"missing": relative(run, path)},
-            claims=claims,
-        )
-    ran = [row for row in rows if public_state(row["genomad_state"]) != EMPTY_CANDIDATES]
-    unclassified = [
-        row
-        for row in ran
-        if not row["genomad_lineage"].strip() or row["genomad_lineage"].strip() == "Unclassified"
-    ]
-    share = len(unclassified) / len(ran) if ran else 0.0
-    evidence = {"source": relative(run, path), "votus": len(ran), "unclassified": len(unclassified)}
-    state = "flag" if share >= UNCLASSIFIED_FLAG else "caveat"
-    return Finding(
-        "unclassified_fraction",
-        state,
-        f"{len(unclassified)} of {len(ran)} vOTUs ({share:.1%}) have no geNomAD lineage",
-        evidence,
-        f"Report that {share:.0%} of vOTUs could not be assigned a lineage; do not describe them as novel taxa "
-        "on that basis.",
-        claims,
-    )
-
-
 def replicate_count(run: Path, context: dict) -> Finding:
     samples = context.get("samples", [])
     claims = ["abundance.replication"]
@@ -313,7 +78,48 @@ def replicate_count(run: Path, context: dict) -> Finding:
     )
 
 
-CHECKS = (non_viral_votus, prophage_reads, read_proportion, unclassified_fraction, replicate_count)
+def audit_modules(repo):
+    records = []
+    root = Path(repo).resolve()
+    for directory in module_dirs(root):
+        if not directory.resolve().is_relative_to(root):
+            raise ValueError(f"{directory}: module directory escapes the checkout")
+        note = describe(directory).get("audit")
+        if note is None:
+            continue
+        if (
+            not isinstance(note, dict)
+            or set(note) != {"order", "check", "exports"}
+            or type(note["order"]) is not int
+            or note["order"] < 1
+            or not isinstance(note["check"], str)
+            or not note["check"].isidentifier()
+            or not isinstance(note["exports"], list)
+            or note["check"] not in note["exports"]
+        ):
+            raise ValueError(f"{directory.name}: invalid audit declaration")
+        file = directory / "audit.py"
+        if not file.is_file() or not file.resolve().is_relative_to(directory.resolve()):
+            raise ValueError(f"{directory.name}: missing or unsafe audit module")
+        records.append((note["order"], file, note))
+    if len({row[0] for row in records}) != len(records):
+        raise ValueError("Audit check order must be distinct")
+    return sorted(records)
+
+
+def audit_checks(repo):
+    records = audit_modules(repo) or audit_modules(Path(__file__).resolve().parents[3])
+    return (*(getattr(load_hooks(file), note["check"]) for _, file, note in records), replicate_count)
+
+
+def __getattr__(name):
+    if name == "CHECKS":
+        return audit_checks(Path(__file__).resolve().parents[3])
+    if not name.startswith("_"):
+        for _, file, note in audit_modules(Path(__file__).resolve().parents[3]):
+            if name in note["exports"]:
+                return getattr(load_hooks(file), name)
+    raise AttributeError(name)
 
 
 def run_context(run: Path) -> dict:
@@ -338,7 +144,7 @@ def claim_ids(repo: Path) -> set[str]:
 def audit(run: Path, repo: Path) -> list[Finding]:
     run = Path(run).resolve()
     context = run_context(run)
-    findings = [check(run, context) for check in CHECKS]
+    findings = [check(run, context) for check in audit_checks(repo)]
     known = claim_ids(repo)
     for finding in findings:
         unknown = set(finding.claims) - known

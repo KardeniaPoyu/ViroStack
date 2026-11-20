@@ -6,7 +6,7 @@ configuration.
 
 You need: the project's configuration file (`CONFIG`), the user's goal and their input files.
 Parameter meanings live in [configuration](../../../config/README.md) and in each module file
-`config/modules/NAME.yaml`; read the ones you will enable.
+`modules/NAME/config.yaml`; read the ones you will enable.
 
 ## Steps
 
@@ -92,7 +92,7 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
 - The file must contain `schema_version: 1`. A leftover `defaults_contract:` line is ignored with
   a notice; you may delete it.
 - Module defaults come from the release the project runs: the one in `PROJECT/virostack.lock`, or
-  this checkout's `config/modules/*.yaml` when there is no lock. Pulling new code does not change a
+  this checkout's `modules/*/config.yaml` when there is no lock. Pulling new code does not change a
   locked project; `upgrade --config CONFIG` lists the defaults and files that would change, and
   `--accept` (only with the user's agreement) moves the lock ([project lock](../../../docs/usage/running.md#project-lock)).
   Each run records its effective values in `RUN/provenance/attempts/ID/effective-config.json`.

@@ -38,7 +38,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import MODULES  # noqa: E402
-from control.modules import all_rule_files, environment_path  # noqa: E402
+from control.modules import all_rule_files, environment_path, module_template  # noqa: E402
 
 TARGET = REPO / "docs/development/module-map.md"
 SCRIPTS = REPO / "workflow/scripts"
@@ -461,13 +461,7 @@ def test_hits(
 
 
 def config_templates() -> dict[str, str]:
-    import yaml
-
-    modules = yaml.safe_load((REPO / "config/config.yaml").read_text())["modules"]
-    return {
-        name: f"config/{modules[name]['config']}" if name in modules else f"modules/{name}/config.yaml"
-        for name in MODULES
-    }
+    return {name: module_template(REPO, name).relative_to(REPO).as_posix() for name in MODULES}
 
 
 def analyse() -> tuple[dict[str, Entry], list[tuple[Chunk, Entry, list[str]]], dict[str, Entry]]:

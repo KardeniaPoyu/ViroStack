@@ -1,5 +1,29 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/gene_sharing.smk (work plan E3). Its parameter template
-# is config/modules/gene_sharing.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/gene_sharing/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: gene_sharing
 order: 16
+
+deliver:
+- path: summary/query_assignments.tsv
+  order: 37
+rule_order: 290
+stage: annotate
+stage_order: 4
+stage_member_order: 5
+evidence:
+  level: L3 (installation)
+  record: 'vConTACT3 3.2.4 in an isolated Linux environment: dependency check, CLI version/help, MMseqs2 18.8cc5c
+    and Networkit 11.0 checks passed; the 15 source Python files, version file and HTML template matched source.
+    Installed `tqdm` is 4.66.3 (Conda metadata still lists 4.70.0)'
+  next_gate: Reference database, sample analysis
+  execution_content: '`alone/gene_sharing` `59038e4a8450` watched from `ea9648c` (2026-11-16); the installation''s
+    content was not recorded; execution content changed since (audit V27 added the empty-catalog path; audit R28
+    added gzip catalog staging with the original file hash preserved; the installation is unchanged)'
+method_tools:
+  vcontact3:
+    order: 20
+    display:
+    - vConTACT3
+    - - vcontact3
+    - null

@@ -27,7 +27,7 @@ def template_parameters():
     """Template defaults of the MAG modules, as mag.smk merges them into effective.json."""
     merged = {}
     for name in ("mag_binning", "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation"):
-        merged.update(yaml.safe_load((ROOT / "config/modules" / f"{name}.yaml").read_text()))
+        merged.update(yaml.safe_load((ROOT / "modules" / name / "config.yaml").read_text()))
     return merged
 
 
@@ -575,7 +575,7 @@ def test_drep_quality_filter_out_of_range_is_refused(value):
 
 def test_plan_refuses_out_of_range_drep_filters_and_keeps_defaults_out_of_effective_config():
     # The values are checked by control (CFG006, CFG018 for 0): tests/test_mag_drep_zero_threshold.py.
-    rules = (ROOT / "workflow/rules/mag.smk").read_text()
+    rules = (ROOT / "modules/mag_catalog/mag.smk").read_text()
     assert 'MAG_PARAMETERS.pop("dereplication", None)' in rules
     assert "_drep = CTX.drep_quality_filters()" in rules
 

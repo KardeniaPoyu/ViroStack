@@ -16,6 +16,8 @@ from pathlib import Path
 
 import yaml
 
+from control.modules import module_template
+
 from control.failures import redact, tail_lines
 from control.identity import IdentityError, atomic_json, digest, now
 from control.status import build_report, effective_config, read_json
@@ -99,7 +101,7 @@ def config_differences(run: Path, attempt: dict | None, repo: Path) -> dict:
     )
     changed, missing = [], []
     for name in enabled:
-        template = templates / f"{name}.yaml"
+        template = module_template(release, name)
         if not template.is_file():
             missing.append(name)
             continue
@@ -110,6 +112,8 @@ def config_differences(run: Path, attempt: dict | None, repo: Path) -> dict:
                 changed.append(
                     {"module": name, "setting": key, "default": expected.get(key), "run": actual.get(key)}
                 )
+    if any(module_template(release, name).is_relative_to(release / "modules") for name in enabled):
+        templates = release / "modules"
     return {
         "defaults_from": str(templates),
         "recorded": bool(effective),

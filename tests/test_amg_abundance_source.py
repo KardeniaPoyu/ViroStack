@@ -30,7 +30,7 @@ sys.path.insert(0, str(SCRIPTS))
 from control import errors  # noqa: E402
 from control.config import ConfigError, load_context  # noqa: E402
 
-AMG = yaml.safe_load((ROOT / "config/modules/amg_evidence.yaml").read_text())
+AMG = yaml.safe_load((ROOT / "modules/amg_evidence/config.yaml").read_text())
 MATRIX_A = {"S1": 0, "S2": 0}
 MATRIX_B = {"S1": 100, "S2": 50}
 EXACT = "exact_sequence_verified"
@@ -341,5 +341,5 @@ def test_rule_passes_the_policy_amg_evidence_reads(tmp_path):
     (tmp_path / "default").mkdir()
     result = dry_run(config(tmp_path / "default", None, amg_tpm=None, viral_abundance=True))
     assert result.returncode == 0, result.stdout + result.stderr
-    policy = yaml.safe_load((ROOT / "config/modules/viral_abundance.yaml").read_text())["default_policy"]
+    policy = yaml.safe_load((ROOT / "modules/viral_abundance/config.yaml").read_text())["default_policy"]
     assert f"--abundance-policy {policy}" in result.stdout

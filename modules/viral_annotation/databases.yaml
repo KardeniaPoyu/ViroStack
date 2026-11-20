@@ -1,0 +1,73 @@
+schema_version: 1
+resources:
+  genomad:
+    version: v1.9
+    access: automatic
+    summary: geNomAD marker and classifier database for virus and plasmid detection
+    homepage: https://portal.nersc.gov/genomad/quickstart.html
+    license: "Tool code: Berkeley Lab licence for academic, non-commercial use only; database v1.9: CC BY 4.0 per Zenodo record 14886553 (third-party content not checked)."
+    expected:
+    - version.txt
+    - genomad_db
+    - genomad_mini_db
+    - genomad_integrase_db
+    - genomad_marker_metadata.tsv
+    - nodes.dmp
+    - names.dmp
+    builder: none
+    space_bytes: null
+    environment: genomad
+    source_url: https://portal.nersc.gov/genomad/__data__/genomad_db_v1.9.tar.gz
+    archive: tar.gz
+    strip_components: 1
+    archive_name: genomad_db_v1.9.tar.gz
+  phabox:
+    version: user-supplied
+    access: manual
+    summary: PhaBOX reference bundle for phage taxonomy, lifestyle and host prediction
+    homepage: https://github.com/KennthShang/PhaBOX
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.faa'
+    - '**/*.csv'
+    builder: none
+    space_bytes: null
+    environment: phabox
+  dramv:
+    version: 1.4.6-compatible
+    access: manual
+    summary: DRAM-v annotation databases and CONFIG for viral gene annotation
+    homepage: https://github.com/WrightonLabCSU/DRAM
+    license: DRAM GPL-3.0; the locally built database contains KEGG-derived content when kegg.pep is supplied (KEGG terms, no redistribution); other components unconfirmed.
+    expected:
+    - CONFIG
+    - description_db.sqlite
+    builder: none
+    space_bytes: null
+    environment: dramv
+    validator: dram
+  eggnog:
+    version: 5.0.2
+    access: manual
+    summary: eggNOG-mapper annotation database and DIAMOND index
+    homepage: https://github.com/eggnogdb/eggnog-mapper/wiki
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - eggnog.db
+    - eggnog_proteins.dmnd
+    builder: none
+    space_bytes: null
+    environment: eggnog
+  imgvr:
+    version: '7.1'
+    access: manual
+    summary: IMG/VR viral genome BLAST database for catalog comparison
+    homepage: https://img.jgi.doe.gov/vr/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.nhr'
+    - '*.nin'
+    - '*.nsq'
+    builder: none
+    space_bytes: null
+    environment: catalog

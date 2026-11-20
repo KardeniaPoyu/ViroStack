@@ -13,8 +13,8 @@ the site card or the user gives for the controller prefix and the shared environ
 | Piece | File | Says |
 |---|---|---|
 | Controller (runs Snakemake and `pipeline.py`) | `workflow/envs/controller.yaml` + `controller-pip-constraints.txt` | Python, Snakemake, plugins |
-| One environment per tool | `workflow/envs/NAME.yaml` | The tool and its version |
-| The exact packages of that environment | `workflow/envs/NAME.linux-64.pin.txt` (when present) | Every package URL and MD5 |
+| One environment per tool | `modules/MODULE/envs/NAME.yaml` or `workflow/envs/NAME.yaml` for shared environments | The tool and its version |
+| The exact packages of that environment | `NAME.linux-64.pin.txt` alongside its YAML (when present) | Every package URL and MD5 |
 
 Snakemake builds each tool environment itself. With a pin file it installs exactly those packages
 (no solving, identical everywhere); without one it solves the YAML. Nobody activates tool

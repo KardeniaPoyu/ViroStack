@@ -1,0 +1,14 @@
+schema_version: 1
+resources:
+  iphop:
+    version: Jun_2025
+    access: manual
+    summary: iPHoP host-prediction database
+    homepage: https://bitbucket.org/srouxjgi/iphop/src/main/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.dmnd'
+    - '**/*.csv'
+    builder: none
+    space_bytes: null
+    environment: iphop

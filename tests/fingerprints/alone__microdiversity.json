@@ -1,17 +1,19 @@
 {
  "code": {
   "workflow/scripts/extensions/operations.py": "298cc803e0247fe7e42ee935da1fb3ea70831360fde4d87dd9686aadfb22f703",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
+  "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
  },
  "environments": {
+  "modules/microdiversity/envs/instrain.linux-64.pin.txt": "f19b697e01b76b87d08ea4a50604b9dfb077448d2c8224e843e451ce22395cbd",
+  "modules/microdiversity/envs/instrain.yaml": "03470a5b614d9d3b66f9c16418bbd328e7cac06029fddcbd739aeec6c536cb37",
   "workflow/envs/bowtie2.linux-64.pin.txt": "ecf0fe9361b4d6cef19fb4b6555b61e2ff8318812ed5e7bbedf1e52d151bae6f",
   "workflow/envs/bowtie2.yaml": "31197e6171b852ca517714ea085eeadbadc38379f467b0a4bbbc084127e01ed4",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
-  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
-  "workflow/envs/instrain.linux-64.pin.txt": "f19b697e01b76b87d08ea4a50604b9dfb077448d2c8224e843e451ce22395cbd",
-  "workflow/envs/instrain.yaml": "03470a5b614d9d3b66f9c16418bbd328e7cac06029fddcbd739aeec6c536cb37"
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },
  "job_counts": {
   "all": 1,

@@ -39,14 +39,18 @@ def test_every_guarded_module_has_rules_in_the_map() -> None:
 
 
 def test_referenced_files_exist() -> None:
+    from control.modules import environment_path
+
     modules, shared, _ = module_map.analyse()
     entries = list(modules.values()) + [item[1] for item in shared]
     for entry in entries:
         entry.helpers = module_map.helper_closure(entry.scripts)
         for script in entry.scripts | entry.helpers:
-            assert (ROOT / "workflow/scripts" / script).exists(), script
+            assert (
+                ROOT / script if script.startswith("modules/") else ROOT / "workflow/scripts" / script
+            ).exists(), script
         for env in entry.envs:
-            assert (ROOT / "workflow/envs" / f"{env}.yaml").is_file(), env
+            assert environment_path(ROOT, env).is_file(), env
 
 
 def test_each_module_has_evidence_in_its_registered_location() -> None:

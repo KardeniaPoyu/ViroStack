@@ -10,10 +10,10 @@
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558"
  },
  "environments": {
+  "modules/assembly/envs/megahit.linux-64.pin.txt": "a1784bbab9b728acbbdbb1c362e422d81670a7f19fefe7cce5a4db24bd0df75d",
+  "modules/assembly/envs/megahit.yaml": "b4fc4a5a4f60a58214bab94bf566f981844d17e6b828dde67df90b2c7f82f58e",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
-  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
-  "workflow/envs/megahit.linux-64.pin.txt": "a1784bbab9b728acbbdbb1c362e422d81670a7f19fefe7cce5a4db24bd0df75d",
-  "workflow/envs/megahit.yaml": "b4fc4a5a4f60a58214bab94bf566f981844d17e6b828dde67df90b2c7f82f58e"
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },
  "job_counts": {
   "all": 1,

@@ -1,5 +1,5 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/viruses.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/viral_detection.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/viral_detection/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_detection
 order: 4
@@ -15,3 +15,76 @@ provides:
     files:
       table: products/sample_features.tsv
       status: products/sample_features.status.json
+
+reuse_order: 2
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  omitted_consumers:
+  - sample_summary
+  products:
+  - id: candidates
+    path: results/viral_detection/{sample}/candidates.fna
+    per_sample: true
+    binds:
+    - kind: sample_column
+      column: viral_candidates
+rule_order: 50
+stage: viruses
+stage_order: 2
+stage_member_order: 1
+evidence:
+  level: L4 (synthetic, DeepVirFinder only)
+  record: 'DeepVirFinder PyTorch protocol (PyTorch 2.5.1, 8 workers, models registered read-only) in end-to-end
+    HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files):
+    phiX174 contig score 0.99999 (p 0.0005) selected, synthetic non-viral contig score 0.60 rejected; prediction
+    table passed the new completeness check. VIBRANT and VirSorter2 not run'
+  next_gate: VIBRANT and VirSorter2 runs, candidate comparisons
+  execution_content: '`verified/viral_detection_dvf` `436d961caacc` verified at `f01a6ed` (run 86599; equal digest
+    at that commit); DeepVirFinder only with module defaults, not yet compared with the run''s effective configuration;
+    on 2026-11-16 the bundled `dvf.py` was replaced by the pinned upstream file plus `viro-stack.patch` (new job
+    `prepare_dvf_script`, new script path, new `deepvirfinder_upstream` key) and the script that runs has the same
+    SHA-256 as the one in run 86599 (checked), so the Level is kept; execution content changed since (2026-11-19,
+    audit V22: `merge_candidates.py` adds the overlap-support columns to `sources.tsv`; candidates, their IDs and
+    `source_tools` unchanged, the DeepVirFinder command text unchanged. 2026-11-20, audit V37: the FASTA reader
+    shared through `catalogs/common.py` and `lib/fasta.py` also reads gzip, and a script that hands the FASTA to
+    a tool hands it the plain text; a plain FASTA gives the same records and reaches the tools as the same file
+    as before (`tests/test_fasta_gzip_entries.py`), rule commands unchanged. 2026-11-20, local candidate-adapter
+    pilot: the same configured candidates use the same rule and command. The legacy and named input interfaces write
+    the same FASTA, sources and status on three synthetic fixtures. No tools were run for the adapter change; 2026-11-20:
+    the normal DAG uses named caller adapters. Tests preserve valid legacy merges and exercise explicit, hash-bound
+    geNomad input on a fixture. The DeepVirFinder program itself was not rerun. D3 adds a typed identity projection
+    from the existing source ledger and status. Synthetic fixtures cover the projection, and the recorded DeepVirFinder
+    verification remains specific to the historical native run.) D6 adds a projection or receipt for saved output.
+    Its compatibility tables were checked on inert fixtures.'
+database_order:
+  dvf_models: 6
+  vibrant: 4
+  vibrant_models: 5
+  virsorter2: 3
+method_tools:
+  vibrant:
+    order: 6
+    display:
+    - VIBRANT
+    - - vibrant
+    - vibrant
+  virsorter2:
+    order: 7
+    display:
+    - VirSorter2
+    - - virsorter
+    - virsorter2
+  deepvirfinder:
+    order: 8
+    display:
+    - DeepVirFinder protocol
+    - - pytorch
+      - torch
+    - deepvirfinder
+    version_prefix: 'PyTorch '
+    extra_citations:
+    - deepvirfinder_protocol
+    protocol: version 1.2, github.com/secdio/DeepVirFinder_protocol commit 6bc7895

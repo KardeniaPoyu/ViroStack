@@ -48,7 +48,7 @@ if CTX.enabled("viral_diversity"):
             runtime=60,
             sample_slots=1,
         params:
-            script=CTX.script("diversity/compute.py"),
+            script=str(CTX.repo / "modules/viral_diversity/scripts/compute.py"),
             policy=DIVERSITY_RECORDED_POLICY,
             bundle=DIVERSITY_ARGS,
             axes=DIVERSITY_AXES,

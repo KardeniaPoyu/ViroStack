@@ -1,5 +1,28 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/extensions.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/microdiversity.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/microdiversity/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: microdiversity
 order: 21
+rule_order: 250
+stage: quantify
+stage_order: 3
+stage_member_order: 4
+evidence:
+  level: <=L2
+  record: inStrain environment (source-recorded 1.12.0, Python 3.14) installed and passed its executable check in
+    the release 9d9313d pilot, which produced its pin file; inStrain has not run on data
+  next_gate: inStrain run
+  execution_content: ''
+method_tools:
+  bowtie2:
+    order: 38
+    display:
+    - Bowtie 2
+    - - bowtie2
+    - bowtie2
+  instrain:
+    order: 39
+    display:
+    - inStrain
+    - - instrain
+    - instrain

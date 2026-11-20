@@ -24,8 +24,11 @@ CLEAN = [
     "tests/test_chunks.py",
     "workflow/scripts/annotation/dramv_flags.py",
     "workflow/scripts/sample_summary/build.py",
+    "modules/sample_summary/scripts/build.py",
     "workflow/scripts/diversity/compute.py",
+    "modules/viral_diversity/scripts/compute.py",
     "workflow/scripts/diversity/incidence.py",
+    "modules/viral_diversity/scripts/incidence.py",
     "workflow/scripts/host/crispropendb.py",
     "modules/sample_summary/rules.smk",
     "modules/viral_diversity/rules.smk",
@@ -115,13 +118,17 @@ def test_clean_file_keeps_style(relative):
         if number in semicolons:
             problems.append(f"{number}: several statements on one line")
         if ".get(" in line and "settings" in line or ".setdefault(" in line:
-            problems.append(f"{number}: in-code default; defaults live in config/modules/*.yaml")
-        if "sys.path.insert" in line and "parents[1]" not in line:
+            problems.append(f"{number}: in-code default; defaults live in modules/NAME/config.yaml")
+        local_entry = relative.startswith("modules/") and (
+            'Path(__file__).resolve().parents[3] / "workflow/scripts"' in line
+            or "str(Path(__file__).resolve().parent)" in line
+        )
+        if "sys.path.insert" in line and "parents[1]" not in line and not local_entry:
             problems.append(f"{number}: imports must come from workflow/scripts, not sibling feature folders")
     assert problems == []
 
 
-# Module defaults live only in config/modules/*.yaml (real pitfall P12: a code fallback silently took effect).
+# Module defaults live in modules/NAME/config.yaml (real pitfall P12: a code fallback silently took effect).
 SETTINGS_RECEIVER = re.compile(
     r"(CTX\.module\(|settings|SETTINGS|PARAMETERS|_options\b|PROFILE_TOOLS|ANNOTATION_TOOLS|^self\.mag\b)"
 )

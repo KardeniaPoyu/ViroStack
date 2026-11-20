@@ -1,0 +1,49 @@
+schema_version: 1
+resources:
+  kraken2:
+    version: user-supplied
+    access: manual
+    summary: Kraken2 k-mer taxonomic classification database
+    homepage: https://github.com/DerrickWood/kraken2/wiki
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - hash.k2d
+    - opts.k2d
+    - taxo.k2d
+    builder: none
+    space_bytes: null
+    environment: kraken2
+  metaphlan:
+    version: vJun23-compatible
+    access: manual
+    summary: MetaPhlAn marker database for community profiling
+    homepage: https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.pkl'
+    - '*.bt2l'
+    builder: none
+    space_bytes: null
+    environment: metaphlan
+  humann_nucleotide:
+    version: user-supplied
+    access: manual
+    summary: HUMAnN nucleotide pangenome database
+    homepage: https://github.com/biobakery/humann
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.ffn.gz'
+    builder: none
+    space_bytes: null
+    environment: humann
+  humann_protein:
+    version: user-supplied
+    access: manual
+    summary: HUMAnN protein database
+    homepage: https://github.com/biobakery/humann
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: humann

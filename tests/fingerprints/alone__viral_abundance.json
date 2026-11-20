@@ -14,8 +14,8 @@
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
  },
  "environments": {
-  "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",
-  "workflow/envs/abundance.yaml": "29bca9115a999a00f6188c45ec0a1f83c67b487a05cb52cab15339d2021c42ad",
+  "modules/viral_abundance/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",
+  "modules/viral_abundance/envs/abundance.yaml": "29bca9115a999a00f6188c45ec0a1f83c67b487a05cb52cab15339d2021c42ad",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
   "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },

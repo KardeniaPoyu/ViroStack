@@ -196,7 +196,8 @@ def load_pipeline():
 def test_resume_refuses_after_an_upgrade_changed_a_template_default(study, tmp_path, monkeypatch, capsys):
     upgraded = tmp_path / "upgraded"
     shutil.copytree(ROOT / "config", upgraded / "config")
-    template = upgraded / "config/modules/viral_catalog.yaml"
+    shutil.copytree(ROOT / "modules", upgraded / "modules", ignore=shutil.ignore_patterns("__pycache__"))
+    template = upgraded / "modules/viral_catalog/config.yaml"
     defaults = yaml.safe_load(template.read_text())
     template.write_text(yaml.safe_dump({**defaults, "ani_percent": defaults["ani_percent"] - 1}))
     same_user_config = load_context(study.config, upgraded)

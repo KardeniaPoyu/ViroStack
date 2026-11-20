@@ -58,7 +58,13 @@ def cells(line: str) -> list[str]:
 
 def table_rows(text: str | None = None) -> dict[str, dict]:
     """Module -> {level, cell} from the evidence "By module" table."""
-    text = EVIDENCE.read_text() if text is None else text
+    if text is None:
+        from module_levels import evidence_records
+
+        return {
+            name: {"level": record["level"], "cell": record["execution_content"]}
+            for name, record in evidence_records(repo=REPO).items()
+        }
     section = text.split("## By module", 1)[1].split("\n## ", 1)[0]
     lines = [line for line in section.splitlines() if line.startswith("|")]
     header = cells(lines[0])
@@ -173,15 +179,23 @@ def kept_cell(row: dict, digest: str) -> str:
 
 
 def mismatch_message(module: str, row: dict, digest: str, changes: list[str]) -> str:
+    from control.modules import describe
+
     keep = kept_cell(row, digest)
+    owner = REPO / "modules" / module / "module.yaml"
+    location = str(EVIDENCE.relative_to(REPO))
+    target = "Execution content cell"
+    if owner.is_file() and "evidence" in describe(owner.parent):
+        location = str(owner.relative_to(REPO))
+        target = "evidence.execution_content"
     lines = [
-        f"{EVIDENCE.relative_to(REPO)}: `{module}` ({row['level']}): execution content in "
+        f"{location}: `{module}` ({row['level']}): execution content in "
         f"`{row['scenario']}` changed: the row records {row['digest']}, the code now gives {digest}.",
         *("    " + change for change in changes[:20]),
         *([f"    ... {len(changes) - 20} more"] if len(changes) > 20 else []),
-        "  The record describes a run of other code. Either verify again and record the new run in the",
-        f"  row with the cell  `{row['scenario']}` `{digest}` <new record>,",
-        "  or keep the record and mark that it no longer matches, with the cell",
+        f"  The record describes a run of other code. Verify again and update {target} with",
+        f"      `{row['scenario']}` `{digest}` <new record>,",
+        f"  or keep the record and mark that it no longer matches in {target} with",
         f"      {keep}",
         "  (and lower the Level if the change can affect results).",
     ]

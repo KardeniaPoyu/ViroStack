@@ -58,6 +58,7 @@ def test_discover_all_product_kinds_and_use_public_states():
         "abundance_set",
         "votu_features",
         "gene_annotations",
+        "proteins",
         "host_links",
         "sample_features",
         "mag_set",

@@ -1,5 +1,5 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/summary.smk (work plan E3). Its parameter template
-# is config/modules/result_summary.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/result_summary/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: result_summary
 order: 26
@@ -17,3 +17,40 @@ moved_parameter_display_defaults:
   taxonomy_policy: legacy
 compatibility_deliver:
   - results/result_summary/lifestyle_summary.tsv
+
+errors:
+- code: CFG022
+  after: CFG021
+  title: result_summary imports an incomplete or conflicting set of abundance matrices
+  next_step: 'One abundance.tsv row joins counts, TPM, RPKM and mean depth of one
+    abundance set. Edit CONFIG: under modules.result_summary.parameters.imports set
+    all four of counts, tpm, rpkm and mean_depth to the matrices of one set (one run
+    and policy), or leave all four null to read viral_abundance''s default_policy.
+    Ask the user which set the study reports if unsure; never fill the missing ones
+    with matrices of another set. Then rerun `python scripts/pipeline.py check --config
+    CONFIG`.'
+deliver:
+- path: annotation.tsv
+  order: 21
+- path: lifestyle_summary.tsv
+  order: 32
+- path: extensions/lifestyle_consensus.tsv
+  order: 33
+- path: extensions/host_consensus.tsv
+  order: 34
+- path: extensions/amg_ko_summary.tsv
+  order: 41
+rule_order: 310
+stage: report
+stage_order: 6
+stage_member_order: 1
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: Real producer outputs
+  execution_content: ''
+legacy_verification:
+  order: 1
+  representative_columns:
+  - votu
+  - scaffold

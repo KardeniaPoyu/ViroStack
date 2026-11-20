@@ -1,6 +1,6 @@
 # Recipe data for `pipeline.py init --recipe catalog-to-virome-ecology`.
 # A recipe is only a generated project config: it sets module selections and the
-# few non-default values it needs. It never changes config/modules/*.yaml.
+# few non-default values it needs. It never changes modules/*/config.yaml.
 # This one starts from a dereplicated vOTU catalog made elsewhere (another pipeline, a published
 # catalog): no QC, assembly, viral detection or clustering is run. Reads are mapped to the imported
 # catalog for abundance; the comments say how to import existing abundance matrices instead.

@@ -1,5 +1,5 @@
 # Built-in module; its rules moved here unchanged from workflow/rules/contamination.smk (work plan E3). Its parameter template
-# is config/modules/contamination_flags.yaml, its stage is in config/stages.yaml and its evidence level in
+# is modules/contamination_flags/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: contamination_flags
 order: 25
@@ -13,3 +13,45 @@ provides:
       plasmid_like: {type: string, unit: label, description: Recorded plasmid-like flag, compatibility_name: plasmid_like}
       flags: {type: string, unit: label, description: Recorded contamination flag list, compatibility_name: contamination_flags}
       reason: {type: string, unit: text, description: Recorded flag evidence or unresolved reason, compatibility_name: contamination_flag_reason}
+
+reuse_order: 9
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  - viral_detection
+  - viral_quality
+  - viral_catalog
+  - viral_annotation
+  omitted_consumers: []
+  products:
+  - id: votu_flags
+    path: results/contamination_flags/votu_flags.tsv
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - contamination_flags
+    - kind: module_param
+      module: amg_evidence
+      path:
+      - contamination_flags
+deliver:
+- path: votu_flags.tsv
+  order: 20
+rule_order: 300
+stage: annotate
+stage_order: 4
+stage_member_order: 2
+evidence:
+  level: <=L2
+  record: Hand-made geNomAD/DRAM-v tables only; the geNomAD aggregated-classification path and columns kept by `viral_annotation`
+    are not yet checked against a real geNomAD run
+  next_gate: Real geNomAD/DRAM-v outputs
+  execution_content: ''
+legacy_verification:
+  order: 3
+  representative_columns:
+  - votu

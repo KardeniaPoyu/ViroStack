@@ -80,7 +80,7 @@ Path(options["--output-file"][0]).write_text("\n".join(lines) + "\n")
 def parameters():
     merged = {}
     for name in ("mag_binning", "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation"):
-        merged.update(yaml.safe_load((ROOT / "config/modules" / f"{name}.yaml").read_text()))
+        merged.update(yaml.safe_load((ROOT / "modules" / name / "config.yaml").read_text()))
     merged.update(id_prefix="example")
     return merged
 

@@ -4,21 +4,21 @@
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
+  "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/saved_table_receipt.py": "14688356be0ca004ce10b49e2d04d70ad134f3e620ada32a928d3f8323f7b886",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/microbial/kraken_summary.py": "f21c4f0300d83df5b710568899980a4ac68152b56b53522e8288411b31267ef4",
   "workflow/scripts/microbial/profile_merge.py": "d2c58493ba236b869288ede3358ebe1008a309497eb9f3bd2371dd4a43f39166"
  },
  "environments": {
+  "modules/microbial_profiles/envs/humann.linux-64.pin.txt": "afc2ea45dcbd1c98f493e7ec66a3a4648cc76d7086fb6a205b47a00cc11cabd0",
+  "modules/microbial_profiles/envs/humann.yaml": "41929f4eab0cb8fd0c2db08ebf400b85658cd25a9082bd5bebebcafae420544c",
+  "modules/microbial_profiles/envs/kraken2.linux-64.pin.txt": "0e2751d58ff60b754984344ef9d84f52c6875828442f6f9243ad2c5763439465",
+  "modules/microbial_profiles/envs/kraken2.yaml": "2c6139bc7b80dd19bd31f33562a3e3c86e07b4cfb9a4cc5bfd5401ca8644a25e",
+  "modules/microbial_profiles/envs/metaphlan.linux-64.pin.txt": "3729249b731f848619dde60aece103563ecfc2e28039769b2ec4c30d0c19c50f",
+  "modules/microbial_profiles/envs/metaphlan.yaml": "8a255d59cdd84d6c4891a993513386633e57108dedcd92ac7792dd02a30ad78d",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
-  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
-  "workflow/envs/humann.linux-64.pin.txt": "afc2ea45dcbd1c98f493e7ec66a3a4648cc76d7086fb6a205b47a00cc11cabd0",
-  "workflow/envs/humann.yaml": "41929f4eab0cb8fd0c2db08ebf400b85658cd25a9082bd5bebebcafae420544c",
-  "workflow/envs/kraken2.linux-64.pin.txt": "0e2751d58ff60b754984344ef9d84f52c6875828442f6f9243ad2c5763439465",
-  "workflow/envs/kraken2.yaml": "2c6139bc7b80dd19bd31f33562a3e3c86e07b4cfb9a4cc5bfd5401ca8644a25e",
-  "workflow/envs/metaphlan.linux-64.pin.txt": "3729249b731f848619dde60aece103563ecfc2e28039769b2ec4c30d0c19c50f",
-  "workflow/envs/metaphlan.yaml": "8a255d59cdd84d6c4891a993513386633e57108dedcd92ac7792dd02a30ad78d"
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },
  "job_counts": {
   "all": 1,

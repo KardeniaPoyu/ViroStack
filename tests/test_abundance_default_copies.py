@@ -254,7 +254,7 @@ def findings(run: Path) -> dict:
 @needs_snakemake
 def test_tools_read_a_primary_default_run_with_per_policy_folders(tmp_path):
     run, _ = run_planned(tmp_path / "p", None)
-    record(run, yaml.safe_load((ROOT / "config/modules/viral_abundance.yaml").read_text()))
+    record(run, yaml.safe_load((ROOT / "modules/viral_abundance/config.yaml").read_text()))
     flags(run)
     evidence = findings(run)
     shares = evidence["non_viral_votus"]

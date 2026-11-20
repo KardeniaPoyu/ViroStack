@@ -1,5 +1,5 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/catalog.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/catalog_quality.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/catalog_quality/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: catalog_quality
 order: 24
@@ -28,3 +28,62 @@ retained_feature_inputs:
     files:
       quality: quality_summary.tsv
       regions: contamination.tsv
+
+reuse_order: 6
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  - viral_detection
+  - viral_quality
+  - viral_catalog
+  omitted_consumers: []
+  products:
+  - id: quality_summary
+    path: results/catalog_quality/quality_summary.tsv
+    group: checkv
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - checkv
+    - kind: module_param
+      module: amg_evidence
+      path:
+      - quality_summary
+    - kind: module_param
+      module: marker_tree
+      path:
+      - quality_summary
+  - id: contamination
+    path: results/catalog_quality/contamination.tsv
+    group: checkv
+    binds:
+    - kind: module_param
+      module: amg_evidence
+      path:
+      - checkv_contamination
+deliver:
+- path: quality_summary.tsv
+  order: 19
+rule_order: 80
+stage: viruses
+stage_order: 2
+stage_member_order: 4
+audit:
+  order: 20
+  check: prophage_reads
+  exports:
+  - provirus_votus
+  - prophage_reads
+evidence:
+  level: <=L2
+  record: The CheckV pilot ran through `viral_quality`
+  next_gate: This module's CheckV run
+  execution_content: ''
+legacy_verification:
+  order: 4
+  representative_columns:
+  - contig_id

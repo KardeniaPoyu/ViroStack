@@ -1116,7 +1116,7 @@ def test_crispropendb_registry_entry_and_structure_check(tmp_path):
     root = Path(__file__).resolve().parents[1]
     spec = manager.load_registry(root / "resources/databases/registry.yaml")["crispropendb"]
     assert spec["access"] == "manual" and spec["environment"] == "crispropendb"
-    assert (root / "workflow/envs/crispropendb.yaml").is_file()
+    assert (root / "modules/crispr_host_prediction/envs/crispropendb.yaml").is_file()
     assert manager.plan(spec, "crispropendb", tmp_path)["builder"] == "none"
     for name in ["CrisprOpenDB.sqlite", "SpacersDB.00.nhr", "SpacersDB.00.nin", "SpacersDB.00.nsq"]:
         (tmp_path / name).write_bytes(b"x")

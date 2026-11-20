@@ -22,6 +22,7 @@ PRODUCT_TYPES = frozenset(
         "abundance_set@1",
         FEATURE_TYPE,
         "gene_annotations@1",
+        "proteins@1",
         "host_links@1",
         "sample_features@1",
         "mag_set@1",

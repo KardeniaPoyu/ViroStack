@@ -1,6 +1,6 @@
 # Recipe data for `pipeline.py init --recipe reads-to-votu-abundance`.
 # A recipe is only a generated project config: it sets module selections and the
-# few non-default values it needs. It never changes config/modules/*.yaml.
+# few non-default values it needs. It never changes modules/*/config.yaml.
 name: reads-to-votu-abundance
 summary: Paired reads, QC, assembly, viral detection (3 tools), CheckV quality, vOTU catalog, abundance, report.
 assay: metagenome

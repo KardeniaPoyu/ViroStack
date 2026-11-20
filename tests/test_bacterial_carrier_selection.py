@@ -24,7 +24,7 @@ SCRIPTS = ROOT / "workflow/scripts"
 sys.path.insert(0, str(SCRIPTS))
 from summary import source_branches as branch  # noqa: E402
 
-AMG = yaml.safe_load((ROOT / "config/modules/amg_evidence.yaml").read_text())
+AMG = yaml.safe_load((ROOT / "modules/amg_evidence/config.yaml").read_text())
 FLAGS = {"vA": "true", "vB": "false", "vC": "unresolved", "vD": "false"}
 KOS = {"vA": "K00001", "vB": "K00002", "vC": "K00003", "vD": ""}
 

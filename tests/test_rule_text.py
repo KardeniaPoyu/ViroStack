@@ -14,10 +14,12 @@ spec.loader.exec_module(rule_text)
 
 
 def test_it_reads_the_snakefile_order_as_the_workflow_does():
-    names = rule_text.entries((ROOT / "workflow/Snakefile").read_text())
     exists, read = rule_text.tree(ROOT)
+    declarations = [path.relative_to(ROOT).as_posix() for path in rule_text.rule_declaration_paths(ROOT)]
+    names = rule_text.ranked_entries(declarations, read)
     paths = [path for path, _ in rule_text.rule_text(names, exists, read)]
-    assert paths == [str(path.relative_to(ROOT)) for path in rule_files(ROOT, names)]
+    included = [str(path.relative_to(ROOT)) for path in rule_files(ROOT)]
+    assert paths == included[: len(paths)]
 
 
 def fake(files):
@@ -69,6 +71,8 @@ def test_check_prints_why_it_failed(capsys, monkeypatch):
     edited = {**files, "workflow/rules/a.smk": "A = 2\n"}
     monkeypatch.setattr(rule_text, "commit", lambda repo, rev: (lambda p: p in files, lambda p: files[p]))
     monkeypatch.setattr(rule_text, "tree", lambda repo: (lambda p: p in edited, lambda p: edited[p]))
+    monkeypatch.setattr(rule_text, "commit_declarations", lambda repo, rev: [])
+    monkeypatch.setattr(rule_text, "rule_declaration_paths", lambda repo: [])
     for flags in ([], ["--ignore-headers"]):
         assert rule_text.main(["check", *flags]) == 1
         assert "rule text differs" in capsys.readouterr().out

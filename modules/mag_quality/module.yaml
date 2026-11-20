@@ -1,5 +1,35 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/mag.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/mag_quality.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/mag_quality/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_quality
 order: 10
+
+status_docs:
+  words:
+    selected: genomes passed the selection.
+    no_qualifying_genomes: candidates were assessed, none passed.
+rule_order: 160
+stage: mags
+stage_order: 5
+stage_member_order: 2
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: CheckM2/GUNC runs
+  execution_content: ''
+database_order:
+  checkm2: 13
+  gunc: 14
+method_tools:
+  checkm2:
+    order: 26
+    display:
+    - CheckM2
+    - - checkm2
+    - checkm2
+  gunc:
+    order: 27
+    display:
+    - GUNC
+    - - gunc
+    - gunc

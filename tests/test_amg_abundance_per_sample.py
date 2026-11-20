@@ -22,7 +22,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts"
-AMG = yaml.safe_load((ROOT / "config/modules/amg_evidence.yaml").read_text())
+AMG = yaml.safe_load((ROOT / "modules/amg_evidence/config.yaml").read_text())
 EXACT = "exact_sequence_verified"
 # TPM per carrier and sample: the matrix the gene table read, and another one with the same aggregates.
 GENE_MATRIX = {"c1": {"S1": 10, "S2": 0}, "c2": {"S1": 0, "S2": 10}}

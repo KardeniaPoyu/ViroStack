@@ -24,6 +24,7 @@ DECLARATION_TYPES = {
     "abundance_set@1",
     "votu_features@1",
     "gene_annotations@1",
+    "proteins@1",
     "host_links@1",
     "sample_features@1",
     "mag_set@1",

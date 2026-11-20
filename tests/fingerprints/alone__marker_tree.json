@@ -5,8 +5,8 @@
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
-  "workflow/envs/marker-tree.linux-64.pin.txt": "88e6a242b61b1add09a9ae67cb1194c6cc9010fab628d4a061db462ef2738a09",
-  "workflow/envs/marker-tree.yaml": "e41fbef6f67a9308c07291429ee77de7a3cb1bc4c3fa52d864fdc6410e104399"
+  "modules/marker_tree/envs/marker-tree.linux-64.pin.txt": "88e6a242b61b1add09a9ae67cb1194c6cc9010fab628d4a061db462ef2738a09",
+  "modules/marker_tree/envs/marker-tree.yaml": "e41fbef6f67a9308c07291429ee77de7a3cb1bc4c3fa52d864fdc6410e104399"
  },
  "job_counts": {
   "all": 1,

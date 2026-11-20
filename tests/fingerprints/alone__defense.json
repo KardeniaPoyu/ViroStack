@@ -1,13 +1,15 @@
 {
  "code": {
   "workflow/scripts/extensions/operations.py": "298cc803e0247fe7e42ee935da1fb3ea70831360fde4d87dd9686aadfb22f703",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
+  "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
  },
  "environments": {
-  "workflow/envs/defensefinder.linux-64.pin.txt": "9d3fb79fb7f787dbc9ee1ce05811e263cfcf6ad8893e1d42c1034c7355861c84",
-  "workflow/envs/defensefinder.yaml": "495b966d9efe025d434c67645820db1798886238a7b245813d9eff1a79a31ef0"
+  "modules/defense/envs/defensefinder.linux-64.pin.txt": "9d3fb79fb7f787dbc9ee1ce05811e263cfcf6ad8893e1d42c1034c7355861c84",
+  "modules/defense/envs/defensefinder.yaml": "495b966d9efe025d434c67645820db1798886238a7b245813d9eff1a79a31ef0"
  },
  "job_counts": {
   "all": 1,

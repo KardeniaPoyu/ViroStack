@@ -12,7 +12,6 @@ REPO = Path(workflow.basedir).resolve().parent
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 from control.stages import load_stages, stage_targets
 from control.config import (
-    DISCOVERED,
     MODULES,
     Context,
     ConfigError,
@@ -61,62 +60,12 @@ shell.prefix(
     f"export TMPDIR={shlex.quote(CTX.work('tmp'))}; mkdir -p \"$TMPDIR\"; "
 )
 
-# workflow/rules/NAME.smk, or the rules of the built-in module NAME that lives in modules/NAME/
-# (control/config.py rule_files); the order is the definition order.
-RULE_FILES = (
-    "common",
-    "qc",
-    "host_filter",
-    "assembly",
-    "viral_detection",
-    "viral_quality",
-    "viral_catalog",
-    "catalog_quality",
-    "genes",
-    "viral_annotation",
-    "annotation",
-    "viral_abundance",
-    "mag_collection",
-    "mag",
-    "mag_binning",
-    "mag_quality",
-    "mag_catalog",
-    "mag_abundance",
-    "mag_annotation",
-    "extensions",
-    "functional_annotation",
-    "microbial_profiles",
-    "crispr",
-    "defense",
-    "microdiversity",
-    "reference_annotation",
-    "euk_rrna",
-    "host_prediction",
-    "gene_sharing",
-    "contamination_flags",
-    "result_summary",
-    "amg_evidence",
-    "functional_summary",
-    "mag_virus_integration",
-    "reference_comparison",
-    "marker_tree",
-    "sample_summary",
-    "viral_diversity",
-    "crispr_host_prediction",
-    "report",
-)
-
 # Explicit CLI inspection (pipeline.py check/plan) writes only to its caller-owned temporary file. The
 # variable is optional, so it is read with get() rather than envvars:.
 INSPECT_FILE = os.environ.get("VIROME_INSPECT_FILE")
 
 
-# The RULE_FILES entries, then the modules added as directories (modules/<name>/rules.smk;
-# workflow/scripts/control/modules.py).
-for rule_path in [
-    *rule_files(REPO, RULE_FILES),
-    *(discovered_module["dir"] / "rules.smk" for discovered_module in DISCOVERED),
-]:
+for rule_path in rule_files(REPO):
     try:
         # The include: directive in plain Python (snakefmt cannot format a directive inside try).
         workflow.include(str(rule_path))

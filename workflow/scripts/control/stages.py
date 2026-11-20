@@ -19,25 +19,66 @@ def load_stages(repo: Path, modules: tuple[str, ...]) -> list[tuple[str, list[st
     """Ordered (stage, modules); every module appears in exactly one stage."""
     from control.modules import discover
 
-    data = yaml.safe_load((repo / "config/stages.yaml").read_text())
-    stages = [(name, list(members)) for name, members in data["stages"].items()]
-    # Modules added as directories name their stage in module.yaml; a built-in module that lives in
-    # a directory is already listed in config/stages.yaml.
-    for module in discover(repo, tuple(member for _, members in stages for member in members)):
-        if module["name"] in modules:
-            for name, members in stages:
-                if name == module.get("stage"):
-                    members.append(module["name"])
+    if (repo / "config/stages.yaml").is_file():
+        data = yaml.safe_load((repo / "config/stages.yaml").read_text())
+        stages = [(name, list(members)) for name, members in data["stages"].items()]
+        # Modules added as directories name their stage in module.yaml; a built-in module that lives in
+        # a directory is already listed in config/stages.yaml.
+        for module in discover(repo, tuple(member for _, members in stages for member in members)):
+            if module["name"] in modules:
+                for name, members in stages:
+                    if name == module.get("stage"):
+                        members.append(module["name"])
+    else:
+        stages = stages_from_manifests(repo, modules)
     listed = [module for _, members in stages for module in members]
     duplicated = sorted({module for module in listed if listed.count(module) > 1})
     unknown = sorted(set(listed) - set(modules))
     missing = sorted(set(modules) - set(listed))
     if duplicated or unknown or missing:
         raise ValueError(
-            f"config/stages.yaml must list every module once (duplicated {duplicated}, "
+            f"Stage declarations must list every module once (duplicated {duplicated}, "
             f"unknown {unknown}, missing {missing})"
         )
     return stages
+
+
+def stages_from_manifests(repo, modules):
+    from control.modules import describe
+
+    ranks, staged, extensions = {}, {}, []
+    for name in modules:
+        declaration = describe(repo / "modules" / name)
+        stage = declaration.get("stage")
+        rank = declaration.get("stage_order")
+        position = declaration.get("stage_member_order")
+        if rank is None and position is None:
+            extensions.append((stage, name))
+            continue
+        if (
+            not isinstance(stage, str)
+            or not stage
+            or type(rank) is not int
+            or rank < 1
+            or type(position) is not int
+            or position < 1
+            or (stage in ranks and ranks[stage] != rank)
+            or (rank in ranks.values() and ranks.get(stage) != rank)
+        ):
+            raise ValueError(f"{name}: invalid or conflicting stage ranks")
+        ranks[stage] = rank
+        members = staged.setdefault(stage, {})
+        if position in members:
+            raise ValueError(f"{name}: duplicate position in stage {stage}")
+        members[position] = name
+    ordered = {
+        stage: [name for _, name in sorted(staged[stage].items())] for stage in sorted(staged, key=ranks.get)
+    }
+    for stage, name in extensions:
+        if stage not in ordered:
+            raise ValueError(f"{name}: unknown stage {stage!r}")
+        ordered[stage].append(name)
+    return list(ordered.items())
 
 
 def module_of_target(target: str, run: Path) -> str:

@@ -46,7 +46,7 @@ updates the resource's `path`, `version` and `manifest` (receipt) in the project
 For resources a tool prepares with its own command (currently VirSorter2: `virsorter setup`),
 `tool-setup` avoids locating Snakemake's hashed Conda environment:
 
-1. It builds the pinned environment from `workflow/envs/<tool>.yaml` in
+1. It builds the pinned environment declared for that database in
    `REF_ROOT/.tool-envs/<tool>-<spec hash>` (reused when present), with `conda`, `mamba` or
    `micromamba` from `--conda-exe` or `PATH`.
 2. It runs the setup with `conda run -p PREFIX` into a fresh staging directory under

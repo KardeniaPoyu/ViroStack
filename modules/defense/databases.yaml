@@ -1,0 +1,14 @@
+schema_version: 1
+resources:
+  defensefinder:
+    version: 3.1.0
+    access: manual
+    summary: DefenseFinder defense-system models
+    homepage: https://github.com/mdmparis/defense-finder-models
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.xml'
+    - '**/*.hmm'
+    builder: none
+    space_bytes: null
+    environment: defensefinder

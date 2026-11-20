@@ -21,7 +21,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts/evidence"
-AMG = yaml.safe_load((ROOT / "config/modules/amg_evidence.yaml").read_text())
+AMG = yaml.safe_load((ROOT / "modules/amg_evidence/config.yaml").read_text())
 HEADER = ["", "scaffold", "start_position", "end_position", "amg_flags", "auxiliary_score", "context_status"]
 EXACT = "exact_sequence_verified"
 # CheckV 1.0 contamination.tsv; region_coords_bp is 1-based inclusive, "NA" without a host region.

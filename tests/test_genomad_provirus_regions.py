@@ -22,7 +22,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "workflow/scripts/annotation"
-SETTINGS = yaml.safe_load((ROOT / "config/modules/viral_annotation.yaml").read_text())
+SETTINGS = yaml.safe_load((ROOT / "modules/viral_annotation/config.yaml").read_text())
 SPEC = importlib.util.spec_from_file_location("genomad_region_adapter", SCRIPTS / "run_tool.py")
 adapter = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(adapter)

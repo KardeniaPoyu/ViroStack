@@ -112,7 +112,7 @@ def test_mag_script_refuses_zero_before_drep_runs(tmp_path, name):
     (selected / "g.fa").write_text(">c\nACGT\n")
     merged = {}
     for module in ("mag_binning", "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation"):
-        merged.update(yaml.safe_load((ROOT / "config/modules" / f"{module}.yaml").read_text()))
+        merged.update(yaml.safe_load((ROOT / "modules" / module / "config.yaml").read_text()))
     merged.update(id_prefix="example", dereplication={name: 0})
     run = mag.Pipeline(
         {

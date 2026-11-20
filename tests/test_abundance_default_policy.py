@@ -54,7 +54,7 @@ def project(tmp_path: Path, modules: dict) -> Path:
 
 
 def test_template_default_is_coverm_primary_with_the_production_thresholds():
-    template = yaml.safe_load((ROOT / "config/modules/viral_abundance.yaml").read_text())
+    template = yaml.safe_load((ROOT / "modules/viral_abundance/config.yaml").read_text())
     assert template["default_policy"] == "primary"
     assert template["default_policy"] in template["coverm_policies"]
     assert template["primary"] == {
@@ -63,7 +63,7 @@ def test_template_default_is_coverm_primary_with_the_production_thresholds():
         "mapq": 0,
         "breadth_fraction": 0.75,
     }
-    assert yaml.safe_load((ROOT / "config/modules/viral_diversity.yaml").read_text())["policy"] == "default"
+    assert yaml.safe_load((ROOT / "modules/viral_diversity/config.yaml").read_text())["policy"] == "default"
 
 
 def test_resolver_gives_consumers_the_coverm_primary_matrices(tmp_path):
@@ -181,7 +181,7 @@ def test_consumers_follow_a_changed_default_and_diversity_can_name_another_polic
 
 
 def test_methods_name_the_default_policy_and_its_thresholds():
-    template = yaml.safe_load((ROOT / "config/modules/viral_abundance.yaml").read_text())
+    template = yaml.safe_load((ROOT / "modules/viral_abundance/config.yaml").read_text())
     config = {"modules": {"viral_abundance": {"enabled": True, "parameters": template}}}
     text = paragraph("viral_abundance", template, {}, config)
     assert "CoverM" in text and "primary policy" in text
@@ -190,7 +190,7 @@ def test_methods_name_the_default_policy_and_its_thresholds():
     )
     assert "secondary and supplementary alignments were not used" in text
     assert "Downstream analyses used the primary policy" in text
-    diversity = yaml.safe_load((ROOT / "config/modules/viral_diversity.yaml").read_text())
+    diversity = yaml.safe_load((ROOT / "modules/viral_diversity/config.yaml").read_text())
     config["modules"]["viral_diversity"] = {"enabled": True, "parameters": diversity}
     assert "viral_abundance (primary policy)" in paragraph("viral_diversity", diversity, {}, config)
 

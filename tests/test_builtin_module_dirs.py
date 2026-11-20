@@ -102,14 +102,17 @@ def test_its_other_records_stay_in_one_place(tmp_path):
     stages = ["reads", "viruses", "quantify", "annotate", "mags"]
     builtin = modules.builtin_names(copy)
     assert modules.check_module(directory, copy, stages, builtin) == []
+    (copy / "config/stages.yaml").write_text(f"stages:\n  annotate: [{MOVED}]\n")
     manifest = directory / "module.yaml"
     metadata = yaml.safe_load(manifest.read_text())
     metadata.update(stage="mags", methods="x", evidence={"level": "L4"})
     manifest.write_text(yaml.safe_dump(metadata))
-    (directory / "config.yaml").write_text("{}\n")
+    old = copy / "config/modules" / f"{MOVED}.yaml"
+    old.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(directory / "config.yaml", old)
     problems = "\n".join(modules.check_module(directory, copy, stages, builtin))
     assert "stage must be annotate" in problems
-    assert "evidence of a built-in module is recorded in docs/development/evidence.md" in problems
+    assert "evidence requires level, record and next_gate" in problems
     assert "methods of a built-in module is recorded in" in problems
     assert "config/modules/gene_sharing.yaml" in problems
 

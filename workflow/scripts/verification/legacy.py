@@ -63,6 +63,7 @@ from control.status import (  # noqa: E402
     selected_modules,
 )
 from lib.fasta import read_fasta  # noqa: E402
+from verification.registry import legacy_verification  # noqa: E402
 from lib.states import COMPLETED, DISABLED, LEGACY, PUBLIC  # noqa: E402
 
 SCHEMA = "virostack.contracts/1"
@@ -83,16 +84,11 @@ SHOWN = 20  # failures printed per check in the text report; --json has all of t
 NO_VALUE = {"", "NA"}
 # Columns that name a vOTU in each module's tables (docs/usage/data-dictionary.md, "How the tables join").
 # In viral_annotation's evidence rows of entity_type protein, parent_id names a protein: those are skipped.
-VOTU_COLUMNS = {
-    "result_summary": ("votu", "scaffold"),
-    "amg_evidence": ("scaffold",),
-    "contamination_flags": ("votu",),
-    "catalog_quality": ("contig_id",),
-    "viral_annotation": ("parent_id",),
-}
-READ_COLUMNS = {"vOTU", "votu", "scaffold", "contig_id", "parent_id", "positive_samples", "sample_id"}
+VOTU_COLUMNS, NOT_RESULT_STATES = legacy_verification(Path(__file__).resolve().parents[3])
+READ_COLUMNS = {"vOTU", "votu", "scaffold", "contig_id", "parent_id", "positive_samples", "sample_id"}.union(
+    *VOTU_COLUMNS.values()
+)
 # A *_state column that is not a result state: an AMG carrier's CheckV contamination class.
-NOT_RESULT_STATES = {"checkv_contamination_state"}
 SUMMARY_STATUS_KEYS = ("state", "abundance", "lifestyle", "host")
 COVERM_PREFIX = "coverm_"
 EXPLICIT_POLICY = "explicit"

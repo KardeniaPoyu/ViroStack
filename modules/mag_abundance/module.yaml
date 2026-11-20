@@ -1,5 +1,18 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/mag.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/mag_abundance.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/mag_abundance/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_abundance
 order: 13
+
+deliver:
+- path: mag_abundance.tsv
+  order: 53
+rule_order: 180
+stage: mags
+stage_order: 5
+stage_member_order: 5
+evidence:
+  level: <=L2
+  record: ''
+  next_gate: CoverM on MAGs
+  execution_content: ''

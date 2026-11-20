@@ -1,0 +1,24 @@
+schema_version: 1
+resources:
+  kofam_profiles:
+    version: user-supplied
+    access: manual
+    summary: KOfam HMM profiles for KEGG ortholog annotation
+    homepage: https://www.genome.jp/tools/kofamkoala/
+    license: KOfam profiles from GenomeNet; terms of the profiles unconfirmed (the KO list is KEGG data, see kofam_ko_list); do not redistribute.
+    expected:
+    - '*.hmm'
+    builder: none
+    space_bytes: null
+    environment: kofam
+  kofam_ko_list:
+    version: user-supplied
+    access: manual
+    summary: KOfam KO list with score thresholds
+    homepage: https://www.genome.jp/tools/kofamkoala/
+    license: "KEGG data, copyright Kanehisa Laboratories: KEGG licensing terms apply and commercial users need KEGG's authorisation; do not redistribute."
+    expected:
+    - '*'
+    builder: none
+    space_bytes: null
+    environment: kofam

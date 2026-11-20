@@ -24,6 +24,7 @@ from control.identity import (
     identify_path,
     scientific_identity,
 )
+from control.modules import environment_path
 from control.products import record_products, verify_import
 from control.release import create_release
 from control.reuse_extend import extend_run
@@ -461,8 +462,9 @@ def test_tool_environments_and_databases_of_viral_detection_are_compared():
     equiv = importlib.import_module("control.reuse_equiv")
     files, databases, _ = equiv.code_files(ROOT, ["viral_detection"])
     for env in ("dvf", "vibrant", "virsorter2"):
-        assert f"workflow/envs/{env}.yaml" in files
-        assert f"workflow/envs/{env}.linux-64.pin.txt" in files
+        environment = environment_path(ROOT, env).relative_to(ROOT)
+        assert environment.as_posix() in files
+        assert environment.with_name(f"{env}.linux-64.pin.txt").as_posix() in files
     assert {"dvf_models", "vibrant", "vibrant_models", "virsorter2"} <= databases
     source = SimpleNamespace(
         scientific={"databases": {"dvf_models": {"version": "a", "content_identity": "x"}}}
@@ -541,7 +543,7 @@ def test_binding_table_matches_the_code_base():
             for bind in product.binds:
                 if bind.kind != "module_param":
                     continue
-                template = yaml.safe_load((ROOT / f"config/modules/{bind.module}.yaml").read_text())
+                template = yaml.safe_load((ROOT / "modules" / bind.module / "config.yaml").read_text())
                 node = template
                 for part in bind.path:
                     assert part in node, f"{bind.module} has no parameter {bind.path}"

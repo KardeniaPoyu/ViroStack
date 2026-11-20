@@ -1,5 +1,5 @@
 # Built-in module; its rules were cut unchanged from workflow/rules/annotation.smk (work plan E3), with
-# that file's docstring and imports. Its parameter template is config/modules/viral_annotation.yaml, its stage
+# that file's docstring and imports. Its parameter template is modules/viral_annotation/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_annotation
 order: 8
@@ -104,3 +104,155 @@ provides:
       any_target_qualifies: {type: boolean, unit: boolean, compatibility_name: imgvr_any_target_qualifies}
       qualifying_target_count: {type: integer, unit: count, compatibility_name: imgvr_qualifying_target_count}
       identity_method: {type: string, unit: label, compatibility_name: imgvr_identity_method}
+
+reuse_order: 5
+reuse:
+  upstream:
+  - qc
+  - host_filter
+  - assembly
+  - viral_detection
+  - viral_quality
+  - viral_catalog
+  omitted_consumers: []
+  products:
+  - id: dramv
+    path: results/viral_annotation/dramv/native.tsv
+    when_tool: dramv
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - dramv
+    - kind: module_param
+      module: amg_evidence
+      path:
+      - annotations
+    - kind: module_param
+      module: functional_summary
+      path:
+      - mge
+      - annotations
+      when:
+        path:
+        - mge
+        - enabled
+        equals: true
+    - kind: module_param
+      module: contamination_flags
+      path:
+      - dramv_annotations
+  - id: genomad
+    path: results/viral_annotation/genomad/taxonomy.tsv
+    when_tool: genomad
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - genomad
+  - id: genomad_classification
+    path: results/viral_annotation/genomad/classification.tsv
+    when_tool: genomad
+    binds:
+    - kind: module_param
+      module: contamination_flags
+      path:
+      - genomad_classification
+  - id: phabox
+    path: results/viral_annotation/phabox/native.tsv
+    when_tool: phabox
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - phabox
+  - id: eggnog
+    path: results/viral_annotation/eggnog/native.tsv
+    when_tool: eggnog
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - eggnog
+  - id: imgvr
+    path: results/viral_annotation/imgvr/native.tsv
+    when_tool: imgvr
+    binds:
+    - kind: module_param
+      module: result_summary
+      path:
+      - imports
+      - imgvr
+errors:
+- code: CFG016
+  after: CFG015
+  title: DRAM-v annotation input is ambiguous or missing
+  next_step: Either enable DRAM-v in viral_annotation or import exactly one DRAM-v
+    annotation table via the inputs named in CONFIG, then rerun `python scripts/pipeline.py
+    check --config CONFIG`.
+deliver:
+- path: genomad/taxonomy.tsv
+  order: 31
+rule_order: 100
+stage: annotate
+stage_order: 4
+stage_member_order: 1
+audit:
+  order: 40
+  check: unclassified_fraction
+  exports:
+  - unclassified_fraction
+  - UNCLASSIFIED_FLAG
+evidence:
+  level: <=L2
+  record: DRAM-v flag correction covered by local tests
+  next_gate: Each selected tool and database
+  execution_content: ''
+legacy_verification:
+  order: 5
+  representative_columns:
+  - parent_id
+database_order:
+  dramv: 10
+  eggnog: 11
+  genomad: 2
+  imgvr: 12
+  phabox: 9
+method_tools:
+  genomad:
+    order: 12
+    display:
+    - geNomad
+    - - genomad
+    - genomad
+  phabox:
+    order: 13
+    display:
+    - PhaBOX
+    - - phabox
+    - phabox
+  eggnog:
+    order: 14
+    display:
+    - eggNOG-mapper
+    - - eggnog-mapper
+    - eggnogmapper
+  diamond:
+    order: 15
+    display:
+    - DIAMOND
+    - - diamond
+    - diamond
+  dram:
+    order: 16
+    display:
+    - DRAM-v
+    - - dram
+    - dram
+database_citations:
+  imgvr: imgvr
+  genomad: genomad

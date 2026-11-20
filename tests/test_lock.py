@@ -282,7 +282,7 @@ def test_declared_operational_parameters_are_not_method_changes():
     template_keys = {
         f"{name}.{key}"
         for name in ("viral_catalog", "viral_detection", "euk_rrna")
-        for key in yaml.safe_load((ROOT / f"config/modules/{name}.yaml").read_text())
+        for key in yaml.safe_load((ROOT / "modules" / name / "config.yaml").read_text())
     }
     assert lock.operational_parameters(ROOT) <= template_keys  # every declared key exists
 
@@ -395,7 +395,7 @@ def test_locked_project_keeps_its_release_after_an_upstream_commit(clone, tmp_pa
     config = minimal_config(project)
 
     # Upstream changes a module default.
-    report = clone / "config/modules/report.yaml"
+    report = clone / "modules/report/config.yaml"
     report.write_text(report.read_text().replace("max_rows: 20", "max_rows: 25"))
     git(clone, "commit", "-qam", "Y")
 
@@ -426,7 +426,7 @@ def test_locked_project_keeps_its_release_after_an_upstream_commit(clone, tmp_pa
     shown = pipeline(clone, "upgrade", "--config", str(config))
     assert shown.returncode == 0, shown.stderr
     assert "~ modules.report.parameters.max_rows: 20 -> 25" in shown.stdout
-    assert "  report:\n    ~ config/modules/report.yaml" in shown.stdout
+    assert "  report:\n    ~ modules/report/config.yaml" in shown.stdout
     assert lock.read_lock(project / lock.LOCK_NAME)["release_id"] == release_x
 
     # A dirty checkout writes no lock.

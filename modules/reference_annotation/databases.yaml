@@ -1,0 +1,35 @@
+schema_version: 1
+resources:
+  faprotax:
+    version: user-supplied
+    access: manual
+    summary: FAPROTAX functional database for prokaryotic taxa
+    homepage: http://www.zoology.ubc.ca/louca/FAPROTAX
+    license: Check bundled README and upstream terms before redistribution.
+    expected:
+    - FAPROTAX.txt
+    builder: none
+    space_bytes: null
+    environment: core-python
+  silva_ssu:
+    version: user-supplied
+    access: manual
+    summary: SILVA SSU rRNA reference FASTA for 18S similarity
+    homepage: https://www.arb-silva.de/
+    license: Check provider terms before acquisition or redistribution.
+    expected:
+    - '*.fasta.gz'
+    builder: none
+    space_bytes: null
+    environment: seqkit-blast
+  refseq_viral:
+    version: user-supplied
+    access: manual
+    summary: NCBI RefSeq viral proteins or genomes for similarity search
+    homepage: https://ftp.ncbi.nlm.nih.gov/refseq/release/viral/
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '*.dmnd'
+    builder: none
+    space_bytes: null
+    environment: diamond

@@ -34,7 +34,7 @@ A built-in module (a name discovered in the staged module manifests) may live in
 rules move from ``workflow/rules`` to ``modules/<name>/rules.smk`` (included at the place of its entry
 in the Snakefile's rule-file list, so definition order is unchanged) and it may carry the optional files
 above. Its other records stay where projects and tools read them: the parameter template in
-``config/modules/<name>.yaml`` (``init`` copies it, ``config/config.yaml`` names it), the stage in
+``modules/<name>/config.yaml`` (``init`` copies it, ``config/config.yaml`` names it), the stage in
 ``config/stages.yaml``, the methods sentence in ``control/methods.py`` and the evidence level in
 ``docs/development/evidence.md``. So its directory has ``module.yaml`` (``name``, optionally ``stage``
 equal to the one in ``config/stages.yaml``) and ``rules.smk``, and no ``config.yaml``.
@@ -48,6 +48,7 @@ library and PyYAML, because ``control.config`` uses it at import time.
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -126,11 +127,41 @@ def discover(repo: Path, builtin: tuple[str, ...] = ()) -> list[dict]:
     return found
 
 
+def legacy_module_template(repo: Path, name: str) -> Path:
+    return Path(repo) / "config/modules" / f"{name}.yaml"
+
+
+def module_template(repo: Path, name: str) -> Path:
+    """Select an owner-local defaults file, accepting the archived layout."""
+    repo = Path(repo)
+    local = repo / "modules" / name / "config.yaml"
+    legacy = legacy_module_template(repo, name)
+    return legacy if not local.is_file() and legacy.is_file() else local
+
+
+def module_templates(repo: Path) -> dict[str, Path]:
+    """The selected template path of each built-in and discovered module."""
+    builtin = builtin_names(repo)
+    names = (*builtin, *(entry["name"] for entry in discover(repo, builtin)))
+    return {name: module_template(repo, name) for name in names}
+
+
+def owned_rule_declarations(repo: Path) -> list[Path]:
+    """Ranked shared rule fragments placed next to their owners."""
+    return sorted((Path(repo) / "modules").glob("*/*.rules.yaml"))
+
+
 def all_rule_files(repo: Path) -> list[Path]:
     """Every rule file of the checkout: ``workflow/rules/*.smk``, then each module directory's
     ``rules.smk`` (built-in or added); for checks that read rule text wherever it lives."""
     repo = Path(repo)
-    return sorted((repo / "workflow/rules").glob("*.smk")) + sorted((repo / "modules").glob("*/rules.smk"))
+    local = {file for directory in module_dirs(repo) for file in directory.glob("*.smk")}
+    local.update((repo / "modules").glob("*/rules.smk"))
+    for declaration in owned_rule_declarations(repo):
+        rule = declaration.with_name(declaration.name.removesuffix(".rules.yaml") + ".smk")
+        if rule.is_file():
+            local.add(rule)
+    return sorted((repo / "workflow/rules").glob("*.smk")) + sorted(local)
 
 
 def builtin_dirs(repo: Path, builtin: tuple[str, ...]) -> dict[str, Path]:
@@ -145,6 +176,21 @@ def rule_paths(repo: Path, entries: tuple[str, ...], builtin: tuple[str, ...]) -
     repo, directories = Path(repo), builtin_dirs(repo, builtin)
     paths, problems = [], []
     for entry in entries:
+        relative = Path(entry)
+        if len(relative.parts) > 1:
+            file = repo / relative
+            if (
+                len(relative.parts) != 3
+                or relative.parts[0] != "modules"
+                or ".." in relative.parts
+                or relative.suffix != ".smk"
+                or not file.is_file()
+                or not file.resolve().is_relative_to((repo / "modules" / relative.parts[1]).resolve())
+            ):
+                problems.append(f"unsafe or missing module rule file {entry!r}")
+            else:
+                paths.append(file)
+            continue
         shared, directory = repo / "workflow/rules" / f"{entry}.smk", directories.get(entry)
         own = directory / "rules.smk" if directory is not None else None
         if own is not None and own.is_file() and shared.is_file():
@@ -163,6 +209,71 @@ def rule_paths(repo: Path, entries: tuple[str, ...], builtin: tuple[str, ...]) -
     if problems:
         raise ValueError("; ".join(problems))
     return paths
+
+
+def rule_declaration_paths(repo: Path) -> list[Path]:
+    """Module manifests and per-file declarations for shared workflow rules."""
+    repo = Path(repo)
+    return [
+        *(directory / "module.yaml" for directory in module_dirs(repo)),
+        *owned_rule_declarations(repo),
+        *sorted((repo / "workflow/rules").glob("*.rules.yaml")),
+    ]
+
+
+def declared_rule_entries(paths, read) -> tuple[str, ...]:
+    """Order ranked rule source names independently of the filesystem enumeration."""
+    ranks, owners = {}, set()
+    for path in paths:
+        descriptor = yaml.safe_load(read(path))
+        if not isinstance(descriptor, dict):
+            raise ValueError(f"{path}: expected a rule declaration mapping")
+        path = Path(path)
+        if path.name == "module.yaml":
+            if "rule_order" not in descriptor:
+                continue
+            owner = path.parent.name
+        else:
+            owner = path.name.removesuffix(".rules.yaml")
+            if path.parent.parent.name == "modules":
+                owner = (Path("modules") / path.parent.name / f"{owner}.smk").as_posix()
+            if set(descriptor) != {"rule_order"}:
+                raise ValueError(f"{path}: expected one rule_order field")
+        rank = descriptor["rule_order"]
+        if type(rank) is not int or rank < 1 or rank in ranks:
+            raise ValueError(f"{path}: rule_order must be a unique positive integer, found {rank!r}")
+        if owner in owners:
+            raise ValueError(f"{path}: duplicate rule order declaration for {owner}")
+        ranks[rank] = owner
+        owners.add(owner)
+    return tuple(ranks[rank] for rank in sorted(ranks))
+
+
+def legacy_rule_entries(snakefile: str, *, required=True) -> tuple[str, ...]:
+    """Read the exact old inventory when opening a release that predates declarations."""
+    found = re.search(r"^RULE_FILES = \((.*?)^\)", snakefile, re.M | re.S)
+    if not found:
+        if required:
+            raise ValueError("The workflow has no rule order declarations or historical rule inventory")
+        return ()
+    return tuple(ast.literal_eval("(" + found.group(1) + ")"))
+
+
+def ordered_rule_paths(repo: Path) -> list[Path]:
+    """The actual inclusion sequence, including the unranked module tail."""
+    repo = Path(repo)
+    builtin = builtin_names(repo)
+    snakefile = (repo / "workflow/Snakefile").read_text(encoding="utf-8")
+    legacy = legacy_rule_entries(snakefile, required=False)
+    entries = legacy or declared_rule_entries(rule_declaration_paths(repo), lambda path: path.read_text())
+    if not entries:
+        raise ValueError("The workflow has no rule order declarations or historical rule inventory")
+    extra = discover(repo, builtin)
+    ranked_extra = () if legacy else tuple(module["name"] for module in extra if "rule_order" in module)
+    return [
+        *rule_paths(repo, entries, (*builtin, *ranked_extra)),
+        *(module["dir"] / "rules.smk" for module in extra if module["name"] not in ranked_extra),
+    ]
 
 
 def module_files(repo: Path, relative: str) -> list[Path]:
@@ -344,6 +455,20 @@ def chunk_problems(parameters: dict) -> list[str]:
     ]
 
 
+def evidence_fields(module: dict) -> dict[str, str]:
+    """Read the passive verification fields of a staged module declaration."""
+    evidence = module.get("evidence")
+    required = {"level", "record", "next_gate"}
+    if not isinstance(evidence, dict) or not required <= evidence.keys() <= required | {"execution_content"}:
+        raise ValueError("module.yaml: evidence requires level, record and next_gate")
+    values = {**evidence, "execution_content": evidence.get("execution_content", "")}
+    if any(not isinstance(value, str) or any(c in value for c in "|\r\n") for value in values.values()):
+        raise ValueError("module.yaml: evidence fields must be single-line strings without table delimiters")
+    if not values["level"].strip():
+        raise ValueError("module.yaml: evidence.level is empty")
+    return values
+
+
 def check_builtin_module(directory: Path, repo: Path) -> list[str]:
     """Problems of a built-in module's directory: it holds the rules, the rest stays in its records.
 
@@ -359,12 +484,12 @@ def check_builtin_module(directory: Path, repo: Path) -> list[str]:
     module = describe(directory)
     if module.get("name") != name:
         problems.append("module.yaml: name differs from the directory name")
-    listed = yaml.safe_load((Path(repo) / "config/stages.yaml").read_text())["stages"]
-    stage = next((stage for stage, members in listed.items() if name in members), None)
-    if module.get("stage") not in (None, stage):
-        problems.append(f"module.yaml: stage must be {stage}, as in config/stages.yaml")
+    if (Path(repo) / "config/stages.yaml").is_file():
+        listed = yaml.safe_load((Path(repo) / "config/stages.yaml").read_text())["stages"]
+        stage = next((stage for stage, members in listed.items() if name in members), None)
+        if module.get("stage") not in (None, stage):
+            problems.append(f"module.yaml: stage must be {stage}, as in config/stages.yaml")
     records = {
-        "evidence": "docs/development/evidence.md",
         "methods": "workflow/scripts/control/methods.py",
     }
     problems += [
@@ -372,10 +497,16 @@ def check_builtin_module(directory: Path, repo: Path) -> list[str]:
         for key, record in records.items()
         if key in module
     ]
-    if (directory / "config.yaml").exists():
-        problems.append(
-            f"config.yaml: the parameter template of a built-in module is config/modules/{name}.yaml"
-        )
+    if "evidence" in module:
+        try:
+            evidence_fields(module)
+        except ValueError as exc:
+            problems.append(str(exc))
+    local, legacy = directory / "config.yaml", legacy_module_template(repo, name)
+    if local.is_file() and legacy.is_file():
+        problems.append(f"config.yaml: defaults are also declared in config/modules/{name}.yaml")
+    elif not module_template(repo, name).is_file():
+        problems.append(f"config.yaml: missing parameter template for {name}")
     text = (directory / "rules.smk").read_text()
     if not re.search(rf"""^if CTX\.enabled\(\s*['"]{name}['"]\s*\)\s*:""", text, re.M):
         problems.append(f'rules.smk: rules must sit under `if CTX.enabled("{name}"):`')

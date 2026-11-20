@@ -38,6 +38,7 @@ from pathlib import Path
 
 from control.audit import write_audit
 from control.config import ConfigError
+from control.delivery_registry import REPO, delivery_name, delivery_source, supplementary_paths
 from control.identity import IdentityError
 from control.methods import write_methods
 from control.products import verify_import
@@ -46,96 +47,7 @@ EXPORT_MANIFEST = "export_manifest.tsv"
 EXPORT_FIELDS = ["file", "bytes", "sha256"]
 
 
-# Product tables copied into supplementary/ when present (paths relative to the run directory).
-def compatibility_deliver(module):
-    from control.modules import describe
-
-    root = Path(__file__).resolve().parents[3]
-    return tuple(describe(root / "modules" / module).get("compatibility_deliver", ()))
-
-
-SUPPLEMENTARY = (
-    "results/viral_catalog/membership.tsv",
-    "results/viral_catalog/members.tsv",
-    # Per-pair ANI audit with the order-sensitive flag (ani_method unique_columns, decision B4-D3).
-    "results/viral_catalog/pair_ani_audit.tsv",
-    # viral_abundance: the run's default policy at the unprefixed names (copies, B4-D5; in runs of
-    # releases before B4-D5 these names held breadth_filtered), then each policy's own folder: CoverM
-    # primary (the template default) and breadth_filtered (always computed). The methods draft names
-    # the default policy; the manifest's SHA-256 shows which folder the unprefixed copies match.
-    "results/viral_abundance/votu_counts_breadth_filtered.tsv",
-    "results/viral_abundance/votu_tpm.tsv",
-    "results/viral_abundance/votu_rpkm.tsv",
-    "results/viral_abundance/votu_mean_depth.tsv",
-    "results/viral_abundance/sample_mapping_summary.tsv",
-    "results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
-    "results/viral_abundance/coverm_primary/votu_tpm.tsv",
-    "results/viral_abundance/coverm_primary/votu_rpkm.tsv",
-    "results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
-    "results/viral_abundance/coverm_primary/sample_mapping_summary.tsv",
-    "results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv",
-    "results/viral_abundance/breadth_filtered/votu_tpm.tsv",
-    "results/viral_abundance/breadth_filtered/votu_rpkm.tsv",
-    "results/viral_abundance/breadth_filtered/votu_mean_depth.tsv",
-    "results/viral_abundance/breadth_filtered/sample_mapping_summary.tsv",
-    "results/catalog_quality/quality_summary.tsv",
-    "results/contamination_flags/votu_flags.tsv",
-    "results/result_summary/annotation.tsv",
-    "results/viral_diversity/alpha.tsv",
-    # Per-sample processing summaries.
-    "results/sample_summary/qc.tsv",
-    "results/sample_summary/assembly.tsv",
-    "results/sample_summary/candidate_support.tsv",
-    "results/sample_summary/viral_quality.tsv",
-    "results/sample_summary/catalog.tsv",
-    # Community structure.
-    "results/viral_diversity/richness_estimates.tsv",
-    "results/viral_diversity/bray_curtis.tsv",
-    "results/viral_diversity/pcoa_scores.tsv",
-    # Taxonomy, lifestyle, host and gene sharing of the vOTUs.
-    "results/viral_annotation/genomad/taxonomy.tsv",
-    *compatibility_deliver("result_summary"),
-    "results/result_summary/extensions/lifestyle_consensus.tsv",
-    "results/result_summary/extensions/host_consensus.tsv",
-    "results/host_prediction/virus_host_evidence.tsv",
-    "results/crispr_host_prediction/host_evidence.tsv",
-    "results/gene_sharing/summary/query_assignments.tsv",
-    # Auxiliary metabolic genes (carried genes, not expression) and the carriers each summary used.
-    "results/amg_evidence/votu_summary.tsv",
-    "results/amg_evidence/genes.tsv",
-    "results/amg_evidence/carrier_selection.tsv",
-    "results/result_summary/extensions/amg_ko_summary.tsv",
-    # KEGG categories of the vOTUs (carrier DNA abundance per category, not module completeness).
-    "results/functional_summary/kegg/kegg_pathway_tpm.tsv",
-    "results/functional_summary/kegg/kegg_pathway_mapped_reads.tsv",
-    "results/functional_summary/kegg/kegg_module_tpm.tsv",
-    "results/functional_summary/kegg/kegg_module_mapped_reads.tsv",
-    "results/functional_summary/kegg/kegg_brite_tpm.tsv",
-    "results/functional_summary/kegg/kegg_brite_mapped_reads.tsv",
-    "results/functional_summary/kegg/kegg_ko_pathway_module_brite_detail.tsv",
-    "results/functional_summary/kegg/kegg_carrier_selection.tsv",
-    # Per layer and sample, each carrier vOTU once (a matrix column sum counts multi-target carriers again).
-    "results/functional_summary/kegg/kegg_layer_totals.tsv",
-    # Prokaryotic genomes and community profiles.
-    "results/mag_catalog/mag_quality.tsv",
-    "results/mag_catalog/taxonomy/mag_taxonomy.tsv",
-    "results/mag_abundance/mag_abundance.tsv",
-    "results/mag_annotation/mag_function.tsv",
-    # The annotated MAG set: state per MAG and database (not run, no hit, KO, seed ortholog only), and
-    # proportions over the set.
-    "results/mag_annotation/mag_function_status.tsv",
-    "results/mag_annotation/mag_function_summary.tsv",
-    # Virus-MAG links: one row per unique link (count links here), then every link in every sample.
-    "results/mag_virus_integration/virus_mag_edges.tsv",
-    "results/mag_virus_integration/virus_mag_by_sample.tsv",
-    "results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv",
-    "results/microbial_profiles/kraken2/kraken2_sample_totals.tsv",
-    "results/microbial_profiles/metaphlan/summary/merged_abundance_table.tsv",
-    "results/microbial_profiles/humann/genefamilies_joined.tsv",
-    "results/microbial_profiles/humann/pathabundance_joined.tsv",
-    "results/microbial_profiles/humann/pathcoverage_joined.tsv",
-    "results/microbial_profiles/humann/table_structure.tsv",
-)
+SUPPLEMENTARY = supplementary_paths(REPO)
 
 
 def sha256(path: Path) -> str:
@@ -155,15 +67,22 @@ def write_databases(identity: dict, path: Path) -> Path:
     return path
 
 
-def verified_tables(run: Path) -> list[str]:
-    """The SUPPLEMENTARY tables the run has, each matching its completed-product receipt; else EXP002."""
-    present = [relative for relative in SUPPLEMENTARY if (run / relative).is_file()]
-    problems = []
-    for relative in present:
+def verified_tables(run: Path, repo: Path | None = None) -> list[str]:
+    """Return present declared deliveries whose completed-product receipts match."""
+    try:
+        selected = SUPPLEMENTARY if repo is None else supplementary_paths(repo)
+    except ValueError as exc:
+        raise ConfigError(f"Invalid supplementary deliveries: {exc}", code="EXP002") from exc
+    present, problems = [], []
+    for relative in selected:
+        if not (run / relative).is_file():
+            continue
         try:
-            verify_import(run / relative)
-        except IdentityError as exc:
+            verify_import(delivery_source(run, relative))
+        except (IdentityError, ValueError) as exc:
             problems.append(f"{relative} ({exc})")
+        else:
+            present.append(relative)
     if problems:
         more = f"; and {len(problems) - 5} more" if len(problems) > 5 else ""
         raise ConfigError(
@@ -247,11 +166,20 @@ def write_export_manifest(folder: Path) -> Path:
 
 def write_supplementary(run: Path, out: Path, tables: list[str]) -> list[Path]:
     """Copies of ``tables`` (verified_tables) with ``manifest.tsv`` (source path, size, SHA-256)."""
+    try:
+        copies = [
+            (relative, delivery_source(run, relative), out / delivery_name(relative)) for relative in tables
+        ]
+        targets = [target for _, _, target in copies]
+        if len(set(targets)) != len(targets):
+            raise ValueError("Supplementary file names collide after flattening")
+        if any(target.is_symlink() for target in (*targets, out / "manifest.tsv")):
+            raise ValueError("Supplementary destination contains a symbolic link")
+    except ValueError as exc:
+        raise ConfigError(str(exc), code="EXP002") from exc
     out.mkdir(parents=True, exist_ok=True)
     rows = []
-    for relative in tables:
-        source = run / relative
-        target = out / relative.removeprefix("results/").replace("/", "__")
+    for relative, source, target in copies:
         shutil.copyfile(source, target)
         rows.append([target.name, relative, source.stat().st_size, sha256(source)])
     manifest = out / "manifest.tsv"
@@ -290,7 +218,7 @@ def write_export(run: Path, out: Path, repo: Path) -> list[Path]:
     if not record_path.is_file():
         raise ConfigError(f"{run} has no recorded run identity", code="RUN003")
     record = json.loads(record_path.read_text())
-    tables = verified_tables(run)
+    tables = verified_tables(run, repo)
     out = Path(out)
     replaced = earlier_package(out)
     out.parent.mkdir(parents=True, exist_ok=True)

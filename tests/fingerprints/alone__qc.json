@@ -10,10 +10,10 @@
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558"
  },
  "environments": {
+  "modules/qc/envs/fastp.linux-64.pin.txt": "0ae8a2074f289b2d9b4173887318b264cc3ee41747afba1c8f4a3ed212a758c8",
+  "modules/qc/envs/fastp.yaml": "a56baec8efa4f8c9fe8e353a0a4dee0e9d69c50a74b116359cd09eafe81d4549",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
-  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
-  "workflow/envs/fastp.linux-64.pin.txt": "0ae8a2074f289b2d9b4173887318b264cc3ee41747afba1c8f4a3ed212a758c8",
-  "workflow/envs/fastp.yaml": "a56baec8efa4f8c9fe8e353a0a4dee0e9d69c50a74b116359cd09eafe81d4549"
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },
  "job_counts": {
   "all": 1,

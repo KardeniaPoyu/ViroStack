@@ -20,10 +20,10 @@
   "workflow/scripts/vendor/deepvirfinder/viro-stack.patch": "2aaf0ca007d0cef28d01a641cb6f2448ea3bbe89d1db8dde12b4d1d362bc3c7e"
  },
  "environments": {
+  "modules/viral_detection/envs/dvf.linux-64.pin.txt": "0c59bed1771d54f7ce121809f376279ad5b12bb61a787e4b1bc3d06c8c420879",
+  "modules/viral_detection/envs/dvf.yaml": "e7472736e3b32117bf42f3147c0384a815af9d550d92c171cfb5a83028668c3e",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
-  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
-  "workflow/envs/dvf.linux-64.pin.txt": "0c59bed1771d54f7ce121809f376279ad5b12bb61a787e4b1bc3d06c8c420879",
-  "workflow/envs/dvf.yaml": "e7472736e3b32117bf42f3147c0384a815af9d550d92c171cfb5a83028668c3e"
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },
  "job_counts": {
   "all": 1,

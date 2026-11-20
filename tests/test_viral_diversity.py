@@ -612,7 +612,7 @@ def test_dag_resolves_a_qualified_product_without_mixing_imports(tmp_path):
 def test_methods_describe_the_configured_typed_source():
     from control.methods import paragraph
 
-    settings = yaml.safe_load((ROOT / "config/modules/viral_diversity.yaml").read_text())
+    settings = yaml.safe_load((ROOT / "modules/viral_diversity/config.yaml").read_text())
     config = {
         "inputs": {"products": {"saved": {"type": "abundance_set@1", "files": {"manifest": "archive.json"}}}},
     }

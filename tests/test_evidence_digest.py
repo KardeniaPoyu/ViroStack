@@ -29,7 +29,7 @@ def load(name):
 pf = load("plan_fingerprint")
 ed = load("evidence_digest")
 VERIFIED_SCRIPT = "workflow/scripts/catalogs/merge_candidates.py"  # viral_detection
-UNVERIFIED_SCRIPT = "workflow/scripts/diversity/compute.py"  # viral_diversity (<=L2)
+UNVERIFIED_SCRIPT = "modules/viral_diversity/scripts/compute.py"  # viral_diversity (<=L2)
 
 
 def record(name):
@@ -67,12 +67,13 @@ def test_digest_covers_imported_helpers_and_environment_pins():
     helper["code"]["workflow/scripts/catalogs/common.py"] = "0" * 64
     assert pf.module_digest(helper, "viral_detection") != pf.module_digest(original, "viral_detection")
     dvf = record("verified/viral_detection_dvf")
+    dvf_pin = next(path for path in dvf["environments"] if Path(path).name == "dvf.linux-64.pin.txt")
     pin = copy.deepcopy(dvf)
-    pin["environments"]["workflow/envs/dvf.linux-64.pin.txt"] = "0" * 64
+    pin["environments"][dvf_pin] = "0" * 64
     assert pf.module_digest(pin, "viral_detection") != pf.module_digest(dvf, "viral_detection")
     # core_viral runs VirSorter2, not DeepVirFinder: its viral_detection jobs do not use dvf.
     unused = copy.deepcopy(original)
-    unused["environments"]["workflow/envs/dvf.linux-64.pin.txt"] = "0" * 64
+    unused["environments"][dvf_pin] = "0" * 64
     assert pf.module_digest(unused, "viral_detection") == pf.module_digest(original, "viral_detection")
     pin = copy.deepcopy(original)
     pin["environments"]["workflow/envs/virsorter2.linux-64.pin.txt"] = "0" * 64

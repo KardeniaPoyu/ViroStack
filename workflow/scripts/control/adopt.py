@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 
 from control.identity import ADOPT_RECORD, ADOPT_REQUEST, IdentityError, atomic_json, now
-from control.modules import is_environment_file
+from control.modules import is_environment_file, module_template
 from control.release import EXECUTION_ROOTS, moved_files
 
 EXTEND = "python scripts/pipeline.py extend --from-run RUN --config CONFIG --output NEW.yaml --run NEW_RUN"
@@ -58,7 +58,8 @@ def file_owners(repo: Path, modules: list[str]) -> dict[str, set[str]]:
     owners: dict[str, set[str]] = {}
     for name in modules:
         # Imported helpers stay unowned: a change to one refuses adoption (ADP003), as before.
-        for item in code_files(repo, [name], helpers_too=False)[0] | {f"config/modules/{name}.yaml"}:
+        template = module_template(repo, name).relative_to(repo).as_posix()
+        for item in code_files(repo, [name], helpers_too=False)[0] | {template}:
             owners.setdefault(item, set()).add(name)
     return owners
 

@@ -111,7 +111,7 @@ def predicted(tmp_path, annotated_set=None):
         writer.writerows(quality)
     parameters = {}
     for module in ("mag_binning", "mag_quality", "mag_catalog", "mag_abundance", "mag_annotation"):
-        parameters.update(yaml.safe_load((ROOT / "config/modules" / f"{module}.yaml").read_text()))
+        parameters.update(yaml.safe_load((ROOT / "modules" / module / "config.yaml").read_text()))
     parameters.update(id_prefix="example")
     if annotated_set:
         parameters["annotated_set"] = annotated_set
@@ -366,7 +366,7 @@ def test_a_set_mag_without_predicted_proteins_is_not_run_with_its_reason(tmp_pat
 
 
 def test_default_annotated_set_is_the_hq_marker_subset():
-    template = yaml.safe_load((ROOT / "config/modules/mag_annotation.yaml").read_text())
+    template = yaml.safe_load((ROOT / "modules/mag_annotation/config.yaml").read_text())
     assert template["annotated_set"] == "hq_marker_candidate"
 
 

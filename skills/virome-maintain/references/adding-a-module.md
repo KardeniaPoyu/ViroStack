@@ -14,8 +14,8 @@ Every module is a directory `modules/NAME/` (rules of `workflow/scripts/control/
 
 | File | Holds | Required |
 |---|---|---|
-| `module.yaml` | `name`, `stage` (one of `config/stages.yaml`), `summary`, `methods` (one sentence for the methods draft), `evidence: {level, record, next_gate}` | yes (a built-in module holds only `name`, optionally `stage`) |
-| `config.yaml` | Parameter template: every setting the code reads, with its default and a comment | yes for an added module; a built-in module keeps `config/modules/NAME.yaml` |
+| `module.yaml` | `name`, `stage` (one of the stage declarations in module manifests), `summary`, `methods` (one sentence for the methods draft), `evidence: {level, record, next_gate}` | yes (a built-in module holds only `name`, optionally `stage`) |
+| `config.yaml` | Parameter template: every setting the code reads, with its default and a comment | yes |
 | `rules.smk` | Rules under `if CTX.enabled("NAME"):` | yes |
 | `skill.md` | What an assistant needs to know to use the module | yes for an added module |
 | `envs/NAME.yaml` + `envs/NAME.PLATFORM.pin.txt` | The module's own Conda environments (`CTX.env("NAME")`); names are unique across the repository | no |
@@ -26,7 +26,7 @@ Every module is a directory `modules/NAME/` (rules of `workflow/scripts/control/
 | `tests/test_NAME*.py` | Its tests, collected by `pytest` | no |
 
 The 35 built-in modules all live in `modules/` (moved in 2026-11); their parameter templates stay in
-`config/modules/`, their stage in `config/stages.yaml`, their methods sentence in
+`modules/NAME/config.yaml`, their stage in the stage declarations in module manifests, their methods sentence in
 `workflow/scripts/control/methods.py` and their level in the evidence table. That methods paragraph restates
 the thresholds and choices of the module's rules and scripts, so a method change updates it and its test in
 `tests/test_methods.py` in the same change. `workflow/rules/` keeps only shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
@@ -54,6 +54,23 @@ the thresholds and choices of the module's rules and scripts, so a method change
 9. `python scripts/module_conformance.py`, `python scripts/module_map.py`, then `python scripts/check.py`.
 10. `CHANGELOG.md`: what was added, and any method difference from a source script.
 
+## Registering a module error
+
+Declare module-specific errors in `module.yaml`. Each entry has a globally unique `code` of three
+uppercase letters followed by three digits, a one-line `title` and a one-line `next_step`.
+The CLI substitutes the known paths for `CONFIG` and `RUN` in the next step.
+
+```yaml
+errors:
+  - code: XYZ001
+    title: An expected table is missing
+    next_step: Check the path in CONFIG, then rerun the command.
+```
+
+New codes are appended in module and declaration order. An optional `after` code places an entry
+after an existing code when migrating its documentation. Regenerate the error docs with
+`python scripts/generate_error_docs.py`.
+
 ## Move existing code into a module directory
 
 A move is a refactor: no other edit in the same commit, proven unchanged.
@@ -77,7 +94,7 @@ tests, and note it in `docs/modules/README.md`. Read the value with `settings["k
 
 ## If you see
 
-- `CFG002`: a built-in template is missing under `config/modules/`.
+- `CFG002`: a built-in template is missing at `modules/NAME/config.yaml`.
 - `CFG014` unknown module: misspelled in the guard, or the directory has no `module.yaml`.
 - `CFG017`: a built-in module's rules are in both `workflow/rules/` and `modules/NAME/`, or in neither.
 - `ENV004`: an environment name is defined twice, or a module used `controller` or `smoke`.

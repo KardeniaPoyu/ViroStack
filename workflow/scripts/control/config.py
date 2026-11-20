@@ -18,13 +18,22 @@ import yaml
 from control.errors import ControlError
 from control.module_hooks import bind_hook
 from control.modules import discover as _discover
+from control.modules import ordered_rule_paths
 from control.product_bindings import (
     explicit_products,
     produced_products,
     select_product,
     validate_requirements,
 )
-from control.modules import builtin_names, environment_index, environment_path, rule_paths
+from control.modules import (
+    builtin_names,
+    environment_index,
+    environment_path,
+    legacy_module_template,
+    module_template,
+    module_templates,
+    rule_paths,
+)
 from lib.feature_products import PRODUCT_TYPES, declared_requirements, name_ok
 from lib.abundance_bundle import ABUNDANCE_METRICS
 
@@ -220,11 +229,14 @@ def recorded_abundance(effective, run, metric, policy=None):
     return policy, recorded_policy_file(run, policy, metric)
 
 
-def rule_files(repo, entries):
-    """The Snakefile's rule files in order (control.modules.rule_paths), or CFG017."""
+def rule_files(repo, entries=None):
+    """Resolve declared rules, with the historical low-level route for older callers."""
     try:
-        return rule_paths(Path(repo), tuple(entries), BUILTIN_ORDER)
-    except ValueError as exc:
+        root = Path(repo)
+        if entries is None:
+            return ordered_rule_paths(root)
+        return rule_paths(root, tuple(entries), builtin_names(root))
+    except (OSError, ValueError, yaml.YAMLError) as exc:
         raise ConfigError(str(exc), code="CFG017") from exc
 
 
@@ -241,12 +253,8 @@ def read_yaml(path):
 
 def load_module_defaults(repo):
     """The module templates of this checkout: the only source of default values."""
-    repo = Path(repo)
-    builtins = builtin_names(repo)
-    templates = {name: repo / "config/modules" / f"{name}.yaml" for name in builtins}
-    templates.update((module["name"], module["dir"] / "config.yaml") for module in _discover(repo, builtins))
     defaults = {}
-    for name, template in templates.items():
+    for name, template in module_templates(repo).items():
         if not template.is_file():
             raise ConfigError(f"Missing module defaults template: {template}", code="CFG002")
         defaults[name] = read_yaml(template)
@@ -545,6 +553,8 @@ class Context:
             source = self.source
             if entry.get("config"):
                 source = resolve(entry["config"], self.source.parent)
+                if source == legacy_module_template(self.repo, name) and not source.is_file():
+                    source = module_template(self.repo, name)
                 self.config_sources.append(source)
                 settings = read_yaml(source)
             reject_moved_parameters(name, settings, declarations.get(name, {}), source)
