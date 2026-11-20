@@ -3,3 +3,18 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_catalog
 order: 6
+provides:
+  catalog:
+    type: votu_catalog@1
+    files:
+      manifest: catalog.product.json
+      representatives: products/representatives.tsv
+      members: products/members.tsv
+      clusters: products/clusters.tsv
+      sequence_file: representatives.fna
+  member_identities:
+    type: sequence_identity@1
+    files: {table: products/sequence_identity.tsv}
+  catalog_status:
+    type: status@1
+    files: {record: products/catalog_status.json}

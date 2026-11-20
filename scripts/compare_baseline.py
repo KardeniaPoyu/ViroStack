@@ -85,7 +85,7 @@ def collect(root: Path, cases: list[dict], *, strict: bool) -> dict[str, str]:
     return hashes
 
 
-def run_case(case, baseline, checkout, output):
+def run_case(case, baseline, checkout, output, *, controller=None):
     name = case["name"]
     substitutions = {
         "baseline": str(baseline),
@@ -97,6 +97,8 @@ def run_case(case, baseline, checkout, output):
     with stdout.open("xb") as out, stderr.open("xb") as err:
         try:
             argv = [part.format_map(substitutions) for part in case["argv"]]
+            if controller is not None and Path(argv[0]).name in {"python", "python3"}:
+                argv[0] = str(controller)
             completed = subprocess.run(
                 argv,
                 cwd=checkout,
@@ -165,7 +167,11 @@ def main(argv=None):
         default=[],
         help="Compare only a named case; repeat to select a subset when another case is deferred",
     )
+    parser.add_argument("--controller", type=Path, help="Use this interpreter for replayed Python lanes")
     args = parser.parse_args(argv)
+    controller = args.controller.absolute() if args.controller else None
+    if controller is not None and not (controller.is_file() and os.access(controller, os.X_OK)):
+        parser.error("--controller must name an executable Python interpreter")
     baseline = args.baseline.resolve()
     if baseline.is_relative_to(ROOT):
         parser.error("Keep private baseline data outside the checkout")
@@ -174,8 +180,8 @@ def main(argv=None):
     runner_hashes = {str(path): digest(path) for path in runners}
     index = baseline / "hashes.json"
     if args.record:
-        if args.output or args.allow_new or args.case:
-            parser.error("--record does not accept --output, --allow-new, or --case")
+        if args.output or args.allow_new or args.case or controller:
+            parser.error("--record does not accept --output, --allow-new, --case, or --controller")
         document(
             index,
             {
@@ -213,11 +219,18 @@ def main(argv=None):
     commit = checkout_revision(args.revision, checkout)
     document(
         output / "revision.json",
-        {"revision": commit, "baseline": expected["revision"], "omitted_cases": omitted},
+        {
+            "revision": commit,
+            "baseline": expected["revision"],
+            "omitted_cases": omitted,
+            "controller": str(controller) if controller else None,
+        },
     )
     failed = []
     with ThreadPoolExecutor(max_workers=min(4, len(cases))) as pool:
-        for case, status in pool.map(lambda entry: run_case(entry, baseline, checkout, output), cases):
+        for case, status in pool.map(
+            lambda entry: run_case(entry, baseline, checkout, output, controller=controller), cases
+        ):
             if status:
                 failed.append((case, status))
     rows = differences(expected_files, collect(output, cases, strict=False), args.allow_new)

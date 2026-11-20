@@ -209,3 +209,14 @@ def test_typed_receipts_require_completed_products_or_import_digests(tmp_path):
     entry["digests"] = {relative: hashlib.sha256(path.read_bytes()).hexdigest()}
     record(manifest, {"schema_version": 1, "products": {"typed_status": entry}})
     assert verify.build_report(run, require_product_receipts=True)["summary"]["fail"] == 0
+
+
+def test_count_matrix_accepts_native_integral_decimal_not_fraction(tmp_path):
+    from lib.contracts import read_table
+
+    spec = SCHEMAS["abundance_set@1"]["members"]["counts"]
+    path = text(tmp_path / "counts.tsv", "vOTU\tS1\nv1\t3.000000\n")
+    assert read_table(path, spec)[0]["S1"] == 3
+    text(path, "vOTU\tS1\nv1\t3.500000\n")
+    with pytest.raises(ValueError, match="integral"):
+        read_table(path, spec)

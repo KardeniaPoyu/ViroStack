@@ -110,16 +110,18 @@ D2 验收记录。内置模块由阶段与目录声明发现，保留 35 个原�
 
 每个模块：在 `module.yaml` 声明 `provides`；读原始工具输出的函数从 `tables/source_functions.py` 搬进模块自己的脚本；输出约定格式的表和状态文件；`compare_baseline.py` 全部一致。
 
-- [ ] `viral_annotation`：geNomad、PhaBOX、eggNOG、DRAM-v 各出一个 `votu_features` 或 `gene_annotations` 产品。PhaBOX 的生活史、宿主也在这里出列。geNomad 前病毒子区段沿用 V02 的 `parent_id`/`region_*`。
-- [ ] `host_prediction`（iPHoP）：出 `host_links`，同时出它在兼容表里那几列的 `votu_features`。原生记录和收据绑定保持现状。
-- [ ] `crispr_host_prediction`（CrisprOpenDB）：出 `host_links` 和对应特征列。
-- [ ] `catalog_quality`（CheckV）：出 `votu_features`。
-- [ ] `contamination_flags`：出 `votu_features`（旗标列保持在兼容表最后）。
-- [ ] `reference_comparison` 或 IMG/VR 所在模块：出 IMG/VR 命中特征；`imgvr_passes`、BTOP 列覆盖、HSP 并集这些判定搬进这里，阈值仍是这个模块的设置。
-- [ ] `viral_catalog`：出 `votu_catalog` 和 `sequence_identity`。
-- [ ] `viral_abundance`：出 `abundance_set`（每个策略一套），默认策略由设置决定。原来 `summary_abundance` 里的「一套丰度、不许混」规则（V48、V61）变成 `abundance_set` 的通用校验。
-- [ ] `viral_detection`：候选和来源表符合 `sequence_identity`；识别工具适配器（已做）保持。
+- [x] `viral_annotation`：geNomad、PhaBOX、eggNOG、DRAM-v 各出一个 `votu_features` 或 `gene_annotations` 产品。PhaBOX 的生活史、宿主也在这里出列。geNomad 前病毒子区段沿用 V02 的 `parent_id`/`region_*`。
+- [x] `host_prediction`（iPHoP）：出 `host_links`，同时出它在兼容表里那几列的 `votu_features`。原生记录和收据绑定保持现状。
+- [x] `crispr_host_prediction`（CrisprOpenDB）：出 `host_links` 和对应特征列。
+- [x] `catalog_quality`（CheckV）：出 `votu_features`。
+- [x] `contamination_flags`：出 `votu_features`（旗标列保持在兼容表最后）。
+- [x] `reference_comparison` 或 IMG/VR 所在模块：出 IMG/VR 命中特征；`imgvr_passes`、BTOP 列覆盖、HSP 并集这些判定搬进这里，阈值仍是这个模块的设置。
+- [x] `viral_catalog`：出 `votu_catalog` 和 `sequence_identity`。
+- [x] `viral_abundance`：出 `abundance_set`（每个策略一套），默认策略由设置决定。原来 `summary_abundance` 里的「一套丰度、不许混」规则（V48、V61）变成 `abundance_set` 的通用校验。
+- [x] `viral_detection`：候选和来源表符合 `sequence_identity`；识别工具适配器（已做）保持。
 - [ ] 把 R28 列出的仍写旧状态词的生产者（`docs/development/roadmap/risks.md` 的 R28）改为直接写公共状态词。`lib/states.py` 的翻译只留给读旧运行目录用，新运行不再经过它。
+
+D3 验收记录。各生产模块从已有记录发布新类型产物，原有工具调用、阈值及结果路径保留。46 个规划原有科学任务保持一致，新增 76 个模块内投影任务。原报告的变化仅是新增产物依赖。844 项短分组旧产物对照零差异。核心名允许项已降到 1,482。全量检查 2,202 项通过、11 跳过。R28 原路径是否换公共状态留在文末，当前使用已验证的公共状态副本保护老产物的字节。
 
 ### D4 科学判断搬出汇总
 
@@ -220,3 +222,5 @@ D11 不在完成的定义里，它是完成之后的验收。
 ## 做完后一起问 owner
 
 （GPT 在这里追加，一条一行，每条写清两个选项各会带来什么影响。）
+
+- D3/R28。选 A 时旧状态路径保持字节一致，新类型产物使用公共状态及来源。选 B 时替换原路径状态词，需要允许旧状态 JSON 的哈希变化。当前按 A 保住基线。

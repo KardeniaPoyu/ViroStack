@@ -61,6 +61,9 @@ if CTX.enabled("viral_catalog"):
     _script = CTX.script("catalogs/build_catalog.py")
     _settings = json.dumps(_catalog_settings)
     CTX.targets.append(CTX.result("viral_catalog", "status.json"))
+    CTX.targets.extend(
+        CTX.result("viral_catalog", path) for path in ("catalog.product.json", "products/catalog_status.json")
+    )
 
     rule collect_viral_catalog:
         input:
@@ -172,3 +175,31 @@ if CTX.enabled("viral_catalog"):
         shell:
             "python {params.script:q} --step finish --allseq {input.allseq:q} --members {input.members:q} --shards {input.shards:q} "
             "--output {params.out:q} --work {params.work:q} --log {log:q} --settings {params.settings:q}"
+
+    rule publish_catalog_products:
+        input:
+            sequences=rules.build_viral_catalog.output.fasta,
+            clusters=rules.build_viral_catalog.output.clusters,
+            membership=rules.build_viral_catalog.output.membership,
+            members=rules.collect_viral_catalog.output.members,
+            status=rules.build_viral_catalog.output.status,
+        output:
+            manifest=CTX.result("viral_catalog", "catalog.product.json"),
+            representatives=CTX.result("viral_catalog", "products", "representatives.tsv"),
+            members=CTX.result("viral_catalog", "products", "members.tsv"),
+            clusters=CTX.result("viral_catalog", "products", "clusters.tsv"),
+            identities=CTX.result("viral_catalog", "products", "sequence_identity.tsv"),
+            status=CTX.result("viral_catalog", "products", "catalog_status.json"),
+        log:
+            CTX.log("viral_catalog", "shared", "products.log"),
+        benchmark:
+            CTX.log("viral_catalog", "shared", "products.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        params:
+            script=str(REPO / "modules/viral_catalog/scripts/publish_products.py"),
+            out=CTX.result("viral_catalog"),
+        shell:
+            "python {params.script:q} --sequence-file {input.sequences:q} --clusters {input.clusters:q} "
+            "--members {input.members:q} --membership {input.membership:q} --status {input.status:q} "
+            "--output {params.out:q} > {log:q} 2>&1"

@@ -112,6 +112,7 @@ def test_configure_quotes_adapter_path_and_refuses_overwrite(tmp_path):
         "profiles/slurm-generic/jobscript.sh",
         "workflow/scripts/control/__init__.py",
         "workflow/scripts/control/identity.py",
+        "workflow/scripts/lib/atomic_json.py",
         "workflow/scripts/control/errors.py",
         "workflow/scripts/control/release.py",
         "workflow/Snakefile",

@@ -3,3 +3,10 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_detection
 order: 4
+provides:
+  candidate_identities:
+    type: sequence_identity@1
+    files: {table: products/sequence_identity.tsv}
+  identity_status:
+    type: status@1
+    files: {record: products/identity_status.json}

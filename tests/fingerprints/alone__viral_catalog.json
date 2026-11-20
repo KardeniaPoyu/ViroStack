@@ -1,15 +1,23 @@
 {
  "code": {
+  "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",
   "workflow/scripts/catalogs/build_catalog.py": "4e3845092c453e6c16d909311ffa7dc1f48a5c8b532813d85334bb3d96c2b081",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/catalogs/membership.py": "383fefacbd7ca8d8a02fdedb1182991d88c343fa27643043975553eb19d94a3b",
   "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
   "workflow/scripts/catalogs/split_fasta_balanced.py": "699743719cfae8461e98ab90cdf3c7e8c779d72ff6ff5fc2e97b4847b472be38",
-  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
+  "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },
  "environments": {
   "workflow/envs/catalog.linux-64.pin.txt": "c5df359e9dc389c7da9301c22d9fd581e2b6c4b1bc8b88b70c9c2d8398a58850",
-  "workflow/envs/catalog.yaml": "94984e0c4497ec8f60916b3a5457aadf2e81674365d204bdbcdadfc64da042e1"
+  "workflow/envs/catalog.yaml": "94984e0c4497ec8f60916b3a5457aadf2e81674365d204bdbcdadfc64da042e1",
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },
  "job_counts": {
   "all": 1,
@@ -17,11 +25,14 @@
   "catalog_blast_database": 1,
   "catalog_blast_shard": 16,
   "collect_viral_catalog": 1,
+  "publish_catalog_products": 1,
   "split_viral_catalog": 1
  },
  "jobs": [
   {
    "input": [
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
     "<PROJECT>/runs/a/results/viral_catalog/status.json"
    ],
    "resources": {},
@@ -602,6 +613,36 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/products.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_catalog/scripts/publish_products.py --sequence-file <PROJECT>/runs/a/results/viral_catalog/representatives.fna --clusters <PROJECT>/runs/a/results/viral_catalog/clusters.tsv --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --membership <PROJECT>/runs/a/results/viral_catalog/membership.tsv --status <PROJECT>/runs/a/results/viral_catalog/status.json --output <PROJECT>/runs/a/results/viral_catalog > <PROJECT>/runs/a/logs/viral_catalog/shared/products.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_catalog/clusters.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/membership.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<PROJECT>/runs/a/results/viral_catalog/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/products.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/clusters.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/representatives.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/sequence_identity.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_catalog_products",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_catalog/shared/split.benchmark.tsv"
    ],
    "command": "python <REPO>/workflow/scripts/catalogs/split_fasta_balanced.py --input <PROJECT>/runs/a/work/viral_catalog/candidates.fna --output-dir <PROJECT>/runs/a/work/viral_catalog/queries --shards 16 --prefix query --manifest <PROJECT>/runs/a/work/viral_catalog/queries/manifest.tsv > <PROJECT>/runs/a/logs/viral_catalog/shared/split.log 2>&1",
@@ -639,7 +680,8 @@
   }
  ],
  "requested_environments": [
-  "catalog"
+  "catalog",
+  "core-python"
  ],
  "scenario": "alone/viral_catalog",
  "status": "ok"

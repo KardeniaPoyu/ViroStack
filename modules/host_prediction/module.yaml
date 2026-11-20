@@ -3,3 +3,30 @@
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: host_prediction
 order: 15
+provides:
+  links:
+    type: host_links@1
+    files:
+      table: products/host_links.tsv
+  links_status:
+    type: status@1
+    files:
+      status: products/host_links.status.json
+  features:
+    type: votu_features@1
+    table: products/features.tsv
+    status: products/features.status.json
+    fields:
+      host_lineage: {type: string, unit: lineage, description: Reported lineage in the existing summary, compatibility_name: iphop_host_lineage}
+      confidence_score: {type: string, unit: source_score, description: Reported confidence text, compatibility_name: iphop_confidence_score}
+      methods: {type: string, unit: label, description: Reported evidence methods, compatibility_name: iphop_methods}
+      aai_closest_ref: {type: string, unit: source_score, description: Reported nearest-reference AAI text, compatibility_name: iphop_aai_closest_ref}
+      candidate_count: {type: integer, unit: records, description: Count in the existing summary, compatibility_name: iphop_candidate_count}
+      candidates: {type: string, unit: text, description: Reported candidates and scores, compatibility_name: iphop_candidates}
+      shared_lineage: {type: string, unit: lineage, description: Shared lineage in the existing summary, compatibility_name: iphop_shared_lineage}
+      host_domain: {type: string, unit: label, description: Recorded host lineage domain, compatibility_name: iphop_host_domain}
+      host_phylum: {type: string, unit: label, description: Recorded host lineage phylum, compatibility_name: iphop_host_phylum}
+      host_class: {type: string, unit: label, description: Recorded host lineage class, compatibility_name: iphop_host_class}
+      host_order: {type: string, unit: label, description: Recorded host lineage order, compatibility_name: iphop_host_order}
+      host_family: {type: string, unit: label, description: Recorded host lineage family, compatibility_name: iphop_host_family}
+      host_genus: {type: string, unit: label, description: Recorded host lineage genus, compatibility_name: iphop_host_genus}

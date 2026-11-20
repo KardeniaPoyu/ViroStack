@@ -149,3 +149,39 @@ def test_explicit_manifest_order_preserves_presentation(tmp_path):
         folder.mkdir(parents=True)
         (folder / "module.yaml").write_text(f"name: {name}\norder: {rank}\n")
     assert builtin_names(tmp_path) == ("first", "second")
+
+
+def test_strategy_availability_and_preference_are_declared():
+    definition = {"type": "abundance_set@1", "files": {"manifest": "axis.json"}}
+    declarations = [
+        {
+            "name": "producer",
+            "provides": {
+                "default": {**definition, "preferred": True},
+                "off": {**definition, "when": {"setting": "flags.off", "equals": True}},
+                "available": {**definition, "when": {"setting": "enabled_strategies", "contains": "other"}},
+            },
+        }
+    ]
+    items = produced_products(
+        declarations,
+        lambda _: True,
+        lambda name, path: f"{name}/{path}",
+        settings=lambda _: {"flags": {"off": False}, "enabled_strategies": ["other"]},
+    )
+    assert [item.name for item in items] == ["producer.default", "producer.available"]
+    assert select_product(items, "abundance_set@1").name == "producer.default"
+    assert select_product(items, "abundance_set@1", name="producer.available").name == "producer.available"
+
+
+def test_native_table_may_declare_a_companion_status():
+    descriptors = [
+        {
+            "name": "producer",
+            "provides": {
+                "links": {"type": "host_links@1", "files": {"table": "links.tsv", "status": "state.json"}},
+            },
+        },
+    ]
+    rows = produced_products(descriptors, lambda _: True, lambda name, file: f"{name}/{file}")
+    assert rows[0].files == {"table": "producer/links.tsv", "status": "producer/state.json"}

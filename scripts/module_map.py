@@ -385,7 +385,16 @@ def import_targets(path: Path) -> set[Path]:
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             names.append(node.module)
             names += [f"{node.module}.{alias.name}" for alias in node.names]
+    # Owner-local readers can be loaded by path from an installed workflow.
+    # Their source still belongs to the execution inventory, just like an import.
     found = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+            continue
+        if node.value.startswith("modules/") and node.value.endswith(".py"):
+            candidate = (REPO / node.value).resolve()
+            if candidate.is_relative_to(MODULE_DIRS) and candidate.is_file() and candidate != path:
+                found.add(candidate)
     for name in names:
         parts = name.split(".")
         for root in roots:
@@ -419,7 +428,7 @@ def helper_closure(scripts: set[str]) -> set[str]:
             if target not in seen:
                 seen.add(target)
                 frontier.append(target)
-    return {str(p.relative_to(SCRIPTS)) for p in seen} - scripts
+    return {str(p.relative_to(SCRIPTS)) for p in seen if p.is_relative_to(SCRIPTS)} - scripts
 
 
 def test_hits(

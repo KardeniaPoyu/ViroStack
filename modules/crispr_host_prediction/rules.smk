@@ -74,3 +74,32 @@ if CTX.enabled("crispr_host_prediction"):
             "python {params.script:q} parse --catalog {input.catalog:q} --stdout {input.stdout:q} "
             "--stderr {input.stderr:q} --provenance {input.provenance:q} "
             "--evidence {output.evidence:q} --status {output.status:q} > {log:q} 2>&1"
+
+    rule publish_crispr_host_products:
+        input:
+            catalog=_crispr_catalog,
+            source=rules.crispr_host_evidence.output.evidence,
+            status=rules.crispr_host_evidence.output.status,
+        output:
+            table=CTX.result("crispr_host_prediction", "products", "features.tsv"),
+            status=CTX.result("crispr_host_prediction", "products", "features.status.json"),
+            links=CTX.result("crispr_host_prediction", "products", "host_links.tsv"),
+            links_status=CTX.result("crispr_host_prediction", "products", "host_links.status.json"),
+        log:
+            CTX.log("crispr_host_prediction", "products.log"),
+        benchmark:
+            CTX.log("crispr_host_prediction", "products.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        threads: 1
+        resources:
+            mem_mb=1024,
+            runtime=15,
+        params:
+            script=str(REPO / "modules/crispr_host_prediction/scripts/products.py"),
+        shell:
+            "python {params.script:q} --catalog {input.catalog:q} --source {input.source:q} "
+            "--source-status {input.status:q} --table {output.table:q} --status {output.status:q} "
+            "--links {output.links:q} --links-status {output.links_status:q} > {log:q} 2>&1"
+
+    CTX.targets.extend(list(rules.publish_crispr_host_products.output))

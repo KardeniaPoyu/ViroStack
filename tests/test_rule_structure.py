@@ -24,9 +24,6 @@ RULE_FILES = all_rule_files(ROOT)
 # Rules no dry-run configuration of this suite reaches yet. A rule leaves this set when a fixture
 # reaches it; the set may only shrink (test_unreached_list_is_current fails on stale entries).
 NOT_YET_EXERCISED = {
-    "assess_catalog_quality",
-    "crispr_host_evidence",
-    "crispr_host_run",
     "euk_rrna_silva_chunk",
     "euk_rrna_silva_database",
     "euk_rrna_silva_lca",
@@ -217,6 +214,18 @@ def reached(tmp_path_factory) -> set[str]:
     for number, (modules, options) in enumerate(viral_cases()):
         directory = tmp_path_factory.mktemp(f"viral{number}")
         result = viral.run_dag(directory, modules, **options)
+        assert result.returncode == 0, result.stdout + result.stderr
+        found |= set(re.findall(r"^rule (\w+):", result.stdout, flags=re.M))
+    # Capture the type publishers in the same native-input fixtures used by the
+    # full planning inventory. No native tool is executed.
+    import runpy
+
+    inventory = runpy.run_path(str(ROOT / "scripts/plan_fingerprint.py"))
+    scenarios = inventory["scenarios"]()
+    for name in ("catalog_quality", "crispr_host_prediction"):
+        directory = tmp_path_factory.mktemp(name)
+        config = inventory["make_project"](directory, scenarios[f"alone/{name}"])
+        result = inventory["dry_run"](config, directory)
         assert result.returncode == 0, result.stdout + result.stderr
         found |= set(re.findall(r"^rule (\w+):", result.stdout, flags=re.M))
     return found

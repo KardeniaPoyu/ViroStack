@@ -1,5 +1,6 @@
 {
  "code": {
+  "modules/viral_detection/scripts/publish_identity.py": "28a7daf43577de4ec0e48dcfb7174f5f325b01ecbbf7179af9cb8f6d031316cb",
   "workflow/scripts/catalogs/call_viruses.py": "a96dbee768b941d0389e398082700af37467cededcc40d7901ff5968b41b47e6",
   "workflow/scripts/catalogs/caller_adapters.py": "3eb4cba587a05e36d4debe3d7cf555c830c5d9ef5bdbe83ca2a85888ad51522e",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
@@ -8,7 +9,10 @@
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
   "workflow/scripts/lib/candidate_import.py": "e9c2a0cf9da695120d2617bfa1169eeebdcd0c1c12801feaab32747b6f1ae372",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
-  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
@@ -19,13 +23,16 @@
  "job_counts": {
   "all": 1,
   "merge_viral_candidates": 2,
+  "publish_candidate_identities": 1,
   "viral_caller": 2
  },
  "jobs": [
   {
    "input": [
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
-    "<PROJECT>/runs/a/results/viral_detection/S2/status.json"
+    "<PROJECT>/runs/a/results/viral_detection/S2/status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/identity_status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv"
    ],
    "resources": {},
    "rule": "all",
@@ -84,6 +91,31 @@
    "wildcards": {
     "sample": "S2"
    }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/shared/identity_product.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_detection/scripts/publish_identity.py --samples '[\"S1\", \"S2\"]' --sources <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --statuses <PROJECT>/runs/a/results/viral_detection/S1/status.json <PROJECT>/runs/a/results/viral_detection/S2/status.json --table <PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv --status <PROJECT>/runs/a/results/viral_detection/products/identity_status.json > <PROJECT>/runs/a/logs/viral_detection/shared/identity_product.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_detection/S1/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
+    "<PROJECT>/runs/a/results/viral_detection/S2/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/shared/identity_product.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_detection/products/identity_status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_candidate_identities",
+   "wildcards": {}
   },
   {
    "benchmark": [

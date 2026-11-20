@@ -4,6 +4,8 @@
 
 ### Refactor: decoupling (no method change)
 
+- Publish typed catalog, abundance, annotation, host, quality and identity products from completed native outputs. Existing outputs and method settings retain their established values.
+
 - Discover staged modules and bind product types to explicit inputs or eligible producers. Move module-specific context hooks to their owners and keep the old import and adoption interfaces.
 
 - Define ten versioned product contracts, validate their types, key relations and file receipts, and generate the data dictionary from declarations. Historical result validation keeps its existing output.

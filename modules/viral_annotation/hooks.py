@@ -1,5 +1,7 @@
 """Configuration hooks owned by the viral_annotation module."""
 
+import shlex
+
 from control.config import ConfigError
 
 
@@ -48,3 +50,36 @@ def dramv_annotations(self):
     if native == self.result("viral_annotation", "dramv", "native.tsv"):
         return self.result("viral_annotation", "dramv", "annotations.tsv")
     return self.work("dramv_import", "annotations.tsv")
+
+
+def annotation_projection_input(self, tool):
+    """Select the same table an existing summary would read from this producer."""
+    if tool == "dramv":
+        return self.dramv_annotations()
+    filename = "taxonomy.tsv" if tool == "genomad" else "native.tsv"
+    return self.result("viral_annotation", tool, filename)
+
+
+def annotation_projection_status(self, tool):
+    """Bind the producer's status only when its own evidence was selected."""
+    if tool == "dramv" and self.dramv_native() != self.result("viral_annotation", "dramv", "native.tsv"):
+        return []
+    return [self.result("viral_annotation", tool, "status.json")]
+
+
+def annotation_projection_options(self, tool):
+    """Carry the original source status and current comparison settings into the projection."""
+    args = []
+    if producer := annotation_projection_status(self, tool):
+        args.extend(("--source-status", producer[0]))
+    if tool == "imgvr":
+        settings = self.module("result_summary")["extensions"]
+        args.extend(
+            (
+                "--identity",
+                str(settings["imgvr_identity_percent"]),
+                "--coverage",
+                str(settings["imgvr_query_coverage_percent"]),
+            )
+        )
+    return shlex.join(args)

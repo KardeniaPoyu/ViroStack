@@ -2,6 +2,7 @@
 
 from control.config import SUMMARY_MATRICES, ConfigError
 from lib.abundance_bundle import check_external_policies
+from lib.feature_products import declared_products, external_product, name_ok
 from lib.result_adapters import RESULT_ADAPTERS, TAXONOMY_POLICIES, bound_adapters
 
 
@@ -73,3 +74,54 @@ def summary_abundance(self, imports):
     if self.enabled("viral_abundance"):
         return {name: self.viral_abundance(name) for name in SUMMARY_MATRICES}
     return {}
+
+
+def summary_feature_inputs(self):
+    return self._summary_features
+
+
+def collect_summary_feature_inputs(self):
+    """Select declared module products or explicit imports with the same feature contract."""
+    settings = self.module("result_summary")
+    names = settings["feature_products"]
+    imports = settings["feature_imports"]
+    for values in (names, imports):
+        if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
+            raise ConfigError("Summary feature options require lists of nonempty strings", code="CFG006")
+        if len(set(values)) != len(values):
+            raise ConfigError("Summary feature options cannot list a source twice", code="CFG006")
+    selected, manifests = {}, []
+    try:
+        for item in names:
+            module, _, product = item.partition(".")
+            if (
+                not name_ok(module)
+                or not name_ok(product)
+                or module == "import"
+                or module not in self._contributed
+            ):
+                raise ValueError(f"Unknown contributed product {item!r}; use MODULE.PRODUCT")
+            contract = declared_products(self._contributed[module])
+            if product not in contract:
+                raise ValueError(f"{item}: product is not declared in module.yaml")
+            spec = contract[product]
+            if self.enabled(module):
+                paths = {key: self.result(module, spec[key]) for key in ("table", "status")}
+            else:
+                from control.reuse_source import reused_feature_paths
+
+                paths = {
+                    key: self.data_path(path)
+                    for key, path in reused_feature_paths(self.reuse, module, product, spec).items()
+                }
+            selected[item] = {**spec, **paths}
+        for entry in imports:
+            manifest = self.data_path(entry)
+            name, spec = external_product(manifest)
+            if name in selected:
+                raise ValueError(f"Duplicate imported feature source {name}")
+            manifests.append(manifest)
+            selected[name] = {**spec, **{key: self.data_path(spec[key]) for key in ("table", "status")}}
+    except (OSError, ValueError) as exc:
+        raise ConfigError(str(exc), code="CFG006") from exc
+    return selected, manifests

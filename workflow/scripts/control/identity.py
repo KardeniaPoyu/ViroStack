@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from control.errors import ControlError
+from lib.atomic_json import atomic_json
 
 
 class IdentityError(ControlError):
@@ -52,14 +53,6 @@ def identify_path(path):
             raise IdentityError(f"Input directory is empty: {path}", code="RES006")
         return {"path": str(path.resolve()), "content_identity": digest(files), "files": files}
     raise IdentityError(f"Input is missing or not a regular file/directory: {path}", code="RES006")
-
-
-def atomic_json(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + "." + uuid.uuid4().hex + ".tmp")
-    temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
-    temporary.replace(path)
 
 
 def now():

@@ -3,3 +3,53 @@
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: viral_abundance
 order: 7
+provides:
+  default:
+    type: abundance_set@1
+    preferred: true
+    files:
+      manifest: abundance-set.product.json
+      counts: votu_counts_breadth_filtered.tsv
+      tpm: votu_tpm.tsv
+      rpkm: votu_rpkm.tsv
+      mean_depth: votu_mean_depth.tsv
+  breadth_filtered:
+    type: abundance_set@1
+    files:
+      manifest: breadth_filtered/abundance-set.product.json
+      counts: breadth_filtered/votu_counts_breadth_filtered.tsv
+      tpm: breadth_filtered/votu_tpm.tsv
+      rpkm: breadth_filtered/votu_rpkm.tsv
+      mean_depth: breadth_filtered/votu_mean_depth.tsv
+  primary:
+    type: abundance_set@1
+    when: {setting: coverm_policies, contains: primary}
+    files:
+      manifest: coverm_primary/abundance-set.product.json
+      counts: coverm_primary/votu_counts_breadth_filtered.tsv
+      tpm: coverm_primary/votu_tpm.tsv
+      rpkm: coverm_primary/votu_rpkm.tsv
+      mean_depth: coverm_primary/votu_mean_depth.tsv
+  strict:
+    type: abundance_set@1
+    when: {setting: coverm_policies, contains: strict}
+    files:
+      manifest: coverm_strict/abundance-set.product.json
+      counts: coverm_strict/votu_counts_breadth_filtered.tsv
+      tpm: coverm_strict/votu_tpm.tsv
+      rpkm: coverm_strict/votu_rpkm.tsv
+      mean_depth: coverm_strict/votu_mean_depth.tsv
+  default_status:
+    type: status@1
+    files: {record: abundance-status.product.json}
+  breadth_filtered_status:
+    type: status@1
+    files: {record: breadth_filtered/abundance-status.product.json}
+  primary_status:
+    type: status@1
+    when: {setting: coverm_policies, contains: primary}
+    files: {record: coverm_primary/abundance-status.product.json}
+  strict_status:
+    type: status@1
+    when: {setting: coverm_policies, contains: strict}
+    files: {record: coverm_strict/abundance-status.product.json}

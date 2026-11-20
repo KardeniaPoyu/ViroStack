@@ -105,3 +105,14 @@ def test_selected_case_records_omitted_cases_and_preserves_full_index(tmp_path, 
     assert json.loads((out / "revision.json").read_text())["omitted_cases"] == ["first"]
     assert "second/product.tsv\tequal" in (out / "differences.tsv").read_text()
     assert not (out / "first").exists()
+
+
+def test_controller_relocates_pinned_python_command_without_rewriting_case(tmp_path):
+    missing = tmp_path / "expired" / "python"
+    case = {"name": "relocated", "argv": [str(missing), "-c", "print('replay')"]}
+    assert baseline.run_case(case, tmp_path, tmp_path, tmp_path, controller=Path(sys.executable)) == (
+        "relocated",
+        0,
+    )
+    assert case["argv"][0] == str(missing)
+    assert (tmp_path / "relocated.stdout.log").read_text() == "replay\n"

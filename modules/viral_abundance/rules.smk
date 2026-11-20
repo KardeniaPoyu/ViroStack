@@ -15,8 +15,23 @@ if CTX.enabled("viral_abundance"):
     _abundance_catalog = CTX.catalog()
     _abundance_default = CTX.viral_abundance_default()
     _abundance_copies = CTX.viral_abundance_copies()
+    _product_policy = {
+        "breadth_filtered": "breadth_filtered",
+        **{f"coverm_{p}": p for p in _abundance_coverm},
+    }
+    _product_folders = {policy: folder for folder, policy in _product_policy.items()}
+    _product_script = str(REPO / "modules/viral_abundance/scripts/publish_products.py")
     CTX.targets.append(CTX.viral_abundance("status", "breadth_filtered"))
     CTX.targets.append(CTX.viral_abundance_copy("status"))
+    CTX.targets.extend(
+        CTX.result("viral_abundance", folder, name)
+        for folder in _product_policy
+        for name in ("abundance-set.product.json", "abundance-status.product.json")
+    )
+    CTX.targets.extend(
+        CTX.result("viral_abundance", name)
+        for name in ("abundance-set.product.json", "abundance-status.product.json")
+    )
     for _p in _abundance_coverm:
         CTX.targets.append(CTX.viral_abundance("status", _p))
     if len(_abundance_coverm) == 2:
@@ -193,6 +208,63 @@ if CTX.enabled("viral_abundance"):
         shell:
             "python {params.script:q} --policy {params.policy:q} --tables {input.tables:q} "
             "--status {input.status:q} --output {params.out:q} > {log:q} 2>&1"
+
+    rule publish_abundance_set_product:
+        input:
+            catalog=_abundance_catalog,
+            counts=lambda wc: CTX.viral_abundance("counts", _product_policy[wc.bundle_folder]),
+            tpm=lambda wc: CTX.viral_abundance("tpm", _product_policy[wc.bundle_folder]),
+            rpkm=lambda wc: CTX.viral_abundance("rpkm", _product_policy[wc.bundle_folder]),
+            mean_depth=lambda wc: CTX.viral_abundance("mean_depth", _product_policy[wc.bundle_folder]),
+            status=lambda wc: CTX.viral_abundance("status", _product_policy[wc.bundle_folder]),
+        output:
+            manifest=CTX.result("viral_abundance", "{bundle_folder}", "abundance-set.product.json"),
+            status=CTX.result("viral_abundance", "{bundle_folder}", "abundance-status.product.json"),
+        log:
+            CTX.log("viral_abundance", "shared", "{bundle_folder}_product.log"),
+        benchmark:
+            CTX.log("viral_abundance", "shared", "{bundle_folder}_product.benchmark.tsv")
+        wildcard_constraints:
+            bundle_folder="|".join(_product_policy),
+        conda:
+            CTX.env("core-python")
+        params:
+            script=_product_script,
+            policy=lambda wc: _product_policy[wc.bundle_folder],
+        shell:
+            "python {params.script:q} --policy {params.policy:q} --catalog {input.catalog:q} "
+            "--source-status {input.status:q} --counts {input.counts:q} --tpm {input.tpm:q} "
+            "--rpkm {input.rpkm:q} --mean-depth {input.mean_depth:q} --manifest {output.manifest:q} "
+            "--status {output.status:q} > {log:q} 2>&1"
+
+    rule publish_default_abundance_set_product:
+        input:
+            catalog=_abundance_catalog,
+            counts=CTX.viral_abundance_copy("counts"),
+            tpm=CTX.viral_abundance_copy("tpm"),
+            rpkm=CTX.viral_abundance_copy("rpkm"),
+            mean_depth=CTX.viral_abundance_copy("mean_depth"),
+            status=CTX.viral_abundance_copy("status"),
+            selected=CTX.result(
+                "viral_abundance", _product_folders[_abundance_default], "abundance-set.product.json"
+            ),
+        output:
+            manifest=CTX.result("viral_abundance", "abundance-set.product.json"),
+            status=CTX.result("viral_abundance", "abundance-status.product.json"),
+        log:
+            CTX.log("viral_abundance", "shared", "default_product.log"),
+        benchmark:
+            CTX.log("viral_abundance", "shared", "default_product.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        params:
+            script=_product_script,
+            policy=_abundance_default,
+        shell:
+            "python {params.script:q} --policy {params.policy:q} --catalog {input.catalog:q} "
+            "--source-status {input.status:q} --counts {input.counts:q} --tpm {input.tpm:q} "
+            "--rpkm {input.rpkm:q} --mean-depth {input.mean_depth:q} --manifest {output.manifest:q} "
+            "--status {output.status:q} --source-product {input.selected:q} > {log:q} 2>&1"
 
     if len(_abundance_coverm) == 2:
 

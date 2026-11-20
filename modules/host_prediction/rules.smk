@@ -235,3 +235,33 @@ if CTX.enabled("host_prediction"):
             "python {params.script:q} hosts --inputs {params.inputs:q} --output {output.table:q} --provenance {output.provenance:q} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.host_evidence_long.output))
+
+    rule publish_host_prediction_products:
+        input:
+            catalog=HOST_QUERY,
+            record=rules.host_prediction.output.record,
+            native=rules.host_prediction.output.native,
+            source=rules.host_evidence_long.output.table,
+        output:
+            table=CTX.result("host_prediction", "products", "features.tsv"),
+            status=CTX.result("host_prediction", "products", "features.status.json"),
+            links=CTX.result("host_prediction", "products", "host_links.tsv"),
+            links_status=CTX.result("host_prediction", "products", "host_links.status.json"),
+        log:
+            CTX.log("host_prediction", "shared", "products.log"),
+        benchmark:
+            CTX.log("host_prediction", "shared", "products.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        threads: 1
+        resources:
+            mem_mb=1024,
+            runtime=15,
+        params:
+            script=str(REPO / "modules/host_prediction/scripts/products.py"),
+        shell:
+            "python {params.script:q} --catalog {input.catalog:q} --record {input.record:q} --source {input.source:q} "
+            "--table {output.table:q} --status {output.status:q} --links {output.links:q} "
+            "--links-status {output.links_status:q} > {log:q} 2>&1"
+
+    CTX.targets.extend(list(rules.publish_host_prediction_products.output))

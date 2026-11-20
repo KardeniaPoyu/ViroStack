@@ -3,3 +3,104 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_annotation
 order: 8
+provides:
+  genomad:
+    type: votu_features@1
+    when: {setting: tools.genomad, equals: true}
+    table: genomad/features.tsv
+    status: genomad/features.status.json
+    fields:
+      lineage: {type: string, unit: lineage, compatibility_name: genomad_lineage}
+      realm: {type: string, unit: lineage, compatibility_name: genomad_realm}
+      kingdom: {type: string, unit: lineage, compatibility_name: genomad_kingdom}
+      phylum: {type: string, unit: lineage, compatibility_name: genomad_phylum}
+      class: {type: string, unit: lineage, compatibility_name: genomad_class}
+      order: {type: string, unit: lineage, compatibility_name: genomad_order}
+      family: {type: string, unit: lineage, compatibility_name: genomad_family}
+      genus: {type: string, unit: lineage, compatibility_name: genomad_genus}
+      agreement: {type: string, unit: source_value, compatibility_name: genomad_agreement}
+      taxid: {type: string, unit: identifier, compatibility_name: genomad_taxid}
+  phabox:
+    type: votu_features@1
+    when: {setting: tools.phabox, equals: true}
+    table: phabox/features.tsv
+    status: phabox/features.status.json
+    fields:
+      lineage: {type: string, unit: lineage, compatibility_name: phabox_lineage}
+      realm: {type: string, unit: lineage, compatibility_name: phabox_realm}
+      kingdom: {type: string, unit: lineage, compatibility_name: phabox_kingdom}
+      phylum: {type: string, unit: lineage, compatibility_name: phabox_phylum}
+      class: {type: string, unit: lineage, compatibility_name: phabox_class}
+      order: {type: string, unit: lineage, compatibility_name: phabox_order}
+      family: {type: string, unit: lineage, compatibility_name: phabox_family}
+      genus: {type: string, unit: lineage, compatibility_name: phabox_genus}
+      genus_cluster: {type: string, unit: label, compatibility_name: phabox_genus_cluster}
+      lifestyle: {type: string, unit: label, compatibility_name: phabox_lifestyle}
+      host: {type: string, unit: label, compatibility_name: phabox_host}
+      host_method: {type: string, unit: label, compatibility_name: phabox_host_method}
+      lifestyle_score: {type: string, unit: source_value, compatibility_name: phabox_lifestyle_score}
+      host_score: {type: string, unit: source_value, compatibility_name: phabox_host_score}
+      host_ncbi_lineage: {type: string, unit: lineage, compatibility_name: phabox_host_ncbi_lineage}
+      host_gtdb_lineage: {type: string, unit: lineage, compatibility_name: phabox_host_gtdb_lineage}
+  eggnog:
+    type: votu_features@1
+    when: {setting: tools.eggnog, equals: true}
+    table: eggnog/features.tsv
+    status: eggnog/features.status.json
+    fields:
+      gene_count: {type: integer, unit: count, compatibility_name: eggnog_gene_count}
+      cog_category_count: {type: integer, unit: count, compatibility_name: eggnog_cog_category_count}
+      ko_count: {type: integer, unit: count, compatibility_name: eggnog_ko_count}
+      ec_count: {type: integer, unit: count, compatibility_name: eggnog_ec_count}
+      pfam_count: {type: integer, unit: count, compatibility_name: eggnog_pfam_count}
+      cazy_count: {type: integer, unit: count, compatibility_name: eggnog_cazy_count}
+      cog_categories: {type: string, unit: source_values, compatibility_name: eggnog_cog_categories}
+      preferred_names: {type: string, unit: source_values, compatibility_name: eggnog_preferred_names}
+      go_terms: {type: string, unit: source_values, compatibility_name: eggnog_go_terms}
+      ec: {type: string, unit: source_values, compatibility_name: eggnog_ec}
+      ko: {type: string, unit: source_values, compatibility_name: eggnog_ko}
+      pathways: {type: string, unit: source_values, compatibility_name: eggnog_pathways}
+      modules: {type: string, unit: source_values, compatibility_name: eggnog_modules}
+      reactions: {type: string, unit: source_values, compatibility_name: eggnog_reactions}
+      cazy: {type: string, unit: source_values, compatibility_name: eggnog_cazy}
+      pfam: {type: string, unit: source_values, compatibility_name: eggnog_pfam}
+  dramv:
+    type: votu_features@1
+    when: {setting: tools.dramv, equals: true}
+    table: dramv/features.tsv
+    status: dramv/features.status.json
+    fields:
+      gene_count: {type: integer, unit: count, compatibility_name: dramv_gene_count}
+      ko_count: {type: integer, unit: count, compatibility_name: dramv_ko_count}
+      pfam_count: {type: integer, unit: count, compatibility_name: dramv_pfam_count}
+      cazy_count: {type: integer, unit: count, compatibility_name: dramv_cazy_count}
+      flagged_gene_count: {type: integer, unit: count, compatibility_name: dramv_flagged_gene_count}
+      metabolic_gene_count: {type: integer, unit: count, compatibility_name: dramv_metabolic_gene_count}
+      amg_gene_count: {type: integer, unit: count, compatibility_name: dramv_amg_gene_count}
+      transposon_count: {type: integer, unit: count, compatibility_name: dramv_transposon_count}
+      ko_ids: {type: string, unit: source_values, compatibility_name: dramv_ko_ids}
+      kegg_hits: {type: string, unit: source_values, compatibility_name: dramv_kegg_hits}
+      pfam_hits: {type: string, unit: source_values, compatibility_name: dramv_pfam_hits}
+      cazy_ids: {type: string, unit: source_values, compatibility_name: dramv_cazy_ids}
+      amg_flags: {type: string, unit: source_values, compatibility_name: dramv_amg_flags}
+      rank_summary: {type: string, unit: source_values, compatibility_name: dramv_rank_summary}
+  imgvr:
+    type: votu_features@1
+    when: {setting: tools.imgvr, equals: true}
+    table: imgvr/features.tsv
+    status: imgvr/features.status.json
+    fields:
+      uvig: {type: string, unit: identifier, compatibility_name: imgvr_uvig}
+      subject: {type: string, unit: identifier, compatibility_name: imgvr_subject}
+      qualifying_uvig: {type: string, unit: identifier, compatibility_name: imgvr_qualifying_uvig}
+      pident: {type: number, unit: percent, compatibility_name: imgvr_pident}
+      qcov: {type: number, unit: fraction, compatibility_name: imgvr_qcov}
+      scov: {type: number, unit: fraction, compatibility_name: imgvr_scov}
+      qcov_hsp_union: {type: number, unit: fraction, compatibility_name: imgvr_qcov_hsp_union}
+      scov_hsp_union: {type: number, unit: fraction, compatibility_name: imgvr_scov_hsp_union}
+      bitscore: {type: number, unit: score, compatibility_name: imgvr_bitscore}
+      evalue: {type: string, unit: source_value, compatibility_name: imgvr_evalue}
+      best_target_qualifies: {type: boolean, unit: boolean, compatibility_name: imgvr_best_target_qualifies}
+      any_target_qualifies: {type: boolean, unit: boolean, compatibility_name: imgvr_any_target_qualifies}
+      qualifying_target_count: {type: integer, unit: count, compatibility_name: imgvr_qualifying_target_count}
+      identity_method: {type: string, unit: label, compatibility_name: imgvr_identity_method}

@@ -270,7 +270,7 @@ for _rule in list(workflow.rules):
 )
 def test_an_injected_gate_is_caught(tmp_path, code, expected):
     copy = tmp_path / "checkout"
-    for name in ("workflow", "modules", "config", "resources"):
+    for name in ("workflow", "modules", "config", "resources", "schemas"):
         shutil.copytree(ROOT / name, copy / name, ignore=shutil.ignore_patterns("__pycache__"))
     snakefile = copy / "workflow/Snakefile"
     snakefile.write_text(snakefile.read_text() + code)

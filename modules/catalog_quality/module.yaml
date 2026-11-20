@@ -3,3 +3,22 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: catalog_quality
 order: 24
+provides:
+  quality:
+    type: votu_features@1
+    table: products/quality.tsv
+    status: products/quality.status.json
+    fields:
+      checkv_quality: {type: string, unit: label, description: Reported quality class, compatibility_name: checkv_quality}
+      completeness: {type: number, unit: percent, description: Reported completeness estimate, compatibility_name: checkv_completeness}
+      contamination: {type: number, unit: percent, description: Reported contamination estimate, compatibility_name: checkv_contamination}
+      contig_length: {type: integer, unit: bp, description: Reported representative length, compatibility_name: checkv_contig_length}
+      provirus: {type: string, unit: label, description: Recorded provirus flag, compatibility_name: checkv_provirus}
+      proviral_length: {type: integer, unit: bp, description: Reported proviral length, compatibility_name: checkv_proviral_length}
+      gene_count: {type: integer, unit: genes, description: Reported gene count, compatibility_name: checkv_gene_count}
+      viral_genes: {type: integer, unit: genes, description: Reported viral gene count, compatibility_name: checkv_viral_genes}
+      host_genes: {type: integer, unit: genes, description: Reported host gene count, compatibility_name: checkv_host_genes}
+      miuvig_quality: {type: string, unit: label, description: Reported MIUViG quality class, compatibility_name: checkv_miuvig_quality}
+      completeness_method: {type: string, unit: label, description: Recorded completeness method and confidence, compatibility_name: checkv_completeness_method}
+      kmer_freq: {type: number, unit: frequency, description: Reported k-mer frequency, compatibility_name: checkv_kmer_freq}
+      warnings: {type: string, unit: text, description: Reported quality warnings, compatibility_name: checkv_warnings}

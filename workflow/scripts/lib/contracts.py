@@ -94,6 +94,8 @@ def cell(value, spec, path, label, *, text):
         row_error(path, label, f"value {value!r} is outside the declared vocabulary")
     if "pattern" in spec and not re.fullmatch(spec["pattern"], value):
         row_error(path, label, "value does not match the declared pattern")
+    if spec.get("integral") and value % 1:
+        row_error(path, label, "value must be an integral number")
     if "minimum" in spec and value < spec["minimum"]:
         row_error(path, label, f"value is below {spec['minimum']}")
     if "maximum" in spec and value > spec["maximum"]:
@@ -141,7 +143,11 @@ def read_table(path, spec, *, columns=None, axis=None):
             labels = header[1:]
             if header[0] != row_id or not labels or (axis is not None and labels != axis):
                 raise ValueError(f"{path}: matrix axis differs from the declaration")
-            value_spec = {key: spec[key] for key in ("type", "nullable", "minimum", "maximum") if key in spec}
+            value_spec = {
+                key: spec[key]
+                for key in ("type", "nullable", "minimum", "maximum", "integral")
+                if key in spec
+            }
             bound = {row_id: {"type": "string"}, **{name: value_spec for name in labels}}
             primary = [row_id]
         else:

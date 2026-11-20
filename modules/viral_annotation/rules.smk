@@ -143,6 +143,40 @@ if CTX.enabled("viral_annotation"):
                 "--database {params.database:q} --output {params.out:q} --work {params.work:q} "
                 "--log {log:q} --threads {threads} --settings {params.settings:q}"
 
+    _annotation_module = REPO / "modules/viral_annotation"
+
+    rule publish_annotation_features:
+        input:
+            catalog=_annotation_catalog,
+            native=lambda wc: CTX.annotation_projection_input(wc.tool),
+            producer_status=lambda wc: CTX.annotation_projection_status(wc.tool),
+            manifest=str(_annotation_module / "module.yaml"),
+        output:
+            table=CTX.result("viral_annotation", "{tool}", "features.tsv"),
+            status=CTX.result("viral_annotation", "{tool}", "features.status.json"),
+        log:
+            CTX.log("viral_annotation", "shared", "{tool}.features.log"),
+        benchmark:
+            CTX.log("viral_annotation", "shared", "{tool}.features.benchmark.tsv")
+        wildcard_constraints:
+            tool="|".join(_annotation_tools),
+        conda:
+            CTX.env("core-python")
+        params:
+            script=str(_annotation_module / "scripts/publish.py"),
+            options=lambda wc: CTX.annotation_projection_options(wc.tool),
+        shell:
+            "python {params.script:q} --tool {wildcards.tool:q} --catalog {input.catalog:q} "
+            "--native {input.native:q} --manifest {input.manifest:q} --table {output.table:q} "
+            "--status {output.status:q} {params.options} > {log:q} 2>&1"
+
+    for _tool in _annotation_tools:
+        CTX.targets.extend(
+            [
+                CTX.result("viral_annotation", _tool, "features.tsv"),
+                CTX.result("viral_annotation", _tool, "features.status.json"),
+            ]
+        )
     CTX.targets.append(CTX.result("viral_annotation", "status.json"))
 
     rule summarize_viral_annotation:

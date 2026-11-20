@@ -51,3 +51,30 @@ if CTX.enabled("contamination_flags"):
             "> {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.contamination_flags.output))
+
+    rule publish_contamination_features:
+        input:
+            catalog=CTX.catalog(),
+            source=rules.contamination_flags.output.flags,
+            status=rules.contamination_flags.output.status,
+        output:
+            table=CTX.result("contamination_flags", "products", "flags.tsv"),
+            status=CTX.result("contamination_flags", "products", "flags.status.json"),
+        log:
+            CTX.log("contamination_flags", "shared", "features.log"),
+        benchmark:
+            CTX.log("contamination_flags", "shared", "features.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        threads: 1
+        resources:
+            mem_mb=1024,
+            runtime=15,
+        params:
+            script=str(REPO / "modules/contamination_flags/scripts/products.py"),
+        shell:
+            "python {params.script:q} --catalog {input.catalog:q} --source {input.source:q} "
+            "--source-status {input.status:q} --table {output.table:q} "
+            "--status {output.status:q} > {log:q} 2>&1"
+
+    CTX.targets.extend(list(rules.publish_contamination_features.output))

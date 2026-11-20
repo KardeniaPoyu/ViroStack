@@ -3,3 +3,21 @@
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: crispr_host_prediction
 order: 34
+provides:
+  links:
+    type: host_links@1
+    files:
+      table: products/host_links.tsv
+  links_status:
+    type: status@1
+    files:
+      status: products/host_links.status.json
+  features:
+    type: votu_features@1
+    table: products/features.tsv
+    status: products/features.status.json
+    fields:
+      host: {type: string, unit: identifier, description: Reported host label, compatibility_name: crispropendb_host}
+      native_level: {type: integer, unit: source_level, description: Native method level, compatibility_name: crispropendb_native_level}
+      host_rank: {type: string, unit: label, description: Native reported rank including unresolved combinations, compatibility_name: crispropendb_host_rank}
+      status: {type: string, unit: label, description: Per-vOTU native prediction status, compatibility_name: crispropendb_status}

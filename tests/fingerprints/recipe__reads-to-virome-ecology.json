@@ -1,5 +1,14 @@
 {
  "code": {
+  "modules/catalog_quality/scripts/products.py": "2affaae2b85af0c90846237af9c834f151278fb261236d9a1a86b8baa4f62979",
+  "modules/contamination_flags/scripts/products.py": "ba65cd4fa81da9c46910319bd4dc665a9dabeb2aec3e0278c81cdbfa07271b89",
+  "modules/host_prediction/scripts/products.py": "d23ed528c0937c54a0c755a495654523adb7aaba2b767b59824489482b93a360",
+  "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
+  "modules/viral_annotation/module.yaml": "6da93f2367d751271a734a99d2e267dd7928a0dac36369910554544d8300c4d2",
+  "modules/viral_annotation/scripts/native_tables.py": "1e5a195d4fe8ca9934fdfa7b8010765d9d9ead7f2d26702c69fc9299697a05db",
+  "modules/viral_annotation/scripts/publish.py": "1931241c5debf0d6ad4bcd0adcba0dc5d1c9fbeabe4ffadc6799c58f10a76251",
+  "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",
+  "modules/viral_detection/scripts/publish_identity.py": "28a7daf43577de4ec0e48dcfb7174f5f325b01ecbbf7179af9cb8f6d031316cb",
   "workflow/scripts/abundance/aggregate_coverm.py": "2b50026c32ea11b1e05fa22742c42466aec094fd3abc7dca6cd0d6e09abcef2c",
   "workflow/scripts/abundance/breadth_filtered.py": "cc857f9422db10d439337ef1052fd7a59e45009eff7b781e864f3d8f4bb9fa9c",
   "workflow/scripts/abundance/map_reads.py": "9003921932520e40ac81b0ebf171880905e1dacefbfe437189e34d7f731ea1f7",
@@ -27,28 +36,16 @@
   "workflow/scripts/clusters/run_vcontact3.py": "f6bf438d5e6cd445b96cf94c31da25c6d139c14775b80719468c64f1673b0e77",
   "workflow/scripts/clusters/vcontact3_products.py": "8c6906fc84d0648f43a8ed47b3d786c14d247d6854a12049c9fe4d8b9ddc891c",
   "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
-  "workflow/scripts/control/append.py": "b3fca7258313c17ee400b398c868eb493598fdbf97137e830026b1090bf8ac8e",
-  "workflow/scripts/control/config.py": "814eed302e3d7e39e85f3f0bc6458b0186f8a2447789666423cd99701be26ff8",
-  "workflow/scripts/control/detach.py": "0f99a1becb9f1818ef3ac009f2c2479bb51bbd1f0e2ac31e40ac2da26c70c8db",
+  "workflow/scripts/control/config.py": "1a97ffa5e3e88868d052c053dea3801b4bbd9640146ef72e4000974ef45cb994",
   "workflow/scripts/control/errors.py": "d27e46b0612db0111a513aeb69a82d4801c29c8c133fb81eb240a3a7f9ed3619",
-  "workflow/scripts/control/failures.py": "6ed511e14ebfa67fc0a8bcc473be995b675a50767c39ed4a1dd1ad762fb272f3",
-  "workflow/scripts/control/identity.py": "27147019cdd0d2bf9342589ea56ad59eb0e66a37443a13c1163feaca7cdac978",
+  "workflow/scripts/control/identity.py": "80a03ea73968306cac395e4b73a4865828a867f9b86c2b6ed4f5582bc1a28e84",
   "workflow/scripts/control/module_hooks.py": "7e0fb9925fea74e3c9fbd80b142f32732afccba8f1814ca83e08c08074fdc2d6",
   "workflow/scripts/control/modules.py": "c0ccdadcf12b52385e5ebcc1986e7a7d5e91cec94b8a374a86cf15acb548030a",
-  "workflow/scripts/control/monitor.py": "1869cc9b53e103bd51f58fd16c2579a494f6fb8d21a761fe578c6cc60a49ebcb",
-  "workflow/scripts/control/product_bindings.py": "2100d1d4aa6a37c48af5acf7e210b63abb1734f553519c46f5368e1d1df618c5",
+  "workflow/scripts/control/product_bindings.py": "17d783b92b5c1a8b950ee8ada5717c77202db2ce0ec66b80884cca1804e58bf6",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
-  "workflow/scripts/control/progress.py": "a84d72a31d4ba25297b52527f1674ab82bb5cb12112984aa4a64f937ee9b05d3",
   "workflow/scripts/control/release.py": "dbd0c1c3ae3fb0c7772e88ca298b87be64a77259e7f293861761cb76687950ad",
   "workflow/scripts/control/report.py": "b6754fedb9dddd914709c0cc80a4a998693f7b573fd01785209af5f026008e76",
-  "workflow/scripts/control/reuse_source.py": "eb4bcf3b194139a00f5824e57f74bc76f89f13868c33054a041937a52ec8d460",
-  "workflow/scripts/control/reuse_table.py": "a88c934d9b7aa30507a692d1811c63a7310f7b05b3470d29a973bb78d40f9148",
-  "workflow/scripts/control/snapshot.py": "1899a4dfc6858adc1761a34e9eaca09b5c00c74ff4e6d5c46764926414fd4bac",
-  "workflow/scripts/control/stage_acceptance.py": "449fe91c76942c0d551429efb6df29bfc94ff48ce144f77eeb253af21a33d807",
-  "workflow/scripts/control/stages.py": "069748965023f38c274971d5cb1eec52a6afee47402bb701007f47bc4bfa17ea",
   "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",
-  "workflow/scripts/control/status.py": "a7713cdedd6113c627d1f88ff936c8774a6ca988667de7007fbf8a809e131a65",
-  "workflow/scripts/control/status_schema.py": "1457094edfaf18814286a93a8dd3bc0594895e220227e43fac653b1cbbba34f8",
   "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "workflow/scripts/databases/config_entry.py": "c439064b17fa5dc770327fab6064c9e1b967eaa7f6404f126de24fd69095afaf",
   "workflow/scripts/databases/content_checks.py": "77d0d8d788e77781db3d025286ce7106e667820998317328ef3526b622428c16",
@@ -64,14 +61,16 @@
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
   "workflow/scripts/lib/abundance_bundle.py": "fc41b748d9c4bb44a866dedcc9aacc269db7270f61d38d9aa80720c78d2638fb",
+  "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
   "workflow/scripts/lib/candidate_import.py": "e9c2a0cf9da695120d2617bfa1169eeebdcd0c1c12801feaab32747b6f1ae372",
   "workflow/scripts/lib/candidate_sources.py": "373f1950f77dd05edd504f50f205e18ad3e4afc80e873b1e49f32a059d6182e9",
   "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
-  "workflow/scripts/lib/contracts.py": "aa511d211cf3fe2872a15b4770e4d7c820b19a213807e657b8d89e281119f2ad",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
-  "workflow/scripts/lib/feature_products.py": "b1283cf2f6406327268ee6ec65802e9014198cee7544bde62fac7ab19ece7eb2",
+  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
   "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
+  "workflow/scripts/lib/publish_products.py": "d225bd99c07f0aca9846eebd8140b9ebd294d2de4f76dc0c55ed1bdce08311cb",
   "workflow/scripts/lib/result_adapters.py": "6a98496ab7df6b4832cfef037129e58e3e691f92ee40221d1a395f1d353a3893",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
@@ -87,7 +86,7 @@
   "workflow/scripts/summary/extensions.py": "4d9b805d3221037d7a326682c64ee715445c0aa73bb1c44823bcead5eb551984",
   "workflow/scripts/summary/source_branches.py": "c9e9d250695cc0a709091f0a1a28066be7ed09333c799ad9ac89200d4af5d486",
   "workflow/scripts/summary/source_extensions.py": "c517c3c2d88763d76bc31215d8588ba5a67f556154d8e1e693f805029255787a",
-  "workflow/scripts/tables/source_functions.py": "c2620cf05ec0f19448e2ce8eb0f2b8fbaa9037bbab844a87c5f365bf9ad1e7c3",
+  "workflow/scripts/tables/source_functions.py": "4f33a92e1dafec6e8ee4eee0c790a622c14e0dffec7267491702e5e41e3c22f4",
   "workflow/scripts/vendor/checkv/anicalc.py": "8735864e4fc2cd901e81d02f499f9cbf456db955ed657e0268b4179dfb9adf7e",
   "workflow/scripts/vendor/checkv/aniclust.py": "e5cd2fd3490c6ea1be3c20ba0bd1894cd98ca4fae0bf229ce2eb48d7effa043d",
   "workflow/scripts/vendor/deepvirfinder/dvf.sha256": "8505eb0bea84e3717a7b5cacff1c1f973b841d09c8753d68f923b418ca3ff4a1",
@@ -181,6 +180,14 @@
   "mag_taxonomy": 1,
   "merge_viral_candidates": 2,
   "prepare_dvf_script": 1,
+  "publish_abundance_set_product": 2,
+  "publish_annotation_features": 5,
+  "publish_candidate_identities": 1,
+  "publish_catalog_products": 1,
+  "publish_catalog_quality_features": 1,
+  "publish_contamination_features": 1,
+  "publish_default_abundance_set_product": 1,
+  "publish_host_prediction_products": 1,
   "publish_viral_abundance_default": 1,
   "qc_reads": 2,
   "report": 1,
@@ -215,7 +222,11 @@
     "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv",
     "<PROJECT>/runs/a/results/assembly/S1/status.json",
     "<PROJECT>/runs/a/results/assembly/S2/status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv",
     "<PROJECT>/runs/a/results/contamination_flags/status.json",
     "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
     "<PROJECT>/runs/a/results/gene_sharing/summary/prediction_evidence.tsv",
@@ -224,6 +235,10 @@
     "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json",
     "<PROJECT>/runs/a/results/host_prediction/prediction/native",
     "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.tsv",
+    "<PROJECT>/runs/a/results/host_prediction/products/host_links.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/host_links.tsv",
     "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json",
     "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
@@ -272,17 +287,37 @@
     "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_status.json",
     "<PROJECT>/runs/a/results/result_summary/status.json",
     "<PROJECT>/runs/a/results/sample_summary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-status.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-status.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-status.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/status.json",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
     "<PROJECT>/runs/a/results/viral_catalog/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/identity_status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv",
     "<PROJECT>/runs/a/results/viral_diversity/accumulation.tsv",
     "<PROJECT>/runs/a/results/viral_diversity/alpha.tsv",
     "<PROJECT>/runs/a/results/viral_diversity/beta_multisite.tsv",
@@ -2205,6 +2240,372 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/breadth_filtered_product.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_abundance/scripts/publish_products.py --policy breadth_filtered --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --source-status <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json --counts <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv --tpm <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_tpm.tsv --rpkm <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_rpkm.tsv --mean-depth <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_mean_depth.tsv --manifest <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-set.product.json --status <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-status.product.json > <PROJECT>/runs/a/logs/viral_abundance/shared/breadth_filtered_product.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_tpm.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/breadth_filtered_product.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-status.product.json"
+   ],
+   "resources": {},
+   "rule": "publish_abundance_set_product",
+   "wildcards": {
+    "bundle_folder": "breadth_filtered"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_product.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_abundance/scripts/publish_products.py --policy primary --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --source-status <PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json --counts <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv --tpm <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv --rpkm <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv --mean-depth <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv --manifest <PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json --status <PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-status.product.json > <PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_product.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_product.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-status.product.json"
+   ],
+   "resources": {},
+   "rule": "publish_abundance_set_product",
+   "wildcards": {
+    "bundle_folder": "coverm_primary"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_annotation/scripts/publish.py --tool dramv --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --native <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --manifest <REPO>/modules/viral_annotation/module.yaml --table <PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv --status <PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json --source-status <PROJECT>/runs/a/results/viral_annotation/dramv/status.json > <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<REPO>/modules/viral_annotation/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_annotation_features",
+   "wildcards": {
+    "tool": "dramv"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_annotation/scripts/publish.py --tool eggnog --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --native <PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv --manifest <REPO>/modules/viral_annotation/module.yaml --table <PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv --status <PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json --source-status <PROJECT>/runs/a/results/viral_annotation/eggnog/status.json > <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<REPO>/modules/viral_annotation/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_annotation_features",
+   "wildcards": {
+    "tool": "eggnog"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/genomad.features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_annotation/scripts/publish.py --tool genomad --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --native <PROJECT>/runs/a/results/viral_annotation/genomad/taxonomy.tsv --manifest <REPO>/modules/viral_annotation/module.yaml --table <PROJECT>/runs/a/results/viral_annotation/genomad/features.tsv --status <PROJECT>/runs/a/results/viral_annotation/genomad/features.status.json --source-status <PROJECT>/runs/a/results/viral_annotation/genomad/status.json > <PROJECT>/runs/a/logs/viral_annotation/shared/genomad.features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/taxonomy.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<REPO>/modules/viral_annotation/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/genomad.features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_annotation_features",
+   "wildcards": {
+    "tool": "genomad"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_annotation/scripts/publish.py --tool imgvr --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --native <PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv --manifest <REPO>/modules/viral_annotation/module.yaml --table <PROJECT>/runs/a/results/viral_annotation/imgvr/features.tsv --status <PROJECT>/runs/a/results/viral_annotation/imgvr/features.status.json --source-status <PROJECT>/runs/a/results/viral_annotation/imgvr/status.json --identity 95.0 --coverage 85.0 > <PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<REPO>/modules/viral_annotation/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/imgvr.features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_annotation_features",
+   "wildcards": {
+    "tool": "imgvr"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/phabox.features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_annotation/scripts/publish.py --tool phabox --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --native <PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv --manifest <REPO>/modules/viral_annotation/module.yaml --table <PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv --status <PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json --source-status <PROJECT>/runs/a/results/viral_annotation/phabox/status.json > <PROJECT>/runs/a/logs/viral_annotation/shared/phabox.features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<REPO>/modules/viral_annotation/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/phabox.features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_annotation_features",
+   "wildcards": {
+    "tool": "phabox"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/shared/identity_product.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_detection/scripts/publish_identity.py --samples '[\"S1\", \"S2\"]' --sources <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --statuses <PROJECT>/runs/a/results/viral_detection/S1/status.json <PROJECT>/runs/a/results/viral_detection/S2/status.json --table <PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv --status <PROJECT>/runs/a/results/viral_detection/products/identity_status.json > <PROJECT>/runs/a/logs/viral_detection/shared/identity_product.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_detection/S1/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
+    "<PROJECT>/runs/a/results/viral_detection/S2/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/shared/identity_product.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_detection/products/identity_status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_candidate_identities",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/products.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_catalog/scripts/publish_products.py --sequence-file <PROJECT>/runs/a/results/viral_catalog/representatives.fna --clusters <PROJECT>/runs/a/results/viral_catalog/clusters.tsv --members <PROJECT>/runs/a/results/viral_catalog/members.tsv --membership <PROJECT>/runs/a/results/viral_catalog/membership.tsv --status <PROJECT>/runs/a/results/viral_catalog/status.json --output <PROJECT>/runs/a/results/viral_catalog > <PROJECT>/runs/a/logs/viral_catalog/shared/products.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_catalog/clusters.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/membership.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna",
+    "<PROJECT>/runs/a/results/viral_catalog/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_catalog/shared/products.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/clusters.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/representatives.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/sequence_identity.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_catalog_products",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/catalog_quality/scripts/products.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --source <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --source-status <PROJECT>/runs/a/results/catalog_quality/status.json --table <PROJECT>/runs/a/results/catalog_quality/products/quality.tsv --status <PROJECT>/runs/a/results/catalog_quality/products/quality.status.json > <PROJECT>/runs/a/logs/catalog_quality/shared/features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv"
+   ],
+   "resources": {
+    "mem": "1.02 GB",
+    "mem_mb": "1024",
+    "mem_mib": "977",
+    "runtime": "15"
+   },
+   "rule": "publish_catalog_quality_features",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/contamination_flags/shared/features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/contamination_flags/scripts/products.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --source <PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv --source-status <PROJECT>/runs/a/results/contamination_flags/status.json --table <PROJECT>/runs/a/results/contamination_flags/products/flags.tsv --status <PROJECT>/runs/a/results/contamination_flags/products/flags.status.json > <PROJECT>/runs/a/logs/contamination_flags/shared/features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/contamination_flags/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/contamination_flags/shared/features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv"
+   ],
+   "resources": {
+    "mem": "1.02 GB",
+    "mem_mb": "1024",
+    "mem_mib": "977",
+    "runtime": "15"
+   },
+   "rule": "publish_contamination_features",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/default_product.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_abundance/scripts/publish_products.py --policy primary --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --source-status <PROJECT>/runs/a/results/viral_abundance/status.json --counts <PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv --tpm <PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv --rpkm <PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv --mean-depth <PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv --manifest <PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json --status <PROJECT>/runs/a/results/viral_abundance/abundance-status.product.json --source-product <PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json > <PROJECT>/runs/a/logs/viral_abundance/shared/default_product.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/default_product.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-status.product.json"
+   ],
+   "resources": {},
+   "rule": "publish_default_abundance_set_product",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/products.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/host_prediction/scripts/products.py --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --record <PROJECT>/runs/a/results/host_prediction/prediction/predictions.json --source <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv --table <PROJECT>/runs/a/results/host_prediction/products/features.tsv --status <PROJECT>/runs/a/results/host_prediction/products/features.status.json --links <PROJECT>/runs/a/results/host_prediction/products/host_links.tsv --links-status <PROJECT>/runs/a/results/host_prediction/products/host_links.status.json > <PROJECT>/runs/a/logs/host_prediction/shared/products.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/host_prediction/prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/products.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_prediction/products/features.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.tsv",
+    "<PROJECT>/runs/a/results/host_prediction/products/host_links.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/host_links.tsv"
+   ],
+   "resources": {
+    "mem": "1.02 GB",
+    "mem_mb": "1024",
+    "mem_mib": "977",
+    "runtime": "15"
+   },
+   "rule": "publish_host_prediction_products",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_abundance/shared/default_copies.benchmark.tsv"
    ],
    "command": "python <REPO>/workflow/scripts/abundance/publish_default.py --policy primary --tables <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_reference_breadth_fraction.tsv <PROJECT>/runs/a/results/viral_abundance/coverm_primary/sample_mapping_summary.tsv --status <PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json --output <PROJECT>/runs/a/results/viral_abundance > <PROJECT>/runs/a/logs/viral_abundance/shared/default_copies.log 2>&1",
@@ -2323,7 +2724,11 @@
     "<PROJECT>/runs/a/results/amg_evidence/votu_summary.tsv",
     "<PROJECT>/runs/a/results/assembly/S1/status.json",
     "<PROJECT>/runs/a/results/assembly/S2/status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.status.json",
+    "<PROJECT>/runs/a/results/contamination_flags/products/flags.tsv",
     "<PROJECT>/runs/a/results/contamination_flags/status.json",
     "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
     "<PROJECT>/runs/a/results/gene_sharing/summary/prediction_evidence.tsv",
@@ -2332,6 +2737,10 @@
     "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json",
     "<PROJECT>/runs/a/results/host_prediction/prediction/native",
     "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/features.tsv",
+    "<PROJECT>/runs/a/results/host_prediction/products/host_links.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/host_links.tsv",
     "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json",
     "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
@@ -2380,17 +2789,37 @@
     "<PROJECT>/runs/a/results/result_summary/extensions/taxonomy_status.json",
     "<PROJECT>/runs/a/results/result_summary/status.json",
     "<PROJECT>/runs/a/results/sample_summary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-status.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-status.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-status.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/status.json",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/genomad/features.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/imgvr/features.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/status.json",
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/catalog_status.json",
     "<PROJECT>/runs/a/results/viral_catalog/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/identity_status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv",
     "<PROJECT>/runs/a/results/viral_diversity/accumulation.tsv",
     "<PROJECT>/runs/a/results/viral_diversity/alpha.tsv",
     "<PROJECT>/runs/a/results/viral_diversity/beta_multisite.tsv",

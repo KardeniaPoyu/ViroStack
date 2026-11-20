@@ -189,7 +189,7 @@ def test_a_row_marked_as_changed_still_compares_its_digest():
 @pytest.mark.skipif(shutil.which("snakemake") is None, reason="needs snakemake on PATH")
 def test_a_changed_verified_module_fails_and_an_unverified_one_does_not(tmp_path):
     copy_root = tmp_path / "checkout"
-    for part in ("workflow", "config", "scripts", "resources", "modules", "tests/fingerprints"):
+    for part in ("workflow", "config", "scripts", "resources", "modules", "schemas", "tests/fingerprints"):
         if (ROOT / part).is_dir():
             shutil.copytree(ROOT / part, copy_root / part, ignore=shutil.ignore_patterns("__pycache__"))
     (copy_root / "docs/development").mkdir(parents=True)

@@ -3,3 +3,13 @@
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: contamination_flags
 order: 25
+provides:
+  flags:
+    type: votu_features@1
+    table: products/flags.tsv
+    status: products/flags.status.json
+    fields:
+      likely_bacterial: {type: string, unit: label, description: Recorded likely-bacterial flag, compatibility_name: likely_bacterial}
+      plasmid_like: {type: string, unit: label, description: Recorded plasmid-like flag, compatibility_name: plasmid_like}
+      flags: {type: string, unit: label, description: Recorded contamination flag list, compatibility_name: contamination_flags}
+      reason: {type: string, unit: text, description: Recorded flag evidence or unresolved reason, compatibility_name: contamination_flag_reason}

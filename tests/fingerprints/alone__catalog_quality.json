@@ -1,20 +1,31 @@
 {
  "code": {
+  "modules/catalog_quality/scripts/products.py": "2affaae2b85af0c90846237af9c834f151278fb261236d9a1a86b8baa4f62979",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
+  "workflow/scripts/lib/publish_products.py": "d225bd99c07f0aca9846eebd8140b9ebd294d2de4f76dc0c55ed1bdce08311cb",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/summary/catalog_quality.py": "dfbead3fcb3f315322e9207b14444704ca5bee36b7269643c9976ad42869a7b8"
  },
  "environments": {
   "workflow/envs/checkv.linux-64.pin.txt": "7b2ae4e7aed461033727b3ccb55778d328ba3d210e1e4b3c8bfb5dff5e07c28b",
-  "workflow/envs/checkv.yaml": "527a539f69d0f93df616fb197711154a0a67aa3f731beb0a6ddf0b9efd374d60"
+  "workflow/envs/checkv.yaml": "527a539f69d0f93df616fb197711154a0a67aa3f731beb0a6ddf0b9efd374d60",
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
  },
  "job_counts": {
   "all": 1,
-  "assess_catalog_quality": 1
+  "assess_catalog_quality": 1,
+  "publish_catalog_quality_features": 1
  },
  "jobs": [
   {
    "input": [
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/status.json"
    ],
    "resources": {},
@@ -50,10 +61,40 @@
    },
    "rule": "assess_catalog_quality",
    "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/catalog_quality/scripts/products.py --catalog <PROJECT>/catalog.fna --source <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --source-status <PROJECT>/runs/a/results/catalog_quality/status.json --table <PROJECT>/runs/a/results/catalog_quality/products/quality.tsv --status <PROJECT>/runs/a/results/catalog_quality/products/quality.status.json > <PROJECT>/runs/a/logs/catalog_quality/shared/features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/catalog_quality/shared/features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv"
+   ],
+   "resources": {
+    "mem": "1.02 GB",
+    "mem_mb": "1024",
+    "mem_mib": "977",
+    "runtime": "15"
+   },
+   "rule": "publish_catalog_quality_features",
+   "wildcards": {}
   }
  ],
  "requested_environments": [
-  "checkv"
+  "checkv",
+  "core-python"
  ],
  "scenario": "alone/catalog_quality",
  "status": "ok"

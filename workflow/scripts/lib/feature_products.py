@@ -96,8 +96,22 @@ def product_spec(value):
         raise ValueError("Product declaration needs a versioned type")
     if kind not in PRODUCT_TYPES:
         raise ValueError(f"Unknown product declaration type {kind!r}")
+    options = {key: value[key] for key in ("preferred", "when") if key in value}
+    if "preferred" in options and type(options["preferred"]) is not bool:
+        raise ValueError("Product preferred must be boolean")
+    if "when" in options:
+        clause = options["when"]
+        if not isinstance(clause, dict) or set(clause) not in (
+            {"setting", "equals"},
+            {"setting", "contains"},
+        ):
+            raise ValueError("Product condition needs setting and exactly one of equals or contains")
+        setting = clause["setting"]
+        if not isinstance(setting, str) or not all(name_ok(part) for part in setting.split(".")):
+            raise ValueError("Product condition setting must be a dotted settings path")
+    value = {key: item for key, item in value.items() if key not in options}
     if kind == FEATURE_TYPE:
-        return feature_spec(value, native=True)
+        return {**feature_spec(value, native=True), **options}
     files = value.get("files")
     if set(value) != {"type", "files"} or not isinstance(files, dict) or not files:
         raise ValueError(f"{kind} declaration requires a nonempty files map")
@@ -106,7 +120,7 @@ def product_spec(value):
     files = {role: stable_path(path, relative=True) for role, path in files.items()}
     if len(set(files.values())) != len(files):
         raise ValueError(f"{kind} declaration must use distinct files for each role")
-    return {"type": kind, "files": files}
+    return {"type": kind, "files": files, **options}
 
 
 def declared_products(module, *, include_unrouted=False):
@@ -117,7 +131,11 @@ def declared_products(module, *, include_unrouted=False):
     checked = {name: product_spec(value) for name, value in products.items()}
     if include_unrouted:
         return checked
-    return {name: spec for name, spec in checked.items() if spec["type"] == FEATURE_TYPE}
+    return {
+        name: {key: item for key, item in spec.items() if key not in {"when", "preferred"}}
+        for name, spec in checked.items()
+        if spec["type"] == FEATURE_TYPE
+    }
 
 
 def input_kind(kind):

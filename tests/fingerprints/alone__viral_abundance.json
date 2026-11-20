@@ -1,11 +1,15 @@
 {
  "code": {
+  "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
   "workflow/scripts/abundance/aggregate_coverm.py": "2b50026c32ea11b1e05fa22742c42466aec094fd3abc7dca6cd0d6e09abcef2c",
   "workflow/scripts/abundance/breadth_filtered.py": "cc857f9422db10d439337ef1052fd7a59e45009eff7b781e864f3d8f4bb9fa9c",
   "workflow/scripts/abundance/map_reads.py": "9003921932520e40ac81b0ebf171880905e1dacefbfe437189e34d7f731ea1f7",
   "workflow/scripts/abundance/publish_default.py": "9a524695ab95db33be7f21b20a5955bda8569dea27878d5fd77a92d9e90328af",
   "workflow/scripts/abundance/summarize.py": "cb0ef0cccceb4c520da3f8707ebc1d89f9ebebf67f7a146c5f88785b011862a8",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
+  "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
  },
@@ -17,6 +21,8 @@
  },
  "job_counts": {
   "all": 1,
+  "publish_abundance_set_product": 2,
+  "publish_default_abundance_set_product": 1,
   "publish_viral_abundance_default": 1,
   "summarize_viral_abundance": 1,
   "summarize_viral_coverm": 1,
@@ -27,12 +33,104 @@
  "jobs": [
   {
    "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-status.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-status.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-status.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
     "<PROJECT>/runs/a/results/viral_abundance/status.json"
    ],
    "resources": {},
    "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/breadth_filtered_product.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_abundance/scripts/publish_products.py --policy breadth_filtered --catalog <PROJECT>/catalog.fna --source-status <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json --counts <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv --tpm <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_tpm.tsv --rpkm <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_rpkm.tsv --mean-depth <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_mean_depth.tsv --manifest <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-set.product.json --status <PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-status.product.json > <PROJECT>/runs/a/logs/viral_abundance/shared/breadth_filtered_product.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/votu_tpm.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/breadth_filtered_product.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-status.product.json"
+   ],
+   "resources": {},
+   "rule": "publish_abundance_set_product",
+   "wildcards": {
+    "bundle_folder": "breadth_filtered"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_product.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_abundance/scripts/publish_products.py --policy primary --catalog <PROJECT>/catalog.fna --source-status <PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json --counts <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv --tpm <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv --rpkm <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv --mean-depth <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv --manifest <PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json --status <PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-status.product.json > <PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_product.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/coverm_primary_product.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-status.product.json"
+   ],
+   "resources": {},
+   "rule": "publish_abundance_set_product",
+   "wildcards": {
+    "bundle_folder": "coverm_primary"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/default_product.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_abundance/scripts/publish_products.py --policy primary --catalog <PROJECT>/catalog.fna --source-status <PROJECT>/runs/a/results/viral_abundance/status.json --counts <PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv --tpm <PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv --rpkm <PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv --mean-depth <PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv --manifest <PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json --status <PROJECT>/runs/a/results/viral_abundance/abundance-status.product.json --source-product <PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json > <PROJECT>/runs/a/logs/viral_abundance/shared/default_product.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/status.json",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_abundance/shared/default_product.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-status.product.json"
+   ],
+   "resources": {},
+   "rule": "publish_default_abundance_set_product",
    "wildcards": {}
   },
   {

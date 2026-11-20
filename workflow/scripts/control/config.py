@@ -27,10 +27,7 @@ from control.product_bindings import (
 from control.modules import builtin_names, environment_index, environment_path, rule_paths
 from lib.feature_products import (
     PRODUCT_TYPES,
-    declared_products,
     declared_requirements,
-    external_product,
-    name_ok,
 )
 from lib.result_adapters import ABUNDANCE_METRICS
 
@@ -499,7 +496,10 @@ class Context:
             if module["name"] not in builtin_names(self.repo)
         }
         try:
-            self._products = [*imported_products, *produced_products(descriptions, self.enabled, self.result)]
+            self._products = [
+                *imported_products,
+                *produced_products(descriptions, self.enabled, self.result, settings=self.module),
+            ]
             validate_requirements(descriptions, self.enabled, self._products)
             self.bound_products = {}
             self._product_needs = {
@@ -578,7 +578,7 @@ class Context:
             for sample in self.samples:
                 self.input_product("sample_assembly", sample)
         self._summary_features = (
-            self._collect_summary_feature_inputs() if self.enabled("result_summary") else ({}, [])
+            self.collect_summary_feature_inputs() if self.enabled("result_summary") else ({}, [])
         )
 
     def __getattr__(self, name):
@@ -785,55 +785,6 @@ class Context:
         if not path:
             raise ConfigError("Provide inputs.viral_catalog or enable viral_catalog", code="CFG015")
         return self.data_path(path)
-
-    def summary_feature_inputs(self):
-        return self._summary_features
-
-    def _collect_summary_feature_inputs(self):
-        """Select declared module products or explicit imports with the same feature contract."""
-        settings = self.module("result_summary")
-        names = settings["feature_products"]
-        imports = settings["feature_imports"]
-        for values in (names, imports):
-            if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
-                raise ConfigError("Summary feature options require lists of nonempty strings", code="CFG006")
-            if len(set(values)) != len(values):
-                raise ConfigError("Summary feature options cannot list a source twice", code="CFG006")
-        selected, manifests = {}, []
-        try:
-            for item in names:
-                module, _, product = item.partition(".")
-                if (
-                    not name_ok(module)
-                    or not name_ok(product)
-                    or module == "import"
-                    or module not in self._contributed
-                ):
-                    raise ValueError(f"Unknown contributed product {item!r}; use MODULE.PRODUCT")
-                contract = declared_products(self._contributed[module])
-                if product not in contract:
-                    raise ValueError(f"{item}: product is not declared in module.yaml")
-                spec = contract[product]
-                if self.enabled(module):
-                    paths = {key: self.result(module, spec[key]) for key in ("table", "status")}
-                else:
-                    from control.reuse_source import reused_feature_paths
-
-                    paths = {
-                        key: self.data_path(path)
-                        for key, path in reused_feature_paths(self.reuse, module, product, spec).items()
-                    }
-                selected[item] = {**spec, **paths}
-            for entry in imports:
-                manifest = self.data_path(entry)
-                name, spec = external_product(manifest)
-                if name in selected:
-                    raise ValueError(f"Duplicate imported feature source {name}")
-                manifests.append(manifest)
-                selected[name] = {**spec, **{key: self.data_path(spec[key]) for key in ("table", "status")}}
-        except (OSError, ValueError) as exc:
-            raise ConfigError(str(exc), code="CFG006") from exc
-        return selected, manifests
 
     def proteins(self):
         path = self._inputs.get("proteins")

@@ -106,3 +106,21 @@ def test_a_shared_block_whose_guard_names_a_module_is_its_code_in_any_file(tmp_p
     assert "if any(CTX.enabled(m) for m in MODS):\n    SETUP = 1" in beside
     assert 'MODS = ("mag_catalog", "mag_quality")' in beside
     assert module_map.rule_code(tmp_path, "report")[1] == set()
+
+
+def test_local_reader_path_enters_code_inventory(tmp_path, monkeypatch):
+    import module_map
+
+    base = tmp_path.resolve()
+    scripts = base / "workflow/scripts"
+    modules = base / "modules"
+    destination = modules / "example/scripts/native.py"
+    destination.parent.mkdir(parents=True)
+    destination.write_text("count = 1\n")
+    scripts.mkdir(parents=True)
+    path = scripts / "consumer.py"
+    path.write_text('reader = "modules/example/scripts/native.py"\n')
+    monkeypatch.setattr(module_map, "REPO", base)
+    monkeypatch.setattr(module_map, "MODULE_DIRS", modules)
+    monkeypatch.setattr(module_map, "SCRIPTS", scripts)
+    assert module_map.import_targets(path) == {destination}

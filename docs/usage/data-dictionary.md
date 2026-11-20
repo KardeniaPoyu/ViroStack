@@ -40,7 +40,7 @@ Format is `matrix`.
 
 `vOTU` references `votu` in `votu_catalog@1` member `representatives`.
 
-The row identifier is `vOTU`. Matrix cells contain `integer` values in read.
+The row identifier is `vOTU`. Matrix cells contain `number` values in read.
 
 Matrix value constraints are minimum 0.
 
@@ -301,7 +301,321 @@ Every additional column must have a producer field declaration.
 
 ## Module product declarations
 
-Declarations appear here as modules adopt the product contracts.
+### `catalog_quality.quality`
+
+Product type is `votu_features@1`.
+
+- `status` is `products/quality.status.json`.
+- `table` is `products/quality.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `checkv_quality` | `string` | label | `checkv_quality` | Reported quality class |
+| `completeness` | `number` | percent | `checkv_completeness` | Reported completeness estimate |
+| `contamination` | `number` | percent | `checkv_contamination` | Reported contamination estimate |
+| `contig_length` | `integer` | bp | `checkv_contig_length` | Reported representative length |
+| `provirus` | `string` | label | `checkv_provirus` | Recorded provirus flag |
+| `proviral_length` | `integer` | bp | `checkv_proviral_length` | Reported proviral length |
+| `gene_count` | `integer` | genes | `checkv_gene_count` | Reported gene count |
+| `viral_genes` | `integer` | genes | `checkv_viral_genes` | Reported viral gene count |
+| `host_genes` | `integer` | genes | `checkv_host_genes` | Reported host gene count |
+| `miuvig_quality` | `string` | label | `checkv_miuvig_quality` | Reported MIUViG quality class |
+| `completeness_method` | `string` | label | `checkv_completeness_method` | Recorded completeness method and confidence |
+| `kmer_freq` | `number` | frequency | `checkv_kmer_freq` | Reported k-mer frequency |
+| `warnings` | `string` | text | `checkv_warnings` | Reported quality warnings |
+
+### `contamination_flags.flags`
+
+Product type is `votu_features@1`.
+
+- `status` is `products/flags.status.json`.
+- `table` is `products/flags.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `likely_bacterial` | `string` | label | `likely_bacterial` | Recorded likely-bacterial flag |
+| `plasmid_like` | `string` | label | `plasmid_like` | Recorded plasmid-like flag |
+| `flags` | `string` | label | `contamination_flags` | Recorded contamination flag list |
+| `reason` | `string` | text | `contamination_flag_reason` | Recorded flag evidence or unresolved reason |
+
+### `crispr_host_prediction.features`
+
+Product type is `votu_features@1`.
+
+- `status` is `products/features.status.json`.
+- `table` is `products/features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `host` | `string` | identifier | `crispropendb_host` | Reported host label |
+| `native_level` | `integer` | source_level | `crispropendb_native_level` | Native method level |
+| `host_rank` | `string` | label | `crispropendb_host_rank` | Native reported rank including unresolved combinations |
+| `status` | `string` | label | `crispropendb_status` | Per-vOTU native prediction status |
+
+### `crispr_host_prediction.links`
+
+Product type is `host_links@1`.
+
+- `table` is `products/host_links.tsv`.
+
+### `crispr_host_prediction.links_status`
+
+Product type is `status@1`.
+
+- `status` is `products/host_links.status.json`.
+
+### `host_prediction.features`
+
+Product type is `votu_features@1`.
+
+- `status` is `products/features.status.json`.
+- `table` is `products/features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `host_lineage` | `string` | lineage | `iphop_host_lineage` | Reported lineage in the existing summary |
+| `confidence_score` | `string` | source_score | `iphop_confidence_score` | Reported confidence text |
+| `methods` | `string` | label | `iphop_methods` | Reported evidence methods |
+| `aai_closest_ref` | `string` | source_score | `iphop_aai_closest_ref` | Reported nearest-reference AAI text |
+| `candidate_count` | `integer` | records | `iphop_candidate_count` | Count in the existing summary |
+| `candidates` | `string` | text | `iphop_candidates` | Reported candidates and scores |
+| `shared_lineage` | `string` | lineage | `iphop_shared_lineage` | Shared lineage in the existing summary |
+| `host_domain` | `string` | label | `iphop_host_domain` | Recorded host lineage domain |
+| `host_phylum` | `string` | label | `iphop_host_phylum` | Recorded host lineage phylum |
+| `host_class` | `string` | label | `iphop_host_class` | Recorded host lineage class |
+| `host_order` | `string` | label | `iphop_host_order` | Recorded host lineage order |
+| `host_family` | `string` | label | `iphop_host_family` | Recorded host lineage family |
+| `host_genus` | `string` | label | `iphop_host_genus` | Recorded host lineage genus |
+
+### `host_prediction.links`
+
+Product type is `host_links@1`.
+
+- `table` is `products/host_links.tsv`.
+
+### `host_prediction.links_status`
+
+Product type is `status@1`.
+
+- `status` is `products/host_links.status.json`.
+
+### `viral_abundance.breadth_filtered`
+
+Product type is `abundance_set@1`.
+
+- `counts` is `breadth_filtered/votu_counts_breadth_filtered.tsv`.
+- `manifest` is `breadth_filtered/abundance-set.product.json`.
+- `mean_depth` is `breadth_filtered/votu_mean_depth.tsv`.
+- `rpkm` is `breadth_filtered/votu_rpkm.tsv`.
+- `tpm` is `breadth_filtered/votu_tpm.tsv`.
+
+### `viral_abundance.breadth_filtered_status`
+
+Product type is `status@1`.
+
+- `record` is `breadth_filtered/abundance-status.product.json`.
+
+### `viral_abundance.default`
+
+Product type is `abundance_set@1`.
+
+- `counts` is `votu_counts_breadth_filtered.tsv`.
+- `manifest` is `abundance-set.product.json`.
+- `mean_depth` is `votu_mean_depth.tsv`.
+- `rpkm` is `votu_rpkm.tsv`.
+- `tpm` is `votu_tpm.tsv`.
+
+### `viral_abundance.default_status`
+
+Product type is `status@1`.
+
+- `record` is `abundance-status.product.json`.
+
+### `viral_abundance.primary`
+
+Product type is `abundance_set@1`.
+
+- `counts` is `coverm_primary/votu_counts_breadth_filtered.tsv`.
+- `manifest` is `coverm_primary/abundance-set.product.json`.
+- `mean_depth` is `coverm_primary/votu_mean_depth.tsv`.
+- `rpkm` is `coverm_primary/votu_rpkm.tsv`.
+- `tpm` is `coverm_primary/votu_tpm.tsv`.
+
+### `viral_abundance.primary_status`
+
+Product type is `status@1`.
+
+- `record` is `coverm_primary/abundance-status.product.json`.
+
+### `viral_abundance.strict`
+
+Product type is `abundance_set@1`.
+
+- `counts` is `coverm_strict/votu_counts_breadth_filtered.tsv`.
+- `manifest` is `coverm_strict/abundance-set.product.json`.
+- `mean_depth` is `coverm_strict/votu_mean_depth.tsv`.
+- `rpkm` is `coverm_strict/votu_rpkm.tsv`.
+- `tpm` is `coverm_strict/votu_tpm.tsv`.
+
+### `viral_abundance.strict_status`
+
+Product type is `status@1`.
+
+- `record` is `coverm_strict/abundance-status.product.json`.
+
+### `viral_annotation.dramv`
+
+Product type is `votu_features@1`.
+
+- `status` is `dramv/features.status.json`.
+- `table` is `dramv/features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `gene_count` | `integer` | count | `dramv_gene_count` |  |
+| `ko_count` | `integer` | count | `dramv_ko_count` |  |
+| `pfam_count` | `integer` | count | `dramv_pfam_count` |  |
+| `cazy_count` | `integer` | count | `dramv_cazy_count` |  |
+| `flagged_gene_count` | `integer` | count | `dramv_flagged_gene_count` |  |
+| `metabolic_gene_count` | `integer` | count | `dramv_metabolic_gene_count` |  |
+| `amg_gene_count` | `integer` | count | `dramv_amg_gene_count` |  |
+| `transposon_count` | `integer` | count | `dramv_transposon_count` |  |
+| `ko_ids` | `string` | source_values | `dramv_ko_ids` |  |
+| `kegg_hits` | `string` | source_values | `dramv_kegg_hits` |  |
+| `pfam_hits` | `string` | source_values | `dramv_pfam_hits` |  |
+| `cazy_ids` | `string` | source_values | `dramv_cazy_ids` |  |
+| `amg_flags` | `string` | source_values | `dramv_amg_flags` |  |
+| `rank_summary` | `string` | source_values | `dramv_rank_summary` |  |
+
+### `viral_annotation.eggnog`
+
+Product type is `votu_features@1`.
+
+- `status` is `eggnog/features.status.json`.
+- `table` is `eggnog/features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `gene_count` | `integer` | count | `eggnog_gene_count` |  |
+| `cog_category_count` | `integer` | count | `eggnog_cog_category_count` |  |
+| `ko_count` | `integer` | count | `eggnog_ko_count` |  |
+| `ec_count` | `integer` | count | `eggnog_ec_count` |  |
+| `pfam_count` | `integer` | count | `eggnog_pfam_count` |  |
+| `cazy_count` | `integer` | count | `eggnog_cazy_count` |  |
+| `cog_categories` | `string` | source_values | `eggnog_cog_categories` |  |
+| `preferred_names` | `string` | source_values | `eggnog_preferred_names` |  |
+| `go_terms` | `string` | source_values | `eggnog_go_terms` |  |
+| `ec` | `string` | source_values | `eggnog_ec` |  |
+| `ko` | `string` | source_values | `eggnog_ko` |  |
+| `pathways` | `string` | source_values | `eggnog_pathways` |  |
+| `modules` | `string` | source_values | `eggnog_modules` |  |
+| `reactions` | `string` | source_values | `eggnog_reactions` |  |
+| `cazy` | `string` | source_values | `eggnog_cazy` |  |
+| `pfam` | `string` | source_values | `eggnog_pfam` |  |
+
+### `viral_annotation.genomad`
+
+Product type is `votu_features@1`.
+
+- `status` is `genomad/features.status.json`.
+- `table` is `genomad/features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `lineage` | `string` | lineage | `genomad_lineage` |  |
+| `realm` | `string` | lineage | `genomad_realm` |  |
+| `kingdom` | `string` | lineage | `genomad_kingdom` |  |
+| `phylum` | `string` | lineage | `genomad_phylum` |  |
+| `class` | `string` | lineage | `genomad_class` |  |
+| `order` | `string` | lineage | `genomad_order` |  |
+| `family` | `string` | lineage | `genomad_family` |  |
+| `genus` | `string` | lineage | `genomad_genus` |  |
+| `agreement` | `string` | source_value | `genomad_agreement` |  |
+| `taxid` | `string` | identifier | `genomad_taxid` |  |
+
+### `viral_annotation.imgvr`
+
+Product type is `votu_features@1`.
+
+- `status` is `imgvr/features.status.json`.
+- `table` is `imgvr/features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `uvig` | `string` | identifier | `imgvr_uvig` |  |
+| `subject` | `string` | identifier | `imgvr_subject` |  |
+| `qualifying_uvig` | `string` | identifier | `imgvr_qualifying_uvig` |  |
+| `pident` | `number` | percent | `imgvr_pident` |  |
+| `qcov` | `number` | fraction | `imgvr_qcov` |  |
+| `scov` | `number` | fraction | `imgvr_scov` |  |
+| `qcov_hsp_union` | `number` | fraction | `imgvr_qcov_hsp_union` |  |
+| `scov_hsp_union` | `number` | fraction | `imgvr_scov_hsp_union` |  |
+| `bitscore` | `number` | score | `imgvr_bitscore` |  |
+| `evalue` | `string` | source_value | `imgvr_evalue` |  |
+| `best_target_qualifies` | `boolean` | boolean | `imgvr_best_target_qualifies` |  |
+| `any_target_qualifies` | `boolean` | boolean | `imgvr_any_target_qualifies` |  |
+| `qualifying_target_count` | `integer` | count | `imgvr_qualifying_target_count` |  |
+| `identity_method` | `string` | label | `imgvr_identity_method` |  |
+
+### `viral_annotation.phabox`
+
+Product type is `votu_features@1`.
+
+- `status` is `phabox/features.status.json`.
+- `table` is `phabox/features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `lineage` | `string` | lineage | `phabox_lineage` |  |
+| `realm` | `string` | lineage | `phabox_realm` |  |
+| `kingdom` | `string` | lineage | `phabox_kingdom` |  |
+| `phylum` | `string` | lineage | `phabox_phylum` |  |
+| `class` | `string` | lineage | `phabox_class` |  |
+| `order` | `string` | lineage | `phabox_order` |  |
+| `family` | `string` | lineage | `phabox_family` |  |
+| `genus` | `string` | lineage | `phabox_genus` |  |
+| `genus_cluster` | `string` | label | `phabox_genus_cluster` |  |
+| `lifestyle` | `string` | label | `phabox_lifestyle` |  |
+| `host` | `string` | label | `phabox_host` |  |
+| `host_method` | `string` | label | `phabox_host_method` |  |
+| `lifestyle_score` | `string` | source_value | `phabox_lifestyle_score` |  |
+| `host_score` | `string` | source_value | `phabox_host_score` |  |
+| `host_ncbi_lineage` | `string` | lineage | `phabox_host_ncbi_lineage` |  |
+| `host_gtdb_lineage` | `string` | lineage | `phabox_host_gtdb_lineage` |  |
+
+### `viral_catalog.catalog`
+
+Product type is `votu_catalog@1`.
+
+- `clusters` is `products/clusters.tsv`.
+- `manifest` is `catalog.product.json`.
+- `members` is `products/members.tsv`.
+- `representatives` is `products/representatives.tsv`.
+- `sequence_file` is `representatives.fna`.
+
+### `viral_catalog.catalog_status`
+
+Product type is `status@1`.
+
+- `record` is `products/catalog_status.json`.
+
+### `viral_catalog.member_identities`
+
+Product type is `sequence_identity@1`.
+
+- `table` is `products/sequence_identity.tsv`.
+
+### `viral_detection.candidate_identities`
+
+Product type is `sequence_identity@1`.
+
+- `table` is `products/sequence_identity.tsv`.
+
+### `viral_detection.identity_status`
+
+Product type is `status@1`.
+
+- `record` is `products/identity_status.json`.
 
 <!-- END GENERATED PRODUCT CONTRACTS -->
 
@@ -562,7 +876,7 @@ import) and `not_run`; the readers in this repository translate them (`lib/state
 
 DRAM-v gene counts of `annotation.tsv` (from the flag-corrected DRAM-v table, before any
 `amg_evidence` carrier exclusion). The three sets are nested: flagged contains metabolic contains AMG.
-<!-- columns: workflow/scripts/tables/source_functions.py -->
+<!-- columns: modules/viral_annotation/scripts/native_tables.py -->
 
 | Column | Meaning |
 |---|---|

@@ -24,6 +24,7 @@ class Product:
     origin: str
     files: dict[str, str]
     fields: dict | None = None
+    preferred: bool = False
 
 
 def files_of(spec):
@@ -56,6 +57,8 @@ def check_roles(kind, files, schemas):
         raise BindingError(
             f"{kind} needs a manifest or all roles together: {', '.join(sorted(members))}", code
         )
+    if schema["format"] == "tsv" and roles == {"table", "status"}:
+        return
     if kind != FEATURE_TYPE and len(files) != 1:
         raise ValueError(f"{kind} needs one file")
 
@@ -92,16 +95,42 @@ def explicit_products(raw, external, *, schemas=None):
     return canonical, products
 
 
-def produced_products(descriptions, enabled, output, *, schemas=None):
+def condition_matches(condition, settings, module):
+    if settings is None:
+        raise ValueError(f"Product conditions need effective settings for {module}")
+    value = settings(module)
+    for key in condition["setting"].split("."):
+        if not isinstance(value, dict) or key not in value:
+            raise ValueError(f"{module}: unknown product setting {condition['setting']!r}")
+        value = value[key]
+    if "equals" in condition:
+        return type(value) is type(condition["equals"]) and value == condition["equals"]
+    if not isinstance(value, list):
+        raise ValueError(f"{module}: product setting {condition['setting']!r} must be a list")
+    return condition["contains"] in value
+
+
+def produced_products(descriptions, enabled, output, *, schemas=None, settings=None):
     products = []
     for description in descriptions:
         module = description["name"]
         if not enabled(module):
             continue
         for name, spec in declared_products(description, include_unrouted=True).items():
+            if "when" in spec and not condition_matches(spec["when"], settings, module):
+                continue
             files = {role: output(module, path) for role, path in files_of(spec).items()}
             check_roles(spec["type"], files, schemas)
-            products.append(Product(f"{module}.{name}", spec["type"], "this_run", files, spec.get("fields")))
+            products.append(
+                Product(
+                    f"{module}.{name}",
+                    spec["type"],
+                    "this_run",
+                    files,
+                    spec.get("fields"),
+                    spec.get("preferred", False),
+                )
+            )
     return products
 
 
@@ -110,7 +139,8 @@ def select_product(products, kind, *, name=None):
         raise ValueError(f"Unknown product type {kind!r}")
     selected = [item for item in products if item.kind == kind and (name is None or item.name == name)]
     imported = [item for item in selected if item.origin == "imported"]
-    selected = imported or selected
+    preferred = [item for item in selected if item.preferred]
+    selected = imported or preferred or selected
     if not selected:
         suffix = f" named {name!r}" if name else ""
         raise ValueError(f"No provider for {kind}{suffix}")

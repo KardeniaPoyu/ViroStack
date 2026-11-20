@@ -33,7 +33,7 @@
     "counts": {
       "format": "matrix",
       "row_id": "vOTU",
-      "type": "integer",
+      "type": "number",
       "unit": "read",
       "description": "Mapped read counts with the bundle's chosen filter and counting policy.",
       "nullable": false,
@@ -49,7 +49,8 @@
           ],
           "member": "representatives"
         }
-      ]
+      ],
+      "integral": true
     },
     "tpm": {
       "format": "matrix",

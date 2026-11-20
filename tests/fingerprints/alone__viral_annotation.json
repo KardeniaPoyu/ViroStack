@@ -1,5 +1,8 @@
 {
  "code": {
+  "modules/viral_annotation/module.yaml": "6da93f2367d751271a734a99d2e267dd7928a0dac36369910554544d8300c4d2",
+  "modules/viral_annotation/scripts/native_tables.py": "1e5a195d4fe8ca9934fdfa7b8010765d9d9ead7f2d26702c69fc9299697a05db",
+  "modules/viral_annotation/scripts/publish.py": "1931241c5debf0d6ad4bcd0adcba0dc5d1c9fbeabe4ffadc6799c58f10a76251",
   "workflow/scripts/annotation/context.py": "e5ea31a97a5f28803c7d640d8e40134e307fd6d82e02f937c7487add823246aa",
   "workflow/scripts/annotation/dramv_context.py": "4a206afca93bb66cc04ac5e6aeaec2b1eeafa012938cadc10619306a6a746400",
   "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
@@ -7,7 +10,12 @@
   "workflow/scripts/annotation/sequence_io.py": "9bbe218704a835db83a24a0bde12140e2976afbd9229a634616c8ba7cf5bebc7",
   "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
+  "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
+  "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
+  "workflow/scripts/lib/publish_products.py": "d225bd99c07f0aca9846eebd8140b9ebd294d2de4f76dc0c55ed1bdce08311cb",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },
@@ -25,6 +33,7 @@
   "all": 1,
   "annotation_viral_context": 1,
   "dramv_flag_correction": 1,
+  "publish_annotation_features": 2,
   "summarize_viral_annotation": 1,
   "viral_annotation_tool": 2
  },
@@ -32,9 +41,13 @@
   {
    "input": [
     "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/status.json"
    ],
    "resources": {},
@@ -98,6 +111,60 @@
    },
    "rule": "dramv_flag_correction",
    "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_annotation/scripts/publish.py --tool dramv --catalog <PROJECT>/catalog.fna --native <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --manifest <REPO>/modules/viral_annotation/module.yaml --table <PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv --status <PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json --source-status <PROJECT>/runs/a/results/viral_annotation/dramv/status.json > <PROJECT>/runs/a/logs/viral_annotation/shared/dramv.features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/status.json",
+    "<REPO>/modules/viral_annotation/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/dramv.features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/features.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_annotation_features",
+   "wildcards": {
+    "tool": "dramv"
+   }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_annotation/scripts/publish.py --tool eggnog --catalog <PROJECT>/catalog.fna --native <PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv --manifest <REPO>/modules/viral_annotation/module.yaml --table <PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv --status <PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json --source-status <PROJECT>/runs/a/results/viral_annotation/eggnog/status.json > <PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/native.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/status.json",
+    "<REPO>/modules/viral_annotation/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/eggnog.features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_annotation_features",
+   "wildcards": {
+    "tool": "eggnog"
+   }
   },
   {
    "benchmark": [
