@@ -101,7 +101,7 @@ NEXT: The AMG gene, KO, carrier and host tables take detection, positive samples
 NEXT: Every member must appear in one vOTU, once, with exactly one row in the member manifest, and every representative must be among its own members (as ViroStack's own clusters.tsv and members.tsv are). The manifest names each member in a `joint_id` column and its sample in `sample_id` (or `sample`), the columns the summary reads; a manifest with other column names (an import layout may name its own) needs a copy with these names, given as result_summary.imports.members in CONFIG. Ask the user for corrected tables from the workflow or run that wrote them; never delete, add or rename rows to make them agree. Then rerun the same `init` command, or `python scripts/pipeline.py check --config CONFIG` for a configuration that names the tables.
 
 <a id="cfg022"></a>
-## CFG022: result_summary imports some of the four abundance matrices but not all
+## CFG022: result_summary imports an incomplete or conflicting set of abundance matrices
 
 NEXT: One abundance.tsv row joins counts, TPM, RPKM and mean depth of one abundance set. Edit CONFIG: under modules.result_summary.parameters.imports set all four of counts, tpm, rpkm and mean_depth to the matrices of one set (one run and policy), or leave all four null to read viral_abundance's default_policy. Ask the user which set the study reports if unsure; never fill the missing ones with matrices of another set. Then rerun `python scripts/pipeline.py check --config CONFIG`.
 

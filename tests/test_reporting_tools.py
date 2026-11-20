@@ -68,7 +68,7 @@ def tables(run, tpm, alpha):
         "vOTU\tS1\tS2\n" + "".join(f"{name}\t{a}\t{b}\n" for name, (a, b) in tpm.items())
     )
     (run / "results/viral_abundance/sample_mapping_summary.tsv").write_text(
-        "sample_id\tretained_votu\nS1\t1\n"
+        "sample_id\tretained_votu\nS1\t1\nS2\t1\n"
     )
     (run / "results/viral_diversity/alpha.tsv").write_text("sample\tshannon\nS1\t" + alpha + "\n")
     (run / "results/viral_diversity/status.json").write_text(

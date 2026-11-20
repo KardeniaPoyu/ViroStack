@@ -8,11 +8,12 @@
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/catalogs/membership.py": "02c7b114ef2bf21fcfbd736386501b1b8db60fa432946f7b71e54f0e8b048f7a",
   "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
+  "workflow/scripts/lib/abundance_bundle.py": "b81628dc5d31f5d9ba2002616a0b2250d7a47a12d5210fbd8b44f2497bbd1fd1",
   "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
-  "workflow/scripts/summary/build.py": "6a85afe52cc5e4083e78482ad030dcb0ff691f6e458347c83727c05889f85adb",
-  "workflow/scripts/summary/source_branches.py": "316d0f5ba1e63911bb9c060f8cd448b5d704fa5832e82827e7613c5f84b04785",
+  "workflow/scripts/summary/build.py": "8abad61b7324ba2754624f821d5291dee2f092ce63fea10214bfc4452c75efb2",
+  "workflow/scripts/summary/source_branches.py": "c9e9d250695cc0a709091f0a1a28066be7ed09333c799ad9ac89200d4af5d486",
   "workflow/scripts/tables/source_functions.py": "5dea47b2870a5b2bbd1128d3769de5d955f76594eaa7c12650432317bcf92ab9"
  },
  "environments": {

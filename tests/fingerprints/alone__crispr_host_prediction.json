@@ -1,7 +1,7 @@
 {
  "code": {
-  "workflow/scripts/control/config.py": "bbd8eac3caf913095970af9a697cd0a4f4235b8584b5d29483970e199861ce08",
-  "workflow/scripts/control/errors.py": "970946be37ba43080c2828c5fbbcef9f04a88febf7167653d551dc008d7c7608",
+  "workflow/scripts/control/config.py": "638c6ae9890d78cf6ee8c9a723cb9835965d1ddf2d3be389b7bf86e667bec0f8",
+  "workflow/scripts/control/errors.py": "d27e46b0612db0111a513aeb69a82d4801c29c8c133fb81eb240a3a7f9ed3619",
   "workflow/scripts/control/identity.py": "652416df0eb14970f74c15338e2a5a84dcef9bf7fdb7255a85a7ccb5104f83d4",
   "workflow/scripts/control/modules.py": "6ad39d664a5c37ea2e9cc17f2aa93edaf5d5b6b5a0cdc9fbb90215f68cc4f75c",
   "workflow/scripts/control/products.py": "be776b179754398e0e4d6d2903023dca768576974fb48595fc820036bf0bc6b5",
@@ -10,10 +10,11 @@
   "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "workflow/scripts/databases/config_entry.py": "c439064b17fa5dc770327fab6064c9e1b967eaa7f6404f126de24fd69095afaf",
   "workflow/scripts/databases/content_checks.py": "77d0d8d788e77781db3d025286ce7106e667820998317328ef3526b622428c16",
-  "workflow/scripts/databases/manage.py": "33534e7bf26c28b266ea62db2edb96f507f0b9c4fed3684a8c972384685fdfe2",
+  "workflow/scripts/databases/manage.py": "e7fec3835032dc72ca241d07b824ee86c91ecbd8d2d8c80034a2f41ee037c59f",
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
   "workflow/scripts/host/crispropendb.py": "54f93c0dedc67e1b9fcc0997c8c1111c076997e3c58c4d2d787db6196c21e4ee",
+  "workflow/scripts/lib/abundance_bundle.py": "b81628dc5d31f5d9ba2002616a0b2250d7a47a12d5210fbd8b44f2497bbd1fd1",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"

@@ -2,6 +2,17 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Result correction (V65).** In `lifestyle_by_sample.tsv`, `votu_count` counts vOTUs with TPM > 0 in that sample. Category catalog denominators, TPM sums and the `Unresolved` category remain available.
+
+- **Comparison input validation (V62, V66).** `compare` requires unique TPM rows and sample columns, an exact match between TPM row identifiers and the representative catalog, and the same samples in the default policy's mapping summary. It verifies native result files against completed-product receipts when present and labels legacy native files without receipts as unverified.
+- **Status command correction (V60).** The printed continuation command shell-quotes configuration, profile and Conda prefix paths; a frozen-release suggestion also quotes the release script path.
+
+- **Imported abundance validation (V61).** `check`, `plan` and the result summary refuse four imported matrices when adjacent ViroStack status files name conflicting policies. Historical imports still use the `explicit` policy, and their set identity is recorded as unverified in the result summary.
+- **Optional result summary CLI.** `--table genomad=PATH` and `--table phabox=PATH` select the same native table readers used by `--sources`. An input may only be specified once. The Snakemake entry point still uses its existing flags.
+- **Resource registration retry.** `manage.py register --reuse-receipt` can resume from a matching full receipt and finish writing the database entry. It verifies membership, size and mtime using the standard receipt checker, which rehashes files with a changed mtime.
+
+- **Imported candidate validation (V64).** Per-sample FASTA and provenance IDs must be unique and match. Where the provenance records an uppercase-sequence `sequence_sha256`, the import validates it before writing the project. Legacy rows without hashes retain the ID check.
+
 - **Optional CLI interface (candidate adapter pilot, no default workflow change).** The candidate merge script accepts repeated named caller inputs alongside its existing legacy interface. The workflow still uses the original flags. Named geNomad input accepts only an explicitly supplied candidate FASTA. Existing caller order, sequence keys, exact and overlap counts, and output bytes match in local synthetic fixtures. Eight plan fingerprints change only the merge script hash.
 
 - Establish a generic configuration-driven workflow with external project/run directories.

@@ -27,7 +27,8 @@ compare.json names each table, the matrix it was computed from and that matrix's
 table's own ``status.json`` records them (audit V35).
 
 A table compare reads that is missing is an error (SEN004), never an empty result; a header-only matrix
-is a catalog of zero vOTUs over the samples its header names (audit V43). A value written ``NA`` (or
+is valid only for a catalog with zero vOTUs (audits V43 and V62). Native result files must
+match the run's receipts when present (audit V66); legacy runs without receipts are marked unverified. A value written ``NA`` (or
 left blank) is missing, never zero: a sample with zero total abundance has ``NA`` Shannon in
 ``alpha.tsv`` and is left out of the mean. Each statistic reports how many samples it used
 (``samples`` in compare.json). Statistics use all samples of each run; ``sample_sets`` says which
@@ -47,7 +48,8 @@ from pathlib import Path
 import yaml
 
 from control.config import BREADTH_POLICY, ConfigError, load_context, read_yaml, recorded_abundance, resolve
-from control.identity import file_hash
+from control.identity import IdentityError, file_hash
+from control.products import verify_import
 from control.status import latest_effective_config, read_json
 from lib.fasta import read_fasta
 
@@ -127,16 +129,51 @@ def relative(path: Path | str, run: Path) -> str:
     return str(path)
 
 
+def has_product_receipts(run: Path) -> bool:
+    return (run / "provenance/products.json").exists()
+
+
+def verify_native_result(path: Path, run: Path) -> None:
+    if not has_product_receipts(run):
+        return
+    receipt = verify_import(path)
+    if not receipt or Path(receipt["run"]) != run.resolve() or Path(receipt["path"]) != path.absolute():
+        raise IdentityError(f"{run}: no matching native product record for {path}", code="IDN010")
+
+
 def read_table(path: Path, run: Path, what: str) -> tuple[list[str], list[dict[str, str]]]:
     """Header and rows of a table compare reads; a missing file is SEN004, never an empty table."""
     if not path.is_file():
         raise ConfigError(f"{run}: {what} is missing: {path}", code="SEN004")
+    verify_native_result(path, run)
     with path.open(newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        rows = list(reader)
-    if not reader.fieldnames:
-        raise ConfigError(f"{path}: the table has no header line", code="SEN002")
-    return list(reader.fieldnames), rows
+        reader = csv.reader(handle, delimiter="\t")
+        header = next(reader, [])
+        if not header:
+            raise ConfigError(f"{path}: the table has no header line", code="SEN002")
+        check_identifiers(path, header, "column names")
+        rows = []
+        for cells in reader:
+            if not cells:  # Ignore blank lines as DictReader did.
+                continue
+            if len(cells) != len(header):
+                raise ConfigError(
+                    f"{path}: line {reader.line_num} has {len(cells)} fields, expected {len(header)}",
+                    code="SEN002",
+                )
+            rows.append(dict(zip(header, cells)))
+    return header, rows
+
+
+def check_identifiers(path: Path, names: list[str], what: str) -> set[str]:
+    seen = set()
+    for name in names:
+        if not name.strip():
+            raise ConfigError(f"{path}: blank identifier in {what}", code="SEN002")
+        if name in seen:
+            raise ConfigError(f"{path}: repeated identifier {name!r} in {what}", code="SEN002")
+        seen.add(name)
+    return seen
 
 
 def module_enabled(effective: dict, name: str) -> bool:
@@ -154,6 +191,7 @@ def catalog_fasta(run: Path, effective: dict) -> Path:
             raise ConfigError(
                 f"{run}: the catalog's representative sequences are missing: {path}", code="SEN004"
             )
+        verify_native_result(path, run)
         return path
     imported = (effective.get("inputs") or {}).get("viral_catalog")
     if not imported:
@@ -213,6 +251,16 @@ def mean_tpm(run: Path, path: Path, keys: dict[str, str], catalog: str) -> tuple
     if header[0] != "vOTU":
         raise ConfigError(f"{path}: the first column is {header[0]!r}, not vOTU", code="SEN002")
     samples = header[1:]
+    if not samples:
+        raise ConfigError(f"{path}: the TPM matrix needs at least one sample column", code="SEN002")
+    observed = check_identifiers(path, [row["vOTU"] for row in rows], "vOTU rows")
+    missing = sorted(keys.keys() - observed)
+    if missing:
+        raise ConfigError(
+            f"{path}: {len(missing)} representative(s) in {catalog} have no TPM row: "
+            f"{', '.join(missing[:5])}",
+            code="SEN005",
+        )
     means = {}
     for row in rows:
         votu = row["vOTU"]
@@ -242,6 +290,7 @@ def diversity(run: Path, effective: dict) -> dict:
     status = folder / "status.json"
     if not status.is_file():
         raise ConfigError(f"{run}: viral_diversity's status.json is missing: {status}", code="SEN004")
+    verify_native_result(status, run)
     record = json.loads(status.read_text())
     alpha_path = folder / "alpha.tsv"
     _, rows = read_table(alpha_path, run, "viral_diversity's alpha.tsv")
@@ -260,16 +309,40 @@ def diversity(run: Path, effective: dict) -> dict:
 
 
 def headline(run: Path) -> dict:
+    run = run.resolve()
     effective = latest_effective_config(run)
     policy, tpm_path = abundance(run, "tpm", effective)
     _, summary_path = abundance(run, "summary", effective)
     catalog, keys = sequence_keys(run, effective)
     tpm, samples = mean_tpm(run, tpm_path, keys, catalog)
-    _, summary = read_table(summary_path, run, "the default-policy sample_mapping_summary.tsv")
-    retained = {row["sample_id"]: int(row[RETAINED_COLUMN[policy]]) for row in summary}
+    header, summary = read_table(summary_path, run, "the default-policy sample_mapping_summary.tsv")
+    column = RETAINED_COLUMN[policy]
+    if not {"sample_id", column}.issubset(header):
+        raise ConfigError(f"{summary_path}: expected sample_id and {column} columns", code="SEN002")
+    summary_samples = check_identifiers(summary_path, [row["sample_id"] for row in summary], "sample rows")
+    sample_axis = set(samples)
+    # Breadth-filtered aggregation writes only a summary header for a genuinely empty catalog.
+    empty_breadth_summary = policy == BREADTH_POLICY and not keys and not summary
+    if summary_samples != sample_axis and not empty_breadth_summary:
+        raise ConfigError(
+            f"{summary_path}: samples differ from {tpm_path}; "
+            f"missing [{', '.join(sorted(sample_axis - summary_samples)[:5])}], "
+            f"unexpected [{', '.join(sorted(summary_samples - sample_axis)[:5])}]",
+            code="SEN002",
+        )
+    retained = {}
+    for row in summary:
+        try:
+            retained[row["sample_id"]] = int(row[column])
+        except ValueError:
+            raise ConfigError(
+                f"{summary_path}: invalid {column} for {row['sample_id']}: {row[column]!r}",
+                code="SEN002",
+            ) from None
     shannon = diversity(run, effective)
     return {
         "abundance_policy": policy,
+        "native_product_receipts": "verified" if has_product_receipts(run) else "unverified",
         "catalog": catalog,
         "votus": len(tpm),
         "top": sorted(tpm, key=lambda key: -tpm[key])[:TOP],
@@ -339,6 +412,7 @@ def compare_runs(run_a: Path, run_b: Path) -> dict:
         "runs": [str(run_a), str(run_b)],
         "abundance_policy": [a["abundance_policy"], b["abundance_policy"]],
         "catalog": [a["catalog"], b["catalog"]],
+        "native_product_receipts": [a["native_product_receipts"], b["native_product_receipts"]],
         "votu_identity": VOTU_IDENTITY,
         "votus": [a["votus"], b["votus"]],
         "shared_votus": len(shared),
@@ -385,6 +459,7 @@ def write_comparison(run_a: Path, run_b: Path, out: Path) -> list[Path]:
     missing = data["not_computed"]
     shannon = [shown(data["mean_shannon"][i], data["diversity"][i]["mean_shannon_reason"]) for i in (0, 1)]
     sets = data["sample_sets"]
+    receipts = ", ".join(data["native_product_receipts"])
     lines = [
         "# Run comparison",
         "",
@@ -395,6 +470,7 @@ def write_comparison(run_a: Path, run_b: Path, out: Path) -> list[Path]:
         "|---|---|",
         f"| Abundance policy read (A, B) | {data['abundance_policy'][0]}, {data['abundance_policy'][1]} |",
         f"| Catalog sequences (A, B) | `{data['catalog'][0]}`, `{data['catalog'][1]}` |",
+        f"| Native product receipts (A, B) | {receipts} |",
         f"| vOTUs (A, B) | {data['votus'][0]}, {data['votus'][1]} |",
         f"| vOTUs in both (same representative sequence) | {data['shared_votus']} |",
         f"| Overlap of the {TOP} most abundant (Jaccard) | "

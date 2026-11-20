@@ -776,3 +776,29 @@ def test_a_configuration_that_does_not_load_is_refused_with_imp006(tmp_path):
     result = init(project, run, "per-sample", "--recipe", str(recipe))
     assert_refused(result, "IMP006", project, "does not load", "not_a_setting")
     assert not (project / "inputs").exists()
+
+
+@pytest.mark.parametrize("operation", ["changed_sequence", "duplicate_ids"])
+def test_rejects_unbound_candidate_provenance(tmp_path, operation):
+    run = lagoon_run(tmp_path)
+    folder = run / "per_sample/S1/viruses"
+    fasta = folder / "candidates.fna"
+    table = folder / "candidates.tsv"
+    source = fasta.read_text()
+    sequence = source.splitlines()[1]
+    digest = hashlib.sha256(sequence.upper().encode()).hexdigest()
+    record = f"cand_0001\tA\t{len(sequence)}\t{digest}\n"
+    table.write_text("seq_id\ttools\tlength\tsequence_sha256\n" + record)
+
+    pristine = tmp_path / "pristine"
+    result = init(pristine, run, "per-sample")
+    assert result.returncode == 0, result.stderr
+    if operation == "changed_sequence":
+        fasta.write_text(source.replace(sequence, "T" + sequence[1:]))
+        error = "sequence_sha256"
+    else:
+        fasta.write_text(source * 2)
+        table.write_text(table.read_text() + record)
+        error = "duplicate"
+    project = tmp_path / "new"
+    assert_refused(init(project, run, "per-sample"), "IMP003", project, "cand_0001", error)

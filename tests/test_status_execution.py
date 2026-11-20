@@ -6,6 +6,7 @@ Without that, a printed `resume --config CONFIG` continues a Slurm run on the lo
 """
 
 import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -112,6 +113,41 @@ def test_failed_attempt_keeps_profile_cores_and_conda_prefix(tmp_path, release, 
     assert report["next"]["command"] == (
         f"{TOOL} resume --config CONFIG --profile {profile} --cores 16 --conda-prefix {prefix}"
     )
+
+
+def test_failed_status_cli_quotes_resume_paths(tmp_path, release, monkeypatch):
+    run = tmp_path / "run"
+    profile = tmp_path / "Slurm Profile"
+    profile.mkdir()
+    prefix = tmp_path / "Conda Env"
+    config = tmp_path / "project's config.yaml"
+    config.write_text("modules: {}\n")
+    execution = slurm(profile, cores=64, conda_prefix=str(prefix))
+    attempt = start(run, release, monkeypatch, execution)
+    finish_attempt(run, attempt, "failed")
+
+    args = [sys.executable, str(ROOT / "scripts/pipeline.py"), "status", "--run", str(run)]
+    report = json.loads(subprocess.run([*args, "--json"], check=True, capture_output=True).stdout)
+    assert report["attempts"]["latest"]["execution"] == execution
+    command = report["next"]["command"]
+    brief = subprocess.run([*args, "--brief"], check=True, capture_output=True, text=True).stdout
+    assert command in brief
+    assert shlex.split(command) == [
+        "python",
+        "scripts/pipeline.py",
+        "resume",
+        "--config",
+        "CONFIG",
+        "--profile",
+        str(profile),
+        "--cores",
+        "64",
+        "--conda-prefix",
+        str(prefix),
+    ]
+    # Giving status a config can change its decision. Exercise the same decision with an explicit path.
+    explicit = decide_next(report, "failed", str(config))
+    assert shlex.split(explicit["command"])[4] == str(config)
 
 
 def test_local_attempt_resumes_without_execution_flags(tmp_path, release, monkeypatch):

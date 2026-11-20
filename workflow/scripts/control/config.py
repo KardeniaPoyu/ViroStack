@@ -18,6 +18,7 @@ import yaml
 from control.errors import ControlError
 from control.modules import discover as _discover
 from control.modules import environment_index, environment_path, rule_paths
+from lib.abundance_bundle import check_external_policies
 
 BUILTIN_MODULES = (
     "qc",
@@ -806,7 +807,12 @@ class Context:
                 code="CFG022",
             )
         if named:
-            return {name: self.data_path(imports[name]) for name in SUMMARY_MATRICES}
+            paths = {name: self.data_path(imports[name]) for name in SUMMARY_MATRICES}
+            try:
+                check_external_policies(paths)
+            except ValueError as exc:
+                raise ConfigError(str(exc), code="CFG022") from exc
+            return paths
         if self.enabled("viral_abundance"):
             return {name: self.viral_abundance(name) for name in SUMMARY_MATRICES}
         return {}

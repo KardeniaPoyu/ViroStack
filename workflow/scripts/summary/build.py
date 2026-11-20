@@ -9,7 +9,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
 from common import fasta, status, table
 import source_functions as source
 import source_branches as branches
+from lib.abundance_bundle import check_external_policies
 from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, public_state
+
+TABLE_ADAPTERS = {"genomad": source.read_genomad, "phabox": source.read_phabox}
 
 TOOLS = ("genomad", "phabox", "imgvr", "iphop", "dramv", "eggnog", "checkv", "crispropendb")
 # Every state this summary writes is a public word of lib/states.py (decision B5-D4). A source read from
@@ -190,6 +193,7 @@ def abundance_set(inputs, out):
     own = Path(out).resolve().parent / "viral_abundance"
     inside = sorted(name for name, path in paths.items() if own in path.parents)
     if not inside:
+        check_external_policies(paths)
         return IMPORTED, EXPLICIT_POLICY, paths
     folders = {paths[name].parent for name in inside}
     if len(inside) != len(MATRICES) or len(folders) != 1:
@@ -228,17 +232,39 @@ def fields(rows, required):
     return result
 
 
+def input_tables(parser, args):
+    """Resolve opted-in file adapters into the same source names used by the existing CLI."""
+    inputs = json.loads(args.sources)
+    for spec in args.table:
+        name, sep, path = spec.partition("=")
+        if not sep or not path.strip():
+            parser.error("--table requires NAME=PATH")
+        if name not in TABLE_ADAPTERS:
+            parser.error(f"unknown table adapter {name!r}; choose from {', '.join(TABLE_ADAPTERS)}")
+        if name in inputs:
+            parser.error(f"table source listed twice: {name}")
+        inputs[name] = path
+    return inputs
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--catalog", required=True)
     p.add_argument("--sources", default="{}")
+    p.add_argument(
+        "--table",
+        action="append",
+        default=[],
+        metavar="NAME=PATH",
+        help="Read a named native result table (genomad or phabox). Repeat for more than one table.",
+    )
     p.add_argument("--statuses", default="{}")
     p.add_argument("--metadata", default="")
     p.add_argument("--out", required=True)
     p.add_argument("--imgvr-identity", type=float, default=95.0)
     p.add_argument("--imgvr-coverage", type=float, default=85.0)
     a = p.parse_args()
-    inputs = json.loads(a.sources)
+    inputs = input_tables(p, a)
     statuses = json.loads(a.statuses)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -258,8 +284,7 @@ def main():
         states[tool], origins[tool] = state, THIS_RUN
     loaded = {}
     for tool, reader in (
-        ("genomad", source.read_genomad),
-        ("phabox", source.read_phabox),
+        *TABLE_ADAPTERS.items(),
         ("iphop", source.read_iphop),
         ("dramv", source.read_dramv),
     ):
@@ -445,6 +470,7 @@ def main():
         abundance=COMPLETED if has_abundance else DISABLED,
         abundance_origin=abundance_origin,
         abundance_policy=abundance_policy,
+        **({"abundance_set_identity": "unverified"} if abundance_origin == IMPORTED else {}),
         lifestyle=branch_state(lifestyle_selected, lifestyle_ready),
         host=branch_state(host_selected, host_ready),
     )
