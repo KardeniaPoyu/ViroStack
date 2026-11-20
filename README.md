@@ -11,7 +11,7 @@
   <a href="workflow/envs/README.md"><img alt="Deployment: conda" src="https://img.shields.io/badge/deploy-conda-3EB049?logo=anaconda&logoColor=white"></a>
   <a href="docs/usage/running.md"><img alt="Platform: Linux x86_64" src="https://img.shields.io/badge/platform-Linux%20x86__64-555555?logo=linux&logoColor=white"></a>
   <a href="profiles/README.md"><img alt="Executor: local or Slurm" src="https://img.shields.io/badge/executor-local%20%7C%20Slurm-1f6feb"></a>
-  <a href="docs/modules/README.md"><img alt="42 modules" src="https://img.shields.io/badge/modules-42-7c3aed"></a>
+  <a href="docs/modules/README.md"><img alt="43 modules" src="https://img.shields.io/badge/modules-43-7c3aed"></a>
   <a href="skills/virome-use/SKILL.md"><img alt="AI-assisted use and repair" src="https://img.shields.io/badge/AI--assisted-use%20%26%20repair-f4b740"></a>
   <!--
     Add these once they exist (replace ORG/REPO, the workflow file, licence and DOI):
@@ -52,7 +52,7 @@ ViroStack is a configurable Snakemake workflow for virome studies: viral metagen
 
 ## Highlights
 
-- **Pick what you need.** 42 modules, each with its own parameter file and an `if CTX.enabled(...)` guard: switch on what you need, plug in the assemblies, viral catalog, MAGs or tool outputs you already have. Disabled modules never run and need no database.
+- **Pick what you need.** 43 modules, each with its own parameter file and an `if CTX.enabled(...)` guard: switch on what you need, plug in the assemblies, viral catalog, MAGs or tool outputs you already have. Disabled modules never run and need no database.
 - **Verification differs by module.** Real-tool runs so far cover the read, detection, quality, catalog and abundance steps on synthetic or small reference input; of the three callers only DeepVirFinder has run. Beyond that there is a DIAMOND resource-preparation run on a toy database and a vConTACT3 installation check; annotation, host prediction and the MAG track have no real-tool run yet.
 - **Easy to start.** `init --recipe` writes a ready project; `check` names every missing database and how to get it; `plan` previews every job before anything runs.
 - **Easy to steer.** `status` explains any run on one screen and prints the next safe command; every error carries a code, a `NEXT:` action and a documentation link.

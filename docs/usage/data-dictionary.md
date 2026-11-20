@@ -438,6 +438,32 @@ Product type is `status@1`.
 
 - `microbial_taxonomy` is `kraken2/kraken2_taxonomy_table.tsv.table.json`.
 
+### `phabox.phabox`
+
+Product type is `votu_features@1`.
+
+- `status` is `status.json`.
+- `table` is `features.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `lineage` | `string` | lineage | `phabox_lineage` |  |
+| `realm` | `string` | lineage | `phabox_realm` |  |
+| `kingdom` | `string` | lineage | `phabox_kingdom` |  |
+| `phylum` | `string` | lineage | `phabox_phylum` |  |
+| `class` | `string` | lineage | `phabox_class` |  |
+| `order` | `string` | lineage | `phabox_order` |  |
+| `family` | `string` | lineage | `phabox_family` |  |
+| `genus` | `string` | lineage | `phabox_genus` |  |
+| `genus_cluster` | `string` | label | `phabox_genus_cluster` |  |
+| `lifestyle` | `string` | label | `phabox_lifestyle` |  |
+| `host` | `string` | label | `phabox_host` |  |
+| `host_method` | `string` | label | `phabox_host_method` |  |
+| `lifestyle_score` | `string` | source_value | `phabox_lifestyle_score` |  |
+| `host_score` | `string` | source_value | `phabox_host_score` |  |
+| `host_ncbi_lineage` | `string` | lineage | `phabox_host_ncbi_lineage` |  |
+| `host_gtdb_lineage` | `string` | lineage | `phabox_host_gtdb_lineage` |  |
+
 ### `protein_prediction.proteins`
 
 Product type is `proteins@1`.

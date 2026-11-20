@@ -1,0 +1,2 @@
+# Path to the saved toy table. Supply it in the project, outside this directory.
+observations: null

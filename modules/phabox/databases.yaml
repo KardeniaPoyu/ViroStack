@@ -1,0 +1,14 @@
+schema_version: 1
+resources:
+  phabox:
+    version: user-supplied
+    access: manual
+    summary: PhaBOX reference bundle for phage taxonomy, lifestyle and host prediction
+    homepage: https://github.com/KennthShang/PhaBOX
+    license: Check upstream terms before acquisition or redistribution.
+    expected:
+    - '**/*.faa'
+    - '**/*.csv'
+    builder: none
+    space_bytes: null
+    environment: phabox

@@ -113,6 +113,7 @@ ALONE_PARAMETERS = {
         "summary_status": "saved_summary_status.json",
         "sources": "saved_sources.tsv",
     },
+    "phabox": {"table": "table.tsv"},
     "amg_summary": {
         "annotation": "saved_annotation.tsv",
         "abundance": "saved_abundance.tsv",

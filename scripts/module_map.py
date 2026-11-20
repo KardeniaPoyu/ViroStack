@@ -17,7 +17,8 @@ Everything is derived from the repository text, nothing is hand-listed:
   literal repository path (``modules/<name>/scripts/x.py``) and listed as a module file.
 * A non-literal argument is resolved only in three forms, each listed under "Resolved from
   literals": a subscript of a literal dict assigned in the same chunk (``CTX.env(_envs[wc.tool])``
-  -> every value); a ``CTX.db`` argument built from a loop over the module's tool selection
+  -> every value, including declared additions to the owning rule map); a ``CTX.db`` argument
+  built from a loop over the module's tool selection
   (``for tool in _call_tools``) -> its string literals and the template's ``tools`` keys that are
   registry resources; an f-string ``CTX.script`` with a literal directory -> every script there.
 * Tests are matched by grep: the quoted module name, its config template, or a script path
@@ -33,12 +34,13 @@ import ast
 import re
 import sys
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
 from control.config import MODULES  # noqa: E402
-from control.modules import all_rule_files, environment_path, module_template  # noqa: E402
+from control.modules import all_rule_files, discover, environment_path, module_template  # noqa: E402
 
 TARGET = REPO / "docs/development/module-map.md"
 SCRIPTS = REPO / "workflow/scripts"
@@ -179,8 +181,27 @@ def rules_in(chunk: Chunk) -> list[tuple[str, list[str]]]:
     return found
 
 
-def literal_mappings(text: str) -> dict[str, dict[str, str]]:
-    """``NAME = {...}`` assignments in ``text`` whose value is a literal dict of strings."""
+@cache
+def declared_rule_mappings(repo: Path, owner: str | None) -> dict[str, dict[str, str]]:
+    """Read literal additions published by module owners for a shared rule."""
+    additions: dict[str, dict[str, str]] = {}
+    if owner is None:
+        return additions
+    for module in discover(repo):
+        for name, values in module.get("rule_mappings", {}).get(owner, {}).items():
+            if not isinstance(values, dict) or not all(
+                isinstance(key, str) and isinstance(value, str) for key, value in values.items()
+            ):
+                raise ValueError(f"{module['name']}: {name} must map wildcard strings to resource names")
+            current = additions.get(name, {})
+            if any(key in current and current[key] != value for key, value in values.items()):
+                raise ValueError(f"{module['name']}: conflicting additions to {owner}.{name}")
+            additions[name] = current | values
+    return additions
+
+
+def literal_mappings(text: str, owner: str | None = None) -> dict[str, dict[str, str]]:
+    """Literal dict assignments in a chunk, with declared additions for the same owner."""
     found: dict[str, dict[str, str]] = {}
     for match in re.finditer(r"^\s*([A-Za-z_]\w*)\s*=\s*\{", text, flags=re.M):
         start = match.end() - 1
@@ -197,6 +218,11 @@ def literal_mappings(text: str) -> dict[str, dict[str, str]]:
             isinstance(k, str) and isinstance(v, str) for k, v in value.items()
         ):
             found[match.group(1)] = value
+    for name, additions in declared_rule_mappings(REPO, owner).items():
+        if name in found:
+            if any(key in found[name] and found[name][key] != value for key, value in additions.items()):
+                raise ValueError(f"Conflicting resource names in {owner}.{name}")
+            found[name].update(additions)
     return found
 
 
@@ -222,8 +248,10 @@ def template_tools(owner: str | None) -> set[str]:
 def resolve_call(kind: str, call: str, text: str, owner: str | None) -> set[str] | None:
     """Candidate values of one non-literal CTX call, or None when it cannot be read from literals."""
     subscript = SUBSCRIPT.fullmatch(call)
-    if kind == "env" and subscript and subscript.group(1) in literal_mappings(text):
-        return set(literal_mappings(text)[subscript.group(1)].values())
+    if kind in {"env", "db"} and subscript:
+        mapping = literal_mappings(text, owner).get(subscript.group(1))
+        if mapping is not None:
+            return set(mapping.values())
     if kind == "db":
         names = set(re.findall(r"[A-Za-z_]\w*", re.sub(LITERAL, "", call))) - NOT_NAMES
         tool_loop = all(re.search(rf"\bfor\s+{name}\s+in\s+\w*tools\b", text) for name in names)
@@ -307,9 +335,10 @@ def rule_environments() -> dict[str, dict]:
     for path in rule_files():
         if path.name == "DatabaseSnakefile":
             continue
-        chunks, _ = split_chunks(path)
+        chunks, assigned = split_chunks(path)
         for chunk in chunks:
-            mappings = literal_mappings(chunk.text)
+            owner, _ = header_guards(chunk, assigned)
+            mappings = literal_mappings(chunk.text, owner)
             for rule, body in rules_in(chunk):
                 directive = conda_section(body)
                 if not directive.strip():

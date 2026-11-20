@@ -21,18 +21,6 @@ resources:
     archive: tar.gz
     strip_components: 1
     archive_name: genomad_db_v1.9.tar.gz
-  phabox:
-    version: user-supplied
-    access: manual
-    summary: PhaBOX reference bundle for phage taxonomy, lifestyle and host prediction
-    homepage: https://github.com/KennthShang/PhaBOX
-    license: Check upstream terms before acquisition or redistribution.
-    expected:
-    - '**/*.faa'
-    - '**/*.csv'
-    builder: none
-    space_bytes: null
-    environment: phabox
   dramv:
     version: 1.4.6-compatible
     access: manual

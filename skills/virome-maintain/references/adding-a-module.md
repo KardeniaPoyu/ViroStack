@@ -101,3 +101,15 @@ tests, and note it in `docs/modules/README.md`. Read the value with `settings["k
 - A conformance line naming `ensure()`, `benchmark:` or `CTX.result`: fix the rule as step 3 says.
 - `test_checked_in_map_is_current` fails: run `python scripts/module_map.py` and commit the result.
 - The DAG dry-run shows your rule while the module is disabled: something is outside the guard.
+
+## Worked example
+
+`examples/modules/fixture_observations/` reads an existing table and declares a
+`votu_features@1` product. The module manifest declares its input, columns, methods
+and supplementary deliverable. Its rule binds the files to one entry in `scripts/`.
+Place the configuration template beside the manifest and keep environments, database
+recipes and tests with the module.
+
+Freeze the example with `release --module-dir` and plan it with the module enabled.
+The example test follows the product through `result_summary`, `methods`, `export`
+and `extend`.

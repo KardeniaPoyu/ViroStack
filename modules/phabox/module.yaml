@@ -1,0 +1,47 @@
+name: phabox
+version: '1.0.0'
+stage: annotate
+requires: [viral_catalog]
+summary: Publish catalog-bound features from a saved PhaBOX table.
+methods: Saved PhaBOX columns were projected onto the selected catalog in its existing order.
+evidence:
+  level: <=L2
+  record: Saved-table projection and compatibility checks on an inert fixture.
+  next_gate: Frozen package planning and archived output comparison.
+provides:
+  phabox:
+    type: votu_features@1
+    table: features.tsv
+    status: status.json
+    fields:
+      lineage: {type: string, unit: lineage, compatibility_name: phabox_lineage}
+      realm: {type: string, unit: lineage, compatibility_name: phabox_realm}
+      kingdom: {type: string, unit: lineage, compatibility_name: phabox_kingdom}
+      phylum: {type: string, unit: lineage, compatibility_name: phabox_phylum}
+      class: {type: string, unit: lineage, compatibility_name: phabox_class}
+      order: {type: string, unit: lineage, compatibility_name: phabox_order}
+      family: {type: string, unit: lineage, compatibility_name: phabox_family}
+      genus: {type: string, unit: lineage, compatibility_name: phabox_genus}
+      genus_cluster: {type: string, unit: label, compatibility_name: phabox_genus_cluster}
+      lifestyle: {type: string, unit: label, compatibility_name: phabox_lifestyle}
+      host: {type: string, unit: label, compatibility_name: phabox_host}
+      host_method: {type: string, unit: label, compatibility_name: phabox_host_method}
+      lifestyle_score: {type: string, unit: source_value, compatibility_name: phabox_lifestyle_score}
+      host_score: {type: string, unit: source_value, compatibility_name: phabox_host_score}
+      host_ncbi_lineage: {type: string, unit: lineage, compatibility_name: phabox_host_ncbi_lineage}
+      host_gtdb_lineage: {type: string, unit: lineage, compatibility_name: phabox_host_gtdb_lineage}
+deliver:
+  - features.tsv
+database_order:
+  phabox: 9
+method_tools:
+  phabox:
+    order: 13
+    display:
+    - PhaBOX
+    - - phabox
+    - phabox
+rule_mappings:
+  viral_annotation:
+    _annotation_envs: {phabox: phabox}
+    _annotation_database_names: {phabox: phabox}

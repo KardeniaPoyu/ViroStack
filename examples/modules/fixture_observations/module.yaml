@@ -1,0 +1,26 @@
+name: fixture_observations
+version: '1.0.0'
+stage: annotate
+requires: [viral_catalog]
+summary: Publish a toy table of numeric observations with its catalog and table digests.
+methods: The saved fixture observations were copied without recalculating their values.
+provides:
+  observations:
+    type: votu_features@1
+    table: observations.tsv
+    status: status.json
+    fields:
+      score:
+        type: number
+        unit: arbitrary units
+        description: Numeric cell from the fixture
+      note:
+        type: string
+        unit: text
+        description: Optional original label
+evidence:
+  level: <=L2
+  record: Frozen-module integration test on invented records.
+  next_gate: Fixture module for local workflow tests.
+deliver:
+  - {path: observations.tsv, order: 1000}

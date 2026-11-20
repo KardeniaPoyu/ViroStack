@@ -14,12 +14,24 @@ if CTX.enabled("viral_annotation"):
         )
     _annotation_envs = {
         "genomad": "genomad",
-        "phabox": "phabox",
         "imgvr": "catalog",
         "eggnog": "eggnog",
         "dramv": "dramv",
     }
-    _annotation_dbs = {tool: CTX.db(tool) for tool in _annotation_tools}
+    _annotation_database_names = {
+        "genomad": "genomad",
+        "imgvr": "imgvr",
+        "eggnog": "eggnog",
+        "dramv": "dramv",
+    }
+    if "phabox" in _annotation_tools:
+        _bind_phabox = getattr(CTX, "phabox_legacy_bindings", None)
+        if _bind_phabox is None:
+            raise ValueError("The legacy PhaBOX selection requires the phabox module directory")
+        _legacy_phabox = _bind_phabox()
+        _annotation_envs["phabox"] = _legacy_phabox["environment"]
+        _annotation_database_names["phabox"] = _legacy_phabox["database"]
+    _annotation_dbs = {tool: CTX.db(_annotation_database_names[tool]) for tool in _annotation_tools}
     for _tool in _annotation_tools:
         CTX.env(_annotation_envs[_tool])
     _annotation_catalog = CTX.catalog()

@@ -28,6 +28,7 @@
     "alone/marker_tree",
     "alone/microbial_profiles",
     "alone/microdiversity",
+    "alone/phabox",
     "alone/protein_prediction",
     "alone/qc",
     "alone/reference_annotation",

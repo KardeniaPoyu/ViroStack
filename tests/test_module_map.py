@@ -101,6 +101,8 @@ def test_rule_environments_follow_the_conda_directive() -> None:
             "wildcard": "tool",
         }
     ]
+    assert envs["viral_annotation_tool"]["mappings"][0]["values"]["phabox"] == "phabox"
+    assert not envs["viral_annotation_tool"].get("unresolved")
     assert "all" not in envs  # no conda directive
 
 

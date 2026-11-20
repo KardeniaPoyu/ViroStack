@@ -221,7 +221,6 @@ database_order:
   eggnog: 11
   genomad: 2
   imgvr: 12
-  phabox: 9
 method_tools:
   genomad:
     order: 12
@@ -229,12 +228,6 @@ method_tools:
     - geNomad
     - - genomad
     - genomad
-  phabox:
-    order: 13
-    display:
-    - PhaBOX
-    - - phabox
-    - phabox
   eggnog:
     order: 14
     display:

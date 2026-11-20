@@ -8,6 +8,7 @@ WORKFLOW_SCRIPTS = Path(__file__).resolve().parents[3] / "workflow/scripts"
 sys.path.insert(0, str(WORKFLOW_SCRIPTS / "catalogs"))
 sys.path.insert(0, str(WORKFLOW_SCRIPTS))
 from catalogs import pair_ani  # noqa: E402
+from control.module_hooks import load_hooks  # noqa: E402
 from lib.cells import ko_ids  # noqa: E402
 
 
@@ -245,29 +246,15 @@ def parse_genomad_lineage(lineage):
     return out
 
 
+def _phabox_reader():
+    path = WORKFLOW_SCRIPTS.parents[1] / "modules/phabox/scripts/saved_table.py"
+    if not path.is_file():
+        raise ValueError("The selected saved PhaBOX table requires the phabox module directory")
+    return load_hooks(path)
+
+
 def parse_phabox_lineage(lineage):
-    # PhaBOX: acellular root:Viruses;realm:Duplodnaviria;...;genus:Rauchvirus
-    out = {r: "" for r in RANKS}
-    if not lineage or lineage in {"-", "filtered", "no hits to database"}:
-        return out
-    mapping = {
-        "realm": "realm",
-        "kingdom": "kingdom",
-        "phylum": "phylum",
-        "class": "class",
-        "order": "order",
-        "family": "family",
-        "genus": "genus",
-    }
-    for part in lineage.split(";"):
-        if ":" not in part:
-            continue
-        k, v = part.split(":", 1)
-        k = k.strip()
-        v = v.strip()
-        if k in mapping and v:
-            out[mapping[k]] = v
-    return out
+    return _phabox_reader().parse_phabox_lineage(lineage)
 
 
 def read_genomad(path: Path):
@@ -295,34 +282,11 @@ def genomad_records(rows):
 
 
 def read_phabox(path: Path):
-    with path.open(newline="") as handle:
-        return phabox_records(csv.DictReader(handle, delimiter="\t"))
+    return _phabox_reader().read_phabox(path)
 
 
 def phabox_records(rows):
-    out = {}
-    for row in rows:
-        votu = row.get("Accession", "")
-        if not votu:
-            continue
-        if votu in out:
-            raise ValueError(f"Duplicate PhaBOX Accession: {votu}")
-        rec = {
-            "phabox_lineage": row.get("Lineage", ""),
-            "phabox_genus": row.get("Genus", ""),
-            "phabox_genus_cluster": row.get("GenusCluster", ""),
-            "phabox_lifestyle": row.get("TYPE", ""),
-            "phabox_lifestyle_score": row.get("PhaTYPScore", ""),
-            "phabox_host": row.get("Host", ""),
-            "phabox_host_score": row.get("CHERRYScore", ""),
-            "phabox_host_method": row.get("Method", ""),
-            "phabox_host_ncbi_lineage": row.get("Host_NCBI_lineage", ""),
-            "phabox_host_gtdb_lineage": row.get("Host_GTDB_lineage", ""),
-        }
-        for rank, value in parse_phabox_lineage(row.get("Lineage", "")).items():
-            rec[f"phabox_{rank}"] = value or "Unclassified"
-        out[votu] = rec
-    return out
+    return _phabox_reader().phabox_records(rows)
 
 
 def imgvr_passes(pident, qcov, identity_percent, query_coverage_percent):
