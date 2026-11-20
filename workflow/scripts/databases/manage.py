@@ -850,6 +850,22 @@ def verify_receipt(receipt_path: Path | None, *, full: bool = False) -> dict:
     }
 
 
+def reuse_registration(receipt_path: Path, source: Path, version: str, name: str) -> dict:
+    """Retry from a full receipt for this resource, version and source without rewriting it."""
+    receipt = json.loads(receipt_path.read_text())
+    if (
+        receipt.get("schema_version") != 2
+        or receipt.get("validation_level") != "content_verified"
+        or not receipt.get("content_identity")
+        or not receipt.get("files")
+        or (receipt.get("resource"), receipt.get("version"), receipt.get("path"))
+        != (name, version, str(source.resolve()))
+    ):
+        raise ResourceError(f"Existing receipt does not match this registration: {receipt_path}")
+    verify_receipt(receipt_path)
+    return dict(receipt, execution="receipt_reused")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -892,6 +908,11 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--structure-only", action="store_true")
     parser.add_argument(
+        "--reuse-receipt",
+        action="store_true",
+        help="register: reuse a matching full receipt after checking file membership, sizes and mtimes",
+    )
+    parser.add_argument(
         "--version",
         help="Version label that pins a user-supplied registry entry "
         "(register, validate, tool-setup; no registry copy needed)",
@@ -915,6 +936,8 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
     try:
+        if args.reuse_receipt and (args.action != "register" or args.structure_only):
+            raise ResourceError("--reuse-receipt requires a full register")
         registry = load_registry(args.registry)
         if args.action == "list":
             result = {
@@ -951,11 +974,16 @@ def main(argv=None) -> int:
                         config_values(args.source, spec["version"], args.receipt),
                         check_only=True,
                     )
-                result = validate_resource(
-                    args.source, spec, args.resource, hash_files=not args.structure_only
-                )
-                if args.receipt:
-                    write_receipt(result, args.receipt)
+                if args.reuse_receipt and args.receipt.is_file():
+                    result = reuse_registration(
+                        args.receipt, args.source, str(spec["version"]), args.resource
+                    )
+                else:
+                    result = validate_resource(
+                        args.source, spec, args.resource, hash_files=not args.structure_only
+                    )
+                    if args.receipt:
+                        write_receipt(result, args.receipt)
                 if args.write_config:
                     result["config_update"] = apply_config(
                         args, args.resource, config_values(result["path"], spec["version"], args.receipt)

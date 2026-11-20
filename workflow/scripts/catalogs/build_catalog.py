@@ -7,9 +7,10 @@ aniclust runs a second time on the ANI table with every such pair given its othe
 """
 
 from __future__ import annotations
-import argparse, hashlib, json, shutil, sys
+import argparse, hashlib, json, shutil, sys, tempfile
 from pathlib import Path
-from common import fasta, table, write_fasta, run, attempt, status, copy
+from common import fasta, table, write_fasta, run, attempt, status, copy, sha
+import membership
 import pair_ani
 
 # BLAST tabular fields of the catalog search, in output order: BLAST's `std` twelve, the two sequence
@@ -82,16 +83,50 @@ def collect_stage(samples, allseq, members, unattributed=()):
 
 
 def database_stage(allseq, directory, log):
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
+    directory = Path(directory).resolve()
+    work = attempt(directory)
+    candidates_sha256 = sha(allseq)
     count = len(fasta(allseq))
+    prefix = None
     if count:
-        run(["makeblastdb", "-in", allseq, "-dbtype", "nucl", "-out", directory / "database"], log)
+        prefix = work / "database"
+        run(["makeblastdb", "-in", allseq, "-dbtype", "nucl", "-out", prefix], log)
         for suffix in ("nhr", "nin", "nsq"):
-            path = directory / f"database.{suffix}"
+            path = prefix.with_suffix(f".{suffix}")
             if not path.is_file() or not path.stat().st_size:
                 raise ValueError(f"Missing BLAST index volume: {path}")
-    status(directory / "status.json", "succeeded" if count else "no_candidates", candidate_count=count)
+    if sha(allseq) != candidates_sha256:
+        raise ValueError("Catalog candidates changed while building the BLAST index")
+    result = work / "status.json"
+    status(
+        result,
+        "succeeded" if count else "no_candidates",
+        candidate_count=count,
+        candidates_sha256=candidates_sha256,
+        database_prefix=str(prefix.relative_to(directory)) if prefix else None,
+    )
+    result.replace(directory / "status.json")
+
+
+def shard_database(database, allseq):
+    directory = Path(database).resolve()
+    record_path = directory / "status.json"
+    record = json.loads(record_path.read_text()) if record_path.is_file() else {}
+    if "database_prefix" not in record:
+        # Earlier standalone callers used a plain makeblastdb directory.
+        return directory / "database", len(fasta(allseq))
+    if record.get("candidates_sha256") != sha(allseq):
+        raise ValueError("BLAST index was built from different catalog candidates")
+    count = record["candidate_count"]
+    relative = record["database_prefix"]
+    if type(count) is int and count == 0 and relative is None:
+        return None, 0
+    if type(count) is not int or count < 1 or not isinstance(relative, str) or not relative:
+        raise ValueError(f"Invalid catalog BLAST index record: {record_path}")
+    prefix = directory / relative
+    if not prefix.resolve().is_relative_to(directory.resolve()):
+        raise ValueError(f"BLAST index prefix escapes the catalog database directory: {relative}")
+    return prefix, count
 
 
 def shard_stage(query, allseq, database, output, threads, log):
@@ -100,31 +135,34 @@ def shard_stage(query, allseq, database, output, threads, log):
     if not fasta(query):
         output.write_text("")
         return
-    count = len(fasta(allseq))
+    prefix, count = shard_database(database, allseq)
     if not count:
         raise ValueError("Nonempty query requires candidates")
-    run(
-        [
-            "blastn",
-            "-task",
-            "megablast",
-            "-query",
-            query,
-            "-db",
-            Path(database) / "database",
-            "-outfmt",
-            "6 " + " ".join(BLAST_FIELDS),
-            "-max_target_seqs",
-            count,
-            "-out",
-            output,
-            "-num_threads",
-            threads,
-        ],
-        log,
-    )
-    if not output.is_file():
-        raise ValueError("BLAST did not produce its output")
+    with tempfile.TemporaryDirectory(prefix=".blast-", dir=output.parent) as native:
+        result = Path(native) / output.name
+        run(
+            [
+                "blastn",
+                "-task",
+                "megablast",
+                "-query",
+                query,
+                "-db",
+                prefix,
+                "-outfmt",
+                "6 " + " ".join(BLAST_FIELDS),
+                "-max_target_seqs",
+                count,
+                "-out",
+                result,
+                "-num_threads",
+                threads,
+            ],
+            log,
+        )
+        if not result.is_file():
+            raise ValueError("BLAST did not produce its output")
+        result.replace(output)
 
 
 def select_columns(source, destination, names):
@@ -145,12 +183,20 @@ def select_columns(source, destination, names):
 
 def cluster_members(path):
     """representative -> frozenset of members, from an aniclust output (one line per cluster)."""
-    clusters = {}
-    with Path(path).open() as handle:
-        for line in handle:
-            representative, members = line.rstrip("\n").split("\t")
-            clusters[representative] = frozenset(members.split(","))
-    return clusters
+    return {rep: frozenset(members) for rep, members in membership.read_clusters(path, native=True)}
+
+
+def verify_candidate_manifest(by_id, path):
+    declared = membership.read_manifest(path)
+    if declared.keys() != by_id.keys():
+        raise ValueError(f"Candidate manifest IDs differ from the candidate FASTA: {path}")
+    for identifier, record in by_id.items():
+        sequence = record["sequence"]
+        expected = declared[identifier]
+        if str(len(sequence)) != expected.get("length") or (
+            hashlib.sha256(sequence.encode()).hexdigest() != expected.get("sequence_sha256")
+        ):
+            raise ValueError(f"Candidate manifest identity differs for {identifier}: {path}")
 
 
 def order_sensitive_clustering(reversed_outcomes, ani, clusters, work, cluster):
@@ -240,12 +286,12 @@ def main():
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
     work = attempt(a.work)
-    records = [
-        dict(joint_id=i, description=description, sequence=seq) for i, description, seq in fasta(a.allseq)
-    ]
+    by_id = {i: dict(description=description, sequence=seq) for i, description, seq in fasta(a.allseq)}
+    if a.members:
+        verify_candidate_manifest(by_id, a.members)
     allseq = Path(a.allseq)
     audit = out / "pair_ani_audit.tsv"
-    if not records:
+    if not by_id:
         write_fasta(out / "representatives.fna", [])
         (out / "clusters.tsv").write_text("")
         table(out / "membership.tsv", ["representative_id", "member_id"], [])
@@ -262,7 +308,7 @@ def main():
     aniclust = scripts[-1]
     blast = work / "alignments.tsv"
     ani = work / "ani.tsv"
-    clusters = out / "clusters.tsv"
+    clusters = work / "clusters.tsv"
     with blast.open("wb") as merged:
         merged.write(("\t".join(BLAST_FIELDS) + "\n").encode())
         for shard in a.shards:
@@ -289,6 +335,11 @@ def main():
             ],
             a.log,
         )
+        partition = membership.read_clusters(output, native=True)
+        membership.check(partition, by_id, output, a.members or allseq)
+        if {member for _, members in partition for member in members} != by_id.keys():
+            raise ValueError("Clustering did not represent every input candidate")
+        return partition
 
     pair_summary = None
     reversed_outcomes = {}
@@ -296,13 +347,13 @@ def main():
         pair_summary = pair_ani.compute(
             blast,
             ani,
-            audit,
+            work / "audit.tsv",
             min_ani=settings["ani_percent"],
             min_qcov=0,
             min_tcov=settings["shorter_sequence_coverage_percent"],
             reversed_outcomes=reversed_outcomes,
             # aniclust's order on equal length, for the audit's reverse-only pairs (audit V33 (a))
-            rank={r["joint_id"]: i for i, r in enumerate(records)},
+            rank={name: i for i, name in enumerate(by_id)},
         )
         pair_summary["audit"] = str(audit)
         scripts.insert(0, Path(pair_ani.__file__).resolve())
@@ -310,46 +361,30 @@ def main():
         projected = work / "alignments.checkv_anicalc.tsv"
         select_columns(blast, projected, CHECKV_ANICALC_FIELDS)
         run([sys.executable, scripts[0], "-i", projected, "-o", ani], a.log)
-    cluster(ani, clusters)
+    partition = cluster(ani, clusters)
     if pair_summary is not None:
         pair_summary["order_sensitive_clustering"] = order_sensitive_clustering(
             reversed_outcomes, ani, clusters, work, cluster
         )
         with Path(a.log).open("a") as handle:
             handle.write("\npair_ani: " + json.dumps(pair_summary, sort_keys=True) + "\n")
-    by_id = {r["joint_id"]: r for r in records}
-    representatives = []
-    members = []
-    seen_members = set()
-    with clusters.open() as h:
-        for line in h:
-            values = line.rstrip("\n").split("\t")
-            if len(values) != 2:
-                raise ValueError(
-                    "Unexpected ANI cluster output; expected representative and comma-separated members"
-                )
-            representative = values[0]
-            cluster_members = values[1].split(",")
-            if representative not in by_id or representative in representatives:
-                raise ValueError("Invalid or duplicate representative ID")
-            representatives.append(representative)
-            for member in cluster_members:
-                if member not in by_id or member in seen_members:
-                    raise ValueError("Invalid or repeated cluster member")
-                seen_members.add(member)
-                members.append(dict(representative_id=representative, member_id=member))
-    if seen_members != set(by_id):
-        raise ValueError("Clustering did not represent every input candidate")
+    copy(clusters, out / "clusters.tsv")
+    if pair_summary is not None:
+        copy(work / "audit.tsv", audit)
     write_fasta(
         out / "representatives.fna",
-        [(by_id[name]["description"], by_id[name]["sequence"]) for name in representatives],
+        [(by_id[name]["description"], by_id[name]["sequence"]) for name, _ in partition],
     )
-    table(out / "membership.tsv", ["representative_id", "member_id"], members)
+    table(
+        out / "membership.tsv",
+        ["representative_id", "member_id"],
+        (dict(representative_id=rep, member_id=member) for rep, members in partition for member in members),
+    )
     status(
         out / "status.json",
         "succeeded",
-        candidate_count=len(records),
-        representative_count=len(representatives),
+        candidate_count=len(by_id),
+        representative_count=len(partition),
         method="blast_megablast_checkv_ani"
         if method == "checkv_anicalc"
         else "blast_megablast_unique_columns_ani",

@@ -6,7 +6,11 @@ import hashlib
 import json
 import math
 import platform
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.fasta import open_fasta  # noqa: E402
 
 MISSING = {"", "-", "NA", "N/A", "None"}
 
@@ -114,7 +118,7 @@ def provenance(outdir, inputs, parameters, script, status="computed", software=N
 def fasta(path):
     records = {}
     name = None
-    with Path(path).open() as handle:
+    with open_fasta(path) as handle:
         for line in handle:
             line = line.strip()
             if not line:

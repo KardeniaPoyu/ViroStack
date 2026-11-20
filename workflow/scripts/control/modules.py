@@ -73,7 +73,13 @@ def module_dirs(repo: Path) -> list[Path]:
 
 
 def describe(directory: Path) -> dict:
-    data = yaml.safe_load((directory / "module.yaml").read_text()) or {}
+    path = directory / "module.yaml"
+    try:
+        data = yaml.safe_load(path.read_text())
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        raise ValueError(f"Cannot read module manifest {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a mapping")
     return {**data, "dir": directory}
 
 
@@ -242,8 +248,15 @@ def check_module(
         if not str(module.get(key) or "").strip():
             problems.append(f"module.yaml: {key} is empty")
     evidence = module.get("evidence") or {}
-    if not str(evidence.get("level") or "").strip():
+    if not isinstance(evidence, dict) or not str(evidence.get("level") or "").strip():
         problems.append("module.yaml: evidence.level is missing (the evidence record)")
+    from lib.feature_products import declared_products, declared_requirements
+
+    for contract in (declared_requirements, declared_products):
+        try:
+            contract(module)
+        except ValueError as exc:
+            problems.append(str(exc))
     try:
         environments = environment_index(repo)
     except ValueError as exc:

@@ -1,6 +1,8 @@
 """Source-preserving optional catalog annotation and abundance summaries."""
 
 import json
+import shlex
+from lib.result_adapters import BUNDLE_SOURCES
 
 if CTX.enabled("result_summary"):
     _summary_options = CTX.module("result_summary")
@@ -47,13 +49,44 @@ if CTX.enabled("result_summary"):
     if ("members" in _summary_sources) != ("clusters" in _summary_sources):
         raise ValueError("result_summary requires both members and clusters or neither")
     _summary_metadata = CTX.config["samples"] or ""
+    _summary_adapters = CTX.summary_adapters(_summary_sources)
+    _named_summary_sources = [name for name in _summary_adapters if name not in BUNDLE_SOURCES]
+    _summary_arguments = [
+        arg for name in _named_summary_sources for arg in ("--table", f"{name}={_summary_sources[name]}")
+    ]
+    _summary_arguments.extend(
+        arg for name in _summary_adapters if name in BUNDLE_SOURCES for arg in ("--adapter", name)
+    )
+    if "iphop" in _summary_adapters and "iphop_record" in _summary_sources:
+        _summary_sources["iphop_native"] = CTX.result("host_prediction", "prediction", "native")
+    _abundance_marker_inputs = []
+    if "abundance" in _summary_adapters:
+        _own_marker, _external_markers = CTX.summary_abundance_markers(
+            _summary_sources, bool(_summary_imports["counts"])
+        )
+        if _own_marker:
+            _summary_arguments.extend(("--abundance-status", _own_marker))
+            _abundance_marker_inputs = [_own_marker]
+        elif _external_markers:
+            _summary_arguments.extend(("--abundance-markers", json.dumps(_external_markers)))
+            _abundance_marker_inputs = list(_external_markers.values())
+    if _summary_options["taxonomy_policy"] != "legacy":
+        _summary_arguments.extend(["--taxonomy-policy", _summary_options["taxonomy_policy"]])
+    _feature_products, _feature_manifests = CTX.summary_feature_inputs()
+    if _feature_products:
+        _summary_arguments.extend(("--feature-products", json.dumps(_feature_products)))
+    _summary_arguments = f" {shlex.join(_summary_arguments)}" if _summary_arguments else ""
     CTX.targets.append(CTX.result("result_summary", "status.json"))
 
     rule build_result_summary:
         input:
             catalog=CTX.catalog(),
             sources=list(_summary_sources.values()),
-            statuses=list(_summary_statuses.values()),
+            statuses=[*_summary_statuses.values(), *_abundance_marker_inputs],
+            features=[
+                *_feature_manifests,
+                *(spec[key] for spec in _feature_products.values() for key in ("table", "status")),
+            ],
             metadata=[_summary_metadata] if _summary_metadata else [],
         output:
             annotation=CTX.result("result_summary", "annotation.tsv"),
@@ -72,16 +105,17 @@ if CTX.enabled("result_summary"):
             CTX.env("core-python")
         params:
             script=CTX.script("summary/build.py"),
-            sources=json.dumps(_summary_sources),
+            sources=json.dumps({k: v for k, v in _summary_sources.items() if k not in _named_summary_sources}),
+            adapter_args=_summary_arguments,
             statuses=json.dumps(_summary_statuses),
-            metadata=_summary_metadata,
+            metadata_arg=f" --metadata {shlex.quote(_summary_metadata)}" if _summary_metadata else "",
             out=CTX.result("result_summary"),
             identity=_summary_options["extensions"]["imgvr_identity_percent"],
             coverage=_summary_options["extensions"]["imgvr_query_coverage_percent"],
         shell:
-            "python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q} "
-            "--metadata {params.metadata:q} --out {params.out:q} "
-            "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage} > {log:q} 2>&1"
+            "python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q}"
+            "{params.metadata_arg} --out {params.out:q} "
+            "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage}{params.adapter_args} > {log:q} 2>&1"
 
     _virome_ext = _summary_options["extensions"]
     _summary_annotation = CTX.result("result_summary", "annotation.tsv")

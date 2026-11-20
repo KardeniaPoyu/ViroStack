@@ -83,6 +83,7 @@ executor printed into the Snakemake error block.
 | `disk` | `No space left on device`, `Errno 28`, `Disk quota exceeded` and similar in a tail. |
 | `node_failure` | Scheduler state NODE_FAIL/BOOT_FAIL. |
 | `cancelled` | Scheduler state CANCELLED/PREEMPTED/REVOKED, or `CANCELLED` in a tail. |
+| `scheduler_config` | The Slurm generic log for this job reports an invalid or unsafe watchdog configuration before the rule ran. |
 | `tool_error` | None of the above, but the job's logs contain output: the tool itself reported the error (read `log_tails`). |
 | `unknown` | No evidence: no scheduler state and no log output. |
 

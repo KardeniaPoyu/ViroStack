@@ -16,7 +16,13 @@ import json
 import re
 from pathlib import Path
 
-from control.config import BREADTH_POLICY, ConfigError, MODULES, recorded_default_policy, recorded_policy_file
+from control.config import (
+    BREADTH_POLICY,
+    BUILTIN_MODULES,
+    ConfigError,
+    recorded_default_policy,
+    recorded_policy_file,
+)
 
 # tool key -> (display name, package names to look up, citation key or None)
 TOOLS = {
@@ -178,7 +184,7 @@ def module_tools(module: str, p: dict, config: dict | None = None) -> list[str]:
     if module == "marker_tree":
         return ([] if p.get("proteins") else genes) + ["mafft", "iqtree"]
     if module == "crispr":
-        return ["minced"] + (["blast"] if p.get("match_viruses") else [])
+        return ([] if p.get("import_arrays") else ["minced"]) + (["blast"] if p.get("match_viruses") else [])
     if module == "euk_rrna":
         return ["barrnap"] + (["seqkit", "blast"] if p.get("classify") else [])
     return fixed.get(module, [])
@@ -193,12 +199,13 @@ def load_run(run: Path) -> dict:
     attempt = json.loads(latest_path.read_text())
     directory = run / "provenance/attempts" / attempt["attempt"]
     effective = json.loads((directory / "effective-config.json").read_text())
-    started = json.loads((directory / "record.json").read_text()).get("started")
+    attempt_record = json.loads((directory / "record.json").read_text())
     return {
         "record": record,
         "attempt": attempt,
+        "attempt_record": attempt_record,
         "effective": effective,
-        "snakemake": snakemake_version(run, started),
+        "snakemake": snakemake_version(run, attempt_record.get("started")),
     }
 
 
@@ -476,7 +483,38 @@ def sample_summary(p, n, run):
     )
 
 
-def result_summary(p, n, run):
+def imgvr_coverage_description(source_run):
+    if source_run is not None:
+        table = source_run / "results/result_summary/annotation.tsv"
+        if not table.is_file():
+            return " The recorded run has no summary annotation table documenting the IMG/VR coverage rule."
+        if (source_run / "provenance/products.json").exists():
+            from control.identity import IdentityError
+            from control.products import verify_import
+
+            try:
+                product = verify_import(table)
+            except IdentityError:
+                product = None
+            if not product or Path(product["run"]).resolve() != source_run.resolve():
+                return " The IMG/VR coverage rule could not be verified from the recorded annotation table."
+        with table.open(newline="", encoding="utf-8") as handle:
+            columns = set(next(csv.reader(handle, delimiter="\t"), ()))
+        if not {"imgvr_qcov_hsp_union", "imgvr_scov_hsp_union"} <= columns:
+            if "imgvr_identity_method" in columns:
+                return (
+                    " IMG/VR coverage for thresholding was the merged HSP span on each sequence. "
+                    "The annotation table states the separate identity rule."
+                )
+            return " The recorded annotation table does not identify the IMG/VR coverage rule."
+    return (
+        " With btop, query and subject coverage were the query and subject bases of the same counted "
+        "columns; without btop, coverage was the merged span of the HSPs (the merged span is "
+        "reported in both cases, outside the thresholds)."
+    )
+
+
+def result_summary(p, n, run, source_run=None):
     extensions = p["extensions"]
     text = (
         "A per-vOTU table joined the outputs of the annotation, host-prediction, quality, contamination-flag, "
@@ -493,11 +531,10 @@ def result_summary(p, n, run):
         "by bitscore, then length, query start and subject start, and a column counted only when neither its "
         "query nor its subject base had been counted, gap columns included as non-identical; for a stored "
         "IMG/VR search without btop, each HSP was weighted by the query bases it added instead, and the "
-        "annotation table names the rule used. With btop, query and subject coverage were the query and "
-        "subject bases of the same counted columns; without btop, coverage was the merged span of the HSPs "
-        "(the merged span is reported in both cases, outside the thresholds). Whether any other IMG/VR "
-        "target met both thresholds was reported separately."
+        "annotation table names the rule used."
     )
+    text += imgvr_coverage_description(source_run)
+    text += " Whether any other IMG/VR target met both thresholds was reported separately."
     if extensions["taxonomy_composition"]:
         text += " TPM was summed per sample for each taxon of this taxonomy at every rank."
     if extensions["imgvr_comparison"]:
@@ -802,7 +839,17 @@ def mag_virus_integration(p, n, run):
 
 
 def crispr(p, n, run):
-    text = f"CRISPR arrays were detected in each sample's contigs with {n('minced')} (at least {p['min_repeats']} repeats)."
+    if p.get("import_arrays"):
+        text = (
+            "Archived MinCED arrays and spacers were imported by sample. Their file hashes and the "
+            "assembly SHA-256 were checked against the archive manifest "
+            f"(recorded threshold of at least {p['min_repeats']} repeats)."
+        )
+    else:
+        text = (
+            f"CRISPR arrays were detected in each sample's contigs with {n('minced')} "
+            f"(at least {p['min_repeats']} repeats)."
+        )
     if p["match_viruses"]:
         text += (
             f" Spacers were matched to the vOTU representatives with {n('blast')} blastn-short (E-value at most "
@@ -1015,18 +1062,31 @@ def paragraph(
                 f"DeepVirFinder, run with {source} (contigs of at least {p['deepvirfinder_min_length_bp']} bp, "
                 f"score at least {p['deepvirfinder_score']} and p-value at most {p['deepvirfinder_pvalue']})"
             )
+        detection = "Viral contigs were predicted with " + "; ".join(parts) + ". " if parts else ""
+        if p.get("genomad_candidate_import"):
+            detection += "Previously selected geNomad calls were imported and verified against the same sample assemblies. "
         return (
-            "Viral contigs were predicted with "
-            + "; ".join(parts)
-            + ". Candidates of all selected tools were combined (union by sequence) and tool support was "
+            detection
+            + "Candidates of all selected tools were combined (union by sequence) and tool support was "
             "counted per identical sequence; tools whose calls overlapped on the same contig were recorded "
             "separately."
         )
     if module == "viral_quality":
+        imported_support = p.get("use_imported_candidate_support", False)
+        native_support = config is None or config.get("modules", {}).get("viral_detection", {}).get("enabled")
+        caller_minimum = p.get("community_min_exact_callers", 2)
+        caller_text = ""
+        if (native_support or imported_support) and caller_minimum:
+            caller_text = (
+                ", distinct support from more than one caller"
+                if caller_minimum == 2
+                else f", identical-sequence evidence from at least {caller_minimum} distinct callers"
+            )
         evidence = (
-            ""
-            if not p["min_viral_genes"]
-            else f", supported by at least {p['min_viral_genes']} viral genes, more than one prediction tool or CheckV medium quality or better"
+            f", supported by at least {p['min_viral_genes']} viral genes{caller_text}, "
+            "or CheckV medium quality or better"
+            if p["min_viral_genes"]
+            else ""
         )
         return (
             f"Candidates were assessed with {n('checkv')}. Community candidates were at least "
@@ -1043,6 +1103,11 @@ def paragraph(
                 "before every region got its own second CheckV assessment (decision B4-D2): a sequence with a "
                 "single viral region kept the CheckV estimates of the whole sequence; check that release's "
                 "documentation for sequences with several regions. "
+            )
+            + (
+                "Imported caller support was matched per sample and candidate and checked against sequence SHA-256. "
+                if imported_support
+                else ""
             )
             + "A candidate for which CheckV gave no contamination estimate was treated as having none."
         )
@@ -1077,6 +1142,8 @@ def paragraph(
         )
     if module == "viral_abundance":
         return abundance_paragraph(p, n, breadth_record_set(run))
+    if module == "result_summary":
+        return result_summary(p, n, RunContext(config), run)
     if module in NO_PARAGRAPH:
         return None
     if module in WRITERS:
@@ -1227,15 +1294,61 @@ def flatten(value, prefix=""):
         yield prefix.rstrip("."), value
 
 
-def bib_entries(keys: set[str], bib: Path) -> str:
+def bibliography(bib: Path) -> dict[str, str]:
     text = bib.read_text()
     entries = re.split(r"\n(?=@)", text)
-    chosen = [
-        entry.strip()
+    return {
+        match.group(1): entry.strip()
         for entry in entries
-        if (m := re.match(r"@\w+\{([^,]+),", entry.strip())) and m.group(1) in keys
-    ]
-    return "\n\n".join(chosen) + "\n"
+        if (match := re.match(r"@\w+\{([^,]+),", entry.strip()))
+    }
+
+
+def bib_entries(keys: set[str], bib: Path) -> str:
+    return "\n\n".join(entry for key, entry in bibliography(bib).items() if key in keys) + "\n"
+
+
+def contributed_methods(data, enabled):
+    if not enabled:
+        return {}, {}
+    from control.modules import discover
+    from control.release import verify_release
+    from control.status import code_digest
+
+    recorded = data["attempt_record"].get("release")
+    if not recorded or not Path(recorded).is_absolute():
+        raise ConfigError(
+            "Contributed module methods require the run's recorded frozen release", code="RUN003"
+        )
+    release = Path(recorded)
+    manifest = verify_release(release)
+    code = (data["record"].get("scientific_identity") or {}).get("code")
+    if code and code_digest(manifest["files"]) != code:
+        raise ConfigError(
+            "Contributed module methods source differs from the run's recorded code", code="RUN003"
+        )
+    declarations = {item["name"]: item for item in discover(release, BUILTIN_MODULES)}
+    statements, references = {}, {}
+    shared = bibliography(release / "docs/references/references.bib")
+    for name in enabled:
+        declaration = declarations.get(name, {})
+        method = declaration.get("methods")
+        if not isinstance(method, str) or not method.strip():
+            raise ConfigError(f"{name} has no methods in the recorded frozen release", code="RUN003")
+        statements[name] = method.strip()
+        keys = declaration.get("citations", [])
+        if not isinstance(keys, list) or any(not isinstance(key, str) or not key.strip() for key in keys):
+            raise ConfigError(f"{name} module.yaml citations must list bibliography keys", code="RUN003")
+        own_file = declaration["dir"] / "references.bib"
+        own = bibliography(own_file) if own_file.is_file() else {}
+        for key in keys:
+            entry = own.get(key) or shared.get(key)
+            if entry is None or any(
+                key in source and source[key] != entry for source in (references, shared)
+            ):
+                raise ConfigError(f"{name} cites missing or conflicting reference {key!r}", code="RUN003")
+            references[key] = entry
+    return statements, references
 
 
 def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
@@ -1245,7 +1358,11 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     if data["snakemake"]:
         versions["snakemake"] = {data["snakemake"]}
     modules = data["effective"]["modules"]
-    enabled = [name for name in MODULES if modules.get(name, {}).get("enabled")]
+    contributed = sorted(
+        name for name, entry in modules.items() if name not in BUILTIN_MODULES and entry.get("enabled")
+    )
+    statements, references = contributed_methods(data, contributed)
+    enabled = [name for name in BUILTIN_MODULES if modules.get(name, {}).get("enabled")] + contributed
     used = ["snakemake"] + [
         tool
         for name in enabled
@@ -1270,7 +1387,11 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         "",
     ]
     for name in enabled:
-        text = paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
+        text = (
+            statements.get(name)
+            if name in statements
+            else paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
+        )
         if text is not None:
             if name in RESULT_SENTENCES:
                 text += RESULT_SENTENCES[name](run)
@@ -1313,5 +1434,12 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     keys = {TOOLS[tool][2] for tool in used if TOOLS[tool][2]}
     keys |= {key for tool in used for key in EXTRA_CITATIONS.get(tool, [])}
     keys |= {DATABASE_CITATIONS[name] for name in resources if name in DATABASE_CITATIONS}
-    bib.write_text(bib_entries(keys, repo / "docs/references/references.bib"))
+    if modules.get("viral_detection", {}).get("enabled") and modules["viral_detection"]["parameters"].get(
+        "genomad_candidate_import"
+    ):
+        keys.add("genomad")
+    shared = bibliography(repo / "docs/references/references.bib")
+    selected = {key: entry for key, entry in shared.items() if key in keys}
+    selected.update(references)
+    bib.write_text("\n\n".join(selected.values()) + "\n")
     return [methods, software, bib]

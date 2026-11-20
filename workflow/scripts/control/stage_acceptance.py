@@ -15,7 +15,7 @@ A module counts as finished when each of its status.json files (``RUN/results/MO
 or one level below, as ``status`` reads them, with its ``state`` or ``status`` key:
 ``control.status.recorded_state``) holds an accepted state and every declared target
 exists; a target under ``results/`` must also be a completed product in
-``provenance/products.json`` with the same size. A module without status.json is reported as such
+``provenance/products.json`` with the same size and SHA-256. A module without status.json is reported as such
 (its state is not assumed). The check refuses while a controller holds the run or after an
 interruption, and for a run whose attempts did not record their stage targets.
 """
@@ -131,6 +131,8 @@ def status_problems(path: Path) -> list[str]:
 def check_file(run: Path, relative: str, receipt: dict) -> tuple[list[dict], list[str]]:
     """(checked files, problems) for one declared target; directories are checked member by member."""
     path = run / relative
+    if not path.is_relative_to(run) or path.resolve() != path:
+        return [], [f"{relative} is a linked or out-of-run stage target"]
     if not path.exists():
         return [], [f"{relative} is missing"]
     covered = relative.split("/", 1)[0] == "results"
@@ -139,7 +141,7 @@ def check_file(run: Path, relative: str, receipt: dict) -> tuple[list[dict], lis
         members = sorted(
             str(item.relative_to(run))
             for item in path.rglob("*")
-            if item.is_file() and item.name != ".snakemake_timestamp"
+            if (item.is_file() or item.is_symlink()) and item.name != ".snakemake_timestamp"
         )
         recorded = (receipt.get("directories") or {}).get(relative)
         problems = []
@@ -158,7 +160,10 @@ def check_file(run: Path, relative: str, receipt: dict) -> tuple[list[dict], lis
 
 
 def file_entry(run: Path, relative: str, entry: dict | None, covered: bool) -> tuple[dict, list[str]]:
-    size = (run / relative).stat().st_size
+    path = run / relative
+    if not path.is_file() or path.resolve() != path:
+        return {"path": relative, "receipt": "invalid file"}, [f"{relative} is not a regular in-run file"]
+    size = path.stat().st_size
     item = {"path": relative, "bytes": size, "receipt_sha256": (entry or {}).get("sha256")}
     if not covered:
         item["receipt"] = "not covered (outside results/)"
@@ -169,6 +174,9 @@ def file_entry(run: Path, relative: str, entry: dict | None, covered: bool) -> t
     if entry.get("size") != size:
         item["receipt"] = "size differs"
         return item, [f"{relative} has {size} bytes, the products receipt recorded {entry.get('size')}"]
+    if not entry.get("sha256") or file_hash(path) != entry["sha256"]:
+        item["receipt"] = "sha256 differs"
+        return item, [f"{relative} SHA-256 differs from the completed-product receipt"]
     item["receipt"] = "matches"
     return item, []
 
@@ -216,11 +224,22 @@ def check_stage(run: Path, stage: str) -> dict:
                 found += [{**entry, "module": module} for entry in checked]
                 notes += more
             records = status_files(run, module)
+            verified = {entry["path"] for entry in found}
+            regular = []
             for path in records:
+                relative = str(path.relative_to(run))
+                if path.resolve() != path:
+                    notes.append(f"{relative}: status is a linked file")
+                    continue
+                regular.append(path)
+                if relative not in verified and relative in (receipt.get("files") or {}):
+                    checked, more = check_file(run, relative, receipt)
+                    found += [{**entry, "module": module} for entry in checked]
+                    notes += more
                 notes += [f"{path.relative_to(run)}: {text}" for text in status_problems(path)]
             modules[module] = {
                 "stage": item["name"],
-                "status": summarize_states(records) if records else NO_STATUS,
+                "status": summarize_states(regular) if regular else NO_STATUS,
                 "status_files": [str(path.relative_to(run)) for path in records],
                 "declared_outputs": len(declared),
                 "problems": notes,

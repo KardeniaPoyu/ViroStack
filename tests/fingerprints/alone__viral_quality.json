@@ -1,8 +1,9 @@
 {
  "code": {
-  "workflow/scripts/catalogs/checkv_policy.py": "c5a1984308dc6a828a9906c206c862760e0f7898cf86a17f149b11a899f1000a",
+  "workflow/scripts/catalogs/checkv_policy.py": "27c613e8fc152612e57c24f8be8e8c6771041b741032b7f84c92655cb78acaff",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
-  "workflow/scripts/catalogs/quality.py": "1cc2845335d5ac0ddcbbb638fba689c4dc53aebafb77239373fe68755f74b842",
+  "workflow/scripts/catalogs/quality.py": "74db960aa7e4289c4346b29c49709b35a62637ed76398aeb00def15245c189e3",
+  "workflow/scripts/lib/candidate_sources.py": "373f1950f77dd05edd504f50f205e18ad3e4afc80e873b1e49f32a059d6182e9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
@@ -27,7 +28,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_quality/S1/checkv.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/S1_candidates.fna  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S1 --work <PROJECT>/runs/a/work/viral_quality/S1 --log <PROJECT>/runs/a/logs/viral_quality/S1/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true}'",
+   "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/S1_candidates.fna  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S1 --work <PROJECT>/runs/a/work/viral_quality/S1 --log <PROJECT>/runs/a/logs/viral_quality/S1/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true, \"community_min_exact_callers\": 2}'",
    "environments": [
     "checkv"
    ],
@@ -64,7 +65,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_quality/S2/checkv.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/S2_candidates.fna  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S2 --work <PROJECT>/runs/a/work/viral_quality/S2 --log <PROJECT>/runs/a/logs/viral_quality/S2/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true}'",
+   "command": "python <REPO>/workflow/scripts/catalogs/quality.py --input <PROJECT>/S2_candidates.fna  --database <PROJECT>/db --output <PROJECT>/runs/a/results/viral_quality/S2 --work <PROJECT>/runs/a/work/viral_quality/S2 --log <PROJECT>/runs/a/logs/viral_quality/S2/checkv.log --threads 1 --settings '{\"community_min_length\": 1000, \"community_max_contamination\": 100, \"genome_min_length\": 5000, \"genome_max_contamination\": 10, \"genome_min_quality\": \"medium-quality\", \"min_viral_genes\": 0, \"allow_complete_below_length\": true, \"community_min_exact_callers\": 2}'",
    "environments": [
     "checkv"
    ],

@@ -10,6 +10,7 @@ import csv
 import getpass
 import json
 import os
+import shlex
 import socket
 import uuid
 from datetime import datetime, timezone
@@ -415,9 +416,9 @@ def execution_flags(execution: dict | None) -> str:
     """The options a resume or add needs to run where the latest attempt ran (none without a record)."""
     if execution is None:
         return ""
-    flags = [f"--profile {execution['profile']}"] if execution["profile"] else []
+    flags = [f"--profile {shlex.quote(execution['profile'])}"] if execution["profile"] else []
     flags += [f"--cores {execution['cores']}"] if execution["cores"] is not None else []
-    flags += [f"--conda-prefix {execution['conda_prefix']}"] if execution["conda_prefix"] else []
+    flags += [f"--conda-prefix {shlex.quote(execution['conda_prefix'])}"] if execution["conda_prefix"] else []
     return "".join(f" {flag}" for flag in flags)
 
 
@@ -447,7 +448,7 @@ def decide_next(report: dict, situation: str, config: str) -> dict:
     execution = (report["attempts"]["latest"] or {}).get("execution")
     context = {
         "tool": TOOL,
-        "config": config,
+        "config": shlex.quote(config),
         "run": report["run"],
         "attempt": owner.get("attempt"),
         "pid": owner.get("pid"),
@@ -517,7 +518,7 @@ def checkout_changed(run: Path, release: str | None, repo: Path) -> bool:
 def methods_command(run: str) -> str:
     """`methods` defaults to PROJECT/methods/RUN_NAME only for a run under PROJECT/runs/; else --output."""
     output = "" if Path(run).parent.name == "runs" else " --output DIR"
-    return f"{TOOL} methods --run {run}{output}"
+    return f"{TOOL} methods --run {shlex.quote(str(run))}{output}"
 
 
 def suggest(report: dict, situation: str, config: str, changed_checkout: Callable[[], bool]) -> list[dict]:
@@ -546,8 +547,8 @@ def suggest(report: dict, situation: str, config: str, changed_checkout: Callabl
         found.append(
             {
                 "rule": "extend_reuse",
-                "command": f"{TOOL} extend --from-run {report['run']} --config "
-                f"{config} --output NEW.yaml --run NEW_RUN --dry-run",
+                "command": f"{TOOL} extend --from-run {shlex.quote(report['run'])} --config "
+                f"{shlex.quote(config)} --output NEW.yaml --run NEW_RUN --dry-run",
                 "read_only": True,
                 "why": f"the configuration enables {', '.join(newly)} beyond this finished run and changes "
                 f"more ({others}), so NEXT starts a new run; "
@@ -564,7 +565,7 @@ def suggest(report: dict, situation: str, config: str, changed_checkout: Callabl
         and release["state"] == "verified"
         and changed_checkout()
     ):
-        frozen = f"python {Path(release['path']) / 'scripts/pipeline.py'}"
+        frozen = "python " + shlex.quote(str(Path(release["path"]) / "scripts/pipeline.py"))
         found.append(
             {
                 "rule": "resume_frozen_release",

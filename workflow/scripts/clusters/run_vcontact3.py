@@ -5,7 +5,9 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 from vcontact3_products import accept, accept_empty, catalog_records, digest
+from lib.fasta import tool_input
 
 
 def run(a):
@@ -30,13 +32,14 @@ def run(a):
         log.write_text("empty viral catalog: vConTACT3 not run\n")
         accept_empty(catalog, a.references, receipt, a.accepted)
         return
-    with log.open("w") as f:
+    with TemporaryDirectory(prefix="vcontact3-") as stage, log.open("w") as f:
+        query = tool_input(catalog, Path(stage) / catalog.name.removesuffix(".gz"))
         subprocess.run(
             [
                 "vcontact3",
                 "run",
                 "--nucleotide",
-                str(catalog),
+                str(query),
                 "--output",
                 a.native,
                 "--db-path",

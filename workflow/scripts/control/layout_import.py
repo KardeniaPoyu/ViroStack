@@ -18,13 +18,14 @@ from __future__ import annotations
 
 import csv
 import glob
-import gzip
+import hashlib
 import json
 import re
 import shlex
 import string
 import tempfile
 import textwrap
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -35,6 +36,7 @@ import yaml
 
 from control.config import MODULES, ConfigError, imported_membership_error
 from control.identity import file_hash
+from lib.fasta import read_fasta
 
 DEFAULT_RECIPE = "reads-to-virome-ecology"
 SCHEMA_VERSION = 1
@@ -76,6 +78,7 @@ class SampleProduct:
     fallback: Fallback | None = None
     provenance: tuple[str, str] | None = None  # (table template, id column)
     note: str = ""
+    caller_support: bool = False
 
 
 @dataclass(frozen=True)
@@ -244,6 +247,7 @@ def _sample_product(reader: _Reader, name: str, value: Any) -> SampleProduct:
     data = reader.mapping(value, where, ("columns",), ("fallback", "provenance", "note"))
     columns = _columns(reader, data["columns"], f"{where}.columns")
     fallback = provenance = None
+    caller_support = False
     if "fallback" in data:
         spec = reader.mapping(data["fallback"], f"{where}.fallback", ("columns", "when"), ("reason",))
         alternative = _columns(reader, spec["columns"], f"{where}.fallback.columns")
@@ -272,13 +276,23 @@ def _sample_product(reader: _Reader, name: str, value: Any) -> SampleProduct:
                 f"{where}.provenance",
                 "goes with a product of one FASTA column (contigs or viral_candidates) and no fallback",
             )
-        spec = reader.mapping(data["provenance"], f"{where}.provenance", ("table", "id_column"))
+        spec = reader.mapping(
+            data["provenance"], f"{where}.provenance", ("table", "id_column"), ("caller_support",)
+        )
+        caller_support = spec.get("caller_support", False)
+        if type(caller_support) is not bool or (
+            caller_support and ("viral_candidates" not in columns or spec["id_column"] != "candidate_id")
+        ):
+            reader.fail(
+                f"{where}.provenance.caller_support",
+                "must be a boolean; true requires viral_candidates with id_column candidate_id",
+            )
         provenance = (
             reader.template(spec["table"], f"{where}.provenance.table", per_sample=True),
             reader.text(spec["id_column"], f"{where}.provenance.id_column"),
         )
     note = reader.text(data["note"], f"{where}.note").strip() if "note" in data else ""
-    return SampleProduct(name, columns, fallback, provenance, note)
+    return SampleProduct(name, columns, fallback, provenance, note, caller_support)
 
 
 def _run_products(reader: _Reader, value: Any) -> tuple[dict[str, str], tuple[str, str] | None]:
@@ -472,12 +486,6 @@ def _table(path: Path) -> tuple[list[str], list[dict[str, str]]]:
         return list(reader.fieldnames or []), list(reader)
 
 
-def _fasta_ids(path: Path) -> list[str]:
-    opener = gzip.open if path.suffix == ".gz" else open
-    with opener(path, "rt") as handle:
-        return [(line[1:].split() or [""])[0] for line in handle if line.startswith(">")]
-
-
 def stage_marker(layout: Layout, run: Path, stage: Stage) -> tuple[Path, dict[str, str]]:
     """The stage's completion marker, or that of a stage listed in also_finished_by (IMP001)."""
     names = [stage.name, *stage.also_finished_by]
@@ -564,20 +572,44 @@ def _with_provenance(
         differing.append(f"{table}: no {id_column} column")
         return None
     listed = [row[id_column] for row in rows]
-    if fasta.stat().st_size == 0:
-        if listed:
-            missing.append(f"empty: {fasta} (its provenance table lists {len(listed)} sequence ids)")
-            return None
-        return 0
-    found = _fasta_ids(fasta)
-    if sorted(found) != sorted(listed):
-        odd = sorted(set(found) ^ set(listed))[:3]
+    if any(not name or not name.strip() for name in listed):
+        differing.append(f"sample {sample}: blank or missing {id_column} in {table}")
+        return None
+    if fasta.stat().st_size == 0 and listed:
+        missing.append(f"empty: {fasta} (its provenance table lists {len(listed)} sequence ids)")
+        return None
+
+    duplicates = sorted(name for name, count in Counter(listed).items() if count > 1)
+    if duplicates:
+        differing.append(f"sample {sample}: duplicate IDs in {table}: {', '.join(duplicates[:3])}")
+        return None
+
+    by_id = {row[id_column]: row for row in rows}
+    seen = set()
+    try:
+        for name, sequence in read_fasta(fasta):
+            if name in seen:
+                raise ValueError(f"duplicate FASTA ID {name} in {fasta.name}")
+            if not sequence:
+                raise ValueError(f"empty sequence for {name} in {fasta.name}")
+            seen.add(name)
+            digest = (by_id.get(name, {}).get("sequence_sha256") or "").strip()
+            if digest and hashlib.sha256(sequence.upper().encode()).hexdigest() != digest.lower():
+                raise ValueError(
+                    f"sequence_sha256 disagrees for {name} between {fasta.name} and {table.name}"
+                )
+    except ValueError as exc:
+        differing.append(f"sample {sample}: {exc}")
+        return None
+
+    if seen != set(listed):
+        odd = sorted(seen ^ set(listed))[:3]
         differing.append(
-            f"sample {sample}: {fasta.name} has {len(found)} sequences, {table.name} lists "
-            f"{len(listed)}" + (f" (differing: {', '.join(odd)})" if odd else " (repeated ids)")
+            f"sample {sample}: {fasta.name} has {len(seen)} sequences, {table.name} lists "
+            f"{len(listed)} (differing: {', '.join(odd)})"
         )
         return None
-    return len(found)
+    return len(seen)
 
 
 @dataclass
@@ -605,6 +637,8 @@ def _choose(run: Path, sample: str, product: SampleProduct, missing: list, diffe
             _record(column, fasta, sample, sequences=count),
             _record(f"{column}_provenance", table, sample, digest=True),
         ]
+        if product.caller_support:
+            primary["viral_candidates_provenance"] = table
         return Chosen(primary, records, sequences=count)
     chosen, fallback, extra = primary, False, []
     if product.fallback:
@@ -839,9 +873,11 @@ def check_recipe(configured: dict[str, Any], found: Found) -> None:
 def _sample_table(found: Found, samples: list[str]) -> str:
     from control.recipes import SAMPLE_HEADER
 
-    rows = ["\t".join(SAMPLE_HEADER)]
-    blank = {column: "" for column in COLUMNS}
-    rows += ["\t".join([s] + [found.rows.get(s, blank)[column] for column in COLUMNS]) for s in samples]
+    columns = SAMPLE_HEADER[1:]
+    if any(found.rows.get(sample, {}).get("viral_candidates_provenance") for sample in samples):
+        columns = [*columns, "viral_candidates_provenance"]
+    rows = ["\t".join(["sample", *columns])]
+    rows += ["\t".join([s] + [found.rows.get(s, {}).get(column, "") for column in columns]) for s in samples]
     return "\n".join(rows) + "\n"
 
 

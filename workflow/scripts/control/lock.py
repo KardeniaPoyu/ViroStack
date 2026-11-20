@@ -16,6 +16,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -511,17 +512,28 @@ def config_difference(old: dict, new: dict, repo: Path | None = None) -> list[st
 
 def file_owners(repo: Path) -> dict[str, set[str]]:
     """Repository-relative file -> modules that use it (module map), empty when it cannot be read."""
-    from control.config import MODULES
+    from control.config import BUILTIN_MODULES
+    from control.modules import discover
     from control.reuse_equiv import code_files
 
     owners: dict[str, set[str]] = {}
-    for name in MODULES:
+    try:
+        added = discover(repo, BUILTIN_MODULES)
+    except ValueError:
+        added = []
+    modules = BUILTIN_MODULES + tuple(module["name"] for module in added)
+    for name in modules:
         try:
             files = code_files(repo, [name])[0]
         except Exception:  # an older release's module map may not load with this code
             files = set()
-        for item in files | {f"config/modules/{name}.yaml"}:
+        template = f"config/modules/{name}.yaml" if name in BUILTIN_MODULES else f"modules/{name}/config.yaml"
+        for item in files | {template}:
             owners.setdefault(item, set()).add(name)
+    for module in added:
+        for path in module["dir"].rglob("*"):
+            if path.is_file():
+                owners.setdefault(str(path.relative_to(repo)), set()).add(module["name"])
     return owners
 
 
@@ -553,23 +565,34 @@ def changed_files(old: dict[str, str], new: dict[str, str], owners: dict[str, se
     return lines
 
 
-def upgrade_report(repo: Path, config: Path, lock_path: Path, lock: dict, locked: Path) -> list[str]:
+def upgrade_report(
+    repo: Path, config: Path, lock_path: Path, lock: dict, locked: Path, *, require_compatible=False
+) -> list[str]:
     """What changes for new runs when the project moves from its locked release to ``repo``."""
     repo, config = Path(repo).resolve(), Path(config).resolve()
     current = checkout_files(repo)
     current_id = digest(current)
+    packaged = (repo / "release.json").is_file()
+    target = "selected release package" if packaged else "this checkout"
+    description = (
+        f"The selected package ({repo}) is frozen as release {current_id[:12]}."
+        if packaged
+        else f"This checkout ({repo}) would freeze to release {current_id[:12]}."
+    )
     if current_id == lock["release_id"]:
-        return [f"{describe(lock_path, lock)} is this checkout's release; nothing to upgrade."]
+        return [f"{describe(lock_path, lock)} already selects {target}; nothing to upgrade."]
     old_files = json.loads((locked / "release.json").read_text())["files"]
     lines = [
         f"{describe(lock_path, lock)}",
-        f"This checkout ({repo}) would freeze to release {current_id[:12]}.",
+        description,
         "",
-        f"Effective configuration of {config} (locked -> this checkout):",
+        f"Effective configuration of {config} (locked -> {target}):",
     ]
     old_config, new_config = effective_config(locked, config), effective_config(repo, config)
+    if require_compatible and isinstance(new_config, str):
+        raise IdentityError(f"The selected package cannot load {config}: {new_config}", code="CFG006")
     if isinstance(old_config, str) or isinstance(new_config, str):
-        for label, value in (("locked release", old_config), ("this checkout", new_config)):
+        for label, value in (("locked release", old_config), (target, new_config)):
             if isinstance(value, str):
                 lines.append(f"  the {label} cannot load the configuration: {value}")
     else:
@@ -583,26 +606,38 @@ def upgrade_report(repo: Path, config: Path, lock_path: Path, lock: dict, locked
         owners.setdefault(item, set()).update(names)
     lines += ["", "Changed release files, grouped by module (+ new, - removed, ~ changed, = moved):"]
     lines += changed_files(old_files, current, owners) or ["  none"]
+    command = f"{PIPELINE} upgrade --config {shlex.quote(str(config))}"
+    if packaged:
+        command += f" --module-release {shlex.quote(str(repo))}"
     lines += [
         "",
         "Code changes are fixes or method changes; CHANGELOG.md says which. Accepting moves new runs (and "
-        "resumes started from a checkout) to this checkout's release; an unfinished run can then continue "
+        f"resumes started from a checkout) to {target}; an unfinished run can then continue "
         "with `resume --adopt-release` when only modules without products changed. Accept with "
-        f"`{PIPELINE} upgrade --config {config} --accept`.",
+        f"`{command} --accept`.",
     ]
     return lines
 
 
-def accept_upgrade(repo: Path, lock_path: Path, lock: dict) -> tuple[Path, dict]:
-    """Rewrite the lock to name a release frozen from the clean checkout ``repo``."""
-    problem = checkout_problem(repo)
-    if problem:
-        raise IdentityError(f"Cannot accept the upgrade: {problem}", code="LCK002")
+def accept_upgrade(
+    repo: Path, lock_path: Path, lock: dict, *, package_id: str | None = None
+) -> tuple[Path, dict]:
+    """Pin a clean checkout or the exact verified package selected for an upgrade."""
+    if package_id is None:
+        problem = checkout_problem(repo)
+        if problem:
+            raise IdentityError(f"Cannot accept the upgrade: {problem}", code="LCK002")
     from control.release import create_release
 
     project = lock_path.parent
     release = create_release(repo, releases_of(project))
-    commit = head_commit(repo)
+    if package_id is not None and release.name != package_id:
+        raise IdentityError(f"Selected package changed while copying: expected {package_id}", code="REL004")
+    if read_lock(lock_path) != lock:
+        raise IdentityError(
+            f"The project lock {lock_path} changed during the upgrade; preview again", code="LCK006"
+        )
+    commit = head_commit(repo) if package_id is None else None
     entry = {
         "accepted": now(),
         "from_release": lock["release_id"],

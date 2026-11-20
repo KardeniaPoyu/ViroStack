@@ -35,6 +35,7 @@ if __name__ == "__main__":
 from control.append import check_state, refuse_changed_resume, request_append
 from control.config import (
     ConfigError,
+    DISCOVERED,
     MODULES,
     load_context,
     read_yaml,
@@ -95,6 +96,57 @@ def cores_option(args):
     if args.cores is not None:
         return ["--cores", str(args.cores)]
     return [] if args.profile else ["--cores", "1"]
+
+
+CONDA_CACHE_OPERATION_REFUSED = 97
+
+
+def plan_with_conda_prefix(command, prefix):
+    """Guard the cache in the controller that applies native flags and profiles."""
+    snakemake_bin = Path(command[0]).resolve()
+    interpreters = [snakemake_bin.with_name(name) for name in ("python", "python3")]
+    try:
+        with snakemake_bin.open("rb") as launcher:
+            shebang = launcher.readline(512).decode(errors="replace").strip()
+    except OSError:
+        shebang = ""
+    if shebang.startswith("#!"):
+        interpreter = Path(shebang[2:].strip())
+        if interpreter.is_absolute() and interpreter.name.startswith("python"):
+            interpreters.insert(0, interpreter)
+    python = next(
+        (str(path) for path in interpreters if path.is_file() and os.access(path, os.X_OK)), sys.executable
+    )
+    # Snakemake's maintenance commands bypass dry-run. Intercept its dispatch after the native CLI
+    # has merged profiles and parsed flags. The regular entry point still owns all other behavior.
+    guard = f"""
+import sys
+
+try:
+    from snakemake import cli
+except ImportError as error:
+    sys.exit(f"Cannot load Snakemake in {{sys.executable}}: {{error}}")
+
+dispatch = cli.args_to_api
+
+def guarded_dispatch(args, parser):
+    if args.conda_cleanup_envs or args.conda_create_envs_only:
+        sys.exit({CONDA_CACHE_OPERATION_REFUSED})
+    return dispatch(args, parser)
+
+cli.args_to_api = guarded_dispatch
+cli.main()
+"""
+    status = subprocess.call(
+        [python, "-P", "-c", guard, *command[1:], "--conda-prefix", str(prefix.resolve())]
+    )
+    if status == CONDA_CACHE_OPERATION_REFUSED:
+        raise ConfigError(
+            "Conda environment creation or cleanup can modify the cache even on a dry run. "
+            "Use --list-conda-envs to inspect the cache.",
+            code="RUN008",
+        )
+    return status
 
 
 def print_notices(ctx):
@@ -199,7 +251,15 @@ def project_id_of(args, project):
     return args.id or (project.name if valid_name else "study")
 
 
-def import_layout(args, project):
+def new_project_lock_line(project, config, packaged_release):
+    if packaged_release is not None:
+        from control.module_release import install_project_release
+
+        return install_project_release(REPO, project, packaged_release)
+    return project_lock.lock_line_for_new_project(REPO, project, config)
+
+
+def import_layout(args, project, packaged_release=None):
     """`init --import-layout LAYOUT --from-run DIR --from-stage NAME`: continue an earlier workflow's run."""
     from control import layout_import
 
@@ -229,19 +289,26 @@ def import_layout(args, project):
         print(f"Read {result['next_steps']} for the exact commands.")
     else:
         print(f"NEXT: python scripts/pipeline.py check --config {config}")
-    if not lock_existed:
-        print(project_lock.lock_line_for_new_project(REPO, project, config), file=sys.stderr)
+    if not lock_existed or packaged_release is not None:
+        print(new_project_lock_line(project, config, packaged_release), file=sys.stderr)
 
 
 def initialize(args):
     project = args.project.resolve()
     repo = REPO.resolve()
-    if project == repo or repo in project.parents or project in repo.parents:
+    packaged_modules = DISCOVERED and (repo / "release.json").is_file()
+    managed_package = packaged_modules and repo.parent == project_lock.releases_of(project)
+    if repo == project or repo in project.parents or (project in repo.parents and not managed_package):
         raise ConfigError(f"Project must be separate from the source repository: {project}", code="PRJ002")
     from control import adopt_products, layout_import
 
+    packaged_release = None
+    if packaged_modules:
+        from control.module_release import project_release
+
+        packaged_release = project_release(repo, project)
     if layout_import.requested(args):
-        return import_layout(args, project)
+        return import_layout(args, project, packaged_release)
     product_flags = [name for name in adopt_products.FLAGS if getattr(args, name, None)]
     if product_flags and not getattr(args, "recipe", None):
         raise ConfigError(
@@ -259,14 +326,16 @@ def initialize(args):
         write_project_files(project)
         print(config_path)
         print(f"Read {project / 'NEXT-STEPS.md'} for the exact commands; no analysis was launched.")
-        print(project_lock.lock_line_for_new_project(REPO, project, config_path), file=sys.stderr)
+        print(new_project_lock_line(project, config_path, packaged_release), file=sys.stderr)
         return
     config_dir = project / "configs/default"
     if (config_dir / "config.yaml").exists():
         raise ConfigError("Configuration already exists; refusing overwrite", code="PRJ001")
     config_dir.mkdir(parents=True, exist_ok=True)
-    for path in (REPO / "config/modules").glob("*.yaml"):
-        target = config_dir / "modules" / path.name
+    templates = {path.name: path for path in (REPO / "config/modules").glob("*.yaml")}
+    templates.update({f"{mod['name']}.yaml": mod["dir"] / "config.yaml" for mod in DISCOVERED})
+    for name, path in templates.items():
+        target = config_dir / "modules" / name
         target.parent.mkdir(exist_ok=True)
         if target.exists():
             raise ConfigError(f"Refusing overwrite: {target}", code="PRJ001")
@@ -294,7 +363,7 @@ def initialize(args):
     write_project_files(project)
     print(config_dir / "config.yaml")
     print("Fill samples.tsv and explicitly enable desired modules; no analysis was launched.")
-    print(project_lock.lock_line_for_new_project(REPO, project, config_dir / "config.yaml"), file=sys.stderr)
+    print(new_project_lock_line(project, config_dir / "config.yaml", packaged_release), file=sys.stderr)
 
 
 ADOPTED_FILES = ("samples.tsv", "site.yaml", "PLAN.md", ".gitignore", "NEXT-STEPS.md", "virostack.lock")
@@ -425,15 +494,32 @@ def write_lock(args):
 
 
 def upgrade(args):
-    """Show what moving the project to this checkout's release changes; --accept rewrites the lock."""
+    """Preview a checkout or package upgrade; --accept rewrites the lock."""
     path = project_lock.find_lock(args.config)
     if path is None:
         raise IdentityError(f"No project lock above {args.config.resolve()}", code="LCK007")
     lock = project_lock.read_lock(path)
+    source, package_id = REPO, None
+    if args.module_release is not None:
+        from control.module_release import package_release_id
+
+        source = args.module_release.expanduser().resolve()
+        package_id = package_release_id(source)
     locked = project_lock.ensure_release(path.parent, lock, REPO)
-    print("\n".join(project_lock.upgrade_report(REPO, args.config, path, lock, locked)))
-    if args.accept and project_lock.release_id_of(REPO) != lock["release_id"]:
-        path, data = project_lock.accept_upgrade(REPO, path, lock)
+    print(
+        "\n".join(
+            project_lock.upgrade_report(
+                source,
+                args.config,
+                path,
+                lock,
+                locked,
+                require_compatible=args.accept and package_id is not None,
+            )
+        )
+    )
+    if args.accept and (package_id or project_lock.release_id_of(source)) != lock["release_id"]:
+        path, data = project_lock.accept_upgrade(source, path, lock, package_id=package_id)
         print("Accepted: " + project_lock.describe(path, data))
     return 0
 
@@ -504,6 +590,14 @@ def main(argv=None):
     adopt_cmd.add_argument("--recipe", help="Configuration from this recipe when the folder has none")
     release = sub.add_parser("release", help="Freeze execution sources outside the source tree")
     release.add_argument("--output", type=Path, required=True)
+    release.add_argument(
+        "--module-dir",
+        type=Path,
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="Include a trusted local module directory in the frozen release; repeat as needed",
+    )
     extension = sub.add_parser("extend", help="New run that reuses verified products of a finished run")
     extension.add_argument("--from-run", required=True, type=Path, help="Finished source run directory")
     extension.add_argument("--config", type=Path, required=True, help="New editable configuration (input)")
@@ -615,12 +709,13 @@ def main(argv=None):
         "--commit",
         help="With --from-run: git commit the run's release was frozen from (checked by rebuilding)",
     )
-    move = sub.add_parser(
-        "upgrade", help="Show what moving a locked project to this checkout's release changes"
-    )
+    move = sub.add_parser("upgrade", help="Preview a locked project's release upgrade")
     move.add_argument("--config", type=Path, required=True)
     move.add_argument(
-        "--accept", action="store_true", help="Rewrite the lock to this checkout's release and record it"
+        "--module-release", type=Path, metavar="RELEASE", help="Select a verified local module package"
+    )
+    move.add_argument(
+        "--accept", action="store_true", help="Rewrite the lock to the selected release and record it"
     )
     intake = sub.add_parser("intake", help="Propose a sample table from a sequencing delivery, then build it")
     intake_actions = intake.add_subparsers(dest="action", required=True)
@@ -683,6 +778,9 @@ def main(argv=None):
     compare_cmd = sub.add_parser("compare", help="Compare the headline results of two finished runs")
     compare_cmd.add_argument("--run", dest="runs", type=Path, action="append", required=True)
     compare_cmd.add_argument("--output", type=Path, required=True)
+    compare_cmd.add_argument(
+        "--samples", choices=("all", "shared"), default="all", help="Sample scope for statistics"
+    )
     check_machine = sub.add_parser(
         "doctor", help="Read-only readiness check of this machine (and a project's site card)"
     )
@@ -764,7 +862,14 @@ def main(argv=None):
                 parser.error("compare takes exactly two --run")
             print(
                 "\n".join(
-                    map(str, write_comparison(*[r.resolve() for r in args.runs], args.output.resolve()))
+                    map(
+                        str,
+                        write_comparison(
+                            *[r.resolve() for r in args.runs],
+                            args.output.resolve(),
+                            sample_scope=args.samples,
+                        ),
+                    )
                 )
             )
             return 0
@@ -820,7 +925,12 @@ def main(argv=None):
         if args.command == "adopt":
             return adopt_folder(args)
         if args.command == "release":
-            print(create_release(REPO, args.output))
+            if args.module_dir:
+                from control.module_release import release_with_modules
+
+                print(release_with_modules(REPO, args.output, args.module_dir))
+            else:
+                print(create_release(REPO, args.output))
             return 0
         if args.command == "extend":
             extend(args)
@@ -887,7 +997,11 @@ def main(argv=None):
                 command = snakemake(REPO, source, tmp, args) + ["--dry-run", "--printshellcmds"]
                 if args.profile:
                     command += ["--profile", str(args.profile.resolve())]
-                status = subprocess.call(command)
+                status = (
+                    plan_with_conda_prefix(command, args.conda_prefix)
+                    if args.conda_prefix is not None
+                    else subprocess.call(command)
+                )
             locked = project_lock.find_lock(source) is not None
             ok = status == 0 and not inspection["missing_paths"]
             for item in project_suggestions("plan", source, ok, locked):

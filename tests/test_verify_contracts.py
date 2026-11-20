@@ -497,3 +497,38 @@ def test_a_directory_that_is_not_a_run_is_refused(tmp_path):
         text=True,
     )
     assert done.returncode == 2 and "ERROR [IDN001]" in done.stderr and "NEXT:" in done.stderr
+
+
+@pytest.mark.parametrize("change", ["none", "same_size", "missing_receipt", "protected_path"])
+def test_explicit_acceptance_requires_receipts_for_completed_results(tmp_path, change):
+    from control.products import record_products
+
+    fixture = finished_run(tmp_path)
+    record_products(fixture, [fixture.results])
+    path = fixture.results / "result_summary/annotation.tsv"
+    registry = fixture.run / "provenance/products.json"
+    receipt = json.loads(registry.read_text())
+    target = path.relative_to(fixture.run).as_posix()
+    if change == "same_size":
+        content = path.read_bytes()
+        path.write_bytes(content.replace(b"votu\tlength", b"votu\txength", 1))
+        assert path.read_bytes() != content
+        assert path.stat().st_size == receipt["files"][target]["size"]
+    elif change == "missing_receipt":
+        receipt["files"].pop(target)
+        registry.write_text(json.dumps(receipt))
+    elif change == "protected_path":
+        receipt["files"]["results/../../outside.tsv"] = receipt["files"][target]
+        registry.write_text(json.dumps(receipt))
+    command = [
+        sys.executable,
+        str(ROOT / "scripts/verify_contracts.py"),
+        "--run",
+        str(fixture.run),
+        "--require-product-receipts",
+        "--json",
+    ]
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == (0 if change == "none" else 1), result.stdout + result.stderr
+    checks = results_by_check(json.loads(result.stdout))
+    assert checks["product_receipts"]["result"] == ("pass" if change == "none" else "fail")

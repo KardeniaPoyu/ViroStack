@@ -14,6 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from common import fasta, table, write_fasta, run, attempt, status, copy, tool_input
 from checkv_policy import checkv_records, classify, is_number, norm, region_quality
+from lib.candidate_sources import read_imported_support
 
 DECISION_FIELDS = [
     "contig_id",
@@ -71,7 +72,11 @@ def header(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input", required=True)
-    p.add_argument("--provenance")
+    provenance = p.add_mutually_exclusive_group()
+    provenance.add_argument("--provenance")
+    provenance.add_argument(
+        "--imported-provenance", help="use exact caller support with verified sequence hashes"
+    )
     p.add_argument("--database", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--work", required=True)
@@ -81,15 +86,20 @@ def main():
     a = p.parse_args()
     settings = json.loads(a.settings)
     out = Path(a.output)
-    out.mkdir(parents=True, exist_ok=True)
     records = fasta(a.input)
+    input_sequences = {name: sequence for name, _, sequence in records}
+    evidence = {}
+    if a.imported_provenance:
+        source_rows, receipt = read_imported_support(a.imported_provenance, input_sequences)
+        evidence["imported_candidate_support"] = receipt
+    out.mkdir(parents=True, exist_ok=True)
     if not records:
         for name in ("community.fna", "genome_quality.fna", "uncertain.fna", "viruses.fna", "proviruses.fna"):
             write_fasta(out / name, [])
         for name in ("quality_summary.tsv", "region_quality_summary.tsv"):
             table(out / name, ["contig_id", "checkv_quality", "completeness", "contamination"], [])
         table(out / "decisions.tsv", DECISION_FIELDS, [])
-        status(out / "status.json", "no_candidates", input_count=0)
+        status(out / "status.json", "no_candidates", input_count=0, **evidence)
         return
     work = attempt(a.work)
     native = work / "checkv"
@@ -98,19 +108,22 @@ def main():
     with (native / "quality_summary.tsv").open() as h:
         raw = list(csv.DictReader(h, delimiter="\t"))
     quality = {r["contig_id"]: r for r in raw}
-    if len(raw) != len(quality) or set(quality) != {r[0] for r in records}:
+    if len(raw) != len(quality) or quality.keys() != input_sequences.keys():
         raise ValueError("CheckV quality rows do not match input sequence IDs")
     sources = {r[0]: "external" for r in records}
     counts = {r[0]: ("NA", "NA") for r in records}
     if a.provenance:
         with Path(a.provenance).open() as h:
             source_rows = list(csv.DictReader(h, delimiter="\t"))
+    if a.provenance or a.imported_provenance:
         sources = {r["candidate_id"]: r["source_tools"] for r in source_rows}
         counts = tool_counts(source_rows)
-        if set(sources) != set(quality):
+        if len(sources) != len(source_rows) or set(sources) != set(quality):
             raise ValueError("Caller provenance does not match CheckV input")
     params = SimpleNamespace(**{name: settings[name] for name in QUALITY_SETTINGS})
-    checkv = checkv_records(native, quality, sources)
+    if "community_min_exact_callers" in settings:
+        params.community_min_exact_callers = settings["community_min_exact_callers"]
+    checkv = checkv_records(native, quality, sources, input_sequences)
     # Second CheckV pass: one quality row per viral region cut from a parent, single regions included.
     regions = [record for record in checkv if record["coordinates"]]
     region_native = native.parent / "checkv_regions"
@@ -189,6 +202,7 @@ def main():
         regions_proviral_in_rerun=sum(row["proviral_in_rerun"] == "true" for row in audit),
         contamination_unknown=len(unknown),
         contamination_unknown_in_community=sum(row["community_decision"] == "keep" for row in unknown),
+        **evidence,
     )
 
 

@@ -21,6 +21,7 @@ import math
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -28,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 sys.path.insert(0, str(ROOT / "scripts"))
 import pipeline  # noqa: E402
+from control.products import record_products  # noqa: E402
 
 DIVERSITY = ROOT / "workflow/scripts/diversity/compute.py"
 POLICIES = {"default_policy": "primary", "coverm_policies": ["primary", "strict"]}
@@ -142,6 +144,7 @@ def test_each_diversity_table_is_reported_with_its_own_policy_and_matrix(tmp_pat
     code, data, text, err = compare(tmp_path, a, b, capsys)
     assert code == 0, err
     assert data["abundance_policy"] == ["primary", "primary"]
+    assert data["native_product_receipts"] == ["unverified", "unverified"]
     first, second = data["diversity"]
     assert (first["policy"], first["abundance"]) == (
         "strict",
@@ -329,3 +332,89 @@ def test_retained_counts_come_from_the_runs_summary(tmp_path, capsys):
             for row in csv.DictReader(handle, delimiter="\t")
         }
     assert data["retained_votu_by_sample"] == [rows, rows] == [{"S1": 3, "S2": 3}] * 2
+
+
+PRIMARY_TPM = "results/viral_abundance/coverm_primary/votu_tpm.tsv"
+PRIMARY_SUMMARY = "results/viral_abundance/coverm_primary/sample_mapping_summary.tsv"
+REPRESENTATIVES = "results/viral_catalog/representatives.fna"
+
+
+@pytest.mark.parametrize(
+    "operation,marker",
+    [
+        ("missing_v3", "v3"),
+        ("header_only", "v1"),
+        ("duplicate_v1", "v1"),
+        ("duplicate_sample", "S1"),
+        ("short_row", "line 2"),
+        ("summary_samples", "S3"),
+        ("summary_duplicate", "S1"),
+    ],
+)
+def test_compare_refuses_invalid_tpm_and_summary_axes(tmp_path, capsys, operation, marker):
+    a = make_run(tmp_path / "a", diversity=None)
+    b = make_run(tmp_path / "b", diversity=None)
+    tpm = b / PRIMARY_TPM
+    lines = tpm.read_text().splitlines(keepends=True)
+    replacements = {
+        "missing_v3": lines[:-1],
+        "header_only": lines[:1],
+        "duplicate_v1": [*lines, "v1\t1\t1\n"],
+        "duplicate_sample": ["vOTU\tS1\tS1\n", *lines[1:]],
+        "short_row": [lines[0], "v1\t60\n", *lines[2:]],
+    }
+    if operation in replacements:
+        tpm.write_text("".join(replacements[operation]))
+    else:
+        summary = b / PRIMARY_SUMMARY
+        summary.write_text(
+            summary.read_text().replace("S2", "S3" if operation == "summary_samples" else "S1")
+        )
+    code, data, text, err = compare(tmp_path, a, b, capsys)
+    assert code == 2 and data is None and not text
+    assert marker in err and ("ERROR [SEN002]" in err or "ERROR [SEN005]" in err)
+
+
+@pytest.mark.parametrize(
+    "relative,old,new",
+    [
+        (REPRESENTATIVES, "ACGTACGTAAAA", "TCGTACGTAAAA"),
+        (PRIMARY_TPM, "v1\t60\t40", "v1\t00\t00"),
+        (PRIMARY_SUMMARY, "S1\t3", "S1\t2"),
+    ],
+    ids=["representatives", "tpm", "sample_summary"],
+)
+def test_compare_rejects_same_size_changes_to_receipted_products(tmp_path, capsys, relative, old, new):
+    a = make_run(tmp_path / "a", diversity=None)
+    b = make_run(tmp_path / "b", diversity=None)
+    for run in (a, b):
+        record_products(
+            SimpleNamespace(run=run), [run / name for name in (REPRESENTATIVES, PRIMARY_TPM, PRIMARY_SUMMARY)]
+        )
+    code, data, text, err = compare(tmp_path / "pristine", a, b, capsys)
+    assert code == 0, err
+    assert data["top_overlap_jaccard"] == data["mean_tpm_spearman_shared"] == 1.0
+    changed = b / relative
+    before = changed.read_text()
+    changed.write_text(before.replace(old, new, 1))
+    assert changed.read_text() != before
+    assert changed.stat().st_size == len(before.encode())
+    assert data["native_product_receipts"] == ["verified", "verified"]
+    code, data, text, err = compare(tmp_path / "edited", a, b, capsys)
+    assert code == 2 and data is None and not text
+    assert "ERROR [IDN010]" in err and relative in err
+
+
+def test_empty_historical_breadth_summary_with_no_sample_rows_is_valid(tmp_path, capsys):
+    a = make_run(tmp_path / "a", diversity=None)
+    b = make_run(tmp_path / "b", sequences={}, primary={}, strict={}, diversity=None)
+    record = b / "provenance/attempts/a1/effective-config.json"
+    effective = json.loads(record.read_text())
+    effective["modules"]["viral_abundance"]["parameters"]["default_policy"] = "breadth_filtered"
+    record.write_text(json.dumps(effective))
+    folder = b / "results/viral_abundance"
+    (folder / "votu_tpm.tsv").write_text("vOTU\tS1\tS2\n")
+    (folder / "sample_mapping_summary.tsv").write_text("sample_id\tretained_votu\n")
+    code, data, _, err = compare(tmp_path, a, b, capsys)
+    assert code == 0, err
+    assert data["votus"] == [3, 0] and data["samples"]["retained_votu"] == [2, 0]

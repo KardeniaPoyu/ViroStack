@@ -64,63 +64,67 @@ def read_dramv(path):
     path = Path(path)
     if not path.exists():
         return {}
-
-    agg = {}
     with path.open(newline="") as fh:
-        for row in csv.DictReader(fh, delimiter="\t"):
-            votu = row.get("scaffold", "")
-            if not votu:
-                continue
-            rec = agg.setdefault(
-                votu,
-                {
-                    "dramv_gene_count": 0,
-                    "dramv_ko_count": 0,
-                    "dramv_pfam_count": 0,
-                    "dramv_cazy_count": 0,
-                    "dramv_flagged_gene_count": 0,
-                    "dramv_metabolic_gene_count": 0,
-                    "dramv_amg_gene_count": 0,
-                    "dramv_transposon_count": 0,
-                    "dramv_rank_counts": {},
-                    "dramv_ko_ids": set(),
-                    "dramv_kegg_hits": set(),
-                    "dramv_pfam_hits": set(),
-                    "dramv_cazy_ids": set(),
-                    "dramv_amg_flags": set(),
-                },
-            )
-            rec["dramv_gene_count"] += 1
+        return dramv_records(csv.DictReader(fh, delimiter="\t"))
 
-            # One gene can carry several KOs (`K00001,K00002`); each counts once per vOTU (audit V45).
-            rec["dramv_ko_ids"].update(ko_ids(row.get("ko_id", "")))
-            kegg_hit = row.get("kegg_hit", "")
-            if kegg_hit:
-                rec["dramv_kegg_hits"].add(kegg_hit)
 
-            for pfam in split_multi(row.get("pfam_hits", "")):
-                rec["dramv_pfam_hits"].add(pfam)
-            for cazy in split_multi(row.get("cazy_ids", "")):
-                rec["dramv_cazy_ids"].add(cazy)
+def dramv_records(rows):
+    """Aggregate selected DRAM-v gene rows on the representative sequence axis."""
+    agg = {}
+    for row in rows:
+        votu = row.get("scaffold", "")
+        if not votu:
+            continue
+        rec = agg.setdefault(
+            votu,
+            {
+                "dramv_gene_count": 0,
+                "dramv_ko_count": 0,
+                "dramv_pfam_count": 0,
+                "dramv_cazy_count": 0,
+                "dramv_flagged_gene_count": 0,
+                "dramv_metabolic_gene_count": 0,
+                "dramv_amg_gene_count": 0,
+                "dramv_transposon_count": 0,
+                "dramv_rank_counts": {},
+                "dramv_ko_ids": set(),
+                "dramv_kegg_hits": set(),
+                "dramv_pfam_hits": set(),
+                "dramv_cazy_ids": set(),
+                "dramv_amg_flags": set(),
+            },
+        )
+        rec["dramv_gene_count"] += 1
 
-            rank = row.get("rank", "")
-            if rank:
-                rec["dramv_rank_counts"][rank] = rec["dramv_rank_counts"].get(rank, 0) + 1
+        # One gene can carry several KOs (`K00001,K00002`); each counts once per vOTU (audit V45).
+        rec["dramv_ko_ids"].update(ko_ids(row.get("ko_id", "")))
+        kegg_hit = row.get("kegg_hit", "")
+        if kegg_hit:
+            rec["dramv_kegg_hits"].add(kegg_hit)
 
-            # Three nested gene sets (decision B4-D7, audit V31): flagged (any DRAM-v flag other than F
-            # alone, the AMG candidates), metabolic (M), counted as AMG (M and none of the non-metabolic
-            # flags A/V/P/T, as amg_evidence's counted_as_amg_gene).
-            amg_flags = row.get("amg_flags", "")
-            if amg_flags and amg_flags != "F":
-                rec["dramv_flagged_gene_count"] += 1
-                rec["dramv_amg_flags"].add(amg_flags)
-            if "M" in amg_flags:
-                rec["dramv_metabolic_gene_count"] += 1
-                if not set(amg_flags) & set("AVPT"):
-                    rec["dramv_amg_gene_count"] += 1
+        for pfam in split_multi(row.get("pfam_hits", "")):
+            rec["dramv_pfam_hits"].add(pfam)
+        for cazy in split_multi(row.get("cazy_ids", "")):
+            rec["dramv_cazy_ids"].add(cazy)
 
-            if (row.get("is_transposon", "") or "").lower() == "true":
-                rec["dramv_transposon_count"] += 1
+        rank = row.get("rank", "")
+        if rank:
+            rec["dramv_rank_counts"][rank] = rec["dramv_rank_counts"].get(rank, 0) + 1
+
+        # Three nested gene sets (decision B4-D7, audit V31): flagged (any DRAM-v flag other than F
+        # alone, the AMG candidates), metabolic (M), counted as AMG (M and none of the non-metabolic
+        # flags A/V/P/T, as amg_evidence's counted_as_amg_gene).
+        amg_flags = row.get("amg_flags", "")
+        if amg_flags and amg_flags != "F":
+            rec["dramv_flagged_gene_count"] += 1
+            rec["dramv_amg_flags"].add(amg_flags)
+        if "M" in amg_flags:
+            rec["dramv_metabolic_gene_count"] += 1
+            if not set(amg_flags) & set("AVPT"):
+                rec["dramv_amg_gene_count"] += 1
+
+        if (row.get("is_transposon", "") or "").lower() == "true":
+            rec["dramv_transposon_count"] += 1
 
     for rec in agg.values():
         rec["dramv_ko_count"] = len(rec["dramv_ko_ids"])
@@ -174,12 +178,17 @@ def read_iphop(path):
     path = Path(path)
     if not path.exists():
         return {}
-    candidates = {}
     with path.open(newline="") as fh:
-        for row in csv.DictReader(fh, delimiter="\t"):
-            votu = row.get("Virus", "")
-            if votu:
-                candidates.setdefault(votu, []).append(row)
+        return iphop_records(csv.DictReader(fh, delimiter="\t"))
+
+
+def iphop_records(rows):
+    """Normalize verified genus rows with the original confidence ranking and tie order."""
+    candidates = {}
+    for row in rows:
+        votu = row.get("Virus", "")
+        if votu:
+            candidates.setdefault(votu, []).append(row)
     out = {}
     for votu, rows in candidates.items():
         best = max(enumerate(rows), key=lambda item: (iphop_score(item[1]), -item[0]))[1]
@@ -428,49 +437,57 @@ def read_clusters(path: Path, manifest):
 
 
 def read_genomad(path: Path):
-    out = {}
     with path.open(newline="") as handle:
-        for row in csv.DictReader(handle, delimiter="\t"):
-            votu = row.get("seq_name", "")
-            if not votu:
-                continue
-            if votu in out:
-                raise ValueError(f"Duplicate geNomad seq_name: {votu}")
-            rec = {
-                "genomad_lineage": row.get("lineage", ""),
-                "genomad_agreement": row.get("agreement", ""),
-                "genomad_taxid": row.get("taxid", ""),
-            }
-            for rank, value in parse_genomad_lineage(row.get("lineage", "")).items():
-                rec[f"genomad_{rank}"] = value
-            out[votu] = rec
+        return genomad_records(csv.DictReader(handle, delimiter="\t"))
+
+
+def genomad_records(rows):
+    out = {}
+    for row in rows:
+        votu = row.get("seq_name", "")
+        if not votu:
+            continue
+        if votu in out:
+            raise ValueError(f"Duplicate geNomad seq_name: {votu}")
+        rec = {
+            "genomad_lineage": row.get("lineage", ""),
+            "genomad_agreement": row.get("agreement", ""),
+            "genomad_taxid": row.get("taxid", ""),
+        }
+        for rank, value in parse_genomad_lineage(row.get("lineage", "")).items():
+            rec[f"genomad_{rank}"] = value
+        out[votu] = rec
     return out
 
 
 def read_phabox(path: Path):
-    out = {}
     with path.open(newline="") as handle:
-        for row in csv.DictReader(handle, delimiter="\t"):
-            votu = row.get("Accession", "")
-            if not votu:
-                continue
-            if votu in out:
-                raise ValueError(f"Duplicate PhaBOX Accession: {votu}")
-            rec = {
-                "phabox_lineage": row.get("Lineage", ""),
-                "phabox_genus": row.get("Genus", ""),
-                "phabox_genus_cluster": row.get("GenusCluster", ""),
-                "phabox_lifestyle": row.get("TYPE", ""),
-                "phabox_lifestyle_score": row.get("PhaTYPScore", ""),
-                "phabox_host": row.get("Host", ""),
-                "phabox_host_score": row.get("CHERRYScore", ""),
-                "phabox_host_method": row.get("Method", ""),
-                "phabox_host_ncbi_lineage": row.get("Host_NCBI_lineage", ""),
-                "phabox_host_gtdb_lineage": row.get("Host_GTDB_lineage", ""),
-            }
-            for rank, value in parse_phabox_lineage(row.get("Lineage", "")).items():
-                rec[f"phabox_{rank}"] = value or "Unclassified"
-            out[votu] = rec
+        return phabox_records(csv.DictReader(handle, delimiter="\t"))
+
+
+def phabox_records(rows):
+    out = {}
+    for row in rows:
+        votu = row.get("Accession", "")
+        if not votu:
+            continue
+        if votu in out:
+            raise ValueError(f"Duplicate PhaBOX Accession: {votu}")
+        rec = {
+            "phabox_lineage": row.get("Lineage", ""),
+            "phabox_genus": row.get("Genus", ""),
+            "phabox_genus_cluster": row.get("GenusCluster", ""),
+            "phabox_lifestyle": row.get("TYPE", ""),
+            "phabox_lifestyle_score": row.get("PhaTYPScore", ""),
+            "phabox_host": row.get("Host", ""),
+            "phabox_host_score": row.get("CHERRYScore", ""),
+            "phabox_host_method": row.get("Method", ""),
+            "phabox_host_ncbi_lineage": row.get("Host_NCBI_lineage", ""),
+            "phabox_host_gtdb_lineage": row.get("Host_GTDB_lineage", ""),
+        }
+        for rank, value in parse_phabox_lineage(row.get("Lineage", "")).items():
+            rec[f"phabox_{rank}"] = value or "Unclassified"
+        out[votu] = rec
     return out
 
 
@@ -512,20 +529,29 @@ IMGVR_REQUIRED = (
 )
 # imgvr_identity_method: identity and coverage from btop alignment columns, or the query-side rule (no btop).
 IMGVR_COLUMNS, IMGVR_QUERY_SIDE = "unique_columns", "query_side_bases"
+IMGVR_MIN_PIDENT = 70.0
 
 
-def imgvr_rows(path: Path):
+def imgvr_rows(path: Path, *, strict=False, allow_empty_marker=False):
     """(rows as dicts, whether the table has ``btop``) of an IMG/VR BLAST table.
 
     A table whose first line names its columns (``pident`` and ``qseqid`` or ``qaccver`` among them)
     is read by column name and every row must have every column. A table without that line is one
     written before decision B4-D15: its first 14 columns are read by position and shorter lines are
     skipped, as before. Rows keep their line number under ``_line``.
+    The named adapter requests strict legacy row widths. Its empty-candidate
+    state also allows the producer's header-only status placeholder.
     """
     rows, header = [], None
     with Path(path).open() as handle:
         for number, line in enumerate(handle, start=1):
             fields = line.rstrip("\n").split("\t")
+            if strict and fields == [""]:
+                continue
+            if allow_empty_marker and number == 1 and fields == ["status"]:
+                if any(part.strip() for part in handle):
+                    raise ValueError(f"IMG/VR table {path}: empty-candidate marker has data rows")
+                return [], False
             if number == 1 and "pident" in fields and set(pair_ani.QUERY_ID) & set(fields):
                 header = fields
                 query = next(name for name in pair_ani.QUERY_ID if name in fields)
@@ -538,6 +564,11 @@ def imgvr_rows(path: Path):
                     )
                 continue
             if header is None:
+                if strict and len(fields) != len(IMGVR_LEGACY_FIELDS):
+                    raise ValueError(
+                        f"IMG/VR table {path} line {number}: expected {len(IMGVR_LEGACY_FIELDS)} "
+                        f"legacy BLAST columns, found {len(fields)}"
+                    )
                 if len(fields) < len(IMGVR_LEGACY_FIELDS):
                     continue
                 row = dict(zip(IMGVR_LEGACY_FIELDS, fields))
@@ -564,7 +595,7 @@ def column_counts(rows, qlen, slen):
     (gap columns counted, BLAST's pident convention) and the distinct ``query_positions`` and
     ``target_positions`` of those columns: identity and coverage come from the same columns (audit V42).
     """
-    hsps = [pair_ani.Hsp(row, row["_line"]) for row in rows]
+    hsps = [row.get("_hsp") or pair_ani.Hsp(row, row["_line"]) for row in rows]
     for h in hsps:
         if h.qstart < 1 or h.qend > qlen or min(h.sstart, h.send) < 1 or max(h.sstart, h.send) > slen:
             raise ValueError(f"line {rows[0]['_line']}: HSP coordinates outside qlen {qlen} or slen {slen}")
@@ -631,7 +662,9 @@ def overlap(intervals, left, right):
     return merged_span(clipped) if clipped else 0
 
 
-def best_imgvr_hits(path: Path, min_pident=70.0, identity_percent=95.0, query_coverage_percent=85.0):
+def best_imgvr_hits(
+    path: Path, min_pident=IMGVR_MIN_PIDENT, identity_percent=95.0, query_coverage_percent=85.0
+):
     """Each vOTU's designated best IMG/VR subject, and whether any subject meets the thresholds.
 
     The designated best subject is the one with the highest-scoring single HSP (ties: identity, then
@@ -650,6 +683,13 @@ def best_imgvr_hits(path: Path, min_pident=70.0, identity_percent=95.0, query_co
     reads them).
     """
     table, columns = imgvr_rows(path)
+    return imgvr_records(path, table, columns, min_pident, identity_percent, query_coverage_percent)
+
+
+def imgvr_records(
+    path, table, columns, min_pident=IMGVR_MIN_PIDENT, identity_percent=95.0, query_coverage_percent=85.0
+):
+    """Apply the same target ranking to legacy and already-verified alignment rows."""
     method = IMGVR_COLUMNS if columns else IMGVR_QUERY_SIDE
     hsps = {}
     for row in table:
@@ -775,7 +815,7 @@ def genomad_taxonomy(rec):
     return taxonomy
 
 
-def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
+def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0, *, phabox_fallback=False):
     """One taxonomy per vOTU: IMG/VR above both thresholds, else geNomad, else PhaBOX2.
 
     The order is a priority, not a comparison of depth: geNomad wins whenever it names a class (audit
@@ -794,6 +834,12 @@ def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
         strict_imgvr = False
     if strict_imgvr and rec.get("imgvr_lineage"):
         return "IMGVR_strict", "high", parse_imgvr_taxonomy(rec["imgvr_lineage"])
+    if (
+        phabox_fallback
+        and not names_taxon(rec.get("genomad_class"))
+        and names_taxon(rec.get("phabox_family"))
+    ):
+        return "PhaBOX2", "medium", {rank: rec.get(f"phabox_{rank}", "Unclassified") for rank in RANKS}
     if rec.get("genomad_class", "Unclassified") != "Unclassified":
         return "geNomAD", "medium", genomad_taxonomy(rec)
     if rec.get("phabox_family", "Unclassified") != "Unclassified":

@@ -21,13 +21,16 @@ def selected_outputs(selection):
 # viral_detection
 
 
-def caller_merge_args(sample, tools):
-    """Command-line arguments that hand each caller's candidates to merge_candidates.py (the rule adds
-    the contigs, which every caller read: DeepVirFinder's sequences and the parents of all calls)."""
+def caller_merge_args(sample, tools, receipt=None, imports=None):
+    """Named caller inputs and any declared whole-contig import receipt."""
     args = []
     for tool in tools:
-        flag = "--dvf-predictions" if tool == "deepvirfinder" else f"--{tool}"
-        args.extend([flag, CTX.work("viral_detection", sample, tool, "candidates.tsv")])
+        path = CTX.work("viral_detection", sample, tool, "candidates.tsv")
+        args.extend(("--caller", f"{tool}={path}"))
+    if receipt:
+        args.extend(
+            ("--caller", f"genomad={imports[sample]}", "--genomad-receipt", receipt, "--sample", sample)
+        )
     return shlex.join(args)
 
 

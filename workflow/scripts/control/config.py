@@ -18,6 +18,9 @@ import yaml
 from control.errors import ControlError
 from control.modules import discover as _discover
 from control.modules import environment_index, environment_path, rule_paths
+from lib.abundance_bundle import check_external_policies
+from lib.feature_products import declared_products, declared_requirements, external_product, name_ok
+from lib.result_adapters import ABUNDANCE_METRICS, RESULT_ADAPTERS, TAXONOMY_POLICIES, bound_adapters
 
 BUILTIN_MODULES = (
     "qc",
@@ -75,7 +78,7 @@ SAMPLE_MODULES = {
     "microdiversity",
     "euk_rrna",
 }
-SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
+SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates", "viral_candidates_provenance"}
 BREADTH_POLICY = "breadth_filtered"
 # viral_abundance.protocol since abundance policies (and default_policy) were introduced; a release before
 # them recorded bwa_coverm_primary_strict and wrote CoverM primary at the unprefixed names.
@@ -101,7 +104,7 @@ ABUNDANCE_FILES = {
 # names the policy): the run's main abundance tables, under the policy's own file names.
 DEFAULT_ABUNDANCE_COPIES = ("counts", "tpm", "rpkm", "mean_depth", "breadth", "summary")
 # The four matrices result_summary joins into one long abundance table, from one set (audit V48).
-SUMMARY_MATRICES = ("counts", "tpm", "rpkm", "mean_depth")
+SUMMARY_MATRICES = ABUNDANCE_METRICS
 # A configuration written before defaults_contract was retired may still name it; it is ignored
 # because each run records its materialised effective configuration (module defaults merged).
 RETIRED_FIELDS = {"defaults_contract"}
@@ -502,6 +505,15 @@ class Context:
                 "enabled": entry.get("enabled", False),
                 "parameters": merge_settings(defaults, settings, f"modules.{name}"),
             }
+        self._contributed = {module["name"]: module for module in _discover(self.repo, BUILTIN_MODULES)}
+        try:
+            self._product_needs = {
+                name: declared_requirements(module)
+                for name, module in self._contributed.items()
+                if name in self._modules and self.enabled(name)
+            }
+        except ValueError as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
         annotated = self._modules["mag_annotation"]["parameters"].get("annotated_set")
         if annotated not in ANNOTATED_SETS:
             raise ConfigError(
@@ -510,7 +522,10 @@ class Context:
                 code="CFG006",
             )
         if not self.samples:
-            needing_samples = sorted(name for name in SAMPLE_MODULES if self.enabled(name))
+            needing_samples = sorted(
+                {name for name in SAMPLE_MODULES if self.enabled(name)}
+                | {name for name, needs in self._product_needs.items() if "sample_assembly" in needs}
+            )
             if needing_samples:
                 raise ConfigError(
                     "These enabled modules require at least one sample: " + ", ".join(needing_samples),
@@ -561,6 +576,15 @@ class Context:
         }
         if self.reuse is not None:
             self.config["reuse"] = self.reuse
+        requirements = {kind for needs in self._product_needs.values() for kind in needs}
+        if "viral_catalog" in requirements:
+            self.input_product("viral_catalog")
+        if "sample_assembly" in requirements:
+            for sample in self.samples:
+                self.input_product("sample_assembly", sample)
+        self._summary_features = (
+            self._collect_summary_feature_inputs() if self.enabled("result_summary") else ({}, [])
+        )
 
     def _external(self, value):
         path = resolve(value, self.project)
@@ -665,6 +689,60 @@ class Context:
             raise ConfigError(f"sample {sample}: provide contigs or enable assembly", code="CFG015")
         return self.data_path(path)
 
+    def input_product(self, kind, sample=None):
+        """Resolve a declared product through the existing native or explicit import routes."""
+        if kind == "viral_catalog" and sample is None:
+            return self.catalog()
+        if kind == "sample_assembly" and sample in self.sample_rows:
+            return self.contigs(sample)
+        raise ConfigError(f"Unknown requested product or missing sample for {kind!r}", code="CFG015")
+
+    def crispr_array_imports(self):
+        """Declare a receipt and all archived MinCED files for the selected samples."""
+        from lib.crispr_arrays import array_paths, read_array_manifest
+
+        settings = self.module("crispr")
+        if not settings["import_arrays"]:
+            return None, {}
+        manifest = self.data_path(settings["import_arrays"])
+        if not Path(manifest).is_file():
+            raise ConfigError(f"Missing CRISPR array manifest: {manifest}", code="CFG015")
+        try:
+            records = read_array_manifest(manifest)
+        except (OSError, ValueError) as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
+        missing = sorted(set(self.samples) - records.keys())
+        if missing:
+            raise ConfigError(f"CRISPR array manifest lacks samples: {', '.join(missing)}", code="CFG015")
+        inputs = {}
+        for sample in self.samples:
+            if records[sample]["min_repeats"] != settings["min_repeats"]:
+                raise ConfigError(f"CRISPR archive min_repeats differs for {sample}", code="CFG006")
+            inputs[sample] = {
+                role: self.data_path(str(path))
+                for role, path in array_paths(manifest, records[sample]).items()
+            }
+        return manifest, inputs
+
+    def genomad_candidate_imports(self):
+        """Resolve receipt and FASTA paths for explicitly imported whole-contig calls."""
+        from lib.candidate_import import candidate_path, read_candidate_import
+
+        setting = self.module("viral_detection")["genomad_candidate_import"]
+        if not setting:
+            return None, {}
+        manifest = self.data_path(setting)
+        try:
+            entries = read_candidate_import(manifest)["samples"]
+        except (OSError, ValueError) as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
+        missing = sorted(set(self.samples) - entries.keys())
+        if missing:
+            raise ConfigError(f"geNomad candidate import lacks samples: {', '.join(missing)}", code="CFG015")
+        return manifest, {
+            sample: self.data_path(str(candidate_path(manifest, entries[sample]))) for sample in self.samples
+        }
+
     def candidates(self, sample):
         if self.enabled("viral_detection"):
             return self.result("viral_detection", sample, "candidates.fna")
@@ -672,6 +750,25 @@ class Context:
         if not path:
             raise ConfigError(
                 f"sample {sample}: provide viral_candidates or enable viral_detection", code="CFG015"
+            )
+        return self.data_path(path)
+
+    def candidate_provenance(self, sample):
+        """Selected caller support for viral_quality. Only the imported opt-in reads external evidence."""
+        imported = self.module("viral_quality")["use_imported_candidate_support"]
+        if self.enabled("viral_detection"):
+            if imported:
+                raise ConfigError(
+                    "Imported candidate support requires viral_detection to be disabled", code="CFG015"
+                )
+            return self.result("viral_detection", sample, "sources.tsv")
+        if not imported:
+            return None
+        path = self.sample_rows[sample].get("viral_candidates_provenance")
+        if not path:
+            raise ConfigError(
+                f"sample {sample}: imported candidate support requires viral_candidates_provenance",
+                code="CFG015",
             )
         return self.data_path(path)
 
@@ -783,6 +880,89 @@ class Context:
             "viral_abundance", *abundance_file(self.module("viral_abundance"), metric, policy).split("/")
         )
 
+    def summary_adapters(self, sources):
+        """Validate the opt-in readers and taxonomy policy before a result-summary job is planned."""
+        settings = self.module("result_summary")
+        names = settings["table_adapters"]
+        if any(not isinstance(name, str) or name not in RESULT_ADAPTERS for name in names) or len(
+            names
+        ) != len(set(names)):
+            raise ConfigError(
+                f"result_summary.table_adapters requires distinct names from {', '.join(RESULT_ADAPTERS)}",
+                code="CFG006",
+            )
+        if settings["taxonomy_policy"] not in TAXONOMY_POLICIES:
+            raise ConfigError(
+                f"result_summary.taxonomy_policy must be one of {', '.join(TAXONOMY_POLICIES)}", code="CFG006"
+            )
+        try:
+            return bound_adapters(names, sources)
+        except ValueError as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
+
+    def summary_feature_inputs(self):
+        return self._summary_features
+
+    def _collect_summary_feature_inputs(self):
+        """Select declared module products or explicit imports with the same feature contract."""
+        settings = self.module("result_summary")
+        names = settings["feature_products"]
+        imports = settings["feature_imports"]
+        for values in (names, imports):
+            if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
+                raise ConfigError("Summary feature options require lists of nonempty strings", code="CFG006")
+            if len(set(values)) != len(values):
+                raise ConfigError("Summary feature options cannot list a source twice", code="CFG006")
+        selected, manifests = {}, []
+        try:
+            for item in names:
+                module, _, product = item.partition(".")
+                if (
+                    not name_ok(module)
+                    or not name_ok(product)
+                    or module == "import"
+                    or module not in self._contributed
+                ):
+                    raise ValueError(f"Unknown contributed product {item!r}; use MODULE.PRODUCT")
+                contract = declared_products(self._contributed[module])
+                if product not in contract:
+                    raise ValueError(f"{item}: product is not declared in module.yaml")
+                spec = contract[product]
+                if self.enabled(module):
+                    paths = {key: self.result(module, spec[key]) for key in ("table", "status")}
+                else:
+                    from control.reuse_source import reused_feature_paths
+
+                    paths = {
+                        key: self.data_path(path)
+                        for key, path in reused_feature_paths(self.reuse, module, product, spec).items()
+                    }
+                selected[item] = {**spec, **paths}
+            for entry in imports:
+                manifest = self.data_path(entry)
+                name, spec = external_product(manifest)
+                if name in selected:
+                    raise ValueError(f"Duplicate imported feature source {name}")
+                manifests.append(manifest)
+                selected[name] = {**spec, **{key: self.data_path(spec[key]) for key in ("table", "status")}}
+        except (OSError, ValueError) as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
+        return selected, manifests
+
+    def summary_abundance_markers(self, inputs, imported):
+        """Choose and declare provenance files the named abundance adapter will read."""
+        if not imported:
+            return self.viral_abundance("status"), {}
+        from lib.abundance_bundle import check_external_abundance_origins, external_abundance_markers
+
+        matrices = {metric: inputs[metric] for metric in SUMMARY_MATRICES}
+        try:
+            check_external_abundance_origins(matrices)
+            markers = external_abundance_markers(matrices)
+        except ValueError as exc:
+            raise ConfigError(str(exc), code="CFG022") from exc
+        return None, {folder: self.data_path(path) for folder, path in markers.items()}
+
     def summary_abundance(self, imports):
         """The matrices of result_summary's long abundance table: one set, never a mix (audit V48).
 
@@ -806,7 +986,12 @@ class Context:
                 code="CFG022",
             )
         if named:
-            return {name: self.data_path(imports[name]) for name in SUMMARY_MATRICES}
+            paths = {name: self.data_path(imports[name]) for name in SUMMARY_MATRICES}
+            try:
+                check_external_policies(paths)
+            except ValueError as exc:
+                raise ConfigError(str(exc), code="CFG022") from exc
+            return paths
         if self.enabled("viral_abundance"):
             return {name: self.viral_abundance(name) for name in SUMMARY_MATRICES}
         return {}

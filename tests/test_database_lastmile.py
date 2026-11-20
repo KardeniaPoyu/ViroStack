@@ -729,3 +729,37 @@ def test_check_lists_a_missing_file_inside_a_database_directory(tmp_path):
     assert result.returncode == 2
     missing = json.loads(result.stdout)["missing_paths"]
     assert [Path(path).name for path in missing] == ["RefSeq.232.g2g.parquet"]
+
+
+def test_register_reuses_verified_receipt_after_config_write_is_interrupted(tmp_path, capsys):
+    source = make_virsorter_dir(tmp_path / "vs2")
+    target = databases_file(tmp_path)
+    receipt = tmp_path / "receipt.json"
+    args = [
+        "register",
+        "--resource",
+        "virsorter2",
+        "--source",
+        source,
+        "--version",
+        "vs2-test",
+        "--receipt",
+        receipt,
+    ]
+    assert run_manager(*args) == 0
+    before = receipt.read_bytes()
+    assert run_manager(*args, "--reuse-receipt", "--write-config", target) == 0
+    assert receipt.read_bytes() == before
+    values = yaml.safe_load(target.read_text())["virsorter2"]
+    assert values["manifest"] == str(receipt.resolve())
+    config = target.read_bytes()
+    changed_args = ["vs2-other" if value == "vs2-test" else value for value in args]
+    with pytest.raises(SystemExit) as stopped:
+        run_manager(*changed_args, "--reuse-receipt", "--write-config", target)
+    assert stopped.value.code == 2 and "does not match" in capsys.readouterr().err
+    payload = next(path for path in source.rglob("*") if path.is_file())
+    payload.write_bytes(payload.read_bytes() + b"changed")
+    with pytest.raises(SystemExit) as stopped:
+        run_manager(*args, "--reuse-receipt", "--write-config", target)
+    assert stopped.value.code == 2 and "differs from its receipt" in capsys.readouterr().err
+    assert (target.read_bytes(), receipt.read_bytes()) == (config, before)

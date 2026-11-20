@@ -105,6 +105,38 @@ def test_source_priority_and_host_lifestyle_summaries(tmp_path):
     assert all("not confirmed infection" in x["evidence"] for x in read(out / "host_coupling_aggregates.tsv"))
 
 
+def test_lifestyle_detection_counts_only_positive_tpm(tmp_path):
+    phabox = tmp_path / "phabox.tsv"
+    phabox.write_text(
+        "Accession\tLineage\tTYPE\tPhaTYPScore\tHost\tCHERRYScore\tMethod\n"
+        "v1\tfamily:F\ttemperate\t0.9\t\t\t\n"
+        "v2\tfamily:F\tNA\t\t\t\t\n"
+    )
+    files = {"phabox": str(phabox)}
+    for metric in ("counts", "tpm", "rpkm", "mean_depth"):
+        path = tmp_path / f"{metric}.tsv"
+        path.write_text("vOTU\tS1\tS2\nv1\t3\t0\nv2\t0\t0\n")
+        files[metric] = str(path)
+
+    result, out = run_summary(tmp_path, files)
+    assert result.returncode == 0, result.stderr
+    observed = {
+        (row["sample_id"], row["lifestyle"]): (
+            row["votu_count"],
+            row["denominator_votu_count"],
+            row["tpm_sum"],
+            row["unresolved_denominator"],
+        )
+        for row in read(out / "lifestyle_by_sample.tsv")
+    }
+    assert observed == {
+        ("S1", "temperate"): ("1", "1", "3", "no"),
+        ("S2", "temperate"): ("0", "1", "0", "no"),
+        ("S1", "Unresolved"): ("0", "1", "0", "yes"),
+        ("S2", "Unresolved"): ("0", "1", "0", "yes"),
+    }
+
+
 def test_rejects_unmatched_matrix_ids(tmp_path):
     files = {}
     for name in ("counts", "tpm", "rpkm", "mean_depth"):
@@ -737,3 +769,128 @@ def test_summary_dag_reads_imported_crispr_evidence_and_flags(tmp_path):
     inputs = next(line for line in block.splitlines() if line.strip().startswith("input:"))
     assert "crispr_host_prediction" not in inputs
     assert "rule contamination_flags:" not in result.stdout
+
+
+@pytest.mark.parametrize("empty", [False, True], ids=["populated", "empty"])
+def test_named_result_table_adapters_match_legacy_outputs(tmp_path, empty):
+    phabox = tmp_path / "PhaBOX native.tsv"
+    genomad = tmp_path / "geNomad=result.tsv"
+    phabox.write_text("Accession\tLineage\tTYPE\n" + ("" if empty else "v1\tclass:C;family:F\ttemperate\n"))
+    genomad.write_text("seq_name\tlineage\n" + ("" if empty else "v1\tViruses;R;K;P;C\n"))
+    if empty:
+        (tmp_path / "catalog.fna").touch()
+    status = tmp_path / "geNomad state.json"
+    status.write_text(json.dumps({"state": "empty_candidates" if empty else "completed"}))
+    options = ("--statuses", json.dumps({"genomad": str(status)}))
+    files = {}
+    if not empty:
+        for metric in ("counts", "tpm", "rpkm", "mean_depth"):
+            matrix = tmp_path / f"{metric}.tsv"
+            matrix.write_text("vOTU\tS1\nv1\t2\nv2\t0\n")
+            files[metric] = str(matrix)
+
+    legacy, expected = run_summary(
+        tmp_path, {**files, "phabox": str(phabox), "genomad": str(genomad)}, extra=options
+    )
+    assert legacy.returncode == 0, legacy.stderr
+    baseline = {path.name: path.read_bytes() for path in expected.iterdir()}
+    for names in (("phabox",), ("phabox", "genomad")):
+        specific = {"phabox": str(phabox), "genomad": str(genomad)}
+        named = tmp_path / "-".join(names)
+        flags = []
+        for name in reversed(names):
+            flags.extend(("--table", f"{name}={specific.pop(name)}"))
+        result, _ = run_summary(
+            tmp_path, {**files, **specific}, extra=(*options, *flags, "--out", str(named))
+        )
+        assert result.returncode == 0, result.stderr
+        assert {p.name: p.read_bytes() for p in named.iterdir()} == baseline
+
+
+@pytest.mark.parametrize(
+    "files,flags,error",
+    [
+        ({}, ("phabox",), "requires NAME=PATH"),
+        ({}, ("tool=source.tsv",), "unknown table adapter"),
+        ({}, ("phabox=one.tsv", "phabox=two.tsv"), "listed twice"),
+        ({"genomad": "legacy.tsv"}, ("genomad=other.tsv",), "listed twice"),
+    ],
+)
+def test_invalid_adapter_selection_leaves_no_result_directory(tmp_path, files, flags, error):
+    extra = tuple(arg for spec in flags for arg in ("--table", spec))
+    result, out = run_summary(tmp_path, files, extra=extra)
+    assert result.returncode == 2 and error in result.stderr
+    assert not out.exists()
+
+
+def test_named_adapter_rejects_wrong_native_header(tmp_path):
+    malformed = tmp_path / "phabox.tsv"
+    malformed.write_text("Unrelated\tStatus\nv1\tprevious tool failure\n")
+    process, out = run_summary(tmp_path, {}, extra=("--table", f"phabox={malformed}"))
+    assert process.returncode != 0 and "Accession" in process.stderr
+    assert not (out / "status.json").exists()
+
+
+def test_named_empty_catalog_status_cannot_mask_stale_taxonomy_rows(tmp_path):
+    (tmp_path / "catalog.fna").touch()
+    table = tmp_path / "taxonomy.tsv"
+    table.write_text("seq_name\tlineage\nold\tViruses;Realm\n")
+    status = tmp_path / "genomad.json"
+    status.write_text(json.dumps({"state": "empty_candidates"}))
+    process, out = run_summary(
+        tmp_path,
+        {},
+        extra=(
+            "--table",
+            f"genomad={table}",
+            "--statuses",
+            json.dumps({"genomad": str(status)}),
+        ),
+    )
+    assert process.returncode != 0 and "empty_candidates disagrees" in process.stderr
+    assert not (out / "status.json").exists()
+
+
+def test_opt_in_phabox_fallback_keeps_source_fields_distinct(tmp_path):
+    genomad = tmp_path / "genomad.tsv"
+    genomad.write_text(
+        "seq_name\tlineage\n" "v1\tViruses;Realm;Kingdom;Phylum\n" "v2\tViruses;Realm;Kingdom;Phylum;Class\n"
+    )
+    phabox = tmp_path / "phabox.tsv"
+    phabox.write_text("Accession\tLineage\nv1\tclass:Other;family:Fam\nv2\tclass:Other;family:OtherFam\n")
+    files = {"genomad": str(genomad), "phabox": str(phabox)}
+    result, legacy = run_summary(tmp_path, files)
+    assert result.returncode == 0, result.stderr
+    assert read(legacy / "annotation.tsv")[0]["consensus_source"] == "geNomAD"
+
+    alternative = tmp_path / "alternative"
+    result, _ = run_summary(
+        tmp_path,
+        files,
+        extra=(
+            "--taxonomy-policy",
+            "phabox_without_genomad_class",
+            "--out",
+            str(alternative),
+        ),
+    )
+    assert result.returncode == 0, result.stderr
+    first, second = read(alternative / "annotation.tsv")
+    assert (first["genomad_class"], first["consensus_family"], first["consensus_family_source"]) == (
+        "Phylum_Unclassified",
+        "Fam",
+        "PhaBOX2",
+    )
+    assert second["consensus_source"] == "geNomAD" and second["phabox_family_check"] == "class_conflict"
+    assert (
+        json.loads((alternative / "status.json").read_text())["taxonomy_policy"]
+        == "phabox_without_genomad_class"
+    )
+
+
+def test_genomad_virus_summary_is_not_a_taxonomy_table(tmp_path):
+    virus_summary = tmp_path / "query_virus_summary.tsv"
+    virus_summary.write_text("seq_name\ttaxonomy\tdummy_column\nv1\tViruses;R;K;P;Class\t0.8\n")
+    result, out = run_summary(tmp_path, {}, extra=("--table", f"genomad={virus_summary}"))
+    assert result.returncode != 0 and "lineage" in result.stderr
+    assert not (out / "status.json").exists()

@@ -78,6 +78,62 @@ def verify_import(path):
     return None
 
 
+def receipt_issues(run, required):
+    """Read and verify a finished run's product receipt, plus the specified required result paths."""
+    run = Path(run).resolve()
+    receipt_path = run / "provenance/products.json"
+    if (run / ".writer").exists():
+        return [(str(receipt_path), "a writer guard is present")]
+    if not receipt_path.is_file():
+        return [(str(receipt_path), "completed-product receipt is missing")]
+    record = json.loads(receipt_path.read_text())
+    if (
+        not isinstance(record, dict)
+        or record.get("schema_version") != 1
+        or not isinstance(record.get("files"), dict)
+        or not isinstance(record.get("directories"), dict)
+    ):
+        return [(str(receipt_path), "invalid completed-product receipt")]
+
+    def product(relative):
+        path = run / relative
+        if not Path(relative).is_absolute() and (run / "results") in path.parents and path.resolve() == path:
+            return path
+        return None
+
+    files = record["files"]
+    issues = [(name, "required product has no receipt") for name in sorted(set(required) - files.keys())]
+    for relative, expected in files.items():
+        path = product(relative)
+        if path is None:
+            issues.append((relative, "receipt path is not a regular path under results/"))
+        elif not path.is_file():
+            issues.append((relative, "receipted file is missing"))
+        elif (
+            not isinstance(expected, dict)
+            or path.stat().st_size != expected.get("size")
+            or file_hash(path) != expected.get("sha256")
+        ):
+            issues.append((relative, "file size or SHA-256 differs from the completed-product receipt"))
+
+    for relative, expected in record["directories"].items():
+        path = run / relative
+        if path != run / "results" and product(relative) is None:
+            issues.append((relative, "receipted directory is outside results/"))
+            continue
+        if path.resolve() != path or not path.is_dir():
+            issues.append((relative, "receipted directory is missing or uses a symlink"))
+            continue
+        actual = sorted(
+            str(item.relative_to(run))
+            for item in path.rglob("*")
+            if (item.is_file() or item.is_symlink()) and item.name != ".snakemake_timestamp"
+        )
+        if actual != expected or not set(actual).issubset(files):
+            issues.append((relative, "directory membership differs from the completed-product receipt"))
+    return issues
+
+
 def invalidate_products(ctx, pending_outputs):
     """A scheduled writer invalidates older receipts before it can touch output."""
     target = ctx.run / "provenance/products.json"

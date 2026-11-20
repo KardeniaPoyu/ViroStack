@@ -202,8 +202,11 @@ def reached(tmp_path_factory) -> set[str]:
         pytest.skip("Snakemake controller unavailable")
     import test_extensions_dag as extensions
     import test_viral_dag as viral
+    from test_import_crispr_arrays import write_plan_fixture
 
-    found: set[str] = set()
+    directory = tmp_path_factory.mktemp("imported-crispr-arrays")
+    config, _ = write_plan_fixture(directory, imported=True)
+    found = dry_run_rules(directory, config)
     for module, parameters in {**extensions.CASES, **SIMPLE_MODULES}.items():
         directory = tmp_path_factory.mktemp(module)
         config = extensions.make_config(directory, module, parameters)

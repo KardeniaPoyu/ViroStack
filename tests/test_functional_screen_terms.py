@@ -121,6 +121,40 @@ def test_status_without_a_recorded_filter_says_so(tmp_path):
     assert read(table)[0]["search_filter"] == "not_recorded"
 
 
+def test_diamond_retry_does_not_publish_stale_hits(tmp_path):
+    stand_in(tmp_path / "bin", "diamond", "pass")
+    query = tmp_path / "q.faa"
+    query.write_text(">p\nMAAA\n")
+    (tmp_path / "ref.dmnd").write_text("index")
+    hit_path = tmp_path / "hits.tsv"
+    hit_path.write_text("old hits\n")
+    status_path = tmp_path / "status.tsv"
+    command = [
+        sys.executable,
+        str(ROOT / "workflow/scripts/extensions/run_diamond_panel.py"),
+        "--query",
+        str(query),
+        "--database",
+        str(tmp_path / "ref"),
+        "--output",
+        str(hit_path),
+        "--status",
+        str(status_path),
+        "--database-id",
+        "ref",
+        "--threads",
+        "1",
+    ]
+    result = subprocess.run(
+        command,
+        env={**os.environ, "PATH": str(tmp_path / "bin") + os.pathsep + os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode and "did not create output" in result.stderr
+    assert hit_path.read_text() == "old hits\n" and not status_path.exists()
+
+
 def test_refseq_summary_states_best_hit_and_filter(tmp_path):
     query = tmp_path / "empty.faa"
     query.write_text("")

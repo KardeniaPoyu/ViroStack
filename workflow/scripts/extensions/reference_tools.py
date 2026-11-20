@@ -6,6 +6,7 @@ import gzip
 import re
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 # A GenBank/RefSeq/WGS accession with an optional version (MN908947.3, NC_001416.1, JAAB01000001).
@@ -130,12 +131,17 @@ def faprotax(taxonomy, database, fmt, output, script=None):
     db = Path(database) / "FAPROTAX.txt"
     if not script.is_file() or not db.is_file():
         raise ValueError("FAPROTAX requires a script and a database directory containing FAPROTAX.txt")
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        ["python", str(script), "-i", str(taxonomy), "-o", str(output), "-g", str(db), "-d", fmt], check=True
-    )
-    if not Path(output).is_file() or not Path(output).stat().st_size:
-        raise ValueError("FAPROTAX produced no table")
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".faprotax-", dir=output.parent) as native:
+        result = Path(native) / output.name
+        subprocess.run(
+            ["python", str(script), "-i", str(taxonomy), "-o", str(result), "-g", str(db), "-d", fmt],
+            check=True,
+        )
+        if not result.is_file() or not result.stat().st_size:
+            raise ValueError("FAPROTAX produced no table")
+        result.replace(output)
 
 
 def main():

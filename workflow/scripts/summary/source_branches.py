@@ -196,16 +196,21 @@ def summarize_lifestyle(annotation, abundance, outdir):
     lifestyle_samples = []
     for sid in sorted(sample_ids):
         per_lifestyle_tpm = {lifestyle: 0.0 for lifestyle in lifestyle_set}
+        detected = dict.fromkeys(lifestyle_set, 0)
+        sample_tpm = tpm_by_sample_votu[sid]
         for votu in votus:
-            per_lifestyle_tpm[lifestyle_by_votu[votu]] += tpm_by_sample_votu[sid].get(votu, 0.0)
+            lifestyle = lifestyle_by_votu[votu]
+            tpm = sample_tpm.get(votu, 0.0)
+            per_lifestyle_tpm[lifestyle] += tpm
+            if tpm > 0:
+                detected[lifestyle] += 1
         for lifestyle in sorted(lifestyle_set):
-            present = votus_by_lifestyle[lifestyle] & set(tpm_by_sample_votu[sid])
             lifestyle_samples.append(
                 {
                     "sample_id": sid,
                     "lifestyle": lifestyle,
                     "tpm_sum": fmt(per_lifestyle_tpm[lifestyle]),
-                    "votu_count": len(present),
+                    "votu_count": detected[lifestyle],
                     "denominator_votu_count": len(votus_by_lifestyle[lifestyle]),
                     "unresolved_denominator": "yes" if lifestyle == "Unresolved" else "no",
                     "evidence": "PhaBOX2_lifestyle_prediction" if lifestyle != "Unresolved" else "unresolved",

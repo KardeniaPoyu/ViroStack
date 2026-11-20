@@ -146,7 +146,7 @@ REGISTRY: dict[str, ErrorInfo] = {
         f"`{CHECK}` for a configuration that names the tables.",
     ),
     "CFG022": _info(
-        "result_summary imports some of the four abundance matrices but not all",
+        "result_summary imports an incomplete or conflicting set of abundance matrices",
         "One abundance.tsv row joins counts, TPM, RPKM and mean depth of one abundance set. Edit CONFIG:",
         "under modules.result_summary.parameters.imports set all four of counts, tpm, rpkm and mean_depth",
         "to the matrices of one set (one run and policy), or leave all four null to read viral_abundance's",

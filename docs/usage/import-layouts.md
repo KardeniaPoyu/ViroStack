@@ -142,6 +142,17 @@ Each product fills one or more columns of `samples.tsv` (`read1`, `read2`, `cont
 | `provenance` | no | For a product of one FASTA column (`contigs` or `viral_candidates`) without fallback: `table` (per-sample tab-separated file) and `id_column`. The FASTA's sequence ids must equal the ids the table lists; an empty FASTA is accepted only when the table lists no id |
 | `note` | no | Shown next to the template in the config comment |
 
+For a `viral_candidates` product with `id_column: candidate_id`, set
+`provenance.caller_support: true` to expose its sidecar as the optional
+`viral_candidates_provenance` column in `samples.tsv`. Set
+`viral_quality.parameters.use_imported_candidate_support: true` to use the
+column. The quality rule requires a sidecar for every selected sample, even
+when its FASTA is empty. With records present, it checks every candidate's
+`sequence_sha256` against the uppercase sequence, verifies any recorded
+length, and checks that `source_tools` names distinct comma-separated callers.
+The default keeps the existing quality path. A run using its own
+`viral_detection` products uses their native support table.
+
 ### `run_products`
 
 Roles: `catalog` (vOTU representatives FASTA), `clusters` (representative TAB comma-separated
@@ -200,3 +211,35 @@ and run the import on it:
 
 The repository's own test of this mechanism, `tests/test_layout_import.py`, does exactly this for a
 fictional workflow and can serve as a template.
+
+## Reuse recorded MinCED arrays
+
+Enable `crispr` and set `modules.crispr.parameters.import_arrays` to the path of a JSON manifest.
+Use the actual recorded identity of the assembly that was passed to MinCED, along with the recorded
+MinCED version and repeat threshold. Each selected sample contributes its spacer FASTA and array GFF
+as a matched pair. ViroStack verifies their hashes before publishing the sample's files and state.
+It then uses the existing spacer matching rule on the selected viral catalog.
+
+Sample fragment of the manifest (use the actual recorded 64-digit SHA-256 strings):
+
+```json
+{
+  "schema_version": 1,
+  "samples": {
+    "sampleA": {
+      "assembly_sha256": "ASSEMBLY_SHA256",
+      "minced_version": "RECORDED_VERSION",
+      "min_repeats": 3,
+      "spacer_id_style": "minced_raw",
+      "spacers": {"path": "sampleA/spacers.fa", "sha256": "SPACERS_SHA256"},
+      "arrays": {"path": "sampleA/arrays.gff", "sha256": "ARRAYS_SHA256"}
+    }
+  }
+}
+```
+
+Paths are relative to the manifest. For an archive whose FASTA headers already begin with
+`sample_id|`, use `sample_prefix` for `spacer_id_style`. For original unprefixed MinCED output,
+use `minced_raw`. The configured `min_repeats` must agree with the archive. All selected samples
+need entries, including genuine empty results. When an earlier assembly identity is unavailable,
+the default `import_arrays: null` detects arrays from the selected assemblies.

@@ -1,0 +1,25 @@
+name: catalog_stats
+version: '1.0.0'
+stage: annotate
+summary: Base composition and callable-base counts for each catalog representative.
+methods: Base composition was calculated from the representative catalog. GC fraction divides G and C by A, C, G and T bases. Representatives with no canonical bases have no measured GC fraction.
+requires: [viral_catalog]
+provides:
+  composition:
+    type: votu_features@1
+    table: composition.tsv
+    status: status.json
+    fields:
+      gc_fraction:
+        type: number
+        unit: fraction
+      canonical_bases:
+        type: integer
+        unit: bases
+      ambiguous_bases:
+        type: integer
+        unit: bases
+evidence:
+  level: <=L2
+  record: The installed module fixture runs on a real Snakemake DAG using small deterministic catalogs.
+  next_gate: Test project use on a representative production catalog.

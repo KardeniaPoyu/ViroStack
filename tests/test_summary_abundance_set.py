@@ -188,3 +188,20 @@ def test_cfg022_is_documented_with_a_next_step():
     info = errors.REGISTRY["CFG022"]
     assert "all four" in info.next_step and "default_policy" in info.next_step
     assert "## CFG022" in (ROOT / "docs/usage/errors.md").read_text()
+
+
+@needs_snakemake
+def test_known_external_policies_cannot_be_mixed(tmp_path):
+    primary = write_set(tmp_path / "primary", OWN)
+    strict = write_set(tmp_path / "strict", STRICT)
+    for policy in ("primary", "strict"):
+        (tmp_path / policy / "status.json").write_text(
+            json.dumps({"state": "completed", "policy": f"coverm_{policy}"})
+        )
+    mixed = {**primary, "tpm": strict["tpm"]}
+    config = project(tmp_path, mixed)
+    for action in ("check", "plan"):
+        refused(pipeline(action, config), "primary", "strict")
+    result, out = run_summary(tmp_path, mixed)
+    assert result.returncode != 0 and "primary" in result.stderr and "strict" in result.stderr
+    assert not (out / "abundance.tsv").exists()

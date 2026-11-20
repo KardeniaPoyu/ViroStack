@@ -31,6 +31,8 @@ DISK_FULL_HINT = (
 )
 CONFIG_LINE = re.compile(r"^\s*Config file\(s\): (.+)$", re.MULTILINE)
 SLURM_MESSAGE = re.compile(r"SLURM-job '([^']+)' failed.*?SLURM status is: '([A-Z_]+)'")
+GENERIC_SLURM_LOG = "logs/scheduler/{job_id}.log"
+WATCHDOG_CONFIG_ERRORS = {"Invalid watchdog threshold/interval", "Unsafe watchdog threshold/interval"}
 SECRET = re.compile(
     r"((?:password|passwd|token|secret|api[_-]?key|access[_-]?key|credential)s?\b[\"']?\s*[=:]\s*)\S+",
     re.IGNORECASE,
@@ -38,7 +40,7 @@ SECRET = re.compile(
 AWS_KEY = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
 DATA_SUFFIXES = (".fastq", ".fq", ".fasta", ".fa", ".fna", ".faa", ".bam", ".cram", ".sam", ".pod5")
 
-# exit_class -> (scheduler states, log pattern); checked in this order, then tool_error, unknown.
+# exit_class -> (scheduler states, log pattern); these patterns apply to all job logs.
 EXIT_CLASSES = {
     "oom": (
         {"OUT_OF_MEMORY"},
@@ -59,6 +61,11 @@ HINTS = {
     "disk": DISK_FULL_HINT,
     "node_failure": "Node failure is transient: resume",
     "cancelled": "Cancelled or preempted by a user, the site or the scheduler: ask the user before resuming",
+    "scheduler_config": (
+        "The Slurm job stopped before the rule ran. Correct or unset VIROME_THREAD_WARN, "
+        "VIROME_THREAD_STOP and VIROME_THREAD_POLL_SECONDS in the launch environment, "
+        "then resume the same run"
+    ),
     "tool_error": (
         "The tool reported an error (see log_tails): a wrong input or setting needs a fixed CONFIG and a "
         "new run; a code defect needs `diagnose`"
@@ -193,7 +200,14 @@ def classify(job: dict) -> tuple[str, str | None]:
     for name, (states, _) in EXIT_CLASSES.items():
         if state in states:
             return name, f"scheduler state {state}"
-    tails = [line for tail in job["log_tails"].values() for line in tail or []]
+    log_tails = job["log_tails"]
+    job_id = job.get("scheduler_job_id")
+    if job_id and job_id.isdigit():
+        # The generic adapter emits these exact messages before executing the rule.
+        for line in log_tails.get(GENERIC_SLURM_LOG.format(job_id=job_id)) or []:
+            if line in WATCHDOG_CONFIG_ERRORS:
+                return "scheduler_config", line
+    tails = [line for tail in log_tails.values() for line in tail or []]
     lines = [job.get("message") or ""] + tails
     for name, (_, pattern) in EXIT_CLASSES.items():
         hit = next((line for line in lines if pattern.search(line)), None)
@@ -243,7 +257,7 @@ def failed_jobs(
         if known.get("scheduler_log") and known["scheduler_log"] not in job["logs"]:
             job["logs"].append(known["scheduler_log"])
         if job["scheduler_job_id"]:
-            generic = f"logs/scheduler/{job['scheduler_job_id']}.log"
+            generic = GENERIC_SLURM_LOG.format(job_id=job["scheduler_job_id"])
             if generic not in job["logs"] and locate_log(run, generic, attempt["attempt"]):
                 job["logs"].append(generic)
     ids = [job["scheduler_job_id"] for job in jobs if job["scheduler_job_id"]]

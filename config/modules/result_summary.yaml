@@ -1,3 +1,11 @@
+# Select native readers by source: genomad, phabox, iphop, imgvr, dramv, abundance.
+# IMG/VR needs metadata alongside its hit table. Abundance selects the complete four-matrix set.
+table_adapters: []
+# Optional declared module.product vOTU features and versioned external feature manifests.
+feature_products: []
+feature_imports: []
+# legacy, or phabox_without_genomad_class when the independent PhaBOX family is desired.
+taxonomy_policy: legacy
 # Each import is an explicit external native-format table, relative to project.root.
 # If omitted, enabled modules supply their own outputs; disabled sources are `disabled`.
 # counts, tpm, rpkm and mean_depth are one abundance set: all four, or none to read viral_abundance's

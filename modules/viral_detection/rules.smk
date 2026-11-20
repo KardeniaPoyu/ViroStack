@@ -6,8 +6,11 @@ import shlex
 if CTX.enabled("viral_detection"):
     _call_settings = CTX.module("viral_detection")
     _call_tools = [name for name, enabled in _call_settings["tools"].items() if enabled]
-    if not _call_tools or set(_call_tools) - {"vibrant", "virsorter2", "deepvirfinder"}:
-        raise ValueError("viral_detection.tools must select known callers")
+    _genomad_receipt, _genomad_calls = CTX.genomad_candidate_imports()
+    if set(_call_tools) - {"vibrant", "virsorter2", "deepvirfinder"} or not (_call_tools or _genomad_receipt):
+        raise ValueError(
+            "viral_detection requires at least one known native caller or a geNomad candidate import"
+        )
     _call_envs = {"vibrant": "vibrant", "virsorter2": "virsorter2", "deepvirfinder": "dvf"}
     _call_dbs = {tool: CTX.db("dvf_models" if tool == "deepvirfinder" else tool) for tool in _call_tools}
     _call_models = CTX.db("vibrant_models") if "vibrant" in _call_tools else ""
@@ -94,6 +97,7 @@ if CTX.enabled("viral_detection"):
             calls=lambda wc: [
                 CTX.work("viral_detection", wc.sample, t, "candidates.tsv") for t in _call_tools
             ],
+            imported=lambda wc: [_genomad_receipt, _genomad_calls[wc.sample]] if _genomad_receipt else [],
             statuses=lambda wc: [
                 CTX.work("viral_detection", wc.sample, t, "status.json") for t in _call_tools
             ],
@@ -110,7 +114,7 @@ if CTX.enabled("viral_detection"):
             CTX.env("core-python")
         params:
             script=CTX.script("catalogs/merge_candidates.py"),
-            callers=lambda wc: caller_merge_args(wc.sample, _call_tools),
+            callers=lambda wc: caller_merge_args(wc.sample, _call_tools, _genomad_receipt, _genomad_calls),
             minimum=_call_settings["deepvirfinder_min_length_bp"],
             score=_call_settings["deepvirfinder_score"],
             pvalue=_call_settings["deepvirfinder_pvalue"],

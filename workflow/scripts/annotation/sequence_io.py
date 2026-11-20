@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import csv, hashlib
+import sys
 
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.fasta import open_fasta  # noqa: E402
 
 
 def read(path, required=(), delimiter="\t"):
@@ -39,7 +43,7 @@ def digest(path):
 def fasta(path):
     records = {}
     name = None
-    with Path(path).open() as handle:
+    with open_fasta(path) as handle:
         for line in handle:
             line = line.strip()
             if not line:

@@ -96,10 +96,12 @@ def test_no_spacer_table_keeps_the_header_and_status_names_the_criteria(tmp_path
             kwargs["stdout"].write("".join("\t".join(map(str, r)) + "\n" for r in blast_rows))
 
     monkeypatch.setattr(ext, "run", fake_run)
+    catalog = tmp_path / "catalog.fna"
+    catalog.write_text(">r1\nACGT\n")
     args = SimpleNamespace(
         out=str(tmp_path / "match"),
         inputs=[str(spacers)],
-        catalog="catalog.fna",
+        catalog=str(catalog),
         threads=1,
         min_identity=95.0,
         max_mismatch=1,

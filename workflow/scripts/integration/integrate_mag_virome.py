@@ -3,13 +3,13 @@
 
 import argparse
 import json
-import re
+import sys
 from pathlib import Path
-from integration_io import read, unique, number, write, provenance, text
+from integration_io import read, unique, number, write, provenance
+from mag_function_input import FUNCTION_FIELDS, mag_functions, mag_function_states, function_status
 
-# Public result states (workflow/scripts/lib/states.py); written as words so this script's helper set is unchanged.
-COMPLETED = "completed"
-EMPTY_CANDIDATES = "empty_candidates"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, write_status  # noqa: E402
 
 # Whether a sample row of a virus-MAG edge has the vOTU (TPM > 0) and the MAG (relative abundance > 0).
 DETECTION = {
@@ -24,73 +24,6 @@ LIMITATION = (
     "not_infection_expression_or_causality;viral_contig_circularity_not_excluded;"
     "prophage_or_shared_assembly_dependence_not_assessed;co_detection_is_not_host_support"
 )
-# mag_annotation's mag_function.tsv types each row (audit V11): a KO is a `KEGG_KO` row (eggNOG-mapper's
-# KEGG_ko column or a KOfam hit above its profile threshold); an eggNOG seed ortholog of a hit without a KO
-# (`eggNOG_seed_ortholog`) and a panel subject (`subject_id`) are other annotations, never KOs.
-KO_TYPE = "KEGG_KO"
-KO = re.compile(r"K\d{5}")
-# States of mag_function_status.tsv (workflow/scripts/integration/mag_deliver.py).
-HIT_STATES = {"seed_ortholog_only", "ko_evidence", "similarity_hit"}
-STATUS_STATES = HIT_STATES | {"not_run", "run_no_hit"}
-FUNCTION_FIELDS = ["mag_id", "database", "annotation", "annotation_type"]
-
-
-def mag_functions(function, mags):
-    """MAG -> {kos, other, pairs}: distinct KO IDs, other (database, annotation) pairs, every typed row."""
-    rows, fields = read(function, ["mag_id", "database", "annotation"])
-    if "annotation_type" not in fields:
-        raise ValueError(
-            f"{function} has no annotation_type column: a MAG function table written before audit V11 "
-            "holds eggNOG seed orthologs in `annotation`, which cannot be told from KOs; rerun "
-            "mag_annotation (mag_function_long) or supply a table with annotation_type"
-        )
-    functions = {m: {"kos": set(), "other": set(), "pairs": set()} for m in mags}
-    for r in rows:
-        if r["mag_id"] not in mags:
-            raise ValueError("Function row not in representative MAG set")
-        kind = text(r["annotation_type"])
-        if not kind:
-            raise ValueError(f"Function row without annotation_type: {r['mag_id']} {r['annotation']}")
-        entry = functions[r["mag_id"]]
-        if kind == KO_TYPE:
-            if not KO.fullmatch(r["annotation"]):
-                raise ValueError(f"KEGG_KO row with a non-KO annotation: {r['annotation']!r}")
-            entry["kos"].add(r["annotation"])
-        else:
-            entry["other"].add((r["database"], r["annotation"]))
-        entry["pairs"].add((r["database"], r["annotation"], kind))
-    return functions
-
-
-def mag_function_states(path, mags, functions):
-    """MAG -> the states of mag_function_status.tsv, checked against the function table."""
-    states = {m: {} for m in mags}
-    for r in read(path, ["mag_id", "database", "state"])[0]:
-        if r["mag_id"] not in mags:
-            raise ValueError("Function status row not in representative MAG set: " + r["mag_id"])
-        if r["state"] not in STATUS_STATES or r["database"] in states[r["mag_id"]]:
-            raise ValueError(f"Invalid or duplicate function status: {r['mag_id']} {r['database']}")
-        states[r["mag_id"]][r["database"]] = r["state"]
-    for mag, by_database in states.items():
-        if not by_database:
-            raise ValueError("mag_function_status.tsv has no row for MAG " + mag)
-        found = set(by_database.values())
-        if bool(functions[mag]["kos"]) != ("ko_evidence" in found) or bool(functions[mag]["pairs"]) != bool(
-            found & HIT_STATES
-        ):
-            raise ValueError(f"mag_function.tsv and mag_function_status.tsv disagree for MAG {mag}")
-    return states
-
-
-def function_status(entry, states):
-    """KO evidence, seed ortholog or similarity only, or no annotation (run without a hit / not run)."""
-    if entry["kos"]:
-        return "ko_evidence"
-    if entry["other"]:
-        return "seed_ortholog_or_similarity_only"
-    if states is None:
-        return "no_annotations_or_not_assessed"
-    return "run_no_hit" if set(states.values()) - {"not_run"} else "not_run"
 
 
 def mag_matrix(metadata, taxonomy, paths, output):
@@ -145,7 +78,9 @@ def mag_matrix(metadata, taxonomy, paths, output):
     return len(mags)
 
 
-def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, output, function_states=None):
+def host_join(
+    evidence, mag_abundance, virus_abundance, taxonomy, function, output, function_states=None, *, typed=False
+):
     matrix, fields = read(mag_abundance, ["feature_id"])
     mags = unique(matrix, "feature_id")
     samples = fields[1:]
@@ -163,8 +98,17 @@ def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, outp
     vids = {v for _, v in seen}
     if seen != {(s, v) for s in samples for v in vids}:
         raise ValueError("Virus abundance must be dense")
-    functions = mag_functions(function, mags)
-    states = mag_function_states(function_states, mags, functions) if function_states else None
+    functions = mag_functions(function, mags, typed=typed)
+    states = mag_function_states(function_states, mags, functions, typed=typed) if function_states else None
+    function_counts = {
+        mag: {
+            "mag_function_count": len({(db, annotation) for db, annotation, _ in entry["pairs"]}),
+            "mag_ko_count": len(entry["kos"]),
+            "mag_other_annotation_count": len(entry["other"]),
+            "function_status": function_status(entry, None if states is None else states[mag]),
+        }
+        for mag, entry in functions.items()
+    }
     joined = []
     unmatched = []
     edges = {}
@@ -210,12 +154,7 @@ def host_join(evidence, mag_abundance, virus_abundance, taxonomy, function, outp
                     mag_relative_percent=mag_percent,
                     sample_detection=DETECTION[virus_tpm > 0, mag_percent > 0],
                     taxonomy=tax[host]["taxonomy"],
-                    mag_function_count=len({(db, a) for db, a, _ in functions[host]["pairs"]}),
-                    mag_ko_count=len(functions[host]["kos"]),
-                    mag_other_annotation_count=len(functions[host]["other"]),
-                    function_status=function_status(
-                        functions[host], None if states is None else states[host]
-                    ),
+                    **function_counts[host],
                     native_prediction=r["native_prediction"],
                     evidence="computational_host_prediction",
                     limitation=LIMITATION,
@@ -309,6 +248,10 @@ def main():
         "--function-status",
         help="mag_annotation's mag_function_status.tsv: tells MAGs annotated without a hit from MAGs not annotated",
     )
+    j.add_argument(
+        "--function-adapter", choices=("legacy", "typed"), help="Validate typed MAG function input"
+    )
+    j.add_argument("--status", type=Path, help="Write public join status with the table row counts")
     m.add_argument("--provenance", required=True)
     j.add_argument("--provenance", required=True)
     a = p.parse_args()
@@ -327,6 +270,7 @@ def main():
             a.function,
             a.output,
             a.function_status,
+            typed=a.function_adapter == "typed",
         )
         write(
             Path(a.output) / "deliverables.tsv",
@@ -362,6 +306,10 @@ def main():
     )
     (temporary / "provenance.json").replace(destination)
     temporary.rmdir()
+    if a.cmd == "hosts" and a.status:
+        if state == COMPLETED and not counts["virus_mag_edges.tsv"]:
+            state = NO_HITS
+        write_status(a.status, state, rows=counts)
 
 
 if __name__ == "__main__":

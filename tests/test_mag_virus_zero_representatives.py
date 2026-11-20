@@ -90,6 +90,8 @@ def hosts(tmp_path):
         tmp_path / "out",
         "--provenance",
         tmp_path / "out/join.provenance.json",
+        "--status",
+        tmp_path / "out/status.json",
     )
 
 
@@ -110,6 +112,8 @@ def test_zero_representatives_propagate_as_a_state_from_the_matrix_to_the_joint_
     result = hosts(tmp_path)
     assert result.returncode == 0, result.stderr
     assert provenance_status(tmp_path, "join.provenance.json") == "empty_candidates"
+    state = json.loads((tmp_path / "out/status.json").read_text())
+    assert state["state"] == "empty_candidates" and state["rows"]["virus_mag_edges.tsv"] == 0
     assert read(tmp_path / "out/virus_mag_by_sample.tsv") == []
     assert read(tmp_path / "out/virus_mag_edges.tsv") == []
     assert read(tmp_path / "out/mag_function_evidence.tsv") == []
@@ -136,12 +140,23 @@ def test_one_representative_is_computed_as_before(tmp_path):
     result = hosts(tmp_path)
     assert result.returncode == 0, result.stderr
     assert provenance_status(tmp_path, "join.provenance.json") == "computed"
+    state = json.loads((tmp_path / "out/status.json").read_text())
+    assert state["state"] == "completed" and state["rows"]["virus_mag_edges.tsv"] == 1
     assert len(read(tmp_path / "out/virus_mag_by_sample.tsv")) == 2
     assert [r["status"] for r in read(tmp_path / "out/deliverables.tsv")] == ["computed"] * 4
     assert {r["sample_detection"] for r in read(tmp_path / "out/virus_mag_by_sample.tsv")} == {
         "both_detected",
         "mag_only",
     }
+
+
+def test_representatives_but_no_project_edges_are_no_hits(tmp_path):
+    paths = project(tmp_path, mags=["other_mag"])
+    assert matrix(tmp_path, paths).returncode == 0
+    result = hosts(tmp_path)
+    assert result.returncode == 0, result.stderr
+    state = json.loads((tmp_path / "out/status.json").read_text())
+    assert state["state"] == "no_hits" and state["rows"]["virus_mag_edges.tsv"] == 0
 
 
 def test_a_missing_abundance_file_or_a_sample_mismatch_still_fails_with_no_representative(tmp_path):
