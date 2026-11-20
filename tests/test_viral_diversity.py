@@ -1,5 +1,6 @@
 """viral_diversity: hand-computed fixtures, zero-total handling, PCoA recovery and the dry-run DAG."""
 
+import hashlib
 import json
 import math
 import shutil
@@ -27,7 +28,17 @@ def write_matrix(path, samples, rows):
     return path
 
 
-def execute(matrix, outdir, axes=2, policy="primary", permutations=50, seed=7, thresholds="0.5,0.8,1.0"):
+def execute(
+    matrix,
+    outdir,
+    axes=2,
+    policy="primary",
+    permutations=50,
+    seed=7,
+    thresholds="0.5,0.8,1.0",
+    *,
+    bundle=None,
+):
     command = [
         sys.executable,
         str(SCRIPT),
@@ -46,6 +57,8 @@ def execute(matrix, outdir, axes=2, policy="primary", permutations=50, seed=7, t
         "--outdir",
         str(outdir),
     ]
+    if bundle is not None:
+        command.extend(("--abundance-set", json.dumps(bundle)))
     return subprocess.run(command, capture_output=True, text=True)
 
 
@@ -401,7 +414,7 @@ def test_invalid_core_thresholds_fail(tmp_path, thresholds):
 # ---- dry-run DAG -------------------------------------------------------------------------------
 
 
-def dry_run(tmp_path, parameters, extra_modules=None, reads=False):
+def dry_run(tmp_path, parameters, extra_modules=None, reads=False, *, products=None):
     (tmp_path / "samples.tsv").write_text(
         "sample\tread1\tread2\tcontigs\nS1\t" + ("r1.fq\tr2.fq" if reads else "\t") + "\tassembly.fna\n"
     )
@@ -423,6 +436,8 @@ def dry_run(tmp_path, parameters, extra_modules=None, reads=False):
         "inputs": {"viral_catalog": "catalog.fna"},
         "modules": modules,
     }
+    if products is not None:
+        config["inputs"]["products"] = products
     path = tmp_path / "config.yaml"
     path.write_text(yaml.safe_dump(config))
     command = shutil.which("snakemake")
@@ -504,3 +519,105 @@ def test_dag_validates_incidence_settings(tmp_path):
     ):
         result = dry_run(tmp_path, {"abundance": "matrix.tsv", **bad})
         assert result.returncode != 0 and message in result.stdout + result.stderr
+
+
+def saved_bundle(root, policy="primary"):
+    root.mkdir()
+    roles = ("counts", "tpm", "rpkm", "mean_depth")
+    samples = ["B", "A", "empty"]
+    signal = [("v2", ["3.0", "1.2e+0", "0"]), ("v1", ["1", "1.0", "-0.0"])]
+    members = {}
+    for role in roles:
+        values = [("v2", [3, 2, 0]), ("v1", [1, 1, 0])] if role == "counts" else signal
+        members[role] = write_matrix(root / f"{role}.tsv", samples, values).resolve()
+    manifest = root / "set.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "metadata": {
+                    "policy": policy,
+                    "sample_ids": samples,
+                    "file_sha256": {
+                        role: hashlib.sha256(path.read_bytes()).hexdigest() for role, path in members.items()
+                    },
+                },
+                "files": {role: path.name for role, path in members.items()},
+            }
+        )
+    )
+    return {role: str(path) for role, path in {"manifest": manifest.resolve(), **members}.items()}
+
+
+@pytest.mark.parametrize("policy", ["explicit", "primary"])
+def test_bundle_preserves_every_diversity_result_byte(tmp_path, policy):
+    bundle = saved_bundle(tmp_path / "old-policy")
+    matrix = Path(bundle["tpm"])
+    raw, bound = tmp_path / "legacy", tmp_path / "typed"
+    for output, spec in ((raw, None), (bound, bundle)):
+        result = execute(matrix, output, policy=policy, bundle=spec)
+        assert result.returncode == 0, result.stdout + result.stderr
+    legacy_bytes = {path.name: path.read_bytes() for path in raw.iterdir()}
+    typed_bytes = {path.name: path.read_bytes() for path in bound.iterdir()}
+    assert len(typed_bytes) == 14
+    assert typed_bytes == legacy_bytes
+
+
+def test_bundle_rejects_drifted_members_even_when_they_are_not_the_tpm(tmp_path):
+    bundle = saved_bundle(tmp_path / "saved")
+    output = tmp_path / "out"
+    depth = Path(bundle["mean_depth"])
+    depth.write_bytes(depth.read_bytes().replace(b"1.2e+0", b"1.3e+0"))
+    result = execute(Path(bundle["tpm"]), output, bundle=bundle)
+    assert result.returncode and "bundle file digest differs for mean_depth" in result.stderr
+    assert not output.exists()
+
+
+def test_bundle_rejects_an_equal_bytes_matrix_with_the_wrong_binding(tmp_path):
+    bundle = saved_bundle(tmp_path / "saved")
+    duplicate = tmp_path / "not-the-bound-matrix.tsv"
+    duplicate.write_bytes(Path(bundle["tpm"]).read_bytes())
+    output = tmp_path / "out"
+    result = execute(duplicate, output, bundle=bundle)
+    assert result.returncode and "not the bound TPM member" in result.stderr
+    assert not output.exists()
+
+
+def test_dag_binds_a_saved_product_as_a_unit(tmp_path):
+    bundle = saved_bundle(tmp_path / "saved")
+    products = {"saved": {"type": "abundance_set@1", "files": {"manifest": bundle["manifest"]}}}
+    result = dry_run(tmp_path, {}, products=products)
+    assert result.returncode == 0, result.stdout + result.stderr
+    block = result.stdout.split("rule viral_diversity:")[1].split("\n\n")[0]
+    inputs = next(line for line in block.splitlines() if "input:" in line)
+    assert set(inputs.split("input:", 1)[1].strip().split(", ")) == set(bundle.values())
+    assert "--abundance-set" in result.stdout and "--policy explicit" in result.stdout
+    assert "rule publish_abundance_set_product:" not in result.stdout
+
+
+def test_dag_resolves_a_qualified_product_without_mixing_imports(tmp_path):
+    candidates = {name: saved_bundle(tmp_path / name) for name in ("first", "second")}
+    products = {
+        name: {"type": "abundance_set@1", "files": {"manifest": data["manifest"]}}
+        for name, data in candidates.items()
+    }
+    ambiguous = dry_run(tmp_path, {}, products=products)
+    assert ambiguous.returncode and "More than one provider" in ambiguous.stdout + ambiguous.stderr
+    selected = dry_run(tmp_path, {"policy": "import.second"}, products=products)
+    assert selected.returncode == 0, selected.stdout + selected.stderr
+    block = selected.stdout.split("rule viral_diversity:")[1].split("\n\n")[0]
+    inputs = next(line for line in block.splitlines() if "input:" in line)
+    assert set(inputs.split("input:", 1)[1].strip().split(", ")) == set(candidates["second"].values())
+
+
+def test_methods_describe_the_configured_typed_source():
+    from control.methods import paragraph
+
+    settings = yaml.safe_load((ROOT / "config/modules/viral_diversity.yaml").read_text())
+    config = {
+        "inputs": {"products": {"saved": {"type": "abundance_set@1", "files": {"manifest": "archive.json"}}}},
+    }
+    assert "TPM matrix of an imported abundance set" in paragraph("viral_diversity", settings, {}, config)
+    chosen = {**settings, "policy": "viral_abundance.strict"}
+    assert "viral_abundance (strict policy)" in paragraph("viral_diversity", chosen, {}, config)
+    named = {**settings, "policy": "import.saved"}
+    assert "selected abundance set (import.saved)" in paragraph("viral_diversity", named, {}, config)

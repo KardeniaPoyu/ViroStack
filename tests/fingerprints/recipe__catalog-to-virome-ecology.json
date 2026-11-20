@@ -6,7 +6,7 @@
   "modules/amg_summary/scripts/hosts.py": "1b426deda64523424dff89694f6803305e022be6ff6b602df956d3f6a06b83f9",
   "modules/amg_summary/scripts/report.py": "f7e12ae01467f334f8d9f76a9add194c19c2203dc84a537b4fae8e51e3e48210",
   "modules/amg_summary/scripts/tiers.py": "ab5d374719e71850a5be2b4f75e0917ccc18b389dde24c26b4be494c88184046",
-  "modules/catalog_quality/scripts/products.py": "7fb21bb00d17df66ffaed999fdf9c1c3c092621bab65efb8005293d76ad9356d",
+  "modules/catalog_quality/scripts/products.py": "2826c4b49e6e4bec26d61104f6b7c27c512a5e84be8a0e267ad4f53ee92439e8",
   "modules/contamination_flags/scripts/products.py": "ba65cd4fa81da9c46910319bd4dc665a9dabeb2aec3e0278c81cdbfa07271b89",
   "modules/host_prediction/scripts/products.py": "d23ed528c0937c54a0c755a495654523adb7aaba2b767b59824489482b93a360",
   "modules/host_summary/scripts/evidence.py": "8a10adde80aea3880b02111539b8ce3610fb95f842aa3f889bcda6740176ce4c",
@@ -62,7 +62,7 @@
   "workflow/scripts/databases/manage.py": "e7fec3835032dc72ca241d07b824ee86c91ecbd8d2d8c80034a2f41ee037c59f",
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
-  "workflow/scripts/diversity/compute.py": "eb01e8001e76fdade04c498fe4c120d4d4c7e547c43aa2576db9570f2fdf7121",
+  "workflow/scripts/diversity/compute.py": "cbe8cd963f12300bc8527449a0753751cd4d22b6692dffa8210d3c15193a71a1",
   "workflow/scripts/diversity/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",
   "workflow/scripts/evidence/amg_context.py": "1d3c870848d74f32fb02bae49007984f89460916d15401e8e643cbcd912c4ae9",
   "workflow/scripts/evidence/build_joint_amg_evidence.py": "0aed27e6caa9088000596ae966611cb566263ccdcdc38e79abd069c1c18cb20a",
@@ -78,6 +78,7 @@
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/feature_products.py": "ae7ffb0f6a42aab28a69c8606f93b055ab9bad420edf67dc4cb012c9288f46d5",
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
+  "workflow/scripts/lib/retained_feature_receipt.py": "35ae5062bcac8adab7242c4c4689153dc2772c9d67ade2ea4aefdb71ad720d98",
   "workflow/scripts/lib/retained_projection.py": "028eb7f6bbc3c8ad9b8a25ef9b541c082b1c9976615ba963105d76c79ec2d863",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
@@ -141,6 +142,7 @@
   "summary_imgvr_comparison": 1,
   "summary_lifestyle_evidence": 1,
   "summary_taxonomy_composition": 1,
+  "verify_quality_feature_for_amg_evidence": 1,
   "viral_annotation_genomad": 1,
   "viral_annotation_tool": 4,
   "viral_coverm_profiles": 2,
@@ -395,7 +397,8 @@
     "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
     "<PROJECT>/runs/a/results/contamination_flags/votu_flags.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv",
-    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv"
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/work/amg_evidence/quality_feature.verified.json"
    ],
    "log": [
     "<PROJECT>/runs/a/logs/amg_evidence/shared/evidence.log"
@@ -783,12 +786,13 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/catalog_quality/shared/features.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/catalog_quality/scripts/products.py --catalog <PROJECT>/catalog.fna --source <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --source-status <PROJECT>/runs/a/results/catalog_quality/status.json --table <PROJECT>/runs/a/results/catalog_quality/products/quality.tsv --status <PROJECT>/runs/a/results/catalog_quality/products/quality.status.json > <PROJECT>/runs/a/logs/catalog_quality/shared/features.log 2>&1",
+   "command": "python <REPO>/modules/catalog_quality/scripts/products.py --catalog <PROJECT>/catalog.fna --source <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --source-status <PROJECT>/runs/a/results/catalog_quality/status.json --regions <PROJECT>/runs/a/results/catalog_quality/contamination.tsv --table <PROJECT>/runs/a/results/catalog_quality/products/quality.tsv --status <PROJECT>/runs/a/results/catalog_quality/products/quality.status.json > <PROJECT>/runs/a/logs/catalog_quality/shared/features.log 2>&1",
    "environments": [
     "core-python"
    ],
    "input": [
     "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/catalog_quality/contamination.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/status.json"
    ],
@@ -1342,6 +1346,32 @@
    "wildcards": {}
   },
   {
+   "command": "python <REPO>/workflow/scripts/lib/retained_feature_receipt.py --binding '{\"files\": {\"quality\": \"<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv\", \"regions\": \"<PROJECT>/runs/a/results/catalog_quality/contamination.tsv\"}, \"status\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json\", \"table\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv\"}' --out <PROJECT>/runs/a/work/amg_evidence/quality_feature.verified.json > <PROJECT>/runs/a/logs/amg_evidence/shared/verify_quality_feature.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/catalog_quality/contamination.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json",
+    "<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv",
+    "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/amg_evidence/shared/verify_quality_feature.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/amg_evidence/quality_feature.verified.json"
+   ],
+   "resources": {
+    "mem": "128 MB",
+    "mem_mb": "128",
+    "mem_mib": "123",
+    "runtime": "5"
+   },
+   "rule": "verify_quality_feature_for_amg_evidence",
+   "wildcards": {}
+  },
+  {
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_annotation/shared/genomad.benchmark.tsv"
    ],
@@ -1556,11 +1586,15 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_diversity/shared/diversity.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/diversity/compute.py --abundance <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv --policy primary --pcoa-axes 2 --accumulation-permutations 999 --accumulation-seed 20240601 --core-thresholds 0.5,0.8,1.0 --outdir <PROJECT>/runs/a/results/viral_diversity > <PROJECT>/runs/a/logs/viral_diversity/shared/diversity.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/diversity/compute.py --abundance <PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv --policy primary --abundance-set '{\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv\", \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv\"}' --pcoa-axes 2 --accumulation-permutations 999 --accumulation-seed 20240601 --core-thresholds 0.5,0.8,1.0 --outdir <PROJECT>/runs/a/results/viral_diversity > <PROJECT>/runs/a/logs/viral_diversity/shared/diversity.log 2>&1",
    "environments": [
     "core-python"
    ],
    "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv"
    ],
    "log": [

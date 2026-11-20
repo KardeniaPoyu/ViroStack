@@ -39,6 +39,7 @@ if CTX.enabled("catalog_quality"):
             catalog=CTX.catalog(),
             source=rules.assess_catalog_quality.output.quality,
             status=rules.assess_catalog_quality.output.status,
+            regions=rules.assess_catalog_quality.output.contamination,
         output:
             table=CTX.result("catalog_quality", "products", "quality.tsv"),
             status=CTX.result("catalog_quality", "products", "quality.status.json"),
@@ -56,6 +57,7 @@ if CTX.enabled("catalog_quality"):
             script=str(REPO / "modules/catalog_quality/scripts/products.py"),
         shell:
             "python {params.script:q} --catalog {input.catalog:q} --source {input.source:q} "
-            "--source-status {input.status:q} --table {output.table:q} --status {output.status:q} > {log:q} 2>&1"
+            "--source-status {input.status:q} --regions {input.regions:q} --table {output.table:q} "
+            "--status {output.status:q} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.publish_catalog_quality_features.output))

@@ -1,0 +1,95 @@
+"""Bind the exact saved inputs used by the descriptive MAG report."""
+
+from control.config import ConfigError
+from control.module_hooks import load_hooks
+from control.product_bindings import select_bundle_for_member
+
+MAG_SET = "mag_set@1"
+MAG_FEATURES = "mag_features@1"
+HOST_LINKS = "host_links@1"
+ABUNDANCE = "abundance_set@1"
+STATUS = "status@1"
+ROLES = {
+    MAG_SET: ("taxonomy", "mag_abundance"),
+    MAG_FEATURES: ("mag_function", "mag_function_status"),
+    HOST_LINKS: ("host_evidence",),
+    STATUS: ("virus_abundance",),
+}
+
+
+def _saved_records(context, kind):
+    for product in context.products(kind):
+        if product.origin != "imported":
+            continue
+        if kind == STATUS and len(product.files) == 1:
+            yield product, next(iter(product.files.values()))
+        elif set(product.files) == {"table", "status"}:
+            yield product, product.files["status"]
+
+
+def _select_saved(context, settings, reader):
+    chosen = {}
+    bindings = []
+    wanted = {role for roles in ROLES.values() for role in roles if not settings.get(role)}
+    if settings["mag_function"]:
+        wanted.discard("mag_function_status")
+    for kind, roles in ROLES.items():
+        required = wanted.intersection(roles)
+        if not required:
+            continue
+        for product, status in _saved_records(context, kind):
+            artifacts = reader.retained_artifacts(status, required)
+            if kind == MAG_FEATURES and "mag_function" not in artifacts:
+                continue
+            if not artifacts:
+                continue
+            if duplicates := chosen.keys() & artifacts.keys():
+                raise ValueError(f"Multiple saved products provide {', '.join(sorted(duplicates))}")
+            selected = context.product(kind, name=product.name)
+            bindings.append(
+                {
+                    "kind": kind,
+                    "table": selected.files.get("table") if kind != STATUS else None,
+                    "status": status,
+                    "artifacts": artifacts,
+                }
+            )
+            for role, files in artifacts.items():
+                paths = [context.data_path(record["path"]) for record in files]
+                chosen[role] = paths if role == "mag_abundance" else paths[0]
+    selected_sets = [item for item in bindings if item["kind"] == MAG_SET]
+    if len(selected_sets) > 1:
+        raise ValueError("A MAG report needs one saved MAG set")
+    if not selected_sets and any(item["kind"] == MAG_FEATURES for item in bindings):
+        candidates = list(_saved_records(context, MAG_SET))
+        if len(candidates) != 1:
+            raise ValueError("Saved MAG features require one matching saved MAG set")
+        product, status = candidates[0]
+        selected = context.product(MAG_SET, name=product.name)
+        bindings.append(
+            {"kind": MAG_SET, "table": selected.files["table"], "status": status, "artifacts": {}}
+        )
+    abundance = None
+    if "virus_abundance" in chosen:
+        if not any(item.origin == "imported" for item in context.products(ABUNDANCE)):
+            raise ValueError("A saved virus abundance receipt requires an imported abundance_set@1")
+        _, abundance = select_bundle_for_member(context, ABUNDANCE, "tpm")
+    return chosen, {"products": bindings, "abundance": abundance}
+
+
+def mag_report_saved_bindings(self, settings):
+    """Resolve optional archival sources before consulting legacy producer paths."""
+    reader = load_hooks(self.repo / "modules/mag_virus_integration/scripts/check_saved_inputs.py")
+    try:
+        selected, plan = _select_saved(self, settings, reader)
+        return selected, plan, reader.bound_paths(plan)
+    except ConfigError:
+        raise
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        raise ConfigError(str(exc), code="CFG006") from exc
+
+
+def mag_report_input(self, settings, saved, resolve, role, fallback):
+    if role in saved:
+        return saved[role]
+    return resolve(settings, role, None if settings[role] else fallback())

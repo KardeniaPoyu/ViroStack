@@ -3,3 +3,10 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: assembly
 order: 3
+
+provides:
+  sample_features:
+    type: sample_features@1
+    files:
+      table: products/sample_features.tsv
+      status: products/sample_features.status.json

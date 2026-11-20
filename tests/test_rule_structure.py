@@ -30,10 +30,8 @@ NOT_YET_EXERCISED = {
     "euk_rrna_silva_merge",
     "euk_rrna_silva_query",
     "euk_rrna_silva_split",
-    "evidence_amg",
     "evidence_kegg",
     "evidence_kegg_abundance_adapter",
-    "evidence_mge",
     "functional_amrfinder",
     "functional_amrfinder_summary",
     "functional_resfinder",
@@ -45,20 +43,16 @@ NOT_YET_EXERCISED = {
     "host_filter_reads",
     "host_prediction_custom",
     "host_tool_evidence",
-    "infer_marker_tree",
     "mag_candidate_promotion",
     "mag_collect_candidates",
     "mag_collect_existing",
     "mag_functional_panel",
     "mag_kofam",
-    "mag_virus_join",
-    "mag_virus_matrix",
     "microdiversity_compare",
     "public_reference_comparison",
     "public_reference_manifest",
     "public_reference_search",
     "reference_envhog",
-    "reference_faprotax",
     "reference_ictv_join",
     "reference_phrog_metadata",
     "reference_refseq",
@@ -199,11 +193,27 @@ def reached(tmp_path_factory) -> set[str]:
         pytest.skip("Snakemake controller unavailable")
     import test_extensions_dag as extensions
     import test_viral_dag as viral
+    from test_functional_input_products import write_saved_functional_config, write_saved_functional_inputs
     from test_import_crispr_arrays import write_plan_fixture
+    from test_mag_integration_saved_products import write_saved_report_fixture
+    from test_retained_quality_consumers import write_quality_consumer_config
+    from test_saved_microbial_profile import fixture as write_profile_fixture
 
     directory = tmp_path_factory.mktemp("imported-crispr-arrays")
     config, _ = write_plan_fixture(directory, imported=True)
     found = dry_run_rules(directory, config)
+    directory = tmp_path_factory.mktemp("saved-functional-summary")
+    config = write_saved_functional_config(directory, write_saved_functional_inputs(directory))
+    found |= dry_run_rules(directory, config)
+    directory = tmp_path_factory.mktemp("saved-mag-report")
+    config, *_ = write_saved_report_fixture(directory)
+    found |= dry_run_rules(directory, config)
+    directory = tmp_path_factory.mktemp("retained-quality-consumers")
+    config = write_quality_consumer_config(directory)
+    found |= dry_run_rules(directory, config)
+    directory = tmp_path_factory.mktemp("saved-microbial-profile")
+    config, *_ = write_profile_fixture(directory, "native")
+    found |= dry_run_rules(directory, config)
     for module, parameters in {**extensions.CASES, **SIMPLE_MODULES}.items():
         directory = tmp_path_factory.mktemp(module)
         config = extensions.make_config(directory, module, parameters)

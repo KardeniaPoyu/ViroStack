@@ -3,3 +3,5 @@
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: viral_diversity
 order: 33
+requires:
+  - {optional: abundance_set@1}

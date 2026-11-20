@@ -1,0 +1,277 @@
+"""Verify saved MAG report compatibility using inert identifier and measurement tables."""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "workflow/scripts"))
+from control.config import ConfigError, load_context  # noqa: E402
+from control.module_hooks import load_hooks  # noqa: E402
+from lib.content_hash import file_sha256  # noqa: E402
+from lib.states import write_status  # noqa: E402
+
+ADAPTER = REPO / "modules/mag_virus_integration/scripts/check_saved_inputs.py"
+WRITER = REPO / "workflow/scripts/integration/integrate_mag_virome.py"
+
+
+def put(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data)
+    return path
+
+
+def write_saved_report_fixture(tmp_path):
+    saved = tmp_path / "saved"
+    meta = put(saved / "metadata.tsv", "sample_id\nsB\nsA\n")
+    tax = put(saved / "tax.tsv", "mag_id\ttaxonomy\nlabel-g\tgroup label\n")
+    function = put(saved / "function.tsv", "mag_id\tdatabase\tannotation\tannotation_type\n")
+    hosts = put(
+        saved / "hosts.tsv",
+        "virus_id\tdatabase_mode\tnative_prediction\nlabel-v\tunspecified\t{}\n",
+    )
+    virus = put(
+        saved / "virus.tsv",
+        "sample_id\tvotu\ttpm\nsB\tlabel-v\t4.0000\nsA\tlabel-v\t0.0000\n",
+    )
+    mags = [
+        put(
+            saved / sample / "abundance.tsv",
+            f"Genome\tRelative Abundance (%)\nlabel-g.fa\t{value}\nunmapped\t{100 - value}\n",
+        )
+        for sample, value in (("sA", 9), ("sB", 30))
+    ]
+    tables = {
+        "mag_set@1": put(saved / "mag_set.tsv", "mag_id\tsample_id\tgenome_sha256\nlabel-g\tsA\tNA\n"),
+        "mag_features@1": put(saved / "mag_features.tsv", "mag_id\tstate\nlabel-g\tcompleted\n"),
+        "host_links@1": put(saved / "host_links.tsv", "votu\thost_id\thost_rank\tsource\tmethod\tscore\n"),
+    }
+    artifacts = {
+        "mag_set@1": {"taxonomy": tax, "mag_abundance": mags},
+        "mag_features@1": {"mag_function": function},
+        "host_links@1": {"host_evidence": hosts},
+    }
+
+    def entry(path):
+        return {"path": str(path.relative_to(saved)), "sha256": file_sha256(path)}
+
+    products = {}
+    for kind, table in tables.items():
+        status = table.with_suffix(".status.json")
+        write_status(
+            status,
+            "completed",
+            origin="imported",
+            table_sha256=file_sha256(table),
+            retained_artifacts={
+                role: [entry(path) for path in paths] if isinstance(paths, list) else entry(paths)
+                for role, paths in artifacts[kind].items()
+            },
+        )
+        products[table.stem] = {"type": kind, "files": {"table": str(table), "status": str(status)}}
+    matrices = {
+        role: put(saved / f"{role}.tsv", "vOTU\tsB\tsA\nlabel-v\t4.0000\t0.0000\n")
+        for role in ("counts", "tpm", "rpkm", "mean_depth")
+    }
+    manifest = put(
+        saved / "abundance.json",
+        json.dumps(
+            {
+                "metadata": {
+                    "file_sha256": {role: file_sha256(path) for role, path in matrices.items()},
+                    "policy": "fixture",
+                    "sample_ids": ["sB", "sA"],
+                },
+                "files": {role: path.name for role, path in matrices.items()},
+            }
+        ),
+    )
+    status = saved / "abundance.status.json"
+    write_status(
+        status,
+        "completed",
+        origin="imported",
+        bundle_sha256=file_sha256(manifest),
+        retained_artifacts={"virus_abundance": entry(virus)},
+    )
+    products["bundle"] = {"type": "abundance_set@1", "files": {"manifest": str(manifest)}}
+    products["bundle_receipt"] = {"type": "status@1", "files": {"record": str(status)}}
+    put(
+        tmp_path / "samples.tsv",
+        "sample\tread1\tread2\nsB\trB1.fq\trB2.fq\nsA\trA1.fq\trA2.fq\n",
+    )
+    for path in ("rB1.fq", "rB2.fq", "rA1.fq", "rA2.fq"):
+        put(tmp_path / path, "@toy\nACGT\n+\nIIII\n")
+    config = put(
+        tmp_path / "config.yaml",
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "project": {"root": str(tmp_path), "id": "fixture"},
+                "assay": "metagenome",
+                "samples": "samples.tsv",
+                "run": {"directory": "run"},
+                "inputs": {"products": products},
+                "modules": {
+                    "mag_virus_integration": {"enabled": True, "parameters": {"metadata": str(meta)}}
+                },
+            }
+        ),
+    )
+    ctx = load_context(config, REPO)
+    choices, plan, files = ctx.mag_report_saved_bindings(ctx.module("mag_virus_integration"))
+    return config, meta, choices, plan, files
+
+
+@pytest.fixture
+def archived(tmp_path):
+    return write_saved_report_fixture(tmp_path)
+
+
+@pytest.mark.parametrize("flaw", ("archive_digest", "bundle_digest", "mag_features_axis"))
+def test_saved_report_guard_rejects_changed_or_mismatched_inputs(tmp_path, archived, flaw):
+    _, _, choices, plan, _ = archived
+    if flaw == "archive_digest":
+        Path(choices["host_evidence"]).write_text("changed")
+        message = "digest differs for host_evidence"
+    elif flaw == "bundle_digest":
+        item = next(item for item in plan["products"] if item["kind"] == "status@1")
+        status = Path(item["status"])
+        data = json.loads(status.read_text())
+        data["bundle_sha256"] = "0" * 64
+        status.write_text(json.dumps(data))
+        message = "different bundle digest"
+    else:
+        item = next(item for item in plan["products"] if item["kind"] == "mag_features@1")
+        table = Path(item["table"])
+        table.write_text("mag_id\tstate\nforeign-label\tcompleted\n")
+        status = Path(item["status"])
+        data = json.loads(status.read_text())
+        data["table_sha256"] = file_sha256(table)
+        status.write_text(json.dumps(data))
+        message = "IDs outside the selected MAG set"
+    marker = tmp_path / "verified.json"
+    with pytest.raises(ValueError, match=message):
+        load_hooks(ADAPTER).verify_saved_inputs(plan, marker)
+    assert not marker.exists()
+
+
+@pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")
+def test_saved_report_dag_preserves_all_original_published_bytes(tmp_path, archived):
+    config, metadata, chosen, _, files = archived
+    run = tmp_path / "run"
+    output = run / "results/mag_virus_integration"
+    plan = subprocess.run(
+        [
+            "snakemake",
+            "-s",
+            str(REPO / "workflow/Snakefile"),
+            "--configfile",
+            str(config),
+            "--directory",
+            str(run),
+            "--runtime-source-cache-path",
+            str(tmp_path / "cache"),
+            "--cores",
+            "1",
+            "--dry-run",
+            "--printshellcmds",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    (tmp_path / "plan.log").write_text(plan.stdout + plan.stderr)
+    validation = plan.stdout.split("rule mag_virus_validate_saved_inputs:", 1)[1].split("\n\n", 1)[0]
+    assert all(path in validation for path in files)
+    assert "results/result_summary" not in plan.stdout
+    assert "rule all" in plan.stdout
+    (run / "logs/mag_virus_integration/shared").mkdir(parents=True)
+    for argument in (
+        "check_saved_inputs.py",
+        "integrate_mag_virome.py matrix",
+        "integrate_mag_virome.py hosts",
+    ):
+        commands = [
+            line.removeprefix("Shell command: ")
+            for line in plan.stdout.splitlines()
+            if line.startswith("Shell command: ") and argument in line
+        ]
+        assert len(commands) == 1
+        subprocess.run(["bash", "-c", commands[0]], cwd=run, check=True)
+
+    baseline = tmp_path / "historical"
+    baseline.mkdir()
+    runner = [sys.executable, str(WRITER)]
+    subprocess.run(
+        [
+            *runner,
+            "matrix",
+            "--metadata",
+            str(metadata),
+            "--taxonomy",
+            chosen["taxonomy"],
+            "--abundance",
+            *chosen["mag_abundance"],
+            "--output",
+            str(baseline / "mag_matrix.tsv"),
+            "--provenance",
+            str(baseline / "matrix.provenance.json"),
+        ],
+        check=True,
+    )
+    subprocess.run(
+        [
+            *runner,
+            "hosts",
+            "--evidence",
+            chosen["host_evidence"],
+            "--mag-abundance",
+            str(output / "mag_matrix.tsv"),
+            "--virus-abundance",
+            chosen["virus_abundance"],
+            "--taxonomy",
+            chosen["taxonomy"],
+            "--function",
+            chosen["mag_function"],
+            "--output",
+            str(baseline),
+            "--provenance",
+            str(baseline / "join.provenance.json"),
+            "--status",
+            str(baseline / "status.json"),
+        ],
+        check=True,
+    )
+    actual = {p.name: p.read_bytes() for p in output.iterdir()}
+    expected = {p.name: p.read_bytes() for p in baseline.iterdir()}
+    assert len(expected) == 10 and actual == expected
+
+
+def test_explicit_legacy_inputs_take_precedence_over_saved_bindings(archived):
+    config, _, earlier, _, _ = archived
+    settings = yaml.safe_load(config.read_text())
+    settings["modules"]["mag_virus_integration"]["parameters"].update(
+        {"virus_abundance": earlier["virus_abundance"], "host_evidence": earlier["host_evidence"]}
+    )
+    config.write_text(yaml.safe_dump(settings))
+    ctx = load_context(config, REPO)
+    chosen, plan, _ = ctx.mag_report_saved_bindings(ctx.module("mag_virus_integration"))
+    assert "virus_abundance" not in chosen and "host_evidence" not in chosen
+    assert plan["abundance"] is None
+    assert chosen["taxonomy"] == earlier["taxonomy"]
+
+
+def test_saved_long_table_requires_its_bound_abundance_bundle(archived):
+    config, *_ = archived
+    settings = yaml.safe_load(config.read_text())
+    del settings["inputs"]["products"]["bundle"]
+    config.write_text(yaml.safe_dump(settings))
+    ctx = load_context(config, REPO)
+    with pytest.raises(ConfigError, match="requires an imported abundance_set"):
+        ctx.mag_report_saved_bindings(ctx.module("mag_virus_integration"))

@@ -2,6 +2,8 @@
 
 import re
 
+from control.retained_feature_inputs import bind_retained_feature
+
 if CTX.enabled("marker_tree"):
     MT = CTX.module("marker_tree")
     if not MT["families"]:
@@ -29,18 +31,42 @@ if CTX.enabled("marker_tree"):
         MT_PROTEINS = CTX.data_path(MT["proteins"])
     else:
         MT_PROTEINS = CTX.proteins()
+    MT_FEATURE = None
     if MT["quality_summary"]:
         MT_QUALITY = CTX.data_path(MT["quality_summary"])
-    elif CTX.enabled("catalog_quality"):
-        MT_QUALITY = CTX.result("catalog_quality", "quality_summary.tsv")
     else:
-        raise ValueError("marker_tree requires an explicit quality_summary or enabled catalog_quality")
+        MT_FEATURE = bind_retained_feature(CTX, "representative_quality", ("quality",))
+        MT_QUALITY = MT_FEATURE.files["quality"]
     MT_IDS = sorted(MT_FAMILIES)
+
+    MT_QUALITY_VERIFICATION = []
+    if MT_FEATURE:
+
+        rule verify_quality_feature_for_marker_tree:
+            input:
+                [*MT_FEATURE.dependencies, *MT_FEATURE.files.values()],
+            output:
+                CTX.work("marker_tree", "quality_feature.verified.json"),
+            log:
+                CTX.log("marker_tree", "shared", "verify_quality_feature.log"),
+            conda:
+                CTX.env("core-python")
+            resources:
+                mem_mb=128,
+                runtime=5,
+            params:
+                script=CTX.script("lib/retained_feature_receipt.py"),
+                binding=MT_FEATURE.json_binding(),
+            shell:
+                "python {params.script:q} --binding {params.binding:q} --out {output:q} > {log:q} 2>&1"
+
+        MT_QUALITY_VERIFICATION = list(rules.verify_quality_feature_for_marker_tree.output)
 
     rule infer_marker_tree:
         input:
             proteins=MT_PROTEINS,
             quality=MT_QUALITY,
+            quality_verification=MT_QUALITY_VERIFICATION,
             references=lambda wc: MT_FAMILIES[wc.family]["references"],
             mapping=lambda wc: MT_FAMILIES[wc.family]["mapping"],
         output:

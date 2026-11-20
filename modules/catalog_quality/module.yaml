@@ -22,3 +22,9 @@ provides:
       completeness_method: {type: string, unit: label, description: Recorded completeness method and confidence, compatibility_name: checkv_completeness_method}
       kmer_freq: {type: number, unit: frequency, description: Reported k-mer frequency, compatibility_name: checkv_kmer_freq}
       warnings: {type: string, unit: text, description: Reported quality warnings, compatibility_name: checkv_warnings}
+retained_feature_inputs:
+  representative_quality:
+    product: quality
+    files:
+      quality: quality_summary.tsv
+      regions: contamination.tsv

@@ -32,6 +32,7 @@ if CTX.enabled("viral_detection"):
     for _tool in _call_tools:
         CTX.env(_call_envs[_tool])
     CTX.targets.extend(CTX.result("viral_detection", s, "status.json") for s in CTX.samples)
+    CTX.targets.append(CTX.result("viral_detection", "products", "sample_features.status.json"))
     CTX.targets.extend(
         CTX.result("viral_detection", "products", name)
         for name in ("sequence_identity.tsv", "identity_status.json")
@@ -146,3 +147,28 @@ if CTX.enabled("viral_detection"):
         shell:
             "python {params.script:q} --samples {params.samples:q} --sources {input.sources:q} "
             "--statuses {input.statuses:q} --table {output.table:q} --status {output.status:q} > {log:q} 2>&1"
+
+    rule publish_candidate_support_sample_features:
+        input:
+            tables=[CTX.result("viral_detection", s, "sources.tsv") for s in CTX.samples],
+            statuses=[CTX.result("viral_detection", s, "status.json") for s in CTX.samples],
+        output:
+            table=CTX.result("viral_detection", "products", "sample_features.tsv"),
+            status=CTX.result("viral_detection", "products", "sample_features.status.json"),
+        log:
+            CTX.log("viral_detection", "shared", "sample_features.log"),
+        benchmark:
+            CTX.log("viral_detection", "shared", "sample_features.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        threads: 1
+        resources:
+            mem_mb=4000,
+            runtime=5,
+        params:
+            script=str(CTX.repo / "modules/viral_detection/scripts/project_sample_features.py"),
+            samples=json.dumps(CTX.samples),
+            outdir=CTX.result("viral_detection", "products"),
+        shell:
+            "python {params.script:q} --samples {params.samples:q} --tables {input.tables:q} "
+            "--statuses {input.statuses:q} --outdir {params.outdir:q} > {log:q} 2>&1"

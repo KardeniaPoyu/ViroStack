@@ -15,6 +15,7 @@ if CTX.enabled("viral_quality"):
     _quality_sources = {sample: CTX.candidate_provenance(sample) for sample in CTX.samples}
     _quality_source_flag = "--provenance" if CTX.enabled("viral_detection") else "--imported-provenance"
     CTX.targets.extend(CTX.result("viral_quality", s, "status.json") for s in CTX.samples)
+    CTX.targets.append(CTX.result("viral_quality", "products", "sample_features.status.json"))
 
     rule assess_viral_quality:
         input:
@@ -55,3 +56,28 @@ if CTX.enabled("viral_quality"):
         shell:
             "python {params.script:q} --input {input.fasta:q} {params.source} --database {params.database:q} "
             "--output {params.out:q} --work {params.work:q} --log {log:q} --threads {threads} --settings {params.settings:q}"
+
+    rule publish_quality_sample_features:
+        input:
+            tables=[CTX.result("viral_quality", s, "decisions.tsv") for s in CTX.samples],
+            statuses=[CTX.result("viral_quality", s, "status.json") for s in CTX.samples],
+        output:
+            table=CTX.result("viral_quality", "products", "sample_features.tsv"),
+            status=CTX.result("viral_quality", "products", "sample_features.status.json"),
+        log:
+            CTX.log("viral_quality", "shared", "sample_features.log"),
+        benchmark:
+            CTX.log("viral_quality", "shared", "sample_features.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        threads: 1
+        resources:
+            mem_mb=4000,
+            runtime=5,
+        params:
+            script=str(CTX.repo / "modules/viral_quality/scripts/project_sample_features.py"),
+            samples=json.dumps(CTX.samples),
+            outdir=CTX.result("viral_quality", "products"),
+        shell:
+            "python {params.script:q} --samples {params.samples:q} --tables {input.tables:q} "
+            "--statuses {input.statuses:q} --outdir {params.outdir:q} > {log:q} 2>&1"

@@ -158,38 +158,3 @@ def amg_context_settings(settings):
     if not isinstance(pattern, str) or not pattern:
         raise ValueError("amg_evidence.mobile_gene_pattern must be a nonempty expression")
     return catalog, flags, (end_window, mobile_window, pattern, str(demote).lower(), carriers)
-
-
-# viral_diversity
-
-
-def diversity_settings(settings):
-    """Validated copy of the module settings; explicit values only, no defaults here."""
-    policy = settings["policy"]
-    axes = settings["pcoa_axes"]
-    permutations = settings["accumulation_permutations"]
-    seed = settings["accumulation_seed"]
-    thresholds = settings["core_prevalence_thresholds"]
-    if policy not in ("default", "breadth_filtered", "primary", "strict"):
-        raise ValueError("viral_diversity.policy must be default, breadth_filtered, primary or strict")
-    if type(axes) is not int or axes < 1:
-        raise ValueError("viral_diversity.pcoa_axes must be a positive integer")
-    if type(permutations) is not int or permutations < 1:
-        raise ValueError("viral_diversity.accumulation_permutations must be a positive integer")
-    if type(seed) is not int or seed < 0:
-        raise ValueError("viral_diversity.accumulation_seed must be a non-negative integer")
-    valid = isinstance(thresholds, list) and thresholds and len(set(thresholds)) == len(thresholds)
-    if not valid or any(type(t) not in (int, float) or not 0 < t <= 1 for t in thresholds):
-        raise ValueError("viral_diversity.core_prevalence_thresholds must be distinct numbers in (0, 1]")
-    return policy, axes, permutations, seed, ",".join(str(t) for t in thresholds)
-
-
-def diversity_abundance(settings, policy):
-    """(matrix, recorded policy): an explicit matrix first ("explicit"), otherwise the enabled
-    viral_abundance TPM matrix of the chosen policy; "default" is viral_abundance.default_policy."""
-    if settings["abundance"]:
-        return CTX.data_path(settings["abundance"]), "explicit"
-    if CTX.enabled("viral_abundance"):
-        chosen = CTX.viral_abundance_default() if policy == "default" else policy
-        return CTX.viral_abundance("tpm", chosen), chosen
-    raise ValueError("viral_diversity requires viral_abundance or an explicit abundance matrix")

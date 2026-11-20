@@ -1,5 +1,6 @@
 {
  "code": {
+  "modules/viral_detection/scripts/project_sample_features.py": "e246a179400bb19fb740be400cfe8f3abedf03b276c069091b70be8fac242360",
   "modules/viral_detection/scripts/publish_identity.py": "28a7daf43577de4ec0e48dcfb7174f5f325b01ecbbf7179af9cb8f6d031316cb",
   "workflow/scripts/catalogs/call_viruses.py": "a96dbee768b941d0389e398082700af37467cededcc40d7901ff5968b41b47e6",
   "workflow/scripts/catalogs/caller_adapters.py": "3eb4cba587a05e36d4debe3d7cf555c830c5d9ef5bdbe83ca2a85888ad51522e",
@@ -9,6 +10,7 @@
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
   "workflow/scripts/lib/candidate_import.py": "e9c2a0cf9da695120d2617bfa1169eeebdcd0c1c12801feaab32747b6f1ae372",
+  "workflow/scripts/lib/categorical_sample_features.py": "0e6f76bb381648208cf61f66af5fbb4a04a912ecf3990816663dd0bae31cba10",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
@@ -28,6 +30,7 @@
   "merge_viral_candidates": 2,
   "prepare_dvf_script": 1,
   "publish_candidate_identities": 1,
+  "publish_candidate_support_sample_features": 1,
   "viral_caller": 2
  },
  "jobs": [
@@ -36,6 +39,7 @@
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",
     "<PROJECT>/runs/a/results/viral_detection/products/identity_status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sample_features.status.json",
     "<PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv"
    ],
    "resources": {},
@@ -140,6 +144,36 @@
    ],
    "resources": {},
    "rule": "publish_candidate_identities",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/shared/sample_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_detection/scripts/project_sample_features.py --samples '[\"S1\", \"S2\"]' --tables <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --statuses <PROJECT>/runs/a/results/viral_detection/S1/status.json <PROJECT>/runs/a/results/viral_detection/S2/status.json --outdir <PROJECT>/runs/a/results/viral_detection/products > <PROJECT>/runs/a/logs/viral_detection/shared/sample_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_detection/S1/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
+    "<PROJECT>/runs/a/results/viral_detection/S2/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/shared/sample_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_detection/products/sample_features.status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sample_features.tsv"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "5"
+   },
+   "rule": "publish_candidate_support_sample_features",
    "wildcards": {}
   },
   {

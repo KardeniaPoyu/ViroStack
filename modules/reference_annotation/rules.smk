@@ -166,19 +166,23 @@ if CTX.enabled("reference_annotation"):
     REF_TARGETS.extend(selected_outputs({"reference_ictv_join": REF["ictv_join"]["enabled"]}))
     if REF["faprotax"]["enabled"]:
         FAP = REF["faprotax"]
+        FAP_RECEIPT = None
         if FAP["taxonomy_source"] == "kraken2":
             if FAP["taxonomy_table"]:
                 raise ValueError(
                     "FAPROTAX taxonomy_table cannot be combined with taxonomy_source: kraken2"
                 )
-            if (
-                not CTX.enabled("microbial_profiles")
-                or not CTX.module("microbial_profiles")["tools"]["kraken2"]
-            ):
-                raise ValueError(
-                    "FAPROTAX taxonomy_source: kraken2 requires an explicitly enabled Kraken2 profile"
-                )
-            FAP_TABLE = CTX.result("microbial_profiles", "kraken2", "kraken2_taxonomy_table.tsv")
+            FAP_PROFILE = CTX.reference_taxonomy_product()
+            if FAP_PROFILE:
+                FAP_TABLE, FAP_RECEIPT = FAP_PROFILE
+            else:
+                # Older workflow snapshots can expose the existing summary
+                # output without declaring the companion receipt.
+                if not rules.has("microbial_kraken2_summary"):
+                    raise ValueError(
+                        "FAPROTAX taxonomy_source: kraken2 requires an explicitly enabled Kraken2 profile"
+                    )
+                FAP_TABLE = rules.microbial_kraken2_summary.output.taxonomy
         elif FAP["taxonomy_source"] == "external":
             if not FAP["taxonomy_table"]:
                 raise ValueError("FAPROTAX requires an explicit compatible taxonomy table")
@@ -191,10 +195,34 @@ if CTX.enabled("reference_annotation"):
             if FAP.get("script")
             else CTX.script("vendor/faprotax/collapse_table.py")
         )
+        FAP_VERIFIED = []
+        if FAP_RECEIPT:
+
+            rule verify_reference_taxonomy_receipt:
+                input:
+                    taxonomy=FAP_TABLE,
+                    receipt=FAP_RECEIPT,
+                output:
+                    CTX.work("reference_annotation", "faprotax_profile.verified.json"),
+                log:
+                    CTX.log("reference_annotation", "verify_taxonomy_receipt.log"),
+                conda:
+                    CTX.env("core-python")
+                resources:
+                    mem_mb=128,
+                    runtime=5,
+                params:
+                    script=CTX.script("lib/saved_table_receipt.py"),
+                shell:
+                    "python {params.script:q} verify --kind kraken2_taxonomy --table {input.taxonomy:q} "
+                    "--receipt {input.receipt:q} --out {output:q} > {log:q} 2>&1"
+
+            FAP_VERIFIED = list(rules.verify_reference_taxonomy_receipt.output)
 
         rule reference_faprotax:
             input:
                 taxonomy=FAP_TABLE,
+                verified_profile=FAP_VERIFIED,
                 script=FAP_SCRIPT,
             output:
                 CTX.result("reference_annotation", "faprotax", "guilds.tsv"),

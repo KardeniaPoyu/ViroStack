@@ -176,7 +176,10 @@ def test_a_wrong_digest_fails_with_the_row_and_how_to_mark_it():
 def test_a_row_marked_as_changed_still_compares_its_digest():
     row = unmarked(ed.bound_rows()["viral_detection"])
     marked = ed.kept_cell(row, row["digest"])
-    assert marked == f"`{row['scenario']}` `{row['digest']}` {row['text']}; execution content changed since"
+    assert (
+        marked
+        == f"`{row['scenario']}` `{row['digest']}` {row['text'].rstrip('.; ')}; execution content changed since"
+    )
     text = replace_cell(evidence_text(), "viral_detection", marked)
     assert ed.check(baseline=True, text=text)[0] == 0
     stale = marked.replace(row["digest"], "0" * pf.DIGEST_LENGTH)

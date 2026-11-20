@@ -154,7 +154,9 @@ D5 验证记录。全量 2,327 项通过、11 项跳过。52 个规划保留原�
 - [ ] `mag_virus_integration`：读 `host_links`、`mag_set`、`mag_features`、MAG 丰度，不再读 result_summary。
 - [ ] `functional_summary`：读 `gene_annotations` 和 `abundance_set`。
 - [ ] `amg_evidence`、`marker_tree`：读 CheckV 特征产品，不点名 catalog_quality。`reference_annotation` 读微生物谱产品，不点名 microbial_profiles。
-- [ ] `viral_diversity`：读 `abundance_set`。
+- [x] `viral_diversity`：读 `abundance_set`。
+
+D6 验证记录。52 份规划完成。全量检查 2,368 项通过、11 项跳过。质控、组装、候选支持和质量汇总从已有文件发布样本特征，兼容视图在小夹具上对齐旧表。质量和微生物组成的消费者使用已绑定的收据。保存数据的功能和 MAG 汇总支持类型输入，MAG 的保存输入流程已脱离 result_summary。这些历史输入的发布者和有些原生默认路由还需下放。
 
 ### D7 中央清单下放
 

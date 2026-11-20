@@ -1,14 +1,25 @@
 """Design-free descriptive diversity of the viral catalog from one abundance matrix."""
 
+import json
+import shlex
+
 if CTX.enabled("viral_diversity"):
     DIVERSITY_SETTINGS = CTX.module("viral_diversity")
     DIVERSITY_POLICY, DIVERSITY_AXES, DIVERSITY_PERMUTATIONS, DIVERSITY_SEED, DIVERSITY_THRESHOLDS = (
-        diversity_settings(DIVERSITY_SETTINGS)
+        CTX.diversity_settings(DIVERSITY_SETTINGS)
     )
-    DIVERSITY_MATRIX, DIVERSITY_RECORDED_POLICY = diversity_abundance(DIVERSITY_SETTINGS, DIVERSITY_POLICY)
+    DIVERSITY_MATRIX, DIVERSITY_RECORDED_POLICY, DIVERSITY_BUNDLE = CTX.diversity_abundance(
+        DIVERSITY_SETTINGS, DIVERSITY_POLICY
+    )
+    DIVERSITY_ARGS = (
+        "--abundance-set " + shlex.quote(json.dumps(DIVERSITY_BUNDLE, sort_keys=True)) + " "
+        if DIVERSITY_BUNDLE
+        else ""
+    )
 
     rule viral_diversity:
         input:
+            members=[path for role, path in DIVERSITY_BUNDLE.items() if role != "tpm"],
             abundance=DIVERSITY_MATRIX,
         output:
             alpha=CTX.result("viral_diversity", "alpha.tsv"),
@@ -39,6 +50,7 @@ if CTX.enabled("viral_diversity"):
         params:
             script=CTX.script("diversity/compute.py"),
             policy=DIVERSITY_RECORDED_POLICY,
+            bundle=DIVERSITY_ARGS,
             axes=DIVERSITY_AXES,
             permutations=DIVERSITY_PERMUTATIONS,
             seed=DIVERSITY_SEED,
@@ -48,6 +60,7 @@ if CTX.enabled("viral_diversity"):
             "python {params.script:q} "
             "--abundance {input.abundance:q} "
             "--policy {params.policy:q} "
+            "{params.bundle}"
             "--pcoa-axes {params.axes} "
             "--accumulation-permutations {params.permutations} "
             "--accumulation-seed {params.seed} "

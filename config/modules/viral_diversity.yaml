@@ -3,11 +3,12 @@
 # abundance and classical PCoA, plus incidence-based accumulation, Chao2/Jackknife richness,
 # Baselga beta partition (turnover/nestedness), prevalence and core vOTUs. No sample metadata or
 # grouping is read.
-# Null selects the enabled viral_abundance producer; an explicit path takes precedence.
+# Null selects the abundance_set product. Use an explicit matrix only for historical inputs.
 abundance: null
 # Which viral_abundance policy supplies the matrix: default (viral_abundance.default_policy, what
 # every other consumer reads), or breadth_filtered, primary or strict for a sensitivity analysis;
-# primary/strict must be in viral_abundance.coverm_policies.
+# primary/strict must be in viral_abundance.coverm_policies. For a specific typed source, use
+# its qualified name (for example import.saved_abundance).
 policy: default
 # Number of ordination axes written to pcoa_scores.tsv; all eigenvalues are reported.
 pcoa_axes: 2

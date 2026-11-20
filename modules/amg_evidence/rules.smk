@@ -1,29 +1,54 @@
 """Evidence integration from explicitly bound or enabled upstream products."""
 
+from control.retained_feature_inputs import bind_retained_feature
+
 if CTX.enabled("amg_evidence"):
     AMG_SETTINGS = CTX.module("amg_evidence")
     AMG_ANNOTATIONS = evidence_annotations(AMG_SETTINGS)
     # Every AMG deliverable takes detection from this matrix and names its policy (B4-D6).
     AMG_ABUNDANCE, AMG_ABUNDANCE_POLICY = CTX.amg_abundance()
-    if AMG_SETTINGS.get("quality_summary"):
+    AMG_FEATURE = None
+    if AMG_SETTINGS["quality_summary"]:
         AMG_QUALITY = CTX.data_path(AMG_SETTINGS["quality_summary"])
-    elif CTX.enabled("catalog_quality"):
-        AMG_QUALITY = CTX.result("catalog_quality", "quality_summary.tsv")
     else:
-        raise ValueError("AMG evidence requires representative-sequence CheckV quality_summary")
-    # Host-region coordinates come from the same CheckV run as the quality table, or are named.
+        AMG_ROLE_NAMES = ("quality",) if AMG_SETTINGS["checkv_contamination"] else ("quality", "regions")
+        AMG_FEATURE = bind_retained_feature(CTX, "representative_quality", AMG_ROLE_NAMES)
+        AMG_QUALITY = AMG_FEATURE.files["quality"]
+    # The default region table remains tied to the same source as the quality table.
     if AMG_SETTINGS["checkv_contamination"]:
         AMG_REGIONS = CTX.data_path(AMG_SETTINGS["checkv_contamination"])
-    elif not AMG_SETTINGS["quality_summary"] and CTX.enabled("catalog_quality"):
-        AMG_REGIONS = CTX.result("catalog_quality", "contamination.tsv")
     else:
-        AMG_REGIONS = None
+        AMG_REGIONS = AMG_FEATURE.files["regions"] if AMG_FEATURE else None
     AMG_CATALOG, AMG_FLAGS, AMG_CONTEXT = amg_context_settings(AMG_SETTINGS)
+
+    AMG_QUALITY_VERIFICATION = []
+    if AMG_FEATURE:
+
+        rule verify_quality_feature_for_amg_evidence:
+            input:
+                [*AMG_FEATURE.dependencies, *AMG_FEATURE.files.values()],
+            output:
+                CTX.work("amg_evidence", "quality_feature.verified.json"),
+            log:
+                CTX.log("amg_evidence", "shared", "verify_quality_feature.log"),
+            conda:
+                CTX.env("core-python")
+            resources:
+                mem_mb=128,
+                runtime=5,
+            params:
+                script=CTX.script("lib/retained_feature_receipt.py"),
+                binding=AMG_FEATURE.json_binding(),
+            shell:
+                "python {params.script:q} --binding {params.binding:q} --out {output:q} > {log:q} 2>&1"
+
+        AMG_QUALITY_VERIFICATION = list(rules.verify_quality_feature_for_amg_evidence.output)
 
     rule evidence_amg:
         input:
             annotations=AMG_ANNOTATIONS,
             quality=AMG_QUALITY,
+            quality_verification=AMG_QUALITY_VERIFICATION,
             regions=[AMG_REGIONS] if AMG_REGIONS else [],
             abundance=AMG_ABUNDANCE,
             catalog=[AMG_CATALOG] if AMG_CATALOG else [],

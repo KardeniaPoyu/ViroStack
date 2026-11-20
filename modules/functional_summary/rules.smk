@@ -1,17 +1,28 @@
 """Evidence integration from explicitly bound or enabled upstream products."""
 
+import json
+
 if CTX.enabled("functional_summary"):
+    _functional_validation = {}
+    _functional_marker = CTX.work("functional_summary", "validated", "{branch}.json")
     FS_SETTINGS = CTX.module("functional_summary")
     if not FS_SETTINGS["mge"]["enabled"] and not FS_SETTINGS["kegg"]["enabled"]:
         raise ValueError("functional_summary requires mge or kegg")
     if FS_SETTINGS["mge"]["enabled"]:
-        MGE_ANNOTATIONS = evidence_annotations(FS_SETTINGS["mge"])
-        MGE_ABUNDANCE = evidence_abundance(FS_SETTINGS["mge"])
+        MGE_GENE = CTX.functional_gene_inputs("mge_annotations")
+        MGE_ANNOTATIONS = MGE_GENE["artifact"] if MGE_GENE else evidence_annotations(FS_SETTINGS["mge"])
+        MGE_SET = None if FS_SETTINGS["mge"].get("abundance") else CTX.functional_abundance_inputs()
+        MGE_ABUNDANCE = MGE_SET["tpm"] if MGE_SET else evidence_abundance(FS_SETTINGS["mge"])
+        MGE_VALIDATION = []
+        if MGE_GENE or MGE_SET:
+            _functional_validation["mge"] = {"gene": MGE_GENE, "abundance": MGE_SET}
+            MGE_VALIDATION = [CTX.work("functional_summary", "validated", "mge.json")]
 
         rule evidence_mge:
             input:
                 annotations=MGE_ANNOTATIONS,
                 abundance=MGE_ABUNDANCE,
+                validation=MGE_VALIDATION,
             output:
                 genes=CTX.result("functional_summary", "mge", "mge_gene_evidence.tsv"),
                 votu=CTX.result("functional_summary", "mge", "mge_votu_summary.tsv"),
@@ -39,8 +50,11 @@ if CTX.enabled("functional_summary"):
         KEGG_CARRIERS = KEGG_SETTINGS["likely_bacterial_carriers"]
         if KEGG_CARRIERS not in ("keep", "exclude"):
             raise ValueError("functional_summary.kegg.likely_bacterial_carriers must be keep or exclude")
+        KEGG_GENE = None if KEGG_SETTINGS.get("master") else CTX.functional_gene_inputs("kegg_master")
         if KEGG_SETTINGS.get("master"):
             KEGG_MASTER = CTX.data_path(KEGG_SETTINGS["master"])
+        elif KEGG_GENE:
+            KEGG_MASTER = KEGG_GENE["artifact"]
         elif CTX.enabled("result_summary"):
             KEGG_MASTER = CTX.result("result_summary", "annotation.tsv")
             _kegg_flags = (
@@ -58,17 +72,23 @@ if CTX.enabled("functional_summary"):
             )
         if bool(KEGG_SETTINGS.get("abundance")) != bool(KEGG_SETTINGS.get("metadata")):
             raise ValueError("KEGG abundance and metadata must be supplied together")
+        KEGG_SET = None if KEGG_SETTINGS.get("abundance") else CTX.functional_abundance_inputs()
+        KEGG_VALIDATION = []
+        if KEGG_GENE or KEGG_SET:
+            _functional_validation["kegg"] = {"gene": KEGG_GENE, "abundance": KEGG_SET}
+            KEGG_VALIDATION = [CTX.work("functional_summary", "validated", "kegg.json")]
         if KEGG_SETTINGS.get("abundance"):
             KEGG_ABUNDANCE = CTX.data_path(KEGG_SETTINGS["abundance"])
             KEGG_METADATA = CTX.data_path(KEGG_SETTINGS["metadata"])
-        elif CTX.enabled("viral_abundance"):
+        elif KEGG_SET or CTX.enabled("viral_abundance"):
             KEGG_ABUNDANCE = CTX.work("functional_summary", "kegg", "abundance_long.tsv")
             KEGG_METADATA = CTX.work("functional_summary", "kegg", "sample_metadata.tsv")
 
             rule evidence_kegg_abundance_adapter:
                 input:
-                    tpm=CTX.viral_abundance("tpm"),
-                    counts=CTX.viral_abundance("counts"),
+                    tpm=KEGG_SET["tpm"] if KEGG_SET else CTX.viral_abundance("tpm"),
+                    counts=KEGG_SET["counts"] if KEGG_SET else CTX.viral_abundance("counts"),
+                    validation=KEGG_VALIDATION,
                     samples=CTX.config["samples"],
                 output:
                     abundance=KEGG_ABUNDANCE,
@@ -101,6 +121,7 @@ if CTX.enabled("functional_summary"):
                 abundance=KEGG_ABUNDANCE,
                 metadata=KEGG_METADATA,
                 mapping=KEGG_FILES,
+                validation=KEGG_VALIDATION,
             output:
                 detail=CTX.result("functional_summary", "kegg", "kegg_ko_pathway_module_brite_detail.tsv"),
                 pathway_tpm=CTX.result("functional_summary", "kegg", "kegg_pathway_tpm.tsv"),
@@ -132,3 +153,21 @@ if CTX.enabled("functional_summary"):
                 "python {params.script:q} kegg --script {params.helper:q} --master {input.master:q} --abundance {input.abundance:q} --metadata {input.metadata:q} --kofam-dir {params.database:q} --outdir {params.out:q} --likely-bacterial-carriers {params.carriers} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"evidence_kegg": FS_SETTINGS["kegg"]["enabled"]}))
+    if _functional_validation:
+
+        rule functional_summary_validate_inputs:
+            input:
+                lambda wildcards: CTX.functional_validation_files(_functional_validation, wildcards.branch),
+            output:
+                _functional_marker,
+            log:
+                CTX.log("functional_summary", "shared", "validate_{branch}.log"),
+            wildcard_constraints:
+                branch="mge|kegg",
+            conda:
+                CTX.env("core-python")
+            params:
+                script=str(CTX.repo / "modules/functional_summary/scripts/input_checks.py"),
+                binding=lambda wildcards: json.dumps(_functional_validation[wildcards.branch], sort_keys=True),
+            shell:
+                "python {params.script:q} --binding {params.binding:q} --output {output:q} > {log:q} 2>&1"

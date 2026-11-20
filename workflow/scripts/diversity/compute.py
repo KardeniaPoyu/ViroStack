@@ -21,6 +21,7 @@ No sample metadata, grouping or treatment information is read.
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import sys
 from pathlib import Path
@@ -29,9 +30,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from diversity import incidence  # noqa: E402
+from lib.contracts import inside, read_bundle, read_json, schema_registry  # noqa: E402
 from lib.states import COMPLETED, EMPTY_CANDIDATES, NOT_APPLICABLE, write_status  # noqa: E402
 from lib.tables import read_tsv, write_tsv  # noqa: E402
 
+ABUNDANCE_KIND = "abundance_set@1"
 AXIS_TOLERANCE = 1e-12
 POLICIES = ("breadth_filtered", "primary", "strict", "explicit")
 ALPHA_FIELDS = ["sample", "observed_votus", "shannon", "simpson", "total_abundance", "state"]
@@ -289,9 +292,30 @@ def run(abundance: Path, policy: str, axes: int, outdir: Path, incidence_setting
     return state
 
 
+def verify_abundance_set(files, matrix: Path, policy: str) -> None:
+    """Validate all bound members and keep the original TPM path for the output record."""
+    schema = schema_registry(Path(__file__).resolve().parents[3] / "schemas")[ABUNDANCE_KIND]
+    roles = schema["members"]
+    if not isinstance(files, dict) or set(files) != {"manifest", *roles}:
+        raise ValueError("Abundance set binding must include its manifest and all four members")
+    manifest = Path(files["manifest"])
+    document = read_json(manifest)
+    read_bundle(manifest, schema)
+    if document != read_json(manifest):
+        raise ValueError(f"{manifest}: abundance set changed during validation")
+    for role in roles:
+        if Path(files[role]).resolve() != inside(manifest.parent, document["files"][role]):
+            raise ValueError(f"{manifest}: bound abundance file differs for {role}")
+    if matrix.resolve() != Path(files["tpm"]).resolve():
+        raise ValueError("The selected abundance matrix is not the bound TPM member")
+    if policy != "explicit" and document["metadata"]["policy"] != policy:
+        raise ValueError(f"{manifest}: abundance set policy differs from the selected policy")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Descriptive viral diversity from one abundance matrix")
     parser.add_argument("--abundance", type=Path, required=True)
+    parser.add_argument("--abundance-set", type=json.loads, help="Bound abundance-set file roles")
     parser.add_argument("--policy", choices=POLICIES, required=True)
     parser.add_argument("--pcoa-axes", type=int, required=True)
     parser.add_argument("--outdir", type=Path, required=True)
@@ -316,6 +340,11 @@ def main() -> None:
     ):
         parser.error("--core-thresholds must be distinct numbers in (0, 1]")
     settings = (args.accumulation_permutations, args.accumulation_seed, thresholds)
+    if args.abundance_set is not None:
+        try:
+            verify_abundance_set(args.abundance_set, args.abundance, args.policy)
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            parser.error(str(exc))
     run(args.abundance, args.policy, args.pcoa_axes, args.outdir, settings)
 
 

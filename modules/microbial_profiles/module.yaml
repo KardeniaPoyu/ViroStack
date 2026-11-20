@@ -3,3 +3,9 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: microbial_profiles
 order: 18
+provides:
+  kraken_taxonomy:
+    type: status@1
+    when: {setting: tools.kraken2, equals: true}
+    files:
+      microbial_taxonomy: kraken2/kraken2_taxonomy_table.tsv.table.json

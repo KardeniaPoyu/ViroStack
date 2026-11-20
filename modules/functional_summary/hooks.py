@@ -1,0 +1,65 @@
+"""Bind saved typed products for the functional summary."""
+
+from control.config import ConfigError
+from control.module_hooks import load_hooks
+from control.product_bindings import select_bundle_for_member
+
+GENES = "gene_annotations@1"
+ABUNDANCE = "abundance_set@1"
+
+
+def functional_gene_inputs(self, role):
+    """Select a saved product explicitly binding this unchanged legacy input."""
+    candidates = [item for item in self.products(GENES) if item.origin == "imported"]
+    if not candidates:
+        return None
+    adapter = load_hooks(self.repo / "modules/functional_summary/scripts/input_checks.py")
+    matches = []
+    try:
+        for product in candidates:
+            if set(product.files) != {"table", "status"}:
+                raise ValueError(f"{product.name}: expected gene table and status roles")
+            artifact = adapter.retained_reference(product.files["status"], role)
+            if artifact is not None:
+                matches.append((product.name, artifact))
+        if len(matches) > 1:
+            names = ", ".join(name for name, _ in matches)
+            raise ValueError(f"More than one gene annotation product supplies {role}: {names}")
+        if matches:
+            name, (path, digest) = matches[0]
+            product = self.product(GENES, name=name)
+            return {
+                "files": dict(product.files),
+                "role": role,
+                "artifact": self.data_path(str(path)),
+                "sha256": digest,
+            }
+    except (OSError, ValueError) as exc:
+        raise ConfigError(str(exc), code="CFG006") from exc
+    return None
+
+
+def functional_abundance_inputs(self):
+    """Bind one coherent set, retaining the existing default member selection."""
+    providers = self.products(ABUNDANCE)
+    if not providers:
+        return None
+    previous = None
+    if not any(item.origin == "imported" for item in providers) and any(
+        item.name.partition(".")[0] == "viral_abundance" for item in providers
+    ):
+        previous = self.viral_abundance("tpm")
+    try:
+        _, files = select_bundle_for_member(self, ABUNDANCE, "tpm", previous)
+    except ConfigError:
+        raise
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        raise ConfigError(str(exc), code="CFG022") from exc
+    return files
+
+
+def functional_validation_files(self, bindings, branch):
+    binding = bindings[branch]
+    gene, abundance = binding["gene"], binding["abundance"]
+    paths = [*gene["files"].values(), gene["artifact"]] if gene else []
+    return list(dict.fromkeys([*paths, *(abundance or {}).values()]))

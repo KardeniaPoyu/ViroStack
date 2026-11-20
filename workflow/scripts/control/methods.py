@@ -461,21 +461,6 @@ def catalog_quality(p, n, run):
     )
 
 
-def viral_diversity(p, n, run):
-    source = tpm_source(p["abundance"], run, p["policy"])
-    thresholds = listing([f"{value:g}" for value in p["core_prevalence_thresholds"]])
-    return (
-        f"Diversity was computed from {source}, converted to relative abundance per sample: observed vOTUs, "
-        "Shannon index (natural logarithm), Gini-Simpson index and Bray-Curtis dissimilarity, with classical "
-        f"principal coordinates analysis ({p['pcoa_axes']} axes reported, negative eigenvalues not corrected). "
-        "From presence and absence, a vOTU accumulation curve (mean and standard deviation over "
-        f"{p['accumulation_permutations']} random sample orders, seed {p['accumulation_seed']}), Chao2 and "
-        "first- and second-order jackknife richness, the Baselga partition of Sorensen dissimilarity into "
-        f"turnover and nestedness, prevalence and core vOTUs at prevalence thresholds {thresholds} were "
-        "computed. Samples with zero total abundance were left out; no sample grouping was used."
-    )
-
-
 def sample_summary(p, n, run):
     return (
         "Descriptive per-sample tables were compiled from the enabled upstream modules: read retention after "
@@ -906,7 +891,6 @@ WRITERS = {
     "amg_evidence": amg_evidence,
     "contamination_flags": contamination_flags,
     "catalog_quality": catalog_quality,
-    "viral_diversity": viral_diversity,
     "sample_summary": sample_summary,
     "mag_binning": mag_binning,
     "mag_quality": mag_quality,

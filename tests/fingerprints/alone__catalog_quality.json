@@ -1,6 +1,6 @@
 {
  "code": {
-  "modules/catalog_quality/scripts/products.py": "7fb21bb00d17df66ffaed999fdf9c1c3c092621bab65efb8005293d76ad9356d",
+  "modules/catalog_quality/scripts/products.py": "2826c4b49e6e4bec26d61104f6b7c27c512a5e84be8a0e267ad4f53ee92439e8",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/control/config.py": "33927e140eeb6860ce6ce8cc458fd3fabdbba1605457398dd46dd4eb89297155",
   "workflow/scripts/control/errors.py": "d27e46b0612db0111a513aeb69a82d4801c29c8c133fb81eb240a3a7f9ed3619",
@@ -85,12 +85,13 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/catalog_quality/shared/features.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/catalog_quality/scripts/products.py --catalog <PROJECT>/catalog.fna --source <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --source-status <PROJECT>/runs/a/results/catalog_quality/status.json --table <PROJECT>/runs/a/results/catalog_quality/products/quality.tsv --status <PROJECT>/runs/a/results/catalog_quality/products/quality.status.json > <PROJECT>/runs/a/logs/catalog_quality/shared/features.log 2>&1",
+   "command": "python <REPO>/modules/catalog_quality/scripts/products.py --catalog <PROJECT>/catalog.fna --source <PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv --source-status <PROJECT>/runs/a/results/catalog_quality/status.json --regions <PROJECT>/runs/a/results/catalog_quality/contamination.tsv --table <PROJECT>/runs/a/results/catalog_quality/products/quality.tsv --status <PROJECT>/runs/a/results/catalog_quality/products/quality.status.json > <PROJECT>/runs/a/logs/catalog_quality/shared/features.log 2>&1",
    "environments": [
     "core-python"
    ],
    "input": [
     "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/catalog_quality/contamination.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv",
     "<PROJECT>/runs/a/results/catalog_quality/status.json"
    ],

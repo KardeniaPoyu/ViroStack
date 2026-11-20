@@ -301,6 +301,13 @@ Every additional column must have a producer field declaration.
 
 ## Module product declarations
 
+### `assembly.sample_features`
+
+Product type is `sample_features@1`.
+
+- `status` is `products/sample_features.status.json`.
+- `table` is `products/sample_features.tsv`.
+
 ### `catalog_quality.quality`
 
 Product type is `votu_features@1`.
@@ -404,6 +411,19 @@ Product type is `status@1`.
 Product type is `status@1`.
 
 - `record` is `status.json`.
+
+### `microbial_profiles.kraken_taxonomy`
+
+Product type is `status@1`.
+
+- `microbial_taxonomy` is `kraken2/kraken2_taxonomy_table.tsv.table.json`.
+
+### `qc.sample_features`
+
+Product type is `sample_features@1`.
+
+- `status` is `products/sample_features.status.json`.
+- `table` is `products/sample_features.tsv`.
 
 ### `taxonomy_consensus.taxonomy`
 
@@ -659,6 +679,20 @@ Product type is `sequence_identity@1`.
 Product type is `status@1`.
 
 - `record` is `products/identity_status.json`.
+
+### `viral_detection.sample_features`
+
+Product type is `sample_features@1`.
+
+- `status` is `products/sample_features.status.json`.
+- `table` is `products/sample_features.tsv`.
+
+### `viral_quality.sample_features`
+
+Product type is `sample_features@1`.
+
+- `status` is `products/sample_features.status.json`.
+- `table` is `products/sample_features.tsv`.
 
 <!-- END GENERATED PRODUCT CONTRACTS -->
 

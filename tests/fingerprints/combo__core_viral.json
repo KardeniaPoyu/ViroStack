@@ -1,5 +1,7 @@
 {
  "code": {
+  "modules/assembly/scripts/project_sample_features.py": "589046cb0fa618ca1b286948825f56909a6a7327d14f461a0c3615e2eae15793",
+  "modules/qc/scripts/project_sample_features.py": "1105b8b6f769997aa0ff88a7e5b02c7163ec21bfafc95773efd397739a0915ec",
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
   "modules/viral_annotation/module.yaml": "6da93f2367d751271a734a99d2e267dd7928a0dac36369910554544d8300c4d2",
   "modules/viral_annotation/scripts/native_tables.py": "1e5a195d4fe8ca9934fdfa7b8010765d9d9ead7f2d26702c69fc9299697a05db",
@@ -7,7 +9,9 @@
   "modules/viral_catalog/module.yaml": "12ad163189c2a6e412723f52ff4649fc6fd4572b5302a47b771ab9c61d3cbcb4",
   "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",
+  "modules/viral_detection/scripts/project_sample_features.py": "e246a179400bb19fb740be400cfe8f3abedf03b276c069091b70be8fac242360",
   "modules/viral_detection/scripts/publish_identity.py": "28a7daf43577de4ec0e48dcfb7174f5f325b01ecbbf7179af9cb8f6d031316cb",
+  "modules/viral_quality/scripts/project_sample_features.py": "51c8256a6d84e6144f2aafc74c9f9b721879e67e4152057027d0e8225cdc9ef4",
   "workflow/scripts/abundance/aggregate_coverm.py": "2b50026c32ea11b1e05fa22742c42466aec094fd3abc7dca6cd0d6e09abcef2c",
   "workflow/scripts/abundance/breadth_filtered.py": "cc857f9422db10d439337ef1052fd7a59e45009eff7b781e864f3d8f4bb9fa9c",
   "workflow/scripts/abundance/map_reads.py": "9003921932520e40ac81b0ebf171880905e1dacefbfe437189e34d7f731ea1f7",
@@ -34,6 +38,7 @@
   "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
   "workflow/scripts/lib/candidate_import.py": "e9c2a0cf9da695120d2617bfa1169eeebdcd0c1c12801feaab32747b6f1ae372",
   "workflow/scripts/lib/candidate_sources.py": "373f1950f77dd05edd504f50f205e18ad3e4afc80e873b1e49f32a059d6182e9",
+  "workflow/scripts/lib/categorical_sample_features.py": "0e6f76bb381648208cf61f66af5fbb4a04a912ecf3990816663dd0bae31cba10",
   "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
@@ -77,10 +82,14 @@
   "merge_viral_candidates": 2,
   "publish_abundance_set_product": 2,
   "publish_annotation_features": 2,
+  "publish_assembly_sample_features": 1,
   "publish_candidate_identities": 1,
+  "publish_candidate_support_sample_features": 1,
   "publish_catalog_membership_features": 1,
   "publish_catalog_products": 1,
   "publish_default_abundance_set_product": 1,
+  "publish_qc_sample_features": 1,
+  "publish_quality_sample_features": 1,
   "publish_viral_abundance_default": 1,
   "qc_reads": 2,
   "split_viral_catalog": 1,
@@ -98,8 +107,10 @@
    "input": [
     "<PROJECT>/runs/a/results/assembly/S1/status.json",
     "<PROJECT>/runs/a/results/assembly/S2/status.json",
+    "<PROJECT>/runs/a/results/assembly/products/sample_features.status.json",
     "<PROJECT>/runs/a/results/qc/S1/status.json",
     "<PROJECT>/runs/a/results/qc/S2/status.json",
+    "<PROJECT>/runs/a/results/qc/products/sample_features.status.json",
     "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/abundance-status.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/breadth_filtered/abundance-set.product.json",
@@ -126,9 +137,11 @@
     "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
     "<PROJECT>/runs/a/results/viral_detection/S2/status.json",
     "<PROJECT>/runs/a/results/viral_detection/products/identity_status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sample_features.status.json",
     "<PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv",
     "<PROJECT>/runs/a/results/viral_quality/S1/status.json",
-    "<PROJECT>/runs/a/results/viral_quality/S2/status.json"
+    "<PROJECT>/runs/a/results/viral_quality/S2/status.json",
+    "<PROJECT>/runs/a/results/viral_quality/products/sample_features.status.json"
    ],
    "resources": {},
    "rule": "all",
@@ -1068,6 +1081,36 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/assembly/shared/sample_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/assembly/scripts/project_sample_features.py --samples '[\"S1\", \"S2\"]' --contigs <PROJECT>/runs/a/results/assembly/S1/contigs.fna <PROJECT>/runs/a/results/assembly/S2/contigs.fna --statuses <PROJECT>/runs/a/results/assembly/S1/status.json <PROJECT>/runs/a/results/assembly/S2/status.json --outdir <PROJECT>/runs/a/results/assembly/products > <PROJECT>/runs/a/logs/assembly/shared/sample_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/assembly/S1/contigs.fna",
+    "<PROJECT>/runs/a/results/assembly/S1/status.json",
+    "<PROJECT>/runs/a/results/assembly/S2/contigs.fna",
+    "<PROJECT>/runs/a/results/assembly/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/assembly/shared/sample_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/assembly/products/sample_features.status.json",
+    "<PROJECT>/runs/a/results/assembly/products/sample_features.tsv"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "15"
+   },
+   "rule": "publish_assembly_sample_features",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/shared/identity_product.benchmark.tsv"
    ],
    "command": "python <REPO>/modules/viral_detection/scripts/publish_identity.py --samples '[\"S1\", \"S2\"]' --sources <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --statuses <PROJECT>/runs/a/results/viral_detection/S1/status.json <PROJECT>/runs/a/results/viral_detection/S2/status.json --table <PROJECT>/runs/a/results/viral_detection/products/sequence_identity.tsv --status <PROJECT>/runs/a/results/viral_detection/products/identity_status.json > <PROJECT>/runs/a/logs/viral_detection/shared/identity_product.log 2>&1",
@@ -1089,6 +1132,36 @@
    ],
    "resources": {},
    "rule": "publish_candidate_identities",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_detection/shared/sample_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_detection/scripts/project_sample_features.py --samples '[\"S1\", \"S2\"]' --tables <PROJECT>/runs/a/results/viral_detection/S1/sources.tsv <PROJECT>/runs/a/results/viral_detection/S2/sources.tsv --statuses <PROJECT>/runs/a/results/viral_detection/S1/status.json <PROJECT>/runs/a/results/viral_detection/S2/status.json --outdir <PROJECT>/runs/a/results/viral_detection/products > <PROJECT>/runs/a/logs/viral_detection/shared/sample_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_detection/S1/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S1/status.json",
+    "<PROJECT>/runs/a/results/viral_detection/S2/sources.tsv",
+    "<PROJECT>/runs/a/results/viral_detection/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_detection/shared/sample_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_detection/products/sample_features.status.json",
+    "<PROJECT>/runs/a/results/viral_detection/products/sample_features.tsv"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "5"
+   },
+   "rule": "publish_candidate_support_sample_features",
    "wildcards": {}
   },
   {
@@ -1181,6 +1254,66 @@
    ],
    "resources": {},
    "rule": "publish_default_abundance_set_product",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/qc/shared/sample_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/qc/scripts/project_sample_features.py --samples '[\"S1\", \"S2\"]' --reports <PROJECT>/runs/a/results/qc/S1/fastp.json <PROJECT>/runs/a/results/qc/S2/fastp.json --statuses <PROJECT>/runs/a/results/qc/S1/status.json <PROJECT>/runs/a/results/qc/S2/status.json --outdir <PROJECT>/runs/a/results/qc/products > <PROJECT>/runs/a/logs/qc/shared/sample_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/qc/S1/fastp.json",
+    "<PROJECT>/runs/a/results/qc/S1/status.json",
+    "<PROJECT>/runs/a/results/qc/S2/fastp.json",
+    "<PROJECT>/runs/a/results/qc/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/qc/shared/sample_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/qc/products/sample_features.status.json",
+    "<PROJECT>/runs/a/results/qc/products/sample_features.tsv"
+   ],
+   "resources": {
+    "mem": "128 MB",
+    "mem_mb": "128",
+    "mem_mib": "123",
+    "runtime": "5"
+   },
+   "rule": "publish_qc_sample_features",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_quality/shared/sample_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_quality/scripts/project_sample_features.py --samples '[\"S1\", \"S2\"]' --tables <PROJECT>/runs/a/results/viral_quality/S1/decisions.tsv <PROJECT>/runs/a/results/viral_quality/S2/decisions.tsv --statuses <PROJECT>/runs/a/results/viral_quality/S1/status.json <PROJECT>/runs/a/results/viral_quality/S2/status.json --outdir <PROJECT>/runs/a/results/viral_quality/products > <PROJECT>/runs/a/logs/viral_quality/shared/sample_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_quality/S1/decisions.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S1/status.json",
+    "<PROJECT>/runs/a/results/viral_quality/S2/decisions.tsv",
+    "<PROJECT>/runs/a/results/viral_quality/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_quality/shared/sample_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_quality/products/sample_features.status.json",
+    "<PROJECT>/runs/a/results/viral_quality/products/sample_features.tsv"
+   ],
+   "resources": {
+    "mem": "4 GB",
+    "mem_mb": "4000",
+    "mem_mib": "3815",
+    "runtime": "5"
+   },
+   "rule": "publish_quality_sample_features",
    "wildcards": {}
   },
   {

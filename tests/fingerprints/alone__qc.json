@@ -1,25 +1,64 @@
 {
  "code": {
+  "modules/qc/scripts/project_sample_features.py": "1105b8b6f769997aa0ff88a7e5b02c7163ec21bfafc95773efd397739a0915ec",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/reads/process.py": "4502d7dd0e48cd4adced28883edad71fb898fbcb72eaa3c8d83df012b6531558"
  },
  "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
   "workflow/envs/fastp.linux-64.pin.txt": "0ae8a2074f289b2d9b4173887318b264cc3ee41747afba1c8f4a3ed212a758c8",
   "workflow/envs/fastp.yaml": "a56baec8efa4f8c9fe8e353a0a4dee0e9d69c50a74b116359cd09eafe81d4549"
  },
  "job_counts": {
   "all": 1,
+  "publish_qc_sample_features": 1,
   "qc_reads": 2
  },
  "jobs": [
   {
    "input": [
     "<PROJECT>/runs/a/results/qc/S1/status.json",
-    "<PROJECT>/runs/a/results/qc/S2/status.json"
+    "<PROJECT>/runs/a/results/qc/S2/status.json",
+    "<PROJECT>/runs/a/results/qc/products/sample_features.status.json"
    ],
    "resources": {},
    "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/qc/shared/sample_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/qc/scripts/project_sample_features.py --samples '[\"S1\", \"S2\"]' --reports <PROJECT>/runs/a/results/qc/S1/fastp.json <PROJECT>/runs/a/results/qc/S2/fastp.json --statuses <PROJECT>/runs/a/results/qc/S1/status.json <PROJECT>/runs/a/results/qc/S2/status.json --outdir <PROJECT>/runs/a/results/qc/products > <PROJECT>/runs/a/logs/qc/shared/sample_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/qc/S1/fastp.json",
+    "<PROJECT>/runs/a/results/qc/S1/status.json",
+    "<PROJECT>/runs/a/results/qc/S2/fastp.json",
+    "<PROJECT>/runs/a/results/qc/S2/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/qc/shared/sample_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/qc/products/sample_features.status.json",
+    "<PROJECT>/runs/a/results/qc/products/sample_features.tsv"
+   ],
+   "resources": {
+    "mem": "128 MB",
+    "mem_mb": "128",
+    "mem_mib": "123",
+    "runtime": "5"
+   },
+   "rule": "publish_qc_sample_features",
    "wildcards": {}
   },
   {
@@ -90,6 +129,7 @@
   }
  ],
  "requested_environments": [
+  "core-python",
   "fastp"
  ],
  "scenario": "alone/qc",

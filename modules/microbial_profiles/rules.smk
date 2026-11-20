@@ -73,6 +73,24 @@ if CTX.enabled("microbial_profiles"):
                 # kraken2 runs with --paired (rule microbial_kraken2): every count is a read pair.
                 "python {params.script:q} --samples {params.samples:q} --reports {input.reports:q} --rank {params.rank:q} --merged {output.merged:q} --taxonomy {output.taxonomy:q} --totals {output.totals:q} --count-unit read_pairs > {log:q} 2>&1"
 
+        rule publish_microbial_taxonomy_receipt:
+            input:
+                rules.microbial_kraken2_summary.output.taxonomy,
+            output:
+                CTX.result("microbial_profiles", "kraken2", "kraken2_taxonomy_table.tsv.table.json"),
+            log:
+                CTX.log("microbial_profiles", "shared", "taxonomy_receipt.log"),
+            conda:
+                CTX.env("core-python")
+            resources:
+                mem_mb=128,
+                runtime=5,
+            params:
+                script=CTX.script("lib/saved_table_receipt.py"),
+            shell:
+                "python {params.script:q} publish --kind kraken2_taxonomy --table {input:q} "
+                "--receipt {output:q} > {log:q} 2>&1"
+
     if PROFILE_TOOLS["metaphlan"] or PROFILE_TOOLS["humann"]:
         METAPHLAN_DATABASE = CTX.db("metaphlan")
         METAPHLAN_INDEX = PROFILE_SETTINGS.get("metaphlan_index")
@@ -219,6 +237,7 @@ if CTX.enabled("microbial_profiles"):
         selected_outputs(
             {
                 "microbial_kraken2_summary": PROFILE_TOOLS["kraken2"],
+                "publish_microbial_taxonomy_receipt": PROFILE_TOOLS["kraken2"],
                 "microbial_metaphlan_merge": PROFILE_TOOLS["metaphlan"],
                 "microbial_humann_merge": PROFILE_TOOLS["humann"],
             }

@@ -10,3 +10,8 @@ provides:
   identity_status:
     type: status@1
     files: {record: products/identity_status.json}
+  sample_features:
+    type: sample_features@1
+    files:
+      table: products/sample_features.tsv
+      status: products/sample_features.status.json
