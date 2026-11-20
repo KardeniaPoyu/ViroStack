@@ -81,4 +81,4 @@ if CTX.enabled("sample_summary"):
             "python {params.script:q} --samples {params.samples:q} --results {params.results:q} "
             "--output {params.out:q} --tables {params.tables} --skipped {params.skipped:q} "
             "--contigs {params.contigs:q} --assembly-origin {params.origin:q} "
-            "--catalog {params.catalog:q} > {log:q} 2>&1"
+            "--catalog={params.catalog:q} > {log:q} 2>&1"
