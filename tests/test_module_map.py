@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
-from control.modules import all_rule_files  # noqa: E402
+from control.modules import all_rule_files, builtin_names, discover  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("module_map", ROOT / "scripts/module_map.py")
 module_map = importlib.util.module_from_spec(spec)
@@ -49,10 +49,17 @@ def test_referenced_files_exist() -> None:
             assert (ROOT / "workflow/envs" / f"{env}.yaml").is_file(), env
 
 
-def test_evidence_table_lists_every_module() -> None:
+def test_each_module_has_evidence_in_its_registered_location() -> None:
     text = (ROOT / "docs/development/evidence.md").read_text()
-    for name in module_map.MODULES:
+    builtins = builtin_names(ROOT)
+    for name in builtins:
         assert f"| `{name}` |" in text, f"{name} missing from docs/development/evidence.md"
+    discovered = discover(ROOT, builtins)
+    assert set(module_map.MODULES) == {*builtins, *(module["name"] for module in discovered)}
+    for module in discovered:
+        name, evidence = module["name"], module["evidence"]
+        assert f"| `{name}` |" not in text, f"{name} duplicates its own manifest"
+        assert all(evidence[key] for key in ("level", "record", "next_gate")), name
 
 
 def test_mapping_subscripts_resolve_to_every_value() -> None:

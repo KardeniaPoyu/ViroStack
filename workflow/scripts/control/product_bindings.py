@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from control.errors import REGISTRY
-from lib.contracts import schema_registry
+from lib.contracts import inside, read_json, schema_registry
 
 from lib.feature_products import (
     FEATURE_TYPE,
@@ -167,3 +167,22 @@ def validate_requirements(descriptions, enabled, products):
                 choices = requirement["one_of"]
                 if all(kind in PRODUCT_TYPES for kind in choices) and not kinds.intersection(choices):
                     raise ValueError(f"{module} needs one of {', '.join(choices)}")
+
+
+def bundle_member_paths(product, schema, external):
+    """Resolve known members before a manifest can enter the workflow dependency graph."""
+    files = dict(product.files)
+    if schema["format"] != "bundle" or "manifest" not in files:
+        raise ValueError(f"{product.kind} needs a bundle manifest")
+    roles = set(schema["members"])
+    if roles <= files.keys():
+        return files
+    if set(files) != {"manifest"} or product.origin != "imported":
+        raise ValueError(f"Produced {product.kind} must declare every member file")
+    path = Path(files["manifest"])
+    member_paths = read_json(path)["files"]
+    if not isinstance(member_paths, dict) or set(member_paths) != roles:
+        raise ValueError(f"{path}: manifest files differ from the required member roles")
+    for role in schema["members"]:
+        files[role] = external(str(inside(path.parent, member_paths[role])))
+    return files

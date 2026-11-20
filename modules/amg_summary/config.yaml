@@ -1,0 +1,13 @@
+# Paths point to saved reports. The context view needs the original neighboring annotations.
+amg: null
+dramv: null
+host_consensus: null
+context: false
+tiers: true
+hosts: false
+neighbor_window: 2
+# Specify all four paths to read legacy compatibility files. Otherwise use a declared abundance manifest.
+annotation: null
+abundance: null
+summary_status: null
+sources: null

@@ -1,0 +1,70 @@
+{
+ "code": {
+  "modules/amg_summary/scripts/amg_context.py": "43216c8ed51b2c0d2fac954285fe542d8aeb898074cb6073b4f44531934345b5",
+  "modules/reference_novelty/scripts/build.py": "fa0eb65bd203f205da4122df3f9d6f82944a87f460f71e0daa15086c755eb6c1",
+  "modules/taxonomy_composition/scripts/build.py": "c7bb90c61b6bdc6b3ce8fca91d81b364903ba2e502fd672e5f2bd8f745f30724",
+  "modules/taxonomy_composition/scripts/run.py": "eadb838ff8c1a6293a048ea88a60949bc816dd196a70bcf0886f32dffd35f45d",
+  "workflow/scripts/control/module_hooks.py": "7e0fb9925fea74e3c9fbd80b142f32732afccba8f1814ca83e08c08074fdc2d6",
+  "workflow/scripts/control/modules.py": "c0ccdadcf12b52385e5ebcc1986e7a7d5e91cec94b8a374a86cf15acb548030a",
+  "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "workflow/scripts/databases/config_entry.py": "c439064b17fa5dc770327fab6064c9e1b967eaa7f6404f126de24fd69095afaf",
+  "workflow/scripts/databases/content_checks.py": "77d0d8d788e77781db3d025286ce7106e667820998317328ef3526b622428c16",
+  "workflow/scripts/databases/manage.py": "e7fec3835032dc72ca241d07b824ee86c91ecbd8d2d8c80034a2f41ee037c59f",
+  "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
+  "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
+  "workflow/scripts/summary/source_extensions.py": "78bfbdc3337efe44f36a3318c87c1c1813b4007e8fd210717abf22ad8cc0e639"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "summarize_taxonomy_composition": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/taxonomy_composition/taxonomy_composition_by_sample.tsv",
+    "<PROJECT>/runs/a/results/taxonomy_composition/taxonomy_status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/taxonomy_composition/summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/taxonomy_composition/scripts/run.py --annotation <PROJECT>/saved_annotation.tsv --abundance <PROJECT>/saved_abundance.tsv --summary-status <PROJECT>/saved_summary_status.json --sources <PROJECT>/saved_sources.tsv --output <PROJECT>/runs/a/results/taxonomy_composition > <PROJECT>/runs/a/logs/taxonomy_composition/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/saved_abundance.tsv",
+    "<PROJECT>/saved_annotation.tsv",
+    "<PROJECT>/saved_sources.tsv",
+    "<PROJECT>/saved_summary_status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/taxonomy_composition/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/taxonomy_composition/taxonomy_composition_by_sample.tsv",
+    "<PROJECT>/runs/a/results/taxonomy_composition/taxonomy_status.json"
+   ],
+   "resources": {},
+   "rule": "summarize_taxonomy_composition",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/taxonomy_composition",
+ "status": "ok"
+}

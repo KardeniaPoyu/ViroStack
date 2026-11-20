@@ -55,11 +55,11 @@ def test_a_builtin_module_may_live_in_a_directory(tmp_path):
         "from control.config import DISCOVERED, MODULES, load_module_defaults\n"
         "from control.modules import builtin_names\n"
         "from control.stages import load_stages\n"
-        "print(MODULES == builtin_names(Path('.')), DISCOVERED)\n"
+        "print(MODULES == builtin_names(Path('.')) + tuple(item['name'] for item in DISCOVERED))\n"
         "print([name for name, members in load_stages(Path('.'), MODULES) if 'gene_sharing' in members])\n"
         "print(sorted(load_module_defaults(Path('.'))) == sorted(MODULES))",
     )
-    assert out.splitlines() == ["True []", "['annotate']", "True"]
+    assert out.splitlines() == ["True", "['annotate']", "True"]
     result = conformance(copy)
     assert result.returncode == 0 and "gene_sharing: conforms" in result.stdout
 

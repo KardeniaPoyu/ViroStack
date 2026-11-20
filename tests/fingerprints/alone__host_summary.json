@@ -1,0 +1,74 @@
+{
+ "code": {
+  "modules/amg_summary/scripts/amg_tables.py": "582e651ae3ca37df1b5d7bc645e272f1f3f030a18dfff244e26674e614d9a5ca",
+  "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
+  "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
+  "workflow/scripts/control/module_hooks.py": "7e0fb9925fea74e3c9fbd80b142f32732afccba8f1814ca83e08c08074fdc2d6",
+  "workflow/scripts/control/modules.py": "c0ccdadcf12b52385e5ebcc1986e7a7d5e91cec94b8a374a86cf15acb548030a",
+  "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "workflow/scripts/databases/config_entry.py": "c439064b17fa5dc770327fab6064c9e1b967eaa7f6404f126de24fd69095afaf",
+  "workflow/scripts/databases/content_checks.py": "77d0d8d788e77781db3d025286ce7106e667820998317328ef3526b622428c16",
+  "workflow/scripts/databases/manage.py": "e7fec3835032dc72ca241d07b824ee86c91ecbd8d2d8c80034a2f41ee037c59f",
+  "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
+  "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
+  "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
+  "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "summarize_reported_hosts": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/host_summary/host_coupling.tsv",
+    "<PROJECT>/runs/a/results/host_summary/host_coupling_aggregates.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/host_summary/coupling.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/host_summary/scripts/summarize.py --annotation <PROJECT>/saved_annotation.tsv --abundance <PROJECT>/saved_abundance.tsv --outdir <PROJECT>/runs/a/results/host_summary > <PROJECT>/runs/a/logs/host_summary/coupling.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/saved_abundance.tsv",
+    "<PROJECT>/saved_annotation.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_summary/coupling.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_summary/host_coupling.tsv",
+    "<PROJECT>/runs/a/results/host_summary/host_coupling_aggregates.tsv"
+   ],
+   "resources": {
+    "mem": "1.02 GB",
+    "mem_mb": "1024",
+    "mem_mib": "977",
+    "runtime": "15"
+   },
+   "rule": "summarize_reported_hosts",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/host_summary",
+ "status": "ok"
+}

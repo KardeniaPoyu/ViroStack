@@ -46,6 +46,8 @@ record and end the cell with `verified at X; execution content changed since` af
 - `Not bound:` no plan scenario covers what the record verified. `Not yet bound:` a scenario could cover
   it but is missing. Both are exceptions, not passes: the check lists them on every run.
 
+Modules discovered outside the staged inventory record evidence in their own `module.yaml` files.
+
 Rows below L3 have no cell. Nothing in them depends on executed content. The digest is only as wide
 as the plan fingerprint: database content, files a command reads without naming them, and settings no
 scenario selects are not covered.

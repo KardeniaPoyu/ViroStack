@@ -1,0 +1,10 @@
+name: amg_summary
+stage: report
+summary: Display saved gene evidence, annotation neighborhoods, and previously reported host labels.
+methods: AMG report tables describe the recorded evidence tiers, annotation neighbors, and abundance of their representatives.
+requires:
+  - {optional: abundance_set@1}
+evidence:
+  level: <=L2
+  record: Synthetic table fixtures compare the separate report with the compatibility writer.
+  next_gate: Compare the three report modes against frozen reference outputs.

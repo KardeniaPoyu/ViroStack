@@ -125,12 +125,16 @@ D3 验收记录。各生产模块从已有记录发布新类型产物，原有�
 
 ### D4 科学判断搬出汇总
 
-- [ ] 新模块 `taxonomy_consensus`：读所有带分类列的特征产品，按设置 `policy: legacy | phabox_without_genomad_class` 计算一致结果，以及 `consensus_*` 列、`phabox_family_check`。代码从 `choose_consensus`、`consensus_family_evidence`、`consensus_rank_evidence`、`genomad_taxonomy`、`phabox_family_check` 原样搬来。`result_summary.taxonomy_policy` 迁移到这里，旧配置给出 CFG 错误码和 NEXT 提示。
-- [ ] 新模块 `lifestyle_summary`：读生活史特征和 `abundance_set`，出 `lifestyle_by_sample.tsv`、`lifestyle_summary.tsv`（V65 的 TPM > 0 规则保留）。
-- [ ] 新模块 `host_summary`：读所有 `host_links` 和 `abundance_set`，出 `host_coupling.tsv`、`host_coupling_aggregates.tsv`。
+- [x] 新模块 `taxonomy_consensus`：读所有带分类列的特征产品，按设置 `policy: legacy | phabox_without_genomad_class` 计算一致结果，以及 `consensus_*` 列、`phabox_family_check`。代码从 `choose_consensus`、`consensus_family_evidence`、`consensus_rank_evidence`、`genomad_taxonomy`、`phabox_family_check` 原样搬来。`result_summary.taxonomy_policy` 迁移到这里，旧配置给出 CFG 错误码和 NEXT 提示。
+- [x] 新模块 `lifestyle_summary`：读生活史特征和 `abundance_set`，出 `lifestyle_by_sample.tsv`、`lifestyle_summary.tsv`（V65 的 TPM > 0 规则保留）。
+- [x] 新模块 `host_summary`：读所有 `host_links` 和 `abundance_set`，出 `host_coupling.tsv`、`host_coupling_aggregates.tsv`。
 - [ ] AMG 汇总、AMG 上下文、AMG 宿主：并入 `amg_evidence`，或单独做 `amg_summary`，二选一，写明理由。读 `gene_annotations`、CheckV 特征和 `abundance_set`，不再读 result_summary。
 - [ ] 分类组成、IMG/VR 新颖性：各自一个模块或一个模块里的独立规则。`summary/extensions.py` 的 `--mode` 拆掉。
 - [ ] 旧的输出路径（`results/result_summary/lifestyle_by_sample.tsv` 等）在一个版本内保留为兼容副本，内容和新模块产物逐字节相同。兼容副本写进 CHANGELOG 和 `docs/usage/outputs.md`，注明哪个版本移除。
+
+D4 验证记录。46 个旧场景保留原参数和输入，报告入口迁移 14 处，新增 6 个模块的独立场景。844 份旧产物逐字节一致。核心名允许项降到 1,456。全量检查 2,233 项通过、11 项跳过。
+
+AMG 报告采用单独模块，复用已经保存的证据表。类型化丰度已接入，基因注释和质量特征的类型绑定随 D5–D6 接入。并行测试中的 idxstats 替身现在读完管道再退出。现有规则已改用各模块自己的报告脚本。历史回放还在用原来的多模式入口。旧输出已标注兼容版本，仍需把保留路径改成同一批输入的产物副本并逐项对照。
 
 ### D5 result_summary 变成通用合并
 

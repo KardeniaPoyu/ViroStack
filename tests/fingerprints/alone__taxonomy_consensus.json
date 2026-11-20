@@ -1,0 +1,62 @@
+{
+ "code": {
+  "modules/taxonomy_consensus/module.yaml": "0fd74e3037050cef6e2f29c6437e8957a900d0125ae1cf0c5c3f16b84a427b0c",
+  "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
+  "modules/taxonomy_consensus/scripts/project.py": "5e43423e028dff554bc3ad847c44818318542f41a714b8807979a92f10ccb60b",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
+  "workflow/scripts/lib/publish_products.py": "d225bd99c07f0aca9846eebd8140b9ebd294d2de4f76dc0c55ed1bdce08311cb",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "taxonomy_consensus": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/taxonomy_consensus/status.json",
+    "<PROJECT>/runs/a/results/taxonomy_consensus/taxonomy.tsv"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/taxonomy_consensus/taxonomy.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/taxonomy_consensus/scripts/project.py --catalog <PROJECT>/catalog.fna --features '{\"import.fixture_taxonomy_consensus\": {\"type\": \"votu_features@1\", \"table\": \"<PROJECT>/features_taxonomy_consensus.tsv\", \"status\": \"<PROJECT>/features_taxonomy_consensus.json\", \"fields\": {\"class\": {\"compatibility_name\": \"genomad_class\", \"type\": \"string\", \"unit\": \"label\"}}}}' --bindings '{\"genomad_class\": \"import__fixture_taxonomy_consensus__class\"}' --policy legacy --identity 95.0 --coverage 85.0  --manifest <REPO>/modules/taxonomy_consensus/module.yaml --table <PROJECT>/runs/a/results/taxonomy_consensus/taxonomy.tsv --status <PROJECT>/runs/a/results/taxonomy_consensus/status.json > <PROJECT>/runs/a/logs/taxonomy_consensus/taxonomy.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/features_taxonomy_consensus.json",
+    "<PROJECT>/features_taxonomy_consensus.tsv",
+    "<REPO>/modules/taxonomy_consensus/module.yaml"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/taxonomy_consensus/taxonomy.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/taxonomy_consensus/status.json",
+    "<PROJECT>/runs/a/results/taxonomy_consensus/taxonomy.tsv"
+   ],
+   "resources": {},
+   "rule": "taxonomy_consensus",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/taxonomy_consensus",
+ "status": "ok"
+}

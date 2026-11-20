@@ -1,0 +1,4 @@
+# Set both paths to read saved legacy annotation and long abundance tables.
+# When both are null, read the declared host links and selected abundance set.
+annotation: null
+abundance: null

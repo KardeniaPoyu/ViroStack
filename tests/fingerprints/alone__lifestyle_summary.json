@@ -1,0 +1,60 @@
+{
+ "code": {
+  "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
+  "modules/lifestyle_summary/scripts/run.py": "29c92e2cee88767e6a742960e045c30b8ddb618f1e36c18f6d40f74cb1e6d36c",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/feature_products.py": "577197cadc67a4391543935faf1ebc0aafde41d50abaf8daf8b4ecddd1b7f4ab",
+  "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
+ },
+ "environments": {
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"
+ },
+ "job_counts": {
+  "all": 1,
+  "summarize_lifestyle_products": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_by_sample.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_summary.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/lifestyle_summary/summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/lifestyle_summary/scripts/run.py --annotation <PROJECT>/saved_annotation.tsv --abundance <PROJECT>/saved_abundance.tsv --outdir <PROJECT>/runs/a/results/lifestyle_summary > <PROJECT>/runs/a/logs/lifestyle_summary/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/saved_abundance.tsv",
+    "<PROJECT>/saved_annotation.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/lifestyle_summary/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_by_sample.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_summary.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/status.json"
+   ],
+   "resources": {},
+   "rule": "summarize_lifestyle_products",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "core-python"
+ ],
+ "scenario": "alone/lifestyle_summary",
+ "status": "ok"
+}

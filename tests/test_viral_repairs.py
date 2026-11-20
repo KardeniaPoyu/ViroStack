@@ -137,6 +137,9 @@ elif name=='samtools':
         sys.stdin.read()
         pathlib.Path(args[args.index('-o')+1]).write_text('bam')
     elif cmd=='index': pathlib.Path(args[-1]+'.bai').write_text('bai')
+    elif cmd=='idxstats' and args[-1]=='-':
+        sys.stdin.buffer.read()
+        print('quality output')
     else: print('quality output')
 elif name=='coverm': pathlib.Path(args[args.index('--output-file')+1]).write_text('profile')
 """

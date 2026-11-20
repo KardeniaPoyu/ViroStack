@@ -1,6 +1,7 @@
 """Source-derived descriptive lifestyle and host summaries."""
 
-import csv, math
+import csv
+import math
 import re
 import sys
 from pathlib import Path
@@ -20,8 +21,7 @@ NO_LIFESTYLE = {"", "-", "NA", "na", "nan", "None"}
 
 
 def lifestyle_or_unresolved(value):
-    value = (value or "").strip()
-    return "Unresolved" if value in NO_LIFESTYLE else value
+    return _lifestyle_owner().lifestyle_or_unresolved(value)
 
 
 def is_host_prediction(value):
@@ -166,215 +166,11 @@ def check_votu_alignment(annotation_by_votu, tpm_by_sample_votu):
 
 
 def summarize_lifestyle(annotation, abundance, outdir):
-    """Per-sample lifestyle abundance including the unknown/unresolved
-    denominator.  Uses phabox_lifestyle only (actual schema); unresolved values
-    are kept as a separate row, never hidden."""
-    annotation_by_votu = {}
-    for row in annotation:
-        votu = (row.get("votu") or "").strip()
-        if not votu:
-            raise ValueError("annotation row without votu")
-        if votu in annotation_by_votu:
-            raise ValueError(f"duplicate votu in annotation: {votu}")
-        annotation_by_votu[votu] = row
-    if not annotation_by_votu:
-        raise ValueError("annotation table is empty; refusing to fabricate lifestyle rows")
-
-    tpm_by_sample_votu, sample_ids = read_abundance_index(abundance)
-    if not sample_ids:
-        raise ValueError("abundance table has no sample rows")
-    votus = check_votu_alignment(annotation_by_votu, tpm_by_sample_votu)
-
-    lifestyle_by_votu = {
-        votu: lifestyle_or_unresolved(row.get("phabox_lifestyle")) for votu, row in annotation_by_votu.items()
-    }
-    lifestyle_set = set(lifestyle_by_votu.values())
-    votus_by_lifestyle = defaultdict(set)
-    for votu, lifestyle in lifestyle_by_votu.items():
-        votus_by_lifestyle[lifestyle].add(votu)
-
-    lifestyle_samples = []
-    for sid in sorted(sample_ids):
-        per_lifestyle_tpm = {lifestyle: 0.0 for lifestyle in lifestyle_set}
-        detected = dict.fromkeys(lifestyle_set, 0)
-        sample_tpm = tpm_by_sample_votu[sid]
-        for votu in votus:
-            lifestyle = lifestyle_by_votu[votu]
-            tpm = sample_tpm.get(votu, 0.0)
-            per_lifestyle_tpm[lifestyle] += tpm
-            if tpm > 0:
-                detected[lifestyle] += 1
-        for lifestyle in sorted(lifestyle_set):
-            lifestyle_samples.append(
-                {
-                    "sample_id": sid,
-                    "lifestyle": lifestyle,
-                    "tpm_sum": fmt(per_lifestyle_tpm[lifestyle]),
-                    "votu_count": detected[lifestyle],
-                    "denominator_votu_count": len(votus_by_lifestyle[lifestyle]),
-                    "unresolved_denominator": "yes" if lifestyle == "Unresolved" else "no",
-                    "evidence": "PhaBOX2_lifestyle_prediction" if lifestyle != "Unresolved" else "unresolved",
-                }
-            )
-
-    write_tsv(
-        outdir / "lifestyle_by_sample.tsv",
-        lifestyle_samples,
-        [
-            "sample_id",
-            "lifestyle",
-            "tpm_sum",
-            "votu_count",
-            "denominator_votu_count",
-            "unresolved_denominator",
-            "evidence",
-        ],
-    )
-
-    # Branch summary across samples: keep every lifestyle, including
-    # Unresolved, so the denominator is never silently dropped.
-    summary_rows = []
-    for lifestyle in sorted(lifestyle_set):
-        counts = [r for r in lifestyle_samples if r["lifestyle"] == lifestyle and float(r["tpm_sum"]) > 0]
-        summary_rows.append(
-            {
-                "lifestyle": lifestyle,
-                "votu_count": len(votus_by_lifestyle[lifestyle]),
-                "sum_tpm_across_samples": fmt(
-                    sum(float(r["tpm_sum"]) for r in lifestyle_samples if r["lifestyle"] == lifestyle)
-                ),
-                "positive_sample_links": len({r["sample_id"] for r in counts}),
-                "evidence": "PhaBOX2_lifestyle_prediction" if lifestyle != "Unresolved" else "unresolved",
-            }
-        )
-    write_tsv(
-        outdir / "lifestyle_summary.tsv",
-        summary_rows,
-        [
-            "lifestyle",
-            "votu_count",
-            "sum_tpm_across_samples",
-            "positive_sample_links",
-            "evidence",
-        ],
-    )
+    return _lifestyle_owner().summarize_lifestyle(annotation, abundance, outdir)
 
 
 def summarize_host(annotation, abundance, outdir):
-    """Source-separated host edges without discarding disagreements.
-
-    Each source contributes its own edge rows: iPHoP (confidence score and
-    method list), PhaBOX2 (CHERRY score), and IMG/VR (host taxonomy and
-    method), and CrisprOpenDB (native level and rank, listed in parallel).  A vOTU may appear in more than one source; that is kept, not
-    collapsed.  Aggregates are computed per (source, host) and never merge
-    hosts across sources.
-    """
-    annotation_by_votu = {}
-    for row in annotation:
-        votu = (row.get("votu") or "").strip()
-        if not votu:
-            raise ValueError("annotation row without votu")
-        if votu in annotation_by_votu:
-            raise ValueError(f"duplicate votu in annotation: {votu}")
-        annotation_by_votu[votu] = row
-    tpm_by_sample_votu, sample_ids = read_abundance_index(abundance)
-    votus = check_votu_alignment(annotation_by_votu, tpm_by_sample_votu)
-
-    def max_tpm(votu):
-        return max((sample.get(votu, 0.0) for sample in tpm_by_sample_votu.values()), default=0.0)
-
-    edge_rows = []
-    agg = defaultdict(lambda: {"votus": set(), "samples": set(), "max_tpm": 0.0})
-    for votu, row in annotation_by_votu.items():
-        candidates = []
-        iphop_lineage = (row.get("iphop_host_lineage") or "").strip()
-        if is_host_prediction(iphop_lineage):
-            candidates.append(
-                (
-                    "iphop",
-                    iphop_lineage,
-                    (row.get("iphop_confidence_score") or "").strip(),
-                    (row.get("iphop_methods") or "").strip(),
-                )
-            )
-        phabox_host = (row.get("phabox_host") or "").strip()
-        if is_host_prediction(phabox_host):
-            candidates.append(
-                (
-                    "phabox2",
-                    phabox_host,
-                    (row.get("phabox_host_score") or "").strip(),
-                    (row.get("phabox_host_method") or "").strip(),
-                )
-            )
-        imgvr_host = (row.get("imgvr_host") or "").strip()
-        if is_host_prediction(imgvr_host):
-            candidates.append(("imgvr", imgvr_host, "", (row.get("imgvr_host_method") or "").strip()))
-
-        crispr_host = (row.get("crispropendb_host") or "").strip()
-        if crispr_host:
-            # Parallel evidence: native level and rank travel in the method field.
-            level = (row.get("crispropendb_native_level") or "").strip()
-            rank = (row.get("crispropendb_host_rank") or "").strip()
-            candidates.append(
-                ("crispropendb", crispr_host, "", f"CrisprOpenDB;native_level={level};host_rank={rank}")
-            )
-
-        votu_max_tpm = max_tpm(votu)
-        for source, host, score, method in candidates:
-            edge_rows.append(
-                {
-                    "source": source,
-                    "host": host,
-                    "votu": votu,
-                    "score": score,
-                    "method": method,
-                    "max_tpm": fmt(votu_max_tpm),
-                }
-            )
-            key = (source, host)
-            agg[key]["votus"].add(votu)
-            agg[key]["max_tpm"] = max(agg[key]["max_tpm"], votu_max_tpm)
-            agg[key]["samples"].update(
-                sid for sid in sample_ids if tpm_by_sample_votu[sid].get(votu, 0.0) > 0
-            )
-
-    write_tsv(
-        outdir / "host_coupling.tsv",
-        edge_rows,
-        [
-            "source",
-            "host",
-            "votu",
-            "score",
-            "method",
-            "max_tpm",
-        ],
-    )
-
-    agg_rows = [
-        {
-            "source": source,
-            "host": host,
-            "votu_count": len(info["votus"]),
-            "positive_sample_count": len(info["samples"]),
-            "max_tpm": fmt(info["max_tpm"]),
-            "evidence": "predicted_host; not confirmed infection",
-        }
-        for (source, host), info in sorted(agg.items())
-    ]
-    write_tsv(
-        outdir / "host_coupling_aggregates.tsv",
-        agg_rows,
-        [
-            "source",
-            "host",
-            "votu_count",
-            "positive_sample_count",
-            "max_tpm",
-            "evidence",
-        ],
-    )
+    return _host_owner().summarize_host(annotation, abundance, outdir)
 
 
 AMG_TIER_ORDER = ["high_confidence", "review", "not_supported"]
@@ -387,291 +183,29 @@ def counted_as_amg(flags):
 
 
 def gene_counted_as_amg(row):
-    """The gene table's ``counted_as_amg_gene`` (true/false); the same flag rule for a table without it."""
-    if "counted_as_amg_gene" not in row:
-        return counted_as_amg(row.get("amg_flags"))
-    value = (row.get("counted_as_amg_gene") or "").strip().lower()
-    if value not in {"true", "false"}:
-        raise ValueError(f"counted_as_amg_gene must be true or false, not {value!r}")
-    return value == "true"
+    from control.module_hooks import load_hooks
+
+    owner = load_hooks(Path(__file__).resolve().parents[3] / "modules/amg_summary/scripts/amg_tables.py")
+    return owner.gene_counted_as_amg(row)
 
 
 def amg_abundance_policy(rows):
-    """The abundance policy the gene table's detection, samples and TPM come from (B4-D6).
+    from control.module_hooks import load_hooks
 
-    Every AMG table copies it, since all take these numbers from the matrix amg_evidence read;
-    ``not_recorded`` for a gene table written before the column existed, empty without genes.
-    """
-    rows = list(rows)
-    if rows and any("abundance_policy" not in row for row in rows):
-        return "not_recorded"
-    policies = {(row["abundance_policy"] or "").strip() for row in rows}
-    if len(policies) > 1 or "" in policies:
-        raise ValueError(
-            f"AMG gene table names more than one or a blank abundance_policy: {sorted(policies)}"
-        )
-    return next(iter(policies), "")
+    owner = load_hooks(Path(__file__).resolve().parents[3] / "modules/amg_summary/scripts/amg_tables.py")
+    return owner.amg_abundance_policy(rows)
 
 
 def summarize_amg(amg, abundance, annotation, outdir):
-    """AMG tier/KO carrier-vOTU abundance summaries.
+    from control.module_hooks import load_hooks
 
-    These are DNA-annotation and coverage descriptions, explicitly not
-    expression and not ARG detection.  Empty-but-valid AMG inputs are handled
-    truthfully: headers are written and a zero-count row is emitted; the
-    manifest marks the branch as observed-with-zero-rows, never as fake
-    success based on row count.
-
-    ``amg_gene_count`` counts only genes with M and no non-metabolic flag
-    (A/V/P/T); every candidate stays in ``candidate_gene_count`` and its flags
-    stay in the gene table. The KO table has one row per single KO and
-    evidence tier: its genes, carriers, positive samples and maximum TPM all
-    come from the genes of that tier, so review carriers never enter a
-    high-confidence row. Its carriers, positive samples and maximum TPM come
-    from the genes counted as AMG genes (``counted_as_amg_gene``, decision
-    B3-D5), counted in ``amg_gene_count``; ``gene_count`` counts every gene of
-    the tier with that KO, flag-excluded ones included (B4-D16 item 3). A KO
-    with no AMG gene in a tier has no row there. Both tables name the
-    abundance policy the gene table's detection comes from (``abundance_policy``,
-    B4-D6); the caller checks that ``abundance`` is that matrix.
-
-    Returns the number of genes with a KO that entered the KO table and that were left out.
-    """
-    amg_rows = list(amg)
-    scaffold_tiers = defaultdict(list)
-    scaffold_kos = defaultdict(set)
-    scaffold_counted = Counter()
-    for row in amg_rows:
-        scaffold = (row.get("scaffold") or "").strip()
-        if not scaffold:
-            raise ValueError("AMG row without scaffold")
-        tier = (row.get("evidence_tier") or "").strip()
-        if tier not in AMG_TIER_ORDER:
-            raise ValueError(f"unknown AMG evidence_tier {tier!r} for {scaffold}")
-        parse_float(row.get("max_tpm"), label=f"AMG max_tpm {scaffold}")
-        parse_float(row.get("mean_tpm"), label=f"AMG mean_tpm {scaffold}")
-        parse_float(row.get("sample_count"), label=f"AMG sample_count {scaffold}")
-        scaffold_tiers[scaffold].append(tier)
-        scaffold_counted[scaffold] += gene_counted_as_amg(row)
-        scaffold_kos[scaffold].update(ko_ids(row.get("ko_id")))
-
-    policy = amg_abundance_policy(amg_rows)
-    tpm_by_sample_votu, sample_ids = read_abundance_index(abundance)
-    annotation_votus = {
-        (row.get("votu") or "").strip() for row in annotation if (row.get("votu") or "").strip()
-    }
-
-    carrier_rows = []
-    for scaffold in sorted(scaffold_tiers):
-        tiers = Counter(scaffold_tiers[scaffold])
-        sample_values = [tpm_by_sample_votu[sid].get(scaffold, 0.0) for sid in sorted(sample_ids)]
-        positive = sum(1 for value in sample_values if value > 0)
-        present_in_abundance = any(scaffold in tpm_by_sample_votu[sid] for sid in sample_ids)
-        carrier_rows.append(
-            {
-                "scaffold": scaffold,
-                "in_annotation": "yes" if scaffold in annotation_votus else "no",
-                "amg_gene_count": scaffold_counted[scaffold],
-                "candidate_gene_count": len(scaffold_tiers[scaffold]),
-                "high_confidence_gene_count": tiers["high_confidence"],
-                "review_gene_count": tiers["review"],
-                "not_supported_gene_count": tiers["not_supported"],
-                "ko_count": len(scaffold_kos[scaffold]),
-                "ko_ids": ";".join(sorted(scaffold_kos[scaffold])),
-                "carrier_votu_in_abundance": "yes" if present_in_abundance else "no",
-                "max_tpm_across_samples": fmt(max(sample_values, default=0.0)),
-                "mean_tpm_across_samples": fmt(
-                    sum(sample_values) / len(sample_values) if sample_values else 0.0
-                ),
-                "positive_sample_count": positive,
-                "tier_status": (
-                    "high_confidence"
-                    if tiers["high_confidence"]
-                    else "review"
-                    if tiers["review"]
-                    else "not_supported"
-                ),
-                "abundance_policy": policy,
-            }
-        )
-    if not carrier_rows:
-        carrier_rows.append(
-            {
-                "scaffold": "",
-                "in_annotation": "",
-                "amg_gene_count": 0,
-                "candidate_gene_count": 0,
-                "high_confidence_gene_count": 0,
-                "review_gene_count": 0,
-                "not_supported_gene_count": 0,
-                "ko_count": 0,
-                "ko_ids": "",
-                "carrier_votu_in_abundance": "",
-                "max_tpm_across_samples": "",
-                "mean_tpm_across_samples": "",
-                "positive_sample_count": 0,
-                "tier_status": "",
-                "abundance_policy": policy,
-            }
-        )
-    write_tsv(
-        outdir / "amg_risk.tsv",
-        carrier_rows,
-        [
-            "scaffold",
-            "in_annotation",
-            "amg_gene_count",
-            "high_confidence_gene_count",
-            "review_gene_count",
-            "not_supported_gene_count",
-            "ko_count",
-            "ko_ids",
-            "carrier_votu_in_abundance",
-            "max_tpm_across_samples",
-            "mean_tpm_across_samples",
-            "positive_sample_count",
-            "tier_status",
-            "candidate_gene_count",
-            "abundance_policy",
-        ],
-    )
-
-    # One aggregate per (single KO, tier). Carriers, positive samples and maximum TPM come from the genes
-    # counted as AMG genes (B3-D5), counted in amg_gene_count; gene_count counts every gene of the tier
-    # with the KO, flag-excluded ones included (B4-D16 item 3). Rows: KO and tier with an AMG gene.
-    ko_agg = defaultdict(
-        lambda: {"all_genes": 0, "genes": 0, "scaffolds": set(), "max_tpm": 0.0, "samples": set()}
-    )
-    ko_genes = Counter()
-    for row in amg_rows:
-        scaffold = row["scaffold"].strip()
-        kos = ko_ids(row.get("ko_id"))
-        counted = gene_counted_as_amg(row)
-        if kos:
-            ko_genes["counted" if counted else "not_counted"] += 1
-        for ko in kos:
-            ko_agg[ko, row["evidence_tier"].strip()]["all_genes"] += 1
-        if not counted:
-            continue
-        sample_values = [tpm_by_sample_votu[sid].get(scaffold, 0.0) for sid in sorted(sample_ids)]
-        for ko in kos:
-            info = ko_agg[ko, row["evidence_tier"].strip()]
-            info["genes"] += 1
-            info["scaffolds"].add(scaffold)
-            info["max_tpm"] = max(info["max_tpm"], max(sample_values, default=0.0))
-            info["samples"].update(
-                sid for sid in sample_ids if tpm_by_sample_votu[sid].get(scaffold, 0.0) > 0
-            )
-    ko_rows = []
-    for ko, tier in sorted(ko_agg, key=lambda key: (key[0], AMG_TIER_ORDER.index(key[1]))):
-        info = ko_agg[ko, tier]
-        if not info["genes"]:
-            continue
-        ko_rows.append(
-            {
-                "ko_id": ko,
-                "evidence_tier": tier,
-                "gene_count": info["all_genes"],
-                "amg_gene_count": info["genes"],
-                "scaffold_count": len(info["scaffolds"]),
-                "max_tpm_across_samples": fmt(info["max_tpm"]),
-                "positive_sample_count": len(info["samples"]),
-                "interpretation": "gene_count: every gene of the tier with the KO; carriers, samples and TPM: "
-                "AMG genes only (counted_as_amg_gene, amg_gene_count); "
-                "DNA annotation and coverage evidence; not expression or transfer proof",
-                "abundance_policy": policy,
-            }
-        )
-    if not ko_rows:
-        ko_rows.append(
-            {
-                "ko_id": "",
-                "evidence_tier": "",
-                "gene_count": 0,
-                "amg_gene_count": 0,
-                "scaffold_count": 0,
-                "max_tpm_across_samples": "",
-                "positive_sample_count": 0,
-                "interpretation": "no AMG genes with KO annotation",
-                "abundance_policy": policy,
-            }
-        )
-    write_tsv(
-        outdir / "amg_ko_summary.tsv",
-        ko_rows,
-        [
-            "ko_id",
-            "evidence_tier",
-            "gene_count",
-            "amg_gene_count",
-            "scaffold_count",
-            "max_tpm_across_samples",
-            "positive_sample_count",
-            "interpretation",
-            "abundance_policy",
-        ],
-    )
-    return {
-        "ko_summary_scope": "rows and their carriers, samples and TPM: genes with counted_as_amg_gene true, "
-        "both tiers; gene_count: every gene of the tier with the KO",
-        "ko_genes_in_summary": ko_genes["counted"],
-        "ko_genes_not_counted_as_amg": ko_genes["not_counted"],
-        "abundance_policy": policy,
-    }
+    owner = load_hooks(Path(__file__).resolve().parents[3] / "modules/amg_summary/scripts/amg_tables.py")
+    return owner.summarize_amg(amg, abundance, annotation, outdir)
 
 
 def write_evidence_tables(annotation, abundance, outdir, amg=()):
     """Emit source-preserving lifestyle/host evidence and conservative consensus."""
-    rows = []
-    for r in annotation:
-        v = (r.get("votu") or "").strip()
-        if not v:
-            continue
-        life = (r.get("phabox_lifestyle") or "").strip()
-        score = (r.get("phabox_lifestyle_score") or "").strip()
-        label = life or "insufficient_evidence"
-        if label.lower() in {"temperate", "lysogenic"}:
-            label = "temperate"
-        elif label.lower() in {"virulent", "lytic"}:
-            label = "lytic"
-        else:
-            label = "insufficient_evidence"
-        rows.append(
-            {
-                "votu": v,
-                "tool": "PhaBOX2",
-                "label": life,
-                "score": score,
-                "evidence": "embedded PhaTYP/PhaBOX2 result",
-            }
-        )
-    write_tsv(outdir / "lifestyle_tool_evidence.tsv", rows, ["votu", "tool", "label", "score", "evidence"])
-    cons = []
-    for r in annotation:
-        v = (r.get("votu") or "").strip()
-        raw = (r.get("phabox_lifestyle") or "").strip()
-        low = raw.lower()
-        label = (
-            "temperate"
-            if low in {"temperate", "lysogenic"}
-            else "lytic"
-            if low in {"virulent", "lytic"}
-            else "insufficient_evidence"
-        )
-        cons.append(
-            {
-                "votu": v,
-                "consensus_label": label,
-                "consensus_rule": "no_supported_source" if raw in NO_LIFESTYLE else "single_source_phabox2",
-                "conflict_status": "not_assessed_without_independent_source",
-                "checkv_quality": (r.get("checkv_quality") or r.get("quality") or ""),
-            }
-        )
-    write_tsv(
-        outdir / "lifestyle_consensus.tsv",
-        cons,
-        ["votu", "consensus_label", "consensus_rule", "conflict_status", "checkv_quality"],
-    )
+    _lifestyle_owner().write_lifestyle_evidence(annotation, outdir)
     hosts = []
     consensus = []
     # CrisprOpenDB is listed below as parallel evidence and never enters the consensus.
@@ -851,3 +385,17 @@ def write_evidence_tables(annotation, abundance, outdir, amg=()):
             "abundance_policy",
         ],
     )
+
+
+def _lifestyle_owner():
+    from control.module_hooks import load_hooks
+
+    root = Path(__file__).resolve().parents[3]
+    return load_hooks(root / "modules/lifestyle_summary/scripts/build.py")
+
+
+def _host_owner():
+    from control.module_hooks import load_hooks
+
+    root = Path(__file__).resolve().parents[3]
+    return load_hooks(root / "modules/host_summary/scripts/summarize.py")

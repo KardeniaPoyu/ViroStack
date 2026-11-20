@@ -1,16 +1,20 @@
 {
  "code": {
+  "modules/amg_summary/scripts/amg_tables.py": "582e651ae3ca37df1b5d7bc645e272f1f3f030a18dfff244e26674e614d9a5ca",
   "modules/host_prediction/scripts/products.py": "d23ed528c0937c54a0c755a495654523adb7aaba2b767b59824489482b93a360",
+  "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
+  "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
+  "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
   "modules/viral_annotation/scripts/native_tables.py": "1e5a195d4fe8ca9934fdfa7b8010765d9d9ead7f2d26702c69fc9299697a05db",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/catalogs/membership.py": "383fefacbd7ca8d8a02fdedb1182991d88c343fa27643043975553eb19d94a3b",
   "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
-  "workflow/scripts/control/config.py": "1a97ffa5e3e88868d052c053dea3801b4bbd9640146ef72e4000974ef45cb994",
+  "workflow/scripts/control/config.py": "1566d162075ba7d1c8fa87cb2bdf5be9afe5368c67f69025fe52602d0b4e2fc2",
   "workflow/scripts/control/errors.py": "d27e46b0612db0111a513aeb69a82d4801c29c8c133fb81eb240a3a7f9ed3619",
   "workflow/scripts/control/identity.py": "80a03ea73968306cac395e4b73a4865828a867f9b86c2b6ed4f5582bc1a28e84",
   "workflow/scripts/control/module_hooks.py": "7e0fb9925fea74e3c9fbd80b142f32732afccba8f1814ca83e08c08074fdc2d6",
   "workflow/scripts/control/modules.py": "c0ccdadcf12b52385e5ebcc1986e7a7d5e91cec94b8a374a86cf15acb548030a",
-  "workflow/scripts/control/product_bindings.py": "17d783b92b5c1a8b950ee8ada5717c77202db2ce0ec66b80884cca1804e58bf6",
+  "workflow/scripts/control/product_bindings.py": "e1b5796679cc17c77b056a3ff16fc752dd5d0293157281795f37ef6ee5db6d54",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
   "workflow/scripts/control/release.py": "dbd0c1c3ae3fb0c7772e88ca298b87be64a77259e7f293861761cb76687950ad",
   "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",
@@ -38,8 +42,8 @@
   "workflow/scripts/summary/adapters_host.py": "4a8642d1e4531e1b13c9d981aad330a4d7ebe0eba14d4fdfc4af8376e660e966",
   "workflow/scripts/summary/adapters_quant.py": "5d022008ac3b8c27a9b4cf6a3ac937dd3018815d6e9d8ef8cf840825f6537613",
   "workflow/scripts/summary/build.py": "c037ecec2ca539fddcabd010c407120b613bcf9bf22f296354b87ce901d25310",
-  "workflow/scripts/summary/source_branches.py": "c9e9d250695cc0a709091f0a1a28066be7ed09333c799ad9ac89200d4af5d486",
-  "workflow/scripts/tables/source_functions.py": "4f33a92e1dafec6e8ee4eee0c790a622c14e0dffec7267491702e5e41e3c22f4"
+  "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5",
+  "workflow/scripts/tables/source_functions.py": "4481e24dd24011590e5d12d955af137b9fc66097698ed6a5968c7b739d62f653"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

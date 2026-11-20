@@ -399,6 +399,35 @@ Product type is `status@1`.
 
 - `status` is `products/host_links.status.json`.
 
+### `lifestyle_summary.summary_status`
+
+Product type is `status@1`.
+
+- `record` is `status.json`.
+
+### `taxonomy_consensus.taxonomy`
+
+Product type is `votu_features@1`.
+
+- `status` is `status.json`.
+- `table` is `taxonomy.tsv`.
+
+| Field | Type | Unit | Compatibility name | Meaning |
+| --- | --- | --- | --- | --- |
+| `source` | `string` | label | `consensus_source` |  |
+| `confidence` | `string` | label | `consensus_confidence` |  |
+| `realm` | `string` | lineage | `consensus_realm` |  |
+| `kingdom` | `string` | lineage | `consensus_kingdom` |  |
+| `phylum` | `string` | lineage | `consensus_phylum` |  |
+| `class` | `string` | lineage | `consensus_class` |  |
+| `order` | `string` | lineage | `consensus_order` |  |
+| `family` | `string` | lineage | `consensus_family` |  |
+| `genus` | `string` | lineage | `consensus_genus` |  |
+| `rank` | `string` | rank | `consensus_rank` |  |
+| `finer_rank_sources` | `string` | source_values | `consensus_finer_rank_sources` |  |
+| `family_source` | `string` | label | `consensus_family_source` |  |
+| `phabox_family_check` | `string` | label | `phabox_family_check` |  |
+
 ### `viral_abundance.breadth_filtered`
 
 Product type is `abundance_set@1`.
@@ -1096,7 +1125,7 @@ those AMG genes only. A KO carried in a tier only by candidates with a non-metab
 there; the candidates stay listed in `genes.tsv`. `amg-summary_status.json` gives `ko_genes_in_summary`
 and `ko_genes_not_counted_as_amg` (genes with a KO on either side), `abundance_policy` and
 `abundance_check` (see the carrier and host tables below).
-<!-- columns: workflow/scripts/summary/source_branches.py -->
+<!-- columns: modules/amg_summary/scripts/amg_tables.py -->
 
 | Column | Meaning |
 |---|---|

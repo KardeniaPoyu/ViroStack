@@ -70,8 +70,9 @@ if CTX.enabled("result_summary"):
         elif _external_markers:
             _summary_arguments.extend(("--abundance-markers", json.dumps(_external_markers)))
             _abundance_marker_inputs = list(_external_markers.values())
-    if _summary_options["taxonomy_policy"] != "legacy":
-        _summary_arguments.extend(["--taxonomy-policy", _summary_options["taxonomy_policy"]])
+    _summary_policy = CTX.taxonomy_policy()
+    if _summary_policy != "legacy":
+        _summary_arguments.extend(["--taxonomy-policy", _summary_policy])
     _feature_products, _feature_manifests = CTX.summary_feature_inputs()
     if _feature_products:
         _summary_arguments.extend(("--feature-products", json.dumps(_feature_products)))
@@ -122,7 +123,6 @@ if CTX.enabled("result_summary"):
     _summary_abundance = CTX.result("result_summary", "abundance.tsv")
     _summary_state = CTX.result("result_summary", "status.json")
     _summary_source_table = CTX.result("result_summary", "sources.tsv")
-    _ext_script = CTX.script("summary/extensions.py")
     _ext_out = CTX.result("result_summary", "extensions")
     _has_taxonomy = any(k in _summary_sources for k in ("genomad", "phabox")) or all(
         k in _summary_sources for k in ("imgvr", "imgvr_metadata")
@@ -188,10 +188,10 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=_ext_script,
+                script=str(CTX.repo / "modules/taxonomy_composition/scripts/run.py"),
                 out=_ext_out,
             shell:
-                "python {params.script:q} --mode taxonomy --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
+                "python {params.script:q} --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
 
     CTX.targets.extend(
         selected_outputs({"summary_taxonomy_composition": _virome_ext["taxonomy_composition"]})
@@ -216,12 +216,12 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=_ext_script,
+                script=str(CTX.repo / "modules/reference_novelty/scripts/run.py"),
                 out=_ext_out,
                 identity=_virome_ext["imgvr_identity_percent"],
                 coverage=_virome_ext["imgvr_query_coverage_percent"],
             shell:
-                "python {params.script:q} --mode imgvr --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} --identity {params.identity} --coverage {params.coverage} > {log:q} 2>&1"
+                "python {params.script:q} --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} --identity {params.identity} --coverage {params.coverage} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"summary_imgvr_comparison": _virome_ext["imgvr_comparison"]}))
     if _virome_ext["lifestyle_evidence"]:
@@ -243,10 +243,10 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=_ext_script,
+                script=str(CTX.repo / "modules/lifestyle_summary/scripts/evidence.py"),
                 out=_ext_out,
             shell:
-                "python {params.script:q} --mode lifestyle --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
+                "python {params.script:q} --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
 
     CTX.targets.extend(
         selected_outputs({"summary_lifestyle_evidence": _virome_ext["lifestyle_evidence"]})
@@ -271,10 +271,10 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=_ext_script,
+                script=str(CTX.repo / "modules/host_summary/scripts/evidence.py"),
                 out=_ext_out,
             shell:
-                "python {params.script:q} --mode host --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
+                "python {params.script:q} --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"summary_host_evidence": _virome_ext["host_evidence"]}))
     if _virome_ext["amg_context"]:
@@ -298,11 +298,11 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=_ext_script,
+                script=str(CTX.repo / "modules/amg_summary/scripts/context.py"),
                 out=_ext_out,
                 window=_virome_ext["amg_neighbor_window"],
             shell:
-                "python {params.script:q} --mode amg-context --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --dramv {input.dramv:q} --output {params.out:q} --window {params.window} > {log:q} 2>&1"
+                "python {params.script:q} --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --dramv {input.dramv:q} --output {params.out:q} --window {params.window} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"summary_amg_context": _virome_ext["amg_context"]}))
     if _virome_ext["amg_summary"]:
@@ -325,10 +325,10 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=_ext_script,
+                script=str(CTX.repo / "modules/amg_summary/scripts/tiers.py"),
                 out=_ext_out,
             shell:
-                "python {params.script:q} --mode amg-summary --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1"
+                "python {params.script:q} --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"summary_amg_tiers": _virome_ext["amg_summary"]}))
     if _virome_ext["amg_host"]:
@@ -350,9 +350,9 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=_ext_script,
+                script=str(CTX.repo / "modules/amg_summary/scripts/hosts.py"),
                 out=_ext_out,
             shell:
-                "python {params.script:q} --mode amg-host --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1"
+                "python {params.script:q} --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --amg {input.amg:q} --output {params.out:q} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"summary_amg_host": _virome_ext["amg_host"]}))

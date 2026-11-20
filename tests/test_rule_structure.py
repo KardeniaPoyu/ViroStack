@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow/scripts"))
-from control.modules import all_rule_files  # noqa: E402
+from control.modules import all_rule_files, builtin_names, discover  # noqa: E402
 
 SNAKEMAKE = shutil.which("snakemake")
 RULE_HEADER = re.compile(r"^(\s*)rule (\w+):")
@@ -222,12 +222,28 @@ def reached(tmp_path_factory) -> set[str]:
 
     inventory = runpy.run_path(str(ROOT / "scripts/plan_fingerprint.py"))
     scenarios = inventory["scenarios"]()
-    for name in ("catalog_quality", "crispr_host_prediction"):
-        directory = tmp_path_factory.mktemp(name)
-        config = inventory["make_project"](directory, scenarios[f"alone/{name}"])
-        result = inventory["dry_run"](config, directory)
-        assert result.returncode == 0, result.stdout + result.stderr
-        found |= set(re.findall(r"^rule (\w+):", result.stdout, flags=re.M))
+    standalone = {
+        f"alone/{name}"
+        for name in (
+            "catalog_quality",
+            "crispr_host_prediction",
+            *(item["name"] for item in discover(ROOT, builtin_names(ROOT))),
+        )
+    }
+    for case in sorted(standalone):
+        directory = tmp_path_factory.mktemp(case.removeprefix("alone/"))
+        config = inventory["make_project"](directory, scenarios[case])
+        found |= dry_run_rules(directory, config)
+    directory = tmp_path_factory.mktemp("amg_summary_optional")
+    settings = {
+        **scenarios["alone/amg_summary"]["amg_summary"]["parameters"],
+        "context": True,
+        "hosts": True,
+        "dramv": "table.tsv",
+        "host_consensus": "table.tsv",
+    }
+    config = inventory["make_project"](directory, {"amg_summary": {"enabled": True, "parameters": settings}})
+    found |= dry_run_rules(directory, config)
     return found
 
 

@@ -25,10 +25,7 @@ from control.product_bindings import (
     validate_requirements,
 )
 from control.modules import builtin_names, environment_index, environment_path, rule_paths
-from lib.feature_products import (
-    PRODUCT_TYPES,
-    declared_requirements,
-)
+from lib.feature_products import PRODUCT_TYPES, declared_requirements, name_ok
 from lib.result_adapters import ABUNDANCE_METRICS
 
 BUILTIN_ORDER = builtin_names(Path(__file__).resolve().parents[3])
@@ -245,11 +242,11 @@ def read_yaml(path):
 def load_module_defaults(repo):
     """The module templates of this checkout: the only source of default values."""
     repo = Path(repo)
+    builtins = builtin_names(repo)
+    templates = {name: repo / "config/modules" / f"{name}.yaml" for name in builtins}
+    templates.update((module["name"], module["dir"] / "config.yaml") for module in _discover(repo, builtins))
     defaults = {}
-    for name in MODULES:
-        template = repo / "config/modules" / f"{name}.yaml"
-        if name not in BUILTIN_ORDER:
-            template = repo / "modules" / name / "config.yaml"
+    for name, template in templates.items():
         if not template.is_file():
             raise ConfigError(f"Missing module defaults template: {template}", code="CFG002")
         defaults[name] = read_yaml(template)
@@ -308,6 +305,45 @@ def resolve(value, base):
         raise ConfigError("A nonempty path string is required", code="CFG006")
     path = Path(value).expanduser()
     return (path if path.is_absolute() else Path(base) / path).resolve()
+
+
+def moved_parameters(declaration):
+    """Read compatibility metadata for settings now owned by a different module."""
+    moves = declaration.get("moved_parameters", {})
+    if not isinstance(moves, dict):
+        raise ConfigError("module.yaml moved_parameters must be a mapping", code="CFG006")
+    for old, entry in moves.items():
+        if (
+            not name_ok(old)
+            or not isinstance(entry, dict)
+            or set(entry) != {"to", "after"}
+            or not isinstance(entry["to"], str)
+            or len(entry["to"].split(".")) != 2
+            or any(not name_ok(part) for part in entry["to"].split("."))
+            or not isinstance(entry["after"], list)
+            or not entry["after"]
+            or any(not name_ok(anchor) for anchor in entry["after"])
+        ):
+            raise ConfigError(f"Invalid moved parameter declaration for {old!r}", code="CFG006")
+    return moves
+
+
+def reject_moved_parameters(module, overrides, declaration, source):
+    """A retired editable key requires an explicit move, which keeps snapshots unambiguous."""
+    if not isinstance(overrides, dict):
+        return
+    for old, entry in moved_parameters(declaration).items():
+        if old in overrides:
+            owner, parameter = entry["to"].split(".")
+            destination = f"modules.{owner}.parameters.{parameter}"
+            raise ConfigError(
+                f"modules.{module}.parameters.{old} has moved to {destination}",
+                code="CFG006",
+                next_step=(
+                    f"Remove `{old}` from the {module} options in `{source}`. "
+                    f"Set `{destination}` in CONFIG and rerun `python scripts/pipeline.py check --config CONFIG`."
+                ),
+            )
 
 
 def merge_settings(defaults, override, label):
@@ -471,8 +507,10 @@ class Context:
                 raise ConfigError(f"Cannot read samples table {samples_path}: {exc}", code="CFG011") from exc
         self.samples = list(self.sample_rows)
         choices = raw.get("modules") or {}
-        keys(choices, MODULES, "modules")
-        for name in MODULES:
+        keys(choices, module_defaults, "modules")
+        descriptions = _discover(self.repo)
+        declarations = {module["name"]: module for module in descriptions}
+        for name in module_defaults:
             entry = choices.get(name, {"enabled": False})
             keys(entry, {"enabled", "config", "parameters"}, f"modules.{name}")
             if type(entry.get("enabled", False)) is not bool:
@@ -481,20 +519,18 @@ class Context:
                 raise ConfigError(f"modules.{name}: choose config or parameters, not both", code="CFG006")
             defaults = module_defaults[name]
             settings = entry.get("parameters", {})
+            source = self.source
             if entry.get("config"):
-                file = resolve(entry["config"], self.source.parent)
-                self.config_sources.append(file)
-                settings = read_yaml(file)
+                source = resolve(entry["config"], self.source.parent)
+                self.config_sources.append(source)
+                settings = read_yaml(source)
+            reject_moved_parameters(name, settings, declarations.get(name, {}), source)
             self._modules[name] = {
                 "enabled": entry.get("enabled", False),
                 "parameters": merge_settings(defaults, settings, f"modules.{name}"),
             }
-        descriptions = _discover(self.repo)
-        self._contributed = {
-            module["name"]: module
-            for module in descriptions
-            if module["name"] not in builtin_names(self.repo)
-        }
+        builtins = frozenset(builtin_names(self.repo))
+        self._contributed = {name: module for name, module in declarations.items() if name not in builtins}
         try:
             self._products = [
                 *imported_products,

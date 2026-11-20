@@ -1,0 +1,17 @@
+name: lifestyle_summary
+version: '1.0.0'
+stage: report
+summary: Aggregate the existing lifestyle predictions and positive-TPM detections by sample.
+methods: Lifestyle predictions were grouped by reported label, retaining unresolved representatives in a separate denominator. A representative counted as detected only when its TPM was greater than zero.
+requires:
+  - {optional: votu_catalog@1}
+  - {optional: votu_features@1}
+  - {optional: abundance_set@1}
+provides:
+  summary_status:
+    type: status@1
+    files: {record: status.json}
+evidence:
+  level: <=L2
+  record: Synthetic parity compares both output tables against the legacy calculation.
+  next_gate: Compare typed and legacy results for a completed run.

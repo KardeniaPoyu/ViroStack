@@ -1,0 +1,4 @@
+policy: legacy
+imgvr_identity_percent: 95.0
+imgvr_query_coverage_percent: 85.0
+imgvr_metadata: null

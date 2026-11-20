@@ -137,13 +137,16 @@ def source_state(value):
     return public_state(value or DISABLED)
 
 
-def main():
+def main(argv=None, *, fixed_mode=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument(
-        "--mode",
-        required=True,
-        choices=["taxonomy", "imgvr", "lifestyle", "host", "amg-context", "amg-summary", "amg-host"],
-    )
+    if fixed_mode is None:
+        p.add_argument(
+            "--mode",
+            required=True,
+            choices=["taxonomy", "imgvr", "lifestyle", "host", "amg-context", "amg-summary", "amg-host"],
+        )
+    else:
+        p.set_defaults(mode=fixed_mode)
     p.add_argument("--annotation", required=True)
     p.add_argument("--abundance", required=True)
     p.add_argument("--summary-status", required=True)
@@ -154,7 +157,7 @@ def main():
     p.add_argument("--identity", type=float, default=95.0)
     p.add_argument("--coverage", type=float, default=85.0)
     p.add_argument("--window", type=int, default=2)
-    a = p.parse_args()
+    a = p.parse_args(argv)
     state = json.loads(Path(a.summary_status).read_text())
     sources = {r["source"]: source_state(r["state"]) for r in rows(a.sources)}
     annotation = rows(a.annotation)
@@ -177,11 +180,31 @@ def main():
         raise ValueError("IMG/VR thresholds must be in (0,100]")
     if a.window < 1:
         raise ValueError("AMG neighbor window must be positive")
+    if a.mode.startswith("amg-"):
+        from control.module_hooks import load_hooks
+
+        owner = load_hooks(Path(__file__).resolve().parents[3] / "modules/amg_summary/scripts/report.py")
+        genes = rows(a.amg, owner.GENE_COLUMNS[a.mode]) if a.amg else None
+        context = (
+            rows(a.dramv, ("scaffold", "gene_position", "start_position", "end_position"))
+            if a.dramv
+            else None
+        )
+        return owner.compatibility_report(
+            a.mode,
+            annotation,
+            abundance_rows,
+            state,
+            sources,
+            a.output,
+            amg=genes,
+            dram=context,
+            window=a.window,
+        )
     ann = ext.annotation_index(annotation)
     abund = ext.abundance_index(abundance_rows, ann)
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
-    extra = {}
     if a.mode == "taxonomy":
         ext.build_taxonomy(ann, abund, out)
     elif a.mode == "imgvr":
@@ -192,30 +215,17 @@ def main():
             "uses best upstream IMG/VR hit retained at >=70 percent identity by the source master table"
         )
         ext.write_tsv(path, data, list(data[0]))
-    elif a.mode in {"lifestyle", "host", "amg-host"}:
-        if a.mode == "amg-host" and not a.amg:
-            raise ValueError("AMG-host summary requires AMG gene evidence")
+    elif a.mode in {"lifestyle", "host"}:
         amg = rows(a.amg, ("scaffold", "evidence_tier", "amg_flags")) if a.amg else ()
-        if a.mode == "amg-host" and any(
-            not (r.get("scaffold") or "").strip() or r["scaffold"].strip() not in ann for r in amg
-        ):
-            raise ValueError("AMG scaffold absent from catalog annotation")
-        check = NOT_CHECKED
-        if a.mode == "amg-host" and has_abundance:
-            check = check_amg_abundance(amg, abundance_rows)
         with tempfile.TemporaryDirectory(dir=out) as temp:
             work = Path(temp)
             branch.write_evidence_tables(annotation, abundance_rows, work, amg)
             files = {
                 "lifestyle": ["lifestyle_tool_evidence.tsv", "lifestyle_consensus.tsv"],
                 "host": ["host_evidence.tsv", "host_consensus.tsv", "host_sankey.tsv"],
-                "amg-host": ["amg_host_summary.tsv"],
             }[a.mode]
             for name in files:
                 shutil.copyfile(work / name, out / name)
-        if a.mode == "amg-host":
-            add_check_column(out / "amg_host_summary.tsv", check)
-            extra["abundance_check"] = check
         if a.mode == "host":
             # Source labels one agreeing candidate as supported; expose how many
             # sources (tools, not records: audit V14) were available without implying
@@ -245,55 +255,6 @@ def main():
                 if not tax_observed:
                     record["virus_family"] = ""
             ext.write_tsv(path, records, columns + ["lifestyle_source_state", "taxonomy_source_state"])
-    elif a.mode == "amg-context":
-        if not a.amg or not a.dramv:
-            raise ValueError("AMG context requires DRAM-v and AMG gene evidence")
-        amg = rows(
-            a.amg,
-            (
-                "scaffold",
-                "gene_position",
-                "start_position",
-                "end_position",
-                "amg_flags",
-                "evidence_tier",
-                "review_reason",
-            ),
-        )
-        dram = rows(a.dramv, ("scaffold", "gene_position", "start_position", "end_position"))
-        if any((r.get("scaffold") or "") not in ann for r in amg):
-            raise ValueError("AMG scaffold absent from catalog annotation")
-        check_amg_coordinates(amg, dram)
-        check = check_amg_abundance(amg, abundance_rows)
-        ext.build_amg_context(amg, dram, abund, out, a.window)
-        # The carrier TPM comes from the matrix the gene table names (checked above, B4-D6).
-        path = out / "amg_carrier_abundance.tsv"
-        with path.open(newline="") as handle:
-            columns = next(csv.reader(handle, delimiter="\t"))
-        records = rows(path)
-        policy = branch.amg_abundance_policy(amg)
-        for record in records:
-            record["abundance_policy"] = policy
-            record["abundance_check"] = check
-        ext.write_tsv(path, records, columns + ["abundance_policy", "abundance_check"])
-        extra["abundance_check"] = check
-    else:
-        if not a.amg:
-            raise ValueError("AMG summary requires gene evidence")
-        amg = rows(
-            a.amg, ("scaffold", "amg_flags", "evidence_tier", "ko_id", "max_tpm", "mean_tpm", "sample_count")
-        )
-        if any((r.get("scaffold") or "") not in ann for r in amg):
-            raise ValueError("AMG scaffold absent from catalog annotation")
-        check = check_amg_abundance(amg, abundance_rows)
-        with tempfile.TemporaryDirectory(dir=out) as temp:
-            work = Path(temp)
-            extra = branch.summarize_amg(amg, abundance_rows, annotation, work)
-            shutil.copyfile(work / "amg_risk.tsv", out / "amg_tier_summary.tsv")
-            shutil.copyfile(work / "amg_ko_summary.tsv", out / "amg_ko_summary.tsv")
-        for name in ("amg_tier_summary.tsv", "amg_ko_summary.tsv"):
-            add_check_column(out / name, check)
-        extra["abundance_check"] = check
     (out / (a.mode + "_status.json")).write_text(
         json.dumps(
             {
@@ -302,7 +263,6 @@ def main():
                 ),
                 "source_states": sources,
                 "interpretation": "descriptive computational evidence; no infection, expression or activity established",
-                **extra,
             },
             indent=2,
         )

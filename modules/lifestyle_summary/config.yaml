@@ -1,0 +1,7 @@
+# Supply both legacy tables, or select typed products by qualified name when ambiguous.
+annotation: null
+abundance: null
+source_status: null
+catalog_product: null
+feature_product: null
+abundance_product: null

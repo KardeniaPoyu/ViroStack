@@ -1,0 +1,31 @@
+name: taxonomy_consensus
+version: "1.0.0"
+stage: annotate
+summary: Reconcile already computed classification features on the representative catalog.
+methods: Taxonomy was reconciled from retained classification features using the configured source priority and identity and coverage thresholds.
+requires:
+  - one_of: [votu_catalog@1, viral_catalog]
+  - votu_features@1
+provides:
+  taxonomy:
+    type: votu_features@1
+    table: taxonomy.tsv
+    status: status.json
+    fields:
+      source: {type: string, unit: label, compatibility_name: consensus_source}
+      confidence: {type: string, unit: label, compatibility_name: consensus_confidence}
+      realm: {type: string, unit: lineage, compatibility_name: consensus_realm}
+      kingdom: {type: string, unit: lineage, compatibility_name: consensus_kingdom}
+      phylum: {type: string, unit: lineage, compatibility_name: consensus_phylum}
+      class: {type: string, unit: lineage, compatibility_name: consensus_class}
+      order: {type: string, unit: lineage, compatibility_name: consensus_order}
+      family: {type: string, unit: lineage, compatibility_name: consensus_family}
+      genus: {type: string, unit: lineage, compatibility_name: consensus_genus}
+      rank: {type: string, unit: rank, compatibility_name: consensus_rank}
+      finer_rank_sources: {type: string, unit: source_values, compatibility_name: consensus_finer_rank_sources}
+      family_source: {type: string, unit: label, compatibility_name: consensus_family_source}
+      phabox_family_check: {type: string, unit: label, compatibility_name: phabox_family_check}
+evidence:
+  level: <=L2
+  record: Synthetic fixtures cover source precedence, family filling, and both existing policies.
+  next_gate: Compare the legacy projection on the locked private acceptance replay.

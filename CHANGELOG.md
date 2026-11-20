@@ -4,6 +4,8 @@
 
 ### Refactor: decoupling (no method change)
 
+- Offer standalone reports for taxonomy consensus, lifestyle, recorded host evidence, AMG evidence, taxonomy composition and reference novelty. Keep the established `results/result_summary/` and `results/result_summary/extensions/` report paths through 0.1.0. Their planned removal is 0.2.0, after checking the standalone reports against the same retained inputs.
+
 - Publish typed catalog, abundance, annotation, host, quality and identity products from completed native outputs. Existing outputs and method settings retain their established values.
 
 - Discover staged modules and bind product types to explicit inputs or eligible producers. Move module-specific context hooks to their owners and keep the old import and adoption interfaces.

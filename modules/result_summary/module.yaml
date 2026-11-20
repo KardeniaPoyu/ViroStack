@@ -3,3 +3,12 @@
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: result_summary
 order: 26
+moved_parameters:
+  taxonomy_policy:
+    to: taxonomy_consensus.policy
+    after: [table_adapters, feature_products, feature_imports]
+# These values are used only when rendering historical records without the new owner.
+moved_parameter_display_defaults:
+  taxonomy_policy: legacy
+compatibility_deliver:
+  - results/result_summary/lifestyle_summary.tsv

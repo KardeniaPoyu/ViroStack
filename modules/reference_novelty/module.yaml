@@ -1,0 +1,9 @@
+name: reference_novelty
+version: "1.0.0"
+stage: report
+summary: Describe saved IMG/VR observations at the requested existing thresholds.
+methods: Retained IMG/VR observations were described at the configured identity and query-coverage thresholds.
+evidence:
+  level: <=L2
+  record: Synthetic comparison with the retained result-table branch tests the output bytes.
+  next_gate: Check whole-run integration on the locked acceptance replay.

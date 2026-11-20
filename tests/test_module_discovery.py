@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.config import DISCOVERED, MODULES  # noqa: E402
-from control.modules import builtin_names  # noqa: E402
+from control.modules import builtin_names, module_dirs  # noqa: E402
 
 EXAMPLE = ROOT / "examples/modules/contig_stats"
 COPIED = ("workflow", "config", "scripts", "resources", "profiles", "schemas")
@@ -33,9 +33,12 @@ def python(copy, code):
     return result.stdout.strip()
 
 
-def test_this_checkout_ships_only_the_builtin_modules():
-    # modules/ holds built-in modules that moved into directories (work plan E3), never an added one.
-    assert MODULES == builtin_names(ROOT) and DISCOVERED == []
+def test_checkout_distinguishes_staged_and_directory_discovered_modules():
+    staged = builtin_names(ROOT)
+    discovered = tuple(item["name"] for item in DISCOVERED)
+    assert MODULES == staged + discovered
+    assert not set(staged) & set(discovered)
+    assert set(discovered) == {directory.name for directory in module_dirs(ROOT)} - set(staged)
 
 
 def test_a_copied_directory_becomes_a_module(tmp_path):
@@ -44,12 +47,13 @@ def test_a_copied_directory_becomes_a_module(tmp_path):
         copy,
         "import sys; sys.path.insert(0, 'workflow/scripts')\n"
         "from pathlib import Path\n"
-        "from control.config import MODULES, load_module_defaults\n"
+        "from control.config import DISCOVERED, MODULES, load_module_defaults\n"
         "from control.stages import load_stages\n"
-        "print(MODULES[-1], load_module_defaults(Path('.'))['contig_stats'])\n"
+        "print('contig_stats' in MODULES and any(item['name'] == 'contig_stats' for item in DISCOVERED), "
+        "load_module_defaults(Path('.'))['contig_stats'])\n"
         "print([name for name, members in load_stages(Path('.'), MODULES) if 'contig_stats' in members])",
     )
-    assert out.splitlines() == ["contig_stats {'min_length_bp': 1000}", "['quantify']"]
+    assert out.splitlines() == ["True {'min_length_bp': 1000}", "['quantify']"]
     conform = subprocess.run(
         [sys.executable, "scripts/module_conformance.py"], cwd=copy, capture_output=True, text=True
     )

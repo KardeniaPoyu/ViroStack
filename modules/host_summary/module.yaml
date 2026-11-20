@@ -1,0 +1,11 @@
+name: host_summary
+stage: report
+summary: Group already reported host links and display the abundance of their catalog representatives.
+methods: Reported host links were grouped by source and saved host label. Sample counts use the linked representative's positive TPM in the selected abundance set.
+requires:
+  - {optional: host_links@1}
+  - {optional: abundance_set@1}
+evidence:
+  level: <=L2
+  record: Synthetic table fixtures compare the compatibility projection with the previous writer.
+  next_gate: Verify the compatibility tables against frozen reference outputs.

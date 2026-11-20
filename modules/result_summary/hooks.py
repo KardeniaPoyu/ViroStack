@@ -3,11 +3,11 @@
 from control.config import SUMMARY_MATRICES, ConfigError
 from lib.abundance_bundle import check_external_policies
 from lib.feature_products import declared_products, external_product, name_ok
-from lib.result_adapters import RESULT_ADAPTERS, TAXONOMY_POLICIES, bound_adapters
+from lib.result_adapters import RESULT_ADAPTERS, bound_adapters
 
 
 def summary_adapters(self, sources):
-    """Validate the opt-in readers and taxonomy policy before a result-summary job is planned."""
+    """Validate the opt-in readers before a result-summary job is planned."""
     settings = self.module("result_summary")
     names = settings["table_adapters"]
     if any(not isinstance(name, str) or name not in RESULT_ADAPTERS for name in names) or len(names) != len(
@@ -16,10 +16,6 @@ def summary_adapters(self, sources):
         raise ConfigError(
             f"result_summary.table_adapters requires distinct names from {', '.join(RESULT_ADAPTERS)}",
             code="CFG006",
-        )
-    if settings["taxonomy_policy"] not in TAXONOMY_POLICIES:
-        raise ConfigError(
-            f"result_summary.taxonomy_policy must be one of {', '.join(TAXONOMY_POLICIES)}", code="CFG006"
         )
     try:
         return bound_adapters(names, sources)

@@ -19,10 +19,11 @@ from pathlib import Path
 from control.config import (
     BREADTH_POLICY,
     ConfigError,
+    moved_parameters,
     recorded_default_policy,
     recorded_policy_file,
 )
-from control.modules import builtin_names
+from control.modules import builtin_names, describe
 
 # tool key -> (display name, package names to look up, citation key or None)
 TOOLS = {
@@ -514,76 +515,6 @@ def imgvr_coverage_description(source_run):
     )
 
 
-def result_summary(p, n, run, source_run=None):
-    extensions = p["extensions"]
-    text = (
-        "A per-vOTU table joined the outputs of the annotation, host-prediction, quality, contamination-flag, "
-        "clustering and abundance sources of the run without voting; a source that did not run was recorded as "
-        "not run. One taxonomy per vOTU was chosen in a fixed order: the best IMG/VR BLASTn target (the subject "
-        "of the highest-scoring HSP among HSPs of at least 70% identity) when, over all its HSPs with the vOTU, "
-        f"it had at least {extensions['imgvr_identity_percent']:g}% identity over at least "
-        f"{extensions['imgvr_query_coverage_percent']:g}% of the vOTU length and a lineage in the IMG/VR "
-        "metadata, otherwise geNomad when it assigned a class, otherwise PhaBOX2 when it assigned a family, "
-        "otherwise unclassified. When geNomad was chosen without a family and PhaBOX2 assigned one, PhaBOX2's "
-        "family was taken if PhaBOX2's lineage named the same class as geNomad (and, where both named an "
-        "order, the same order); the other ranks stayed geNomad's and the source of the family was reported. "
-        "Identity over several HSPs was computed from their alignment columns (BLAST btop): HSPs were taken "
-        "by bitscore, then length, query start and subject start, and a column counted only when neither its "
-        "query nor its subject base had been counted, gap columns included as non-identical; for a stored "
-        "IMG/VR search without btop, each HSP was weighted by the query bases it added instead, and the "
-        "annotation table names the rule used."
-    )
-    text += imgvr_coverage_description(source_run)
-    text += " Whether any other IMG/VR target met both thresholds was reported separately."
-    if extensions["taxonomy_composition"]:
-        text += " TPM was summed per sample for each taxon of this taxonomy at every rank."
-    if extensions["imgvr_comparison"]:
-        text += (
-            " Each vOTU was labelled by its best IMG/VR hit as matching at "
-            f"{extensions['imgvr_identity_percent']:g}% identity and {extensions['imgvr_query_coverage_percent']:g}% "
-            "query coverage, related below these thresholds, or without a hit; a missing hit was not taken as "
-            "evidence of novelty."
-        )
-    if extensions["lifestyle_evidence"]:
-        text += (
-            " Lifestyle was taken from PhaBOX2 as a single source (temperate or lysogenic as temperate, virulent "
-            "or lytic as lytic, otherwise insufficient evidence)."
-        )
-    if extensions["host_evidence"]:
-        text += (
-            " Host candidates of iPHoP, PhaBOX2 and IMG/VR were listed per source; a consensus host was reported "
-            "only when all sources that named a host genus gave the same genus, compared after GTDB subdivision "
-            "suffixes and the Candidatus prefix were dropped, otherwise the vOTU was conflicting. The number of "
-            "tools, the number of candidate records and the genus names as each tool wrote them were reported "
-            "with each consensus. CrisprOpenDB predictions were listed alongside and not counted."
-        )
-    if extensions["amg_context"]:
-        text += (
-            f" AMG genes were listed with the DRAM-v genes within {extensions['amg_neighbor_window']} positions "
-            "and with the abundance of their carrier vOTUs."
-        )
-    if extensions["amg_summary"]:
-        text += (
-            " Carrier-vOTU abundance was summarised per AMG evidence tier and KEGG ortholog, each ortholog of "
-            "a gene with several counted on its own and the carriers, positive samples and highest TPM of an "
-            "ortholog taken from the genes of one tier; AMG genes were counted only with the metabolic flag M "
-            "and none of A, V, P or T, and only these genes gave an ortholog its carriers, positive samples "
-            "and highest TPM in either tier, while every candidate gene with the ortholog was counted beside "
-            "them."
-        )
-    if extensions["amg_host"]:
-        text += (
-            " The consensus host candidate of each vOTU carrying at least one AMG gene was listed with the "
-            "vOTU's best evidence tier."
-        )
-    if any(extensions[key] for key in ("amg_context", "amg_summary", "amg_host")):
-        text += (
-            " The AMG tables took detection, positive samples and highest TPM from the TPM matrix the AMG "
-            "evidence read."
-        )
-    return text
-
-
 def mag_binning(p, n, run):
     if p["method"] == "samplewise":
         reference = (
@@ -977,7 +908,6 @@ WRITERS = {
     "catalog_quality": catalog_quality,
     "viral_diversity": viral_diversity,
     "sample_summary": sample_summary,
-    "result_summary": result_summary,
     "mag_binning": mag_binning,
     "mag_quality": mag_quality,
     "mag_catalog": mag_catalog,
@@ -1030,6 +960,12 @@ def paragraph(
     this release.
     """
     n = lambda tool: named(tool, v)  # noqa: E731
+    owners = Path(__file__).resolve().parents[3] / "modules"
+    owned = (owners / module / "methods.py").resolve()
+    if owned.is_relative_to(owners) and owned.is_file():
+        from control.module_hooks import load_hooks
+
+        return load_hooks(owned).paragraph(p, n, RunContext(config), run)
     if module == "qc":
         return (
             f"Reads were trimmed and filtered with {n('fastp')} (minimum length {p['min_length_bp']} bp, "
@@ -1142,8 +1078,6 @@ def paragraph(
         )
     if module == "viral_abundance":
         return abundance_paragraph(p, n, breadth_record_set(run))
-    if module == "result_summary":
-        return result_summary(p, n, RunContext(config), run)
     if module in NO_PARAGRAPH:
         return None
     if module in WRITERS:
@@ -1294,6 +1228,34 @@ def flatten(value, prefix=""):
         yield prefix.rstrip("."), value
 
 
+def recorded_setting_rows(repo, name, modules):
+    """Keep the historical display position for recorded parameters that moved."""
+    parameters = modules[name]["parameters"]
+    directory = repo / "modules" / name
+    declaration = describe(directory) if (directory / "module.yaml").is_file() else {}
+    display_defaults = declaration.get("moved_parameter_display_defaults", {})
+    rows = list(flatten(parameters))
+    aliases = {}
+    for old, entry in moved_parameters(declaration).items():
+        if old in parameters:
+            continue
+        owner, key = entry["to"].split(".")
+        target = modules.get(owner, {}).get("parameters", {})
+        if key in target:
+            value = target[key]
+        elif owner not in modules and old in display_defaults:
+            value = display_defaults[old]
+        else:
+            continue
+        anchor = next((name for name, _ in reversed(rows) if name in entry["after"]), None)
+        aliases[anchor] = [*aliases.get(anchor, ()), (old, value)]
+    for old, value in rows:
+        yield old, value
+        yield from aliases.pop(old, ())
+    for remaining in aliases.values():
+        yield from remaining
+
+
 def bibliography(bib: Path) -> dict[str, str]:
     text = bib.read_text()
     entries = re.split(r"\n(?=@)", text)
@@ -1419,7 +1381,7 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         lines += [f"### {name}", "", "| Setting | Value |", "|---|---|"]
         lines += [
             f"| `{key}` | `{json.dumps(value)}` |"
-            for key, value in flatten(modules[name]["parameters"])
+            for key, value in recorded_setting_rows(repo, name, modules)
             if key
         ]
         lines.append("")

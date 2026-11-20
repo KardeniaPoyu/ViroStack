@@ -1,0 +1,9 @@
+name: taxonomy_composition
+version: "1.0.0"
+stage: report
+summary: Aggregate saved consensus labels and abundance by sample and rank.
+methods: Recorded vOTU DNA abundance was aggregated by the stored consensus at family and genus ranks.
+evidence:
+  level: <=L2
+  record: Synthetic comparison with the retained result-table branch tests the output bytes.
+  next_gate: Check whole-run integration on the locked acceptance replay.

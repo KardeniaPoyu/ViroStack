@@ -227,6 +227,12 @@ def test_effective_configuration_materialises_template_defaults(tmp_path):
     key = next(name for name, value in template.items() if type(value) is int and name != "min_length_bp")
     changed.write_text(yaml.safe_dump({**template, key: template[key] + 1}))
     upgraded = load_context(file, repo)
+    from control.modules import builtin_names, discover
+
+    builtins = builtin_names(ROOT)
+    discovered = {item["name"] for item in discover(ROOT, builtins)}
+    assert discovered and discovered <= ctx.config["modules"].keys()
+    assert set(upgraded.config["modules"]) == set(builtins)
     assert upgraded.config["modules"]["qc"]["parameters"][key] == template[key] + 1
     assert upgraded.config["modules"]["qc"] != ctx.config["modules"]["qc"]
 

@@ -56,6 +56,22 @@ Matrices are vOTU rows by sample columns, with the same file names for every pol
 | Which vOTUs look like bacterial chromosome or plasmid fragments, and why (a flag, not a filter) | `results/contamination_flags/votu_flags.tsv`; columns also appended to `results/result_summary/annotation.tsv` | `contamination_flags` (optional) | [modules](../modules/README.md) |
 | AMG candidate genes with tiers and genome context (contig-end distance, nearby transposase/integrase, carrier flags); carriers kept or excluded | `results/amg_evidence/genes.tsv`, `votu_summary.tsv`, `carrier_selection.tsv`, `status.json` | `amg_evidence` (optional) | [modules](../modules/README.md) |
 
+### Standalone summary reports
+
+When configured separately, the summary modules write into their own folders under `results/`.
+
+| Saved report | Module folder | Historical file location |
+|---|---|---|
+| Lifestyle by sample and group | `lifestyle_summary/` | `result_summary/lifestyle_by_sample.tsv`, `result_summary/lifestyle_summary.tsv` |
+| Reported host associations and aggregates | `host_summary/` | `result_summary/host_coupling.tsv`, `result_summary/host_coupling_aggregates.tsv` |
+| Taxonomy composition | `taxonomy_composition/` | `result_summary/extensions/taxonomy_composition_by_sample.tsv` |
+| Reference novelty by representative and sample | `reference_novelty/` | `result_summary/extensions/novelty_by_votu.tsv`, `result_summary/extensions/novelty_by_sample.tsv` |
+| Saved AMG evidence tables | `amg_summary/` | `result_summary/extensions/` |
+
+The historical paths remain available through 0.1.0. Removal is planned for 0.2.0 after the
+standalone reports are checked with the same selected inputs. For example, a standalone host
+report can read several explicitly selected source products, so its bytes depend on that selection.
+
 ## Report and run state
 
 | I want | File | Produced by module | More |

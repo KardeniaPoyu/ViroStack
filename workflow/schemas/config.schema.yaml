@@ -137,3 +137,9 @@ properties:
       viral_diversity: *id002
       crispr_host_prediction: *id002
       report: *id002
+      amg_summary: *id002
+      host_summary: *id002
+      lifestyle_summary: *id002
+      reference_novelty: *id002
+      taxonomy_composition: *id002
+      taxonomy_consensus: *id002

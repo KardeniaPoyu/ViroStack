@@ -45,7 +45,15 @@ from control.products import verify_import
 EXPORT_MANIFEST = "export_manifest.tsv"
 EXPORT_FIELDS = ["file", "bytes", "sha256"]
 
+
 # Product tables copied into supplementary/ when present (paths relative to the run directory).
+def compatibility_deliver(module):
+    from control.modules import describe
+
+    root = Path(__file__).resolve().parents[3]
+    return tuple(describe(root / "modules" / module).get("compatibility_deliver", ()))
+
+
 SUPPLEMENTARY = (
     "results/viral_catalog/membership.tsv",
     "results/viral_catalog/members.tsv",
@@ -86,7 +94,7 @@ SUPPLEMENTARY = (
     "results/viral_diversity/pcoa_scores.tsv",
     # Taxonomy, lifestyle, host and gene sharing of the vOTUs.
     "results/viral_annotation/genomad/taxonomy.tsv",
-    "results/result_summary/lifestyle_summary.tsv",
+    *compatibility_deliver("result_summary"),
     "results/result_summary/extensions/lifestyle_consensus.tsv",
     "results/result_summary/extensions/host_consensus.tsv",
     "results/host_prediction/virus_host_evidence.tsv",

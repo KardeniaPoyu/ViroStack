@@ -1,8 +1,23 @@
 {
  "code": {
+  "modules/amg_summary/scripts/amg_context.py": "43216c8ed51b2c0d2fac954285fe542d8aeb898074cb6073b4f44531934345b5",
+  "modules/amg_summary/scripts/amg_tables.py": "582e651ae3ca37df1b5d7bc645e272f1f3f030a18dfff244e26674e614d9a5ca",
+  "modules/amg_summary/scripts/context.py": "f749c41312f84c4a4dcee0e44dcdb0602163c678a85aee5b538dbd0a49ef775c",
+  "modules/amg_summary/scripts/hosts.py": "1b426deda64523424dff89694f6803305e022be6ff6b602df956d3f6a06b83f9",
+  "modules/amg_summary/scripts/report.py": "f7e12ae01467f334f8d9f76a9add194c19c2203dc84a537b4fae8e51e3e48210",
+  "modules/amg_summary/scripts/tiers.py": "ab5d374719e71850a5be2b4f75e0917ccc18b389dde24c26b4be494c88184046",
   "modules/catalog_quality/scripts/products.py": "2affaae2b85af0c90846237af9c834f151278fb261236d9a1a86b8baa4f62979",
   "modules/contamination_flags/scripts/products.py": "ba65cd4fa81da9c46910319bd4dc665a9dabeb2aec3e0278c81cdbfa07271b89",
   "modules/host_prediction/scripts/products.py": "d23ed528c0937c54a0c755a495654523adb7aaba2b767b59824489482b93a360",
+  "modules/host_summary/scripts/evidence.py": "8a10adde80aea3880b02111539b8ce3610fb95f842aa3f889bcda6740176ce4c",
+  "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
+  "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
+  "modules/lifestyle_summary/scripts/evidence.py": "1ecf174e0e6e42b53bc63a4fdd734952ac4d11b491dd117f53a32f2bda77b8ce",
+  "modules/reference_novelty/scripts/build.py": "fa0eb65bd203f205da4122df3f9d6f82944a87f460f71e0daa15086c755eb6c1",
+  "modules/reference_novelty/scripts/run.py": "7127460710b8f2d12fd1ce148a66720163231a660e7fed85af3ed267ed4e4553",
+  "modules/taxonomy_composition/scripts/build.py": "c7bb90c61b6bdc6b3ce8fca91d81b364903ba2e502fd672e5f2bd8f745f30724",
+  "modules/taxonomy_composition/scripts/run.py": "eadb838ff8c1a6293a048ea88a60949bc816dd196a70bcf0886f32dffd35f45d",
+  "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
   "modules/viral_annotation/module.yaml": "6da93f2367d751271a734a99d2e267dd7928a0dac36369910554544d8300c4d2",
   "modules/viral_annotation/scripts/native_tables.py": "1e5a195d4fe8ca9934fdfa7b8010765d9d9ead7f2d26702c69fc9299697a05db",
@@ -24,12 +39,12 @@
   "workflow/scripts/clusters/run_vcontact3.py": "f6bf438d5e6cd445b96cf94c31da25c6d139c14775b80719468c64f1673b0e77",
   "workflow/scripts/clusters/vcontact3_products.py": "8c6906fc84d0648f43a8ed47b3d786c14d247d6854a12049c9fe4d8b9ddc891c",
   "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
-  "workflow/scripts/control/config.py": "1a97ffa5e3e88868d052c053dea3801b4bbd9640146ef72e4000974ef45cb994",
+  "workflow/scripts/control/config.py": "1566d162075ba7d1c8fa87cb2bdf5be9afe5368c67f69025fe52602d0b4e2fc2",
   "workflow/scripts/control/errors.py": "d27e46b0612db0111a513aeb69a82d4801c29c8c133fb81eb240a3a7f9ed3619",
   "workflow/scripts/control/identity.py": "80a03ea73968306cac395e4b73a4865828a867f9b86c2b6ed4f5582bc1a28e84",
   "workflow/scripts/control/module_hooks.py": "7e0fb9925fea74e3c9fbd80b142f32732afccba8f1814ca83e08c08074fdc2d6",
   "workflow/scripts/control/modules.py": "c0ccdadcf12b52385e5ebcc1986e7a7d5e91cec94b8a374a86cf15acb548030a",
-  "workflow/scripts/control/product_bindings.py": "17d783b92b5c1a8b950ee8ada5717c77202db2ce0ec66b80884cca1804e58bf6",
+  "workflow/scripts/control/product_bindings.py": "e1b5796679cc17c77b056a3ff16fc752dd5d0293157281795f37ef6ee5db6d54",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
   "workflow/scripts/control/release.py": "dbd0c1c3ae3fb0c7772e88ca298b87be64a77259e7f293861761cb76687950ad",
   "workflow/scripts/control/report.py": "b6754fedb9dddd914709c0cc80a4a998693f7b573fd01785209af5f026008e76",
@@ -64,10 +79,10 @@
   "workflow/scripts/summary/adapters_quant.py": "5d022008ac3b8c27a9b4cf6a3ac937dd3018815d6e9d8ef8cf840825f6537613",
   "workflow/scripts/summary/build.py": "c037ecec2ca539fddcabd010c407120b613bcf9bf22f296354b87ce901d25310",
   "workflow/scripts/summary/catalog_quality.py": "dfbead3fcb3f315322e9207b14444704ca5bee36b7269643c9976ad42869a7b8",
-  "workflow/scripts/summary/extensions.py": "4d9b805d3221037d7a326682c64ee715445c0aa73bb1c44823bcead5eb551984",
-  "workflow/scripts/summary/source_branches.py": "c9e9d250695cc0a709091f0a1a28066be7ed09333c799ad9ac89200d4af5d486",
-  "workflow/scripts/summary/source_extensions.py": "c517c3c2d88763d76bc31215d8588ba5a67f556154d8e1e693f805029255787a",
-  "workflow/scripts/tables/source_functions.py": "4f33a92e1dafec6e8ee4eee0c790a622c14e0dffec7267491702e5e41e3c22f4"
+  "workflow/scripts/summary/extensions.py": "d9e0c44f4ddfeba41575a5768fae20f89c5557dacc571d61ea573b4bd73cf3f5",
+  "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5",
+  "workflow/scripts/summary/source_extensions.py": "78bfbdc3337efe44f36a3318c87c1c1813b4007e8fd210717abf22ad8cc0e639",
+  "workflow/scripts/tables/source_functions.py": "4481e24dd24011590e5d12d955af137b9fc66097698ed6a5968c7b739d62f653"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",
@@ -1095,7 +1110,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/amg_context.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode amg-context --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --dramv <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --output <PROJECT>/runs/a/results/result_summary/extensions --window 2 > <PROJECT>/runs/a/logs/result_summary/shared/amg_context.log 2>&1",
+   "command": "python <REPO>/modules/amg_summary/scripts/context.py --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --dramv <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --output <PROJECT>/runs/a/results/result_summary/extensions --window 2 > <PROJECT>/runs/a/logs/result_summary/shared/amg_context.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1123,7 +1138,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/amg_host.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode amg-host --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/amg_host.log 2>&1",
+   "command": "python <REPO>/modules/amg_summary/scripts/hosts.py --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/amg_host.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1149,7 +1164,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/amg_summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode amg-summary --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/amg_summary.log 2>&1",
+   "command": "python <REPO>/modules/amg_summary/scripts/tiers.py --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --amg <PROJECT>/runs/a/results/amg_evidence/genes.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/amg_summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1176,7 +1191,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/host_evidence.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode host --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/host_evidence.log 2>&1",
+   "command": "python <REPO>/modules/host_summary/scripts/evidence.py --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/host_evidence.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1203,7 +1218,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/imgvr_comparison.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode imgvr --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions --identity 95.0 --coverage 85.0 > <PROJECT>/runs/a/logs/result_summary/shared/imgvr_comparison.log 2>&1",
+   "command": "python <REPO>/modules/reference_novelty/scripts/run.py --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions --identity 95.0 --coverage 85.0 > <PROJECT>/runs/a/logs/result_summary/shared/imgvr_comparison.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1230,7 +1245,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/lifestyle_evidence.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode lifestyle --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/lifestyle_evidence.log 2>&1",
+   "command": "python <REPO>/modules/lifestyle_summary/scripts/evidence.py --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/lifestyle_evidence.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -1256,7 +1271,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/taxonomy_composition.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/summary/extensions.py --mode taxonomy --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/taxonomy_composition.log 2>&1",
+   "command": "python <REPO>/modules/taxonomy_composition/scripts/run.py --annotation <PROJECT>/runs/a/results/result_summary/annotation.tsv --abundance <PROJECT>/runs/a/results/result_summary/abundance.tsv --summary-status <PROJECT>/runs/a/results/result_summary/status.json --sources <PROJECT>/runs/a/results/result_summary/sources.tsv --output <PROJECT>/runs/a/results/result_summary/extensions > <PROJECT>/runs/a/logs/result_summary/shared/taxonomy_composition.log 2>&1",
    "environments": [
     "core-python"
    ],

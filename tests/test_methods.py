@@ -8,7 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from control.config import MODULES, load_module_defaults  # noqa: E402
+from control.config import BUILTIN_ORDER as MODULES  # noqa: E402
+from control.config import load_module_defaults  # noqa: E402
 from control.methods import (  # noqa: E402
     EXTRA_CITATIONS,
     NO_PARAGRAPH,

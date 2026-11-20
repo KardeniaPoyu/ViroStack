@@ -54,7 +54,7 @@ sys.path.insert(0, str(REPO / "workflow/scripts"))
 
 import module_map  # noqa: E402
 import yaml  # noqa: E402
-from control.config import MODULES  # noqa: E402
+from control.config import BUILTIN_ORDER, MODULES  # noqa: E402
 from control.modules import environment_index, environment_path  # noqa: E402
 
 BASELINES = REPO / "tests/fingerprints"
@@ -98,6 +98,28 @@ ALONE_PARAMETERS = {
     "reference_annotation": {"refseq_viral": {"enabled": True}},
     "reference_comparison": {"catalogs": [{"id": "public", "version": "v1", "fasta": "public.fa"}]},
     "viral_diversity": {"abundance": "table.tsv"},
+    "taxonomy_consensus": {"_fixture_feature": {"class": "genomad_class"}},
+    "lifestyle_summary": {"annotation": "saved_annotation.tsv", "abundance": "saved_abundance.tsv"},
+    "host_summary": {"annotation": "saved_annotation.tsv", "abundance": "saved_abundance.tsv"},
+    "taxonomy_composition": {
+        "annotation": "saved_annotation.tsv",
+        "abundance": "saved_abundance.tsv",
+        "summary_status": "saved_summary_status.json",
+        "sources": "saved_sources.tsv",
+    },
+    "reference_novelty": {
+        "annotation": "saved_annotation.tsv",
+        "abundance": "saved_abundance.tsv",
+        "summary_status": "saved_summary_status.json",
+        "sources": "saved_sources.tsv",
+    },
+    "amg_summary": {
+        "annotation": "saved_annotation.tsv",
+        "abundance": "saved_abundance.tsv",
+        "summary_status": "saved_summary_status.json",
+        "sources": "saved_sources.tsv",
+        "amg": "saved_gene_evidence.tsv",
+    },
 }
 
 
@@ -130,7 +152,7 @@ def scenarios() -> dict[str, dict]:
             "enabled": True,
             **({"parameters": ALONE_PARAMETERS[name]} if name in ALONE_PARAMETERS else {}),
         }
-        for name in MODULES
+        for name in BUILTIN_ORDER
     }
     # mag_collection and externally supplied MAG genomes are alternative sources of mag_catalog.
     del everything["mag_collection"]
@@ -195,6 +217,54 @@ def recipe_scenarios() -> dict[str, dict]:
 # ---------------------------------------------------------------- fixture
 
 
+def fixture_inputs(root, modules):
+    """Materialize the saved table fixtures without passing setup keys to the workflow."""
+    sections = {name: dict(block) for name, block in modules.items()}
+    products = {}
+    saved_tables = {
+        "saved_annotation.tsv": "votu\tlength\tconsensus_family\tconsensus_genus\n",
+        "saved_abundance.tsv": "sample_id\tsample\tvotu\tcount\ttpm\trpkm\tmean_depth\n",
+        "saved_summary_status.json": '{"state":"empty_candidates"}\n',
+        "saved_sources.tsv": "source\tstate\tpath\torigin\n",
+        "saved_gene_evidence.tsv": "scaffold\tevidence_tier\tamg_flags\n",
+    }
+    for name, section in sections.items():
+        if not isinstance(section.get("parameters"), dict):
+            continue
+        parameters = dict(section["parameters"])
+        feature = parameters.pop("_fixture_feature", None)
+        section["parameters"] = parameters
+        for path in parameters.values():
+            if isinstance(path, str) and path in saved_tables and not (root / path).exists():
+                (root / path).write_text(saved_tables[path])
+        if feature:
+            table, status = root / f"features_{name}.tsv", root / f"features_{name}.json"
+            table.write_text(
+                "\t".join(["votu", *feature]) + "\n" + "\t".join(["v1", *(["Fixture"] * len(feature))]) + "\n"
+            )
+            status.write_text(
+                json.dumps(
+                    {
+                        "output_schema_version": 1,
+                        "state": "completed",
+                        "catalog_sha256": sha256(root / "catalog.fna"),
+                        "table_sha256": sha256(table),
+                    }
+                )
+                + "\n"
+            )
+            products["fixture_" + name] = {
+                "type": "votu_features@1",
+                "table": table.name,
+                "status": status.name,
+                "fields": {
+                    column: {"type": "string", "unit": "label", "compatibility_name": alias}
+                    for column, alias in feature.items()
+                },
+            }
+    return sections, products
+
+
 def make_project(root: Path, modules: dict) -> Path:
     """A small project with every kind of input the structural tests use; nothing is executed."""
     root.mkdir(parents=True, exist_ok=True)
@@ -240,6 +310,10 @@ def make_project(root: Path, modules: dict) -> Path:
             }
         )
     )
+    modules, products = fixture_inputs(root, modules)
+    inputs = {"viral_catalog": "catalog.fna", "proteins": "proteins.faa", "mags": "mags"}
+    if products:
+        inputs["products"] = products
     config = {
         "schema_version": 1,
         "project": {"id": "fixture", "root": str(root)},
@@ -247,7 +321,7 @@ def make_project(root: Path, modules: dict) -> Path:
         "samples": "samples.tsv",
         "run": {"directory": "runs/a"},
         "databases": "databases.yaml",
-        "inputs": {"viral_catalog": "catalog.fna", "proteins": "proteins.faa", "mags": "mags"},
+        "inputs": inputs,
         "modules": modules,
     }
     path = root / "config.yaml"
