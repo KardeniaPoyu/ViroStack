@@ -139,7 +139,13 @@ def test_suggested_commands_quote_paths_with_spaces(tmp_path, checkout):
     run = tmp_path / "project dir/runs/one"
     finished(run, release, identity, "succeeded")
     (item,) = checked(build_report(run, repo=repo))
-    assert shlex.split(item["command"]) == ["python", "scripts/pipeline.py", "methods", "--run", str(run.resolve())]
+    assert shlex.split(item["command"]) == [
+        "python",
+        "scripts/pipeline.py",
+        "methods",
+        "--run",
+        str(run.resolve()),
+    ]
 
     spaced = tmp_path / "with space"
     spaced.mkdir()
