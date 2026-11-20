@@ -169,13 +169,16 @@ def test_a_global_candidate_file_that_only_moved_is_reused(tmp_path, release):
     accepted(world, world.config("new.yaml", GLOBAL, {"viral_candidates": "global.copy.fna"}))
 
 
-def test_per_sample_copies_of_the_global_file_are_reused(tmp_path, release):
-    # Each sample reads the same content as before, now from a file of its own.
+def test_per_sample_copies_of_the_global_file_reject_changed_attribution(tmp_path, release):
+    # Equal bytes do not preserve catalog member attribution across these input roles.
     world = RecordedWorld(tmp_path, release, GLOBAL, {"viral_candidates": "global.fna"})
     for name in ("S1", "S2"):
         shutil.copy(world.project / "global.fna", world.project / f"{name}.global.fna")
     table = "sample\tviral_candidates\nS1\tS1.global.fna\nS2\tS2.global.fna\n"
-    accepted(world, world.config("new.yaml", table, {"viral_candidates": "global.fna"}))
+    config = world.config("new.yaml", table, {"viral_candidates": "global.fna"})
+    message = refusal(world, "REU007", ["viral_catalog"], config=config, dry_run=True)
+    for sample in ("S1", "S2"):
+        assert f"sample {sample}: the viral_candidates it reads differ" in message
 
 
 def test_a_sample_column_no_module_reads_does_not_block_reuse(tmp_path, release):

@@ -314,7 +314,7 @@ def finish_attempt(run, attempt, state):
 
 def scientific_identity(ctx):
     from control.release import source_files
-    from control.config import ConfigError
+    from control.config import ConfigError, SAMPLE_COLUMNS
 
     code = {str(p.relative_to(ctx.repo)): file_hash(p) for p in source_files(ctx.repo, execution_only=True)}
     inputs = {}
@@ -431,10 +431,7 @@ def scientific_identity(ctx):
             key: normalize(value)
             for key, value in sorted(row.items())
             if key != "sample"
-            and (
-                key not in {"read1", "read2", "contigs", "viral_candidates"}
-                or (value and str(Path(value).resolve()) in inputs)
-            )
+            and (key not in SAMPLE_COLUMNS or (value and str(Path(value).resolve()) in inputs))
         }
     assets = []
     source = getattr(ctx, "source", None)

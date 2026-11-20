@@ -1023,10 +1023,16 @@ def paragraph(
             "separately."
         )
     if module == "viral_quality":
+        imported_support = p.get("use_imported_candidate_support", False)
+        native_support = config is None or config.get("modules", {}).get("viral_detection", {}).get("enabled")
+        caller_text = (
+            ", distinct support from more than one caller" if native_support or imported_support else ""
+        )
         evidence = (
-            ""
-            if not p["min_viral_genes"]
-            else f", supported by at least {p['min_viral_genes']} viral genes, more than one prediction tool or CheckV medium quality or better"
+            f", supported by at least {p['min_viral_genes']} viral genes{caller_text}, "
+            "or CheckV medium quality or better"
+            if p["min_viral_genes"]
+            else ""
         )
         return (
             f"Candidates were assessed with {n('checkv')}. Community candidates were at least "
@@ -1043,6 +1049,11 @@ def paragraph(
                 "before every region got its own second CheckV assessment (decision B4-D2): a sequence with a "
                 "single viral region kept the CheckV estimates of the whole sequence; check that release's "
                 "documentation for sequences with several regions. "
+            )
+            + (
+                "Imported caller support was matched per sample and candidate and checked against sequence SHA-256. "
+                if imported_support
+                else ""
             )
             + "A candidate for which CheckV gave no contamination estimate was treated as having none."
         )

@@ -142,6 +142,17 @@ Each product fills one or more columns of `samples.tsv` (`read1`, `read2`, `cont
 | `provenance` | no | For a product of one FASTA column (`contigs` or `viral_candidates`) without fallback: `table` (per-sample tab-separated file) and `id_column`. The FASTA's sequence ids must equal the ids the table lists; an empty FASTA is accepted only when the table lists no id |
 | `note` | no | Shown next to the template in the config comment |
 
+For a `viral_candidates` product with `id_column: candidate_id`, set
+`provenance.caller_support: true` to expose its sidecar as the optional
+`viral_candidates_provenance` column in `samples.tsv`. Set
+`viral_quality.parameters.use_imported_candidate_support: true` to use the
+column. The quality rule requires a sidecar for every selected sample, even
+when its FASTA is empty. With records present, it checks every candidate's
+`sequence_sha256` against the uppercase sequence, verifies any recorded
+length, and checks that `source_tools` names distinct comma-separated callers.
+The default keeps the existing quality path. A run using its own
+`viral_detection` products uses their native support table.
+
 ### `run_products`
 
 Roles: `catalog` (vOTU representatives FASTA), `clusters` (representative TAB comma-separated

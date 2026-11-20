@@ -19,6 +19,7 @@ from control.errors import ControlError
 from control.modules import discover as _discover
 from control.modules import environment_index, environment_path, rule_paths
 from lib.abundance_bundle import check_external_policies
+from lib.result_adapters import NATIVE_TABLE_COLUMNS, TAXONOMY_POLICIES
 
 BUILTIN_MODULES = (
     "qc",
@@ -76,7 +77,7 @@ SAMPLE_MODULES = {
     "microdiversity",
     "euk_rrna",
 }
-SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates"}
+SAMPLE_COLUMNS = {"sample", "read1", "read2", "contigs", "viral_candidates", "viral_candidates_provenance"}
 BREADTH_POLICY = "breadth_filtered"
 # viral_abundance.protocol since abundance policies (and default_policy) were introduced; a release before
 # them recorded bwa_coverm_primary_strict and wrote CoverM primary at the unprefixed names.
@@ -676,6 +677,25 @@ class Context:
             )
         return self.data_path(path)
 
+    def candidate_provenance(self, sample):
+        """Selected caller support for viral_quality. Only the imported opt-in reads external evidence."""
+        imported = self.module("viral_quality")["use_imported_candidate_support"]
+        if self.enabled("viral_detection"):
+            if imported:
+                raise ConfigError(
+                    "Imported candidate support requires viral_detection to be disabled", code="CFG015"
+                )
+            return self.result("viral_detection", sample, "sources.tsv")
+        if not imported:
+            return None
+        path = self.sample_rows[sample].get("viral_candidates_provenance")
+        if not path:
+            raise ConfigError(
+                f"sample {sample}: imported candidate support requires viral_candidates_provenance",
+                code="CFG015",
+            )
+        return self.data_path(path)
+
     def candidate_fallback_samples(self):
         """Samples whose ``candidates`` is inputs.viral_candidates, in sample order (audit V50).
 
@@ -783,6 +803,23 @@ class Context:
         return self.result(
             "viral_abundance", *abundance_file(self.module("viral_abundance"), metric, policy).split("/")
         )
+
+    def summary_adapters(self):
+        """Validate the opt-in readers and taxonomy policy before a result-summary job is planned."""
+        settings = self.module("result_summary")
+        names = settings["table_adapters"]
+        if any(not isinstance(name, str) or name not in NATIVE_TABLE_COLUMNS for name in names) or len(
+            names
+        ) != len(set(names)):
+            raise ConfigError(
+                f"result_summary.table_adapters requires distinct names from {', '.join(NATIVE_TABLE_COLUMNS)}",
+                code="CFG006",
+            )
+        if settings["taxonomy_policy"] not in TAXONOMY_POLICIES:
+            raise ConfigError(
+                f"result_summary.taxonomy_policy must be one of {', '.join(TAXONOMY_POLICIES)}", code="CFG006"
+            )
+        return names
 
     def summary_abundance(self, imports):
         """The matrices of result_summary's long abundance table: one set, never a mix (audit V48).

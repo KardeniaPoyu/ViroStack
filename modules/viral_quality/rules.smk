@@ -7,16 +7,16 @@ if CTX.enabled("viral_quality"):
     # inputs.viral_candidates names no sample: not one sample's candidates (CFG015, audit V50).
     CTX.per_sample_candidates("viral_quality")
     _quality_db = CTX.db("checkv")
+    _quality_settings = CTX.module("viral_quality")
+    _quality_settings.pop("use_imported_candidate_support")
+    _quality_sources = {sample: CTX.candidate_provenance(sample) for sample in CTX.samples}
+    _quality_source_flag = "--provenance" if CTX.enabled("viral_detection") else "--imported-provenance"
     CTX.targets.extend(CTX.result("viral_quality", s, "status.json") for s in CTX.samples)
 
     rule assess_viral_quality:
         input:
             fasta=lambda wc: CTX.candidates(wc.sample),
-            provenance=lambda wc: (
-                [CTX.result("viral_detection", wc.sample, "sources.tsv")]
-                if CTX.enabled("viral_detection")
-                else []
-            ),
+            provenance=lambda wc: [_quality_sources[wc.sample]] if _quality_sources[wc.sample] else [],
         output:
             community=CTX.result("viral_quality", "{sample}", "community.fna"),
             genome=CTX.result("viral_quality", "{sample}", "genome_quality.fna"),
@@ -42,13 +42,13 @@ if CTX.enabled("viral_quality"):
             script=CTX.script("catalogs/quality.py"),
             database=_quality_db,
             source=lambda wc: (
-                shlex.join(["--provenance", CTX.result("viral_detection", wc.sample, "sources.tsv")])
-                if CTX.enabled("viral_detection")
+                shlex.join([_quality_source_flag, _quality_sources[wc.sample]])
+                if _quality_sources[wc.sample]
                 else ""
             ),
             out=lambda wc: CTX.result("viral_quality", wc.sample),
             work=lambda wc: CTX.work("viral_quality", wc.sample),
-            settings=json.dumps(CTX.module("viral_quality")),
+            settings=json.dumps(_quality_settings),
         shell:
             "python {params.script:q} --input {input.fasta:q} {params.source} --database {params.database:q} "
             "--output {params.out:q} --work {params.work:q} --log {log:q} --threads {threads} --settings {params.settings:q}"

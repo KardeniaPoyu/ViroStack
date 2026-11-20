@@ -1,6 +1,7 @@
 """Source-preserving optional catalog annotation and abundance summaries."""
 
 import json
+import shlex
 
 if CTX.enabled("result_summary"):
     _summary_options = CTX.module("result_summary")
@@ -47,6 +48,13 @@ if CTX.enabled("result_summary"):
     if ("members" in _summary_sources) != ("clusters" in _summary_sources):
         raise ValueError("result_summary requires both members and clusters or neither")
     _summary_metadata = CTX.config["samples"] or ""
+    _named_summary_sources = [name for name in CTX.summary_adapters() if name in _summary_sources]
+    _summary_arguments = [
+        arg for name in _named_summary_sources for arg in ("--table", f"{name}={_summary_sources[name]}")
+    ]
+    if _summary_options["taxonomy_policy"] != "legacy":
+        _summary_arguments.extend(["--taxonomy-policy", _summary_options["taxonomy_policy"]])
+    _summary_arguments = f" {shlex.join(_summary_arguments)}" if _summary_arguments else ""
     CTX.targets.append(CTX.result("result_summary", "status.json"))
 
     rule build_result_summary:
@@ -72,7 +80,8 @@ if CTX.enabled("result_summary"):
             CTX.env("core-python")
         params:
             script=CTX.script("summary/build.py"),
-            sources=json.dumps(_summary_sources),
+            sources=json.dumps({k: v for k, v in _summary_sources.items() if k not in _named_summary_sources}),
+            adapter_args=_summary_arguments,
             statuses=json.dumps(_summary_statuses),
             metadata=_summary_metadata,
             out=CTX.result("result_summary"),
@@ -81,7 +90,7 @@ if CTX.enabled("result_summary"):
         shell:
             "python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q} "
             "--metadata {params.metadata:q} --out {params.out:q} "
-            "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage} > {log:q} 2>&1"
+            "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage}{params.adapter_args} > {log:q} 2>&1"
 
     _virome_ext = _summary_options["extensions"]
     _summary_annotation = CTX.result("result_summary", "annotation.tsv")

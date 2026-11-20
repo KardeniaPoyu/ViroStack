@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mag"))
 from fasta_qc import validate
+from lib.fasta import tool_input
 
 
 def digest(path):
@@ -120,11 +121,11 @@ def predict(args):
     out.mkdir(parents=True, exist_ok=True)
     if not query.is_file():
         raise ValueError("Missing viral query FASTA")
-    if query.stat().st_size == 0:
+    if not validate(query, out / "query_qc.tsv", allow_empty=True):
         (out / "native").mkdir(exist_ok=True)
         write(out / "predictions.json", status="no_viral_sequences", query_sha256=digest(query), files=[])
         return
-    validate(query, out / "query_qc.tsv")
+    plain = tool_input(query, out / "query.fna")
     database = args.database
     if args.custom_record:
         record = json.loads(Path(args.custom_record).read_text())
@@ -136,7 +137,7 @@ def predict(args):
             "iphop",
             "predict",
             "--fa_file",
-            str(query),
+            str(plain),
             "--db_dir",
             database,
             "--out_dir",

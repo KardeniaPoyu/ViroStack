@@ -7,6 +7,7 @@ no detector found anything); stage catalog writes a vOTU catalog, clusters, memb
 matrices. Each stage writes a marker table under done/. The layout file below describes all of it.
 """
 
+import csv
 import gzip
 import hashlib
 import json
@@ -802,3 +803,40 @@ def test_rejects_unbound_candidate_provenance(tmp_path, operation):
         error = "duplicate"
     project = tmp_path / "new"
     assert_refused(init(project, run, "per-sample"), "IMP003", project, "cand_0001", error)
+
+
+def test_candidate_provenance_export_is_bound_to_quality_input_only_when_selected(tmp_path):
+    needs_snakemake()
+    run = lagoon_run(tmp_path)
+    layout = layout_file(
+        tmp_path, LAYOUT.replace("id_column: seq_id", "id_column: candidate_id\n      caller_support: true")
+    )
+    for sample in ("S1", "S2"):
+        folder = run / "per_sample" / sample / "viruses"
+        provenance = folder / "candidates.tsv"
+        provenance.write_text(
+            "candidate_id\tsource_tools\tsequence_sha256\n"
+            + (f"cand_0001\tA,B\t{hashlib.sha256(b'ACGTACGTACGTAC').hexdigest()}\n" if sample == "S1" else "")
+        )
+    project = tmp_path / "study"
+    result = init(project, run, "per-sample", layout=layout)
+    assert result.returncode == 0, result.stderr
+    with (project / "samples.tsv").open() as handle:
+        samples = list(csv.DictReader(handle, delimiter="\t"))
+    for row in samples:
+        assert Path(row["viral_candidates_provenance"]) == (
+            run / "per_sample" / row["sample"] / "viruses/candidates.tsv"
+        )
+    fill_databases(project)
+    config = project / "configs/from-lagoon/config.yaml"
+    baseline = pipeline("plan", config)
+    assert baseline.returncode == 0, baseline.stderr
+    assert "--imported-provenance" not in baseline.stdout
+    effective = yaml.safe_load(config.read_text())
+    quality = effective["modules"]["viral_quality"]
+    quality["parameters"] = {**quality.get("parameters", {}), "use_imported_candidate_support": True}
+    config.write_text(yaml.safe_dump(effective))
+    planned = pipeline("plan", config)
+    assert planned.returncode == 0, planned.stderr
+    for row in samples:
+        assert f"--imported-provenance {row['viral_candidates_provenance']}" in planned.stdout

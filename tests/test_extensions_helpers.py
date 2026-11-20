@@ -174,3 +174,47 @@ def test_bowtie_partial_index_is_not_completed(tmp_path, monkeypatch):
     monkeypatch.setattr(ext, "run", lambda *args, **kwargs: None)
     with pytest.raises(ValueError, match="all six"):
         ext.bowtie_index(SimpleNamespace(out=str(tmp_path / "index"), threads=1, input="catalog.fa"))
+
+
+@pytest.mark.parametrize("contents", [b"\n ", b">v1\nACGT\n"])
+def test_gzip_host_query_preserves_original_identity_and_stages_plain_text(tmp_path, monkeypatch, contents):
+    query = tmp_path / "catalog.gz"
+    query.write_bytes(gzip.compress(contents))
+    out = tmp_path / "out"
+    calls = []
+
+    def fake_predict(command, check):
+        calls.append(command)
+        passed = Path(command[command.index("--fa_file") + 1])
+        assert passed.read_bytes() == contents
+        native = out / "native"
+        native.mkdir()
+        for level in ("genus", "genome"):
+            (native / f"Host_prediction_to_{level}_m90.tsv").write_text("header\n")
+
+    monkeypatch.setattr(host.subprocess, "run", fake_predict)
+    host.predict(
+        SimpleNamespace(query=str(query), out=str(out), database="db", threads=1, custom_record=None)
+    )
+    record = json.loads((out / "predictions.json").read_text())
+    assert record["query_sha256"] == hashlib.sha256(query.read_bytes()).hexdigest()
+    assert bool(calls) == contents.startswith(b">")
+
+
+@pytest.mark.parametrize("payload", [b"tool failed\n", b">empty\n"])
+@pytest.mark.parametrize("compressed", [False, True])
+def test_spacer_match_rejects_malformed_nonempty_reference(tmp_path, monkeypatch, payload, compressed):
+    catalog = tmp_path / "catalog.fna"
+    catalog.write_bytes(gzip.compress(payload) if compressed else payload)
+    spacers = tmp_path / "spacers.fna"
+    spacers.write_text(">s1\nACGT\n")
+    out = tmp_path / "match"
+    monkeypatch.setattr(
+        ext, "run", lambda *a, **kw: pytest.fail("Malformed references must fail before BLAST")
+    )
+    args = SimpleNamespace(
+        out=out, inputs=[spacers], catalog=catalog, threads=1, min_identity=95, max_mismatch=1
+    )
+    with pytest.raises(ValueError, match="header|empty sequence"):
+        ext.spacer_match(args)
+    assert not (out / "status.json").exists()

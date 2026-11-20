@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only check of a finished run against the four result contracts of decision B5-D4.
 
-    python scripts/verify_contracts.py --run RUN [--json] [--tpm-tolerance TPM]
+    python scripts/verify_contracts.py --run RUN [--json] [--tpm-tolerance TPM] [--require-product-receipts]
 
 The contracts are checked on the files a finished run has, by this script and its tests, never by a step
 inside the rules (goal audit-batch5, B5-D4):
@@ -51,7 +51,8 @@ from control.config import (  # noqa: E402
     resolve,
 )
 from control.errors import ControlError, render_error  # noqa: E402
-from control.identity import file_hash  # noqa: E402
+from control.identity import IdentityError, file_hash  # noqa: E402
+from control.products import receipt_issues  # noqa: E402
 from control.sensitivity import catalog_fasta  # noqa: E402
 from control.status import (  # noqa: E402
     effective_config,
@@ -207,7 +208,7 @@ class Run:
             return None
         try:
             path = catalog_fasta(self.run, self.effective)
-        except ConfigError as exc:
+        except (ConfigError, IdentityError) as exc:
             return Catalog(
                 own if self.enabled("viral_catalog") else Path(imported), {}, [str(exc)], set(), []
             )
@@ -987,10 +988,53 @@ CHECKS = (
 )
 
 
-def build_report(run_dir, tolerance=TPM_TOLERANCE):
+def check_receipted_products(run):
+    if (run.attempt or {}).get("state") != "succeeded":
+        return done(
+            "completed-product integrity", [failure("provenance/attempts", "latest attempt must succeed")]
+        )
+    required = set()
+    if run.enabled("viral_catalog"):
+        required.update(
+            f"results/viral_catalog/{name}"
+            for name in (
+                "representatives.fna",
+                "members.tsv",
+                "clusters.tsv",
+                "membership.tsv",
+                "status.json",
+            )
+        )
+    if run.enabled("result_summary"):
+        required.update(
+            f"results/result_summary/{name}"
+            for name in (
+                "annotation.tsv",
+                "abundance.tsv",
+                "sources.tsv",
+                "status.json",
+                "lifestyle_by_sample.tsv",
+                "lifestyle_summary.tsv",
+                "host_coupling.tsv",
+                "host_coupling_aggregates.tsv",
+            )
+        )
+    for path in run.abundance_matrices():
+        required.add(run.show(path))
+    failures = [failure(path, reason) for path, reason in receipt_issues(run.run, required)]
+    return done(
+        "completed-product files and directory inventories, including required catalog and summary products",
+        failures,
+    )
+
+
+def build_report(run_dir, tolerance=TPM_TOLERANCE, *, require_product_receipts=False):
     run = Run(run_dir, tolerance)
     checks = []
-    for contract, name, check in CHECKS:
+    checks_to_run = CHECKS
+    if require_product_receipts:
+        checks_to_run += (("identity", "product_receipts", check_receipted_products),)
+    for contract, name, check in checks_to_run:
         try:
             state, detail, failures = check(run)
         except (OSError, ValueError, csv.Error) as exc:  # an unreadable input fails its check, not the report
@@ -1050,6 +1094,11 @@ def main(argv=None):
         metavar="TPM",
         help=f"allowed difference of a TPM column sum, in TPM (default {TPM_TOLERANCE:g})",
     )
+    parser.add_argument(
+        "--require-product-receipts",
+        action="store_true",
+        help="Require a succeeded attempt and verify completed-product files and directory inventories",
+    )
     args = parser.parse_args(argv)
     if not math.isfinite(args.tpm_tolerance) or args.tpm_tolerance < 0:
         parser.error("--tpm-tolerance must be a number of 0 or more")
@@ -1058,7 +1107,7 @@ def main(argv=None):
         error = ControlError(f"Not a run directory: {run}", code="IDN001")
         print("\n".join(render_error(error, run=run)), file=sys.stderr)
         return 2
-    report = build_report(run, args.tpm_tolerance)
+    report = build_report(run, args.tpm_tolerance, require_product_receipts=args.require_product_receipts)
     sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n" if args.json else render(report))
     return 1 if report["summary"][FAIL] else 0
 

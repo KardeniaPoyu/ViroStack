@@ -15,6 +15,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.fasta import read_fasta, tool_input  # noqa: E402
 from lib.producer_states import producer_record  # noqa: E402
 
 
@@ -216,25 +217,14 @@ def filter_spacer_hits(source, destination, min_identity=95, max_mismatch=1):
     return hits
 
 
-def fasta_records(path):
-    """Number of FASTA records in a plain-text file (0 for an empty file)."""
-    with open(path, "rb") as handle:
-        return sum(1 for line in handle if line.startswith(b">"))
-
-
-def plain_reference(path, out):
-    """The reference as plain text. ``init --catalog`` accepts a gzip catalog, makeblastdb does not read
-    gzip, and counting records in compressed bytes would call a non-empty catalog empty."""
-    path = Path(path)
-    if not path.is_file():
-        return path
-    with path.open("rb") as handle:
-        if handle.read(2) != b"\x1f\x8b":
-            return path
-    plain = out / "reference.fna"
-    with gzip.open(path, "rb") as reader, plain.open("wb") as writer:
-        shutil.copyfileobj(reader, writer)
-    return plain
+def reference_has_sequences(path):
+    """Read the whole reference so malformed records cannot be taken for an empty result."""
+    seen = set()
+    for name, sequence in read_fasta(path):
+        if name in seen or not sequence:
+            raise ValueError(f"{path}: duplicate ID or empty sequence for {name}")
+        seen.add(name)
+    return bool(seen)
 
 
 def spacer_match(args):
@@ -251,10 +241,8 @@ def spacer_match(args):
         filtered.write_text("\t".join(SPACER_BLAST_FIELDS + SPACER_MEASURES) + "\n")
         state(out / "status.json", "no_spacers_detected", hits=0)
         return
-    catalog = plain_reference(args.catalog, out)
-    # A file without sequence records is a legal empty reference (virus detection or clustering found no
-    # virus) and makeblastdb refuses it. A missing file is not empty: it goes on to makeblastdb and fails.
-    if catalog.is_file() and not fasta_records(catalog):
+    # A valid empty reference is a distinct result. Missing or malformed FASTA raises before BLAST.
+    if not reference_has_sequences(args.catalog):
         raw.write_text("")
         filtered.write_text("\t".join(SPACER_BLAST_FIELDS + SPACER_MEASURES) + "\n")
         state(
@@ -264,6 +252,7 @@ def spacer_match(args):
             reason="spacers were found but the virus reference has no virus sequence to match them against",
         )
         return
+    catalog = tool_input(args.catalog, out / "reference.fna")
     run(["makeblastdb", "-in", catalog, "-dbtype", "nucl", "-out", out / "viral_db"])
     with raw.open("w") as handle:
         run(

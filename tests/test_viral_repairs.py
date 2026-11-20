@@ -324,3 +324,71 @@ def test_mapping_sensitivity_source_comparison(tmp_path):
         row = next(csv.DictReader(handle, delimiter="\t"))
     assert row["primary_detected"] == "2" and row["strict_detected"] == "1"
     assert row["detected_jaccard"] == "0.500000" and row["strict_over_primary"] == "0.500000"
+
+
+@pytest.mark.parametrize("scenario", ["ignored", "verified", "wrong_hash", "duplicate_tools"])
+def test_imported_candidate_support_drives_quality_only_when_verified(tmp_path, monkeypatch, scenario):
+    import csv
+    import hashlib
+
+    wrapper = load("quality_imported_support", ROOT / "workflow/scripts/catalogs/quality.py")
+    seq = "ACGT" * 500
+    source = tmp_path / "candidates.fna"
+    source.write_text(f">v1\n{seq}\n")
+    sidecar = tmp_path / "sources.tsv"
+    digest = hashlib.sha256(seq.encode()).hexdigest() if scenario != "wrong_hash" else "0" * 64
+    tools = "callerA,callerA" if scenario == "duplicate_tools" else "callerA,callerB"
+    sidecar.write_text(f"candidate_id\tsource_tools\tsequence_sha256\tlength\nv1\t{tools}\t{digest}\t2000\n")
+    calls = []
+
+    def fake_checkv(argv, log):
+        calls.append(argv)
+        native = Path(argv[3])
+        native.mkdir(parents=True)
+        (native / "quality_summary.tsv").write_text(
+            "contig_id\tcheckv_quality\tcompleteness\tcontamination\tviral_genes\thost_genes\tprovirus\n"
+            "v1\tLow-quality\t20\t0\t0\t0\tNo\n"
+        )
+        (native / "viruses.fna").write_text(source.read_text())
+        (native / "proviruses.fna").touch()
+
+    monkeypatch.setattr(wrapper, "run", fake_checkv)
+    out = tmp_path / "result"
+    settings = json.loads(module_settings("viral_quality"))
+    settings.update(min_viral_genes=1, community_min_length=2000)
+    argv = [
+        "quality.py",
+        "--input",
+        str(source),
+        "--database",
+        str(tmp_path),
+        "--output",
+        str(out),
+        "--work",
+        str(tmp_path / "work"),
+        "--log",
+        str(tmp_path / "log"),
+        "--settings",
+        json.dumps(settings),
+    ]
+    if scenario != "ignored":
+        argv += ["--imported-provenance", str(sidecar)]
+    monkeypatch.setattr(sys, "argv", argv)
+    if scenario in {"wrong_hash", "duplicate_tools"}:
+        with pytest.raises(ValueError, match="sequence_sha256" if scenario == "wrong_hash" else "distinct"):
+            wrapper.main()
+        assert not calls and not (out / "status.json").exists()
+        return
+
+    wrapper.main()
+    assert len(calls) == 1
+    with (out / "decisions.tsv").open() as handle:
+        (row,) = list(csv.DictReader(handle, delimiter="\t"))
+    assert (row["community_decision"], row["multi_tool"]) == (
+        ("keep", "true") if scenario == "verified" else ("exclude", "false")
+    )
+    status = json.loads((out / "status.json").read_text())
+    if scenario == "verified":
+        assert (
+            status["imported_candidate_support"]["sha256"] == hashlib.sha256(sidecar.read_bytes()).hexdigest()
+        )

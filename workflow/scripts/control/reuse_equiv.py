@@ -219,18 +219,17 @@ def current_selection(
 def selection_reasons(source: Source, ctx: Context, helpers: set[str]) -> list[str]:
     """Per sample, the file each side's input routing selected, by content (audit V46).
 
-    A sample reads its own file or a global input, and the source run's identity records which one it
-    read. A sample that now reads the other one with other content differs; the same content (a file
-    that moved, a copy) does not. Changed content of the same file is reported by sample_reasons
-    (its own file) and input_reasons (the global input)."""
+    A global candidate contributes no sample attribution. Switching between global and per-sample
+    inputs changes the catalog even when the corresponding files have identical bytes (audit V56).
+    Within the same role, content changes are covered by sample_reasons and input_reasons."""
     reasons = []
     samples = sorted(set(ctx.sample_rows) & set(source.scientific.get("samples", {})))
     for helper in sorted(set(helpers) & set(SAMPLE_FALLBACKS)):
         column, key = SAMPLE_FALLBACKS[helper]
         for sample in samples:
-            old, before = recorded_selection(source, sample, column, key)
-            new, after = current_selection(ctx, helper, sample, column, key)
-            if old != new and before != after:
+            _, before = recorded_selection(source, sample, column, key)
+            _, after = current_selection(ctx, helper, sample, column, key)
+            if before != after:
                 reasons.append(
                     f"sample {sample}: the {column} it reads differ from the source run "
                     f"(source: {before}, new: {after})"

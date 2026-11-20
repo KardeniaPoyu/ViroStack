@@ -6,10 +6,12 @@
   "workflow/scripts/lib/abundance_bundle.py": "b81628dc5d31f5d9ba2002616a0b2250d7a47a12d5210fbd8b44f2497bbd1fd1",
   "workflow/scripts/lib/cells.py": "4dc1338a9fd6f92df5cb7ee8a658d05fcbe0d9038ab03dad5c8e0d8a9db89641",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/result_adapters.py": "b424006c89818389a972bf0ae98ddac742d1debc77513cf7b87dfd34b6a59857",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
-  "workflow/scripts/summary/build.py": "8abad61b7324ba2754624f821d5291dee2f092ce63fea10214bfc4452c75efb2",
+  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
+  "workflow/scripts/summary/build.py": "a4c35e4652e86efc254befef09b38de1054205f9dd95ab7d1f4fa1a568de2f3b",
   "workflow/scripts/summary/source_branches.py": "c9e9d250695cc0a709091f0a1a28066be7ed09333c799ad9ac89200d4af5d486",
-  "workflow/scripts/tables/source_functions.py": "5dea47b2870a5b2bbd1128d3769de5d955f76594eaa7c12650432317bcf92ab9"
+  "workflow/scripts/tables/source_functions.py": "0255755abe12dc3e2e6ed9975f0c6b742f75edcfa2fb0ec01520de387c4774a4"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

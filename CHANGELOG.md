@@ -2,6 +2,12 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Candidate attribution (V56).** Equal-byte copies cannot justify reusing a catalog when candidates move between global and per-sample input roles. Within one role a content-identical move remains eligible.
+- **Input handling (V57, V58).** iPHoP accepts valid gzip query catalogs and retains the original query identity. The CRISPR spacer match adapter rejects malformed and missing reference FASTA and retains its genuine empty-reference state.
+- **Opt-in candidate method (V63).** Imported per-sample caller support can participate in the existing candidate-tier rule after validating exact sequence hashes, unique candidate IDs and distinct caller names. Configurations without this opt-in keep their historical input route.
+- **Opt-in summary readers and taxonomy (V59).** `result_summary.table_adapters` connects the PhaBOX and geNomad native-file adapters through Snakemake. `taxonomy_policy: phabox_without_genomad_class` permits independent PhaBOX family assignment when geNomad has no named class. The default policy remains `legacy`.
+- **Run acceptance.** `verify_contracts.py --require-product-receipts` requires a succeeded attempt and checks receipted products and directory inventories, including the required native catalog and summary outputs.
+
 - **Result correction (V65).** In `lifestyle_by_sample.tsv`, `votu_count` counts vOTUs with TPM > 0 in that sample. Category catalog denominators, TPM sums and the `Unresolved` category remain available.
 
 - **Comparison input validation (V62, V66).** `compare` requires unique TPM rows and sample columns, an exact match between TPM row identifiers and the representative catalog, and the same samples in the default policy's mapping summary. It verifies native result files against completed-product receipts when present and labels legacy native files without receipts as unverified.

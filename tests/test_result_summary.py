@@ -821,3 +821,56 @@ def test_invalid_adapter_selection_leaves_no_result_directory(tmp_path, files, f
     result, out = run_summary(tmp_path, files, extra=extra)
     assert result.returncode == 2 and error in result.stderr
     assert not out.exists()
+
+
+def test_named_adapter_rejects_wrong_native_header(tmp_path):
+    malformed = tmp_path / "phabox.tsv"
+    malformed.write_text("Unrelated\tStatus\nv1\tprevious tool failure\n")
+    process, out = run_summary(tmp_path, {}, extra=("--table", f"phabox={malformed}"))
+    assert process.returncode != 0 and "Accession" in process.stderr
+    assert not (out / "status.json").exists()
+
+
+def test_opt_in_phabox_fallback_keeps_source_fields_distinct(tmp_path):
+    genomad = tmp_path / "genomad.tsv"
+    genomad.write_text(
+        "seq_name\tlineage\n" "v1\tViruses;Realm;Kingdom;Phylum\n" "v2\tViruses;Realm;Kingdom;Phylum;Class\n"
+    )
+    phabox = tmp_path / "phabox.tsv"
+    phabox.write_text("Accession\tLineage\nv1\tclass:Other;family:Fam\nv2\tclass:Other;family:OtherFam\n")
+    files = {"genomad": str(genomad), "phabox": str(phabox)}
+    result, legacy = run_summary(tmp_path, files)
+    assert result.returncode == 0, result.stderr
+    assert read(legacy / "annotation.tsv")[0]["consensus_source"] == "geNomAD"
+
+    alternative = tmp_path / "alternative"
+    result, _ = run_summary(
+        tmp_path,
+        files,
+        extra=(
+            "--taxonomy-policy",
+            "phabox_without_genomad_class",
+            "--out",
+            str(alternative),
+        ),
+    )
+    assert result.returncode == 0, result.stderr
+    first, second = read(alternative / "annotation.tsv")
+    assert (first["genomad_class"], first["consensus_family"], first["consensus_family_source"]) == (
+        "Phylum_Unclassified",
+        "Fam",
+        "PhaBOX2",
+    )
+    assert second["consensus_source"] == "geNomAD" and second["phabox_family_check"] == "class_conflict"
+    assert (
+        json.loads((alternative / "status.json").read_text())["taxonomy_policy"]
+        == "phabox_without_genomad_class"
+    )
+
+
+def test_genomad_virus_summary_is_not_a_taxonomy_table(tmp_path):
+    virus_summary = tmp_path / "query_virus_summary.tsv"
+    virus_summary.write_text("seq_name\ttaxonomy\tdummy_column\nv1\tViruses;R;K;P;Class\t0.8\n")
+    result, out = run_summary(tmp_path, {}, extra=("--table", f"genomad={virus_summary}"))
+    assert result.returncode != 0 and "lineage" in result.stderr
+    assert not (out / "status.json").exists()

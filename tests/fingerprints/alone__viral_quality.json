@@ -2,7 +2,8 @@
  "code": {
   "workflow/scripts/catalogs/checkv_policy.py": "c5a1984308dc6a828a9906c206c862760e0f7898cf86a17f149b11a899f1000a",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
-  "workflow/scripts/catalogs/quality.py": "1cc2845335d5ac0ddcbbb638fba689c4dc53aebafb77239373fe68755f74b842",
+  "workflow/scripts/catalogs/quality.py": "e2005017750bde3759234c9e70e02ca50530e60a95e98c9e06e91352c5c62e2a",
+  "workflow/scripts/lib/candidate_sources.py": "373f1950f77dd05edd504f50f205e18ad3e4afc80e873b1e49f32a059d6182e9",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {

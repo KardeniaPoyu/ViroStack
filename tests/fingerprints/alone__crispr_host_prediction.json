@@ -1,10 +1,10 @@
 {
  "code": {
-  "workflow/scripts/control/config.py": "638c6ae9890d78cf6ee8c9a723cb9835965d1ddf2d3be389b7bf86e667bec0f8",
+  "workflow/scripts/control/config.py": "73ce9cbb954ccacfee539cf29b039fe047fa290dfbfb05ae5a16f7b11cea0e1a",
   "workflow/scripts/control/errors.py": "d27e46b0612db0111a513aeb69a82d4801c29c8c133fb81eb240a3a7f9ed3619",
-  "workflow/scripts/control/identity.py": "652416df0eb14970f74c15338e2a5a84dcef9bf7fdb7255a85a7ccb5104f83d4",
+  "workflow/scripts/control/identity.py": "abbaadb8240d475a418c86a3c96a206fc60f290554c38a5a94b7051e55cf2e56",
   "workflow/scripts/control/modules.py": "6ad39d664a5c37ea2e9cc17f2aa93edaf5d5b6b5a0cdc9fbb90215f68cc4f75c",
-  "workflow/scripts/control/products.py": "be776b179754398e0e4d6d2903023dca768576974fb48595fc820036bf0bc6b5",
+  "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
   "workflow/scripts/control/release.py": "4cafbf2bf3a14c33aa3ed7857fd59c9384c7f909850d521b7ae8b1e2249aa74d",
   "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",
   "workflow/scripts/databases/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -16,6 +16,7 @@
   "workflow/scripts/host/crispropendb.py": "54f93c0dedc67e1b9fcc0997c8c1111c076997e3c58c4d2d787db6196c21e4ee",
   "workflow/scripts/lib/abundance_bundle.py": "b81628dc5d31f5d9ba2002616a0b2250d7a47a12d5210fbd8b44f2497bbd1fd1",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/result_adapters.py": "b424006c89818389a972bf0ae98ddac742d1debc77513cf7b87dfd34b6a59857",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },

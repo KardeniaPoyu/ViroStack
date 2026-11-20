@@ -428,49 +428,57 @@ def read_clusters(path: Path, manifest):
 
 
 def read_genomad(path: Path):
-    out = {}
     with path.open(newline="") as handle:
-        for row in csv.DictReader(handle, delimiter="\t"):
-            votu = row.get("seq_name", "")
-            if not votu:
-                continue
-            if votu in out:
-                raise ValueError(f"Duplicate geNomad seq_name: {votu}")
-            rec = {
-                "genomad_lineage": row.get("lineage", ""),
-                "genomad_agreement": row.get("agreement", ""),
-                "genomad_taxid": row.get("taxid", ""),
-            }
-            for rank, value in parse_genomad_lineage(row.get("lineage", "")).items():
-                rec[f"genomad_{rank}"] = value
-            out[votu] = rec
+        return genomad_records(csv.DictReader(handle, delimiter="\t"))
+
+
+def genomad_records(rows):
+    out = {}
+    for row in rows:
+        votu = row.get("seq_name", "")
+        if not votu:
+            continue
+        if votu in out:
+            raise ValueError(f"Duplicate geNomad seq_name: {votu}")
+        rec = {
+            "genomad_lineage": row.get("lineage", ""),
+            "genomad_agreement": row.get("agreement", ""),
+            "genomad_taxid": row.get("taxid", ""),
+        }
+        for rank, value in parse_genomad_lineage(row.get("lineage", "")).items():
+            rec[f"genomad_{rank}"] = value
+        out[votu] = rec
     return out
 
 
 def read_phabox(path: Path):
-    out = {}
     with path.open(newline="") as handle:
-        for row in csv.DictReader(handle, delimiter="\t"):
-            votu = row.get("Accession", "")
-            if not votu:
-                continue
-            if votu in out:
-                raise ValueError(f"Duplicate PhaBOX Accession: {votu}")
-            rec = {
-                "phabox_lineage": row.get("Lineage", ""),
-                "phabox_genus": row.get("Genus", ""),
-                "phabox_genus_cluster": row.get("GenusCluster", ""),
-                "phabox_lifestyle": row.get("TYPE", ""),
-                "phabox_lifestyle_score": row.get("PhaTYPScore", ""),
-                "phabox_host": row.get("Host", ""),
-                "phabox_host_score": row.get("CHERRYScore", ""),
-                "phabox_host_method": row.get("Method", ""),
-                "phabox_host_ncbi_lineage": row.get("Host_NCBI_lineage", ""),
-                "phabox_host_gtdb_lineage": row.get("Host_GTDB_lineage", ""),
-            }
-            for rank, value in parse_phabox_lineage(row.get("Lineage", "")).items():
-                rec[f"phabox_{rank}"] = value or "Unclassified"
-            out[votu] = rec
+        return phabox_records(csv.DictReader(handle, delimiter="\t"))
+
+
+def phabox_records(rows):
+    out = {}
+    for row in rows:
+        votu = row.get("Accession", "")
+        if not votu:
+            continue
+        if votu in out:
+            raise ValueError(f"Duplicate PhaBOX Accession: {votu}")
+        rec = {
+            "phabox_lineage": row.get("Lineage", ""),
+            "phabox_genus": row.get("Genus", ""),
+            "phabox_genus_cluster": row.get("GenusCluster", ""),
+            "phabox_lifestyle": row.get("TYPE", ""),
+            "phabox_lifestyle_score": row.get("PhaTYPScore", ""),
+            "phabox_host": row.get("Host", ""),
+            "phabox_host_score": row.get("CHERRYScore", ""),
+            "phabox_host_method": row.get("Method", ""),
+            "phabox_host_ncbi_lineage": row.get("Host_NCBI_lineage", ""),
+            "phabox_host_gtdb_lineage": row.get("Host_GTDB_lineage", ""),
+        }
+        for rank, value in parse_phabox_lineage(row.get("Lineage", "")).items():
+            rec[f"phabox_{rank}"] = value or "Unclassified"
+        out[votu] = rec
     return out
 
 
@@ -775,7 +783,7 @@ def genomad_taxonomy(rec):
     return taxonomy
 
 
-def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
+def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0, *, phabox_fallback=False):
     """One taxonomy per vOTU: IMG/VR above both thresholds, else geNomad, else PhaBOX2.
 
     The order is a priority, not a comparison of depth: geNomad wins whenever it names a class (audit
@@ -794,6 +802,12 @@ def choose_consensus(rec, identity_percent=95.0, query_coverage_percent=85.0):
         strict_imgvr = False
     if strict_imgvr and rec.get("imgvr_lineage"):
         return "IMGVR_strict", "high", parse_imgvr_taxonomy(rec["imgvr_lineage"])
+    if (
+        phabox_fallback
+        and not names_taxon(rec.get("genomad_class"))
+        and names_taxon(rec.get("phabox_family"))
+    ):
+        return "PhaBOX2", "medium", {rank: rec.get(f"phabox_{rank}", "Unclassified") for rank in RANKS}
     if rec.get("genomad_class", "Unclassified") != "Unclassified":
         return "geNomAD", "medium", genomad_taxonomy(rec)
     if rec.get("phabox_family", "Unclassified") != "Unclassified":

@@ -3,7 +3,7 @@
 Status: discussion record of 2026-11-15, reviewed on 2026-11-16; not a commitment. It exists so that a new
 session (human or AI) can continue without the chat. Companion pages: [work plan](work-plan.md) (work
 packages, waves, decisions to make, acceptance suite), [Snakemake features](snakemake-features.md) and
-[design notes](design-notes.md). Verification claims about the code stay in
+[design notes](design-notes.md). See [modular result summaries](summary-adapters.md) for the reader and consumer contract. Verification claims about the code stay in
 [evidence](../evidence.md); nothing here raises a module's level.
 
 ## Mission

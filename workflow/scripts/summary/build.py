@@ -10,9 +10,16 @@ from common import fasta, status, table
 import source_functions as source
 import source_branches as branches
 from lib.abundance_bundle import check_external_policies
+from lib.result_adapters import (
+    LEGACY_TAXONOMY,
+    NATIVE_TABLE_COLUMNS,
+    PHABOX_WITHOUT_GENOMAD_CLASS,
+    TAXONOMY_POLICIES,
+)
+from lib.tables import read_tsv
 from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, FILTERED_ALL, NO_HITS, public_state
 
-TABLE_ADAPTERS = {"genomad": source.read_genomad, "phabox": source.read_phabox}
+TABLE_ADAPTERS = {"genomad": source.genomad_records, "phabox": source.phabox_records}
 
 TOOLS = ("genomad", "phabox", "imgvr", "iphop", "dramv", "eggnog", "checkv", "crispropendb")
 # Every state this summary writes is a public word of lib/states.py (decision B5-D4). A source read from
@@ -235,6 +242,7 @@ def fields(rows, required):
 def input_tables(parser, args):
     """Resolve opted-in file adapters into the same source names used by the existing CLI."""
     inputs = json.loads(args.sources)
+    named = set()
     for spec in args.table:
         name, sep, path = spec.partition("=")
         if not sep or not path.strip():
@@ -244,7 +252,18 @@ def input_tables(parser, args):
         if name in inputs:
             parser.error(f"table source listed twice: {name}")
         inputs[name] = path
-    return inputs
+        named.add(name)
+    return inputs, named
+
+
+def read_adapted_table(tool, path):
+    """Validate the native table at the adapter boundary and reuse the established normalization."""
+    columns = NATIVE_TABLE_COLUMNS[tool]
+    key = columns[0]
+    _, rows = read_tsv(path, columns)
+    if any(not row[key].strip() for row in rows):
+        raise ValueError(f"{path}: blank {key} in {tool} input")
+    return TABLE_ADAPTERS[tool](rows)
 
 
 def main():
@@ -263,8 +282,9 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--imgvr-identity", type=float, default=95.0)
     p.add_argument("--imgvr-coverage", type=float, default=85.0)
+    p.add_argument("--taxonomy-policy", choices=TAXONOMY_POLICIES, default=LEGACY_TAXONOMY)
     a = p.parse_args()
-    inputs = input_tables(p, a)
+    inputs, named = input_tables(p, a)
     statuses = json.loads(a.statuses)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -284,12 +304,14 @@ def main():
         states[tool], origins[tool] = state, THIS_RUN
     loaded = {}
     for tool, reader in (
-        *TABLE_ADAPTERS.items(),
+        ("genomad", source.read_genomad),
+        ("phabox", source.read_phabox),
         ("iphop", source.read_iphop),
         ("dramv", source.read_dramv),
     ):
         if tool in inputs and states[tool] != EMPTY_CANDIDATES:
-            loaded[tool] = reader(Path(inputs[tool]))
+            path = Path(inputs[tool])
+            loaded[tool] = read_adapted_table(tool, path) if tool in named else reader(path)
     if "iphop_record" in inputs:
         loaded["iphop"], states["iphop"] = iphop_from_record(inputs["iphop_record"])
         origins["iphop"] = THIS_RUN
@@ -347,7 +369,10 @@ def main():
                     rec["checkv_" + key if not key.startswith("checkv_") else key] = value
         if any(states[t] != DISABLED for t in ("genomad", "phabox", "imgvr")):
             provenance, confidence, taxonomy = source.choose_consensus(
-                rec, a.imgvr_identity, a.imgvr_coverage
+                rec,
+                a.imgvr_identity,
+                a.imgvr_coverage,
+                phabox_fallback=a.taxonomy_policy == PHABOX_WITHOUT_GENOMAD_CLASS,
             )
             rec["consensus_source"] = provenance
             rec["consensus_confidence"] = confidence
@@ -467,6 +492,7 @@ def main():
         out / "status.json",
         COMPLETED if expected else EMPTY_CANDIDATES,
         catalog_sequences=len(expected),
+        **({"taxonomy_policy": a.taxonomy_policy} if a.taxonomy_policy != LEGACY_TAXONOMY else {}),
         abundance=COMPLETED if has_abundance else DISABLED,
         abundance_origin=abundance_origin,
         abundance_policy=abundance_policy,

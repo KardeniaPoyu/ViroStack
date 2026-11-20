@@ -1,3 +1,7 @@
+# Opt selected sources into their native-table adapters (the other sources keep the original entry).
+table_adapters: []
+# legacy, or phabox_without_genomad_class when the independent PhaBOX family is desired.
+taxonomy_policy: legacy
 # Each import is an explicit external native-format table, relative to project.root.
 # If omitted, enabled modules supply their own outputs; disabled sources are `disabled`.
 # counts, tpm, rpkm and mean_depth are one abundance set: all four, or none to read viral_abundance's

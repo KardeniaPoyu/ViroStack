@@ -78,6 +78,7 @@ class SampleProduct:
     fallback: Fallback | None = None
     provenance: tuple[str, str] | None = None  # (table template, id column)
     note: str = ""
+    caller_support: bool = False
 
 
 @dataclass(frozen=True)
@@ -246,6 +247,7 @@ def _sample_product(reader: _Reader, name: str, value: Any) -> SampleProduct:
     data = reader.mapping(value, where, ("columns",), ("fallback", "provenance", "note"))
     columns = _columns(reader, data["columns"], f"{where}.columns")
     fallback = provenance = None
+    caller_support = False
     if "fallback" in data:
         spec = reader.mapping(data["fallback"], f"{where}.fallback", ("columns", "when"), ("reason",))
         alternative = _columns(reader, spec["columns"], f"{where}.fallback.columns")
@@ -274,13 +276,23 @@ def _sample_product(reader: _Reader, name: str, value: Any) -> SampleProduct:
                 f"{where}.provenance",
                 "goes with a product of one FASTA column (contigs or viral_candidates) and no fallback",
             )
-        spec = reader.mapping(data["provenance"], f"{where}.provenance", ("table", "id_column"))
+        spec = reader.mapping(
+            data["provenance"], f"{where}.provenance", ("table", "id_column"), ("caller_support",)
+        )
+        caller_support = spec.get("caller_support", False)
+        if type(caller_support) is not bool or (
+            caller_support and ("viral_candidates" not in columns or spec["id_column"] != "candidate_id")
+        ):
+            reader.fail(
+                f"{where}.provenance.caller_support",
+                "must be a boolean; true requires viral_candidates with id_column candidate_id",
+            )
         provenance = (
             reader.template(spec["table"], f"{where}.provenance.table", per_sample=True),
             reader.text(spec["id_column"], f"{where}.provenance.id_column"),
         )
     note = reader.text(data["note"], f"{where}.note").strip() if "note" in data else ""
-    return SampleProduct(name, columns, fallback, provenance, note)
+    return SampleProduct(name, columns, fallback, provenance, note, caller_support)
 
 
 def _run_products(reader: _Reader, value: Any) -> tuple[dict[str, str], tuple[str, str] | None]:
@@ -625,6 +637,8 @@ def _choose(run: Path, sample: str, product: SampleProduct, missing: list, diffe
             _record(column, fasta, sample, sequences=count),
             _record(f"{column}_provenance", table, sample, digest=True),
         ]
+        if product.caller_support:
+            primary["viral_candidates_provenance"] = table
         return Chosen(primary, records, sequences=count)
     chosen, fallback, extra = primary, False, []
     if product.fallback:
@@ -859,9 +873,11 @@ def check_recipe(configured: dict[str, Any], found: Found) -> None:
 def _sample_table(found: Found, samples: list[str]) -> str:
     from control.recipes import SAMPLE_HEADER
 
-    rows = ["\t".join(SAMPLE_HEADER)]
-    blank = {column: "" for column in COLUMNS}
-    rows += ["\t".join([s] + [found.rows.get(s, blank)[column] for column in COLUMNS]) for s in samples]
+    columns = SAMPLE_HEADER[1:]
+    if any(found.rows.get(sample, {}).get("viral_candidates_provenance") for sample in samples):
+        columns = [*columns, "viral_candidates_provenance"]
+    rows = ["\t".join(["sample", *columns])]
+    rows += ["\t".join([s] + [found.rows.get(s, {}).get(column, "") for column in columns]) for s in samples]
     return "\n".join(rows) + "\n"
 
 
