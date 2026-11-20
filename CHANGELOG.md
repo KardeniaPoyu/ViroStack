@@ -2,6 +2,33 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Method change: VirSorter2's internal tools come from ViroStack's pinned environment.** VirSorter2
+  now always runs with `--use-conda-off` (`run_virsorter_checked.py`, used by `viral_detection` and the
+  DRAM-v context step). Before, its rules ran in an unpinned environment that VirSorter2 solved from its
+  own `virsorter/envs/vs2.yaml` into `<database>/conda_envs` at run time. The `virsorter2` environment
+  now holds those tools at the versions of the mp75 run's VirSorter2 rule environment
+  (`conda_envs/601b2793`; its sibling `70fb0f76` has the same tool versions): Python 3.8.20,
+  HMMER 3.4, Prodigal 2.6.3, LAST 1651, scikit-learn 0.22.1 (VirSorter2's classifiers are 0.22.1
+  pickles), imbalanced-learn 0.7.0, screed 1.1.3, NumPy 1.23.5, SciPy 1.10.1, pandas 1.2.5,
+  joblib 1.4.2, seaborn 0.13.2, matplotlib 3.7.3, click 8.1.7, ncbi-genome-download 0.3.3 and
+  OpenBLAS 0.3.25, all with the same builds as that environment. Differences: ruamel.yaml 0.16.12
+  instead of 0.18.6 (VirSorter2 2.2.4 requires 0.16.*), Perl 5.44.0 and GNU parallel 20260922
+  instead of 5.32.1 and 20260422 (not called by `virsorter run`), and newer system libraries
+  (libgcc 16.2 instead of 15.2). VirSorter2 2.2.4 and its scheduler (now `snakemake-minimal` 5.26.0,
+  as in the mp75 `metavirome` environment, instead of the full `snakemake` 5.26.0 package) are
+  unchanged; the environment's Python moves from 3.9.23 to 3.8.20. VirSorter2's parameter template
+  is the packaged `template-config-original.yaml` plus `DBDIR`, as before, but it is now written to a
+  private HOME of each attempt instead of into the installed package, so a user's
+  `~/.virsorter/template-config.yaml` no longer applies. The attempt identity records the rule
+  executables, the scikit-learn version and the template, so an old workdir is not resumed.
+  `virsorter2.linux-64.pin.txt` is regenerated (194 packages).
+- **VirSorter2 database fixes.** `tool-setup --resource virsorter2` runs `virsorter setup
+  --skip-deps-install`, moves the setup's `.snakemake/` records to the logs and removes its empty
+  `conda_envs/`, so the published folder registers. A VirSorter2 run fails if it changed anything in
+  its database folder or installed package. The bundled registry entry expected `**/*.pkl`, which an
+  official database does not have; it now lists `hmm/viral/combined.hmm`, `hmm/pfam/*.hmm`,
+  `group/*/model`, `group/*/hallmark-gene.list` and `rbs/rbs-catetory.tsv` (checked against a
+  2.2.4 setup of 2026-06-22).
 - **DRAM-v database registration fix.** The DRAM validator refused every CONFIG with a null search
   channel. A standard DRAM 1.4.6 setup without a KEGG licence and with `--skip_uniref` has
   `kegg: null` and `uniref: null`, and its `kegg_description` and `uniref_description` tables are

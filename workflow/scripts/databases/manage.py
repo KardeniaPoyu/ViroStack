@@ -827,6 +827,10 @@ def run_tool_setup(
                 f"Tool setup failed ({exc}); staging {stage} and log {log} were kept"
             ) from exc
         shutil.rmtree(scratch)
+        try:
+            tidied = tool_setup.tidy_output(setup, stage / "data", log.with_suffix(".records"))
+        except (tool_setup.ToolSetupError, OSError) as exc:
+            raise ResourceError(f"{exc}; staging {stage} and log {log} were kept") from exc
         receipt = validate_resource(stage / "data", spec, name)
         receipt.update(
             source_url=None,
@@ -834,6 +838,7 @@ def run_tool_setup(
             upstream_checksum_verified=False,
             preparation="tool_setup",
             setup_command=plan_data["setup_command"],
+            setup_records=tidied,
             environment_spec=plan_data["environment_spec"],
             environment_spec_sha256=digest(spec_file),
         )

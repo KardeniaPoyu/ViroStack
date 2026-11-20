@@ -18,8 +18,8 @@
   "workflow/envs/dramv.yaml": "b6a8a310ccfa5957d894472eac2feae45445d76683574b5c128481c6b5572850",
   "workflow/envs/eggnog.linux-64.pin.txt": "eef7478f1b4f5e57e81786f9b34a43d0dde5564e8d47d9dec3df398bc295adcf",
   "workflow/envs/eggnog.yaml": "cd1667659e254bdc1778f4133d681ca90f7985c05daffeae008e9cae3156e612",
-  "workflow/envs/virsorter2.linux-64.pin.txt": "56f54c2597039f1554273720998e6fc376f9c01dd759b11f9b810bdaded1209e",
-  "workflow/envs/virsorter2.yaml": "9bd6461c3c1e35d1735915f1a74e62f69910afb14a76e05ba946f7f28dfca8b4"
+  "workflow/envs/virsorter2.linux-64.pin.txt": "2c90981f57f987aac00c66ca8654b147a9b56328b51bc4dc7a3536b5bce42606",
+  "workflow/envs/virsorter2.yaml": "774a39ff8f8e69615c486815681cf7cee4162c41c09009087ab5517dbfebca92"
  },
  "job_counts": {
   "all": 1,

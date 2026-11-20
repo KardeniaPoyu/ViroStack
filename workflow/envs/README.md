@@ -54,6 +54,11 @@ guarantee identical Conda builds.
   package had a different version). It uses Python 3.7 per its
   [Bioconda dependency constraints](https://bioconda.github.io/recipes/vibrant/README.html); the
   caller wrapper and validator were checked statically for Python 3.7.
+- **VirSorter2 2.2.4** runs with `--use-conda-off`, so its rules use this environment instead of one
+  it would solve from its own `vs2.yaml` inside the database folder. The YAML therefore also pins the
+  tools of `vs2.yaml` (HMMER, Prodigal, LAST, scikit-learn 0.22.1 for the pickled classifiers, Python
+  3.8 and the libraries) at the versions of the source study's VirSorter2 rule environment, with
+  OpenBLAS, and `snakemake-minimal` 5.26.0 as the nested scheduler.
 - **CheckV** pins CheckV, DIAMOND, HMMER, pyrodigal and pyrodigal-gv to the source versions;
   CheckV uses pyrodigal-gv rather than a Prodigal executable.
 - **Abundance** uses exact matches for CoverM 0.8.0, BWA 0.7.19 and samtools 1.23.1 so Conda prefix

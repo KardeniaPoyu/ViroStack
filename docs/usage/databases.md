@@ -50,7 +50,11 @@ For resources a tool prepares with its own command (currently VirSorter2: `virso
    `REF_ROOT/.tool-envs/<tool>-<spec hash>` (reused when present), with `conda`, `mamba` or
    `micromamba` from `--conda-exe` or `PATH`.
 2. It runs the setup with `conda run -p PREFIX` into a fresh staging directory under
-   `REF_ROOT/.staging`, under the per-resource lock, logging to `REF_ROOT/.logs`.
+   `REF_ROOT/.staging`, under the per-resource lock, logging to `REF_ROOT/.logs`. VirSorter2 runs
+   `virsorter setup --skip-deps-install`: it downloads the database but solves no environment into
+   it (ViroStack runs VirSorter2 with `--use-conda-off` in the pinned `virsorter2` environment). The
+   setup's Snakemake records (`.snakemake/`) are moved to `REF_ROOT/.logs/<resource>-<version>.records`
+   and its empty `conda_envs/` is removed; a non-empty `conda_envs/` fails the setup.
 3. It validates the result against the registry patterns, writes a schema 2 `manifest.json` and
    publishes `REF_ROOT/<resource>/<version>/{data,manifest.json}` atomically.
 

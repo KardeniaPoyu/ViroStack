@@ -13,8 +13,8 @@
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
   "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
-  "workflow/envs/virsorter2.linux-64.pin.txt": "56f54c2597039f1554273720998e6fc376f9c01dd759b11f9b810bdaded1209e",
-  "workflow/envs/virsorter2.yaml": "9bd6461c3c1e35d1735915f1a74e62f69910afb14a76e05ba946f7f28dfca8b4"
+  "workflow/envs/virsorter2.linux-64.pin.txt": "2c90981f57f987aac00c66ca8654b147a9b56328b51bc4dc7a3536b5bce42606",
+  "workflow/envs/virsorter2.yaml": "774a39ff8f8e69615c486815681cf7cee4162c41c09009087ab5517dbfebca92"
  },
  "job_counts": {
   "all": 1,
