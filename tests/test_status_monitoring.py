@@ -228,6 +228,66 @@ def test_slurm_ids_states_and_logs_reach_the_report(tmp_path, release):
 
 
 @pytest.mark.parametrize(
+    ("relative_log", "message", "scheduler_state", "exit_class", "evidence"),
+    [
+        (
+            "logs/scheduler/4244.log",
+            "Unsafe watchdog threshold/interval",
+            "FAILED",
+            "scheduler_config",
+            "Unsafe watchdog threshold/interval",
+        ),
+        (
+            "logs/scheduler/4244.log",
+            "Invalid watchdog threshold/interval",
+            "FAILED",
+            "scheduler_config",
+            "Invalid watchdog threshold/interval",
+        ),
+        (
+            "logs/qc/S1/fastp.log",
+            "Unsafe watchdog threshold/interval",
+            "FAILED",
+            "tool_error",
+            "Unsafe watchdog threshold/interval",
+        ),
+        (
+            "logs/scheduler/4244.log",
+            "Unsafe watchdog threshold/interval",
+            "OUT_OF_MEMORY",
+            "oom",
+            "scheduler state OUT_OF_MEMORY",
+        ),
+    ],
+)
+def test_generic_slurm_watchdog_failure(
+    tmp_path, release, relative_log, message, scheduler_state, exit_class, evidence
+):
+    run = tmp_path / "proj/runs/one"
+    attempt = start(run, release)
+    write_log(
+        run,
+        RUNNING,
+        extra=(
+            "\nrule qc_reads:\n    jobid: 1\n    wildcards: sample=S1\n"
+            "Submitted job 1 with external jobid '4244'.\n"
+            "Error in rule qc_reads:\n    jobid: 1\n    log: logs/qc/S1/fastp.log\n"
+        ),
+    )
+    write_tool_log(run, relative_log, message + "\n")
+    finish_attempt(run, attempt, "failed")
+
+    report = report_of(run, scheduler=lambda ids: {"4244": scheduler_state})
+    [job] = report["failed_jobs"]
+    assert (job["scheduler_job_id"], job["scheduler_state"]) == ("4244", scheduler_state)
+    assert (job["exit_class"], job["exit_evidence"]) == (exit_class, evidence)
+    if exit_class == "scheduler_config":
+        assert "VIROME_THREAD_WARN" in job["hint"] and "resume the same run" in job["hint"]
+        assert report["next"]["rule"] == "failed"
+        assert " resume " in report["next"]["command"]
+
+
+@pytest.mark.parametrize(
     ("state", "phase", "rule"),
     [
         ("RUNNING", "running", "running"),
