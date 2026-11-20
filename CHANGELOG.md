@@ -37,7 +37,7 @@
 
 - **Imported candidate validation (V64).** Per-sample FASTA and provenance IDs must be unique and match. Where the provenance records an uppercase-sequence `sequence_sha256`, the import validates it before writing the project. Legacy rows without hashes retain the ID check.
 
-- **Optional CLI interface (candidate adapter pilot, no default workflow change).** The candidate merge script accepts repeated named caller inputs alongside its existing legacy interface. The workflow still uses the original flags. Named geNomad input accepts only an explicitly supplied candidate FASTA. Existing caller order, sequence keys, exact and overlap counts, and output bytes match in local synthetic fixtures. Eight plan fingerprints change only the merge script hash.
+- **Named caller inputs (candidate adapter pilot).** The candidate merge script accepts repeated `--caller NAME=PATH` inputs, and the workflow now passes the native callers this way; the legacy flags remain accepted. Named geNomad input accepts only an explicitly supplied candidate FASTA. Existing caller order, sequence keys, exact and overlap counts, and output bytes match the legacy flags in local synthetic fixtures. A DeepVirFinder score table with repeated names, non-integer lengths, lengths that differ from the assembly record, passing names absent from the assembly, or scores and p-values outside 0–1 now stops the merge. No result changes for valid inputs.
 
 - Establish a generic configuration-driven workflow with external project/run directories.
 - Separate analysis code, shared resources, logs, provenance and private support cases.
