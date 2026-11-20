@@ -1,0 +1,480 @@
+{
+  "scripts/acceptance.py": {
+    "amg_evidence": 1,
+    "catalog_quality": 4,
+    "coverm": 3,
+    "host_prediction": 2,
+    "img/vr": 1,
+    "imgvr": 7,
+    "iphop": 13,
+    "megahit": 1,
+    "report": 27,
+    "result_summary": 26,
+    "viral_abundance": 7,
+    "viral_catalog": 5,
+    "viral_diversity": 1
+  },
+  "scripts/evidence_digest.py": {
+    "qc": 2
+  },
+  "scripts/generate_status_schema.py": {
+    "report": 1
+  },
+  "scripts/module_map.py": {
+    "qc": 1
+  },
+  "scripts/pipeline.py": {
+    "report": 26
+  },
+  "scripts/plan_fingerprint.py": {
+    "assembly": 2,
+    "dvf": 1,
+    "qc": 1,
+    "vcontact3": 2,
+    "viral_catalog": 1
+  },
+  "scripts/rule_text.py": {
+    "report": 1
+  },
+  "scripts/verify_contracts.py": {
+    "amg_evidence": 4,
+    "catalog_quality": 6,
+    "checkv": 8,
+    "contamination_flags": 1,
+    "coverm": 7,
+    "report": 17,
+    "result_summary": 37,
+    "viral_abundance": 11,
+    "viral_annotation": 2,
+    "viral_catalog": 14,
+    "viral_quality": 6
+  },
+  "workflow/Snakefile": {
+    "amg_evidence": 1,
+    "assembly": 1,
+    "catalog_quality": 1,
+    "contamination_flags": 1,
+    "crispr": 1,
+    "crispr_host_prediction": 1,
+    "defense": 1,
+    "euk_rrna": 1,
+    "functional_annotation": 1,
+    "functional_summary": 1,
+    "gene_sharing": 1,
+    "host_filter": 1,
+    "host_prediction": 1,
+    "mag_abundance": 1,
+    "mag_annotation": 1,
+    "mag_binning": 1,
+    "mag_catalog": 1,
+    "mag_collection": 1,
+    "mag_quality": 1,
+    "mag_virus_integration": 1,
+    "marker_tree": 1,
+    "microbial_profiles": 1,
+    "microdiversity": 1,
+    "qc": 1,
+    "reference_annotation": 1,
+    "reference_comparison": 1,
+    "report": 2,
+    "result_summary": 1,
+    "sample_summary": 1,
+    "viral_abundance": 1,
+    "viral_annotation": 1,
+    "viral_catalog": 1,
+    "viral_detection": 1,
+    "viral_diversity": 1,
+    "viral_quality": 1
+  },
+  "workflow/rules/common.smk": {
+    "amg_evidence": 10,
+    "contamination_flags": 12,
+    "dram-v": 2,
+    "dramv": 1,
+    "euk_rrna": 4,
+    "functional_summary": 1,
+    "genomad": 8,
+    "mag_catalog": 1,
+    "mag_quality": 1,
+    "mag_virus_integration": 2,
+    "viral_abundance": 8,
+    "viral_annotation": 4,
+    "viral_detection": 2,
+    "viral_diversity": 7
+  },
+  "workflow/scripts/control/adopt_products.py": {
+    "amg_evidence": 1,
+    "checkv": 1,
+    "dram-v": 1,
+    "result_summary": 2,
+    "viral_abundance": 1,
+    "viral_catalog": 3,
+    "viral_diversity": 1
+  },
+  "workflow/scripts/control/audit.py": {
+    "bwa": 2,
+    "catalog_quality": 2,
+    "checkv": 3,
+    "contamination_flags": 2,
+    "coverm": 1,
+    "fastp": 2,
+    "genomad": 8,
+    "qc": 4,
+    "report": 6,
+    "result_summary": 3,
+    "viral_abundance": 1,
+    "viral_catalog": 3,
+    "viral_quality": 3
+  },
+  "workflow/scripts/control/claims.py": {
+    "report": 1
+  },
+  "workflow/scripts/control/config.py": {
+    "amg_evidence": 10,
+    "assembly": 9,
+    "bwa": 3,
+    "catalog_quality": 1,
+    "checkv": 1,
+    "contamination_flags": 2,
+    "coverm": 25,
+    "crispr": 8,
+    "crispr_host_prediction": 1,
+    "defense": 1,
+    "dram-v": 7,
+    "dramv": 11,
+    "drep": 4,
+    "euk_rrna": 2,
+    "functional_annotation": 4,
+    "functional_summary": 3,
+    "gene_sharing": 1,
+    "genomad": 3,
+    "host_filter": 5,
+    "host_prediction": 1,
+    "mag_abundance": 2,
+    "mag_annotation": 4,
+    "mag_binning": 3,
+    "mag_catalog": 8,
+    "mag_collection": 1,
+    "mag_quality": 3,
+    "mag_virus_integration": 1,
+    "marker_tree": 1,
+    "microbial_profiles": 3,
+    "microdiversity": 2,
+    "minced": 1,
+    "qc": 6,
+    "reference_annotation": 1,
+    "reference_comparison": 1,
+    "report": 1,
+    "result_summary": 15,
+    "sample_summary": 1,
+    "samtools": 1,
+    "vcontact3": 1,
+    "viral_abundance": 54,
+    "viral_annotation": 7,
+    "viral_catalog": 15,
+    "viral_detection": 11,
+    "viral_diversity": 1,
+    "viral_quality": 5
+  },
+  "workflow/scripts/control/dbguide.py": {
+    "deepvirfinder": 3,
+    "dvf": 2
+  },
+  "workflow/scripts/control/diagnostics.py": {
+    "report": 24
+  },
+  "workflow/scripts/control/doctor.py": {
+    "assembly": 1
+  },
+  "workflow/scripts/control/envlock.py": {
+    "report": 1
+  },
+  "workflow/scripts/control/errors.py": {
+    "amg_evidence": 4,
+    "bwa": 1,
+    "coverm": 1,
+    "dram-v": 3,
+    "drep": 2,
+    "functional_annotation": 1,
+    "mag_binning": 1,
+    "mag_catalog": 2,
+    "mag_quality": 1,
+    "microbial_profiles": 1,
+    "report": 4,
+    "result_summary": 6,
+    "viral_abundance": 4,
+    "viral_annotation": 1,
+    "viral_catalog": 2
+  },
+  "workflow/scripts/control/export.py": {
+    "amg_evidence": 3,
+    "assembly": 1,
+    "catalog_quality": 1,
+    "contamination_flags": 1,
+    "coverm": 6,
+    "crispr_host_prediction": 1,
+    "functional_summary": 9,
+    "gene_sharing": 1,
+    "genomad": 1,
+    "host_prediction": 1,
+    "humann": 4,
+    "kraken2": 4,
+    "mag_abundance": 2,
+    "mag_annotation": 3,
+    "mag_catalog": 2,
+    "mag_quality": 1,
+    "mag_virus_integration": 2,
+    "metaphlan": 1,
+    "microbial_profiles": 7,
+    "qc": 1,
+    "result_summary": 5,
+    "sample_summary": 5,
+    "viral_abundance": 16,
+    "viral_annotation": 1,
+    "viral_catalog": 4,
+    "viral_diversity": 4,
+    "viral_quality": 1
+  },
+  "workflow/scripts/control/identity.py": {
+    "dvf": 4,
+    "report": 1
+  },
+  "workflow/scripts/control/intake_scan.py": {
+    "report": 6
+  },
+  "workflow/scripts/control/layout_import.py": {
+    "amg_evidence": 1,
+    "checkv": 1,
+    "result_summary": 3,
+    "viral_catalog": 5,
+    "viral_diversity": 1,
+    "viral_quality": 2
+  },
+  "workflow/scripts/control/lock.py": {
+    "report": 2
+  },
+  "workflow/scripts/control/methods.py": {
+    "amg_evidence": 4,
+    "amrfinderplus": 5,
+    "assembly": 8,
+    "barrnap": 5,
+    "blast": 21,
+    "blast+": 1,
+    "blastn": 5,
+    "blastp": 3,
+    "bowtie 2": 1,
+    "bowtie2": 5,
+    "bracken": 4,
+    "bwa": 10,
+    "bwa-mem": 1,
+    "catalog_quality": 6,
+    "checkm2": 6,
+    "checkv": 36,
+    "concoct": 12,
+    "contamination_flags": 5,
+    "coverm": 29,
+    "crispr": 6,
+    "crispr_host_prediction": 4,
+    "crispropendb": 6,
+    "das tool": 2,
+    "das_tool": 1,
+    "dastool": 4,
+    "deepvirfinder": 17,
+    "defense": 6,
+    "defense-finder": 1,
+    "defensefinder": 5,
+    "diamond": 18,
+    "dram": 8,
+    "dram-v": 15,
+    "dramv": 8,
+    "drep": 8,
+    "dvf": 2,
+    "eggnog": 9,
+    "eggnog-mapper": 3,
+    "eggnogmapper": 1,
+    "euk_rrna": 4,
+    "fastp": 6,
+    "functional_annotation": 5,
+    "functional_summary": 3,
+    "gene_sharing": 4,
+    "genomad": 20,
+    "gtdb-tk": 1,
+    "gtdbtk": 7,
+    "gunc": 8,
+    "hmmer": 9,
+    "host_filter": 3,
+    "host_prediction": 4,
+    "humann": 9,
+    "img/vr": 11,
+    "imgvr": 16,
+    "instrain": 7,
+    "iphop": 13,
+    "iq-tree": 1,
+    "iqtree": 5,
+    "kofamscan": 5,
+    "kraken 2": 2,
+    "kraken2": 6,
+    "mafft": 6,
+    "mag_abundance": 4,
+    "mag_annotation": 4,
+    "mag_binning": 4,
+    "mag_catalog": 10,
+    "mag_collection": 3,
+    "mag_quality": 10,
+    "mag_virus_integration": 3,
+    "marker_tree": 4,
+    "maxbin 2": 1,
+    "maxbin2": 5,
+    "mdmparis-defense-finder": 1,
+    "megahit": 6,
+    "metabat 2": 1,
+    "metabat2": 5,
+    "metaphlan": 14,
+    "microbial_profiles": 4,
+    "microdiversity": 5,
+    "minced": 6,
+    "mmseqs2": 6,
+    "ncbi-amrfinderplus": 1,
+    "phabox": 9,
+    "prodigal": 9,
+    "pyrodigal": 4,
+    "pytorch": 3,
+    "qc": 4,
+    "reference_annotation": 4,
+    "reference_comparison": 4,
+    "refinem": 8,
+    "report": 2,
+    "result_summary": 6,
+    "sample_summary": 3,
+    "samtools": 17,
+    "seqkit": 6,
+    "torch": 1,
+    "vcontact3": 5,
+    "vibrant": 6,
+    "viral_abundance": 8,
+    "viral_annotation": 4,
+    "viral_catalog": 4,
+    "viral_detection": 5,
+    "viral_diversity": 3,
+    "viral_quality": 5,
+    "virsorter": 1,
+    "virsorter2": 10
+  },
+  "workflow/scripts/control/monitor.py": {
+    "report": 21
+  },
+  "workflow/scripts/control/native.py": {
+    "report": 3
+  },
+  "workflow/scripts/control/project_adopt.py": {
+    "report": 7,
+    "viral_catalog": 1
+  },
+  "workflow/scripts/control/recipes.py": {
+    "checkv": 3,
+    "virsorter2": 3
+  },
+  "workflow/scripts/control/report.py": {
+    "report": 1
+  },
+  "workflow/scripts/control/reuse.py": {
+    "result_summary": 2
+  },
+  "workflow/scripts/control/reuse_equiv.py": {
+    "viral_catalog": 1
+  },
+  "workflow/scripts/control/reuse_routing.py": {
+    "genomad": 2,
+    "viral_annotation": 1
+  },
+  "workflow/scripts/control/reuse_table.py": {
+    "assembly": 2,
+    "result_summary": 1,
+    "viral_abundance": 1,
+    "viral_catalog": 2
+  },
+  "workflow/scripts/control/reuse_write.py": {
+    "dramv": 4,
+    "viral_annotation": 1
+  },
+  "workflow/scripts/control/sensitivity.py": {
+    "coverm": 3,
+    "report": 3,
+    "viral_abundance": 1,
+    "viral_catalog": 12,
+    "viral_diversity": 7
+  },
+  "workflow/scripts/control/skills_install.py": {
+    "report": 1
+  },
+  "workflow/scripts/control/snapshot.py": {
+    "checkv": 2,
+    "crispr_host_prediction": 2,
+    "deepvirfinder": 3,
+    "reference_annotation": 2,
+    "viral_catalog": 2,
+    "viral_detection": 2
+  },
+  "workflow/scripts/control/stages.py": {
+    "report": 5
+  },
+  "workflow/scripts/control/status.py": {
+    "crispr": 1,
+    "humann": 1,
+    "mag_quality": 1,
+    "metaphlan": 2,
+    "microbial_profiles": 1,
+    "report": 62
+  },
+  "workflow/scripts/control/status_schema.py": {
+    "crispr": 2,
+    "humann": 1,
+    "mag_annotation": 1,
+    "mag_binning": 1,
+    "mag_quality": 2,
+    "metaphlan": 2,
+    "microbial_profiles": 2,
+    "minced": 1,
+    "report": 10
+  },
+  "workflow/scripts/lib/abundance_bundle.py": {
+    "coverm": 3
+  },
+  "workflow/scripts/lib/candidate_import.py": {
+    "assembly": 2,
+    "genomad": 3
+  },
+  "workflow/scripts/lib/cells.py": {
+    "dram-v": 1,
+    "dramv": 1,
+    "eggnog-mapper": 1
+  },
+  "workflow/scripts/lib/crispr_arrays.py": {
+    "assembly": 3,
+    "crispr": 1,
+    "minced": 6
+  },
+  "workflow/scripts/lib/feature_products.py": {
+    "assembly": 1,
+    "viral_catalog": 1
+  },
+  "workflow/scripts/lib/producer_states.py": {
+    "crispr": 4,
+    "mag_annotation": 1,
+    "mag_binning": 1,
+    "mag_quality": 2,
+    "metaphlan": 2,
+    "microbial_profiles": 1,
+    "report": 1
+  },
+  "workflow/scripts/lib/result_adapters.py": {
+    "dramv": 2,
+    "genomad": 4,
+    "imgvr": 3,
+    "iphop": 11,
+    "phabox": 4
+  },
+  "workflow/scripts/lib/states.py": {
+    "result_summary": 1
+  }
+}
