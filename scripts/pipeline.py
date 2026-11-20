@@ -98,6 +98,57 @@ def cores_option(args):
     return [] if args.profile else ["--cores", "1"]
 
 
+CONDA_CACHE_OPERATION_REFUSED = 97
+
+
+def plan_with_conda_prefix(command, prefix):
+    """Guard the cache in the controller that applies native flags and profiles."""
+    snakemake_bin = Path(command[0]).resolve()
+    interpreters = [snakemake_bin.with_name(name) for name in ("python", "python3")]
+    try:
+        with snakemake_bin.open("rb") as launcher:
+            shebang = launcher.readline(512).decode(errors="replace").strip()
+    except OSError:
+        shebang = ""
+    if shebang.startswith("#!"):
+        interpreter = Path(shebang[2:].strip())
+        if interpreter.is_absolute() and interpreter.name.startswith("python"):
+            interpreters.insert(0, interpreter)
+    python = next(
+        (str(path) for path in interpreters if path.is_file() and os.access(path, os.X_OK)), sys.executable
+    )
+    # Snakemake's maintenance commands bypass dry-run. Intercept its dispatch after the native CLI
+    # has merged profiles and parsed flags. The regular entry point still owns all other behavior.
+    guard = f"""
+import sys
+
+try:
+    from snakemake import cli
+except ImportError as error:
+    sys.exit(f"Cannot load Snakemake in {{sys.executable}}: {{error}}")
+
+dispatch = cli.args_to_api
+
+def guarded_dispatch(args, parser):
+    if args.conda_cleanup_envs or args.conda_create_envs_only:
+        sys.exit({CONDA_CACHE_OPERATION_REFUSED})
+    return dispatch(args, parser)
+
+cli.args_to_api = guarded_dispatch
+cli.main()
+"""
+    status = subprocess.call(
+        [python, "-P", "-c", guard, *command[1:], "--conda-prefix", str(prefix.resolve())]
+    )
+    if status == CONDA_CACHE_OPERATION_REFUSED:
+        raise ConfigError(
+            "Conda environment creation or cleanup can modify the cache even on a dry run. "
+            "Use --list-conda-envs to inspect the cache.",
+            code="RUN008",
+        )
+    return status
+
+
 def print_notices(ctx):
     for notice in getattr(ctx, "notices", []):
         print(notice, file=sys.stderr)
@@ -946,7 +997,11 @@ def main(argv=None):
                 command = snakemake(REPO, source, tmp, args) + ["--dry-run", "--printshellcmds"]
                 if args.profile:
                     command += ["--profile", str(args.profile.resolve())]
-                status = subprocess.call(command)
+                status = (
+                    plan_with_conda_prefix(command, args.conda_prefix)
+                    if args.conda_prefix is not None
+                    else subprocess.call(command)
+                )
             locked = project_lock.find_lock(source) is not None
             ok = status == 0 and not inspection["missing_paths"]
             for item in project_suggestions("plan", source, ok, locked):

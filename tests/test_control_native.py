@@ -1,6 +1,7 @@
 """Use the real Snakemake parser rather than a mock DAG."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -213,6 +214,115 @@ def test_cli_check_reports_lazy_qc_reads_and_plan_allows_inspection(tmp_path):
     planned = subprocess.run(cli + ["plan", "--config", str(source)], text=True, capture_output=True)
     assert planned.returncode == 0, planned.stdout + planned.stderr
     assert "qc_reads" in planned.stdout + planned.stderr
+
+
+@pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake controller is not installed")
+def test_plan_lists_environments_under_its_explicit_conda_prefix(tmp_path, monkeypatch):
+    _, source = report_project(tmp_path)
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    conda = fake_bin / "conda"
+    info = json.dumps({"conda_prefix": str(tmp_path / "base"), "platform": "linux-64"})
+    conda.write_text(
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        "args = sys.argv[1:]\n"
+        f"if args == ['info', '--json']: print({info!r})\n"
+        "elif args == ['--version']: print('conda 25.1.0')\n"
+        "elif args == ['config', '--get', 'channel_priority', '--json']:\n"
+        '    print(\'{"get": {"channel_priority": "strict"}}\')\n'
+        "else: sys.exit('unexpected Conda operation in environment listing: ' + str(args))\n"
+    )
+    conda.chmod(0o755)
+    monkeypatch.setenv("PATH", str(fake_bin), prepend=os.pathsep)
+    monkeypatch.delenv("SNAKEMAKE_PROFILE", raising=False)
+    prefix = tmp_path / "private Conda cache"
+    prefix.mkdir()
+    # Keep the prefix at least two levels above the plan directory so Snakemake lists an absolute path.
+    plan_tmp = tmp_path / "plan-tmp"
+    plan_tmp.mkdir()
+    monkeypatch.setenv("TMPDIR", str(plan_tmp))
+    command = [
+        sys.executable,
+        str(ROOT / "scripts/pipeline.py"),
+        "plan",
+        "--config",
+        str(source),
+        "--conda-prefix",
+        str(prefix),
+    ]
+    result = subprocess.run(
+        [*command, "--", "--list-conda-envs"],
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    (environment,) = [line.split("\t") for line in result.stdout.splitlines() if "core-python.yaml\t" in line]
+    assert Path(environment[-1]).parent == prefix.resolve()
+
+    conda.write_text("#!/bin/sh\nexit 99\n")
+    planned = subprocess.run(command, text=True, capture_output=True)
+    assert planned.returncode == 0, planned.stdout + planned.stderr
+    assert "rule report:" in planned.stdout
+    assert list(prefix.iterdir()) == []
+
+
+@pytest.mark.skipif(not SNAKEMAKE, reason="Snakemake controller is not installed")
+@pytest.mark.parametrize(
+    ("operation", "option_source"),
+    [
+        ("conda-cleanup-envs", "native"),
+        ("conda-create-envs-only", "native"),
+        ("conda-cleanup-envs", "profile"),
+        ("conda-create-envs-only", "workflow-profile"),
+        ("conda-create-envs-only", "inherited"),
+        ("conda-cleanup-envs", "default"),
+    ],
+)
+def test_plan_refuses_cache_changes_with_an_explicit_conda_prefix(
+    tmp_path, monkeypatch, operation, option_source
+):
+    _, source = report_project(tmp_path)
+    monkeypatch.delenv("SNAKEMAKE_PROFILE", raising=False)
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    for name in ("conda", "mamba"):
+        frontend = fake_bin / name
+        frontend.write_text("#!/bin/sh\nexit 99\n")
+        frontend.chmod(0o755)
+    monkeypatch.setenv("PATH", str(fake_bin), prepend=os.pathsep)
+    prefix = tmp_path / "private cache"
+    prefix.mkdir()
+    unused_environment = prefix / ("a" * 32 + "_")
+    unused_environment.mkdir()
+    sentinel = unused_environment / "sentinel"
+    sentinel.write_text("keep this\n")
+    command = [
+        sys.executable,
+        str(ROOT / "scripts/pipeline.py"),
+        "plan",
+        "--config",
+        str(source),
+        "--conda-prefix",
+        str(prefix),
+    ]
+    if option_source == "native":
+        command += ["--", "--" + operation[:-2]]
+    else:
+        profile = tmp_path / ("profiles/default" if option_source == "default" else "profile")
+        profile.mkdir(parents=True)
+        (profile / "config.yaml").write_text(f"{operation}: false\n")
+        (profile / "config.v9+.yaml").write_text(f"{operation}: true\n")
+        if option_source == "profile":
+            command += ["--profile", str(profile)]
+        elif option_source == "workflow-profile":
+            command += ["--", f"--workflow-prof={profile}"]
+        elif option_source == "inherited":
+            monkeypatch.setenv("SNAKEMAKE_PROFILE", str(profile))
+    refused = subprocess.run(command, cwd=tmp_path, text=True, capture_output=True)
+    assert refused.returncode == 2 and "RUN008" in refused.stderr
+    assert "can modify the cache" in refused.stderr
+    assert sentinel.read_text() == "keep this\n"
 
 
 def test_snapshot_manifest_cannot_drop_source_asset_commitment(tmp_path):
