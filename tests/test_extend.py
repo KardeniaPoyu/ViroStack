@@ -168,6 +168,16 @@ def test_inputs_and_originals_are_not_touched(world):
     assert (world.run / ".writer").exists() is False
 
 
+def test_receipted_product_cannot_be_replaced_with_a_foreign_path(world):
+    outside = world.project / "foreign.fna"
+    outside.write_text(">v1\nTTTTTTTT\n")
+    world.product().unlink()
+    world.product().symlink_to(outside)
+    message = refusal(world, "REU004", requested=["viral_catalog"])
+    assert "outside its source run" in message
+    assert not (world.project / "out/extended.yaml").exists()
+
+
 def test_no_result_summary_means_only_the_catalog_is_bound(world):
     world.extend()
     record = json.loads((world.project / "out/extended.reuse.json").read_text())

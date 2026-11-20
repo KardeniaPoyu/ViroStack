@@ -133,6 +133,30 @@ part of `scripts/check.py`). A step that may run in chunks on many nodes declare
 `modules/contig_stats/` to try it. New modules start without real-tool evidence (`<=L2`); the published
 configuration schema and the README module table list the built-in modules only.
 
+### Freezing a local module with a project
+
+Keep module sources beside the study or in their own checkout. Pass each trusted source directory to the
+release command. Its basename must match `module.yaml`. The command checks module conformance and writes
+the release path. Module rules execute as source code when the workflow loads the package. Select directories
+whose code you trust, and configure study inputs and databases as external files.
+
+```bash
+python scripts/pipeline.py release --output /path/to/releases \
+    --module-dir /path/to/study-code/contig_stats
+python RELEASE/scripts/pipeline.py init --project /path/to/project
+python scripts/pipeline.py check --config /path/to/project/configs/default/config.yaml
+```
+
+The frozen package contains each supplied module under `modules/<name>/`. Repeat `--module-dir` for each
+additional module. `init` copies the verified package to the project's `.workflow/releases/`, pins the project
+lock to it, and writes the added modules' editable templates with each module disabled. After filling the
+sample inputs and enabling the desired modules, `check`, `plan`, `run` and `extend` use the locked copy.
+Keep the package for transport or recovery because its local sources are part of the release hash.
+
+For a new package version, run `upgrade --config CONFIG --module-release NEW_RELEASE` from the checkout
+to preview the effective configuration and source changes. Add `--accept` to copy that exact verified package
+into the project and update its lock. The old package remains available for runs tied to it.
+
 A built-in module may live in a directory too (`modules/<name>/` with `module.yaml` holding `name`,
 optionally `stage`, and `rules.smk`; the optional files above may join it). Its rules are included where
 its rule file was in the Snakefile's `RULE_FILES`, so the order of the module list and of the rules is

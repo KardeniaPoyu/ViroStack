@@ -16,7 +16,13 @@ import json
 import re
 from pathlib import Path
 
-from control.config import BREADTH_POLICY, ConfigError, MODULES, recorded_default_policy, recorded_policy_file
+from control.config import (
+    BREADTH_POLICY,
+    BUILTIN_MODULES,
+    ConfigError,
+    recorded_default_policy,
+    recorded_policy_file,
+)
 
 # tool key -> (display name, package names to look up, citation key or None)
 TOOLS = {
@@ -193,12 +199,13 @@ def load_run(run: Path) -> dict:
     attempt = json.loads(latest_path.read_text())
     directory = run / "provenance/attempts" / attempt["attempt"]
     effective = json.loads((directory / "effective-config.json").read_text())
-    started = json.loads((directory / "record.json").read_text()).get("started")
+    attempt_record = json.loads((directory / "record.json").read_text())
     return {
         "record": record,
         "attempt": attempt,
+        "attempt_record": attempt_record,
         "effective": effective,
-        "snakemake": snakemake_version(run, started),
+        "snakemake": snakemake_version(run, attempt_record.get("started")),
     }
 
 
@@ -1055,19 +1062,26 @@ def paragraph(
                 f"DeepVirFinder, run with {source} (contigs of at least {p['deepvirfinder_min_length_bp']} bp, "
                 f"score at least {p['deepvirfinder_score']} and p-value at most {p['deepvirfinder_pvalue']})"
             )
+        detection = "Viral contigs were predicted with " + "; ".join(parts) + ". " if parts else ""
+        if p.get("genomad_candidate_import"):
+            detection += "Previously selected geNomad calls were imported and verified against the same sample assemblies. "
         return (
-            "Viral contigs were predicted with "
-            + "; ".join(parts)
-            + ". Candidates of all selected tools were combined (union by sequence) and tool support was "
+            detection
+            + "Candidates of all selected tools were combined (union by sequence) and tool support was "
             "counted per identical sequence; tools whose calls overlapped on the same contig were recorded "
             "separately."
         )
     if module == "viral_quality":
         imported_support = p.get("use_imported_candidate_support", False)
         native_support = config is None or config.get("modules", {}).get("viral_detection", {}).get("enabled")
-        caller_text = (
-            ", distinct support from more than one caller" if native_support or imported_support else ""
-        )
+        caller_minimum = p.get("community_min_exact_callers", 2)
+        caller_text = ""
+        if (native_support or imported_support) and caller_minimum:
+            caller_text = (
+                ", distinct support from more than one caller"
+                if caller_minimum == 2
+                else f", identical-sequence evidence from at least {caller_minimum} distinct callers"
+            )
         evidence = (
             f", supported by at least {p['min_viral_genes']} viral genes{caller_text}, "
             "or CheckV medium quality or better"
@@ -1280,15 +1294,61 @@ def flatten(value, prefix=""):
         yield prefix.rstrip("."), value
 
 
-def bib_entries(keys: set[str], bib: Path) -> str:
+def bibliography(bib: Path) -> dict[str, str]:
     text = bib.read_text()
     entries = re.split(r"\n(?=@)", text)
-    chosen = [
-        entry.strip()
+    return {
+        match.group(1): entry.strip()
         for entry in entries
-        if (m := re.match(r"@\w+\{([^,]+),", entry.strip())) and m.group(1) in keys
-    ]
-    return "\n\n".join(chosen) + "\n"
+        if (match := re.match(r"@\w+\{([^,]+),", entry.strip()))
+    }
+
+
+def bib_entries(keys: set[str], bib: Path) -> str:
+    return "\n\n".join(entry for key, entry in bibliography(bib).items() if key in keys) + "\n"
+
+
+def contributed_methods(data, enabled):
+    if not enabled:
+        return {}, {}
+    from control.modules import discover
+    from control.release import verify_release
+    from control.status import code_digest
+
+    recorded = data["attempt_record"].get("release")
+    if not recorded or not Path(recorded).is_absolute():
+        raise ConfigError(
+            "Contributed module methods require the run's recorded frozen release", code="RUN003"
+        )
+    release = Path(recorded)
+    manifest = verify_release(release)
+    code = (data["record"].get("scientific_identity") or {}).get("code")
+    if code and code_digest(manifest["files"]) != code:
+        raise ConfigError(
+            "Contributed module methods source differs from the run's recorded code", code="RUN003"
+        )
+    declarations = {item["name"]: item for item in discover(release, BUILTIN_MODULES)}
+    statements, references = {}, {}
+    shared = bibliography(release / "docs/references/references.bib")
+    for name in enabled:
+        declaration = declarations.get(name, {})
+        method = declaration.get("methods")
+        if not isinstance(method, str) or not method.strip():
+            raise ConfigError(f"{name} has no methods in the recorded frozen release", code="RUN003")
+        statements[name] = method.strip()
+        keys = declaration.get("citations", [])
+        if not isinstance(keys, list) or any(not isinstance(key, str) or not key.strip() for key in keys):
+            raise ConfigError(f"{name} module.yaml citations must list bibliography keys", code="RUN003")
+        own_file = declaration["dir"] / "references.bib"
+        own = bibliography(own_file) if own_file.is_file() else {}
+        for key in keys:
+            entry = own.get(key) or shared.get(key)
+            if entry is None or any(
+                key in source and source[key] != entry for source in (references, shared)
+            ):
+                raise ConfigError(f"{name} cites missing or conflicting reference {key!r}", code="RUN003")
+            references[key] = entry
+    return statements, references
 
 
 def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
@@ -1298,7 +1358,11 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     if data["snakemake"]:
         versions["snakemake"] = {data["snakemake"]}
     modules = data["effective"]["modules"]
-    enabled = [name for name in MODULES if modules.get(name, {}).get("enabled")]
+    contributed = sorted(
+        name for name, entry in modules.items() if name not in BUILTIN_MODULES and entry.get("enabled")
+    )
+    statements, references = contributed_methods(data, contributed)
+    enabled = [name for name in BUILTIN_MODULES if modules.get(name, {}).get("enabled")] + contributed
     used = ["snakemake"] + [
         tool
         for name in enabled
@@ -1323,7 +1387,11 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         "",
     ]
     for name in enabled:
-        text = paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
+        text = (
+            statements.get(name)
+            if name in statements
+            else paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
+        )
         if text is not None:
             if name in RESULT_SENTENCES:
                 text += RESULT_SENTENCES[name](run)
@@ -1366,5 +1434,12 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     keys = {TOOLS[tool][2] for tool in used if TOOLS[tool][2]}
     keys |= {key for tool in used for key in EXTRA_CITATIONS.get(tool, [])}
     keys |= {DATABASE_CITATIONS[name] for name in resources if name in DATABASE_CITATIONS}
-    bib.write_text(bib_entries(keys, repo / "docs/references/references.bib"))
+    if modules.get("viral_detection", {}).get("enabled") and modules["viral_detection"]["parameters"].get(
+        "genomad_candidate_import"
+    ):
+        keys.add("genomad")
+    shared = bibliography(repo / "docs/references/references.bib")
+    selected = {key: entry for key, entry in shared.items() if key in keys}
+    selected.update(references)
+    bib.write_text("\n\n".join(selected.values()) + "\n")
     return [methods, software, bib]

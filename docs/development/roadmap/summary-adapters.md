@@ -1,6 +1,6 @@
 # Modular result summaries
 
-Format and migration design for the result-summary adapters. The workflow
+Format and migration design for the result-summary adapters and contributed features. The workflow
 module contract and the public TSV contracts continue to define the release.
 Harness plugins under `plugins/` install agent-facing entry points. This
 design concerns readers of scientific results inside the workflow.
@@ -75,6 +75,71 @@ For MAG functions, a native producer supplies its own table and status.
 An imported `mag_function_status` may be supplied explicitly with
 `function_adapter: typed`. Without that status, missing annotation evidence
 retains `no_annotations_or_not_assessed`.
+
+## Contributed vOTU feature contract
+
+The [catalog composition module](../../../examples/modules/catalog_stats/module.yaml) declares an
+input type and the files it provides in `module.yaml`.
+
+```yaml
+requires: [viral_catalog]
+provides:
+  composition:
+    type: votu_features@1
+    table: composition.tsv
+    status: status.json
+    fields:
+      gc_fraction: {type: number, unit: fraction}
+```
+
+The rule reads `CTX.input_product("viral_catalog")`. The same input may be a
+catalog generated in this execution or an explicitly configured `inputs.viral_catalog` FASTA.
+Sample-based modules can declare `sample_assembly` and use `CTX.input_product("sample_assembly", sample)`.
+The controller checks that the declared inputs are available to enabled modules.
+
+Select `result_summary.parameters.feature_products: [catalog_stats.composition]`.
+The table has one unique `votu` per row and exactly the declared fields. The allowed
+field types are `string`, `integer`, `number` and `boolean`. Numbers must be finite,
+booleans use `true` and `false`, and `NA` and an empty cell remain missing values.
+The table may omit representatives. A measured zero remains numeric zero. The
+status JSON has `output_schema_version: 1`, `catalog_sha256`, `table_sha256` and a
+public `state`. Use `completed` for nonempty tables, `no_hits` or `filtered_all`
+for applicable empty results, and `empty_candidates` for an empty catalog.
+
+The summary writes fields such as `catalog_stats__composition__gc_fraction`
+with their units and types in `status.json` under `feature_columns`. `sources.tsv`
+records the product's status and origin. It verifies the exact FASTA bytes and
+table hashes before combining results. Tables from a different catalog, including
+one reusing the same vOTU IDs, fail the check.
+
+For an external producer, set `result_summary.parameters.feature_imports` to a list
+of JSON manifest paths. Each manifest specifies `schema_version: 1`, a unique `name`,
+and `product` with the same fields as the native declaration above. Its table and
+status paths resolve relative to the manifest. Its columns are prefixed by `import__NAME__`.
+
+`extend --reuse catalog_stats` can carry the declared table and status into a new
+run when that run selects `catalog_stats.composition`. Both native files, the
+source catalog, the providing code and the declaration must still match. The new
+summary retains the qualified columns and records `origin=imported`. An ordinary
+contributed module can also declare `reuse` using the existing file-to-configuration
+binding format in [the reuse table](../../../config/reuse.yaml).
+
+## Caller inputs and selection
+
+The viral-detection rule uses the named caller adapters in the ordinary DAG. A caller
+adapter emits selected identifiers and sequence records. The merge joins exact sequence
+identity and records exact and overlapping support independently. The quality stage can
+set the number of distinct exact callers in `community_min_exact_callers` (default `2`,
+`0` removes this evidence criterion). The viral-gene and quality criteria keep their
+existing roles. The merged evidence, IDs and record order are independent of this cutoff.
+
+`viral_detection.genomad_candidate_import` accepts a schema-1 JSON manifest with
+`tool_version` and a `samples` map. Each sample entry has `assembly_sha256`, `path`
+(relative to the manifest), `sha256` for the candidate FASTA, and `state` (`completed`
+or `no_hits`). These are previously selected whole-contig calls. Each ID and sequence
+must match that sample's exact assembly record. This option reads existing files and
+can be used with the three native caller routes or by itself. The source state and
+SHA-256 values become part of the candidate merge record.
 
 ## Adding or changing a reader
 

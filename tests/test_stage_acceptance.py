@@ -199,6 +199,20 @@ def grow_target(run):
         handle.write(">v2\nAC\n")
 
 
+def alter_target_without_changing_its_size(run):
+    path = run / "results/assembly/S1/contigs.fna"
+    raw = path.read_bytes()
+    path.write_bytes(b"!" + raw[1:])
+
+
+def link_target_outside_run(run):
+    path = run / "results/assembly/S1/contigs.fna"
+    external = run.parent / "external.fna"
+    external.write_bytes(path.read_bytes())
+    path.unlink()
+    path.symlink_to(external)
+
+
 def forget_product(run):
     receipt = run / "provenance/products.json"
     data = json.loads(receipt.read_text())
@@ -210,6 +224,19 @@ def add_member(run):
     write(run / "results/viral_catalog/tables/extra.tsv", "x\n")
 
 
+def add_directory_link(run):
+    other = run.parent / "outside"
+    other.mkdir()
+    (run / "results/viral_catalog/tables/extra").symlink_to(other, target_is_directory=True)
+
+
+def alter_receipted_nested_status(run):
+    path = run / "results/viral_detection/S1/secondary.status.json"
+    write(path, '{"state":"no_hits", "flag": 0}\n')
+    record_products(SimpleNamespace(run=run), [path])
+    write(path, '{"state":"no_hits", "flag": 1}\n')
+
+
 @pytest.mark.parametrize(
     "damage,problem",
     [
@@ -219,10 +246,23 @@ def add_member(run):
             grow_target,
             "assembly: results/assembly/S1/contigs.fna has 20 bytes, the products receipt recorded 13",
         ),
+        (alter_target_without_changing_its_size, "assembly: results/assembly/S1/contigs.fna SHA-256 differs"),
+        (
+            link_target_outside_run,
+            "assembly: results/assembly/S1/contigs.fna is a linked or out-of-run stage target",
+        ),
         (forget_product, "qc: results/qc/S2/status.json is not recorded as a completed product"),
         (
             add_member,
             "viral_catalog: results/viral_catalog/tables/ holds other files than the products receipt",
+        ),
+        (
+            add_directory_link,
+            "viral_catalog: results/viral_catalog/tables/ holds other files than the products receipt",
+        ),
+        (
+            alter_receipted_nested_status,
+            "viral_detection: results/viral_detection/S1/secondary.status.json SHA-256 differs",
         ),
     ],
 )

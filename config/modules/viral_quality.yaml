@@ -10,6 +10,8 @@ genome_max_contamination: 10
 genome_min_quality: medium-quality
 min_viral_genes: 0
 allow_complete_below_length: true
+# Alternative evidence at the community evidence step. Zero omits the exact caller count criterion.
+community_min_exact_callers: 2
 
 # Imported caller support requires one hash-bound sidecar per sample.
 use_imported_candidate_support: false

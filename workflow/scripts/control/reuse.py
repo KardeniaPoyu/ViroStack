@@ -8,14 +8,16 @@ left to the new run to compute.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from control.config import ConfigError, Context, MODULES
+from control.config import ConfigError, Context, MODULES, resolve
 from control.identity import IdentityError
 from control.reuse_equiv import (
     code_files,
     code_reasons,
+    contributed_reasons,
     is_rule_file,
     rule_reasons,
     database_reasons,
@@ -27,7 +29,8 @@ from control.reuse_equiv import (
     settings_reasons,
 )
 from control.reuse_source import Source, Verified, completion_problem, verify_product
-from control.reuse_table import Bind, ModuleEntry, Product
+from control.reuse_table import Bind, FeaturePair, ModuleEntry, PRODUCT_DEPENDENCIES, Product
+from lib.feature_products import UNAVAILABLE
 
 Reason = tuple[str, str]
 MISSING = object()
@@ -38,6 +41,7 @@ class Assignment:
     bind: Bind
     value: str
     sample: str | None
+    product: str
 
 
 @dataclass(frozen=True)
@@ -60,7 +64,7 @@ class Decision:
 
     @property
     def accepted(self) -> bool:
-        return not self.reasons and bool(self.assignments)
+        return not self.reasons and bool(self.assignments or self.reused)
 
 
 @dataclass(frozen=True)
@@ -93,16 +97,18 @@ def current_value(ctx: Context, bind: Bind, sample: str | None) -> object:
     return None if value is MISSING else value
 
 
-def bind_one(ctx: Context, bind: Bind, path: Path, sample: str | None, decision: Decision) -> bool:
+def bind_one(
+    ctx: Context, bind: Bind, path: Path, sample: str | None, decision: Decision, product: str
+) -> bool:
     """Plan one assignment; a consumer naming another file is a conflict, never overwritten."""
     current = current_value(ctx, bind, sample)
     if current is MISSING:
         return False
-    if current and Path(str(current)).resolve() != path.resolve():
+    if current and resolve(str(current), ctx.project) != path.resolve():
         text = f"{bind.target()} already names {current}, not the reusable product {path}"
         decision.reasons.append(("REU008", text))
         return False
-    decision.assignments.append(Assignment(bind, str(path), sample))
+    decision.assignments.append(Assignment(bind, str(path), sample, product))
     return True
 
 
@@ -124,7 +130,9 @@ def plan_product(ctx: Context, source: Source, product: Product, decision: Decis
     verified: list[Verified] = []
     binds = [bind for bind in product.binds if source_holds(source, decision.module, bind)]
     for sample, relative in product_paths(product, source):
-        bound = [bind for bind in binds if bind_one(ctx, bind, source.run / relative, sample, decision)]
+        bound = [
+            bind for bind in binds if bind_one(ctx, bind, source.run / relative, sample, decision, product.id)
+        ]
         if not bound:
             continue
         found, error = verify_product(source, relative)
@@ -139,10 +147,30 @@ def plan_product(ctx: Context, source: Source, product: Product, decision: Decis
         decision.notes.append(f"{product.id}: no enabled consumer in the new configuration")
 
 
-def selected_tool(source: Source, product: Product) -> bool:
+def plan_feature(ctx: Context, source: Source, feature: FeaturePair, decision: Decision) -> None:
+    qualified = f"{decision.module}.{feature.name}"
+    if not ctx.enabled("result_summary") or qualified not in ctx.module("result_summary")["feature_products"]:
+        decision.notes.append(f"{qualified}: no enabled consumer in the new configuration")
+        return
+    verified = []
+    for key, relative in feature.paths(decision.module).items():
+        found, error = verify_product(source, relative)
+        if found is None:
+            decision.reasons.append(("REU004", f"{qualified}: {error}"))
+            return
+        if not found.path.is_file():
+            decision.reasons.append(("REU004", f"{qualified}: expected a feature {key} file: {found.path}"))
+            return
+        verified.append(
+            Reused(decision.module, f"{feature.name}.{key}", found, (feature.target(decision.module),))
+        )
+    decision.reused.extend(verified)
+
+
+def selected_tool(source: Source, module: str, product: Product) -> bool:
     if not product.when_tool:
         return True
-    tools = walk(source.effective["modules"].get("viral_annotation", {}), ("parameters", "tools"))
+    tools = walk(source.effective["modules"].get(module, {}), ("parameters", "tools"))
     return isinstance(tools, dict) and bool(tools.get(product.when_tool))
 
 
@@ -151,7 +179,7 @@ def drop_incomplete_groups(entry: ModuleEntry, decision: Decision) -> None:
     units: dict[tuple[str, str], set[str]] = {}
     for assignment in decision.assignments:
         for product in entry.products:
-            if product.group and assignment.bind in product.binds:
+            if product.group and assignment.product == product.id:
                 key = (product.group, assignment.bind.module or assignment.bind.kind)
                 units[key] = units.get(key, set()) | {product.id}
     for (group, consumer), present in units.items():
@@ -173,11 +201,13 @@ def equivalence_reasons(
     chain = [entry.name, *entry.upstream]
     enabled = [name for name in chain if name in source.enabled_modules()]
     files, databases, helpers = code_files(repo, enabled)
+    helpers.update(PRODUCT_DEPENDENCIES[kind][0] for kind in entry.requires)
     texts = list(shared.reasons)
     texts += settings_reasons(source, ctx, chain)
     texts += input_reasons(source, ctx, helpers)
     texts += selection_reasons(source, ctx, helpers)
     texts += database_reasons(source, ctx, databases)
+    texts += contributed_reasons(source, repo, enabled)
     # Rule files are compared block by block per module (rule_reasons), the rest file by file, and the
     # shared input routing the rules call (Context methods, rule-file functions) by syntax tree.
     texts += code_reasons(source, repo, {f for f in files if not is_rule_file(f)}, moved)
@@ -188,7 +218,8 @@ def equivalence_reasons(
 
 def decide(ctx: Context, source: Source, repo: Path, entry: ModuleEntry, shared: Shared) -> Decision:
     decision = Decision(entry.name)
-    problem = completion_problem(source, entry.name)
+    usable_empty = UNAVAILABLE if entry.features and not entry.products else ()
+    problem = completion_problem(source, entry.name, usable_empty)
     if problem:
         decision.reasons.append(("REU003", problem))
         return decision
@@ -196,12 +227,14 @@ def decide(ctx: Context, source: Source, repo: Path, entry: ModuleEntry, shared:
     if decision.reasons:
         return decision
     for product in entry.products:
-        if selected_tool(source, product):
+        if selected_tool(source, entry.name, product):
             plan_product(ctx, source, product, decision)
         else:
             decision.notes.append(f"{product.id}: tool not selected in the source run")
+    for feature in entry.features:
+        plan_feature(ctx, source, feature, decision)
     drop_incomplete_groups(entry, decision)
-    if not decision.reasons and not decision.assignments:
+    if not decision.reasons and not decision.accepted:
         decision.reasons.append(("REU008", "no enabled consumer in the new configuration reads its products"))
     return decision
 
@@ -226,11 +259,30 @@ def decide_all(
     entries = requested_entries(table, requested)
     shared = shared_checks(ctx, source)
     decisions = {entry.name: decide(ctx, source, repo, entry, shared) for entry in entries}
+    reject_conflicting_bindings(decisions)
     if requested:
         failed = {name: item for name, item in decisions.items() if not item.accepted}
         if failed:
             raise explicit_failure(failed)
     return decisions
+
+
+def reject_conflicting_bindings(decisions: dict[str, Decision]) -> None:
+    """Two selected products may share a destination only when they name the same file."""
+    targets: dict[tuple[str, str | None], dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for name, decision in decisions.items():
+        if not decision.accepted:
+            continue
+        for assignment in decision.assignments:
+            key = (assignment.bind.target(), assignment.sample)
+            targets[key][assignment.value].add(name)
+    for (target, sample), paths in targets.items():
+        if len(paths) < 2:
+            continue
+        location = f"{target}, sample {sample}" if sample is not None else target
+        reason = ("REU008", f"Conflicting reusable products for {location}: {', '.join(sorted(paths))}")
+        for name in set().union(*paths.values()):
+            decisions[name].reasons.append(reason)
 
 
 def refusal_error(code: str, message: str) -> IdentityError:

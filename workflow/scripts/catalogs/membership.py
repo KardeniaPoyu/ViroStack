@@ -34,15 +34,15 @@ def _some(names) -> str:
     return ", ".join(listed[:5]) + more
 
 
-def read_clusters(path) -> list[tuple[str, list[str]]]:
-    """(representative, members) per non-empty line of a clusters table, in file order."""
+def read_clusters(path, *, native=False) -> list[tuple[str, list[str]]]:
+    """(representative, members) in file order; native aniclust must give both columns."""
     clusters = []
     with Path(path).open() as handle:
         for number, line in enumerate(handle, start=1):
-            if not line.strip():
+            if not line.strip() and not native:
                 continue
             fields = line.rstrip("\r\n").split("\t")
-            if len(fields) > 2:
+            if len(fields) > 2 or (native and (len(fields) != 2 or not all(fields))):
                 raise ValueError(
                     f"{path} line {number}: {len(fields)} columns; expected the representative and its "
                     "comma-separated members"
@@ -63,13 +63,19 @@ def read_manifest(path, id_column: str = "joint_id") -> dict[str, dict]:
     with Path(path).open(newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
         columns = reader.fieldnames or []
+        if len(columns) != len(set(columns)):
+            raise ValueError(f"[{CODE}] {path}: duplicate member manifest columns")
         if id_column not in columns:
             raise ValueError(f"[{CODE}] {path}: no {id_column} column, which names each member")
         if not set(SAMPLE_COLUMNS) & set(columns):
             raise ValueError(
                 f"[{CODE}] {path}: no {' or '.join(SAMPLE_COLUMNS)} column, which names each member's sample"
             )
-        rows = list(reader)
+        rows = []
+        for row in reader:
+            if None in row or None in row.values() or not row[id_column].strip():
+                raise ValueError(f"[{CODE}] {path} line {reader.line_num}: malformed member manifest row")
+            rows.append(row)
     counts = Counter(row[id_column] for row in rows)
     repeated = {name for name, count in counts.items() if count > 1}
     if repeated:

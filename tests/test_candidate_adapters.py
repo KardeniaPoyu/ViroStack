@@ -4,10 +4,13 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
 import pytest
+import yaml
+from planned_shell import execute
 
 SCRIPT = Path(__file__).resolve().parents[1] / "workflow/scripts/catalogs/merge_candidates.py"
 FILES = ("candidates.fna", "sources.tsv", "status.json")
@@ -128,3 +131,93 @@ def test_invalid_named_input_fails_before_publishing(tmp_path, options, message)
     cp = invoke(out, tmp_path / "unused.fna", options)
     assert cp.returncode == 2 and message in cp.stderr
     assert not out.exists()
+
+
+def imported_source(project, sequence=FULL, state="completed"):
+    assembly = project / "sample contigs.fna"
+    assembly.write_text(f">a\n{FULL}\n")
+    calls = project / "called contigs.fa"
+    calls.write_text(f">a\n{sequence}\n" if sequence else "")
+    manifest = project / "source.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "tool_version": "fixture",
+                "samples": {
+                    "S1": {
+                        "assembly_sha256": hashlib.sha256(assembly.read_bytes()).hexdigest(),
+                        "path": calls.name,
+                        "sha256": hashlib.sha256(calls.read_bytes()).hexdigest(),
+                        "state": state,
+                    }
+                },
+            }
+        )
+    )
+    return assembly, calls, manifest
+
+
+@pytest.mark.parametrize(
+    "sequence,state,pattern",
+    [("ACGT", "completed", "differs from its assembly"), ("", "completed", "recorded result state")],
+)
+def test_geNomad_import_rejects_same_id_region_and_false_success(tmp_path, sequence, state, pattern):
+    assembly, calls, manifest = imported_source(tmp_path, sequence, state)
+    out = tmp_path / "result"
+    result = invoke(
+        out, assembly, ["--caller", f"genomad={calls}", "--genomad-receipt", str(manifest), "--sample", "S1"]
+    )
+    assert result.returncode and pattern in result.stderr
+    assert not out.exists()
+
+
+def test_dvf_missing_passing_assembly_record_is_an_error(tmp_path):
+    assembly, _, _ = imported_source(tmp_path)
+    scores = tmp_path / "scores.tsv"
+    scores.write_text("name\tlen\tscore\tpvalue\nmissing\t8\t0.7\t0.05\n")
+    out = tmp_path / "result"
+    result = invoke(out, assembly, ["--caller", f"deepvirfinder={scores}"])
+    assert result.returncode and "absent from assembly" in result.stderr
+    assert not out.exists()
+
+
+@pytest.mark.skipif(shutil.which("snakemake") is None, reason="Snakemake controller unavailable")
+def test_geNomad_import_runs_from_normal_config_without_tool_database(tmp_path):
+    assembly, calls, manifest = imported_source(tmp_path)
+    (tmp_path / "samples.tsv").write_text(f"sample\tcontigs\nS1\t{assembly.name}\n")
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "project": {"root": str(tmp_path), "id": "candidate-fixture"},
+                "assay": "metagenome",
+                "samples": "samples.tsv",
+                "run": {"directory": "runs/one"},
+                "modules": {
+                    "viral_detection": {
+                        "enabled": True,
+                        "parameters": {"genomad_candidate_import": manifest.name},
+                    }
+                },
+            }
+        )
+    )
+    root = SCRIPT.parents[3]
+    command = [sys.executable, str(root / "scripts/pipeline.py")]
+    for step in ("check", "plan"):
+        cp = subprocess.run(
+            [*command, step, "--config", str(config), *(["--cores", "1"] if step != "check" else [])],
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        assert cp.returncode == 0, cp.stdout + cp.stderr
+        if step == "plan":
+            assert "merge_viral_candidates" in cp.stdout and "rule viral_caller:" not in cp.stdout
+            assert calls.name in cp.stdout and manifest.name in cp.stdout
+            execute(cp.stdout, "merge_viral_candidates", tmp_path)
+    rows, evidence = read_report(tmp_path / "runs/one/results/viral_detection/S1")
+    assert evidence["imported_callers"]["genomad"]["tool_version"] == "fixture"
+    assert rows[0]["source_tools"] == "geNomad" and rows[0]["exact_tool_count"] == "1"

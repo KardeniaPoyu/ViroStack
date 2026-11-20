@@ -170,5 +170,5 @@ if CTX.enabled("viral_catalog"):
             out=CTX.result("viral_catalog"),
             work=CTX.work("viral_catalog", "clustering"),
         shell:
-            "python {params.script:q} --step finish --allseq {input.allseq:q} --shards {input.shards:q} "
+            "python {params.script:q} --step finish --allseq {input.allseq:q} --members {input.members:q} --shards {input.shards:q} "
             "--output {params.out:q} --work {params.work:q} --log {log:q} --settings {params.settings:q}"

@@ -9,11 +9,10 @@ caller-trimmed region and a whole-contig call of the same contig can be seen to 
 from __future__ import annotations
 import argparse
 from collections import OrderedDict
-import csv
 import hashlib
-from pathlib import Path
 import re
 from common import fasta, open_fasta, table, write_fasta, status
+from caller_adapters import CALLER_ADAPTERS, select_dvf_scores, verify_genomad_import
 
 # How each caller names a call taken from a part of a contig (the whole contig keeps its own ID):
 # VIBRANT 1.2.1 `CONTIG_fragment_N`; VirSorter2 2.2 `CONTIG||full`, `CONTIG||lt2gene`, `CONTIG||N_partial`
@@ -39,38 +38,7 @@ PROVENANCE_FIELDS = [
 
 
 def selected_dvf(path, min_length, min_score, max_pvalue):
-    selected = set()
-    with Path(path).open(newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        if not {"name", "len", "score", "pvalue"}.issubset(reader.fieldnames or []):
-            raise ValueError("DeepVirFinder output lacks name/len/score/pvalue")
-        for row in reader:
-            if (
-                int(float(row["len"])) >= min_length
-                and float(row["score"]) >= min_score
-                and float(row["pvalue"]) <= max_pvalue
-            ):
-                selected.add(row["name"].split()[0])
-    return selected
-
-
-def fasta_source(path, args):
-    """Read a candidate FASTA that has already been selected by its caller."""
-    return path, None
-
-
-def dvf_source(path, args):
-    """Read the selected assembly records from a DeepVirFinder score table."""
-    return args.assembly, selected_dvf(path, args.min_length, args.min_score, args.max_pvalue)
-
-
-# The order preserves candidate IDs and source columns even when named inputs are supplied out of order.
-CALLER_ADAPTERS = {
-    "vibrant": ("VIBRANT", fasta_source),
-    "virsorter2": ("VirSorter2", fasta_source),
-    "deepvirfinder": ("DeepVirFinder", dvf_source),
-    "genomad": ("geNomad", fasta_source),
-}
+    return set(select_dvf_scores(path, min_length, min_score, max_pvalue))
 
 
 def caller_sources(parser, args):
@@ -93,20 +61,23 @@ def caller_sources(parser, args):
             if name in paths:
                 parser.error(f"caller listed twice: {name}")
             paths[name] = path
-    sources = [
-        (tool, *read(paths[name], args)) for name, (tool, read) in CALLER_ADAPTERS.items() if paths.get(name)
-    ]
-    if not sources:
+    if not any(paths.values()):
         parser.error("Select at least one caller")
-    return sources
+    return paths
 
 
 def merge(sources):
+    """Compatibility entry for file-backed normalized FASTA sources."""
+    return merge_records(
+        (tool, [record for record in fasta(path) if wanted is None or record[0] in wanted])
+        for tool, path, wanted in sources
+    )
+
+
+def merge_records(sources):
     records = OrderedDict()
-    for tool, path, wanted in sources:
-        for identifier, description, sequence in fasta(path):
-            if wanted is not None and identifier not in wanted:
-                continue
+    for tool, rows in sources:
+        for identifier, description, sequence in rows:
             digest = hashlib.sha256(sequence.encode()).hexdigest()
             row = records.setdefault(
                 digest, {"sequence": sequence, "tools": [], "ids": [], "descriptions": []}
@@ -224,12 +195,32 @@ def main():
     p.add_argument("--min-length", type=int, default=2000)
     p.add_argument("--min-score", type=float, default=0.7)
     p.add_argument("--max-pvalue", type=float, default=0.05)
+    p.add_argument("--genomad-receipt", help="Recorded per-sample geNomad imports")
+    p.add_argument("--sample", help="Sample ID for the geNomad import receipt")
     p.add_argument("--output-fasta", required=True)
     p.add_argument("--provenance", required=True)
     p.add_argument("--status", required=True)
     a = p.parse_args()
-    sources = caller_sources(p, a)
-    records = merge(sources)
+    paths = caller_sources(p, a)
+    imported = None
+    if a.genomad_receipt:
+        if not a.sample or "genomad" not in paths:
+            p.error("--genomad-receipt requires --sample and a named genomad FASTA")
+        imported = verify_genomad_import(a.genomad_receipt, a.sample, a.assembly, paths["genomad"])
+    sources = []
+    for key, (tool, adapter) in CALLER_ADAPTERS.items():
+        if not paths.get(key):
+            continue
+        calls = adapter(paths[key], a)
+        if key == "genomad":
+            parents = contigs(a.assembly, {name for name, _, _ in calls})
+            for name, _, sequence in calls:
+                if parents.get(name) != sequence:
+                    raise ValueError(f"geNomad whole-contig call {name!r} differs from its assembly record")
+            if imported and (imported["state"] == "no_hits") != (not calls):
+                raise ValueError("geNomad candidates disagree with the recorded result state")
+        sources.append((tool, calls))
+    records = merge_records(sources)
     outcomes = overlap_support(records, a.assembly)
     seqs, rows = [], []
     for index, (digest, record) in enumerate(records.items(), 1):
@@ -265,6 +256,7 @@ def main():
             row["overlap_tool_count"] != "NA" and row["overlap_tool_count"] > row["exact_tool_count"]
             for row in rows
         ),
+        **({"imported_callers": {"genomad": imported}} if imported else {}),
     )
 
 

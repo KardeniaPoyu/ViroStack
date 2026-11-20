@@ -58,19 +58,37 @@ def test_faprotax_invokes_declared_inputs(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(ref.subprocess, "run", run)
-    ref.faprotax(taxonomy, db, "taxonomy", tmp_path / "out.tsv", db / "collapse_table.py")
-    assert calls[0] == [
+    output = tmp_path / "out.tsv"
+    ref.faprotax(taxonomy, db, "taxonomy", output, db / "collapse_table.py")
+    assert output.read_text() == "guild\tvalue\n"
+    assert calls[0][:5] == [
         "python",
         str(db / "collapse_table.py"),
         "-i",
         str(taxonomy),
         "-o",
-        str(tmp_path / "out.tsv"),
+    ]
+    assert calls[0][6:] == [
         "-g",
         str(db / "FAPROTAX.txt"),
         "-d",
         "taxonomy",
     ]
+    assert Path(calls[0][5]) != output
+
+
+def test_faprotax_retry_does_not_accept_a_previous_attempts_table(tmp_path, monkeypatch):
+    taxonomy = tmp_path / "taxonomy.tsv"
+    taxonomy.write_text("taxonomy\tsample\na\t1\n")
+    (tmp_path / "FAPROTAX.txt").write_text("demo\n")
+    script = tmp_path / "collapse_table.py"
+    script.touch()
+    output = tmp_path / "guilds.tsv"
+    output.write_text("old table\n")
+    monkeypatch.setattr(ref.subprocess, "run", lambda *args, **kwargs: None)
+    with pytest.raises(ValueError, match="produced no table"):
+        ref.faprotax(taxonomy, tmp_path, "taxonomy", output, script)
+    assert output.read_text() == "old table\n"
 
 
 def test_refseq_empty_query_reports_no_sequences(tmp_path):

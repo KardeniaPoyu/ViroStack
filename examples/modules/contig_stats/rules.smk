@@ -6,7 +6,7 @@ if CTX.enabled("contig_stats"):
 
     rule contig_stats:
         input:
-            contigs=lambda wc: CTX.contigs(wc.sample),
+            contigs=lambda wc: CTX.input_product("sample_assembly", wc.sample),
         output:
             table=ensure(CTX.result("contig_stats", "{sample}", "lengths.tsv"), non_empty=True),
         log:

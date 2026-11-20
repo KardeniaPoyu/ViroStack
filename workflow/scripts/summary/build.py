@@ -10,6 +10,7 @@ from common import fasta, status, table
 import source_functions as source
 import source_branches as branches
 from lib.abundance_bundle import check_external_policies
+from lib.feature_products import load_features
 from lib.result_adapters import (
     ABUNDANCE_METRICS,
     BUNDLE_SOURCES,
@@ -309,6 +310,7 @@ def main():
     p.add_argument("--imgvr-identity", type=float, default=95.0)
     p.add_argument("--imgvr-coverage", type=float, default=85.0)
     p.add_argument("--taxonomy-policy", choices=TAXONOMY_POLICIES, default=LEGACY_TAXONOMY)
+    p.add_argument("--feature-products", default="{}", help="Declared catalog-bound vOTU features")
     a = p.parse_args()
     inputs, named, bundles = input_tables(p, a)
     statuses = path_options(p, a.statuses, "--statuses")
@@ -326,6 +328,13 @@ def main():
     records = fasta(a.catalog)
     lengths = {item[0]: len(item[2]) for item in records}
     expected = set(lengths)
+    features, feature_columns, feature_sources = load_features(
+        json.loads(a.feature_products),
+        a.catalog,
+        expected,
+        (*TOOLS, FLAG_SOURCE, *MATRICES),
+        results=out.parent,
+    )
     states = {tool: (COMPLETED if tool in inputs else DISABLED) for tool in (*TOOLS, FLAG_SOURCE)}
     origins = {tool: (IMPORTED if tool in inputs else "") for tool in (*TOOLS, FLAG_SOURCE)}
     for tool, path in statuses.items():
@@ -346,6 +355,11 @@ def main():
         ("iphop", source.read_iphop),
         ("dramv", source.read_dramv),
     ):
+        if tool in named and states[tool] == EMPTY_CANDIDATES:
+            header, rows = read_tsv(inputs[tool])
+            placeholder = tool == "phabox" and header == ["status"]
+            if rows or (not placeholder and not set(NATIVE_TABLE_COLUMNS[tool]) <= set(header)):
+                raise ValueError(f"{tool}: empty_candidates disagrees with the named native table")
         if tool in inputs and (
             states[tool] != EMPTY_CANDIDATES or (tool in {"iphop", "dramv"} and tool in bundles)
         ):
@@ -456,6 +470,7 @@ def main():
             rec[f"{tool}_state"] = states[tool]
         rec.update(flags.get(votu, {}))
         rec[f"{FLAG_SOURCE}_state"] = states[FLAG_SOURCE]
+        rec.update(features.get(votu, {}))
         annotation.append(rec)
     abundance = []
     if any(k in inputs for k in MATRICES) and not all(k in inputs for k in MATRICES):
@@ -504,7 +519,11 @@ def main():
                     mean_depth=matrices["mean_depth"][votu][sample],
                 )
                 abundance.append(row)
-    table(out / "annotation.tsv", fields(annotation, ANNOTATION_FIELDS), annotation)
+    table(
+        out / "annotation.tsv",
+        fields(annotation, [*ANNOTATION_FIELDS, *(col["column"] for col in feature_columns)]),
+        annotation,
+    )
     table(
         out / "abundance.tsv",
         fields(abundance, ["sample_id", "sample", "votu", "count", "tpm", "rpkm", "mean_depth"]),
@@ -567,7 +586,7 @@ def main():
         )
         for name in MATRICES
     ]
-    table(out / "sources.tsv", ["source", "state", "path", "origin"], source_rows)
+    table(out / "sources.tsv", ["source", "state", "path", "origin"], [*source_rows, *feature_sources])
 
     def branch_state(selected, ready):
         return COMPLETED if ready else EMPTY_CANDIDATES if selected else DISABLED
@@ -581,6 +600,7 @@ def main():
         abundance_origin=abundance_origin,
         abundance_policy=abundance_policy,
         **({"abundance_set_identity": "unverified"} if abundance_origin == IMPORTED else {}),
+        **({"feature_columns": feature_columns} if feature_columns else {}),
         lifestyle=branch_state(lifestyle_selected, lifestyle_ready),
         host=branch_state(host_selected, host_ready),
     )

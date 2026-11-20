@@ -1,14 +1,23 @@
-"""The product -> input binding table (config/reuse.yaml) as validated, immutable objects."""
+"""Validated reuse bindings from the built-in table and contributed module manifests."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+import re
 
-from control.config import ConfigError, MODULES, keys, read_yaml
+from control.config import BUILTIN_MODULES, INPUTS, SAMPLE_COLUMNS, ConfigError, keys, read_yaml
+from control.modules import discover
+from lib.feature_products import declared_products, declared_requirements
 
 TABLE_RELATIVE = "config/reuse.yaml"
 BIND_KINDS = {"sample_column", "input", "module_param"}
+PRODUCT_DEPENDENCIES = {
+    "viral_catalog": ("catalog", "viral_catalog"),
+    "sample_assembly": ("contigs", "assembly"),
+}
+TYPED_INPUT_CALL = re.compile(r"\bCTX\.input_product\s*\(")
+TYPED_INPUT_LITERAL = re.compile(r"""\bCTX\.input_product\s*\(\s*['"]([a-z_]+)['"]""")
 
 
 @dataclass(frozen=True)
@@ -44,73 +53,202 @@ class Product:
 
 
 @dataclass(frozen=True)
+class FeaturePair:
+    name: str
+    table: str
+    status: str
+
+    def paths(self, module):
+        return {key: f"results/{module}/{getattr(self, key)}" for key in ("table", "status")}
+
+    def target(self, module):
+        return f"modules.result_summary.feature_products.{module}.{self.name}"
+
+
+@dataclass(frozen=True)
 class ModuleEntry:
     name: str
     upstream: tuple[str, ...]
     omitted_consumers: tuple[str, ...]
     products: tuple[Product, ...]
+    requires: tuple[str, ...] = ()
+    features: tuple[FeaturePair, ...] = ()
 
 
-def malformed(message: str) -> ConfigError:
-    return ConfigError(f"{TABLE_RELATIVE}: {message}", code="REU010")
+def malformed(message: str, origin=TABLE_RELATIVE) -> ConfigError:
+    return ConfigError(f"{origin}: {message}", code="REU010")
 
 
-def parse_bind(raw: dict) -> Bind:
-    keys(raw, {"kind", "column", "key", "module", "path", "when", "when_source"}, "reuse bind")
+def check_keys(value, allowed, label, origin):
+    try:
+        keys(value, allowed, label)
+    except ConfigError as exc:
+        raise malformed(str(exc), origin) from exc
+
+
+def strings(raw, label, origin):
+    if not isinstance(raw, list) or any(not isinstance(item, str) or not item.strip() for item in raw):
+        raise malformed(f"{label} must be a list of nonempty strings", origin)
+    return tuple(raw)
+
+
+def parameter(defaults, module, path, origin):
+    value = defaults(module)
+    for item in path:
+        if not isinstance(value, dict) or item not in value:
+            raise malformed(f"unknown module parameter {module}.{'.'.join(path)}", origin)
+        value = value[item]
+    return value
+
+
+def condition(raw, label, defaults, module, origin):
+    if raw is None:
+        return (), None
+    check_keys(raw, {"path", "equals"}, f"reuse bind {label}", origin)
+    path = strings(raw.get("path"), f"{label}.path", origin)
+    if not path or "equals" not in raw:
+        raise malformed(f"{label} needs a path and equals", origin)
+    parameter(defaults, module, path, origin)
+    return path, raw["equals"]
+
+
+def parse_bind(raw, module, names, defaults, per_sample, origin) -> Bind:
+    allowed = {"kind", "column", "key", "module", "path", "when", "when_source"}
+    check_keys(raw, allowed, "reuse bind", origin)
     kind = raw.get("kind")
-    if kind not in BIND_KINDS:
-        raise malformed(f"unknown bind kind {kind!r}")
-    when = raw.get("when") or {}
-    keys(when, {"path", "equals"}, "reuse bind when")
-    source = raw.get("when_source") or {}
-    keys(source, {"path", "equals"}, "reuse bind when_source")
-    if source and not source.get("path"):
-        raise malformed("when_source needs a path")
-    if kind == "module_param" and (raw.get("module") not in MODULES or not raw.get("path")):
-        raise malformed("module_param binds need a known module and a path")
+    if not isinstance(kind, str) or kind not in BIND_KINDS:
+        raise malformed(f"unknown bind kind {kind!r}", origin)
+    if per_sample != (kind == "sample_column"):
+        raise malformed("per-sample products must bind to a sample column and global products cannot", origin)
+    common = {"kind", "when_source"}
+    fields = {"input": {"key"}, "sample_column": {"column"}, "module_param": {"module", "path", "when"}}
+    check_keys(raw, common | fields[kind], kind, origin)
+    target, column, key = raw.get("module"), raw.get("column"), raw.get("key")
+    path, when_path, when_equals = (), (), None
+    if kind == "input" and (not isinstance(key, str) or key not in INPUTS):
+        raise malformed(f"unknown inputs key {key!r}", origin)
+    if kind == "sample_column" and (not isinstance(column, str) or column not in SAMPLE_COLUMNS - {"sample"}):
+        raise malformed(f"unknown or non-product sample column {column!r}", origin)
+    if kind == "module_param":
+        if not isinstance(target, str) or target not in names or target == module:
+            raise malformed(f"expected a known consumer module other than {module!r}", origin)
+        path = strings(raw.get("path"), "module_param.path", origin)
+        if not path:
+            raise malformed("module_param binds need a parameter path", origin)
+        default = parameter(defaults, target, path, origin)
+        if default is not None and not isinstance(default, str):
+            raise malformed(f"{target}.{'.'.join(path)} is not a file path parameter", origin)
+        when_path, when_equals = condition(raw.get("when"), "when", defaults, target, origin)
+    source_path, source_equals = condition(raw.get("when_source"), "when_source", defaults, module, origin)
     return Bind(
         kind=kind,
-        column=raw.get("column"),
-        key=raw.get("key"),
-        module=raw.get("module"),
-        path=tuple(raw.get("path") or ()),
-        when_path=tuple(when.get("path") or ()),
-        when_equals=when.get("equals"),
-        source_path=tuple(source.get("path") or ()),
-        source_equals=source.get("equals"),
+        column=column,
+        key=key,
+        module=target,
+        path=path,
+        when_path=when_path,
+        when_equals=when_equals,
+        source_path=source_path,
+        source_equals=source_equals,
     )
 
 
-def parse_product(raw: dict) -> Product:
-    keys(raw, {"id", "path", "per_sample", "group", "when_tool", "binds"}, "reuse product")
-    if not raw.get("id") or not raw.get("path") or not raw.get("binds"):
-        raise malformed("every product needs id, path and binds")
-    path = raw["path"]
-    if path.startswith("/") or ".." in Path(path).parts:
-        raise malformed(f"product path must be relative to the source run: {path}")
-    per_sample = bool(raw.get("per_sample", False))
-    if per_sample != ("{sample}" in path):
-        raise malformed(f"per_sample must match the {{sample}} placeholder: {path}")
-    binds = tuple(parse_bind(item) for item in raw["binds"])
-    return Product(raw["id"], path, per_sample, raw.get("group"), raw.get("when_tool"), binds)
+def parse_product(raw, module, names, defaults, origin) -> Product:
+    check_keys(raw, {"id", "path", "per_sample", "group", "when_tool", "binds"}, "reuse product", origin)
+    product_id, path = raw.get("id"), raw.get("path")
+    if any(not isinstance(value, str) or not value.strip() for value in (product_id, path)):
+        raise malformed("every product needs a nonempty id and path", origin)
+    parts = Path(path).parts
+    if Path(path).is_absolute() or ".." in parts or any(c in path for c in "\\\x00\r\n"):
+        raise malformed(f"product path must be relative to the source run: {path}", origin)
+    if len(parts) < 3 or parts[:2] != ("results", module):
+        raise malformed(f"{module} can only reuse its own products under results/{module}/", origin)
+    per_sample = raw.get("per_sample", False)
+    literal = path.replace("{sample}", "")
+    if type(per_sample) is not bool or per_sample != ("{sample}" in path) or "{" in literal or "}" in literal:
+        raise malformed(f"per_sample must match the only allowed placeholder {{sample}}: {path}", origin)
+    group, when_tool = raw.get("group"), raw.get("when_tool")
+    if any(
+        value is not None and (not isinstance(value, str) or not value.strip())
+        for value in (group, when_tool)
+    ):
+        raise malformed("group and when_tool need nonempty names", origin)
+    if when_tool:
+        parameter(defaults, module, ("tools", when_tool), origin)
+    raw_binds = raw.get("binds")
+    if not isinstance(raw_binds, list) or not raw_binds:
+        raise malformed("every product needs at least one bind", origin)
+    binds = tuple(parse_bind(item, module, names, defaults, per_sample, origin) for item in raw_binds)
+    return Product(product_id, Path(path).as_posix(), per_sample, group, when_tool, binds)
+
+
+def parse_entry(name, item, names, defaults, origin, requires=(), features=()) -> ModuleEntry:
+    check_keys(item, {"upstream", "omitted_consumers", "products"}, f"reuse {name}", origin)
+    raw_products = item.get("products", [])
+    if not isinstance(raw_products, list) or not (raw_products or features):
+        raise malformed(f"{name} lists no products", origin)
+    products = tuple(parse_product(entry, name, names, defaults, origin) for entry in raw_products)
+    ids = [p.id for p in products] + [f"{pair.name}.{key}" for pair in features for key in pair.paths(name)]
+    if len(set(ids)) != len(ids):
+        raise malformed(f"{name}: duplicate or reserved product ID", origin)
+    upstream = strings(item.get("upstream", []), "upstream", origin)
+    if invalid := set(upstream) - (names - {name}):
+        raise malformed(f"{name}: invalid upstream module(s) {sorted(invalid)}", origin)
+    omitted = strings(item.get("omitted_consumers", []), "omitted_consumers", origin)
+    return ModuleEntry(name, tuple(dict.fromkeys(upstream)), omitted, products, requires, features)
 
 
 def load_table(repo: Path) -> dict[str, ModuleEntry]:
-    raw = read_yaml(Path(repo) / TABLE_RELATIVE)
+    repo = Path(repo)
+    raw = read_yaml(repo / TABLE_RELATIVE)
     keys(raw, {"schema_version", "modules"}, "reuse table")
-    if raw.get("schema_version") != 1 or not isinstance(raw.get("modules"), dict):
+    if (
+        type(raw.get("schema_version")) is not int
+        or raw["schema_version"] != 1
+        or not isinstance(raw.get("modules"), dict)
+    ):
         raise malformed("schema_version must be 1 and modules a mapping")
-    table: dict[str, ModuleEntry] = {}
+    modules = {item["name"]: item for item in discover(repo, BUILTIN_MODULES)}
+    names = set(BUILTIN_MODULES) | set(modules)
+    templates = {}
+
+    def defaults(name):
+        if name not in templates:
+            path = (
+                repo / "config/modules" / f"{name}.yaml"
+                if name in BUILTIN_MODULES
+                else modules[name]["dir"] / "config.yaml"
+            )
+            templates[name] = read_yaml(path)
+        return templates[name]
+
+    table = {}
     for name, item in raw["modules"].items():
-        if name not in MODULES:
+        if name not in names:
             raise malformed(f"unknown module {name}")
-        keys(item, {"upstream", "omitted_consumers", "products"}, f"reuse table.{name}")
-        products = tuple(parse_product(entry) for entry in item.get("products") or ())
-        if not products:
-            raise malformed(f"{name} lists no products")
-        upstream = tuple(item.get("upstream") or ())
-        unknown = [module for module in upstream if module not in MODULES]
-        if unknown:
-            raise malformed(f"{name}: unknown upstream module(s) {unknown}")
-        table[name] = ModuleEntry(name, upstream, tuple(item.get("omitted_consumers") or ()), products)
+        table[name] = parse_entry(name, item, names, defaults, TABLE_RELATIVE)
+    for name, module in modules.items():
+        if "reuse" not in module and not module.get("provides"):
+            continue
+        origin = str(module["dir"] / "module.yaml")
+        if name in table:
+            raise malformed(f"{name} already declares reuse in {TABLE_RELATIVE}", origin)
+        try:
+            requires = tuple(declared_requirements(module))
+            features = tuple(
+                FeaturePair(key, spec["table"], spec["status"])
+                for key, spec in declared_products(module).items()
+            )
+        except ValueError as exc:
+            raise malformed(str(exc), origin) from exc
+        rules = (module["dir"] / "rules.smk").read_text()
+        literal = set(TYPED_INPUT_LITERAL.findall(rules))
+        if (TYPED_INPUT_CALL.search(rules) and not requires) or literal - set(requires):
+            raise malformed(f"{name}: reusable typed inputs must be listed in requires", origin)
+        entry = parse_entry(name, module.get("reuse", {}), names, defaults, origin, requires, features)
+        dependencies = list(entry.upstream)
+        for kind in requires:
+            _, producer = PRODUCT_DEPENDENCIES[kind]
+            dependencies.extend((producer, *table[producer].upstream))
+        table[name] = replace(entry, upstream=tuple(dict.fromkeys(dependencies)))
     return table

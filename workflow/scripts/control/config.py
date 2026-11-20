@@ -19,6 +19,7 @@ from control.errors import ControlError
 from control.modules import discover as _discover
 from control.modules import environment_index, environment_path, rule_paths
 from lib.abundance_bundle import check_external_policies
+from lib.feature_products import declared_products, declared_requirements, external_product, name_ok
 from lib.result_adapters import ABUNDANCE_METRICS, RESULT_ADAPTERS, TAXONOMY_POLICIES, bound_adapters
 
 BUILTIN_MODULES = (
@@ -504,6 +505,15 @@ class Context:
                 "enabled": entry.get("enabled", False),
                 "parameters": merge_settings(defaults, settings, f"modules.{name}"),
             }
+        self._contributed = {module["name"]: module for module in _discover(self.repo, BUILTIN_MODULES)}
+        try:
+            self._product_needs = {
+                name: declared_requirements(module)
+                for name, module in self._contributed.items()
+                if name in self._modules and self.enabled(name)
+            }
+        except ValueError as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
         annotated = self._modules["mag_annotation"]["parameters"].get("annotated_set")
         if annotated not in ANNOTATED_SETS:
             raise ConfigError(
@@ -512,7 +522,10 @@ class Context:
                 code="CFG006",
             )
         if not self.samples:
-            needing_samples = sorted(name for name in SAMPLE_MODULES if self.enabled(name))
+            needing_samples = sorted(
+                {name for name in SAMPLE_MODULES if self.enabled(name)}
+                | {name for name, needs in self._product_needs.items() if "sample_assembly" in needs}
+            )
             if needing_samples:
                 raise ConfigError(
                     "These enabled modules require at least one sample: " + ", ".join(needing_samples),
@@ -563,6 +576,15 @@ class Context:
         }
         if self.reuse is not None:
             self.config["reuse"] = self.reuse
+        requirements = {kind for needs in self._product_needs.values() for kind in needs}
+        if "viral_catalog" in requirements:
+            self.input_product("viral_catalog")
+        if "sample_assembly" in requirements:
+            for sample in self.samples:
+                self.input_product("sample_assembly", sample)
+        self._summary_features = (
+            self._collect_summary_feature_inputs() if self.enabled("result_summary") else ({}, [])
+        )
 
     def _external(self, value):
         path = resolve(value, self.project)
@@ -667,6 +689,14 @@ class Context:
             raise ConfigError(f"sample {sample}: provide contigs or enable assembly", code="CFG015")
         return self.data_path(path)
 
+    def input_product(self, kind, sample=None):
+        """Resolve a declared product through the existing native or explicit import routes."""
+        if kind == "viral_catalog" and sample is None:
+            return self.catalog()
+        if kind == "sample_assembly" and sample in self.sample_rows:
+            return self.contigs(sample)
+        raise ConfigError(f"Unknown requested product or missing sample for {kind!r}", code="CFG015")
+
     def crispr_array_imports(self):
         """Declare a receipt and all archived MinCED files for the selected samples."""
         from lib.crispr_arrays import array_paths, read_array_manifest
@@ -693,6 +723,25 @@ class Context:
                 for role, path in array_paths(manifest, records[sample]).items()
             }
         return manifest, inputs
+
+    def genomad_candidate_imports(self):
+        """Resolve receipt and FASTA paths for explicitly imported whole-contig calls."""
+        from lib.candidate_import import candidate_path, read_candidate_import
+
+        setting = self.module("viral_detection")["genomad_candidate_import"]
+        if not setting:
+            return None, {}
+        manifest = self.data_path(setting)
+        try:
+            entries = read_candidate_import(manifest)["samples"]
+        except (OSError, ValueError) as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
+        missing = sorted(set(self.samples) - entries.keys())
+        if missing:
+            raise ConfigError(f"geNomad candidate import lacks samples: {', '.join(missing)}", code="CFG015")
+        return manifest, {
+            sample: self.data_path(str(candidate_path(manifest, entries[sample]))) for sample in self.samples
+        }
 
     def candidates(self, sample):
         if self.enabled("viral_detection"):
@@ -850,6 +899,55 @@ class Context:
             return bound_adapters(names, sources)
         except ValueError as exc:
             raise ConfigError(str(exc), code="CFG006") from exc
+
+    def summary_feature_inputs(self):
+        return self._summary_features
+
+    def _collect_summary_feature_inputs(self):
+        """Select declared module products or explicit imports with the same feature contract."""
+        settings = self.module("result_summary")
+        names = settings["feature_products"]
+        imports = settings["feature_imports"]
+        for values in (names, imports):
+            if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
+                raise ConfigError("Summary feature options require lists of nonempty strings", code="CFG006")
+            if len(set(values)) != len(values):
+                raise ConfigError("Summary feature options cannot list a source twice", code="CFG006")
+        selected, manifests = {}, []
+        try:
+            for item in names:
+                module, _, product = item.partition(".")
+                if (
+                    not name_ok(module)
+                    or not name_ok(product)
+                    or module == "import"
+                    or module not in self._contributed
+                ):
+                    raise ValueError(f"Unknown contributed product {item!r}; use MODULE.PRODUCT")
+                contract = declared_products(self._contributed[module])
+                if product not in contract:
+                    raise ValueError(f"{item}: product is not declared in module.yaml")
+                spec = contract[product]
+                if self.enabled(module):
+                    paths = {key: self.result(module, spec[key]) for key in ("table", "status")}
+                else:
+                    from control.reuse_source import reused_feature_paths
+
+                    paths = {
+                        key: self.data_path(path)
+                        for key, path in reused_feature_paths(self.reuse, module, product, spec).items()
+                    }
+                selected[item] = {**spec, **paths}
+            for entry in imports:
+                manifest = self.data_path(entry)
+                name, spec = external_product(manifest)
+                if name in selected:
+                    raise ValueError(f"Duplicate imported feature source {name}")
+                manifests.append(manifest)
+                selected[name] = {**spec, **{key: self.data_path(spec[key]) for key in ("table", "status")}}
+        except (OSError, ValueError) as exc:
+            raise ConfigError(str(exc), code="CFG006") from exc
+        return selected, manifests
 
     def summary_abundance_markers(self, inputs, imported):
         """Choose and declare provenance files the named abundance adapter will read."""

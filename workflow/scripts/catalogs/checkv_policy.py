@@ -48,7 +48,7 @@ def fasta(path):
         yield name, "".join(seq)
 
 
-def checkv_records(directory, quality, sources):
+def checkv_records(directory, quality, sources, input_sequences=None):
     """Join both CheckV FASTAs to parent evidence; never silently drop a parent.
 
     CheckV (1.1.1, ``modules/contamination.py``) writes a sequence without host regions unchanged to
@@ -58,6 +58,7 @@ def checkv_records(directory, quality, sources):
     and ``region_count``, the number of viral regions of its parent. CheckV's quality row describes the
     parent (completeness over the summed viral length, contamination as the parent's host share), so
     every region, a single one included, needs a quality row of its own (``region_quality``).
+    When the parent FASTA is available, verify the bases and the original parent length as well.
     """
     import re
 
@@ -104,6 +105,13 @@ def checkv_records(directory, quality, sources):
             expected_provirus = filename == "proviruses.fna"
             if (norm(quality[parent].get("provirus", "No")) == "yes") != expected_provirus:
                 raise ValueError(f"CheckV provirus status differs from sequence output: {parent}")
+            if input_sequences is not None:
+                original = input_sequences[parent]
+                if expected_provirus and total != len(original):
+                    raise ValueError(f"CheckV parent length differs from input sequence {parent}: {name}")
+                expected = original[start - 1 : end] if expected_provirus else original
+                if seq.upper() != expected.upper():
+                    raise ValueError(f"CheckV sequence {name} does not match input sequence {parent}")
             seen_ids.add(name)
             represented.add(parent)
             records.append(
@@ -151,9 +159,15 @@ def classify(seq, q, source_tools, a):
     contamination = number(q.get("contamination"), 0.0)
     viral_genes = int(number(q.get("viral_genes"), 0))
     host_genes = int(number(q.get("host_genes"), 0))
-    multi_tool = "," in source_tools
+    callers = {name.strip().casefold() for name in source_tools.split(",") if name.strip()}
+    callers.discard("external")  # no caller provenance was supplied for these candidates
+    multi_tool = len(callers) > 1
+    caller_minimum = getattr(a, "community_min_exact_callers", 2)  # direct invocations before this setting
+    if type(caller_minimum) is not int or caller_minimum < 0:
+        raise ValueError("community_min_exact_callers requires a nonnegative integer")
+    caller_evidence = caller_minimum > 0 and len(callers) >= caller_minimum
     evidence = (
-        multi_tool or viral_genes >= a.min_viral_genes or RANK.get(quality, 0) >= RANK["medium-quality"]
+        caller_evidence or viral_genes >= a.min_viral_genes or RANK.get(quality, 0) >= RANK["medium-quality"]
     )
     base = len(seq) >= a.community_min_length and contamination <= a.community_max_contamination
     community = base and evidence

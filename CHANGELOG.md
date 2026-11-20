@@ -2,6 +2,11 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Local contributed modules.** `release --module-dir` freezes trusted module directories and `upgrade --module-release` selects a verified package. Project initialization exposes contributed templates. Modules can require catalog or sample assembly inputs, provide typed `votu_features@1` tables, and declare methods and references read from the run's frozen package. `result_summary` joins selected contributions with their catalog and table hashes, types, units and source states.
+- **Candidate routing and method choice.** Native candidates use named adapters through the normal DAG. An opt-in geNomad manifest imports previously selected whole contigs tied by exact sequence and hashes to each sample's assembly. The default community caller threshold is two distinct tools. Explicit `community_min_exact_callers` choices change that evidence criterion. With incomplete caller attribution a candidate gains no measured caller vote.
+- **Native product validation.** CheckV outputs verify the original parent and any exact extracted subsequence. Representative catalog delivery verifies cluster membership and checks candidate lengths and hashes. Catalog BLAST and FAPROTAX attempts require fresh native results.
+- **Result delivery fixes.** A summary with no sample metadata now executes with the normal CLI default. Named empty taxonomy results are checked for residual rows. Stage acceptance verifies recorded SHA-256 values and refuses linked products, including same-size replacements.
+
 - **Compressed FASTA inputs.** MinCED, ResFinder and vConTACT3 receive plain sequence bytes even when the input is gzip-compressed. Bowtie2 and all inStrain samples share one plain copy of the selected catalog. The comparison, DRAM-v context and MAG collection readers also accept gzip FASTA. The sequence bytes, search settings and decisions are unchanged.
 - **Extension attempts.** MinCED and DefenseFinder validate native outputs from a fresh attempt. Incomplete attempts cannot satisfy a retry with old tables, and the DefenseFinder manifest records the hashes of the exact protein inputs.
 - **MAG–virus integration status.** New runs record `results/mag_virus_integration/status.json` after writing the join tables, with row counts and distinct states for no representative MAGs, no edges, and a completed join with edges.

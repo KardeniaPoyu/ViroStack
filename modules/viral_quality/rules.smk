@@ -9,6 +9,9 @@ if CTX.enabled("viral_quality"):
     _quality_db = CTX.db("checkv")
     _quality_settings = CTX.module("viral_quality")
     _quality_settings.pop("use_imported_candidate_support")
+    _min_exact_callers = _quality_settings["community_min_exact_callers"]
+    if _min_exact_callers < 0:
+        raise ValueError("viral_quality.community_min_exact_callers requires a nonnegative integer")
     _quality_sources = {sample: CTX.candidate_provenance(sample) for sample in CTX.samples}
     _quality_source_flag = "--provenance" if CTX.enabled("viral_detection") else "--imported-provenance"
     CTX.targets.extend(CTX.result("viral_quality", s, "status.json") for s in CTX.samples)

@@ -18,6 +18,7 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,14 +63,16 @@ for name, seq in records.items():
         row.update(provirus="Yes", proviral_length=sum(e - s + 1 for s, e in viral),
                    contamination=round(100.0 * host / len(seq), 2))
         for i, (s, e) in enumerate(viral):
-            proviruses.append(f">{name}_{i + 1} {s}-{e}/{len(seq)}\n{seq[s - 1:e]}\n")
+            n = entry.get("native_parent_length", len(seq))
+            emitted = entry.get("native_sequence", seq[s - 1:e])
+            proviruses.append(f">{name}_{i + 1} {s}-{e}/{n}\n{emitted}\n")
         contamination.append([name, len(seq), 10, 3, 1, "Yes", row["proviral_length"], host,
                               ",".join(k for k, _, _ in regions),
                               ",".join(str(e - s + 1) for _, s, e in regions),
                               ",".join(f"{s}-{e}" for _, s, e in regions), "NA", "NA", "NA"])
     else:
         row.update(provirus="No", proviral_length="NA", contamination=0.0)
-        viruses.append(f">{name}\n{seq}\n")
+        viruses.append(f">{name}\n{entry.get('native_sequence', seq)}\n")
         contamination.append([name, len(seq), 10, 3, 0, "No"] + ["NA"] * 8)
     row.update(entry.get("quality", {}))
     quality.append([row[key] for key in QUALITY])
@@ -98,7 +101,7 @@ def read_tsv(path):
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
-def run_quality(tmp_path, candidates, spec, provenance_rows, settings=None):
+def run_quality(tmp_path, candidates, spec, provenance_rows, settings=None, error=None):
     """quality.py as ``assess_viral_quality`` runs it, with the stand-in checkv first on PATH."""
     bins = tmp_path / "bin"
     bins.mkdir(parents=True)
@@ -141,6 +144,10 @@ def run_quality(tmp_path, candidates, spec, provenance_rows, settings=None):
         "FAKE_CHECKV_CALLS": str(tmp_path / "calls.jsonl"),
     }
     result = subprocess.run(command, capture_output=True, text=True, env=env)
+    if error is not None:
+        assert result.returncode != 0 and error in result.stderr, result.stderr
+        assert not (out / "status.json").exists()
+        return
     assert result.returncode == 0, result.stdout + result.stderr + (tmp_path / "checkv.log").read_text()
     calls = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()]
     decisions = {row["contig_id"]: row for row in read_tsv(out / "decisions.tsv")}
@@ -157,6 +164,30 @@ def fasta_sequences(path):
         lines = block.splitlines()
         records[lines[0].split()[0]] = "".join(lines[1:])
     return records
+
+
+@pytest.mark.parametrize(
+    "entry, diagnostic",
+    [
+        ({"native_sequence": "CCGTACGT"}, "does not match input sequence parent"),
+        (
+            {"regions": [["host", 1, 4], ["viral", 5, 8]], "native_sequence": "CCGT"},
+            "does not match input sequence parent",
+        ),
+        (
+            {"regions": [["host", 1, 4], ["viral", 5, 8]], "native_parent_length": 9},
+            "parent length differs from input sequence parent",
+        ),
+    ],
+)
+def test_checkv_native_fasta_is_bound_to_the_input_sequence(tmp_path, entry, diagnostic):
+    run_quality(
+        tmp_path,
+        [("parent", "ACGTACGT")],
+        {"parent": entry},
+        [{"candidate_id": "parent", "source_tools": "VIBRANT"}],
+        error=diagnostic,
+    )
 
 
 def test_single_region_provirus_gets_its_own_second_pass_row(tmp_path):
@@ -451,3 +482,22 @@ def test_tool_count_does_not_change_selection_at_default_min_viral_genes():
             single = policy.classify("A" * length, row, "VIBRANT", defaults)
             several = policy.classify("A" * length, row, "VIBRANT,VirSorter2", defaults)
             assert single[:2] == several[:2] and single[-1] == several[-1]
+
+
+def test_caller_threshold_counts_distinct_names_without_changing_the_merge():
+    spec = importlib.util.spec_from_file_location("caller_evidence_policy", SCRIPTS / "checkv_policy.py")
+    policy = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(policy)
+    defaults = SimpleNamespace(**yaml.safe_load((ROOT / "config/modules/viral_quality.yaml").read_text()))
+    defaults.min_viral_genes = 1
+    row = {"checkv_quality": "Low-quality", "contamination": "0", "viral_genes": "0"}
+    sequence = "A" * 2000
+    assert not policy.classify(sequence, row, "VIBRANT,vibrant", defaults)[0]
+    assert policy.classify(sequence, row, "VIBRANT,VirSorter2", defaults)[0]
+    defaults.community_min_exact_callers = 1
+    assert not policy.classify(sequence, row, "external", defaults)[0]
+    assert policy.classify(sequence, row, "VIBRANT", defaults)[0]
+    defaults.community_min_exact_callers = 3
+    assert not policy.classify(sequence, row, "VIBRANT,VirSorter2", defaults)[0]
+    defaults.community_min_exact_callers = 0
+    assert not policy.classify(sequence, row, "VIBRANT,VirSorter2,geNomad", defaults)[0]

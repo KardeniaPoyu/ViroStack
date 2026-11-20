@@ -5,10 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from control.identity import IdentityError, digest
+from control.identity import IdentityError, digest, file_hash
+from control.modules import describe
 from control.products import verify_import
+from control.reuse_table import FeaturePair
 from control.status import (
     DEAD,
+    code_digest,
     effective_config,
     inspect_guard,
     list_attempts,
@@ -16,6 +19,7 @@ from control.status import (
     read_json,
     refusal,
 )
+from lib.feature_products import declared_products
 
 
 @dataclass(frozen=True)
@@ -97,14 +101,14 @@ def load_source(run: Path) -> Source:
     )
 
 
-def completion_problem(source: Source, module: str) -> str | None:
+def completion_problem(source: Source, module: str, usable_empty=()) -> str | None:
     """Why the module is not a completed product of the source run, or None."""
     if module not in source.enabled_modules():
         return f"{module} was not enabled in the source run"
     state = source.states.get(module, "unknown")
     if state == "completed":
         return None
-    if state == "unknown" and source.attempt["state"] == "succeeded":
+    if source.attempt["state"] == "succeeded" and (state == "unknown" or state in usable_empty):
         return None
     return f"{module} is {state!r} in the source run (latest attempt {source.attempt['state']})"
 
@@ -112,10 +116,23 @@ def completion_problem(source: Source, module: str) -> str | None:
 def verify_product(source: Source, relative: str) -> tuple[Verified | None, str | None]:
     """Receipt check through the same function the new run applies when it hashes its inputs."""
     path = source.run / relative
+    resolved = path.resolve()
+    if not resolved.is_relative_to(source.run):
+        return None, f"Reusable product resolves outside its source run: {path}"
+    if resolved != path:
+        return None, f"Reusable product no longer follows its recorded path: {path}"
     try:
-        verify_import(path)
+        owner = verify_import(path)
     except IdentityError as exc:
         return None, str(exc)
+    if not owner or (owner.get("run"), owner.get("path"), owner.get("run_identity")) != (
+        str(source.run),
+        str(path),
+        source.run_identity,
+    ):
+        return None, f"No verified product with the recorded source owner: {path}"
+    if read_json(source.run / "provenance/products.json") != source.receipts:
+        return None, f"The source product receipt changed while extending {source.run}"
     files = source.receipts.get("files", {})
     if path.is_dir():
         members = source.receipts.get("directories", {}).get(relative, [])
@@ -123,3 +140,80 @@ def verify_product(source: Source, relative: str) -> tuple[Verified | None, str 
         size = sum(files[member]["size"] for member in members)
         return Verified(relative, path, digest(listing), size), None
     return Verified(relative, path, files[relative]["sha256"], files[relative]["size"]), None
+
+
+def reused_feature_paths(record, module, product, spec) -> dict[str, str]:
+    """Resolve the paired feature inputs selected by extend, checking both exact run receipts again."""
+    qualified = f"{module}.{product}"
+    disabled = record.get("modules_disabled") if isinstance(record, dict) else None
+    if not isinstance(disabled, list) or module not in disabled:
+        raise ValueError(
+            f"Enable {module} or import a feature product explicitly; {qualified} has no reuse record"
+        )
+    pair = FeaturePair(product, spec["table"], spec["status"])
+    origin = record.get("source_run")
+    if not isinstance(origin, str) or not Path(origin).is_absolute():
+        raise ValueError(f"{qualified}: reuse source must name an absolute run path")
+    try:
+        source = load_source(Path(origin))
+    except IdentityError as exc:
+        raise ValueError(f"{qualified}: cannot verify reuse source: {exc}") from exc
+    if digest(source.scientific) != source.run_identity or (source.run_identity, source.release_id) != (
+        record.get("source_run_identity"),
+        record.get("source_release"),
+    ):
+        raise ValueError(f"{qualified}: reused feature source identity or release changed")
+    if module not in source.enabled_modules():
+        raise ValueError(f"{qualified}: feature provider was not enabled in its source run")
+    verify_feature_declaration(source, module, product, spec)
+    paths = {}
+    for key, relative in pair.paths(module).items():
+        entries = [
+            item
+            for item in record["entries"]
+            if item.get("module") == module and item.get("product") == f"{product}.{key}"
+        ]
+        if len(entries) != 1:
+            raise ValueError(f"{qualified}: expected exactly one verified feature {key} reuse entry")
+        entry = entries[0]
+        if (
+            entry.get("relative_path") != relative
+            or entry.get("path") != str(source.run / relative)
+            or entry.get("binds") != [pair.target(module)]
+        ):
+            raise ValueError(
+                f"{qualified}: reused feature {key} path or binding differs from its declaration"
+            )
+        verified, error = verify_product(source, relative)
+        if verified is None:
+            raise ValueError(f"{qualified}: cannot verify reused feature {key}: {error}")
+        if not verified.path.is_file():
+            raise ValueError(f"{qualified}: reused feature {key} must be a file")
+        if (entry.get("sha256"), entry.get("bytes")) != (verified.sha256, verified.size):
+            raise ValueError(f"{qualified}: reused feature {key} hash or size differs from its record")
+        paths[key] = str(verified.path)
+    return paths
+
+
+def verify_feature_declaration(source, module, product, spec):
+    """Do not reinterpret a recorded table after a package upgrade changes its feature fields."""
+    qualified = f"{module}.{product}"
+    if source.release_dir is None:
+        raise ValueError(f"{qualified}: source release for its feature declaration is unavailable")
+    release = source.release_dir.resolve()
+    declaration = f"modules/{module}/module.yaml"
+    path = release / declaration
+    manifest = read_json(release / "release.json") or {}
+    files = manifest.get("files", {})
+    if (
+        manifest.get("schema_version") != 1
+        or not isinstance(files, dict)
+        or digest(files) != source.release_id
+        or code_digest(files) != source.scientific.get("code")
+        or not path.is_file()
+        or path.resolve() != path
+        or file_hash(path) != files.get(declaration)
+    ):
+        raise ValueError(f"{qualified}: source release feature declaration cannot be verified")
+    if declared_products(describe(path.parent)).get(product) != spec:
+        raise ValueError(f"{qualified}: feature declaration changed since the reused run")

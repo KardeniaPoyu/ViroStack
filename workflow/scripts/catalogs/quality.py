@@ -87,11 +87,10 @@ def main():
     settings = json.loads(a.settings)
     out = Path(a.output)
     records = fasta(a.input)
+    input_sequences = {name: sequence for name, _, sequence in records}
     evidence = {}
     if a.imported_provenance:
-        source_rows, receipt = read_imported_support(
-            a.imported_provenance, {name: sequence for name, _, sequence in records}
-        )
+        source_rows, receipt = read_imported_support(a.imported_provenance, input_sequences)
         evidence["imported_candidate_support"] = receipt
     out.mkdir(parents=True, exist_ok=True)
     if not records:
@@ -109,7 +108,7 @@ def main():
     with (native / "quality_summary.tsv").open() as h:
         raw = list(csv.DictReader(h, delimiter="\t"))
     quality = {r["contig_id"]: r for r in raw}
-    if len(raw) != len(quality) or set(quality) != {r[0] for r in records}:
+    if len(raw) != len(quality) or quality.keys() != input_sequences.keys():
         raise ValueError("CheckV quality rows do not match input sequence IDs")
     sources = {r[0]: "external" for r in records}
     counts = {r[0]: ("NA", "NA") for r in records}
@@ -122,7 +121,9 @@ def main():
         if len(sources) != len(source_rows) or set(sources) != set(quality):
             raise ValueError("Caller provenance does not match CheckV input")
     params = SimpleNamespace(**{name: settings[name] for name in QUALITY_SETTINGS})
-    checkv = checkv_records(native, quality, sources)
+    if "community_min_exact_callers" in settings:
+        params.community_min_exact_callers = settings["community_min_exact_callers"]
+    checkv = checkv_records(native, quality, sources, input_sequences)
     # Second CheckV pass: one quality row per viral region cut from a parent, single regions included.
     regions = [record for record in checkv if record["coordinates"]]
     region_native = native.parent / "checkv_regions"

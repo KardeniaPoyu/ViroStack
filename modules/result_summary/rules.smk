@@ -72,6 +72,9 @@ if CTX.enabled("result_summary"):
             _abundance_marker_inputs = list(_external_markers.values())
     if _summary_options["taxonomy_policy"] != "legacy":
         _summary_arguments.extend(["--taxonomy-policy", _summary_options["taxonomy_policy"]])
+    _feature_products, _feature_manifests = CTX.summary_feature_inputs()
+    if _feature_products:
+        _summary_arguments.extend(("--feature-products", json.dumps(_feature_products)))
     _summary_arguments = f" {shlex.join(_summary_arguments)}" if _summary_arguments else ""
     CTX.targets.append(CTX.result("result_summary", "status.json"))
 
@@ -80,6 +83,10 @@ if CTX.enabled("result_summary"):
             catalog=CTX.catalog(),
             sources=list(_summary_sources.values()),
             statuses=[*_summary_statuses.values(), *_abundance_marker_inputs],
+            features=[
+                *_feature_manifests,
+                *(spec[key] for spec in _feature_products.values() for key in ("table", "status")),
+            ],
             metadata=[_summary_metadata] if _summary_metadata else [],
         output:
             annotation=CTX.result("result_summary", "annotation.tsv"),
@@ -101,13 +108,13 @@ if CTX.enabled("result_summary"):
             sources=json.dumps({k: v for k, v in _summary_sources.items() if k not in _named_summary_sources}),
             adapter_args=_summary_arguments,
             statuses=json.dumps(_summary_statuses),
-            metadata=_summary_metadata,
+            metadata_arg=f" --metadata {shlex.quote(_summary_metadata)}" if _summary_metadata else "",
             out=CTX.result("result_summary"),
             identity=_summary_options["extensions"]["imgvr_identity_percent"],
             coverage=_summary_options["extensions"]["imgvr_query_coverage_percent"],
         shell:
-            "python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q} "
-            "--metadata {params.metadata:q} --out {params.out:q} "
+            "python {params.script:q} --catalog {input.catalog:q} --sources {params.sources:q} --statuses {params.statuses:q}"
+            "{params.metadata_arg} --out {params.out:q} "
             "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage}{params.adapter_args} > {log:q} 2>&1"
 
     _virome_ext = _summary_options["extensions"]

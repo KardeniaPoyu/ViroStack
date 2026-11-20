@@ -12,7 +12,12 @@ import argparse
 import csv
 import shutil
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.content_hash import file_sha256  # noqa: E402
 
 OUTFMT = [
     "qseqid",
@@ -49,6 +54,7 @@ def main() -> int:
 
     if not args.query.is_file():
         raise SystemExit(f"missing protein query: {args.query}")
+    query_sha256 = file_sha256(args.query)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.status.parent.mkdir(parents=True, exist_ok=True)
     search_filter = (
@@ -58,8 +64,8 @@ def main() -> int:
     if args.query.stat().st_size == 0:
         args.output.write_text("")
         args.status.write_text(
-            "database\tquery\tstatus\tsearch_filter\n"
-            f"{args.database_id}\t{args.query}\tno_query_sequences\t{search_filter}\n"
+            "database\tquery\tstatus\tsearch_filter\tquery_sha256\n"
+            f"{args.database_id}\t{args.query}\tno_query_sequences\t{search_filter}\t{query_sha256}\n"
         )
         return 0
     index = args.database if args.database.suffix == ".dmnd" else Path(f"{args.database}.dmnd")
@@ -78,8 +84,6 @@ def main() -> int:
         str(args.database),
         "--query",
         str(args.query),
-        "--out",
-        str(args.output),
         "--outfmt",
         "6",
         *OUTFMT,
@@ -97,13 +101,20 @@ def main() -> int:
         str(args.subject_cover),
         "--sensitive",
     ]
-    subprocess.run(command, check=True)
-    if not args.output.is_file():
-        raise SystemExit(f"DIAMOND did not create output: {args.output}")
+    with TemporaryDirectory(prefix=".diamond-", dir=args.output.parent) as scratch:
+        native = Path(scratch) / args.output.name
+        subprocess.run([*command, "--out", str(native)], check=True)
+        if not native.is_file():
+            raise SystemExit(f"DIAMOND did not create output: {args.output}")
+        if file_sha256(args.query) != query_sha256:
+            raise SystemExit(f"DIAMOND query changed during the search: {args.query}")
+        native.replace(args.output)
     with args.status.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t")
-        writer.writerow(["database", "query", "index", "hit_file", "status", "search_filter"])
-        writer.writerow([args.database_id, args.query, index, args.output, "completed", search_filter])
+        writer.writerow(["database", "query", "index", "hit_file", "status", "search_filter", "query_sha256"])
+        writer.writerow(
+            [args.database_id, args.query, index, args.output, "completed", search_filter, query_sha256]
+        )
     return 0
 
 

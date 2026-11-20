@@ -2,6 +2,7 @@
 # in a checkout and it becomes a module: no core file changes. It is not part of the shipped modules.
 name: contig_stats
 stage: quantify
+requires: [sample_assembly]
 summary: Length summary of each sample's contigs (count, total length, N50) above a minimum length.
 methods: >-
   Contig lengths of each sample's assembly were summarised (count, total length and N50 of contigs at

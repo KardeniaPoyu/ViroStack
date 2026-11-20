@@ -19,13 +19,14 @@ import re
 import sys
 from pathlib import Path
 
-from control.config import ConfigError, Context, resolve
+from control.config import BUILTIN_MODULES, ConfigError, Context, resolve
 from control.identity import IdentityError, digest, file_hash, identify_path
 from control.modules import environment_index, environment_path, is_environment_file
+from control.release import source_files, verify_release
 from control.reuse_routing import routing_differences
 from control.reuse_source import Source
 from control.snapshot import source_assets
-from control.status import read_json
+from control.status import code_digest, read_json
 
 # Stands for "every database the source run recorded" when a module names one the map cannot read.
 ANY_DATABASE = "*"
@@ -356,6 +357,31 @@ def rule_reasons(source: Source, repo: Path, modules: list[str]) -> list[str]:
             reasons.append(
                 f"shared rule code next to the rules of {name} differs from the source run's release: {first}"
             )
+    return reasons
+
+
+def contributed_reasons(source: Source, repo: Path, modules: list[str]) -> list[str]:
+    """Third-party rules may invoke helper files dynamically, so verify their whole frozen package.
+
+    The ordinary equivalence checks still cover the upstream chain and shared rule helpers.
+    """
+    local = set(modules) - set(BUILTIN_MODULES)
+    if not local or source.release_dir is None:
+        return []
+    try:
+        recorded = verify_release(source.release_dir)["files"]
+        current = {str(path.relative_to(repo)): path for path in source_files(repo)}
+    except IdentityError as exc:
+        return [f"a contributed module's frozen source cannot be verified: {exc}"]
+    if source.scientific.get("code") != code_digest(recorded):
+        return ["the contributed module's frozen release differs from the source run's recorded code"]
+    reasons = []
+    for name in sorted(local):
+        prefix = f"modules/{name}/"
+        old = {path: digest for path, digest in recorded.items() if path.startswith(prefix)}
+        new = {path: file_hash(file) for path, file in current.items() if path.startswith(prefix)}
+        if not old or old != new:
+            reasons.append(f"frozen contributed module source differs: {name}")
     return reasons
 
 

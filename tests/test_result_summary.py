@@ -831,6 +831,26 @@ def test_named_adapter_rejects_wrong_native_header(tmp_path):
     assert not (out / "status.json").exists()
 
 
+def test_named_empty_catalog_status_cannot_mask_stale_taxonomy_rows(tmp_path):
+    (tmp_path / "catalog.fna").touch()
+    table = tmp_path / "taxonomy.tsv"
+    table.write_text("seq_name\tlineage\nold\tViruses;Realm\n")
+    status = tmp_path / "genomad.json"
+    status.write_text(json.dumps({"state": "empty_candidates"}))
+    process, out = run_summary(
+        tmp_path,
+        {},
+        extra=(
+            "--table",
+            f"genomad={table}",
+            "--statuses",
+            json.dumps({"genomad": str(status)}),
+        ),
+    )
+    assert process.returncode != 0 and "empty_candidates disagrees" in process.stderr
+    assert not (out / "status.json").exists()
+
+
 def test_opt_in_phabox_fallback_keeps_source_fields_distinct(tmp_path):
     genomad = tmp_path / "genomad.tsv"
     genomad.write_text(
