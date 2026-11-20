@@ -107,6 +107,50 @@ def test_all_samples_with_values_use_every_sample(tmp_path):
     ]
 
 
+def test_compare_cli_can_limit_all_statistics_to_shared_samples(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    matrix_a = {"v1": [15, 1], "v2": [10, 30], "v3": [5, 90]}
+    matrix_b = {"v1": [15, 30], "v2": [10, 1], "v3": [5, 0]}
+    alpha = diversity(a, matrix_a, ["common", "only_a"])
+    diversity(b, matrix_b, ["common", "only_b"])
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/pipeline.py"),
+            "compare",
+            "--run",
+            str(a),
+            "--run",
+            str(b),
+            "--samples",
+            "shared",
+            "--output",
+            str(tmp_path / "comparison"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    record = json.loads((tmp_path / "comparison/compare.json").read_text())
+    assert record["sample_scope"] == "shared"
+    assert record["samples"]["mean_tpm"] == [1, 1]
+    expected = round(float(alpha[0]["shannon"]), 4)
+    assert record["mean_shannon"] == [expected, expected]
+    assert record["retained_votu_by_sample"] == [{"common": 0}, {"common": 0}]
+    assert record["mean_tpm_spearman_shared"] == 1
+    assert compare_runs(a, b)["mean_tpm_spearman_shared"] == -1
+
+
+def test_shared_samples_do_not_turn_missing_tpm_into_zero(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    diversity(a, MATRIX, SAMPLES)
+    diversity(b, MATRIX, SAMPLES)
+    matrix = a / "results/viral_abundance/votu_tpm.tsv"
+    matrix.write_text(matrix.read_text().replace("v4\t0\t0\t25", "v4\tNA\tNA\tNA"))
+    result = compare_runs(a, b, sample_scope="shared")
+    assert result["shared_votus"] == 4 and result["shared_votus_with_mean_tpm"] == 3
+
+
 def test_only_zero_total_samples_give_no_mean(tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     diversity(a, {"v1": [0, 0]}, ["z1", "z2"])

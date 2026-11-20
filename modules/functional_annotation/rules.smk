@@ -252,8 +252,9 @@ if CTX.enabled("functional_annotation"):
                 sample_slots=1,
             params:
                 database=RESFINDER_DATABASE,
+                script=EXT_SCRIPT,
             shell:
-                'test -s {params.database:q}.nhr; test -s {params.database:q}.nin; test -s {params.database:q}.nsq; blastn -query {input.catalog:q} -db {params.database:q} -out {output:q} -outfmt "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qcovs" -evalue 1e-5 -num_threads {threads} > {log:q} 2>&1'
+                "python {params.script:q} resfinder --input {input.catalog:q} --database {params.database:q} --out {output:q} --threads {threads} > {log:q} 2>&1"
 
     FUNCTION_RESULTS = [
         *FUNCTION_DIAMOND_FILES,

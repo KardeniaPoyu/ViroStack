@@ -10,7 +10,11 @@ import csv
 import hashlib
 import json
 import shutil
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.fasta import open_fasta  # noqa: E402
 
 RANKS = ("realm", "kingdom", "phylum", "class", "order", "family", "subfamily", "genus")
 
@@ -40,12 +44,13 @@ EVIDENCE_FIELDS = [
 def catalog_records(path):
     """Catalog sequence IDs; an empty catalog has none, a duplicate or blank ID is an error."""
     ids = []
-    for line in Path(path).open():
-        if line.startswith(">"):
-            fields = line[1:].split()
-            if not fields:
-                raise ValueError("Blank catalog ID")
-            ids.append(fields[0])
+    with open_fasta(path) as stream:
+        for line in stream:
+            if line.startswith(">"):
+                fields = line[1:].split()
+                if not fields:
+                    raise ValueError("Blank catalog ID")
+                ids.append(fields[0])
     if len(ids) != len(set(ids)):
         raise ValueError("Empty/duplicate catalog IDs")
     return set(ids)

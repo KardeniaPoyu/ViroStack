@@ -13,9 +13,23 @@ if CTX.enabled("microdiversity"):
         raise ValueError("microdiversity requires paired reads and a viral catalog")
     MICRO_INDEX = CTX.work("microdiversity", "index", "catalog")
 
-    rule microdiversity_index:
+    rule microdiversity_reference:
         input:
             MICRO_CATALOG,
+        output:
+            CTX.work("microdiversity", "reference.fna"),
+        log:
+            CTX.log("microdiversity", "shared", "reference.log"),
+        conda:
+            CTX.env("core-python")
+        params:
+            script=EXT_SCRIPT,
+        shell:
+            "python {params.script:q} stage-fasta --input {input:q} --out {output:q} > {log:q} 2>&1"
+
+    rule microdiversity_index:
+        input:
+            rules.microdiversity_reference.output,
         output:
             directory(CTX.work("microdiversity", "index")),
         log:
@@ -63,7 +77,7 @@ if CTX.enabled("microdiversity"):
         input:
             bam=rules.microdiversity_mapping.output.bam,
             bai=rules.microdiversity_mapping.output.bai,
-            catalog=MICRO_CATALOG,
+            catalog=rules.microdiversity_reference.output,
         output:
             CTX.result("microdiversity", "{sample}", "profile", "output", "profile_scaffold_info.tsv"),
         log:

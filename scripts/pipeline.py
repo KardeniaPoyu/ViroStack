@@ -683,6 +683,9 @@ def main(argv=None):
     compare_cmd = sub.add_parser("compare", help="Compare the headline results of two finished runs")
     compare_cmd.add_argument("--run", dest="runs", type=Path, action="append", required=True)
     compare_cmd.add_argument("--output", type=Path, required=True)
+    compare_cmd.add_argument(
+        "--samples", choices=("all", "shared"), default="all", help="Sample scope for statistics"
+    )
     check_machine = sub.add_parser(
         "doctor", help="Read-only readiness check of this machine (and a project's site card)"
     )
@@ -764,7 +767,14 @@ def main(argv=None):
                 parser.error("compare takes exactly two --run")
             print(
                 "\n".join(
-                    map(str, write_comparison(*[r.resolve() for r in args.runs], args.output.resolve()))
+                    map(
+                        str,
+                        write_comparison(
+                            *[r.resolve() for r in args.runs],
+                            args.output.resolve(),
+                            sample_scope=args.samples,
+                        ),
+                    )
                 )
             )
             return 0

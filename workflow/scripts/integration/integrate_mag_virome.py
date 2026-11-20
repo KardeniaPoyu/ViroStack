@@ -3,13 +3,13 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from integration_io import read, unique, number, write, provenance
 from mag_function_input import FUNCTION_FIELDS, mag_functions, mag_function_states, function_status
 
-# Public result states (workflow/scripts/lib/states.py); written as words so this script's helper set is unchanged.
-COMPLETED = "completed"
-EMPTY_CANDIDATES = "empty_candidates"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.states import COMPLETED, EMPTY_CANDIDATES, NO_HITS, write_status  # noqa: E402
 
 # Whether a sample row of a virus-MAG edge has the vOTU (TPM > 0) and the MAG (relative abundance > 0).
 DETECTION = {
@@ -251,6 +251,7 @@ def main():
     j.add_argument(
         "--function-adapter", choices=("legacy", "typed"), help="Validate typed MAG function input"
     )
+    j.add_argument("--status", type=Path, help="Write public join status with the table row counts")
     m.add_argument("--provenance", required=True)
     j.add_argument("--provenance", required=True)
     a = p.parse_args()
@@ -305,6 +306,10 @@ def main():
     )
     (temporary / "provenance.json").replace(destination)
     temporary.rmdir()
+    if a.cmd == "hosts" and a.status:
+        if state == COMPLETED and not counts["virus_mag_edges.tsv"]:
+            state = NO_HITS
+        write_status(a.status, state, rows=counts)
 
 
 if __name__ == "__main__":

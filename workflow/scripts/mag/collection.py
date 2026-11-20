@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import shutil
 from fasta_qc import fasta
+from lib.fasta import open_fasta
 
 
 def read(path):
@@ -32,7 +33,7 @@ def write(path, fields, records):
 
 def fasta_ids(path):
     ids = []
-    with Path(path).open() as stream:
+    with open_fasta(path) as stream:
         for line in stream:
             if line.startswith(">"):
                 ids.append(line[1:].split()[0])

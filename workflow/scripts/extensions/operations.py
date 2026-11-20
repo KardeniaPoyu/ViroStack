@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from lib.fasta import read_fasta, tool_input  # noqa: E402
+from lib.fasta import copy_fasta, read_fasta, tool_input  # noqa: E402
 from lib.producer_states import producer_record  # noqa: E402
 
 
@@ -140,30 +140,40 @@ def humann(args):
 def minced(args):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    prefix = out / "crisprs"
-    run(
-        [
-            "minced",
-            "-minNR",
-            args.min_repeats,
-            "-spacers",
-            "-gffFull",
-            args.input,
-            str(prefix) + ".txt",
-            out / "arrays.gff",
-        ]
-    )
-    if not (out / "arrays.gff").is_file() or not Path(str(prefix) + ".txt").is_file():
-        raise ValueError("MinCED did not produce its native report and GFF")
-    spacers = Path(str(prefix) + "_spacers.fa")
-    count = 0
-    with (out / "spacers.fna").open("w") as target:
-        if spacers.exists():
-            for line in spacers.read_text().splitlines():
-                if line.startswith(">"):
-                    line = ">" + args.sample + "|" + line[1:]
-                    count += 1
-                target.write(line + "\n")
+    with tempfile.TemporaryDirectory(prefix=".minced-", dir=out) as temporary:
+        stage = Path(temporary)
+        assembly = tool_input(args.input, stage / "assembly.fna")
+        report, arrays = stage / "crisprs.txt", stage / "arrays.gff"
+        run(
+            [
+                "minced",
+                "-minNR",
+                args.min_repeats,
+                "-spacers",
+                "-gffFull",
+                assembly,
+                report,
+                arrays,
+            ]
+        )
+        if not report.is_file() or not arrays.is_file():
+            raise ValueError("MinCED did not produce its native report and GFF")
+        raw_spacers = stage / "crisprs_spacers.fa"
+        normalized = stage / "spacers.fna"
+        count = 0
+        with normalized.open("w") as target:
+            if raw_spacers.is_file():
+                for line in raw_spacers.read_text().splitlines():
+                    if line.startswith(">"):
+                        line = ">" + args.sample + "|" + line[1:]
+                        count += 1
+                    target.write(line + "\n")
+        for artifact in (report, arrays, normalized):
+            artifact.replace(out / artifact.name)
+        if raw_spacers.is_file():
+            raw_spacers.replace(out / raw_spacers.name)
+        else:
+            (out / raw_spacers.name).unlink(missing_ok=True)
     state(out / "status.json", "completed" if count else "no_spacers_detected", spacers=count)
 
 
@@ -317,38 +327,65 @@ def defense(args):
         inputs = [(r["genome_id"], Path(r["proteins"])) for r in records]
         # Resolve relative manifest input paths against an explicit project root.
         inputs = [(name, path if path.is_absolute() else Path(args.project) / path) for name, path in inputs]
-    tables = []
-    records = []
-    for name, proteins in inputs:
-        if not proteins.is_file():
-            raise ValueError("Missing protein input: " + str(proteins))
-        count = protein_records(proteins)
-        records.append({"input_id": name, "proteins": str(proteins), "protein_records": count})
-        if not count:
-            records[-1]["state"] = "no_proteins"
-            continue
-        records[-1]["state"] = "completed"
-        native = out / name
-        argv = ["defense-finder", "run", "-o", native, "-w", args.threads, "--models-dir", args.database]
-        if args.target == "viruses":
-            argv += ["--db-type", "gembase"]
-        if args.antidefense:
-            argv += ["--antidefensefinder"]
-        run([*argv, proteins])
-        found = sorted(native.glob("*.tsv"))
-        if not found:
-            raise ValueError("DefenseFinder did not create native tables: " + str(native))
-        tables.extend(
-            {"input_id": name, "path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-            for p in found
+    with tempfile.TemporaryDirectory(prefix=".defense-", dir=out) as temp:
+        stage = Path(temp)
+        staged_native = stage / "native"
+        staged_native.mkdir()
+        published_native = out / ("native-" + stage.name.removeprefix(".defense-"))
+        tables = []
+        records = []
+        for name, proteins in inputs:
+            if not proteins.is_file():
+                raise ValueError("Missing protein input: " + str(proteins))
+            with proteins.open("rb") as handle:
+                protein_sha256 = hashlib.file_digest(handle, "sha256").hexdigest()
+            count = protein_records(proteins)
+            records.append(
+                {
+                    "input_id": name,
+                    "proteins": str(proteins),
+                    "protein_records": count,
+                    "protein_sha256": protein_sha256,
+                    "state": "completed" if count else "no_proteins",
+                }
+            )
+            if not count:
+                continue
+            native = staged_native / name
+            argv = ["defense-finder", "run", "-o", native, "-w", args.threads, "--models-dir", args.database]
+            if args.target == "viruses":
+                argv += ["--db-type", "gembase"]
+            if args.antidefense:
+                argv += ["--antidefensefinder"]
+            run([*argv, proteins])
+            with proteins.open("rb") as handle:
+                if hashlib.file_digest(handle, "sha256").hexdigest() != protein_sha256:
+                    raise ValueError("DefenseFinder protein input changed while running: " + str(proteins))
+            found = sorted(native.glob("*.tsv"))
+            systems = [path for path in found if path.name.endswith("defense_finder_systems.tsv")]
+            if len(systems) != 1 or any(path.is_symlink() or not path.is_file() for path in found):
+                raise ValueError("DefenseFinder did not create one native systems table: " + str(native))
+            require(systems[0])
+            for path in found:
+                with path.open("rb") as handle:
+                    tables.append(
+                        {
+                            "input_id": name,
+                            "path": str(published_native / path.relative_to(staged_native)),
+                            "sha256": hashlib.file_digest(handle, "sha256").hexdigest(),
+                        }
+                    )
+        state(
+            stage / "tables.json",
+            "completed" if tables else "no_candidates",
+            tables=tables,
+            inputs=records,
+            native_dir=str(published_native) if tables else None,
+            evidence="predicted_defense_system;not_experimental_activity",
         )
-    state(
-        out / "tables.json",
-        "completed" if any(record["state"] == "completed" for record in records) else "no_candidates",
-        tables=tables,
-        inputs=records,
-        evidence="predicted_defense_system;not_experimental_activity",
-    )
+        if tables:
+            staged_native.rename(published_native)
+        (stage / "tables.json").replace(out / "tables.json")
 
 
 def manifest(args):
@@ -385,12 +422,48 @@ def bowtie_index(args):
     )
 
 
+def stage_fasta(args):
+    copy_fasta(args.input, args.out)
+
+
+def resfinder(args):
+    for suffix in ("nhr", "nin", "nsq"):
+        require(f"{args.database}.{suffix}")
+    with tempfile.TemporaryDirectory(prefix="resfinder-") as stage:
+        query = tool_input(args.input, Path(stage) / "catalog.fna")
+        run(
+            [
+                "blastn",
+                "-query",
+                query,
+                "-db",
+                args.database,
+                "-out",
+                args.out,
+                "-outfmt",
+                "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qcovs",
+                "-evalue",
+                "1e-5",
+                "-num_threads",
+                args.threads,
+            ]
+        )
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument(
-        "action",
-        choices=["metaphlan", "humann", "minced", "spacer-match", "defense", "manifest", "bowtie-index"],
-    )
+    functions = {
+        "metaphlan": metaphlan,
+        "humann": humann,
+        "minced": minced,
+        "spacer-match": spacer_match,
+        "defense": defense,
+        "manifest": manifest,
+        "bowtie-index": bowtie_index,
+        "stage-fasta": stage_fasta,
+        "resfinder": resfinder,
+    }
+    p.add_argument("action", choices=functions)
     p.add_argument("--out", required=True)
     p.add_argument("--input")
     p.add_argument("--inputs", nargs="*", default=[])
@@ -412,15 +485,6 @@ def main():
     a = p.parse_args()
     if a.threads < 1:
         p.error("--threads must be positive")
-    functions = {
-        "metaphlan": metaphlan,
-        "humann": humann,
-        "minced": minced,
-        "spacer-match": spacer_match,
-        "defense": defense,
-        "manifest": manifest,
-        "bowtie-index": bowtie_index,
-    }
     functions[a.action](a)
 
 

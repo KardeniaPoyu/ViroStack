@@ -1,8 +1,9 @@
 {
  "code": {
   "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
-  "workflow/scripts/clusters/run_vcontact3.py": "ebe06249a5f323e727b8e888b068ff8e50ae89a7cc9d8d2794b3d812af371287",
-  "workflow/scripts/clusters/vcontact3_products.py": "9c434ea92efdc6712a982382036b0b95906b55bbb7fcfc17bc1b6a7f39c2bd31"
+  "workflow/scripts/clusters/run_vcontact3.py": "f6bf438d5e6cd445b96cf94c31da25c6d139c14775b80719468c64f1673b0e77",
+  "workflow/scripts/clusters/vcontact3_products.py": "8c6906fc84d0648f43a8ed47b3d786c14d247d6854a12049c9fe4d8b9ddc891c",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

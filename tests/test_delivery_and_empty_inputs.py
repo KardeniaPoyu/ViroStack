@@ -134,7 +134,13 @@ def test_defensefinder_without_proteins_states_no_candidates(tmp_path, monkeypat
     record = json.loads((tmp_path / "defense/tables.json").read_text())
     assert record["status"] == "no_candidates" and record["tables"] == []
     assert record["inputs"] == [
-        {"input_id": "viruses", "proteins": str(proteins), "protein_records": 0, "state": "no_proteins"}
+        {
+            "input_id": "viruses",
+            "proteins": str(proteins),
+            "protein_records": 0,
+            "state": "no_proteins",
+            "protein_sha256": hashlib.sha256(b"").hexdigest(),
+        }
     ]
 
 
@@ -149,7 +155,7 @@ def test_defensefinder_runs_the_genomes_with_proteins_and_lists_the_empty_one(tm
         calls.append(argv)
         native = Path(argv[argv.index("-o") + 1])
         native.mkdir(parents=True, exist_ok=True)
-        (native / "systems.tsv").write_text("sys_id\n")
+        (native / "virus_defense_finder_systems.tsv").write_text("sys_id\n")
 
     monkeypatch.setattr(ext, "run", fake)
     ext.defense(defense_args(tmp_path, "mags", manifest))
@@ -162,6 +168,27 @@ def test_defensefinder_runs_the_genomes_with_proteins_and_lists_the_empty_one(tm
     (tmp_path / "b.faa").unlink()
     with pytest.raises(ValueError, match="Missing protein input"):
         ext.defense(defense_args(tmp_path, "mags", manifest))
+
+
+def test_defensefinder_retry_cannot_publish_previous_native_tables(tmp_path, monkeypatch):
+    proteins = tmp_path / "proteins.faa"
+    proteins.write_text(">votu_1\nMAAA\n")
+    args = defense_args(tmp_path, "viruses", proteins)
+
+    def first_attempt(argv):
+        native = Path(argv[argv.index("-o") + 1])
+        native.mkdir(parents=True)
+        (native / "virus_defense_finder_systems.tsv").write_text("sys_id\nold\n")
+
+    monkeypatch.setattr(ext, "run", first_attempt)
+    ext.defense(args)
+    receipt = Path(args.out) / "tables.json"
+    previous = receipt.read_bytes()
+    proteins.write_text(">votu_1\nMTTT\n")
+    monkeypatch.setattr(ext, "run", lambda argv: None)
+    with pytest.raises(ValueError, match="did not create one native systems table"):
+        ext.defense(args)
+    assert receipt.read_bytes() == previous
 
 
 def vcontact_args(tmp_path, catalog):

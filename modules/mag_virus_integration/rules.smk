@@ -83,6 +83,7 @@ if CTX.enabled("mag_virus_integration"):
             function=CTX.result("mag_virus_integration", "mag_function_evidence.tsv"),
             manifest=CTX.result("mag_virus_integration", "deliverables.tsv"),
             provenance=CTX.result("mag_virus_integration", "join.provenance.json"),
+            status=CTX.result("mag_virus_integration", "status.json"),
         log:
             CTX.log("mag_virus_integration", "shared", "join.log"),
         benchmark:
@@ -98,6 +99,6 @@ if CTX.enabled("mag_virus_integration"):
                 f" {shlex.join(['--function-status', _mvi_func_status])}" if _mvi_func_status else ""
             ),
         shell:
-            "python {params.script:q} hosts --evidence {input.evidence:q} --mag-abundance {input.mag:q} --virus-abundance {input.virus:q} --taxonomy {input.taxonomy:q} --function {input.function:q}{params.function_status}{params.function_adapter} --output {params.out:q} --provenance {output.provenance:q} > {log:q} 2>&1"
+            "python {params.script:q} hosts --evidence {input.evidence:q} --mag-abundance {input.mag:q} --virus-abundance {input.virus:q} --taxonomy {input.taxonomy:q} --function {input.function:q}{params.function_status}{params.function_adapter} --output {params.out:q} --provenance {output.provenance:q} --status {output.status:q} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.mag_virus_matrix.output) + list(rules.mag_virus_join.output))

@@ -476,7 +476,38 @@ def sample_summary(p, n, run):
     )
 
 
-def result_summary(p, n, run):
+def imgvr_coverage_description(source_run):
+    if source_run is not None:
+        table = source_run / "results/result_summary/annotation.tsv"
+        if not table.is_file():
+            return " The recorded run has no summary annotation table documenting the IMG/VR coverage rule."
+        if (source_run / "provenance/products.json").exists():
+            from control.identity import IdentityError
+            from control.products import verify_import
+
+            try:
+                product = verify_import(table)
+            except IdentityError:
+                product = None
+            if not product or Path(product["run"]).resolve() != source_run.resolve():
+                return " The IMG/VR coverage rule could not be verified from the recorded annotation table."
+        with table.open(newline="", encoding="utf-8") as handle:
+            columns = set(next(csv.reader(handle, delimiter="\t"), ()))
+        if not {"imgvr_qcov_hsp_union", "imgvr_scov_hsp_union"} <= columns:
+            if "imgvr_identity_method" in columns:
+                return (
+                    " IMG/VR coverage for thresholding was the merged HSP span on each sequence. "
+                    "The annotation table states the separate identity rule."
+                )
+            return " The recorded annotation table does not identify the IMG/VR coverage rule."
+    return (
+        " With btop, query and subject coverage were the query and subject bases of the same counted "
+        "columns; without btop, coverage was the merged span of the HSPs (the merged span is "
+        "reported in both cases, outside the thresholds)."
+    )
+
+
+def result_summary(p, n, run, source_run=None):
     extensions = p["extensions"]
     text = (
         "A per-vOTU table joined the outputs of the annotation, host-prediction, quality, contamination-flag, "
@@ -493,11 +524,10 @@ def result_summary(p, n, run):
         "by bitscore, then length, query start and subject start, and a column counted only when neither its "
         "query nor its subject base had been counted, gap columns included as non-identical; for a stored "
         "IMG/VR search without btop, each HSP was weighted by the query bases it added instead, and the "
-        "annotation table names the rule used. With btop, query and subject coverage were the query and "
-        "subject bases of the same counted columns; without btop, coverage was the merged span of the HSPs "
-        "(the merged span is reported in both cases, outside the thresholds). Whether any other IMG/VR "
-        "target met both thresholds was reported separately."
+        "annotation table names the rule used."
     )
+    text += imgvr_coverage_description(source_run)
+    text += " Whether any other IMG/VR target met both thresholds was reported separately."
     if extensions["taxonomy_composition"]:
         text += " TPM was summed per sample for each taxon of this taxonomy at every rank."
     if extensions["imgvr_comparison"]:
@@ -1098,6 +1128,8 @@ def paragraph(
         )
     if module == "viral_abundance":
         return abundance_paragraph(p, n, breadth_record_set(run))
+    if module == "result_summary":
+        return result_summary(p, n, RunContext(config), run)
     if module in NO_PARAGRAPH:
         return None
     if module in WRITERS:

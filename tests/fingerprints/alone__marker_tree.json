@@ -1,7 +1,8 @@
 {
  "code": {
-  "workflow/scripts/comparison/comparison_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
-  "workflow/scripts/comparison/marker_tree.py": "04f19fa09f31022c7a06d6f4b85fcf678526444b452d896e8cf1dceea93ae483"
+  "workflow/scripts/comparison/comparison_io.py": "a6381cb0430c5724cef4b0bdd257df7ef911c4083624cc64537a0eb2e951a689",
+  "workflow/scripts/comparison/marker_tree.py": "04f19fa09f31022c7a06d6f4b85fcf678526444b452d896e8cf1dceea93ae483",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
   "workflow/envs/marker-tree.linux-64.pin.txt": "88e6a242b61b1add09a9ae67cb1194c6cc9010fab628d4a061db462ef2738a09",

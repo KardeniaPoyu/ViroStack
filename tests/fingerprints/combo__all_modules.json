@@ -9,7 +9,7 @@
   "workflow/scripts/annotation/dramv_context.py": "4a206afca93bb66cc04ac5e6aeaec2b1eeafa012938cadc10619306a6a746400",
   "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
   "workflow/scripts/annotation/run_tool.py": "b000e7fc581959edb6e175a70187a5d21368332e726a9a92b51c083e27c5ecdb",
-  "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
+  "workflow/scripts/annotation/sequence_io.py": "9bbe218704a835db83a24a0bde12140e2976afbd9229a634616c8ba7cf5bebc7",
   "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
   "workflow/scripts/catalogs/build_catalog.py": "fb14a03d4088b41c97be449f8aafdf9b046d070139ccd0fa7e0303d74b366951",
   "workflow/scripts/catalogs/call_viruses.py": "a96dbee768b941d0389e398082700af37467cededcc40d7901ff5968b41b47e6",
@@ -23,9 +23,9 @@
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
   "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
-  "workflow/scripts/clusters/run_vcontact3.py": "ebe06249a5f323e727b8e888b068ff8e50ae89a7cc9d8d2794b3d812af371287",
-  "workflow/scripts/clusters/vcontact3_products.py": "9c434ea92efdc6712a982382036b0b95906b55bbb7fcfc17bc1b6a7f39c2bd31",
-  "workflow/scripts/comparison/comparison_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
+  "workflow/scripts/clusters/run_vcontact3.py": "f6bf438d5e6cd445b96cf94c31da25c6d139c14775b80719468c64f1673b0e77",
+  "workflow/scripts/clusters/vcontact3_products.py": "8c6906fc84d0648f43a8ed47b3d786c14d247d6854a12049c9fe4d8b9ddc891c",
+  "workflow/scripts/comparison/comparison_io.py": "a6381cb0430c5724cef4b0bdd257df7ef911c4083624cc64537a0eb2e951a689",
   "workflow/scripts/comparison/marker_tree.py": "04f19fa09f31022c7a06d6f4b85fcf678526444b452d896e8cf1dceea93ae483",
   "workflow/scripts/comparison/merge_receipts.py": "a03a6ee75f94927c32d3bbc759045faa001cb5ee8908dd4254e841538f369725",
   "workflow/scripts/comparison/public_catalog.py": "abd257a9e23988a59bc50cf9325d745b61f6f9cce7a45cfc8ed32e16ed9dac0f",
@@ -51,13 +51,13 @@
   "workflow/scripts/evidence/build_joint_amg_evidence.py": "0aed27e6caa9088000596ae966611cb566263ccdcdc38e79abd069c1c18cb20a",
   "workflow/scripts/evidence/build_mge_evidence.py": "ce946918a431aab42876cb60a24958a1d18d21d2d05bda8848680cea08287cda",
   "workflow/scripts/evidence/guarded_evidence.py": "323b3ef1cbdcca509e2e90204b864e016b17eee2fdc2e1097bc5058f49a34627",
-  "workflow/scripts/extensions/operations.py": "8e6423409752a61ed2dfd8ee1d6b6173bb7437a6de9579479267ce5338e1a846",
+  "workflow/scripts/extensions/operations.py": "298cc803e0247fe7e42ee935da1fb3ea70831360fde4d87dd9686aadfb22f703",
   "workflow/scripts/extensions/run_diamond_panel.py": "a1d56cbe318eb2345452fbed5bb447c5dbbf4a1762ee4199032d52a2b4df045b",
   "workflow/scripts/extensions/run_hmm_profile.py": "cf3a42388017bc03b4b89227b0d447606981ba3d507baa34885f3c21ed622bee",
   "workflow/scripts/functional_summary/summarize.py": "4f61eb0e12ec4f77179d38e63ce4bca23d34373e4612df9aa33b3db2afc6f775",
   "workflow/scripts/host/crispropendb.py": "54f93c0dedc67e1b9fcc0997c8c1111c076997e3c58c4d2d787db6196c21e4ee",
   "workflow/scripts/host/iphop.py": "bb0efce33c42d3621fd320d3dc1eb5c2cae6044f2463ef7ef21799027481924a",
-  "workflow/scripts/integration/integrate_mag_virome.py": "d13c29991c076b4411cbf73f660e315d8f2021b5964ef677f154a0ce8c6b1e91",
+  "workflow/scripts/integration/integrate_mag_virome.py": "8cbe15479960d0c0c776066ffec6d25baf5acd8a66eeba199eee153d39bd470c",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
   "workflow/scripts/integration/mag_function_input.py": "cdee594bae35f02d92d91133d0340c96b3063870ddfcc2ec15b5c1c805836354",
@@ -218,6 +218,7 @@
   "microdiversity_index": 1,
   "microdiversity_mapping": 2,
   "microdiversity_profile": 2,
+  "microdiversity_reference": 1,
   "public_reference_comparison": 1,
   "public_reference_manifest": 1,
   "public_reference_search": 1,
@@ -305,6 +306,7 @@
     "<PROJECT>/runs/a/results/mag_virus_integration/mag_function_evidence.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/matrix.provenance.json",
+    "<PROJECT>/runs/a/results/mag_virus_integration/status.json",
     "<PROJECT>/runs/a/results/mag_virus_integration/unmapped.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/virus_mag_by_sample.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/virus_mag_edges.tsv",
@@ -2737,7 +2739,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/mag_virus_integration/shared/join.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/integration/integrate_mag_virome.py hosts --evidence <PROJECT>/table.tsv --mag-abundance <PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv --virus-abundance <PROJECT>/table.tsv --taxonomy <PROJECT>/table.tsv --function <PROJECT>/table.tsv --output <PROJECT>/runs/a/results/mag_virus_integration --provenance <PROJECT>/runs/a/results/mag_virus_integration/join.provenance.json > <PROJECT>/runs/a/logs/mag_virus_integration/shared/join.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/integration/integrate_mag_virome.py hosts --evidence <PROJECT>/table.tsv --mag-abundance <PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv --virus-abundance <PROJECT>/table.tsv --taxonomy <PROJECT>/table.tsv --function <PROJECT>/table.tsv --output <PROJECT>/runs/a/results/mag_virus_integration --provenance <PROJECT>/runs/a/results/mag_virus_integration/join.provenance.json --status <PROJECT>/runs/a/results/mag_virus_integration/status.json > <PROJECT>/runs/a/logs/mag_virus_integration/shared/join.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -2756,6 +2758,7 @@
     "<PROJECT>/runs/a/results/mag_virus_integration/host_predictions_not_MAG_specific.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/join.provenance.json",
     "<PROJECT>/runs/a/results/mag_virus_integration/mag_function_evidence.tsv",
+    "<PROJECT>/runs/a/results/mag_virus_integration/status.json",
     "<PROJECT>/runs/a/results/mag_virus_integration/virus_mag_by_sample.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/virus_mag_edges.tsv"
    ],
@@ -3133,12 +3136,12 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/microdiversity/shared/index.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/extensions/operations.py bowtie-index --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --out <PROJECT>/runs/a/work/microdiversity/index --threads 1 > <PROJECT>/runs/a/logs/microdiversity/shared/index.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py bowtie-index --input <PROJECT>/runs/a/work/microdiversity/reference.fna --out <PROJECT>/runs/a/work/microdiversity/index --threads 1 > <PROJECT>/runs/a/logs/microdiversity/shared/index.log 2>&1",
    "environments": [
     "bowtie2"
    ],
    "input": [
-    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+    "<PROJECT>/runs/a/work/microdiversity/reference.fna"
    ],
    "log": [
     "<PROJECT>/runs/a/logs/microdiversity/shared/index.log"
@@ -3224,14 +3227,14 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/microdiversity/S1/instrain.benchmark.tsv"
    ],
-   "command": "inStrain profile <PROJECT>/runs/a/results/microdiversity/S1/reads.bam <PROJECT>/runs/a/results/viral_catalog/representatives.fna -o <PROJECT>/runs/a/results/microdiversity/S1/profile -p 1 --min_cov 5 --skip_plot_generation > <PROJECT>/runs/a/logs/microdiversity/S1/instrain.log 2>&1",
+   "command": "inStrain profile <PROJECT>/runs/a/results/microdiversity/S1/reads.bam <PROJECT>/runs/a/work/microdiversity/reference.fna -o <PROJECT>/runs/a/results/microdiversity/S1/profile -p 1 --min_cov 5 --skip_plot_generation > <PROJECT>/runs/a/logs/microdiversity/S1/instrain.log 2>&1",
    "environments": [
     "instrain"
    ],
    "input": [
     "<PROJECT>/runs/a/results/microdiversity/S1/reads.bam",
     "<PROJECT>/runs/a/results/microdiversity/S1/reads.bam.bai",
-    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+    "<PROJECT>/runs/a/work/microdiversity/reference.fna"
    ],
    "log": [
     "<PROJECT>/runs/a/logs/microdiversity/S1/instrain.log"
@@ -3255,14 +3258,14 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/microdiversity/S2/instrain.benchmark.tsv"
    ],
-   "command": "inStrain profile <PROJECT>/runs/a/results/microdiversity/S2/reads.bam <PROJECT>/runs/a/results/viral_catalog/representatives.fna -o <PROJECT>/runs/a/results/microdiversity/S2/profile -p 1 --min_cov 5 --skip_plot_generation > <PROJECT>/runs/a/logs/microdiversity/S2/instrain.log 2>&1",
+   "command": "inStrain profile <PROJECT>/runs/a/results/microdiversity/S2/reads.bam <PROJECT>/runs/a/work/microdiversity/reference.fna -o <PROJECT>/runs/a/results/microdiversity/S2/profile -p 1 --min_cov 5 --skip_plot_generation > <PROJECT>/runs/a/logs/microdiversity/S2/instrain.log 2>&1",
    "environments": [
     "instrain"
    ],
    "input": [
     "<PROJECT>/runs/a/results/microdiversity/S2/reads.bam",
     "<PROJECT>/runs/a/results/microdiversity/S2/reads.bam.bai",
-    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+    "<PROJECT>/runs/a/work/microdiversity/reference.fna"
    ],
    "log": [
     "<PROJECT>/runs/a/logs/microdiversity/S2/instrain.log"
@@ -3281,6 +3284,24 @@
    "wildcards": {
     "sample": "S2"
    }
+  },
+  {
+   "command": "python <REPO>/workflow/scripts/extensions/operations.py stage-fasta --input <PROJECT>/runs/a/results/viral_catalog/representatives.fna --out <PROJECT>/runs/a/work/microdiversity/reference.fna > <PROJECT>/runs/a/logs/microdiversity/shared/reference.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/microdiversity/shared/reference.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/microdiversity/reference.fna"
+   ],
+   "resources": {},
+   "rule": "microdiversity_reference",
+   "wildcards": {}
   },
   {
    "benchmark": [
@@ -3593,6 +3614,7 @@
     "<PROJECT>/runs/a/results/mag_virus_integration/mag_function_evidence.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/mag_matrix.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/matrix.provenance.json",
+    "<PROJECT>/runs/a/results/mag_virus_integration/status.json",
     "<PROJECT>/runs/a/results/mag_virus_integration/unmapped.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/virus_mag_by_sample.tsv",
     "<PROJECT>/runs/a/results/mag_virus_integration/virus_mag_edges.tsv",

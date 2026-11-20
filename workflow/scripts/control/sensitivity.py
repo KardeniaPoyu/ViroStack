@@ -31,8 +31,9 @@ is valid only for a catalog with zero vOTUs (audits V43 and V62). Native result 
 match the run's receipts when present (audit V66); legacy runs without receipts are marked unverified. A value written ``NA`` (or
 left blank) is missing, never zero: a sample with zero total abundance has ``NA`` Shannon in
 ``alpha.tsv`` and is left out of the mean. Each statistic reports how many samples it used
-(``samples`` in compare.json). Statistics use all samples of each run; ``sample_sets`` says which
-samples the runs share. An undefined statistic is ``null`` (``NA`` in compare.md) with its reason in
+(``samples`` in compare.json). Statistics use all samples of each run by default. ``--samples shared``
+uses only samples present in both TPM matrices. ``sample_sets`` identifies the scope and overlap.
+An undefined statistic is ``null`` (``NA`` in compare.md) with its reason in
 ``not_computed`` (decision B5-D6): no shared sample, two empty top sets, fewer than three shared vOTUs,
 or ranks without variance.
 """
@@ -66,6 +67,7 @@ STATISTICS_USE = (
     "all samples of each run, not only the shared ones: mean TPM over every sample column of its matrix, "
     "mean Shannon over every sample with a value; the vOTU statistics need at least one shared sample"
 )
+SHARED_STATISTICS_USE = "only sample IDs present in both default-policy TPM matrices"
 VOTU_IDENTITY = "SHA-256 of the upper-case representative sequence"
 REPRESENTATIVES = "results/viral_catalog/representatives.fna"
 
@@ -245,14 +247,32 @@ def abundance(run: Path, metric: str, effective: dict | None) -> tuple[str, Path
         raise ConfigError(f"{run}: {exc}", code="SEN003") from None
 
 
-def mean_tpm(run: Path, path: Path, keys: dict[str, str], catalog: str) -> tuple[dict[str, float], list[str]]:
+def tpm_samples(header: list[str], path: Path) -> list[str]:
+    check_identifiers(path, header, "column names")
+    if not header or header[0] != "vOTU":
+        raise ConfigError(f"{path}: expected vOTU in the first column", code="SEN002")
+    if len(header) < 2:
+        raise ConfigError(f"{path}: the TPM matrix needs at least one sample column", code="SEN002")
+    return header[1:]
+
+
+def comparison_sample_ids(run: Path) -> set[str]:
+    _, path = abundance(run, "tpm", latest_effective_config(run))
+    if not path.is_file():
+        raise ConfigError(f"{run}: the default-policy TPM matrix is missing: {path}", code="SEN004")
+    with path.open(newline="") as handle:
+        return set(tpm_samples(next(csv.reader(handle, delimiter="\t"), []), path))
+
+
+def mean_tpm(
+    run: Path, path: Path, keys: dict[str, str], catalog: str, cohort: set[str] | None = None
+) -> tuple[dict[str, float | None], list[str]]:
     """Mean TPM per vOTU key over the samples with a value, and the sample columns of the header."""
     header, rows = read_table(path, run, "the default-policy TPM matrix")
-    if header[0] != "vOTU":
-        raise ConfigError(f"{path}: the first column is {header[0]!r}, not vOTU", code="SEN002")
-    samples = header[1:]
-    if not samples:
-        raise ConfigError(f"{path}: the TPM matrix needs at least one sample column", code="SEN002")
+    samples = tpm_samples(header, path)
+    if cohort is not None and not cohort <= set(samples):
+        raise ConfigError(f"{path}: sample axis changed during comparison", code="SEN002")
+    selected = set(samples) if cohort is None else cohort
     observed = check_identifiers(path, [row["vOTU"] for row in rows], "vOTU rows")
     missing = sorted(keys.keys() - observed)
     if missing:
@@ -268,13 +288,13 @@ def mean_tpm(run: Path, path: Path, keys: dict[str, str], catalog: str) -> tuple
             raise ConfigError(
                 f"{path}: vOTU {votu} has no representative sequence in {catalog}", code="SEN005"
             )
-        cells = [value(row[name], f"{path} {votu} {name}") for name in samples]
-        present = [cell for cell in cells if cell is not None]
-        means[keys[votu]] = sum(present) / len(present) if present else 0.0
+        cells = [(name, value(row[name], f"{path} {votu} {name}")) for name in samples]
+        present = [cell for name, cell in cells if name in selected and cell is not None]
+        means[keys[votu]] = sum(present) / len(present) if present else None
     return means, samples
 
 
-def diversity(run: Path, effective: dict) -> dict:
+def diversity(run: Path, effective: dict, cohort: set[str] | None = None) -> dict:
     """Mean Shannon of the run's alpha.tsv, and the matrix and policy its own status.json records."""
     if not module_enabled(effective, "viral_diversity"):
         return {
@@ -293,28 +313,40 @@ def diversity(run: Path, effective: dict) -> dict:
     verify_native_result(status, run)
     record = json.loads(status.read_text())
     alpha_path = folder / "alpha.tsv"
-    _, rows = read_table(alpha_path, run, "viral_diversity's alpha.tsv")
-    shannon = [value(row.get("shannon"), f"{alpha_path} {row.get('sample')}") for row in rows]
-    alpha = [item for item in shannon if item is not None]
+    header, rows = read_table(alpha_path, run, "viral_diversity's alpha.tsv")
+    if cohort is not None:
+        if not {"sample", "shannon"} <= set(header):
+            raise ConfigError(f"{alpha_path}: expected sample and shannon columns", code="SEN002")
+        available = check_identifiers(alpha_path, [row["sample"] for row in rows], "sample rows")
+        if cohort - available:
+            raise ConfigError(f"{alpha_path}: shared samples missing from diversity", code="SEN002")
+    shannon = [
+        item
+        for row in rows
+        if (item := value(row.get("shannon"), f"{alpha_path} {row.get('sample')}")) is not None
+        and (cohort is None or row["sample"] in cohort)
+    ]
+    selected_count = len(rows) if cohort is None else len(cohort)
+    unavailable = "no_shared_samples" if cohort == set() else "no_sample_with_shannon"
     source = record.get("abundance")
     return {
         "table": relative(alpha_path, run),
         "abundance": relative(source, run) if source else None,
         "policy": record.get("policy"),
-        "mean_shannon": round(sum(alpha) / len(alpha), 4) if alpha else None,
-        "mean_shannon_reason": None if alpha else "no_sample_with_shannon",
-        "samples": len(alpha),
-        "not_available": len(shannon) - len(alpha),
+        "mean_shannon": round(sum(shannon) / len(shannon), 4) if shannon else None,
+        "mean_shannon_reason": None if shannon else unavailable,
+        "samples": len(shannon),
+        "not_available": selected_count - len(shannon),
     }
 
 
-def headline(run: Path) -> dict:
+def headline(run: Path, cohort: set[str] | None = None) -> dict:
     run = run.resolve()
     effective = latest_effective_config(run)
     policy, tpm_path = abundance(run, "tpm", effective)
     _, summary_path = abundance(run, "summary", effective)
     catalog, keys = sequence_keys(run, effective)
-    tpm, samples = mean_tpm(run, tpm_path, keys, catalog)
+    tpm, samples = mean_tpm(run, tpm_path, keys, catalog, cohort)
     header, summary = read_table(summary_path, run, "the default-policy sample_mapping_summary.tsv")
     column = RETAINED_COLUMN[policy]
     if not {"sample_id", column}.issubset(header):
@@ -339,19 +371,22 @@ def headline(run: Path) -> dict:
                 f"{summary_path}: invalid {column} for {row['sample_id']}: {row[column]!r}",
                 code="SEN002",
             ) from None
-    shannon = diversity(run, effective)
+    if cohort is not None:
+        retained = {sample: count for sample, count in retained.items() if sample in cohort}
+    shannon = diversity(run, effective, cohort)
+    observed = {key: mean for key, mean in tpm.items() if mean is not None}
     return {
         "abundance_policy": policy,
         "native_product_receipts": "verified" if has_product_receipts(run) else "unverified",
         "catalog": catalog,
         "votus": len(tpm),
-        "top": sorted(tpm, key=lambda key: -tpm[key])[:TOP],
+        "top": sorted(observed, key=lambda key: -observed[key])[:TOP],
         "retained_votu_by_sample": retained,
         "diversity": shannon,
         "tpm": tpm,
         "sample_ids": samples,
         "samples": {
-            "mean_tpm": len(samples),
+            "mean_tpm": len(samples) if cohort is None else len(cohort),
             "mean_shannon": shannon["samples"],
             "shannon_not_available": shannon["not_available"],
             "retained_votu": len(retained),
@@ -388,11 +423,19 @@ def spearman(a: list[float], b: list[float]) -> float | None:
     return rank_correlation(a, b)[0]
 
 
-def compare_runs(run_a: Path, run_b: Path) -> dict:
-    a, b = headline(Path(run_a)), headline(Path(run_b))
+def compare_runs(run_a: Path, run_b: Path, *, sample_scope: str = "all") -> dict:
+    if sample_scope not in {"all", "shared"}:
+        raise ValueError(f"Unknown comparison sample scope: {sample_scope}")
+    labels = [str(run_a), str(run_b)]
+    run_a, run_b = Path(run_a).resolve(), Path(run_b).resolve()
+    cohort = comparison_sample_ids(run_a) & comparison_sample_ids(run_b) if sample_scope == "shared" else None
+    a, b = headline(run_a, cohort), headline(run_b, cohort)
     shared = sorted(set(a["tpm"]) & set(b["tpm"]))
     top_a, top_b = set(a["top"]), set(b["top"])
     in_both = sorted(set(a["sample_ids"]) & set(b["sample_ids"]))
+    if cohort is not None and cohort != set(in_both):
+        raise ConfigError("Sample overlap changed during comparison", code="SEN002")
+    comparable = [key for key in shared if a["tpm"][key] is not None and b["tpm"][key] is not None]
     not_computed = {}
     if not in_both:
         jaccard = rho = None
@@ -404,18 +447,20 @@ def compare_runs(run_a: Path, run_b: Path) -> dict:
         jaccard = round(len(top_a & top_b) / len(top_a | top_b), 4) if top_a | top_b else None
         if jaccard is None:
             not_computed["top_overlap_jaccard"] = "both_sets_empty"
-        rho, reason = rank_correlation([a["tpm"][k] for k in shared], [b["tpm"][k] for k in shared])
+        rho, reason = rank_correlation([a["tpm"][k] for k in comparable], [b["tpm"][k] for k in comparable])
         if reason:
             not_computed["mean_tpm_spearman_shared"] = reason
     describe = ("table", "abundance", "policy", "mean_shannon_reason")
     return {
-        "runs": [str(run_a), str(run_b)],
+        "runs": labels,
         "abundance_policy": [a["abundance_policy"], b["abundance_policy"]],
         "catalog": [a["catalog"], b["catalog"]],
         "native_product_receipts": [a["native_product_receipts"], b["native_product_receipts"]],
         "votu_identity": VOTU_IDENTITY,
         "votus": [a["votus"], b["votus"]],
         "shared_votus": len(shared),
+        "shared_votus_with_mean_tpm": len(comparable),
+        "sample_scope": sample_scope,
         "top_overlap_jaccard": jaccard,
         "mean_tpm_spearman_shared": rho,
         # Statistic -> reason it is null (decision B5-D6); empty when every statistic is a number.
@@ -430,7 +475,7 @@ def compare_runs(run_a: Path, run_b: Path) -> dict:
             "shared": len(in_both),
             "only_in_a": sorted(set(a["sample_ids"]) - set(b["sample_ids"])),
             "only_in_b": sorted(set(b["sample_ids"]) - set(a["sample_ids"])),
-            "statistics_use": STATISTICS_USE,
+            "statistics_use": STATISTICS_USE if cohort is None else SHARED_STATISTICS_USE,
         },
         # Samples behind each statistic: (A, B). Shannon NA (zero total abundance) is not averaged.
         "samples": {key: [a["samples"][key], b["samples"][key]] for key in a["samples"]},
@@ -451,8 +496,8 @@ def listed(names: list[str]) -> str:
     return ", ".join(names) if names else "none"
 
 
-def write_comparison(run_a: Path, run_b: Path, out: Path) -> list[Path]:
-    data = compare_runs(run_a, run_b)
+def write_comparison(run_a: Path, run_b: Path, out: Path, *, sample_scope: str = "all") -> list[Path]:
+    data = compare_runs(run_a, run_b, sample_scope=sample_scope)
     out.mkdir(parents=True, exist_ok=True)
     report, text = out / "compare.json", out / "compare.md"
     report.write_text(json.dumps(data, indent=2) + "\n")
@@ -473,6 +518,7 @@ def write_comparison(run_a: Path, run_b: Path, out: Path) -> list[Path]:
         f"| Native product receipts (A, B) | {receipts} |",
         f"| vOTUs (A, B) | {data['votus'][0]}, {data['votus'][1]} |",
         f"| vOTUs in both (same representative sequence) | {data['shared_votus']} |",
+        f"| Shared vOTUs with mean TPM in both runs | {data['shared_votus_with_mean_tpm']} |",
         f"| Overlap of the {TOP} most abundant (Jaccard) | "
         f"{shown(data['top_overlap_jaccard'], missing.get('top_overlap_jaccard'))} |",
         "| Spearman of mean TPM over shared vOTUs | "

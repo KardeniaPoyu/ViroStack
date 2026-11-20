@@ -4,7 +4,7 @@
   "workflow/scripts/annotation/dramv_context.py": "4a206afca93bb66cc04ac5e6aeaec2b1eeafa012938cadc10619306a6a746400",
   "workflow/scripts/annotation/dramv_flags.py": "369e0a6e6f24f5694309d5d541d09d439f807c070490adab3ecee8e513dc8304",
   "workflow/scripts/annotation/run_tool.py": "b000e7fc581959edb6e175a70187a5d21368332e726a9a92b51c083e27c5ecdb",
-  "workflow/scripts/annotation/sequence_io.py": "b8c91fd005130ac31528b257a983167d378d9d9a29a443175d49363746ce62f0",
+  "workflow/scripts/annotation/sequence_io.py": "9bbe218704a835db83a24a0bde12140e2976afbd9229a634616c8ba7cf5bebc7",
   "workflow/scripts/annotation/summarize.py": "aa28f44e6f2fc6ef951cd77fc68e306ab7f3fbef331368d7af80adfadda2ab00",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",

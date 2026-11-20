@@ -2,6 +2,12 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Compressed FASTA inputs.** MinCED, ResFinder and vConTACT3 receive plain sequence bytes even when the input is gzip-compressed. Bowtie2 and all inStrain samples share one plain copy of the selected catalog. The comparison, DRAM-v context and MAG collection readers also accept gzip FASTA. The sequence bytes, search settings and decisions are unchanged.
+- **Extension attempts.** MinCED and DefenseFinder validate native outputs from a fresh attempt. Incomplete attempts cannot satisfy a retry with old tables, and the DefenseFinder manifest records the hashes of the exact protein inputs.
+- **MAG–virus integration status.** New runs record `results/mag_virus_integration/status.json` after writing the join tables, with row counts and distinct states for no representative MAGs, no edges, and a completed join with edges.
+- **Comparison sample selection.** `compare --samples shared` limits TPM, Shannon and per-sample retention to sample IDs common to both runs. All samples remain the default. A vOTU with only missing TPM has no mean and is omitted from the ranking; sequence-based catalog overlap still includes it.
+- **Frozen IMG/VR methods.** The draft describes the historical merged-span threshold when the recorded annotation used that output schema and names aligned-column coverage for runs that record the new fields.
+
 - **Slurm startup under load.** The generic watchdog gives the job launcher a bounded opportunity to establish its private process group before starting thread supervision. Signals still target only a confirmed private group or the current job.
 - **Optional archived CRISPR arrays.** `crispr.import_arrays` binds each selected Stage 1 assembly and its previously produced MinCED files by SHA-256. Matching runs against the selected viral catalog using the existing filters. The default detects arrays with MinCED.
 

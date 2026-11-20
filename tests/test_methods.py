@@ -67,6 +67,19 @@ def test_every_module_renders_with_its_default_settings(tmp_path):
     assert {"fastp", "MEGAHIT"} <= {row["tool"] for row in rows}
 
 
+def test_imgvr_coverage_text_follows_the_recorded_schema(tmp_path):
+    run = fake_run(tmp_path)
+    annotation = run / "results/result_summary/annotation.tsv"
+    annotation.parent.mkdir(parents=True)
+    header = "votu\timgvr_identity_method\timgvr_qcov\timgvr_scov"
+    annotation.write_text(header + "\n")
+    filename, *_ = write_methods(run, tmp_path / "legacy", ROOT)
+    assert "coverage for thresholding was the merged HSP span" in filename.read_text()
+    annotation.write_text(header + "\timgvr_qcov_hsp_union\timgvr_scov_hsp_union\n")
+    filename, *_ = write_methods(run, tmp_path / "modern", ROOT)
+    assert "bases of the same counted columns" in filename.read_text()
+
+
 def test_citations_are_only_the_tools_used_and_all_verified(tmp_path):
     run = fake_run(tmp_path, enable_all=False)
     _, _, bib = write_methods(run, tmp_path / "out", ROOT)

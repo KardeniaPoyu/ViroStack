@@ -33,6 +33,58 @@ def test_concat_mixed_fastq_encoding(tmp_path):
         assert handle.read() == b"@r/1\nAC\n+\nII\n@r/2\nGT\n+\nII\n"
 
 
+def test_gzip_fasta_is_staged_for_reference_tools(tmp_path, monkeypatch):
+    sequence = b">v1 with comment\nACGT\n"
+    compressed = tmp_path / "catalog.fa"
+    compressed.write_bytes(gzip.compress(sequence))
+    shared = tmp_path / "reference.fna"
+    ext.stage_fasta(SimpleNamespace(input=compressed, out=shared))
+    assert shared.read_bytes() == sequence
+
+    def tool(argv):
+        if argv[0] == "minced":
+            assert Path(argv[5]).read_bytes() == sequence
+            Path(argv[6]).touch()
+            Path(argv[7]).touch()
+        else:
+            assert Path(argv[argv.index("-query") + 1]).read_bytes() == sequence
+            assert argv[argv.index("-evalue") + 1] == "1e-5"
+            Path(argv[argv.index("-out") + 1]).touch()
+
+    monkeypatch.setattr(ext, "run", tool)
+    ext.minced(SimpleNamespace(input=compressed, out=tmp_path / "arrays", min_repeats=3, sample="S1"))
+    for suffix in ("nhr", "nin", "nsq"):
+        (tmp_path / f"res.{suffix}").write_text("fixture index")
+    matches = tmp_path / "hits.tsv"
+    ext.resfinder(SimpleNamespace(input=compressed, database=tmp_path / "res", out=matches, threads=2))
+    assert matches.is_file()
+
+
+def test_minced_retry_uses_only_this_attempt_native_outputs(tmp_path, monkeypatch):
+    assembly = tmp_path / "assembly.fa"
+    assembly.write_text(">c\nACGT\n")
+    out = tmp_path / "results"
+    out.mkdir()
+    (out / "crisprs.txt").write_text("old report")
+    (out / "arrays.gff").write_text("old arrays")
+    (out / "crisprs_spacers.fa").write_text(">old\nACGT\n")
+    args = SimpleNamespace(input=assembly, out=out, min_repeats=3, sample="S1")
+    monkeypatch.setattr(ext, "run", lambda argv: None)
+    with pytest.raises(ValueError, match="did not produce"):
+        ext.minced(args)
+    assert not (out / "status.json").exists()
+
+    def empty_tool(argv):
+        Path(argv[6]).touch()
+        Path(argv[7]).touch()
+
+    monkeypatch.setattr(ext, "run", empty_tool)
+    ext.minced(args)
+    assert json.loads((out / "status.json").read_text())["state"] == "no_hits"
+    assert (out / "spacers.fna").read_bytes() == b""
+    assert not (out / "crisprs_spacers.fa").exists()
+
+
 def test_spacer_thresholds_preserve_protocol(tmp_path):
     source = tmp_path / "raw.tsv"
     output = tmp_path / "hits.tsv"

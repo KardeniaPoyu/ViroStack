@@ -1,5 +1,6 @@
 import argparse
 import csv
+import gzip
 import importlib.util
 import json
 import os
@@ -118,11 +119,13 @@ def test_native_assignment_evidence_keeps_ids_and_ambiguity(tmp_path):
         vc.summarize(catalog, native, refs, out / "vcontact3_accepted.json", summary)
 
 
-def test_vcontact_run_uses_source_cpu_protocol(tmp_path, monkeypatch):
+@pytest.mark.parametrize("compressed", [False, True])
+def test_vcontact_run_uses_source_cpu_protocol(tmp_path, monkeypatch, compressed):
     sys.path.insert(0, str(ROOT / "workflow/scripts/clusters"))
     runner = module("vc_runner", "workflow/scripts/clusters/run_vcontact3.py")
-    catalog = tmp_path / "v.fa"
-    catalog.write_text(">virus\nACGT\n")
+    catalog = tmp_path / ("v.fa.gz" if compressed else "v.fa")
+    sequence = b">virus\nACGT\n"
+    catalog.write_bytes(gzip.compress(sequence) if compressed else sequence)
     refs = tmp_path / "refs"
     refs.write_text("ref\n")
     args = argparse.Namespace(
@@ -141,6 +144,9 @@ def test_vcontact_run_uses_source_cpu_protocol(tmp_path, monkeypatch):
         calls.append(argv)
         if argv[1] == "version":
             return argparse.Namespace(stdout="vConTACT3 3.2.4")
+        query = Path(argv[argv.index("--nucleotide") + 1])
+        assert query.read_bytes() == sequence
+        assert (query == catalog) is not compressed
         kwargs["stdout"].write("vConTACT3 3.2.4 finished successfully!")
 
     accepted = []
@@ -151,7 +157,7 @@ def test_vcontact_run_uses_source_cpu_protocol(tmp_path, monkeypatch):
         "vcontact3",
         "run",
         "--nucleotide",
-        str(catalog),
+        calls[1][3] if compressed else str(catalog),
         "--output",
         args.native,
         "--db-path",
@@ -168,7 +174,8 @@ def test_vcontact_run_uses_source_cpu_protocol(tmp_path, monkeypatch):
         "graphml",
         "profiles",
     ]
-    assert accepted and json.loads(Path(args.input_receipt).read_text())["sequences"] == 1
+    receipt = json.loads(Path(args.input_receipt).read_text())
+    assert accepted and receipt["sequences"] == 1 and receipt["sha256"] == vc.digest(catalog)
 
 
 def test_native_dry_runs(tmp_path):
