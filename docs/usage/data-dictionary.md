@@ -643,8 +643,9 @@ including samples where neither side was detected; for comparing abundances, not
 | `mag_function_count` | distinct (`database`, `annotation`) pairs of every type (a KO from eggNOG and from KOfam counts twice); use `mag_ko_count` for KOs |
 | `function_status` | `ko_evidence` (at least one KO); `seed_ortholog_or_similarity_only` (annotations, none a KO); `run_no_hit` or `not_run` (no annotation; from `mag_function_status.tsv`: a database ran for the MAG without a hit, or none ran for it); `no_annotations_or_not_assessed` when the function table was supplied without that status table |
 
-`mag_function_evidence.tsv`: the MAG function identifiers the join read (key `mag_id` + `database` + `annotation`).
-<!-- columns: workflow/scripts/integration/integrate_mag_virome.py -->
+`mag_function_evidence.tsv` lists the MAG function identifiers the join read. Its key is
+`mag_id` + `database` + `annotation` + `annotation_type`.
+<!-- columns: workflow/scripts/integration/mag_function_input.py -->
 
 | Column | Meaning |
 |---|---|

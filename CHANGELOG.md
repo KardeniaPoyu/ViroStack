@@ -2,6 +2,9 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Named result readers.** The opt-in `result_summary.table_adapters` now routes iPHoP, IMG/VR, DRAM-v and an entire abundance set alongside geNomad and PhaBOX. It binds the native iPHoP record and prediction directory, pairs IMG/VR hits with metadata, validates DRAM-v scaffold/ORF keys, and checks abundance axes and declared policy provenance. Selected adapters reject orphan producer statuses. Scientific summary formulas and published columns are shared with the legacy route.
+- **Typed MAG functions.** `mag_virus_integration.function_adapter: typed` validates per-MAG and per-database annotation and status pairs. A native producer supplies its own status table. An imported table may name `mag_function_status` explicitly. Older imports without status retain unknown annotation states.
+
 - **Candidate attribution (V56).** Equal-byte copies cannot justify reusing a catalog when candidates move between global and per-sample input roles. Within one role a content-identical move remains eligible.
 - **Input handling (V57, V58).** iPHoP accepts valid gzip query catalogs and retains the original query identity. The CRISPR spacer match adapter rejects malformed and missing reference FASTA and retains its genuine empty-reference state.
 - **Opt-in candidate method (V63).** Imported per-sample caller support can participate in the existing candidate-tier rule after validating exact sequence hashes, unique candidate IDs and distinct caller names. Configurations without this opt-in keep their historical input route.

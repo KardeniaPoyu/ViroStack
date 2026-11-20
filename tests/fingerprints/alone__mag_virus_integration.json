@@ -1,7 +1,8 @@
 {
  "code": {
-  "workflow/scripts/integration/integrate_mag_virome.py": "3d81e918fccd6c6ecc0c66f1edaded62f5a1c0858cbd47cd1361e95bec0f98c5",
-  "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76"
+  "workflow/scripts/integration/integrate_mag_virome.py": "d13c29991c076b4411cbf73f660e315d8f2021b5964ef677f154a0ce8c6b1e91",
+  "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
+  "workflow/scripts/integration/mag_function_input.py": "cdee594bae35f02d92d91133d0340c96b3063870ddfcc2ec15b5c1c805836354"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",

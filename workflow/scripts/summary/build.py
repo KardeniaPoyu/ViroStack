@@ -11,6 +11,9 @@ import source_functions as source
 import source_branches as branches
 from lib.abundance_bundle import check_external_policies
 from lib.result_adapters import (
+    ABUNDANCE_METRICS,
+    BUNDLE_SOURCES,
+    bound_adapters,
     LEGACY_TAXONOMY,
     NATIVE_TABLE_COLUMNS,
     PHABOX_WITHOUT_GENOMAD_CLASS,
@@ -28,7 +31,7 @@ TOOLS = ("genomad", "phabox", "imgvr", "iphop", "dramv", "eggnog", "checkv", "cr
 # or imported). Before 2026-11-20 an import was the state `provided` and an absent source `not_run`.
 USABLE = (COMPLETED, NO_HITS, EMPTY_CANDIDATES, FILTERED_ALL)
 THIS_RUN, IMPORTED = "this_run", "imported"
-MATRICES = ("counts", "tpm", "rpkm", "mean_depth")
+MATRICES = ABUNDANCE_METRICS
 # viral_abundance writes each policy's matrices and a status.json naming the policy into one folder.
 COVERM_POLICY_PREFIX = "coverm_"
 EXPLICIT_POLICY = "explicit"
@@ -241,7 +244,7 @@ def fields(rows, required):
 
 def input_tables(parser, args):
     """Resolve opted-in file adapters into the same source names used by the existing CLI."""
-    inputs = json.loads(args.sources)
+    inputs = path_options(parser, args.sources, "--sources")
     named = set()
     for spec in args.table:
         name, sep, path = spec.partition("=")
@@ -253,7 +256,25 @@ def input_tables(parser, args):
             parser.error(f"table source listed twice: {name}")
         inputs[name] = path
         named.add(name)
-    return inputs, named
+    if len(args.adapter) != len(set(args.adapter)):
+        parser.error("bundle adapter listed twice")
+    try:
+        bundles = set(bound_adapters(args.adapter, inputs))
+    except ValueError as exc:
+        parser.error(str(exc))
+    return inputs, named, bundles
+
+
+def path_options(parser, raw, flag):
+    try:
+        values = json.loads(raw)
+    except ValueError as exc:
+        parser.error(f"{flag} requires a JSON object: {exc}")
+    if not isinstance(values, dict) or any(
+        not isinstance(path, str) or not path.strip() for path in values.values()
+    ):
+        parser.error(f"{flag} requires an object mapping names to nonempty paths")
+    return values
 
 
 def read_adapted_table(tool, path):
@@ -277,6 +298,11 @@ def main():
         metavar="NAME=PATH",
         help="Read a named native result table (genomad or phabox). Repeat for more than one table.",
     )
+    p.add_argument("--adapter", action="append", choices=tuple(BUNDLE_SOURCES), default=[])
+    p.add_argument("--abundance-status", help="Declared status file for the native abundance set")
+    p.add_argument(
+        "--abundance-markers", default="{}", help="Declared external abundance status files by folder"
+    )
     p.add_argument("--statuses", default="{}")
     p.add_argument("--metadata", default="")
     p.add_argument("--out", required=True)
@@ -284,8 +310,17 @@ def main():
     p.add_argument("--imgvr-coverage", type=float, default=85.0)
     p.add_argument("--taxonomy-policy", choices=TAXONOMY_POLICIES, default=LEGACY_TAXONOMY)
     a = p.parse_args()
-    inputs, named = input_tables(p, a)
-    statuses = json.loads(a.statuses)
+    inputs, named, bundles = input_tables(p, a)
+    statuses = path_options(p, a.statuses, "--statuses")
+    markers = path_options(p, a.abundance_markers, "--abundance-markers")
+    if named or a.adapter:
+        for tool in statuses:
+            if tool not in (*TOOLS, FLAG_SOURCE) or tool not in inputs:
+                p.error(f"status for {tool} has no selected source")
+    if (a.abundance_status or markers) and "abundance" not in bundles:
+        p.error("abundance provenance options require a selected abundance adapter")
+    if a.abundance_status and markers:
+        p.error("choose native or external abundance provenance")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     records = fasta(a.catalog)
@@ -302,6 +337,8 @@ def main():
         if state not in USABLE:
             raise ValueError(f"Unusable {tool} state: {word}")
         states[tool], origins[tool] = state, THIS_RUN
+        if state == EMPTY_CANDIDATES and expected and tool in named | bundles:
+            raise ValueError(f"{tool} reports empty_candidates for a nonempty catalog")
     loaded = {}
     for tool, reader in (
         ("genomad", source.read_genomad),
@@ -309,17 +346,51 @@ def main():
         ("iphop", source.read_iphop),
         ("dramv", source.read_dramv),
     ):
-        if tool in inputs and states[tool] != EMPTY_CANDIDATES:
+        if tool in inputs and (
+            states[tool] != EMPTY_CANDIDATES or (tool in {"iphop", "dramv"} and tool in bundles)
+        ):
             path = Path(inputs[tool])
-            loaded[tool] = read_adapted_table(tool, path) if tool in named else reader(path)
+            if tool in named:
+                loaded[tool] = read_adapted_table(tool, path)
+            elif tool == "iphop" and tool in bundles:
+                from adapters_host import read_iphop_tsv
+
+                loaded[tool] = read_iphop_tsv(path)
+                if states[tool] == EMPTY_CANDIDATES and loaded[tool]:
+                    raise ValueError("iPHoP reports empty_candidates with genus rows")
+            elif tool == "dramv" and tool in bundles:
+                from adapters_quant import read_dramv_table
+
+                loaded[tool] = read_dramv_table(path, expected)
+            else:
+                loaded[tool] = reader(path)
     if "iphop_record" in inputs:
-        loaded["iphop"], states["iphop"] = iphop_from_record(inputs["iphop_record"])
+        if "iphop" in bundles:
+            from adapters_host import read_iphop_record
+
+            loaded["iphop"], states["iphop"] = read_iphop_record(
+                inputs["iphop_record"], a.catalog, native_dir=inputs.get("iphop_native")
+            )
+        else:
+            loaded["iphop"], states["iphop"] = iphop_from_record(inputs["iphop_record"])
         origins["iphop"] = THIS_RUN
     if "crispropendb" in inputs and states["crispropendb"] != EMPTY_CANDIDATES:
         loaded["crispropendb"] = source.read_crispropendb(Path(inputs["crispropendb"]))
     if "eggnog" in inputs and states["eggnog"] != EMPTY_CANDIDATES:
         loaded["eggnog"] = source.read_eggnog(Path(inputs["eggnog"]), {name: name for name in expected})
-    if "imgvr" in inputs and states["imgvr"] != EMPTY_CANDIDATES:
+    imgvr_meta = {}
+    if "imgvr" in bundles:
+        from adapters_host import read_imgvr_bundle
+
+        loaded["imgvr"], imgvr_meta = read_imgvr_bundle(
+            inputs["imgvr"],
+            inputs["imgvr_metadata"],
+            expected=lengths,
+            identity_percent=a.imgvr_identity,
+            query_coverage_percent=a.imgvr_coverage,
+            state=states["imgvr"],
+        )
+    elif "imgvr" in inputs and states["imgvr"] != EMPTY_CANDIDATES:
         loaded["imgvr"] = source.best_imgvr_hits(
             Path(inputs["imgvr"]),
             identity_percent=a.imgvr_identity,
@@ -347,8 +418,7 @@ def main():
         clusters = source.read_clusters(Path(inputs["clusters"]), manifest)
         if set(clusters) != expected:
             raise ValueError("Cluster representatives and catalog IDs differ")
-    imgvr_meta = {}
-    if "imgvr_metadata" in inputs:
+    if "imgvr_metadata" in inputs and "imgvr" not in bundles:
         imgvr_meta = source.imgvr_metadata(
             Path(inputs["imgvr_metadata"]), {row["imgvr_uvig"] for row in loaded.get("imgvr", {}).values()}
         )
@@ -393,11 +463,25 @@ def main():
     has_abundance = all(k in inputs for k in MATRICES)
     abundance_origin, abundance_policy, matrix_paths = "", "", {}
     if has_abundance:
-        abundance_origin, abundance_policy, matrix_paths = abundance_set(inputs, out)
-        matrices = {name: matrix(inputs[name], expected) for name in MATRICES}
-        samples = matrices["tpm"][1]
-        if any(data[1] != samples for data in matrices.values()):
-            raise ValueError("Abundance matrix sample columns differ")
+        if "abundance" in bundles:
+            from adapters_quant import read_abundance_bundle
+
+            bundle = read_abundance_bundle(
+                inputs,
+                expected,
+                out,
+                status_path=a.abundance_status,
+                external_status_paths=markers,
+            )
+            abundance_origin, abundance_policy, matrix_paths = bundle.origin, bundle.policy, bundle.paths
+            matrices, samples = bundle.matrices, bundle.sample_ids
+        else:
+            abundance_origin, abundance_policy, matrix_paths = abundance_set(inputs, out)
+            matrices = {name: matrix(inputs[name], expected) for name in MATRICES}
+            samples = matrices["tpm"][1]
+            if any(data[1] != samples for data in matrices.values()):
+                raise ValueError("Abundance matrix sample columns differ")
+            matrices = {name: data[0] for name, data in matrices.items()}
         metadata = {}
         if a.metadata:
             for row in read_rows(a.metadata):
@@ -414,10 +498,10 @@ def main():
                     sample_id=sample,
                     sample=sample,
                     votu=votu,
-                    count=matrices["counts"][0][votu][sample],
-                    tpm=matrices["tpm"][0][votu][sample],
-                    rpkm=matrices["rpkm"][0][votu][sample],
-                    mean_depth=matrices["mean_depth"][0][votu][sample],
+                    count=matrices["counts"][votu][sample],
+                    tpm=matrices["tpm"][votu][sample],
+                    rpkm=matrices["rpkm"][votu][sample],
+                    mean_depth=matrices["mean_depth"][votu][sample],
                 )
                 abundance.append(row)
     table(out / "annotation.tsv", fields(annotation, ANNOTATION_FIELDS), annotation)

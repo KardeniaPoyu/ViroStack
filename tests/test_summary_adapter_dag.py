@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from test_control_native import ROOT, SNAKEMAKE
+from test_summary_bundle_routing import inputs_for_summary
 from control.config import load_context
 from control.products import receipt_issues
 from control.release import create_release
@@ -23,23 +24,10 @@ from control.snapshot import freeze_configuration
 def test_named_result_readers_publish_same_products_through_snakemake(tmp_path, empty):
     project = tmp_path / "summary project"
     project.mkdir()
-    catalog = project / "representatives.fna"
-    catalog.write_text("" if empty else ">v1\nACGT\n>v2\nAGCT\n")
+    imports = inputs_for_summary(project, empty=empty)
+    catalog = project / "catalog.fna"
     samples = project / "samples.tsv"
     samples.write_text("sample\nS1\nS2\n")
-    tables = {
-        "genomad": "seq_name\tlineage\n" + ("" if empty else "v1\tViruses;R;K;P;Class\n"),
-        "phabox": "Accession\tLineage\tTYPE\n" + ("" if empty else "v1\tclass:Class;family:F\ttemperate\n"),
-        "counts": "vOTU\tS1\tS2\n" + ("" if empty else "v1\t1\t0\nv2\t0\t1\n"),
-        "tpm": "vOTU\tS1\tS2\n" + ("" if empty else "v1\t1000000\t0\nv2\t0\t1000000\n"),
-        "rpkm": "vOTU\tS1\tS2\n" + ("" if empty else "v1\t4\t0\nv2\t0\t4\n"),
-        "mean_depth": "vOTU\tS1\tS2\n" + ("" if empty else "v1\t2\t0\nv2\t0\t3\n"),
-    }
-    imports = {}
-    for name, contents in tables.items():
-        path = project / f"{name} = table.tsv"
-        path.write_text(contents)
-        imports[name] = path.name
     release = create_release(ROOT, tmp_path / "releases")
     config = {
         "schema_version": 1,
@@ -52,14 +40,20 @@ def test_named_result_readers_publish_same_products_through_snakemake(tmp_path, 
                 "enabled": True,
                 "parameters": {
                     "imports": imports,
-                    "extensions": {"lifestyle_evidence": True, "taxonomy_composition": True},
+                    "extensions": {
+                        "lifestyle_evidence": True,
+                        "taxonomy_composition": True,
+                        "imgvr_comparison": True,
+                        "host_evidence": True,
+                    },
                 },
             }
         },
     }
 
     outcome = []
-    for name, adapters in (("legacy", []), ("adapters", ["phabox", "genomad"])):
+    all_adapters = ["phabox", "genomad", "iphop", "imgvr", "dramv", "abundance"]
+    for name, adapters in (("legacy", []), ("adapters", all_adapters)):
         config["run"] = {"directory": f"runs/{name}"}
         config["modules"]["result_summary"]["parameters"]["table_adapters"] = adapters
         source = project / f"{name}.yaml"
@@ -84,6 +78,8 @@ def test_named_result_readers_publish_same_products_through_snakemake(tmp_path, 
         assert result.returncode == 0, result.stdout + result.stderr
         output = result.stdout + result.stderr
         assert ("--table" in output) == bool(adapters)
+        assert ("--adapter iphop" in output) == bool(adapters)
+        assert ("--adapter abundance" in output) == bool(adapters)
         assert json.loads((run / "provenance/latest-attempt.json").read_text())["state"] == "succeeded"
         folder = run / "results/result_summary"
         products = sorted(path for path in folder.rglob("*") if path.is_file())

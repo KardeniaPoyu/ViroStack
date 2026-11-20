@@ -5,4 +5,8 @@ taxonomy: null
 virus_abundance: null
 host_evidence: null
 mag_function: null
+# legacy keeps the existing reader. typed validates each annotated MAG x database pair.
+function_adapter: legacy
+# Optional status from the source of an imported mag_function. Requires function_adapter: typed.
+mag_function_status: null
 mag_abundance: []

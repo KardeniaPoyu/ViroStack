@@ -1,4 +1,5 @@
-# Opt selected sources into their native-table adapters (the other sources keep the original entry).
+# Select native readers by source: genomad, phabox, iphop, imgvr, dramv, abundance.
+# IMG/VR needs metadata alongside its hit table. Abundance selects the complete four-matrix set.
 table_adapters: []
 # legacy, or phabox_without_genomad_class when the independent PhaBOX family is desired.
 taxonomy_policy: legacy

@@ -27,13 +27,21 @@ if CTX.enabled("mag_virus_integration"):
         "mag_function",
         CTX.result("mag_annotation", "mag_function.tsv") if CTX.enabled("mag_annotation") else None,
     )
-    # mag_annotation's state per MAG and database tells "annotated without a hit" from "not annotated";
-    # an explicit function table has no such record, so its MAGs without a row stay not assessed.
-    _mvi_func_status = (
-        CTX.result("mag_annotation", "mag_function_status.tsv")
-        if not _mvi["mag_function"] and CTX.enabled("mag_annotation")
-        else None
-    )
+    if _mvi["function_adapter"] not in ("legacy", "typed"):
+        raise ValueError("mag_virus_integration.function_adapter must be legacy or typed")
+    # Only pair a status with its selected source. A historical import may have no pair-level record.
+    if _mvi["mag_function_status"] is not None:
+        if not _mvi["mag_function"] or _mvi["function_adapter"] != "typed":
+            raise ValueError(
+                "mag_virus_integration.mag_function_status requires a mag_function import and typed adapter"
+            )
+        _mvi_func_status = CTX.data_path(_mvi["mag_function_status"])
+    else:
+        _mvi_func_status = (
+            CTX.result("mag_annotation", "mag_function_status.tsv")
+            if not _mvi["mag_function"] and CTX.enabled("mag_annotation")
+            else None
+        )
     _mvi_ab = [CTX.data_path(p) for p in _mvi["mag_abundance"]]
     if not _mvi_ab and CTX.enabled("mag_abundance"):
         _mvi_ab = expand(CTX.result("mag_abundance", "{sample}", "abundance.tsv"), sample=CTX.samples)
@@ -84,11 +92,12 @@ if CTX.enabled("mag_virus_integration"):
         params:
             script=CTX.script("integration/integrate_mag_virome.py"),
             out=CTX.result("mag_virus_integration"),
+            function_adapter=" --function-adapter typed" if _mvi["function_adapter"] == "typed" else "",
             # Leading space so the command with an explicit function table stays as it was.
             function_status=(
                 f" {shlex.join(['--function-status', _mvi_func_status])}" if _mvi_func_status else ""
             ),
         shell:
-            "python {params.script:q} hosts --evidence {input.evidence:q} --mag-abundance {input.mag:q} --virus-abundance {input.virus:q} --taxonomy {input.taxonomy:q} --function {input.function:q}{params.function_status} --output {params.out:q} --provenance {output.provenance:q} > {log:q} 2>&1"
+            "python {params.script:q} hosts --evidence {input.evidence:q} --mag-abundance {input.mag:q} --virus-abundance {input.virus:q} --taxonomy {input.taxonomy:q} --function {input.function:q}{params.function_status}{params.function_adapter} --output {params.out:q} --provenance {output.provenance:q} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.mag_virus_matrix.output) + list(rules.mag_virus_join.output))

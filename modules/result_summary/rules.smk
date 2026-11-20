@@ -2,6 +2,7 @@
 
 import json
 import shlex
+from lib.result_adapters import BUNDLE_SOURCES
 
 if CTX.enabled("result_summary"):
     _summary_options = CTX.module("result_summary")
@@ -48,10 +49,27 @@ if CTX.enabled("result_summary"):
     if ("members" in _summary_sources) != ("clusters" in _summary_sources):
         raise ValueError("result_summary requires both members and clusters or neither")
     _summary_metadata = CTX.config["samples"] or ""
-    _named_summary_sources = [name for name in CTX.summary_adapters() if name in _summary_sources]
+    _summary_adapters = CTX.summary_adapters(_summary_sources)
+    _named_summary_sources = [name for name in _summary_adapters if name not in BUNDLE_SOURCES]
     _summary_arguments = [
         arg for name in _named_summary_sources for arg in ("--table", f"{name}={_summary_sources[name]}")
     ]
+    _summary_arguments.extend(
+        arg for name in _summary_adapters if name in BUNDLE_SOURCES for arg in ("--adapter", name)
+    )
+    if "iphop" in _summary_adapters and "iphop_record" in _summary_sources:
+        _summary_sources["iphop_native"] = CTX.result("host_prediction", "prediction", "native")
+    _abundance_marker_inputs = []
+    if "abundance" in _summary_adapters:
+        _own_marker, _external_markers = CTX.summary_abundance_markers(
+            _summary_sources, bool(_summary_imports["counts"])
+        )
+        if _own_marker:
+            _summary_arguments.extend(("--abundance-status", _own_marker))
+            _abundance_marker_inputs = [_own_marker]
+        elif _external_markers:
+            _summary_arguments.extend(("--abundance-markers", json.dumps(_external_markers)))
+            _abundance_marker_inputs = list(_external_markers.values())
     if _summary_options["taxonomy_policy"] != "legacy":
         _summary_arguments.extend(["--taxonomy-policy", _summary_options["taxonomy_policy"]])
     _summary_arguments = f" {shlex.join(_summary_arguments)}" if _summary_arguments else ""
@@ -61,7 +79,7 @@ if CTX.enabled("result_summary"):
         input:
             catalog=CTX.catalog(),
             sources=list(_summary_sources.values()),
-            statuses=list(_summary_statuses.values()),
+            statuses=[*_summary_statuses.values(), *_abundance_marker_inputs],
             metadata=[_summary_metadata] if _summary_metadata else [],
         output:
             annotation=CTX.result("result_summary", "annotation.tsv"),
