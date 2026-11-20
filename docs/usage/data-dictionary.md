@@ -3,18 +3,322 @@ description: "Use these tables for downstream analysis; everything else under RU
 ---
 # Data dictionary of the main result tables
 
+The product contracts describe the inputs and outputs that modules declare. The compatibility
+appendix gives the filenames and columns used by existing result tables.
+
+<!-- BEGIN GENERATED PRODUCT CONTRACTS -->
+
+## Product contracts
+
+Nullable TSV fields can use an empty cell or `NA`. Nullable JSON fields can use `null`.
+
+### `abundance_set@1`
+
+One coherent abundance strategy with four matrices. The sample axis and representative axis are shared across all matrices. A value of zero is an observed numeric zero.
+
+Format is `bundle`.
+
+The manifest contains `metadata` and `files`. Each file path is relative to the manifest.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `policy` | `string` | label | yes | no |  | Selected abundance strategy and source policy. |
+| `sample_ids` | `string_list` | identifier | yes | no |  | Ordered unique sample identifiers. The order is the matrix column order. |
+| `file_sha256` | `object` | sha256 | yes | no |  | Lowercase hexadecimal SHA-256 of each member file's bytes, keyed by counts, tpm, rpkm, and mean_depth. |
+
+Matrix columns follow the order of `sample_ids`.
+
+All matrices share the same ordered row identifiers.
+
+Member file digests are recorded in `file_sha256`.
+
+#### `counts`
+
+Mapped read counts with the bundle's chosen filter and counting policy.
+
+Format is `matrix`.
+
+`vOTU` references `votu` in `votu_catalog@1` member `representatives`.
+
+The row identifier is `vOTU`. Matrix cells contain `integer` values in read.
+
+Matrix value constraints are minimum 0.
+
+#### `mean_depth`
+
+Mean aligned read depth across reference bases under the chosen policy.
+
+Format is `matrix`.
+
+`vOTU` references `votu` in `votu_catalog@1` member `representatives`.
+
+The row identifier is `vOTU`. Matrix cells contain `number` values in read_depth.
+
+Matrix value constraints are minimum 0.
+
+#### `rpkm`
+
+Reads per kilobase per million mapped reads under the chosen policy.
+
+Format is `matrix`.
+
+`vOTU` references `votu` in `votu_catalog@1` member `representatives`.
+
+The row identifier is `vOTU`. Matrix cells contain `number` values in RPKM.
+
+Matrix value constraints are minimum 0.
+
+#### `tpm`
+
+Transcripts per million under the bundle's chosen policy.
+
+Format is `matrix`.
+
+`vOTU` references `votu` in `votu_catalog@1` member `representatives`.
+
+The row identifier is `vOTU`. Matrix cells contain `number` values in TPM.
+
+Matrix value constraints are minimum 0.
+
+### `gene_annotations@1`
+
+One row per annotated gene in an annotation product. Coordinates refer to the named representative's one-based inclusive axis when available.
+
+Format is `tsv`.
+
+Primary key is `votu`, `gene_id`.
+
+`votu` references `votu` in `votu_catalog@1` member `representatives`.
+
+Additional columns must be declared.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `votu` | `string` | identifier | yes | no |  | Stable identifier of the representative in the selected vOTU catalog. |
+| `gene_id` | `string` | identifier | yes | no |  | Gene identifier unique within the representative. |
+| `start` | `integer` | bp | yes | yes | minimum 1 | First annotated base on the representative when available. |
+| `end` | `integer` | bp | yes | yes | minimum 1 | Last annotated base on the representative when available. |
+| `strand` | `string` | orientation | yes | yes | one of `+`, `-` | Gene orientation on the representative when known. |
+| `ko_ids` | `string_list` | KO | yes | yes | separator `;` | Reported KEGG orthology identifiers. Null indicates no KO value for this row. |
+| `source` | `string` | label | yes | no |  | Originating annotation tool or imported annotation source. |
+| `flags` | `string_list` | label | yes | yes | separator `;` | Source-defined annotation flags when supplied. |
+
+### `host_links@1`
+
+Reported vOTU to putative host links. A row reports the source's inference at its recorded resolution. The link does not establish infection or causality.
+
+Format is `tsv`.
+
+Primary key is `votu`, `host_id`, `host_rank`, `source`, `method`.
+
+`votu` references `votu` in `votu_catalog@1` member `representatives`.
+
+Additional columns must be declared.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `votu` | `string` | identifier | yes | no |  | Stable identifier of the representative in the selected vOTU catalog. |
+| `host_id` | `string` | identifier | yes | no |  | Reported host taxon or genome identifier. |
+| `host_rank` | `string` | label | yes | no |  | Resolution of the link, such as genus or genome. |
+| `source` | `string` | label | yes | no |  | Originating host-link evidence source. |
+| `method` | `string` | label | yes | no |  | Evidence method as reported by the source. |
+| `score` | `number` | source_score | yes | yes |  | Finite source score when available. Scores from different methods may have different scales. |
+
+### `mag_features@1`
+
+One row per MAG in an annotation or feature product, with a public assessment state. Producers declare the additional typed annotation columns.
+
+Format is `tsv`.
+
+Primary key is `mag_id`.
+
+`mag_id` references `mag_id` in `mag_set@1`.
+
+Additional columns are allowed.
+
+Every additional column must have a producer field declaration.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `mag_id` | `string` | identifier | yes | no |  | Representative identifier in the selected MAG set. |
+| `state` | `string` | state | yes | no | one of `completed`, `disabled`, `unavailable`, `empty_candidates`, `filtered_all`, `no_hits`, `not_applicable`, `failed` | Assessment status of this MAG in the feature product. |
+
+### `mag_set@1`
+
+Identity of the MAG representatives selected for a product. Sample origin and genome-file digest can be missing when an archival import lacks the corresponding provenance.
+
+Format is `tsv`.
+
+Primary key is `mag_id`.
+
+Additional columns must be declared.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `mag_id` | `string` | identifier | yes | no |  | Unique identifier of a MAG representative. |
+| `sample_id` | `string` | identifier | yes | yes |  | Source sample of the representative when recorded. |
+| `genome_sha256` | `string` | sha256 | yes | yes | matches `^[0-9a-f]{64}$` | SHA-256 of the representative genome file bytes when available. |
+
+### `sample_features@1`
+
+One row per sample within a feature product. Producers declare the additional typed processing metrics, such as read QC, assembly summaries, or candidate support.
+
+Format is `tsv`.
+
+Primary key is `sample_id`.
+
+Additional columns are allowed.
+
+Every additional column must have a producer field declaration.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sample_id` | `string` | identifier | yes | no |  | Identifier on the run's sample axis. |
+
+### `sequence_identity@1`
+
+Identity and provenance of an observed sequence. Whole-sequence rows leave parent and region bounds missing. Subregions use one-based inclusive coordinates on the named parent.
+
+Format is `tsv`.
+
+Primary key is `sequence_id`.
+
+`parent_id` references `sequence_id` in `sequence_identity@1`.
+
+Additional columns must be declared.
+
+`parent_id`, `region_start`, `region_end` are present together or all missing.
+
+`region_start` is at or before `region_end`.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sequence_id` | `string` | identifier | yes | no |  | Unique identifier of the observed sequence. |
+| `parent_id` | `string` | identifier | yes | yes |  | Identifier of the parent sequence when this row is a subregion. |
+| `region_start` | `integer` | bp | yes | yes | minimum 1 | First position on the parent. Coordinates are one-based and inclusive. |
+| `region_end` | `integer` | bp | yes | yes | minimum 1 | Last position on the parent. Must be at or after region_start. |
+| `sequence_sha256` | `string` | sha256 | yes | no | matches `^[0-9a-f]{64}$` | SHA-256 of the uppercased sequence symbols without the FASTA header or wrapping. |
+
+### `status@1`
+
+Public result state with explicit source origin. Legacy state words are accepted through the legacy adapter before entering this contract.
+
+Format is `json`.
+
+Additional fields are allowed.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `output_schema_version` | `integer` | version | yes | no | one of `1` | Version of the public status record format. |
+| `state` | `string` | state | yes | no | one of `completed`, `disabled`, `unavailable`, `empty_candidates`, `filtered_all`, `no_hits`, `not_applicable`, `failed` | Public result state. |
+| `origin` | `string` | label | yes | no | one of `this_run`, `imported` | Whether this run made the product or it was imported. |
+
+### `votu_catalog@1`
+
+Representative and membership of the selected vOTU catalog. A bundle names the representative, member, and cluster tables. Sample provenance belongs to each member.
+
+Format is `bundle`.
+
+The manifest contains `metadata` and `files`. Each file path is relative to the manifest.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `catalog_sha256` | `string` | sha256 | yes | no | matches `^[0-9a-f]{64}$` | SHA-256 of the exact representative sequence file bytes. |
+
+#### `clusters`
+
+Format is `tsv`.
+
+Primary key is `votu`.
+
+`votu` references `votu` in `votu_catalog@1` member `representatives`.
+
+Additional columns must be declared.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `votu` | `string` | identifier | yes | no |  | Stable identifier of the representative in the selected vOTU catalog. |
+| `member_count` | `integer` | sequence | yes | no | minimum 1 | Number of member sequences including the representative. |
+
+#### `members`
+
+Format is `tsv`.
+
+Primary key is `sequence_id`.
+
+`votu` references `votu` in `votu_catalog@1` member `representatives`.
+
+`sequence_id` references `sequence_id` in `sequence_identity@1`.
+
+Additional columns must be declared.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `votu` | `string` | identifier | yes | no |  | Stable identifier of the representative in the selected vOTU catalog. |
+| `sequence_id` | `string` | identifier | yes | no |  | Catalog member sequence assigned to this vOTU. |
+| `sample_id` | `string` | identifier | yes | yes |  | Source sample of the member when recorded. |
+
+#### `representatives`
+
+Format is `tsv`.
+
+Primary key is `votu`.
+
+`sequence_id` references `sequence_id` in `sequence_identity@1`.
+
+Additional columns must be declared.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `votu` | `string` | identifier | yes | no |  | Stable identifier of the representative in the selected vOTU catalog. |
+| `sequence_id` | `string` | identifier | yes | no |  | Sequence selected as the cluster representative. |
+
+#### `sequence_file`
+
+Exact representative sequence-file bytes tied to the catalog digest.
+
+Format is `bytes`.
+
+File bytes match the bundle digest `catalog_sha256`.
+
+### `votu_features@1`
+
+Features keyed to the selected vOTU catalog. A producer can declare multiple typed value columns, each with its unit, description, and optional compatibility table column name.
+
+Format is `tsv`.
+
+Primary key is `votu`.
+
+`votu` references `votu` in `votu_catalog@1` member `representatives`.
+
+Additional columns are allowed.
+
+Every additional column must have a producer field declaration.
+
+| Field | Type | Unit | Required | Nullable | Constraints | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `votu` | `string` | identifier | yes | no |  | Stable identifier of the representative in the selected vOTU catalog. |
+
+## Module product declarations
+
+Declarations appear here as modules adopt the product contracts.
+
+<!-- END GENERATED PRODUCT CONTRACTS -->
+
+## Compatibility appendix for existing result tables
+
 Use these tables for downstream analysis; everything else under `RUN/results/` is evidence,
 audit or intermediate output ([where files are](outputs.md)). All paths are relative to the run
 directory. Columns are listed as the producing script writes them; `tests/test_data_dictionary.py`
 fails if a listed column disappears from that script.
 
-## How the tables join
+### How the tables join
 
 One identifier names a vOTU everywhere: `representative_id` (catalog) = row label `vOTU`
 (abundance matrices) = `votu` (summary tables, flags) = `scaffold` (AMG genes). Samples are the
 `sample` IDs of `samples.tsv`: column headers of the matrices, `sample_id` or `sample` elsewhere.
 
-## Undefined statistics (decision B5-D6)
+### Undefined statistics (decision B5-D6)
 
 A statistic that is not defined is `NA` (`null` in JSON), never 0 or 1, and a reason column or key
 says why: a ratio whose denominator is zero, a correlation over too few values or over ranks without
@@ -25,7 +329,7 @@ and for `pipeline.py compare` (`compare.json` `not_computed` and `diversity[].me
 [outputs](outputs.md)). Tables with their own `NA` rule say so where they are described (for example
 Shannon of a sample with zero total abundance).
 
-## Viral candidates (`results/viral_detection/<sample>/`, `results/viral_quality/<sample>/`)
+### Viral candidates (`results/viral_detection/<sample>/`, `results/viral_quality/<sample>/`)
 
 Coordinates are 1-based and inclusive, as in CheckV's `START-END/LENGTH`; a whole sequence is 1 to its
 length.
@@ -60,7 +364,7 @@ FASTA ID in `candidates.fna`).
 | `community_decision` | `keep` or `exclude` for `community.fna`, with `genome_quality_decision` and `reason` |
 | `proviral_in_rerun` | `true` when the second CheckV pass still calls the region a provirus (it found a host flank); the region is kept as the first pass cut it and is not cut again, and that pass's contamination is its row's. `false` for other regions, `NA` for a sequence without host region (counted in `status.json` `regions_proviral_in_rerun`) |
 
-## vOTU catalog (`results/viral_catalog/`)
+### vOTU catalog (`results/viral_catalog/`)
 
 `representatives.fna` holds one sequence per vOTU; its FASTA ID is the vOTU identifier.
 `status.json` records how pairs were compared: `ani_method` (`unique_columns`, the default, counts every
@@ -127,7 +431,7 @@ of every sequence under its own name).
 | `sequence_sha256` | SHA-256 of the sequence |
 | `source_fasta` | file the sequence was read from |
 
-## Abundance (`results/viral_abundance/`)
+### Abundance (`results/viral_abundance/`)
 
 Each sample's reads are mapped once with BWA-MEM; every policy reads that BAM. A read (each mate of
 a pair) counts at most once, through its primary alignment: secondary and supplementary alignments
@@ -222,7 +526,7 @@ above 0. A reason column is empty when its value is a number.
 | `detected_jaccard_reason` | `both_sets_empty` when the index is `NA` |
 | `spearman_tpm_reason` | `both_sets_empty`, `fewer_than_2_votus` or `no_rank_variance` when the correlation is `NA` |
 
-## Cross-tool summary (`results/result_summary/`)
+### Cross-tool summary (`results/result_summary/`)
 
 `annotation.tsv`: one row per vOTU (key `votu`). Columns come in groups; a tool that did not
 run leaves its columns empty and says so in `TOOL_state`. `TOOL_state` (`genomad_state` ...
@@ -307,7 +611,7 @@ were computed, `empty_candidates` when their sources were selected but there was
 | `path` | the file read; empty when `disabled` |
 | `origin` | `this_run` (a producer of this run, with its state), `imported` (an explicit import, for example `result_summary.imports` or a DRAM-v table another module imports), empty when `disabled`; new on 2026-11-20 |
 
-## Diversity (`results/viral_diversity/alpha.tsv`)
+### Diversity (`results/viral_diversity/alpha.tsv`)
 
 One row per sample (key `sample`), from the relative abundance of the TPM matrix of the chosen policy
 (`viral_diversity.policy`; `default` is `viral_abundance.default_policy`).
@@ -322,7 +626,7 @@ One row per sample (key `sample`), from the relative abundance of the TPM matrix
 | `total_abundance` | row total before normalisation |
 | `state` | `not_applicable` when the sample has no abundance |
 
-## vOTU flags (`results/contamination_flags/votu_flags.tsv`)
+### vOTU flags (`results/contamination_flags/votu_flags.tsv`)
 
 One row per vOTU (key `votu`). Flags inform; they never remove a vOTU.
 <!-- columns: workflow/scripts/contamination/flags.py -->
@@ -336,7 +640,7 @@ One row per vOTU (key `votu`). Flags inform; they never remove a vOTU.
 | `plasmid_like` | `true`, `false` or `unresolved` |
 | `reason` | why the flags were set |
 
-## AMG candidates (`results/amg_evidence/genes.tsv`)
+### AMG candidates (`results/amg_evidence/genes.tsv`)
 
 One row per DRAM-v auxiliary gene candidate (key `scaffold` + `gene_position`).
 <!-- columns: workflow/scripts/evidence/build_joint_amg_evidence.py -->
@@ -358,7 +662,7 @@ One row per DRAM-v auxiliary gene candidate (key `scaffold` + `gene_position`).
 | `abundance_policy` | policy of the TPM matrix `max_tpm`, `sample_count` and `detected_in_samples` come from: `primary`, `strict`, `breadth_filtered`, or `explicit` (`amg_evidence.abundance`); `votu_summary.tsv` has it too, `status.json` gives the file (`abundance`) |
 | `positive_samples` | the samples counted in `sample_count`, sorted and joined with `;`; result_summary compares them sample by sample with its own abundance (since 2026-11-20, audit V44) |
 
-## AMG carriers (`results/amg_evidence/carrier_selection.tsv`)
+### AMG carriers (`results/amg_evidence/carrier_selection.tsv`)
 
 One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with either `likely_bacterial_carriers` choice; the KEGG summary writes the same sets per vOTU with a KO in `results/functional_summary/kegg/kegg_carrier_selection.tsv` (key `votu`, with `ko_count`).
 <!-- columns: workflow/scripts/evidence/guarded_evidence.py -->
@@ -370,7 +674,7 @@ One row per vOTU carrying an AMG candidate gene (key `scaffold`). Written with e
 | `carrier_set` | `included`; `excluded` (flag `true` and `likely_bacterial_carriers: exclude`; its genes are in no AMG table); `unknown` (flag `unresolved` or `not_run`; kept) |
 | `candidate_gene_count` | AMG candidate genes on the vOTU, counted before any exclusion |
 
-## MAG catalog (`results/mag_catalog/`)
+### MAG catalog (`results/mag_catalog/`)
 
 `candidate_to_representative.tsv`: dRep's membership, one row per selected MAG (key `candidate_id`).
 <!-- columns: workflow/scripts/mag/operations.py -->
@@ -403,7 +707,7 @@ representatives, columns and values unchanged. A representative with no row in t
 the rule.
 <!-- columns: workflow/scripts/mag/operations.py -->
 
-## MAG abundance (`results/mag_abundance/mag_abundance.tsv`)
+### MAG abundance (`results/mag_abundance/mag_abundance.tsv`)
 
 CoverM genome per sample on the MAG reference set (`mag_catalog`'s representatives, or `inputs.mags`
 without it; every `.fa`, `.fna` and `.fasta` file of that directory, given to CoverM by name since audit
@@ -420,7 +724,7 @@ native tables are in `{sample}/abundance.tsv`.
 | `native_metric` | CoverM's column name: `Relative Abundance (%)`, `Mean` or `Covered Fraction`, as selected in `mag_abundance.methods` |
 | `value` | relative abundance, percent: the MAG's mean coverage / the sum of the mean coverages of the reference set x the percentage of reads mapped to the set, so MAGs plus `unmapped` sum to 100 per sample (a coverage share, not a share of reads or cells); mean: aligned reads per position, averaged over the genome; covered fraction: 0 to 1 |
 
-## MAG function (`results/mag_annotation/`)
+### MAG function (`results/mag_annotation/`)
 
 Proteins are predicted and annotated for the MAG set chosen by `mag_annotation.annotated_set`:
 `hq_marker_candidate` (default) is the representative MAGs that `mag_quality` labelled
@@ -470,7 +774,7 @@ representatives when the set is `all_representatives`).
 | `fraction_with_hit` | MAGs of the set with any hit / `mags_in_set`; `NA` when the database did not run |
 | `fraction_with_ko` | MAGs of the set with a KO / `mags_in_set` (eggNOG and KOfam; `NA` for panels) |
 
-## AMG KO summary (`results/result_summary/extensions/amg_ko_summary.tsv`)
+### AMG KO summary (`results/result_summary/extensions/amg_ko_summary.tsv`)
 
 One row per single KO and evidence tier (key `ko_id` + `evidence_tier`) with at least one gene of
 `genes.tsv` that has `counted_as_amg_gene` `true`; the carriers, samples and TPM of a row come from
@@ -491,7 +795,7 @@ and `ko_genes_not_counted_as_amg` (genes with a KO on either side), `abundance_p
 | `positive_sample_count` | samples in which at least one of those carriers has TPM above 0 |
 | `abundance_policy` | as in `genes.tsv`: the matrix the TPM and samples come from |
 
-## AMG carrier and host tables (`results/result_summary/extensions/`)
+### AMG carrier and host tables (`results/result_summary/extensions/`)
 
 Every AMG table of `result_summary` takes detection, positive samples and maximum TPM from the TPM
 matrix `amg_evidence` read, and names its policy in `abundance_policy` (copied from `genes.tsv`;
@@ -526,7 +830,7 @@ whose candidates all carry a non-metabolic flag (only `T`, `V`, `A` or `P`, or n
 | `max_tpm_across_samples` | `max_tpm` of `genes.tsv` |
 | `abundance_policy` | as in `genes.tsv` |
 
-## KEGG categories (`results/functional_summary/kegg/`)
+### KEGG categories (`results/functional_summary/kegg/`)
 
 vOTU-level KO evidence (DRAM-v and eggNOG KOs united per vOTU) mapped to KEGG pathways, modules and
 BRITE entries. Values are carrier vOTU DNA abundance, not gene abundance, expression or module
@@ -576,7 +880,7 @@ a search without a KO (`no_hits`) the rows give 0 carriers.
 | `votu_tpm_repeated` | the vOTU's TPM in the sample, repeated on every KO and target row of the vOTU |
 | `votu_mapped_reads_repeated` | the vOTU's mapped reads in the sample, repeated likewise |
 
-## Host evidence (`results/result_summary/extensions/`)
+### Host evidence (`results/result_summary/extensions/`)
 
 `host_evidence.tsv`: one row per vOTU, source and host string (key `votu` + `source` +
 `candidate_host`); iPHoP, PhaBOX2 and IMG/VR rows can enter the consensus, CrisprOpenDB rows never do.
@@ -604,7 +908,7 @@ a search without a KO (`no_hits`) the rows give 0 carriers.
 | `native_genera` | `source:native_genus` of every counted candidate |
 | `native_genus_agreement` | for one compared genus: `identical` when the native names are that genus, `after_normalisation` when they agree only once suffixes or `Candidatus` are dropped (`Pseudomonas_E` and `Pseudomonas`, two GTDB genera); empty otherwise |
 
-## Virus-MAG links (`results/mag_virus_integration/`)
+### Virus-MAG links (`results/mag_virus_integration/`)
 
 A link (edge) is a genome-level iPHoP prediction of a vOTU to one of this study's MAGs: a sequence
 association made once for the whole study, not detection in a sample and not evidence of infection.
@@ -652,7 +956,7 @@ including samples where neither side was detected; for comparing abundances, not
 | `mag_id` | representative MAG |
 | `annotation_type` | as in `mag_function.tsv`: `KEGG_KO`, `eggNOG_seed_ortholog` or `subject_id` |
 
-## Functional panels (`results/functional_annotation/summary/functional_database_summary.tsv`)
+### Functional panels (`results/functional_annotation/summary/functional_database_summary.tsv`)
 
 One row per selected DIAMOND panel (key `database`). Counts are hit rows of a protein-similarity screen,
 not gene calls of the source database. Per-hit rows are in `functional_hits_detail.tsv` (`strict` 1 or 0);
@@ -668,7 +972,7 @@ HMM profile searches have their own tables under `results/functional_annotation/
 | `search_filter` | the DIAMOND filter the search applied (E-value, identity, query and subject cover), from its `status.tsv`; `not_recorded` for a search written before this column |
 | `strict_rule` | identity >= 60% and query and subject coverage (`qcovhsp`, `scovhsp`) >= 70%, the original study's subset |
 
-## HMM profile searches (`results/functional_annotation/hmm/`)
+### HMM profile searches (`results/functional_annotation/hmm/`)
 
 `DATABASE.status.tsv` (one row per search, written by `run_hmm_profile.py`), `DATABASE.tbl` (hmmsearch's own
 `--tblout`), `summary/DATABASE.tsv` (one row per reported hit, key `database` + `target` + `query`) and
@@ -689,7 +993,7 @@ output) is likewise a list of similarity hits at E-value at most 1e-5, not ResFi
 With the setting on, every profile of every selected database must carry a GA line; otherwise the run stops
 with `CFG019` before any search (and the search script checks again when the file was not readable at planning).
 
-## Kraken2 sample totals (`results/microbial_profiles/kraken2/kraken2_sample_totals.tsv`)
+### Kraken2 sample totals (`results/microbial_profiles/kraken2/kraken2_sample_totals.tsv`)
 
 One row per sample (key `sample_id`): the denominators of the Kraken2 counts, in the same unit. With
 `--paired` (the rule's mode) every count is a read pair; `kraken2_taxonomy_table.tsv` values divided by
@@ -707,7 +1011,7 @@ One row per sample (key `sample_id`): the denominators of the Kraken2 counts, in
 | `rank_clade_total` | sum of the clade counts at that rank (clades of one rank do not overlap) |
 | `below_rank_or_unassigned` | `total_fragments` - `rank_clade_total`: pairs not assigned at or below that rank |
 
-## ICTV join (`results/reference_annotation/ictv/joined.tsv`)
+### ICTV join (`results/reference_annotation/ictv/joined.tsv`)
 
 The supplied table's columns, then the ICTV table's columns prefixed `ictv__`, then three match columns.
 One row per supplied row and matching ICTV row (a row with several matches repeats; one without keeps
@@ -721,7 +1025,7 @@ KX852317` or `MK000001, MK000002`) is matched by each of them as well as by the 
 | `ictv_match_count` | ICTV rows that matched the key (each row once, however many of its accessions matched) |
 | `ictv_matched_accession` | the accession of the ICTV cell that matched: the whole cell for a single key, the segment accession for a split cell, several joined by `;` when more than one accession of one cell matched |
 
-## HUMAnN joined tables (`results/microbial_profiles/humann/table_structure.tsv`)
+### HUMAnN joined tables (`results/microbial_profiles/humann/table_structure.tsv`)
 
 One row per joined table (key `table`). The joined tables keep HUMAnN's values and stratified rows.
 <!-- columns: workflow/scripts/microbial/profile_merge.py -->

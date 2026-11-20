@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "mag_set@1",
+  "description": "Identity of the MAG representatives selected for a product. Sample origin and genome-file digest can be missing when an archival import lacks the corresponding provenance.",
+  "format": "tsv",
+  "columns": [
+    {
+      "name": "mag_id",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Unique identifier of a MAG representative.",
+      "nullable": false
+    },
+    {
+      "name": "sample_id",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Source sample of the representative when recorded.",
+      "nullable": true
+    },
+    {
+      "name": "genome_sha256",
+      "type": "string",
+      "unit": "sha256",
+      "description": "SHA-256 of the representative genome file bytes when available.",
+      "nullable": true,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  ],
+  "primary_key": [
+    "mag_id"
+  ],
+  "foreign_keys": [],
+  "allow_extra_columns": false
+}

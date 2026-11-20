@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "kind": "status@1",
+  "description": "Public result state with explicit source origin. Legacy state words are accepted through the legacy adapter before entering this contract.",
+  "format": "json",
+  "fields": [
+    {
+      "name": "output_schema_version",
+      "type": "integer",
+      "unit": "version",
+      "description": "Version of the public status record format.",
+      "nullable": false,
+      "enum": [
+        1
+      ]
+    },
+    {
+      "name": "state",
+      "type": "string",
+      "unit": "state",
+      "description": "Public result state.",
+      "nullable": false,
+      "enum": [
+        "completed",
+        "disabled",
+        "unavailable",
+        "empty_candidates",
+        "filtered_all",
+        "no_hits",
+        "not_applicable",
+        "failed"
+      ]
+    },
+    {
+      "name": "origin",
+      "type": "string",
+      "unit": "label",
+      "description": "Whether this run made the product or it was imported.",
+      "nullable": false,
+      "enum": [
+        "this_run",
+        "imported"
+      ]
+    }
+  ],
+  "allow_extra_fields": true
+}

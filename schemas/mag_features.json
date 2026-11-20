@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "kind": "mag_features@1",
+  "description": "One row per MAG in an annotation or feature product, with a public assessment state. Producers declare the additional typed annotation columns.",
+  "format": "tsv",
+  "columns": [
+    {
+      "name": "mag_id",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Representative identifier in the selected MAG set.",
+      "nullable": false
+    },
+    {
+      "name": "state",
+      "type": "string",
+      "unit": "state",
+      "description": "Assessment status of this MAG in the feature product.",
+      "nullable": false,
+      "enum": [
+        "completed",
+        "disabled",
+        "unavailable",
+        "empty_candidates",
+        "filtered_all",
+        "no_hits",
+        "not_applicable",
+        "failed"
+      ]
+    }
+  ],
+  "primary_key": [
+    "mag_id"
+  ],
+  "foreign_keys": [
+    {
+      "columns": [
+        "mag_id"
+      ],
+      "kind": "mag_set@1",
+      "references": [
+        "mag_id"
+      ]
+    }
+  ],
+  "allow_extra_columns": true,
+  "producer_fields": true
+}

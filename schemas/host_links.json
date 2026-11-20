@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "kind": "host_links@1",
+  "description": "Reported vOTU to putative host links. A row reports the source's inference at its recorded resolution. The link does not establish infection or causality.",
+  "format": "tsv",
+  "columns": [
+    {
+      "name": "votu",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Stable identifier of the representative in the selected vOTU catalog.",
+      "nullable": false
+    },
+    {
+      "name": "host_id",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Reported host taxon or genome identifier.",
+      "nullable": false
+    },
+    {
+      "name": "host_rank",
+      "type": "string",
+      "unit": "label",
+      "description": "Resolution of the link, such as genus or genome.",
+      "nullable": false
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "unit": "label",
+      "description": "Originating host-link evidence source.",
+      "nullable": false
+    },
+    {
+      "name": "method",
+      "type": "string",
+      "unit": "label",
+      "description": "Evidence method as reported by the source.",
+      "nullable": false
+    },
+    {
+      "name": "score",
+      "type": "number",
+      "unit": "source_score",
+      "description": "Finite source score when available. Scores from different methods may have different scales.",
+      "nullable": true
+    }
+  ],
+  "primary_key": [
+    "votu",
+    "host_id",
+    "host_rank",
+    "source",
+    "method"
+  ],
+  "foreign_keys": [
+    {
+      "columns": [
+        "votu"
+      ],
+      "kind": "votu_catalog@1",
+      "references": [
+        "votu"
+      ],
+      "member": "representatives"
+    }
+  ],
+  "allow_extra_columns": false
+}

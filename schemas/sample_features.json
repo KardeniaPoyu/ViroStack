@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "kind": "sample_features@1",
+  "description": "One row per sample within a feature product. Producers declare the additional typed processing metrics, such as read QC, assembly summaries, or candidate support.",
+  "format": "tsv",
+  "columns": [
+    {
+      "name": "sample_id",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Identifier on the run's sample axis.",
+      "nullable": false
+    }
+  ],
+  "primary_key": [
+    "sample_id"
+  ],
+  "foreign_keys": [],
+  "allow_extra_columns": true,
+  "producer_fields": true
+}

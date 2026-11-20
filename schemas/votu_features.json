@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "votu_features@1",
+  "description": "Features keyed to the selected vOTU catalog. A producer can declare multiple typed value columns, each with its unit, description, and optional compatibility table column name.",
+  "format": "tsv",
+  "columns": [
+    {
+      "name": "votu",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Stable identifier of the representative in the selected vOTU catalog.",
+      "nullable": false
+    }
+  ],
+  "primary_key": [
+    "votu"
+  ],
+  "foreign_keys": [
+    {
+      "columns": [
+        "votu"
+      ],
+      "kind": "votu_catalog@1",
+      "references": [
+        "votu"
+      ],
+      "member": "representatives"
+    }
+  ],
+  "allow_extra_columns": true,
+  "producer_fields": true
+}

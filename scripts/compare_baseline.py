@@ -159,6 +159,12 @@ def main(argv=None):
         default=[],
         help="Allow a new product matching this glob",
     )
+    parser.add_argument(
+        "--case",
+        action="append",
+        default=[],
+        help="Compare only a named case; repeat to select a subset when another case is deferred",
+    )
     args = parser.parse_args(argv)
     baseline = args.baseline.resolve()
     if baseline.is_relative_to(ROOT):
@@ -168,8 +174,8 @@ def main(argv=None):
     runner_hashes = {str(path): digest(path) for path in runners}
     index = baseline / "hashes.json"
     if args.record:
-        if args.output or args.allow_new:
-            parser.error("--record does not accept --output or --allow-new")
+        if args.output or args.allow_new or args.case:
+            parser.error("--record does not accept --output, --allow-new, or --case")
         document(
             index,
             {
@@ -189,22 +195,37 @@ def main(argv=None):
         parser.error("Replay drivers changed since the baseline was indexed")
     if expected["files"] != collect(baseline, cases, strict=True):
         parser.error("Baseline products changed since they were indexed")
+    all_cases = {case["name"] for case in cases}
+    omitted = sorted(all_cases - set(args.case)) if args.case else []
+    if args.case:
+        missing = set(args.case) - all_cases
+        if missing:
+            parser.error(f"Unknown comparison cases: {sorted(missing)}")
+        cases = [case for case in cases if case["name"] in args.case]
+    expected_files = {
+        path: checksum for path, checksum in expected["files"].items() if path.split("/", 1)[0] not in omitted
+    }
     output = args.output.resolve()
     if output.is_relative_to(ROOT) or output.is_relative_to(baseline):
         parser.error("Write replay outputs outside the checkout and baseline")
     output.mkdir(parents=True)
     checkout = output / "checkout"
     commit = checkout_revision(args.revision, checkout)
-    document(output / "revision.json", {"revision": commit, "baseline": expected["revision"]})
+    document(
+        output / "revision.json",
+        {"revision": commit, "baseline": expected["revision"], "omitted_cases": omitted},
+    )
     failed = []
     with ThreadPoolExecutor(max_workers=min(4, len(cases))) as pool:
         for case, status in pool.map(lambda entry: run_case(entry, baseline, checkout, output), cases):
             if status:
                 failed.append((case, status))
-    rows = differences(expected["files"], collect(output, cases, strict=False), args.allow_new)
+    rows = differences(expected_files, collect(output, cases, strict=False), args.allow_new)
     write_differences(output / "differences.tsv", rows, failed)
     accepted = sum(state in {"equal", "declared-new"} for _, state, _, _ in rows)
     print(f"{accepted}/{len(rows)} products accepted, {len(failed)} cases failed")
+    if omitted:
+        print(f"Omitted cases: {', '.join(omitted)}")
     return int(bool(failed) or accepted != len(rows))
 
 

@@ -81,7 +81,7 @@ D0 的分组对照完成。七个快速分组的 890 项和独立 R 回放的 35
 
 ### D1 数据约定
 
-- [ ] 新建 `schemas/`，每种数据一份 schema，写明列、类型、单位、主键、外键、允许的空值和状态词。数据种类：
+- [x] 新建 `schemas/`，每种数据一份 schema，写明列、类型、单位、主键、外键、允许的空值和状态词。数据种类：
   - `sequence_identity@1`：序列 ID、parent、区段起止（1-based，闭区间）、大写序列 SHA-256；
   - `votu_catalog@1`：代表、成员、簇、样本来源；
   - `abundance_set@1`：counts/tpm/rpkm/mean_depth 四张矩阵，加策略标签、样本轴和每张表的校验和；
@@ -91,9 +91,11 @@ D0 的分组对照完成。七个快速分组的 890 项和独立 R 回放的 35
   - `sample_features@1`：每样本一行的处理指标（QC、组装、候选支持）；
   - `mag_set@1`、`mag_features@1`：MAG 集合与每 MAG 的注释和状态；
   - `status@1`：沿用 `lib/states.py` 的 8 个公共状态词，加 `origin`（this_run / imported）。
-- [ ] 一个校验器 `lib/contracts.py`，按 schema 校验一个产品（表头、类型、主键唯一、外键能在目录里找到、状态合法）。`scripts/verify_contracts.py` 改成调用它，不再按模块名写检查。
-- [ ] `docs/usage/data-dictionary.md` 改为由 schema 和各模块的 `provides` 生成，`tests/test_data_dictionary.py` 跟着改。
-- [ ] `feature_products.py` 的 `INPUT_PRODUCTS` 扩展为上面全部种类；`module.yaml` 的 `provides`/`requires` 可以写任一种类，可以写「可选」，也可以写「需要其中之一」。
+- [x] 一个校验器 `lib/contracts.py`，按 schema 校验一个产品（表头、类型、主键唯一、外键能在目录里找到、状态合法）。`scripts/verify_contracts.py` 改成调用它，不再按模块名写检查。
+- [x] `docs/usage/data-dictionary.md` 改为由 schema 和各模块的 `provides` 生成，`tests/test_data_dictionary.py` 跟着改。
+- [x] `feature_products.py` 的 `INPUT_PRODUCTS` 扩展为上面全部种类；`module.yaml` 的 `provides`/`requires` 可以写任一种类，可以写「可选」，也可以写「需要其中之一」。
+
+D1 验收记录。十种数据约定进入冻结发布，显式声明的产品按列、键、关系、来源及文件哈希校验。原有未声明格式的验收仍由兼容读取保留，旧版文本、JSON 和带产物回执的 JSON 均逐字节一致。生成式数据字典保留了旧表说明。核心名允许项从 1,754 降到 1,649，六个规划指纹只更新三份读取辅助文件的内容摘要。终端回执确认全量 2,147 项通过、11 跳过。七个短分组 890 项对照零差异，一体 R 回放仍按 D0 记录移动至 D11。
 
 ### D2 核心按数据种类接线
 

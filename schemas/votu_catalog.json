@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "kind": "votu_catalog@1",
+  "description": "Representative and membership of the selected vOTU catalog. A bundle names the representative, member, and cluster tables. Sample provenance belongs to each member.",
+  "format": "bundle",
+  "fields": [
+    {
+      "name": "catalog_sha256",
+      "type": "string",
+      "unit": "sha256",
+      "description": "SHA-256 of the exact representative sequence file bytes.",
+      "nullable": false,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  ],
+  "members": {
+    "representatives": {
+      "format": "tsv",
+      "columns": [
+        {
+          "name": "votu",
+          "type": "string",
+          "unit": "identifier",
+          "description": "Stable identifier of the representative in the selected vOTU catalog.",
+          "nullable": false
+        },
+        {
+          "name": "sequence_id",
+          "type": "string",
+          "unit": "identifier",
+          "description": "Sequence selected as the cluster representative.",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "votu"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "sequence_id"
+          ],
+          "kind": "sequence_identity@1",
+          "references": [
+            "sequence_id"
+          ]
+        }
+      ],
+      "allow_extra_columns": false
+    },
+    "members": {
+      "format": "tsv",
+      "columns": [
+        {
+          "name": "votu",
+          "type": "string",
+          "unit": "identifier",
+          "description": "Stable identifier of the representative in the selected vOTU catalog.",
+          "nullable": false
+        },
+        {
+          "name": "sequence_id",
+          "type": "string",
+          "unit": "identifier",
+          "description": "Catalog member sequence assigned to this vOTU.",
+          "nullable": false
+        },
+        {
+          "name": "sample_id",
+          "type": "string",
+          "unit": "identifier",
+          "description": "Source sample of the member when recorded.",
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "sequence_id"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "votu"
+          ],
+          "kind": "votu_catalog@1",
+          "references": [
+            "votu"
+          ],
+          "member": "representatives"
+        },
+        {
+          "columns": [
+            "sequence_id"
+          ],
+          "kind": "sequence_identity@1",
+          "references": [
+            "sequence_id"
+          ]
+        }
+      ],
+      "allow_extra_columns": false
+    },
+    "clusters": {
+      "format": "tsv",
+      "columns": [
+        {
+          "name": "votu",
+          "type": "string",
+          "unit": "identifier",
+          "description": "Stable identifier of the representative in the selected vOTU catalog.",
+          "nullable": false
+        },
+        {
+          "name": "member_count",
+          "type": "integer",
+          "unit": "sequence",
+          "description": "Number of member sequences including the representative.",
+          "nullable": false,
+          "minimum": 1
+        }
+      ],
+      "primary_key": [
+        "votu"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "votu"
+          ],
+          "kind": "votu_catalog@1",
+          "references": [
+            "votu"
+          ],
+          "member": "representatives"
+        }
+      ],
+      "allow_extra_columns": false
+    },
+    "sequence_file": {
+      "format": "bytes",
+      "digest_field": "catalog_sha256",
+      "description": "Exact representative sequence-file bytes tied to the catalog digest."
+    }
+  }
+}

@@ -66,3 +66,42 @@ def test_manifest_products_cannot_escape_case(tmp_path, pattern):
     )
     with pytest.raises(ValueError, match="Invalid product pattern"):
         baseline.case_specs(path)
+
+
+def test_selected_case_records_omitted_cases_and_preserves_full_index(tmp_path, monkeypatch):
+    gold = tmp_path / "baseline"
+    gold.mkdir()
+    cases = []
+    for name in ("first", "second"):
+        folder = gold / name
+        folder.mkdir()
+        (folder / "product.tsv").write_text("constant\n")
+        cases.append(
+            {
+                "name": name,
+                "argv": [
+                    sys.executable,
+                    "-c",
+                    "from pathlib import Path; import sys\n"
+                    "p = Path(sys.argv[1]); p.mkdir(); (p / 'product.tsv').write_text('constant\\n')",
+                    "{output}",
+                ],
+                "products": ["*.tsv"],
+            }
+        )
+    baseline.document(gold / "replay.json", {"schema_version": 1, "runner_files": [], "cases": cases})
+    monkeypatch.setattr(baseline, "resolve_revision", lambda revision: "pinned")
+    assert baseline.main(["--baseline", str(gold), "--record"]) == 0
+    raw_index = (gold / "hashes.json").read_bytes()
+
+    def checkout(_revision, path):
+        path.mkdir()
+        return "candidate"
+
+    monkeypatch.setattr(baseline, "checkout_revision", checkout)
+    out = tmp_path / "replay"
+    assert baseline.main(["--baseline", str(gold), "--output", str(out), "--case", "second"]) == 0
+    assert (gold / "hashes.json").read_bytes() == raw_index
+    assert json.loads((out / "revision.json").read_text())["omitted_cases"] == ["first"]
+    assert "second/product.tsv\tequal" in (out / "differences.tsv").read_text()
+    assert not (out / "first").exists()

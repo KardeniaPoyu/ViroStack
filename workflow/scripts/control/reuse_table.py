@@ -231,16 +231,18 @@ def load_table(repo: Path) -> dict[str, ModuleEntry]:
         if "reuse" not in module and not module.get("provides"):
             continue
         origin = str(module["dir"] / "module.yaml")
-        if name in table:
-            raise malformed(f"{name} already declares reuse in {TABLE_RELATIVE}", origin)
         try:
-            requires = tuple(declared_requirements(module))
             features = tuple(
                 FeaturePair(key, spec["table"], spec["status"])
                 for key, spec in declared_products(module).items()
             )
+            if "reuse" not in module and not features:
+                continue
+            requires = tuple(declared_requirements(module))
         except ValueError as exc:
             raise malformed(str(exc), origin) from exc
+        if name in table:
+            raise malformed(f"{name} already declares reuse in {TABLE_RELATIVE}", origin)
         rules = (module["dir"] / "rules.smk").read_text()
         literal = TYPED_INPUT_LITERAL.findall(rules)
         if set(literal) - set(requires):

@@ -37,17 +37,7 @@
     "report": 1
   },
   "scripts/verify_contracts.py": {
-    "amg_evidence": 4,
-    "catalog_quality": 6,
-    "checkv": 8,
-    "contamination_flags": 1,
-    "coverm": 7,
-    "report": 17,
-    "result_summary": 37,
-    "viral_abundance": 11,
-    "viral_annotation": 2,
-    "viral_catalog": 14,
-    "viral_quality": 6
+    "report": 8
   },
   "workflow/Snakefile": {
     "amg_evidence": 1,

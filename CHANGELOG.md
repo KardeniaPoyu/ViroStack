@@ -4,6 +4,8 @@
 
 ### Refactor: decoupling (no method change)
 
+- Define ten versioned product contracts, validate their types, key relations and file receipts, and generate the data dictionary from declarations. Historical result validation keeps its existing output.
+
 - Freeze the original workflow plans, synthetic outputs and archive replay hashes in a private baseline. Add a committed-revision replay comparison and a check that prevents new hard-coded module or tool names in the core.
 
 - **Sample summary startup fix.** A run with no catalog now passes an explicit empty catalog option. This lets the sample summary write tables for the enabled inputs without changing their calculations.

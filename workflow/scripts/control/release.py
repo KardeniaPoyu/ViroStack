@@ -12,7 +12,7 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control.identity import IdentityError, atomic_json, digest, file_hash
 
-EXECUTION_ROOTS = ("workflow", "scripts", "config", "resources", "profiles", "modules")
+EXECUTION_ROOTS = ("workflow", "scripts", "config", "resources", "profiles", "modules", "schemas")
 PUBLIC_ROOTS = EXECUTION_ROOTS + ("docs", "skills", "examples")
 PUBLIC_FILES = (
     "README.md",

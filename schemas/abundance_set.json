@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "kind": "abundance_set@1",
+  "description": "One coherent abundance strategy with four matrices. The sample axis and representative axis are shared across all matrices. A value of zero is an observed numeric zero.",
+  "format": "bundle",
+  "column_axis_field": "sample_ids",
+  "shared_row_axis": true,
+  "digest_field": "file_sha256",
+  "fields": [
+    {
+      "name": "policy",
+      "type": "string",
+      "unit": "label",
+      "description": "Selected abundance strategy and source policy.",
+      "nullable": false
+    },
+    {
+      "name": "sample_ids",
+      "type": "string_list",
+      "unit": "identifier",
+      "description": "Ordered unique sample identifiers. The order is the matrix column order.",
+      "nullable": false
+    },
+    {
+      "name": "file_sha256",
+      "type": "object",
+      "unit": "sha256",
+      "description": "Lowercase hexadecimal SHA-256 of each member file's bytes, keyed by counts, tpm, rpkm, and mean_depth.",
+      "nullable": false
+    }
+  ],
+  "members": {
+    "counts": {
+      "format": "matrix",
+      "row_id": "vOTU",
+      "type": "integer",
+      "unit": "read",
+      "description": "Mapped read counts with the bundle's chosen filter and counting policy.",
+      "nullable": false,
+      "minimum": 0,
+      "foreign_keys": [
+        {
+          "columns": [
+            "vOTU"
+          ],
+          "kind": "votu_catalog@1",
+          "references": [
+            "votu"
+          ],
+          "member": "representatives"
+        }
+      ]
+    },
+    "tpm": {
+      "format": "matrix",
+      "row_id": "vOTU",
+      "type": "number",
+      "unit": "TPM",
+      "description": "Transcripts per million under the bundle's chosen policy.",
+      "nullable": false,
+      "minimum": 0,
+      "foreign_keys": [
+        {
+          "columns": [
+            "vOTU"
+          ],
+          "kind": "votu_catalog@1",
+          "references": [
+            "votu"
+          ],
+          "member": "representatives"
+        }
+      ]
+    },
+    "rpkm": {
+      "format": "matrix",
+      "row_id": "vOTU",
+      "type": "number",
+      "unit": "RPKM",
+      "description": "Reads per kilobase per million mapped reads under the chosen policy.",
+      "nullable": false,
+      "minimum": 0,
+      "foreign_keys": [
+        {
+          "columns": [
+            "vOTU"
+          ],
+          "kind": "votu_catalog@1",
+          "references": [
+            "votu"
+          ],
+          "member": "representatives"
+        }
+      ]
+    },
+    "mean_depth": {
+      "format": "matrix",
+      "row_id": "vOTU",
+      "type": "number",
+      "unit": "read_depth",
+      "description": "Mean aligned read depth across reference bases under the chosen policy.",
+      "nullable": false,
+      "minimum": 0,
+      "foreign_keys": [
+        {
+          "columns": [
+            "vOTU"
+          ],
+          "kind": "votu_catalog@1",
+          "references": [
+            "votu"
+          ],
+          "member": "representatives"
+        }
+      ]
+    }
+  }
+}

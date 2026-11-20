@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "kind": "sequence_identity@1",
+  "description": "Identity and provenance of an observed sequence. Whole-sequence rows leave parent and region bounds missing. Subregions use one-based inclusive coordinates on the named parent.",
+  "format": "tsv",
+  "columns": [
+    {
+      "name": "sequence_id",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Unique identifier of the observed sequence.",
+      "nullable": false
+    },
+    {
+      "name": "parent_id",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Identifier of the parent sequence when this row is a subregion.",
+      "nullable": true
+    },
+    {
+      "name": "region_start",
+      "type": "integer",
+      "unit": "bp",
+      "description": "First position on the parent. Coordinates are one-based and inclusive.",
+      "nullable": true,
+      "minimum": 1
+    },
+    {
+      "name": "region_end",
+      "type": "integer",
+      "unit": "bp",
+      "description": "Last position on the parent. Must be at or after region_start.",
+      "nullable": true,
+      "minimum": 1
+    },
+    {
+      "name": "sequence_sha256",
+      "type": "string",
+      "unit": "sha256",
+      "description": "SHA-256 of the uppercased sequence symbols without the FASTA header or wrapping.",
+      "nullable": false,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  ],
+  "primary_key": [
+    "sequence_id"
+  ],
+  "foreign_keys": [
+    {
+      "columns": [
+        "parent_id"
+      ],
+      "kind": "sequence_identity@1",
+      "references": [
+        "sequence_id"
+      ]
+    }
+  ],
+  "allow_extra_columns": false,
+  "paired_fields": [
+    [
+      "parent_id",
+      "region_start",
+      "region_end"
+    ]
+  ],
+  "ordered_fields": [
+    [
+      "region_start",
+      "region_end"
+    ]
+  ]
+}

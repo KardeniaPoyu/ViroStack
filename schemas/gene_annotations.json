@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "kind": "gene_annotations@1",
+  "description": "One row per annotated gene in an annotation product. Coordinates refer to the named representative's one-based inclusive axis when available.",
+  "format": "tsv",
+  "columns": [
+    {
+      "name": "votu",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Stable identifier of the representative in the selected vOTU catalog.",
+      "nullable": false
+    },
+    {
+      "name": "gene_id",
+      "type": "string",
+      "unit": "identifier",
+      "description": "Gene identifier unique within the representative.",
+      "nullable": false
+    },
+    {
+      "name": "start",
+      "type": "integer",
+      "unit": "bp",
+      "description": "First annotated base on the representative when available.",
+      "nullable": true,
+      "minimum": 1
+    },
+    {
+      "name": "end",
+      "type": "integer",
+      "unit": "bp",
+      "description": "Last annotated base on the representative when available.",
+      "nullable": true,
+      "minimum": 1
+    },
+    {
+      "name": "strand",
+      "type": "string",
+      "unit": "orientation",
+      "description": "Gene orientation on the representative when known.",
+      "nullable": true,
+      "enum": [
+        "+",
+        "-"
+      ]
+    },
+    {
+      "name": "ko_ids",
+      "type": "string_list",
+      "unit": "KO",
+      "description": "Reported KEGG orthology identifiers. Null indicates no KO value for this row.",
+      "nullable": true,
+      "delimiter": ";"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "unit": "label",
+      "description": "Originating annotation tool or imported annotation source.",
+      "nullable": false
+    },
+    {
+      "name": "flags",
+      "type": "string_list",
+      "unit": "label",
+      "description": "Source-defined annotation flags when supplied.",
+      "nullable": true,
+      "delimiter": ";"
+    }
+  ],
+  "primary_key": [
+    "votu",
+    "gene_id"
+  ],
+  "foreign_keys": [
+    {
+      "columns": [
+        "votu"
+      ],
+      "kind": "votu_catalog@1",
+      "references": [
+        "votu"
+      ],
+      "member": "representatives"
+    }
+  ],
+  "allow_extra_columns": false
+}
