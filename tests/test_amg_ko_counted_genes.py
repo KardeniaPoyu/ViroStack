@@ -140,9 +140,7 @@ def test_extension_status_states_the_scope_and_the_genes_left_out(tmp_path):
     result = subprocess.run(
         [
             sys.executable,
-            str(SCRIPTS / "summary/extensions.py"),
-            "--mode",
-            "amg-summary",
+            str(ROOT / "modules/amg_summary/scripts/tiers.py"),
             "--annotation",
             str(annotation),
             "--abundance",

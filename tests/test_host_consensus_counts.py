@@ -104,9 +104,7 @@ def test_support_scope_counts_tools(tmp_path):
     result = subprocess.run(
         [
             sys.executable,
-            str(SCRIPTS / "summary/extensions.py"),
-            "--mode",
-            "host",
+            str(ROOT / "modules/host_summary/scripts/evidence.py"),
             "--annotation",
             str(annotation),
             "--abundance",

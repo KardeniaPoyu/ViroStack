@@ -137,16 +137,9 @@ def source_state(value):
     return public_state(value or DISABLED)
 
 
-def main(argv=None, *, fixed_mode=None):
+def main(argv=None, *, fixed_mode):
     p = argparse.ArgumentParser(description=__doc__)
-    if fixed_mode is None:
-        p.add_argument(
-            "--mode",
-            required=True,
-            choices=["taxonomy", "imgvr", "lifestyle", "host", "amg-context", "amg-summary", "amg-host"],
-        )
-    else:
-        p.set_defaults(mode=fixed_mode)
+    p.set_defaults(mode=fixed_mode)
     p.add_argument("--annotation", required=True)
     p.add_argument("--abundance", required=True)
     p.add_argument("--summary-status", required=True)
@@ -271,4 +264,4 @@ def main(argv=None, *, fixed_mode=None):
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit("Choose the module's report command.")

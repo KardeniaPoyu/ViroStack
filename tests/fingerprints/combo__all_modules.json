@@ -11,6 +11,7 @@
   "modules/crispr/scripts/extension_operations.py": "4ae0be5931478239bb09ea68a0ebe4f8787b1c29a9ac9df8d103f28e8e9d52f1",
   "modules/crispr_host_prediction/scripts/crispropendb.py": "b85316c7894074a9abf2dcb2f771574c489a297fc416cf6664d26bd3b7c16c2b",
   "modules/crispr_host_prediction/scripts/products.py": "5800cdf27a9bff51ec5fc44fd0a2a7a21c8d0485822abe7681e4e604569f7b32",
+  "modules/crispr_host_prediction/scripts/saved_crispropendb_table.py": "35e932fbc6adf65f28e3acf2de3078b4e24fc59c2637fd1699ab3a4f51938700",
   "modules/defense/extension-cli.json": "1353383d2360bf8f611dca730a97a61a71ac1510415ceba77545400110d2b50f",
   "modules/defense/scripts/extension_operations.py": "e3f2afa135da70edc71f15cee574c4267d3319236474e60d62ab16ac9376b284",
   "modules/euk_rrna/scripts/barrnap_check.py": "c46c258074e1a204d70f65cbefd176b1bf663d0440e86ed4341562e586707b2f",
@@ -26,6 +27,7 @@
   "modules/host_prediction/scripts/iphop.py": "87e6f5dc74bd9d9656b16d3b39fb00261f4eb58fb9d05fe552deb217642b0797",
   "modules/host_prediction/scripts/prediction_record.py": "cfcaa6f95dde37ad18d7e691ac4c21ecd5b71084f26a46a5bac62bc5ee996e94",
   "modules/host_prediction/scripts/products.py": "03ce5964ae1f7512171991e50367b16e773889c904e3348b21a03866c8aac111",
+  "modules/host_prediction/scripts/saved_iphop_table.py": "d4922dbc6428fd70ec762aecbabeda3159c759453fc3388b4eca2e4385bef614",
   "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
   "modules/microbial_profiles/extension-cli.json": "1353383d2360bf8f611dca730a97a61a71ac1510415ceba77545400110d2b50f",
   "modules/microbial_profiles/scripts/extension_operations.py": "03f0a4336f0e798348a4640e26eb1a2541120fdc780f5318bc1d53324c5b2246",
@@ -143,7 +145,7 @@
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
-  "workflow/scripts/tables/source_functions.py": "4481e24dd24011590e5d12d955af137b9fc66097698ed6a5968c7b739d62f653"
+  "workflow/scripts/tables/source_functions.py": "7c3974d37587541988ccfe4d319d82d6673971a1fe2595b02903306323bd697d"
  },
  "environments": {
   "modules/assembly/envs/megahit.linux-64.pin.txt": "a1784bbab9b728acbbdbb1c362e422d81670a7f19fefe7cce5a4db24bd0df75d",

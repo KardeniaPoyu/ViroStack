@@ -5,7 +5,15 @@ from pathlib import Path
 import pytest, yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "workflow/scripts/summary/extensions.py"
+SCRIPTS = {
+    "taxonomy": "modules/taxonomy_composition/scripts/run.py",
+    "imgvr": "modules/reference_novelty/scripts/run.py",
+    "lifestyle": "modules/lifestyle_summary/scripts/evidence.py",
+    "host": "modules/host_summary/scripts/evidence.py",
+    "amg-context": "modules/amg_summary/scripts/context.py",
+    "amg-summary": "modules/amg_summary/scripts/tiers.py",
+    "amg-host": "modules/amg_summary/scripts/hosts.py",
+}
 
 
 def write(path, fields, records):
@@ -135,9 +143,7 @@ def run(mode, tmp_path, inputs):
     result = subprocess.run(
         [
             sys.executable,
-            str(SCRIPT),
-            "--mode",
-            mode,
+            str(ROOT / SCRIPTS[mode]),
             "--annotation",
             str(ann),
             "--abundance",
@@ -146,10 +152,7 @@ def run(mode, tmp_path, inputs):
             str(status),
             "--sources",
             str(sources),
-            "--amg",
-            str(amg),
-            "--dramv",
-            str(dram),
+            *(("--amg", str(amg), "--dramv", str(dram)) if mode.startswith("amg-") else ()),
             "--output",
             str(out),
         ],

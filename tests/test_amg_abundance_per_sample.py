@@ -101,7 +101,8 @@ def summary(tmp_path, matrix, genes, mode="amg-summary"):
         [["iphop", "completed", "", "imported"]],
     )
     out = tmp_path / f"out_{mode}"
-    command = [sys.executable, str(SCRIPTS / "summary/extensions.py"), "--mode", mode]
+    script = {"amg-summary": "tiers.py", "amg-host": "hosts.py"}[mode]
+    command = [sys.executable, str(ROOT / "modules/amg_summary/scripts" / script)]
     command += [
         "--annotation",
         str(annotation),

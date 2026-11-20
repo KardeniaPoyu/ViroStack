@@ -87,9 +87,7 @@ def test_an_extension_reads_the_words_and_writes_public_states(tmp_path):
     out = summary(tmp_path)
     command = [
         sys.executable,
-        str(SCRIPTS / "summary/extensions.py"),
-        "--mode",
-        "lifestyle",
+        str(ROOT / "modules/lifestyle_summary/scripts/evidence.py"),
     ]
     for flag, name in (
         ("annotation", "annotation.tsv"),

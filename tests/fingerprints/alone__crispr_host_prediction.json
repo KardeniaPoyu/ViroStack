@@ -2,6 +2,8 @@
  "code": {
   "modules/crispr_host_prediction/scripts/crispropendb.py": "b85316c7894074a9abf2dcb2f771574c489a297fc416cf6664d26bd3b7c16c2b",
   "modules/crispr_host_prediction/scripts/products.py": "5800cdf27a9bff51ec5fc44fd0a2a7a21c8d0485822abe7681e4e604569f7b32",
+  "modules/crispr_host_prediction/scripts/saved_crispropendb_table.py": "35e932fbc6adf65f28e3acf2de3078b4e24fc59c2637fd1699ab3a4f51938700",
+  "modules/host_prediction/scripts/saved_iphop_table.py": "d4922dbc6428fd70ec762aecbabeda3159c759453fc3388b4eca2e4385bef614",
   "modules/phabox/module.yaml": "a9cb66dab1d1a059b8bb2be8b751680426bcf74528386f259d9edeb87dd66aae",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
   "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
@@ -40,7 +42,7 @@
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
-  "workflow/scripts/tables/source_functions.py": "4481e24dd24011590e5d12d955af137b9fc66097698ed6a5968c7b739d62f653"
+  "workflow/scripts/tables/source_functions.py": "7c3974d37587541988ccfe4d319d82d6673971a1fe2595b02903306323bd697d"
  },
  "environments": {
   "modules/crispr_host_prediction/envs/crispropendb.linux-64.pin.txt": "3644ddad431474b7f3f00d5bf55a49fc84d0dcdbfd1d67474eea8461ede34fd2",

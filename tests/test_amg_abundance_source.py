@@ -128,11 +128,10 @@ def summary_inputs(tmp_path, matrix):
 def extension(tmp_path, mode, genes, inputs, dramv=None):
     annotation, abundance, status, sources = inputs
     out = tmp_path / ("out_" + mode)
+    script = {"amg-context": "context.py", "amg-host": "hosts.py", "amg-summary": "tiers.py"}[mode]
     command = [
         sys.executable,
-        str(SCRIPTS / "summary/extensions.py"),
-        "--mode",
-        mode,
+        str(ROOT / "modules/amg_summary/scripts" / script),
         "--annotation",
         str(annotation),
         "--abundance",

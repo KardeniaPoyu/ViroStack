@@ -150,9 +150,7 @@ def test_host_table_keeps_amg_carriers_only_and_states_their_best_tier(tmp_path)
     result = subprocess.run(
         [
             sys.executable,
-            str(SCRIPTS / "summary/extensions.py"),
-            "--mode",
-            "amg-host",
+            str(ROOT / "modules/amg_summary/scripts/hosts.py"),
             "--annotation",
             str(annotation),
             "--abundance",

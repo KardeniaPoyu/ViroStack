@@ -129,7 +129,7 @@
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
-  "workflow/scripts/summary/extensions.py": "d9e0c44f4ddfeba41575a5768fae20f89c5557dacc571d61ea573b4bd73cf3f5",
+  "workflow/scripts/summary/extensions.py": "336e0f7a110acc07cf39092441522f7c2c5b22ec45427749f9f8d3149f141c12",
   "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5",
   "workflow/scripts/summary/source_extensions.py": "78bfbdc3337efe44f36a3318c87c1c1813b4007e8fd210717abf22ad8cc0e639",
   "workflow/scripts/vendor/checkv/anicalc.py": "8735864e4fc2cd901e81d02f499f9cbf456db955ed657e0268b4179dfb9adf7e",
