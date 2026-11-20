@@ -1,0 +1,208 @@
+# GPT 目标：ViroStack 完整解耦（2026-11-20）
+
+Claude 起草，范围是 11 月 19 日接口改造方案（研究进度文件 10 里「接口改造方案」一节）的全部五条，不是第一步。读完本文件就开 goal，按顺序一直做到「完成的定义」全部满足。中途不停下来问；需要 owner 定的事记到文末，接着做下一项。
+
+## 起点
+
+- 工作目录 `<plugin-refactor checkout>`，分支 `plugin-refactor`，起点 `b0d1969`（已含 `main` 的 `9531048`，以及 V56–V66 修复和适配器）。`<main checkout>` 停在 `main`，不在那里切分支。
+- 第一个提交：把本文件复制为 `docs/development/roadmap/goal-decouple.md`，同时处理工作树里没提交的 `goal-next-10h.md`（提交或删掉，二选一，写明理由）。
+- 检查用的 Python：`/tmp/virostack-venv-9271/bin` 或 `<alternate pinned controller>/bin`，放在 PATH 最前面。
+
+## 现在哪里耦合（Claude 在 `b0d1969` 上实查）
+
+| 位置 | 现状 |
+| --- | --- |
+| `modules/result_summary/rules.smk` | 逐个点名 7 个模块取文件：viral_annotation（按工具）、host_prediction、crispr_host_prediction、contamination_flags、catalog_quality、viral_catalog、viral_abundance。 |
+| `workflow/scripts/summary/build.py` | `TOOLS` 写死 8 个工具；`ANNOTATION_FIELDS` 写死一百多列，列名带工具前缀；`TABLE_ADAPTERS` 写死两个读取函数。 |
+| `workflow/scripts/lib/result_adapters.py` | 适配器是 6 个固定名字（genomad、phabox、iphop、imgvr、dramv、abundance），且默认关闭，`table_adapters: []`。默认配置和路线二配方走的是两条不同代码路线。 |
+| `workflow/scripts/tables/source_functions.py`（911 行） | 所有工具的读取函数，加上科学判断：分类一致结果 `choose_consensus`、`phabox_family_check`、IMG/VR 阈值 `imgvr_passes`。 |
+| `workflow/scripts/summary/source_branches.py`、`source_extensions.py`、`extensions.py` | 生活史、宿主连接、AMG 汇总、分类组成、新颖性；一个脚本靠 `--mode` 切换。 |
+| `workflow/scripts/lib/feature_products.py` | 已有通用约定 `votu_features@1` 和 `module.yaml` 的 `provides`/`requires`，但 35 个内置模块一个都没用；`requires` 只认 `viral_catalog`、`sample_assembly` 两种。 |
+| 其他汇总型模块 | `sample_summary` 读 5 个模块；`mag_virus_integration` 读 5 个模块，外加 result_summary；`functional_summary` 读 result_summary；`amg_evidence` 读 catalog_quality；`marker_tree` 读 catalog_quality；`reference_annotation` 读 microbial_profiles。 |
+| `workflow/scripts/control/config.py` | `BUILTIN_MODULES` 写死；`Context` 里有只服务单个模块的方法：`dramv_native`、`dramv_annotations`、`viral_abundance*`、`summary_abundance*`、`summary_adapters`、`amg_abundance`、`amg_summary_abundance`、`crispr_array_imports`、`genomad_candidate_imports`、`drep_quality_filters`、`hmm_gathering_cutoff`、`mags`。 |
+| `workflow/scripts/control/methods.py`（1,445 行） | `TOOLS` 表、`module_tools` 的模块→工具表，以及每个内置模块的方法段落。只有外来模块走 `contributed_methods`。 |
+| `workflow/scripts/control/export.py` | `SUPPLEMENTARY` 写死各模块的结果路径。 |
+| `config/reuse.yaml`（259 行） | `extend` 的复用绑定按模块名集中写。 |
+| `control/layout_import.py`（1,141 行）、`control/adopt_products.py` | 导入、接管旧产物按模块名写。 |
+| `scripts/verify_contracts.py`、`control/errors.py`、`control/audit.py`、`control/status_schema.py` | 按模块名写。 |
+| 内置模块的目录布局 | 35 个内置模块的 `module.yaml` 只有 `name`。参数模板在 `config/modules/`，阶段在 `config/stages.yaml`，脚本在 `workflow/scripts/<目录>/`，证据等级在 `docs/development/evidence.md`。`workflow/rules/` 还有 6 个共享规则文件（510 行），`workflow/Snakefile` 的 `RULE_FILES` 按模块名列清单。外来模块可以用的完整布局，内置模块自己没用。 |
+| `lib/states.py` | 多个模块的状态文件仍写旧状态词，靠这里翻译（`docs/development/roadmap/risks.md` 的 R28）。 |
+| 论文 R 端 | `codex-ideal-implementation/launch-kit-source/r-entrypoints/数据分析/R/`（46 个文件）直接读 `annotation.tsv` 的 21 个带工具前缀的列名。路线二目录下有 11 个 `codex-*` 文件夹，哪份 R 是正式版不清楚。 |
+
+## 完成后的样子
+
+1. **核心不认识任何具体模块和工具。** `workflow/Snakefile`、`workflow/rules/common.smk`、`workflow/scripts/control/`、`workflow/scripts/lib/`、`scripts/` 里不出现内置模块名或工具名。模块清单、执行顺序、交付文件、复用绑定、方法文字都从各模块目录读出来。
+2. **模块之间只通过数据约定连接。** 模块在 `module.yaml` 里声明 `provides`（产出哪种数据）和 `requires`（需要哪种数据），核心按数据种类接线，不按模块名。
+3. **汇总只做按 ID 合并。** `result_summary` 读所有声明了 vOTU 特征的产品，按 `votu` 合并，不含任何科学判断，也不含任何工具专用代码。
+4. **科学判断各归各的模块。** 分类一致结果、宿主连接、生活史、AMG 汇总、IMG/VR 阈值各自是一个模块（或模块里的一步），有自己的设置、方法段落和测试。
+5. **加一个工具只加一个目录。** 在 `modules/` 或用户的外部模块目录里放一个文件夹：`module.yaml`、`rules.smk`、脚本、方法钩子、测试。核心不改一行，它的结果就进汇总表、方法段落、导出和 `extend`。
+6. **只有一条代码路线。** 删掉"旧读法 / 适配器读法"二选一，`table_adapters` 选项去掉。
+7. **数字不变。** 本次是纯重构：所有科学结果和改造前逐字节相同（见验收）。
+8. **R 读约定，不读列名。** 论文 R 通过一个读取函数拿特征表，正式版 R 只有一个位置。
+
+## 规矩
+
+- 纯重构，不改任何科学结果。V63、V59、r226 等方法选项原样保留成开关，不替 owner 定。改造中发现 bug，单独提交、单独写 CHANGELOG，测试要在修复前失败。
+- CHANGELOG 新开一节「Refactor: decoupling（no method change）」，和方法变化分开。
+- 每个阶段结束跑一次 `python scripts/check.py`，通过后在本文件打勾、提交。提交信息不加任何 Co-Authored-By 或 AI 署名。
+- 规划指纹会因为命令和脚本路径变化而大面积改变，这是预期的。每次更新指纹，在提交信息里写明是哪类变化（脚本搬家、参数改名、新增特征产物）。如果某个规则的工具命令行本身变了（工具参数，不是脚本路径），就是越界，停下查原因。
+- 不做：往 `main` 提交或推送 `main`；强制推送；删除结果；改论文稿件（R 分析代码可以改）；下载大型数据库。
+
+## 时间和服务器规则（重要）
+
+owner 现在没有几个小时可以等。顺序是：先在代码层面把 D0–D10 全部做完、把问题全部找出来，最后才做长时间验收（D11）。
+
+- **可以推送。** 每个阶段 `check.py` 通过、打勾、提交之后，推送 `plugin-refactor` 到 `origin`。只推这个分支，不强制推送。
+- **可以登服务器和集群。** 用途限于短检查：查环境和工具版本、`conda`/模块是否可用、数据库路径和收据是否存在、`pipeline.py check`、`plan`、Snakemake dry-run、单个小夹具的 smoke test、几分钟内结束的单条规则试跑。可以提交这类短测试作业，也可以取消自己提交的作业。
+- **单条命令或单个作业不超过 15 分钟。** 本机和服务器都一样。每条可能超过 1 分钟的命令都用 `timeout 15m` 包起来，Slurm 作业设 `--time=00:15:00`。到时被杀，就说明它不属于这个阶段：记下来，挪到 D11，不要换个方式再跑一次。
+- **不要猜运行时间。** 你对运行时间的估计一直偏短：几个小时的验收被当成几十分钟。D11 之前不跑任何真实数据规模的作业，包括 75 个样本、11,300 个 vOTU 的完整工具运行、整套路线二运行、完整的 BWA/CoverM 定量。本机的归档回放（读已有表、不调用生物信息工具）可以跑，同样受 15 分钟上限约束；超过就拆小，或者挪到 D11。
+- 长时间验收脚本可以在 D0–D10 期间写好，但只写不跑。
+
+## 任务（按顺序做）
+
+### D0 基线和验收表
+
+- [ ] 在 `b0d1969` 上生成「改造前金标准」，存到 `<research workspace>/work/decouple-20261120/baseline/`（不要放 `/tmp`）：
+  - 46 个规划场景的全部 shell 命令（`tests/planned_shell.py` 的做法）；
+  - 每个场景用合成夹具实跑汇总类规则，得到全部产物：`result_summary/` 全部文件与 `extensions/`、`sample_summary/`、`functional_summary/`、`amg_evidence/`、`mag_virus_integration/`、`viral_diversity/`、方法草稿、导出清单。每个文件记 SHA-256；
+  - 已有的归档回放（GPT 做过的）：75 样本 × 11,300 vOTU 的四张丰度矩阵、iPHoP 582 个代表、PhaBOX 与 DRAM-v 各 11,300、MAG 功能 228 个。重新跑一遍，记录每份产物的哈希；
+  - 论文 R 主分析 42 步在历史 75 样本副本上的全部输出哈希；
+  - 空目录、缺文件、部分导入三类夹具的产物哈希。
+- [ ] 写 `scripts/compare_baseline.py`：给一个新提交，重跑上面全部内容，逐文件比哈希，输出一张差异表，有差异时退出码非零。以后每个阶段都用它。
+- [ ] 写 `tests/test_core_names.py`：扫描「完成后的样子」第 1 条列的核心目录，列出出现的内置模块名和工具名。现在的命中写进一个允许清单文件，测试要求命中不能超出清单。之后每个阶段都要缩短清单，D9 结束时清单为空。
+
+### D1 数据约定
+
+- [ ] 新建 `schemas/`，每种数据一份 schema，写明列、类型、单位、主键、外键、允许的空值和状态词。数据种类：
+  - `sequence_identity@1`：序列 ID、parent、区段起止（1-based，闭区间）、大写序列 SHA-256；
+  - `votu_catalog@1`：代表、成员、簇、样本来源；
+  - `abundance_set@1`：counts/tpm/rpkm/mean_depth 四张矩阵，加策略标签、样本轴和每张表的校验和；
+  - `votu_features@1`：已有，扩展为允许一个产品带多列和每列的含义说明（`description`），并允许声明「这一列在兼容表里叫什么名字」；
+  - `gene_annotations@1`：每基因一行，vOTU、基因 ID、坐标、KO（多值）、来源工具、旗标；
+  - `host_links@1`：vOTU–宿主边，来源、分类层级、分数、方法；
+  - `sample_features@1`：每样本一行的处理指标（QC、组装、候选支持）；
+  - `mag_set@1`、`mag_features@1`：MAG 集合与每 MAG 的注释和状态；
+  - `status@1`：沿用 `lib/states.py` 的 8 个公共状态词，加 `origin`（this_run / imported）。
+- [ ] 一个校验器 `lib/contracts.py`，按 schema 校验一个产品（表头、类型、主键唯一、外键能在目录里找到、状态合法）。`scripts/verify_contracts.py` 改成调用它，不再按模块名写检查。
+- [ ] `docs/usage/data-dictionary.md` 改为由 schema 和各模块的 `provides` 生成，`tests/test_data_dictionary.py` 跟着改。
+- [ ] `feature_products.py` 的 `INPUT_PRODUCTS` 扩展为上面全部种类；`module.yaml` 的 `provides`/`requires` 可以写任一种类，可以写「可选」，也可以写「需要其中之一」。
+
+### D2 核心按数据种类接线
+
+- [ ] `control/config.py`：去掉 `BUILTIN_MODULES`，模块清单由 `modules/*/module.yaml` 发现，顺序来自 `config/stages.yaml` 或模块声明的依赖。新增 `CTX.product(kind, ...)`：按种类找到本次运行里产出这个种类的模块和文件，或者用户导入的同种类文件；`CTX.products(kind)` 返回全部。
+- [ ] 把 `Context` 里只服务单个模块的方法（上表列出的那些）搬进对应模块。办法是模块目录下的 `hooks.py`，由核心按名字加载。核心里不留这些方法。
+- [ ] 导入优先级（导入优先于本次产出）、`origin` 记录、CFG021/CFG022 这类检查，改成按种类的通用规则，测试覆盖原来每条规则的正反例。
+- [ ] `layout_import.py`、`adopt_products.py` 按种类绑定。
+
+### D3 产出模块各自输出约定产品
+
+每个模块：在 `module.yaml` 声明 `provides`；读原始工具输出的函数从 `tables/source_functions.py` 搬进模块自己的脚本；输出约定格式的表和状态文件；`compare_baseline.py` 全部一致。
+
+- [ ] `viral_annotation`：geNomad、PhaBOX、eggNOG、DRAM-v 各出一个 `votu_features` 或 `gene_annotations` 产品。PhaBOX 的生活史、宿主也在这里出列。geNomad 前病毒子区段沿用 V02 的 `parent_id`/`region_*`。
+- [ ] `host_prediction`（iPHoP）：出 `host_links`，同时出它在兼容表里那几列的 `votu_features`。原生记录和收据绑定保持现状。
+- [ ] `crispr_host_prediction`（CrisprOpenDB）：出 `host_links` 和对应特征列。
+- [ ] `catalog_quality`（CheckV）：出 `votu_features`。
+- [ ] `contamination_flags`：出 `votu_features`（旗标列保持在兼容表最后）。
+- [ ] `reference_comparison` 或 IMG/VR 所在模块：出 IMG/VR 命中特征；`imgvr_passes`、BTOP 列覆盖、HSP 并集这些判定搬进这里，阈值仍是这个模块的设置。
+- [ ] `viral_catalog`：出 `votu_catalog` 和 `sequence_identity`。
+- [ ] `viral_abundance`：出 `abundance_set`（每个策略一套），默认策略由设置决定。原来 `summary_abundance` 里的「一套丰度、不许混」规则（V48、V61）变成 `abundance_set` 的通用校验。
+- [ ] `viral_detection`：候选和来源表符合 `sequence_identity`；识别工具适配器（已做）保持。
+- [ ] 把 R28 列出的仍写旧状态词的生产者（`docs/development/roadmap/risks.md` 的 R28）改为直接写公共状态词。`lib/states.py` 的翻译只留给读旧运行目录用，新运行不再经过它。
+
+### D4 科学判断搬出汇总
+
+- [ ] 新模块 `taxonomy_consensus`：读所有带分类列的特征产品，按设置 `policy: legacy | phabox_without_genomad_class` 计算一致结果，以及 `consensus_*` 列、`phabox_family_check`。代码从 `choose_consensus`、`consensus_family_evidence`、`consensus_rank_evidence`、`genomad_taxonomy`、`phabox_family_check` 原样搬来。`result_summary.taxonomy_policy` 迁移到这里，旧配置给出 CFG 错误码和 NEXT 提示。
+- [ ] 新模块 `lifestyle_summary`：读生活史特征和 `abundance_set`，出 `lifestyle_by_sample.tsv`、`lifestyle_summary.tsv`（V65 的 TPM > 0 规则保留）。
+- [ ] 新模块 `host_summary`：读所有 `host_links` 和 `abundance_set`，出 `host_coupling.tsv`、`host_coupling_aggregates.tsv`。
+- [ ] AMG 汇总、AMG 上下文、AMG 宿主：并入 `amg_evidence`，或单独做 `amg_summary`，二选一，写明理由。读 `gene_annotations`、CheckV 特征和 `abundance_set`，不再读 result_summary。
+- [ ] 分类组成、IMG/VR 新颖性：各自一个模块或一个模块里的独立规则。`summary/extensions.py` 的 `--mode` 拆掉。
+- [ ] 旧的输出路径（`results/result_summary/lifestyle_by_sample.tsv` 等）在一个版本内保留为兼容副本，内容和新模块产物逐字节相同。兼容副本写进 CHANGELOG 和 `docs/usage/outputs.md`，注明哪个版本移除。
+
+### D5 result_summary 变成通用合并
+
+- [ ] `build.py` 只做三件事：读目录；读所有 `votu_features` 产品（内置的、外来模块的、导入的一视同仁）按 `votu` 合并；写 `sources.tsv` 和 `status.json`。不 import 任何工具专用函数。
+- [ ] 新的主产物 `features.tsv`：列名是 `产品名.列名`，同时出一份列说明 `features.columns.tsv`（列、类型、单位、来源模块、含义）。
+- [ ] `annotation.tsv` 保留为兼容视图：列名和顺序由一份映射文件定义（放在 `result_summary` 模块目录里），从 `features.tsv` 生成，和基线逐字节相同。这份映射是唯一还写着旧列名的地方。
+- [ ] 删掉 `TOOLS`、`ANNOTATION_FIELDS`、`TABLE_ADAPTERS`、`lib/result_adapters.py`、`--sources`/`--table`/`--adapter` 三套参数、`table_adapters` 设置。旧配置写了 `table_adapters` 时报 CFG 错误码，NEXT 提示删掉这一行。路线二配方的 overlay 同步删掉这一行。
+- [ ] `abundance.tsv`（长表）由 `abundance_set` 通用生成。
+
+### D6 其他汇总型模块
+
+- [ ] `sample_summary`：各模块出 `sample_features`，它按样本 ID 合并，不点名模块。
+- [ ] `mag_virus_integration`：读 `host_links`、`mag_set`、`mag_features`、MAG 丰度，不再读 result_summary。
+- [ ] `functional_summary`：读 `gene_annotations` 和 `abundance_set`。
+- [ ] `amg_evidence`、`marker_tree`：读 CheckV 特征产品，不点名 catalog_quality。`reference_annotation` 读微生物谱产品，不点名 microbial_profiles。
+- [ ] `viral_diversity`：读 `abundance_set`。
+
+### D7 中央清单下放
+
+- [ ] 方法段落：每个模块目录一个 `methods.py`，提供 `tools(settings)`、`paragraph(settings, run)`、`references()`。`control/methods.py` 只负责收集和排序，内置模块和外来模块走同一条路，`contributed_methods` 并进去。方法草稿和基线逐字节相同。
+- [ ] 复用：`config/reuse.yaml` 的每个模块条目搬进该模块的 `module.yaml` 的 `reuse:`，格式不变。核心读取所有模块的 `reuse:`。`extend` 的全部测试照旧通过。
+- [ ] 导出：`export.py` 的 `SUPPLEMENTARY` 改为每个模块在 `module.yaml` 声明 `deliver:`。导出清单和基线一致。
+- [ ] 错误码：模块专用错误码由模块声明，`errors.py` 汇总；`docs/usage/errors.md` 照旧生成。
+- [ ] `audit.py`、`status_schema.py`、`verify_contracts.py` 里的模块名清理掉，改为读模块声明。
+- [ ] `plan_fingerprint.py` 的场景清单可以保留模块名（它是测试），但从模块发现生成的部分改为自动。
+- [ ] 内置模块按外来模块的同一布局搬家（布局见 `skills/virome-maintain/references/adding-a-module.md`）。现在内置模块只有 `module.yaml` 的 `name`，其余都放在中央。逐个模块搬：
+  - 参数模板 `config/modules/NAME.yaml` → `modules/NAME/config.yaml`；
+  - 阶段（`config/stages.yaml`）、方法句、证据等级（`docs/development/evidence.md` 的表）→ `modules/NAME/module.yaml` 的 `stage`、`methods`、`evidence`；
+  - 脚本 `workflow/scripts/<目录>/` → `modules/NAME/scripts/`。几个模块共用的脚本放 `workflow/scripts/lib/`，前提是它不认识任何模块或工具；
+  - 环境 → `modules/NAME/envs/`；数据库配方 → `modules/NAME/databases.yaml`；测试 → `modules/NAME/tests/`；
+  - `workflow/rules/` 的共享规则文件（`annotation.smk`、`genes.smk`、`mag.smk`、`extensions.smk`、`databases.smk`）拆进各自所属的模块。`genes.smk` 是共用的蛋白预测，做成一个产出 `proteins` 产品的模块；`annotation.smk` 的 DRAM-v 旗标校正归 `viral_annotation`；`mag.smk` 归 MAG 链，MAG 链各模块之间用 `mag_set`/`mag_features` 产品连接，不再读共享的 `CTX.result("mag", ...)` 目录；
+  - `workflow/Snakefile` 的 `RULE_FILES` 清单删掉，全部规则由模块发现加载。
+- [ ] `compare`、`export`、`extend`、`status`、`init` 的模板生成，都改为通过数据约定读产品，不点名模块文件路径。
+
+### D8 外部模块和"加一个工具"的证明
+
+- [ ] 把一个现有工具完整搬成"只有一个目录"的样子，作为证明。用 PhaBOX：从 viral_annotation 拆成独立模块 `phabox`，所有代码、方法、复用、导出、测试都在 `modules/phabox/`。把这个目录移出仓库、放进外部模块目录后，`release --module-dir` 冻结，规划和产物与在仓库内完全相同；目录拿掉后，核心不报错，PhaBOX 的列从汇总表消失，生活史模块报「缺少需要的产品」并给出 NEXT。
+- [ ] 更新已有的 `skills/virome-maintain/references/adding-a-module.md`（不要另起一份）：内置模块和外来模块同一布局，从零加一个工具要放哪些文件、每个文件写什么、`provides`/`requires` 怎么写、方法钩子怎么写、怎么测。按这份文档新写一个玩具模块（读一个假工具的输出，出一个 `votu_features` 产品），放进测试。
+- [ ] 文档按新结构改：`docs/development/module-map.md`、`architecture.md`；`docs/usage/` 里的 `outputs.md`、`results.md`、`data-dictionary.md`、`import-layouts.md`、`recovery.md`、`quickstart.zh.md`；`config/README.md`、`config/config.yaml`、`config/recipes/*.yaml`；`skills/virome-use/`、`skills/virome-maintain/` 里提到旧路径、旧选项（`table_adapters`、`result_summary.taxonomy_policy`、`config/modules/`）的地方。`skills status` 和 `skills install` 照常工作。
+
+### D9 论文 R 端
+
+- [ ] 定下正式 R 的唯一位置（建议 `<research workspace>/work/mp75-route2-rerun-20261120/r/`）。11 个 `codex-*` 文件夹不删，写一份 `README.md` 说明每个文件夹是什么、正式版在哪里。
+- [ ] `00_common.R` 加一个读取函数：给运行目录和「产品名.列名」，返回表，并按 `features.columns.tsv` 检查类型。其余 R 脚本里的 21 个工具前缀列名全部改为通过它读取。
+- [ ] R 主分析 42 步在历史 75 样本副本上重跑，输出和 D0 记录的哈希一致。
+
+### D10 收尾
+
+- [ ] `tests/test_core_names.py` 的允许清单为空。
+- [ ] `scripts/compare_baseline.py` 全部一致：除了新增文件（`features.tsv`、`features.columns.tsv`、新模块的产物）以外，没有任何文件变化。新增文件逐个列在 CHANGELOG。
+- [ ] `python scripts/check.py` 全量通过，规划指纹和证据摘要更新，原因写清。
+- [ ] 路线二配方和旧目录对照两个试跑项目重新锁定、规划，任务数变化写明原因。
+- [ ] 推送 `plugin-refactor`。
+- [ ] 在 研究进度文件 10 写交接：每个阶段的提交号、检查结果、基线对照结果、没做到的项和原因、挪到 D11 的项、owner 待定项。
+
+### D11 长时间验收（D0–D10 全部完成并推送之后才开始）
+
+- [ ] 开跑之前，先用小规模实测推算时间：在服务器上用 1 个样本跑完要验的那段流程，记下实际用时，按样本数和 vOTU 数推算全量用时，把推算写进 10，然后再开跑。不能只凭感觉估。
+- [ ] 按 D0–D10 期间写好的脚本运行：两样本试跑（BWA + CoverM primary，和旧目录对照）、停一次控制器再 `resume`、路线二整套在集群上的真实工具运行。
+- [ ] 结果和金标准对照，差异写进交接。
+
+## 完成的定义
+
+以下全部满足才算完成，少一条就继续做：
+
+1. `test_core_names.py` 允许清单为空。
+2. `compare_baseline.py` 对全部场景、归档回放和 R 主分析报告零差异（新增文件除外）。
+3. PhaBOX 外部模块证明（D8）通过：放进、拿出、外部冻结三种情况都有测试。
+4. 按 `adding-a-module.md` 写的玩具模块，在没改核心的情况下进了汇总表、方法草稿、导出和 `extend`。
+5. `table_adapters` 和旧 `--sources` 路线已删除，只剩一条路线。
+6. `check.py` 全量通过。
+7. 每个内置模块的参数模板、脚本、环境、测试、方法、复用、导出声明都在自己的 `modules/NAME/` 里；`workflow/rules/` 只剩不认识任何模块的公共规则（或者为空），`RULE_FILES` 已删除。
+8. `plugin-refactor` 已推送，交接已写进 10。
+
+D11 不在完成的定义里，它是完成之后的验收。
+
+## 停止条件
+
+- 某一步让 `compare_baseline.py` 出现非预期差异，而且一小时内找不到原因：把差异记进交接，这一步回退到上一个通过的提交，跳到下一个不依赖它的任务继续做。
+- 发现一个需要改科学结果才能拆开的地方：不改，保持原结果，记进 owner 待定项，继续。
+
+## 启动记录
+
+- 这里记录全部阶段、验证和完成门槛。本机工作树路径及研究交接位置以原始研究文件为准。
+- 原 `goal-next-10h.md` 已移出工作树并原样保存在本机验收工作目录。它的工作范围已由本目标接续，保留副本便于核对早期记录。
+
+## 做完后一起问 owner
+
+（GPT 在这里追加，一条一行，每条写清两个选项各会带来什么影响。）
