@@ -60,3 +60,23 @@ configuration_hooks:
 reuse_feature_consumers:
   feature_products:
     order: 1
+
+contract_checks:
+  summary_abundance_set: {order: 80, contract: abundance_set, function: check_summary_set}
+  summary_matrices_one_shape: {order: 90, contract: abundance_set, function: check_summary_matrices}
+  summary_state_words: {order: 130, contract: execution_status, function: check_summary_states}
+required_receipts:
+  - annotation.tsv
+  - abundance.tsv
+  - sources.tsv
+  - status.json
+  - lifestyle_by_sample.tsv
+  - lifestyle_summary.tsv
+  - host_coupling.tsv
+  - host_coupling_aggregates.tsv
+
+verification_views:
+  summary:
+    order: 20
+    imports: imports
+    files: {status: status.json, sources: sources.tsv}

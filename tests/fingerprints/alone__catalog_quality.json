@@ -3,7 +3,7 @@
   "modules/catalog_quality/scripts/catalog_quality.py": "1cee03a93767362054a6914a846bdc519e933218fb2724029021b74173f09ea2",
   "modules/catalog_quality/scripts/products.py": "2826c4b49e6e4bec26d61104f6b7c27c512a5e84be8a0e267ad4f53ee92439e8",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "828e28c3e8380c1025fb2cbb8c0e26c6cbd009773d3f8fc131682c6362a3f58a",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
   "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",
   "workflow/scripts/control/errors.py": "cf810c8a5330f9eeb8182fccd754598447311c7737f5b8f65ff20bd83cd2089b",
   "workflow/scripts/control/identity.py": "95c862994c7a6c67cebda802b4dacda5e27cc4c70bde161aae3b67618f40ba3c",

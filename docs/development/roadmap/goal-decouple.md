@@ -187,7 +187,7 @@ MAG 每样本丰度由生产端发布有序文件收据。报告按声明绑定�
 - [x] 复用：`config/reuse.yaml` 的每个模块条目搬进该模块的 `module.yaml` 的 `reuse:`，格式不变。核心读取所有模块的 `reuse:`。`extend` 的全部测试照旧通过。
 - [x] 导出：`export.py` 的 `SUPPLEMENTARY` 改为每个模块在 `module.yaml` 声明 `deliver:`。导出清单和基线一致。
 - [x] 错误码：模块专用错误码由模块声明，`errors.py` 汇总；`docs/usage/errors.md` 照旧生成。
-- [ ] `audit.py`、`status_schema.py`、`verify_contracts.py` 里的模块名清理掉，改为读模块声明。
+- [x] `audit.py`、`status_schema.py`、`verify_contracts.py` 里的模块名清理掉，改为读模块声明。
 - [x] `plan_fingerprint.py` 的场景清单可以保留模块名（它是测试），但从模块发现生成的部分改为自动。
 - [ ] 内置模块按外来模块的同一布局搬家（布局见 `skills/virome-maintain/references/adding-a-module.md`）。现在内置模块只有 `module.yaml` 的 `name`，其余都放在中央。逐个模块搬：
   - 参数模板 `config/modules/NAME.yaml` → `modules/NAME/config.yaml`；
@@ -201,6 +201,8 @@ MAG 每样本丰度由生产端发布有序文件收据。报告按声明绑定�
 D7 验证记录。53 份规划，2,403 项通过、11 项跳过。核心名允许项降到 517。阶段顺序、环境、数据库配方、工具说明、审计和检查清单都有模块侧声明。通用规则发现取代固定表。独立蛋白模块复制既有 FASTA 并记录哈希。已有路径的归档兼容入口、跨模块遗留逻辑以及剩余中央引用仍需收尾。
 
 方法草稿使用统一的模块钩子入口。内置模块的方法位于各自目录，带方法钩子的外部模块从其已安装发布版生成草稿；跨发布版读取归档时使用原发布中的方法文字和文献声明。外部模块夹具覆盖两条入口和复用。
+
+旧验收按模块声明发现检查、结果路径与必需收据。检查仍保持原来的名称和顺序，验收入口及报告格式沿用。用空目录夹具和缺失收据夹具核对行为。
 
 ### D8 外部模块和"加一个工具"的证明
 

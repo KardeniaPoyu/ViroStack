@@ -37,3 +37,6 @@ legacy_verification:
   - scaffold
   non_state_columns:
   - checkv_contamination_state
+
+contract_checks:
+  amg_positive_samples: {order: 70, contract: samples, function: check_amg_samples}

@@ -8,7 +8,7 @@
   "modules/reference_novelty/scripts/build.py": "fa0eb65bd203f205da4122df3f9d6f82944a87f460f71e0daa15086c755eb6c1",
   "modules/taxonomy_composition/scripts/build.py": "c7bb90c61b6bdc6b3ce8fca91d81b364903ba2e502fd672e5f2bd8f745f30724",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "828e28c3e8380c1025fb2cbb8c0e26c6cbd009773d3f8fc131682c6362a3f58a",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
   "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",
   "workflow/scripts/control/errors.py": "cf810c8a5330f9eeb8182fccd754598447311c7737f5b8f65ff20bd83cd2089b",
   "workflow/scripts/control/identity.py": "95c862994c7a6c67cebda802b4dacda5e27cc4c70bde161aae3b67618f40ba3c",

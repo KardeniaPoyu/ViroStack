@@ -113,7 +113,7 @@ evidence:
     in `tests/test_catalog_pair_ani.py`)'
   next_gate: Pinned-environment run (BLAST 2.17.0) of the changed protocol through `pipeline.py`; viral identity,
     concurrent reference-database use
-  execution_content: '`alone/viral_catalog` `eeb7c81e7f6b` watched from `ea9648c` (2026-11-16); the pilot projects''
+  execution_content: '`alone/viral_catalog` `60f9cbc7df1a` watched from `ea9648c` (2026-11-16); the pilot projects''
     content was not recorded; execution content changed since (2026-11-19: pair ANI by unique columns as the default,
     `btop` in the BLAST output. 2026-11-19, decision B4-D3: `pair_ani_audit.tsv` is a declared result in `results/viral_catalog/`,
     and aniclust runs a second time with the outcomes of all order-sensitive pairs reversed, reported in `status.json`;
@@ -171,3 +171,25 @@ reuse_inputs:
 
 controller_apis:
   catalog_acceptance_inputs: acceptance_inputs.py
+
+contract_checks:
+  representatives_unique: {order: 10, contract: identity, function: check_representatives}
+  votu_ids_known: {order: 20, contract: identity, function: check_votu_ids}
+  membership_rules: {order: 30, contract: identity, function: check_membership}
+  member_samples: {order: 60, contract: samples, function: check_member_samples}
+required_receipts:
+  - representatives.fna
+  - members.tsv
+  - clusters.tsv
+  - membership.tsv
+  - status.json
+
+verification_views:
+  catalog:
+    order: 10
+    input: viral_catalog
+    files:
+      sequence: representatives.fna
+      clusters: clusters.tsv
+      members: members.tsv
+      membership: membership.tsv

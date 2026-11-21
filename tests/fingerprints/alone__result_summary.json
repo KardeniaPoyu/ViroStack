@@ -12,7 +12,7 @@
   "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
   "modules/result_summary/scripts/retained_views.py": "2cc0d715a615a242bcf6503e48506cdc44513fb2eff79b384f77693c939cb284",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "828e28c3e8380c1025fb2cbb8c0e26c6cbd009773d3f8fc131682c6362a3f58a",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",
   "workflow/scripts/control/errors.py": "cf810c8a5330f9eeb8182fccd754598447311c7737f5b8f65ff20bd83cd2089b",

@@ -12,7 +12,7 @@
   "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
   "modules/result_summary/scripts/retained_views.py": "2cc0d715a615a242bcf6503e48506cdc44513fb2eff79b384f77693c939cb284",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "828e28c3e8380c1025fb2cbb8c0e26c6cbd009773d3f8fc131682c6362a3f58a",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
   "modules/viral_abundance/scripts/breadth_filtered.py": "1e1de98bd66f7283fe2324443aef814a77e760bf8c7ad9ef05b6f1092e2891bb",
   "modules/viral_abundance/scripts/map_reads.py": "e9d65694c987f6a93b9fe166f523679ac943748ae2cd383b60c680f64bf53eb4",
   "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",

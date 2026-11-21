@@ -35,9 +35,12 @@ def external_abundance_markers(paths):
     return result
 
 
+POLICY_FOLDER_PREFIX = "coverm_"
+
+
 def legacy_policy_label(policy):
     """Return the policy label used by the historical long-table receipt."""
-    return policy.removeprefix("coverm_")
+    return policy.removeprefix(POLICY_FOLDER_PREFIX)
 
 
 def read_policy_marker(path, *, strict=False):

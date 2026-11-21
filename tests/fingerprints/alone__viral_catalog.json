@@ -1,6 +1,6 @@
 {
  "code": {
-  "modules/viral_catalog/module.yaml": "157f2781fee91a94a6da8ea98292996705211996228443a3e8b1cea953814990",
+  "modules/viral_catalog/module.yaml": "7d92f787097415d695f925ab6174ef03c2ca30f61c7be7126bd18eb81c3869ec",
   "modules/viral_catalog/scripts/build_catalog.py": "af5dd1e2052c2eeb9b7c203c085a1195ddc83bcf42677eb9f4195140eef38630",
   "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",

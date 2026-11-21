@@ -87,3 +87,6 @@ legacy_verification:
   order: 4
   representative_columns:
   - contig_id
+
+contract_checks:
+  region_coordinates: {order: 40, contract: identity, function: check_regions}

@@ -463,3 +463,13 @@ errors:
     records the protocol `bwa_coverm_primary_strict` (a release before abundance policies) is not read as `breadth_filtered`;
     compare it by hand.'
   after: SEN002
+
+contract_checks:
+  matrix_sample_columns: {order: 50, contract: samples, function: check_matrix_samples}
+  default_policy_copies: {order: 100, contract: abundance_set, function: check_default_copies}
+  tpm_column_sums: {order: 110, contract: abundance_set, function: check_tpm_sums}
+
+verification_views:
+  abundance_matrices:
+    order: 30
+    pattern: votu_*.tsv
