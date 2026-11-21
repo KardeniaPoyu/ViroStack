@@ -114,7 +114,7 @@ evidence:
     in `tests/test_catalog_pair_ani.py`)'
   next_gate: Pinned-environment run (BLAST 2.17.0) of the changed protocol through `pipeline.py`; viral identity,
     concurrent reference-database use
-  execution_content: '`alone/viral_catalog` `e946bf9c6f76` watched from `ea9648c` (2026-11-16); the pilot projects''
+  execution_content: '`alone/viral_catalog` `68b6eb2a97ea` watched from `ea9648c` (2026-11-16); the pilot projects''
     content was not recorded; execution content changed since (2026-11-19: pair ANI by unique columns as the default,
     `btop` in the BLAST output. 2026-11-19, decision B4-D3: `pair_ani_audit.tsv` is a declared result in `results/viral_catalog/`,
     and aniclust runs a second time with the outcomes of all order-sensitive pairs reversed, reported in `status.json`;
@@ -129,7 +129,8 @@ evidence:
     verifies candidate identities and cluster self-membership, and retries require fresh BLAST products. The new
     checks ran on deterministic fixtures. D3 adds a typed catalog projection after the existing membership and representative
     jobs. The projection was exercised with synthetic inputs. D5 publishes saved membership counts and labels as
-    a typed feature sidecar, checked against frozen table fixtures.)'
+    a typed feature sidecar, checked against frozen table fixtures.)
+    2026-11-21, goal acceptance-fixes F5: the shared product-cell checks in `lib/contracts.py` and `lib/feature_products.py` refuse number cells with underscores, surrounding spaces or non-decimal text; they validate saved products only, so commands and outputs are unchanged.'
 method_tools:
   blast:
     order: 10

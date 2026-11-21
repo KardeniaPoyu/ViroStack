@@ -11,7 +11,7 @@ def summary_adapters(self, sources):
     """Bind saved readers from the available input roles."""
     reader = load_hooks(self.repo / "modules/result_summary/scripts/retained_inputs.py")
     if unread := reader.unread_sources(sources):
-        raise ConfigError(reader.unread_source_message(unread, code=False), code="CFG023")
+        raise ConfigError(reader.unread_source_message(unread, code=False), code="CFG024")
     try:
         return reader.available_adapters(sources)
     except ValueError as exc:

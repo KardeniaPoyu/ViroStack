@@ -20,7 +20,7 @@ BUNDLE_SOURCES = {name: tuple(spec["files"]) for name, spec in ADAPTERS.items() 
 RESULT_ADAPTERS = tuple(ADAPTERS)
 # Input roles some installed module reads (legacy_summary_readers), plus the abundance matrices the
 # summary reads itself. A selected role outside this set would be published as `completed` with empty
-# columns, so it is refused (CFG023).
+# columns, so it is refused (CFG024).
 READ_ROLES = frozenset(
     role
     for _, spec in ordered_owner_data(ROOT, "legacy_summary_readers").values()
@@ -28,7 +28,7 @@ READ_ROLES = frozenset(
 ) | frozenset(ABUNDANCE_METRICS)
 # The summary takes clusters only together with members, and the reader of members reads both.
 COMPANION_ROLES = {"clusters": "members"}
-UNREAD_SOURCE = "CFG023"
+UNREAD_SOURCE = "CFG024"
 
 
 def unread_sources(sources):

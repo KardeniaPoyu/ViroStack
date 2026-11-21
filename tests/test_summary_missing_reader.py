@@ -1,4 +1,4 @@
-"""A selected summary source whose reading module is not installed stops the summary (CFG023).
+"""A selected summary source whose reading module is not installed stops the summary (CFG024).
 
 Audit of 2775f66: with modules/phabox moved out, a PhaBOX table from viral_annotation or an import
 was published as `completed` with every PhaBOX column empty, the lifestyle report called every vOTU
@@ -65,7 +65,7 @@ def test_binding_without_the_phabox_reader_is_refused(without_phabox, tmp_path):
     sources, statuses = fixture_files(tmp_path)
     result = binding(without_phabox, sources, statuses)
     assert result.returncode != 0
-    assert "CFG023" in result.stderr and "phabox" in result.stderr
+    assert "CFG024" in result.stderr and "phabox" in result.stderr
 
 
 def test_summary_without_the_phabox_reader_fails_instead_of_completing(without_phabox, tmp_path):
@@ -94,7 +94,7 @@ def test_summary_without_the_phabox_reader_fails_instead_of_completing(without_p
         text=True,
     )
     assert result.returncode != 0, (out / "annotation.tsv").read_text()
-    assert "CFG023" in result.stderr and "phabox" in result.stderr
+    assert "CFG024" in result.stderr and "phabox" in result.stderr
     assert not (out / "annotation.tsv").exists() and not (out / "sources.tsv").exists()
     assert not (out / "lifestyle_summary.tsv").exists()
 
@@ -156,4 +156,4 @@ def test_plan_without_the_phabox_reader_stops_with_cfg023(without_phabox, tmp_pa
     )
     output = result.stdout + result.stderr
     assert result.returncode != 0, output
-    assert "CFG023" in output and "phabox" in output
+    assert "CFG024" in output and "phabox" in output

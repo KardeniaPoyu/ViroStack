@@ -30,8 +30,8 @@ errors:
     Ask the user which set the study reports if unsure; never fill the missing ones
     with matrices of another set. Then rerun `python scripts/pipeline.py check --config
     CONFIG`.'
-- code: CFG023
-  after: CFG022
+- code: CFG024
+  after: CFG023
   title: result_summary selects a source that no installed module reads
   next_step: 'The source named in the message is an import or a producer output of this run, but the
     module that reads it for annotation.tsv (for PhaBOX, modules/phabox) is not in this checkout or
