@@ -104,6 +104,7 @@ def test_summary_runs_the_generic_merge_for_an_imported_product(tmp_path, with_b
             "1",
             str(result_dir / "features.tsv"),
             str(result_dir / "annotation.tsv"),
+            str(result_dir / "status.json"),
             "--rerun-triggers",
             "mtime",
             "--dry-run",
@@ -119,7 +120,11 @@ def test_summary_runs_the_generic_merge_for_an_imported_product(tmp_path, with_b
         for line in result.stdout.splitlines()
         if line.startswith("Shell command: python ")
     ]
-    assert {Path(argv[1]).name for argv in commands} == {"publish_summary.py"}
+    assert [Path(argv[1]).name for argv in commands] == [
+        "project_abundance_set.py",
+        "publish_summary.py",
+        "publish_summary_reports.py",
+    ]
     for argv in commands:
         redirect = argv.index(">")
         executed = subprocess.run(argv[:redirect], capture_output=True, text=True, cwd=run_path)

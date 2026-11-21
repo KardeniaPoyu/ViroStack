@@ -122,6 +122,12 @@
     "rpkm",
     "mean_depth"
   ],
+  "source_path_aliases": {
+    "iphop": "iphop_record"
+  },
+  "source_imports": [
+    "imgvr_metadata"
+  ],
   "empty_tables": {
     "lifestyle_by_sample.tsv": [
       "sample_id",

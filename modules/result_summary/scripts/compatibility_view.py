@@ -10,8 +10,33 @@ ROOT = Path(__file__).resolve().parents[3]
 LAYOUT = Path(__file__).resolve().parents[1] / "legacy-columns.json"
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from lib.contracts import read_json  # noqa: E402
-from lib.states import public_state  # noqa: E402
+from lib.states import COMPLETED, DISABLED, public_state  # noqa: E402
 from lib.tables import read_tsv  # noqa: E402
+
+SOURCE_FIELDS = ("source", "state", "path", "origin")
+
+
+def write_compatibility_tsv(path, rows, fields):
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, delimiter="\t")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def legacy_source_rows(layout, paths, states, origins, matrices, matrix_origin):
+    """Return source rows in the original layout order, including inactive inputs."""
+    rows = []
+    for name in layout["legacy_sources"]:
+        if name in matrices:
+            path, state, origin = matrices[name], COMPLETED, matrix_origin
+        else:
+            alias = layout["source_path_aliases"].get(name)
+            path = paths.get(name, paths.get(alias, ""))
+            is_import = name in layout["source_imports"] and name in paths
+            state = states.get(name, COMPLETED if is_import else DISABLED)
+            origin = origins.get(name, "imported" if is_import else "")
+        rows.append({"source": name, "state": state, "path": str(path), "origin": origin})
+    return rows
 
 
 def _text(value, label):

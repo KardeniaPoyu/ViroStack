@@ -1,13 +1,12 @@
 """Assemble typed features and their compatibility views without method-specific logic."""
 
 import argparse
-import csv
 import json
 import sys
 import tempfile
 from pathlib import Path
 
-from compatibility_view import LAYOUT
+from compatibility_view import LAYOUT, SOURCE_FIELDS, legacy_source_rows, write_compatibility_tsv
 from merge_features import catalog_sizes
 from merged_annotation import merge_declared_features, write_merged_annotation
 from publish_summary_reports import publish_handoff, validate_handoff
@@ -23,33 +22,22 @@ from lib.catalog_input import verified_catalog  # noqa: E402
 from lib.contracts import read_json  # noqa: E402
 from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, public_state  # noqa: E402
 
-SOURCE_FIELDS = ("source", "state", "path", "origin")
 
-
-def write_compatibility_tsv(path, rows, fields):
-    with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, delimiter="\t")
-        writer.writeheader()
-        writer.writerows(rows)
-
-
-def legacy_source_rows(history, bound, states):
+def summary_source_rows(history, bound, states):
     if "sources" in history:
         return history["sources"]
     native = history.get("native_source_paths", {})
     matrices = bound.paths if bound else {}
     if native.keys() & matrices.keys() or not native.keys() <= states.keys():
         raise ValueError("Retained source paths must match distinct recorded source states")
-    rows = []
-    for name in read_json(LAYOUT)["legacy_sources"]:
-        if name in matrices:
-            state, path, origin = COMPLETED, matrices[name], bound.origin
-        elif name in native:
-            state, path, origin = states[name], native[name], "this_run"
-        else:
-            state, path, origin = DISABLED, "", ""
-        rows.append({"source": name, "state": state, "path": str(path), "origin": origin})
-    return rows
+    return legacy_source_rows(
+        read_json(LAYOUT),
+        native,
+        {name: states[name] for name in native},
+        dict.fromkeys(native, "this_run"),
+        matrices,
+        bound.origin if bound else "",
+    )
 
 
 def legacy_status(size, bound, metadata):
@@ -136,7 +124,7 @@ def write_summary(
                 bound_files=abundance.get("files"),
             )
         write_compatibility_tsv(
-            stage / "sources.tsv", legacy_source_rows(history, bound, states), SOURCE_FIELDS
+            stage / "sources.tsv", summary_source_rows(history, bound, states), SOURCE_FIELDS
         )
         receipt = legacy_status(len(sizes), bound, history.get("status", {}))
         standalone = report_handoff is None and not annotation_only

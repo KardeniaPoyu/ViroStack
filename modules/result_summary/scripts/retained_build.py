@@ -26,7 +26,7 @@ from lib.abundance_table import (
     verify_abundance_table,
 )
 from lib.catalog_input import verified_catalog
-from compatibility_view import LAYOUT
+from compatibility_view import LAYOUT, SOURCE_FIELDS, legacy_source_rows, write_compatibility_tsv
 from retained_inputs import decode_retained_inputs
 from retained_readers import RetainedRead, build_retained_rows
 from retained_views import write_retained_annotation
@@ -209,46 +209,11 @@ def main(argv=None):
     )
     lifestyle_ready = lifestyle_selected and bool(annotation) and bool(abundance)
     host_ready = host_selected and bool(annotation) and bool(abundance)
-    source_rows = [
-        dict(
-            source=t,
-            state=states[t],
-            path=inputs.get(t, inputs.get("iphop_record", "") if t == "iphop" else ""),
-            origin=origins[t],
-        )
-        for t in HISTORICAL_SOURCES
-    ]
-    source_rows.append(
-        dict(
-            source="imgvr_metadata",
-            state=COMPLETED if "imgvr_metadata" in inputs else DISABLED,
-            path=inputs.get("imgvr_metadata", ""),
-            origin=IMPORTED if "imgvr_metadata" in inputs else "",
-        )
+    source_paths = {name: path for name, path in inputs.items() if name not in MATRICES}
+    source_rows = legacy_source_rows(
+        RETAINED_LAYOUT, source_paths, states, origins, matrix_paths, abundance_origin
     )
-    source_rows.append(
-        dict(
-            source=FLAG_SOURCE,
-            state=states[FLAG_SOURCE],
-            path=inputs.get(FLAG_SOURCE, ""),
-            origin=origins[FLAG_SOURCE],
-        )
-    )
-    # The abundance set of abundance.tsv, one row per matrix; the four share state and origin (V48).
-    source_rows += [
-        dict(
-            source=name,
-            state=COMPLETED if has_abundance else DISABLED,
-            path=str(matrix_paths.get(name, "")),
-            origin=abundance_origin,
-        )
-        for name in MATRICES
-    ]
-    table(
-        out / "sources.tsv",
-        ["source", "state", "path", "origin"],
-        [*source_rows, *feature_sources],
-    )
+    write_compatibility_tsv(out / "sources.tsv", [*source_rows, *feature_sources], SOURCE_FIELDS)
 
     def branch_state(selected, ready):
         return COMPLETED if ready else EMPTY_CANDIDATES if selected else DISABLED
