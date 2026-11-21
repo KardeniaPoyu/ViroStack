@@ -159,6 +159,40 @@ def test_a_table_without_a_receipt_is_refused(tmp_path, capsys):
     assert not out.exists()
 
 
+def test_a_declared_table_cannot_borrow_another_paths_receipt(tmp_path, capsys):
+    run = finished_run(tmp_path / "a", MAG)
+    alias = run / AMG[0]
+    alias.parent.mkdir(parents=True, exist_ok=True)
+    alias.symlink_to(run / MAG[0])
+    out = tmp_path / "package"
+
+    code, err = export(run, out, capsys)
+
+    assert code == 2
+    assert "ERROR [EXP002]" in err and AMG[0] in err
+    assert not out.exists()
+
+
+def test_export_checks_the_bytes_in_the_copy(tmp_path, capsys, monkeypatch):
+    from control import export as package
+
+    run = finished_run(tmp_path / "a", MAG)
+    copy = package.shutil.copyfile
+
+    def changed_copy(source, target):
+        result = copy(source, target)
+        target.write_bytes(target.read_bytes() + b"changed during copy\n")
+        return result
+
+    monkeypatch.setattr(package.shutil, "copyfile", changed_copy)
+    out = tmp_path / "package"
+    code, err = export(run, out, capsys)
+
+    assert code == 2
+    assert "ERROR [EXP002]" in err and "copied data differs" in err
+    assert not out.exists()
+
+
 def test_a_run_with_an_active_writer_is_refused(tmp_path, capsys):
     run = finished_run(tmp_path / "a", MAG)
     (run / ".writer").mkdir()

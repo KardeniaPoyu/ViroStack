@@ -39,6 +39,10 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 - `result_summary.iphop.tsv` and `result_summary.iphop.status.json`
 - `result_summary.membership.tsv` and `result_summary.membership.status.json`
 
+### Fixes
+
+- Require the completed-product receipt to match the declared supplementary table path exactly, and match the copied bytes to its checksum before publishing the export.
+
 ### Refactor: decoupling (no method change)
 
 - Resolve workflow helpers and product declarations through their owner modules. The plan fingerprints record relocated entry points, their current dependencies and the declared product jobs. The retained CRISPR native level is read as a string to preserve both historical tokens such as genus and numeric labels verbatim. Historical evidence rows identify the revision measured and retain the execution-content change note.

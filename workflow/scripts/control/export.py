@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -68,22 +69,32 @@ def write_databases(identity: dict, path: Path) -> Path:
     return path
 
 
-def verified_tables(run: Path, repo: Path | None = None) -> list[str]:
-    """Return present declared deliveries whose completed-product receipts match."""
+def verified_tables(run: Path, repo: Path | None = None) -> dict[str, str]:
+    """Return present declared deliveries with the checksum of each exact receipted path."""
     try:
         selected = SUPPLEMENTARY if repo is None else supplementary_paths(repo)
     except ValueError as exc:
         raise ConfigError(f"Invalid supplementary deliveries: {exc}", code="EXP002") from exc
-    present, problems = [], []
+    run = Path(run).resolve()
+    present, problems = {}, []
+    recorded = None
     for relative in selected:
         if not (run / relative).is_file():
             continue
         try:
-            verify_import(delivery_source(run, relative))
-        except (IdentityError, ValueError) as exc:
+            source = delivery_source(run, relative)
+            receipt = verify_import(source)
+            if not receipt or Path(receipt["run"]) != run or Path(receipt["path"]) != source:
+                raise ValueError("No completed-product receipt matches the declared path")
+            if recorded is None:
+                recorded = json.loads((run / "provenance/products.json").read_text())["files"]
+            checksum = recorded.get(relative, {}).get("sha256")
+            if not isinstance(checksum, str):
+                raise ValueError("Completed-product receipt is missing the declared file checksum")
+        except (IdentityError, OSError, KeyError, ValueError) as exc:
             problems.append(f"{relative} ({exc})")
         else:
-            present.append(relative)
+            present[relative] = checksum
     if problems:
         more = f"; and {len(problems) - 5} more" if len(problems) > 5 else ""
         raise ConfigError(
@@ -165,7 +176,7 @@ def write_export_manifest(folder: Path) -> Path:
     return manifest
 
 
-def write_supplementary(run: Path, out: Path, tables: list[str]) -> list[Path]:
+def write_supplementary(run: Path, out: Path, tables, *, expected_hashes=None) -> list[Path]:
     """Copies of ``tables`` (verified_tables) with ``manifest.tsv`` (source path, size, SHA-256)."""
     try:
         copies = [
@@ -182,7 +193,12 @@ def write_supplementary(run: Path, out: Path, tables: list[str]) -> list[Path]:
     rows = []
     for relative, source, target in copies:
         shutil.copyfile(source, target)
-        rows.append([target.name, relative, source.stat().st_size, sha256(source)])
+        checksum = sha256(target)
+        if expected_hashes is not None and checksum != expected_hashes[relative]:
+            raise ConfigError(
+                f"{relative}: copied data differs from its completed-product receipt", code="EXP002"
+            )
+        rows.append([target.name, relative, target.stat().st_size, checksum])
     manifest = out / "manifest.tsv"
     with manifest.open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t")
@@ -228,7 +244,7 @@ def write_export(run: Path, out: Path, repo: Path) -> list[Path]:
         write_methods(run, staging / "methods", repo, data=data, frozen_release=frozen_release)
         write_databases(record.get("scientific_identity", {}), staging / "databases.tsv")
         write_audit(run, staging / "audit", repo)
-        write_supplementary(run, staging / "supplementary", tables)
+        write_supplementary(run, staging / "supplementary", tables, expected_hashes=tables)
         write_data_availability(record, staging / "data-availability.md")
         write_export_manifest(staging)
         if replaced:
