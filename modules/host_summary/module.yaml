@@ -5,6 +5,8 @@ methods: Reported host links were grouped by source and saved host label. Sample
 requires:
   - {optional: host_links@1}
   - {optional: abundance_set@1}
+controller_apis:
+  legacy_host_report: scripts/summarize.py
 evidence:
   level: <=L2
   record: Synthetic table fixtures compare the compatibility projection with the previous writer.

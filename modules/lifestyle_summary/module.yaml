@@ -7,6 +7,8 @@ requires:
   - {optional: votu_catalog@1}
   - {optional: votu_features@1}
   - {optional: abundance_set@1}
+controller_apis:
+  legacy_lifestyle_report: scripts/build.py
 provides:
   summary_status:
     type: status@1

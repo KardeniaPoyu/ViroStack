@@ -2,6 +2,7 @@
  "code": {
   "modules/amg_evidence/scripts/build_joint_amg_evidence.py": "0aed27e6caa9088000596ae966611cb566263ccdcdc38e79abd069c1c18cb20a",
   "modules/amg_evidence/scripts/guarded_evidence.py": "5838c7793414c2dddda4b941810489dd3adbeee7e5b312291bac1a01b03170be",
+  "modules/amg_summary/scripts/amg_tables.py": "582e651ae3ca37df1b5d7bc645e272f1f3f030a18dfff244e26674e614d9a5ca",
   "modules/assembly/scripts/project_sample_features.py": "37b582ff7e5215ae7d7b5cee0db87c45f168ea7be0944c670a501398baa56e29",
   "modules/catalog_quality/module.yaml": "a59dceb6f9f382e4a08c1a44e261332b7bb0470b2f3ef6095f58b6ed2a0b8704",
   "modules/catalog_quality/scripts/catalog_quality.py": "1cee03a93767362054a6914a846bdc519e933218fb2724029021b74173f09ea2",
@@ -36,6 +37,10 @@
   "modules/host_prediction/scripts/products.py": "38fed7518e2933f524e18f0093aebe428f1908cf0f81bf502bee072df2bc942f",
   "modules/host_prediction/scripts/read_retained_summary.py": "1ba3b8c57e20c665521fdf22d1b114d09ee3d4208d54a1a7f9d1cbd3751ef1fd",
   "modules/host_prediction/scripts/saved_iphop_table.py": "d4922dbc6428fd70ec762aecbabeda3159c759453fc3388b4eca2e4385bef614",
+  "modules/host_summary/module.yaml": "6741f50a1b47d8ddcefa2785a9daeb994c62599b81ac4abec8f81fa4cbb47ef3",
+  "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
+  "modules/lifestyle_summary/module.yaml": "c0a940d1b322325e7cd2bcf8bd77c0811864b461a70b5bf8e983776ff7057087",
+  "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
   "modules/mag_abundance/scripts/publish_sample_receipt.py": "02203166a095ff88af5ca1a55c26a5301b2786e3fe80d3394236bf8aca929686",
   "modules/mag_annotation/scripts/publish_mag_features.py": "c71f3343c8b9962b5d4a7672b3055766e2974530c558676c30a37516d3f180b4",
   "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
@@ -60,7 +65,7 @@
   "modules/result_summary/scripts/merge_features.py": "a7d60382baf1b722a33970d5c509d639a1fc2d16f3ec8b629a40ffec1decb333",
   "modules/result_summary/scripts/merged_annotation.py": "6a2681b6dc9c659403cd9cdd6db919006cd9f04024a21d3be3b95609baeaa195",
   "modules/result_summary/scripts/publish_summary.py": "7671b0e007fabe4c65989345715fb7c88cabe1c4902dfef2c155e5b30e803cce",
-  "modules/result_summary/scripts/publish_summary_reports.py": "542177bb6aceff63502fe8e913f9ffcd2122856b4410c533307a57b00e59f0fb",
+  "modules/result_summary/scripts/publish_summary_reports.py": "48ca19cb4683c3282c90d757bef874dd3a4ff12375d95893e44a31e45dcfa742",
   "modules/result_summary/scripts/retained_build.py": "b8f5b8646411b18f947b57ef2ea9e185420c51f1c9a7920d2a08a220b3bc34ed",
   "modules/result_summary/scripts/retained_inputs.py": "05d78e4a12bcf4401bcfae2d3b1f1f3992aad6a7388ac60d640201c4671e470a",
   "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
@@ -171,6 +176,7 @@
   "workflow/scripts/lib/tables.py": "9b3543a9a113e820863c89a35f13dc6253c248657dae38221b5f30e1e7b9c9c9",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
+  "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5",
   "workflow/scripts/tables/source_functions.py": "dbf8f122b7e1ae23b72445a6736fe0071e5f09d1e2efc87edbd73efe258a4936"
  },
  "environments": {

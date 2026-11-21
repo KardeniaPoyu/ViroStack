@@ -4,11 +4,13 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-SCRIPTS = Path(__file__).resolve().parents[3] / "workflow/scripts"
-sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "summary")]
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / "workflow/scripts"))
 from catalogs.common import table  # noqa: E402
 from compatibility_view import LAYOUT  # noqa: E402
+from control.module_api import load_api  # noqa: E402
 from lib.atomic_json import atomic_json  # noqa: E402
 from lib.content_hash import file_sha256  # noqa: E402
 from lib.contracts import read_json  # noqa: E402
@@ -16,17 +18,24 @@ from lib.tables import read_legacy_tsv  # noqa: E402
 
 
 def write_reports(out, legacy_status, annotation, abundance, *, lifestyle, host):
-    if lifestyle or host:
-        import source_branches
-
+    out.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".legacy-reports-", dir=out) as directory:
+        stage = Path(directory)
         if lifestyle:
-            source_branches.summarize_lifestyle(annotation, abundance, out)
+            owner = load_api(REPO, "legacy_lifestyle_report")
+            owner.summarize_lifestyle(annotation, abundance, stage)
         if host:
-            source_branches.summarize_host(annotation, abundance, out)
-    for name, columns in read_json(LAYOUT)["empty_tables"].items():
-        if (name.startswith("lifestyle") and not lifestyle) or (name.startswith("host") and not host):
-            table(out / name, columns, [])
-    (out / "status.json").write_text(json.dumps(legacy_status, indent=2) + "\n")
+            owner = load_api(REPO, "legacy_host_report")
+            owner.summarize_host(annotation, abundance, stage)
+        for name, columns in read_json(LAYOUT)["empty_tables"].items():
+            if (name.startswith("lifestyle") and not lifestyle) or (name.startswith("host") and not host):
+                table(stage / name, columns, [])
+        receipt = stage / "status.json"
+        receipt.write_text(json.dumps(legacy_status, indent=2) + "\n")
+        for path in sorted(stage.iterdir()):
+            if path != receipt:
+                path.replace(out / path.name)
+        receipt.replace(out / receipt.name)
 
 
 def validate_handoff(path, out, inputs=()):
