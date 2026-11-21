@@ -21,16 +21,20 @@ Every module is a directory `modules/NAME/` (rules of `workflow/scripts/control/
 | `envs/NAME.yaml` + `envs/NAME.PLATFORM.pin.txt` | The module's own Conda environments (`CTX.env("NAME")`); names are unique across the repository | no |
 | `scripts/` | Its scripts, named by a literal path (`str(REPO / "modules/NAME/scripts/x.py")`) | no |
 | `hooks.py` | Module-owned settings and input-routing functions where needed | no |
+| `methods.py` | Optional methods paragraph, tool list and reference hooks | no |
 | `claims.yaml` | What its products may and may not be taken to mean (ids start with `NAME.`) | no |
 | `databases.yaml` | Preparation recipes in the format of `resources/databases/registry.yaml` | no |
 | `smoke.yaml` | Smoke commands for its own environments | no |
 | `tests/test_NAME*.py` | Its tests, collected by `pytest` | no |
 
 Built-in modules live in `modules/`; their parameter templates stay in
-`modules/NAME/config.yaml`, their stage in the stage declarations in module manifests, their methods sentence in
-`workflow/scripts/control/methods.py` and their level in the evidence table. That methods paragraph restates
-the thresholds and choices of the module's rules and scripts, so a method change updates it and its test in
-`tests/test_methods.py` in the same change. `workflow/rules/` keeps only shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
+`modules/NAME/config.yaml`, their stage and evidence in `module.yaml`, and their methods hooks in
+`methods.py`. Built-in and added modules use the same hooks: `tools(settings, run)`,
+`paragraph(settings, named, run, source_run)`, and optionally `references(settings, run)`.
+Declare local bibliography keys under `citations` in `module.yaml`. The recorded methods sentence
+and citations remain available when rendering a run from another release. For custom hooks,
+invoke the workflow from the run's installed frozen release.
+A method change updates its paragraph and its test in the same change. `workflow/rules/` keeps only shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
 `examples/modules/contig_gc/` (a step that may run in chunks).
 
 ## Add a new module

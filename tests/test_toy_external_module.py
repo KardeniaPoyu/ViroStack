@@ -17,6 +17,7 @@ FIXTURE_ROOT = Path(__file__).resolve().parents[1]
 REPO = Path(os.environ.get("VIROSTACK_FIXTURE_CHECKOUT", FIXTURE_ROOT)).resolve()
 NAME = "fixture_observations"
 METHOD = "The saved fixture observations were copied without recalculating their values."
+OWNED_METHOD = "The installed fixture used its own methods hook."
 
 
 def run(*command):
@@ -39,22 +40,21 @@ def sha(path):
 
 
 def source_commands(plan, release):
-    """Select the two validated Python programs printed by the ordinary planning CLI."""
-    producer = release / f"modules/{NAME}/scripts/publish.py"
-    consumers = {
-        release / f"modules/result_summary/scripts/{name}.py"
-        for name in ("assemble", "build", "merge_features")
+    """Select the known pure-table jobs from the ordinary planning CLI."""
+    known = {
+        release / f"modules/{NAME}/scripts/publish.py": "producer",
+        release / "workflow/scripts/lib/project_abundance_set.py": "abundance",
+        release / "modules/result_summary/scripts/publish_summary.py": "consumer",
+        release / "modules/result_summary/scripts/publish_summary_reports.py": "reports",
     }
     commands = {}
     for line in plan.splitlines():
         if not line.startswith("Shell command: python "):
             continue
         words = shlex.split(line.removeprefix("Shell command: "))
-        script = Path(words[1])
-        if script == producer:
-            commands["producer"] = words[1 : words.index(">")]
-        if script in consumers:
-            commands["consumer"] = words[1 : words.index(">")]
+        if key := known.get(Path(words[1])):
+            assert key not in commands
+            commands[key] = words[1 : words.index(">")]
     return commands
 
 
@@ -64,7 +64,7 @@ def cells(path):
 
 
 def record_fixture_attempt(release, config, commands):
-    # The saved positive outputs come from the two previewed scripts, on the toy tables.
+    # The saved positive outputs come from the previewed pure-table jobs.
     # Snakemake scientific execution is reserved for the supported Linux runtime.
     replay = """
 import json
@@ -81,7 +81,7 @@ from control.products import record_products
 ctx = load_context(config, release)
 attempt = begin_attempt(ctx.run, scientific_identity(ctx), ctx.config, release)
 commands = json.loads(sys.argv[3])
-for job in ('producer', 'consumer'):
+for job in ('producer', 'abundance', 'consumer', 'reports'):
     if job in commands:
         subprocess.run([sys.executable, '-B', *commands[job]], check=True)
 outputs = [path for path in (ctx.run / 'results').rglob('*') if path.is_file()]
@@ -98,6 +98,10 @@ def test_package_discovers_external_product_and_reports_its_values(tmp_path):
         FIXTURE_ROOT / "examples/modules" / NAME,
         external,
         ignore=shutil.ignore_patterns("__pycache__"),
+    )
+    (external / "methods.py").write_text(
+        f"def paragraph(settings, named, run, source_run=None):\n    return {OWNED_METHOD!r}\n",
+        encoding="utf-8",
     )
     release = Path(
         cli(REPO, "release", "--output", tmp_path / "releases", "--module-dir", external).stdout.strip()
@@ -146,7 +150,7 @@ def test_package_discovers_external_product_and_reports_its_values(tmp_path):
     # Init copies the package into the project. The plan must use that installed copy.
     installed = project / ".workflow/releases" / release.name
     commands = source_commands(result.stdout, installed)
-    assert set(commands) == {"producer", "consumer"}, result.stdout
+    assert set(commands) == {"producer", "abundance", "consumer", "reports"}, result.stdout
     record_fixture_attempt(installed, config, commands)
 
     run_dir = project / "run"
@@ -168,7 +172,12 @@ def test_package_discovers_external_product_and_reports_its_values(tmp_path):
 
     methods = project / "methods"
     cli(installed, "methods", "--run", run_dir, "--output", methods)
-    assert METHOD in (methods / "methods.md").read_text(encoding="utf-8")
+    assert OWNED_METHOD in (methods / "methods.md").read_text(encoding="utf-8")
+
+    archived_methods = project / "archived-methods"
+    cli(REPO, "methods", "--run", run_dir, "--output", archived_methods)
+    archived = (archived_methods / "methods.md").read_text(encoding="utf-8")
+    assert METHOD in archived and OWNED_METHOD not in archived
 
     exported = project / "exported"
     cli(installed, "export", "--run", run_dir, "--output", exported)
@@ -241,7 +250,7 @@ def test_package_discovers_external_product_and_reports_its_values(tmp_path):
     config.write_text(yaml.safe_dump(disabled), encoding="utf-8")
     plan = cli(REPO, "plan", "--config", config).stdout
     commands = source_commands(plan, installed)
-    assert set(commands) == {"consumer"}, plan
+    assert set(commands) == {"abundance", "consumer", "reports"}, plan
     assert "import.saved" in plan and f"rule {NAME}:" not in plan
     record_fixture_attempt(installed, config, commands)
     replayed = cells(project / "replay/results/result_summary/features.tsv")

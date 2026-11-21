@@ -82,9 +82,11 @@ def _owned_method(module, hook):
     return getattr(load_hooks(path), hook, None)
 
 
-def module_tools(module: str, p: dict, config: dict | None = None) -> list[str]:
+def module_tools(
+    module: str, p: dict, config: dict | None = None, *, include_hooks: bool = True
+) -> list[str]:
     """The recorded software choices of a module's own formatter."""
-    selection = _owned_method(module, "tools")
+    selection = _owned_method(module, "tools") if include_hooks else None
     return selection(p, RunContext(config)) if selection is not None else []
 
 
@@ -191,7 +193,14 @@ NO_PARAGRAPH = {owner["name"] for owner in _METHOD_OWNERS if owner.get("method_p
 
 
 def paragraph(
-    module: str, p: dict, v: dict[str, set[str]], config: dict | None = None, run: Path | None = None
+    module: str,
+    p: dict,
+    v: dict[str, set[str]],
+    config: dict | None = None,
+    run: Path | None = None,
+    *,
+    declaration: str | None = None,
+    include_hooks: bool = True,
 ) -> str | None:
     """One methods paragraph stating behaviour and settings; None for a module with no scientific step.
 
@@ -201,9 +210,11 @@ def paragraph(
     this release.
     """
     n = lambda tool: named(tool, v)  # noqa: E731
-    writer = _owned_method(module, "paragraph")
+    writer = _owned_method(module, "paragraph") if include_hooks else None
     if writer is not None:
         return writer(p, n, RunContext(config), run)
+    if declaration is not None:
+        return declaration
     if module in NO_PARAGRAPH:
         return None
     from control.config import DISCOVERED
@@ -211,7 +222,7 @@ def paragraph(
     for discovered in DISCOVERED:
         if discovered["name"] == module:
             return str(discovered["methods"]).strip()
-    tools = module_tools(module, p)
+    tools = module_tools(module, p, include_hooks=include_hooks)
     if not tools:
         return f"The {module} module summarised results of other modules (ViroStack scripts)."
     return f"The {module} module used " + ", ".join(n(tool) for tool in tools) + "."
@@ -281,9 +292,10 @@ def bib_entries(keys: set[str], bib: Path) -> str:
     return "\n\n".join(entry for key, entry in bibliography(bib).items() if key in keys) + "\n"
 
 
-def contributed_methods(data, enabled):
+def recorded_method_declarations(data, enabled):
+    """Read frozen external declarations and mark hooks installed in this interpreter's release."""
     if not enabled:
-        return {}, {}
+        return {}, {}, set()
     from control.modules import discover
     from control.release import verify_release
     from control.status import code_digest
@@ -321,7 +333,11 @@ def contributed_methods(data, enabled):
             ):
                 raise ConfigError(f"{name} cites missing or conflicting reference {key!r}", code="RUN003")
             references[key] = entry
-    return statements, references
+    installed = Path(__file__).resolve().parents[3]
+    # A run can reference another release for declarations. Only code installed
+    # with this invocation is eligible to run as a hook.
+    trusted = set(enabled) if release.resolve() == installed else set()
+    return statements, references, trusted
 
 
 def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
@@ -330,17 +346,19 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     versions = installed_versions(identity.get("environments", {}))
     if data["snakemake"]:
         versions["snakemake"] = {data["snakemake"]}
-    modules = data["effective"]["modules"]
+    config = data["effective"]
+    modules = config["modules"]
     builtin = builtin_names(repo)
     contributed = sorted(
         name for name, entry in modules.items() if name not in builtin and entry.get("enabled")
     )
-    statements, references = contributed_methods(data, contributed)
+    statements, references, installed_extensions = recorded_method_declarations(data, contributed)
+    hook_owners = set(builtin) | installed_extensions
     enabled = [name for name in builtin if modules.get(name, {}).get("enabled")] + contributed
     used = ["snakemake"] + [
         tool
         for name in enabled
-        for tool in module_tools(name, modules[name]["parameters"], data["effective"])
+        for tool in module_tools(name, modules[name]["parameters"], config, include_hooks=name in hook_owners)
     ]
     used = list(dict.fromkeys(used))
     resources = identity.get("databases", {})
@@ -361,13 +379,18 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         "",
     ]
     for name in enabled:
-        text = (
-            statements.get(name)
-            if name in statements
-            else paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
+        use_hooks = name in hook_owners
+        text = paragraph(
+            name,
+            modules[name]["parameters"],
+            versions,
+            config,
+            run,
+            declaration=statements.get(name),
+            include_hooks=use_hooks,
         )
         if text is not None:
-            result_sentence = _owned_method(name, "result_sentence") if name not in statements else None
+            result_sentence = _owned_method(name, "result_sentence") if use_hooks else None
             if result_sentence is not None:
                 text += result_sentence(run)
             lines += [f"**{name}.** " + text, ""]
@@ -409,10 +432,15 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     keys = {TOOLS[tool][2] for tool in used if TOOLS[tool][2]}
     keys |= {key for tool in used for key in EXTRA_CITATIONS.get(tool, [])}
     keys |= {DATABASE_CITATIONS[name] for name in resources if name in DATABASE_CITATIONS}
-    for name in enabled:
-        if name not in statements and (extra := _owned_method(name, "references")) is not None:
-            keys.update(extra(modules[name]["parameters"], RunContext(data["effective"])))
     shared = bibliography(repo / "docs/references/references.bib")
+    for name in enabled:
+        if name in hook_owners and (extra := _owned_method(name, "references")) is not None:
+            requested = set(extra(modules[name]["parameters"], RunContext(config)))
+            if name in installed_extensions and (missing := requested - shared.keys() - references.keys()):
+                raise ConfigError(
+                    f"{name} requests undeclared references: {', '.join(sorted(missing))}", code="RUN003"
+                )
+            keys.update(requested)
     selected = {key: entry for key, entry in shared.items() if key in keys}
     selected.update(references)
     bib.write_text("\n\n".join(selected.values()) + "\n")
