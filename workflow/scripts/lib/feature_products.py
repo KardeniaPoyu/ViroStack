@@ -16,6 +16,7 @@ from lib.legacy_routing import legacy_routes
 FEATURE_TYPE = "votu_features@1"
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 INTEGER = re.compile(r"[+-]?[0-9]+\Z")
+NUMBER = re.compile(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\Z")
 UNAVAILABLE = {NO_HITS, FILTERED_ALL, EMPTY_CANDIDATES}
 PRODUCT_TYPES = frozenset(
     {
@@ -217,10 +218,7 @@ def valid_cell(value, kind):
         return bool(INTEGER.fullmatch(value))
     if kind == "boolean":
         return value in {"true", "false"}
-    try:
-        return math.isfinite(float(value))
-    except ValueError:
-        return False
+    return bool(NUMBER.fullmatch(value)) and math.isfinite(float(value))
 
 
 def load_features(specifications, catalog, ids, source_names=(), *, results=None):

@@ -11,6 +11,8 @@ from pathlib import Path
 from lib.content_hash import file_sha256
 
 INTEGER = re.compile(r"[+-]?[0-9]+\Z")
+# A decimal TSV number: ASCII digits only, no underscores, spaces or words such as nan and inf.
+NUMBER = re.compile(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\Z")
 SCHEMA_NAME = re.compile(r"[a-z][a-z0-9_]*@[1-9][0-9]*\Z")
 
 
@@ -70,11 +72,8 @@ def cell(value, spec, path, label, *, text):
             value = int(value)
         valid = type(value) is int
     elif kind == "number":
-        if text:
-            try:
-                value = float(value)
-            except ValueError:
-                pass
+        if text and NUMBER.fullmatch(value):
+            value = float(value)
         valid = type(value) in (int, float) and math.isfinite(value)
     elif kind == "boolean":
         if text and value in {"true", "false"}:

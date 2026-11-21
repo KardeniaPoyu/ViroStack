@@ -200,6 +200,44 @@ def test_status_reads_declared_product_from_the_recorded_release(tmp_path, relea
     assert report["modules"] == {"fixture_plugin": "completed" if publish else "unknown"}
 
 
+def test_product_receipts_are_not_counted_as_sample_states(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "workflow/scripts").mkdir(parents=True)
+    (repo / "workflow/Snakefile").write_text("# fixture\n")
+    (repo / "scripts").mkdir()
+    (repo / "scripts/pipeline.py").write_text("# fixture\n")
+    plugin = repo / "modules/fixture_features"
+    plugin.mkdir(parents=True)
+    (plugin / "module.yaml").write_text(
+        "name: fixture_features\n"
+        "provides:\n"
+        "  features:\n"
+        "    type: votu_features@1\n"
+        "    table: products/features.tsv\n"
+        "    status: products/features.status.json\n"
+        "    fields:\n"
+        "      score: {type: number, unit: score}\n"
+    )
+    frozen = create_release(repo, tmp_path / "releases")
+    run = tmp_path / "run"
+    config = {"modules": {"fixture_features": {"enabled": True, "parameters": {}}}}
+    attempt = start(run, frozen, config)
+    base = run / "results/fixture_features"
+    (base / "products").mkdir(parents=True)
+    for sample in ("S1", "S2"):
+        (base / f"{sample}.status.json").write_text(json.dumps({"state": "empty_candidates"}))
+    # The product receipt is a table receipt, not a job state: it says the (empty) table was published.
+    (base / "products/features.status.json").write_text(json.dumps({"state": "completed"}))
+    finish_attempt(run, attempt, "succeeded")
+
+    assert build_report(run)["modules"] == {"fixture_features": "empty_candidates"}
+
+    # With nothing else to read, the receipt still states what the module produced.
+    for sample in ("S1", "S2"):
+        (base / f"{sample}.status.json").unlink()
+    assert build_report(run)["modules"] == {"fixture_features": "completed"}
+
+
 def test_interrupted_attempt_without_guard(tmp_path, release):
     run = tmp_path / "run"
     attempt = start(run, release)

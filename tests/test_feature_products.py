@@ -13,10 +13,23 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from lib.feature_products import FEATURE_TYPE, load_features
+from lib.feature_products import FEATURE_TYPE, load_features, valid_cell
 from control.status import code_digest
 from planned_shell import execute
 from test_local_module_release import assert_ok, cli, external_module, freeze
+
+
+@pytest.mark.parametrize("value", ["90", "-1", "+2.5", ".5", "5.", "1e-5", "1.5E+3", "0", "", "NA"])
+def test_number_cells_accept_plain_decimal_text(value):
+    assert valid_cell(value, "number")
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["1_000", " 90 ", "90 ", " 90", "nan", "inf", "-Infinity", "1e999", "1,5", "0x10", "\u0661\u0662", "."],
+)
+def test_number_cells_reject_what_float_accepts_but_a_tsv_number_is_not(value):
+    assert not valid_cell(value, "number")
 
 
 def read_rows(path):

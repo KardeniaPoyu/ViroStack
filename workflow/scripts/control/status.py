@@ -213,11 +213,37 @@ def declared_status_files(run: Path, module: str, release: Path, parameters: dic
         return []
 
 
+def feature_receipts(run: Path, module: str, release: Path) -> set[Path]:
+    """The receipts of a module's declared feature tables. They describe a published table, not a
+    sample or job, so they are not counted among the module's states."""
+    from control.modules import describe
+    from lib.feature_products import FEATURE_TYPE, declared_products, name_ok
+
+    if not name_ok(module):
+        return set()
+    directory = release / "modules" / module
+    manifest = directory / "module.yaml"
+    if not manifest.resolve().is_relative_to(release.resolve()) or not manifest.is_file():
+        return set()
+    base = (run / "results" / module).resolve()
+    try:
+        products = declared_products(describe(directory), include_unrouted=True)
+        return {
+            (base / spec["status"]).resolve() for spec in products.values() if spec["type"] == FEATURE_TYPE
+        }
+    except (KeyError, OSError, TypeError, ValueError):
+        return set()
+
+
 def module_states(run: Path, modules: list[str], *, effective=None, release=None) -> dict[str, str]:
     configured_modules = (effective or {}).get("modules", {})
     states = {}
     for name in modules:
         files = status_files(run, name)
+        if release is not None and len(files) > 1:
+            receipts = feature_receipts(run, name, release)
+            # Keep the receipts when they are all there is: they still say what the module published.
+            files = [path for path in files if path.resolve() not in receipts] or files
         if not files and release is not None:
             module_config = configured_modules.get(name)
             parameters = module_config.get("parameters") if isinstance(module_config, dict) else None

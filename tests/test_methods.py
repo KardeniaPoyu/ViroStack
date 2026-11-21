@@ -70,6 +70,15 @@ def test_every_module_renders_with_its_default_settings(tmp_path):
     assert {"fastp", "MEGAHIT"} <= {row["tool"] for row in rows}
 
 
+def test_settings_table_does_not_list_the_removed_table_adapters_setting(tmp_path):
+    """`table_adapters = []` read as "no readers used"; the typed readers are always used now."""
+    run = fake_run(tmp_path)
+    methods, _, _ = write_methods(run, tmp_path / "out", ROOT)
+    text = methods.read_text()
+    assert "table_adapters" not in text
+    assert "`taxonomy_policy`" in text  # the other moved setting keeps its row
+
+
 @pytest.mark.parametrize(
     "name",
     [

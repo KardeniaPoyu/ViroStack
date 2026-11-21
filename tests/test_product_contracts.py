@@ -9,13 +9,28 @@ import pytest
 
 from test_verify_contracts import finished_run, verify
 from control.products import record_products
-from lib.contracts import schema_registry, validate_product
+from lib.contracts import cell, schema_registry, validate_product
 from lib.states import PUBLIC
 
 SCHEMAS = schema_registry(Path(__file__).resolve().parents[1] / "schemas")
 SHA = "a" * 64
 SEQUENCE_HEADER = "sequence_id\tparent_id\tregion_start\tregion_end\tsequence_sha256\n"
 MATRICES = ("counts", "tpm", "rpkm", "mean_depth")
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "expected"),
+    [("number", "90", 90.0), ("number", "1e-5", 1e-5), ("number", ".5", 0.5), ("integer", "90", 90)],
+)
+def test_contract_cells_read_plain_decimal_text(kind, value, expected):
+    assert cell(value, {"type": kind}, "t.tsv", "col", text=True) == expected
+
+
+@pytest.mark.parametrize("kind", ["number", "integer"])
+@pytest.mark.parametrize("value", ["1_000", " 90 ", "90 ", " 90", "nan", "inf", "1e999", "1,5", "0x10"])
+def test_contract_cells_reject_underscores_spaces_and_non_finite_words(kind, value):
+    with pytest.raises(ValueError, match="invalid"):
+        cell(value, {"type": kind}, "t.tsv", "col", text=True)
 
 
 def text(path, content):
