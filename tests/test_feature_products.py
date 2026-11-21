@@ -111,6 +111,7 @@ def test_local_module_runs_through_normal_cli_and_joins_features(tmp_path):
     assert_ok(plan)
     assert "catalog_stats/composition.tsv" in plan.stdout and "--feature-products" in plan.stdout
     execute(plan.stdout, "catalog_stats", project)
+    execute(plan.stdout, "publish_abundance_projection", project)
     execute(plan.stdout, "build_result_summary", project)
     run = project / "runs/run-001"
     summary = run / "results/result_summary"
@@ -168,6 +169,7 @@ def test_workflow_accepts_same_contract_from_explicit_import(tmp_path):
     )
     plan = cli(ROOT, "plan", "--config", config)
     assert_ok(plan)
+    execute(plan.stdout, "publish_abundance_projection", tmp_path)
     execute(plan.stdout, "build_result_summary", tmp_path)
     summary = tmp_path / "runs/one/results/result_summary"
     annotated = read_rows(summary / "annotation.tsv")

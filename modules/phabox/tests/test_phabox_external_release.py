@@ -49,6 +49,8 @@ def planned_publication(repo, project, label, *, module=True):
         execute([sys.executable, "-B", *argv[1 : argv.index(">")]], cwd=project)
     else:
         assert all(not args[1].endswith(PUBLISH.as_posix()) for args in commands)
+    [projection] = [args for args in commands if args[1].endswith("/project_abundance_set.py")]
+    execute([sys.executable, "-B", *projection[1 : projection.index(">")]], cwd=project)
     summary = output.split("rule publish_typed_summary:", 1)[1].split("Shell command: ", 1)[1].splitlines()[0]
     argv = shlex.split(summary)
     execute([sys.executable, "-B", *argv[1 : argv.index(">")]], cwd=project)

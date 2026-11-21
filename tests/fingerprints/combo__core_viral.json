@@ -7,7 +7,7 @@
   "modules/qc/scripts/process.py": "edc81cfb40fc69f0ae6983de122e39e1b66fc5360a8c161a76e14099cd5811dd",
   "modules/qc/scripts/project_sample_features.py": "1105b8b6f769997aa0ff88a7e5b02c7163ec21bfafc95773efd397739a0915ec",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "2a4deff212f4120e111dc92c6cc11027a9bc8b162e185c650826900f9ac87a3a",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "828e28c3e8380c1025fb2cbb8c0e26c6cbd009773d3f8fc131682c6362a3f58a",
   "modules/viral_abundance/scripts/breadth_filtered.py": "1e1de98bd66f7283fe2324443aef814a77e760bf8c7ad9ef05b6f1092e2891bb",
   "modules/viral_abundance/scripts/map_reads.py": "e9d65694c987f6a93b9fe166f523679ac943748ae2cd383b60c680f64bf53eb4",
   "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",
@@ -76,7 +76,7 @@
   "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
-  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
+  "workflow/scripts/lib/tables.py": "9b3543a9a113e820863c89a35f13dc6253c248657dae38221b5f30e1e7b9c9c9"
  },
  "environments": {
   "modules/assembly/envs/megahit.linux-64.pin.txt": "a1784bbab9b728acbbdbb1c362e422d81670a7f19fefe7cce5a4db24bd0df75d",

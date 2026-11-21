@@ -6,7 +6,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "workflow/scripts"))
-from lib.abundance_table import write_abundance_table  # noqa: E402
+from lib.abundance_table import (  # noqa: E402
+    ABUNDANCE_FIELDS,
+    retained_abundance_rows,
+    write_abundance_table,
+    write_long_abundance,
+)
 from lib.catalog_input import verified_catalog  # noqa: E402
 from lib.fasta import read_fasta  # noqa: E402
 
@@ -26,6 +31,22 @@ def main():
             raise ValueError(f"{catalog}: empty sequence for representative {identifier!r}")
         ids.append(identifier)
     files = args.binding["files"]
+    if not files:
+        write_long_abundance(args.output, ABUNDANCE_FIELDS, (), protected=(catalog, args.metadata))
+        return
+    if "manifest" not in files:
+        bundle, fields, rows = retained_abundance_rows(
+            args.binding, ids, Path(args.output).parent, args.metadata
+        )
+        protected = [
+            catalog,
+            args.metadata,
+            *bundle.paths.values(),
+            args.binding.get("status"),
+            *args.binding.get("markers", {}).values(),
+        ]
+        write_long_abundance(args.output, fields, rows, protected=protected)
+        return
     write_abundance_table(
         files["manifest"],
         ids,

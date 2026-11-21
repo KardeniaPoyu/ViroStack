@@ -11,10 +11,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 
-from lib.abundance_bundle import check_external_abundance_origins, legacy_policy_label  # noqa: E402
+from lib.abundance_bundle import check_external_abundance_origins, legacy_policy_label, read_abundance_bundle  # noqa: E402
 from lib.content_hash import file_sha256  # noqa: E402
 from lib.contracts import inside, read_json, schema_registry, validate_product  # noqa: E402
-from lib.tables import read_tsv  # noqa: E402
+from lib.tables import read_legacy_tsv, read_tsv  # noqa: E402
 
 ABUNDANCE_FIELDS = ("sample_id", "sample", "votu", "count", "tpm", "rpkm", "mean_depth")
 METRICS = {"count": "counts", "tpm": "tpm", "rpkm": "rpkm", "mean_depth": "mean_depth"}
@@ -77,10 +77,10 @@ def _raw_matrix(path, digest):
         return {row["vOTU"]: row for row in csv.DictReader(handle, delimiter="\t")}
 
 
-def _sample_metadata(path, sample_ids):
+def _sample_metadata(path, sample_ids, reader=read_tsv):
     if path is None:
         return (), {}
-    fields, rows = read_tsv(path)
+    fields, rows = reader(path)
     by_sample = {}
     for row in rows:
         sample = row.get("sample") or row.get("sample_id")
@@ -119,6 +119,39 @@ def abundance_rows(manifest, catalog_ids, *, metadata=None, origin, bound_files=
     return sources, columns, _abundance_rows(expected, sources.sample_ids, matrices, samples)
 
 
+def retained_abundance_rows(binding, catalog_ids, outdir, metadata=None):
+    """Apply the historical policy and matrix checks to a retained four-file selection."""
+    expected = set(catalog_ids)
+    bundle = read_abundance_bundle(
+        binding["files"],
+        expected,
+        outdir,
+        status_path=binding.get("status"),
+        external_status_paths=binding.get("markers"),
+    )
+    fields, samples = _sample_metadata(metadata, bundle.sample_ids, reader=read_legacy_tsv)
+    columns = tuple(dict.fromkeys((*ABUNDANCE_FIELDS, *fields))) if expected else ABUNDANCE_FIELDS
+    rows = _abundance_rows(expected, bundle.sample_ids, bundle.matrices, samples)
+    return bundle, columns, rows
+
+
+def write_long_abundance(path, fields, rows, *, protected=(), check_current=None):
+    """Publish the historical TSV representation atomically."""
+    output = Path(path)
+    if output.resolve() in {Path(item).resolve() for item in protected if item} or output.is_dir():
+        raise ValueError("Abundance table output must be a file separate from its inputs")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".long-abundance-", dir=output.parent) as temp:
+        staged = Path(temp) / "abundance.tsv"
+        with staged.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fields, delimiter="\t")
+            writer.writeheader()
+            writer.writerows(rows)
+        if check_current is not None:
+            check_current()
+        staged.replace(output)
+
+
 def write_abundance_table(manifest, catalog_ids, output, *, metadata=None, origin, bound_files=None):
     """Validate a typed set, emit byte-compatible TSV, and return its exact source evidence."""
     manifest = Path(manifest).resolve()
@@ -126,21 +159,13 @@ def write_abundance_table(manifest, catalog_ids, output, *, metadata=None, origi
     sources, columns, rows = abundance_rows(
         manifest, catalog_ids, metadata=metadata, origin=origin, bound_files=bound_files
     )
-    inputs = {manifest, *sources.paths.values()}
-    if metadata is not None:
-        inputs.add(Path(metadata).resolve())
-    if output.resolve() in inputs or output.is_dir():
-        raise ValueError("Abundance table output must be a file separate from its inputs")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".long-abundance-", dir=output.parent) as temp:
-        staged = Path(temp) / "abundance.tsv"
-        with staged.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=columns, delimiter="\t")
-            writer.writeheader()
-            writer.writerows(rows)
+
+    def check_manifest():
         if file_sha256(manifest) != sources.manifest_sha256:
             raise ValueError("Abundance manifest changed while writing its long table")
-        staged.replace(output)
+
+    inputs = {manifest, *sources.paths.values(), metadata}
+    write_long_abundance(output, columns, rows, protected=inputs, check_current=check_manifest)
     return sources
 
 

@@ -16,7 +16,7 @@
   "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
-  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
+  "workflow/scripts/lib/tables.py": "9b3543a9a113e820863c89a35f13dc6253c248657dae38221b5f30e1e7b9c9c9"
  },
  "environments": {
   "workflow/envs/catalog.linux-64.pin.txt": "c5df359e9dc389c7da9301c22d9fd581e2b6c4b1bc8b88b70c9c2d8398a58850",

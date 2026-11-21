@@ -22,9 +22,6 @@ if CTX.enabled("mag_virus_integration"):
         _mvi_virus = CTX.mag_report_input(_mvi, _mvi_saved, CTX.mvi_input, "virus_abundance", lambda: None)
     elif _default_abundance_projection is not None:
         _mvi_virus = _default_abundance_projection
-    elif CTX.enabled("result_summary"):
-        # Historical four-matrix imports still use the retained compatibility writer.
-        _mvi_virus = CTX.result("result_summary", "abundance.tsv")
     else:
         _mvi_catalog, _mvi_abundance_binding = CTX.mag_report_viral_abundance()
         _mvi_virus = register_abundance_projection(

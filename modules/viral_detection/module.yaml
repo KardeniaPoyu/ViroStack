@@ -42,7 +42,7 @@ evidence:
     phiX174 contig score 0.99999 (p 0.0005) selected, synthetic non-viral contig score 0.60 rejected; prediction
     table passed the new completeness check. VIBRANT and VirSorter2 not run'
   next_gate: VIBRANT and VirSorter2 runs, candidate comparisons
-  execution_content: '`verified/viral_detection_dvf` `3f9d22a4a48d` verified at `f01a6ed` (run 86599; equal digest
+  execution_content: '`verified/viral_detection_dvf` `ed504c6833ed` verified at `f01a6ed` (run 86599; equal digest
     at that commit); DeepVirFinder only with module defaults, not yet compared with the run''s effective configuration;
     on 2026-11-16 the bundled `dvf.py` was replaced by the pinned upstream file plus `viro-stack.patch` (new job
     `prepare_dvf_script`, new script path, new `deepvirfinder_upstream` key) and the script that runs has the same

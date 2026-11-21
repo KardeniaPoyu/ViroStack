@@ -171,13 +171,24 @@ def select_abundance_bundle(config):
 
 
 @pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")
-@pytest.mark.parametrize("with_summary", (False, True))
-def test_report_projects_selected_abundance(tmp_path, archived, with_summary):
+@pytest.mark.parametrize("route", ("standalone", "typed", "retained", "empty"))
+def test_report_projects_selected_abundance(tmp_path, archived, route):
     config, _, _, _, _ = archived
     select_abundance_bundle(config)
+    with_summary = route != "standalone"
     if with_summary:
         settings = yaml.safe_load(config.read_text())
-        settings["modules"]["result_summary"] = {"enabled": True}
+        summary = {"enabled": True}
+        settings["modules"]["result_summary"] = summary
+        if route in {"retained", "empty"}:
+            settings["inputs"]["products"].pop("bundle")
+        if route == "retained":
+            samples = tmp_path / "samples.tsv"
+            header, rows = samples.read_text().split("\n", 1)
+            samples.write_text(f"{header}\n\n{rows}")
+            summary["parameters"] = {
+                "imports": {name: f"saved/{name}.tsv" for name in ("counts", "tpm", "rpkm", "mean_depth")}
+            }
         config.write_text(yaml.safe_dump(settings))
     run = tmp_path / "run"
     plan = subprocess.run(
@@ -219,15 +230,14 @@ def test_report_projects_selected_abundance(tmp_path, archived, with_summary):
         subprocess.run([sys.executable, *args], check=True)
         baseline = tmp_path / "previous-layout"
         direct = [part for part in args if part != "--published-abundance"]
-        direct[direct.index("--outdir") + 1] = str(baseline)
+        out_flag = "--outdir" if "--outdir" in direct else "--out"
+        direct[direct.index(out_flag) + 1] = str(baseline)
         subprocess.run([sys.executable, *direct], check=True)
         assert target.read_bytes() == (baseline / "abundance.tsv").read_bytes()
     with target.open(newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
-    assert [(row["sample_id"], row["votu"], row["tpm"]) for row in rows] == [
-        ("sB", "label-v", "4.0000"),
-        ("sA", "label-v", "0.0000"),
-    ]
+    expected = [] if route == "empty" else [("sB", "label-v", "4.0000"), ("sA", "label-v", "0.0000")]
+    assert [(row["sample_id"], row["votu"], row["tpm"]) for row in rows] == expected
 
 
 @pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")

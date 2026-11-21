@@ -32,6 +32,18 @@ def read_tsv(path: Path | str, required: Sequence[str] = ()) -> tuple[list[str],
     return header, rows
 
 
+def read_legacy_tsv(path):
+    """Read a historical table, ignoring empty physical lines as DictReader does."""
+    with Path(path).open(newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
+            raise ValueError(f"Invalid or duplicate header: {path}")
+        rows = list(reader)
+        if any(None in row or any(v is None for v in row.values()) for row in rows):
+            raise ValueError(f"Malformed table: {path}")
+        return reader.fieldnames, rows
+
+
 def write_tsv(path: Path | str, rows: Iterable[Mapping[str, object]], fields: Sequence[str]) -> None:
     """Write rows atomically; ``None`` becomes ``NA`` so missing values are never blank or zero."""
     path = Path(path)

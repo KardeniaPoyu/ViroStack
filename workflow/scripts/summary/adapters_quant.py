@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import csv
-import math
 import re
-from dataclasses import dataclass
 from pathlib import Path
 
-from lib.abundance_bundle import MATRIX_NAMES, POLICIES, check_external_policies, read_policy_marker
-from lib.states import EMPTY_CANDIDATES
+from lib.abundance_bundle import (
+    AbundanceBundle as AbundanceBundle,
+    read_abundance_bundle as read_abundance_bundle,
+)
 from lib.tables import read_tsv
 from source_functions import dramv_records
 
@@ -84,99 +84,3 @@ def _dramv_rows(path, fields, reader, expected):
                 raise ValueError(f"{path}: duplicate gene coordinates on {scaffold!r}: {start}-{end}")
             seen_coordinates.add(key)
         yield row
-
-
-@dataclass(frozen=True)
-class AbundanceBundle:
-    """Four coherent matrices with the original cell strings and common sample order."""
-
-    origin: str
-    policy: str
-    paths: dict[str, Path]
-    sample_ids: list[str]
-    matrices: dict[str, dict[str, dict[str, str]]]
-    identity: str
-
-
-def _read_matrix(path, expected):
-    fields, rows = read_tsv(path, ("vOTU",))
-    if fields[0] != "vOTU":
-        raise ValueError(f"Invalid matrix header: {path}; the first column must be vOTU")
-    samples = fields[1:]
-    if not samples or any(not sample.strip() for sample in samples):
-        raise ValueError(f"{path}: blank sample ID or no sample columns")
-    matrix = {}
-    for row in rows:
-        votu = row["vOTU"]
-        if not votu.strip() or votu in matrix:
-            raise ValueError(f"{path}: blank or duplicate vOTU {votu!r}")
-        for sample in samples:
-            try:
-                value = float(row[sample])
-            except ValueError:
-                raise ValueError(f"Invalid matrix value: {path}/{votu}/{sample}") from None
-            if not math.isfinite(value) or value < 0:
-                raise ValueError(f"Invalid matrix value: {path}/{votu}/{sample}")
-        matrix[votu] = row
-    if matrix.keys() != expected:
-        raise ValueError(f"Abundance matrix/catalog ID mismatch: {path}")
-    return matrix, samples
-
-
-def _native_policy(folder, status_path):
-    expected_status = (folder / "status.json").resolve()
-    if Path(status_path).resolve() != expected_status:
-        raise ValueError(f"Abundance status does not belong to the selected matrix folder: {status_path}")
-    policy, record = read_policy_marker(status_path, strict=True)
-    if policy is None:
-        raise ValueError(f"{status_path} names no recognized abundance policy")
-    folder_policy = folder.name.removeprefix("coverm_")
-    if folder_policy in POLICIES and folder_policy != policy:
-        raise ValueError(f"{status_path}: abundance policy does not match {folder.name}/")
-    return policy, record
-
-
-def read_abundance_bundle(inputs, expected, out, *, status_path=None, external_status_paths=None):
-    """Read all four metrics as one selection, using declared policy inputs only."""
-    missing = [metric for metric in MATRIX_NAMES if not inputs.get(metric)]
-    if missing:
-        raise ValueError(
-            f"Abundance adapter requires all four matrices (CFG022); missing {', '.join(missing)}"
-        )
-    paths = {metric: Path(inputs[metric]).resolve() for metric in MATRIX_NAMES}
-    if len(set(paths.values())) != len(paths):
-        raise ValueError("Abundance matrices must be four distinct input files (CFG022)")
-    native_root = Path(out).resolve().parent / "viral_abundance"
-    native = [path for path in paths.values() if native_root in path.parents]
-    if native:
-        folders = {path.parent for path in native}
-        if len(native) != len(paths) or len(folders) != 1:
-            raise ValueError("Abundance matrices are not one set: expected one policy folder (CFG022)")
-        if external_status_paths:
-            raise ValueError("External policy markers cannot describe this run's own abundance set")
-        folder = next(iter(folders))
-        if status_path is None:
-            raise ValueError("The native abundance adapter requires the selected policy status")
-        if any(path.name != MATRIX_NAMES[metric] for metric, path in paths.items()):
-            raise ValueError("Abundance adapter received the wrong native file name for a metric")
-        policy, record = _native_policy(folder, status_path)
-        if "reference_sequences" in record and record["reference_sequences"] != len(expected):
-            raise ValueError("Abundance status reference count differs from the catalog")
-        if expected and record.get("state") in (EMPTY_CANDIDATES, "no_candidates"):
-            raise ValueError("Empty abundance status conflicts with the selected nonempty catalog")
-        origin, identity = "this_run", "native_policy_folder"
-    else:
-        if status_path is not None:
-            raise ValueError("A native abundance status cannot describe imported matrices")
-        check_external_policies(paths, markers=external_status_paths or {})
-        origin, policy, identity, record = "imported", "explicit", "unverified", {}
-
-    matrices, axes = {}, {}
-    for metric, path in paths.items():
-        matrices[metric], axes[metric] = _read_matrix(path, expected)
-    sample_ids = axes["tpm"]
-    if any(axis != sample_ids for axis in axes.values()):
-        raise ValueError("Abundance matrix sample columns differ")
-    if "samples" in record and record["samples"] != sample_ids:
-        raise ValueError("Abundance status sample columns differ from the selected matrices")
-    return AbundanceBundle(origin, policy, paths, sample_ids, matrices, identity)

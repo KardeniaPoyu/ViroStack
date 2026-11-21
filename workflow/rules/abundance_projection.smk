@@ -10,6 +10,8 @@ def abundance_projection_inputs(wildcards):
     return [
         *([catalog.manifest] if catalog.manifest else []),
         *binding["files"].values(),
+        *([binding["status"]] if binding.get("status") else []),
+        *binding.get("markers", {}).values(),
         *([metadata] if metadata else []),
     ]
 

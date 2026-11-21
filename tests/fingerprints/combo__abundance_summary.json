@@ -1,17 +1,17 @@
 {
  "code": {
-  "modules/result_summary/scripts/assemble.py": "fc0cb5362be03de82776ced50c6c2c5bdf2df4d1e698784854271ece7e637b20",
+  "modules/result_summary/scripts/assemble.py": "2dc67b480f3c4930e0d9fc0c0c689713fca43a6ae6c2b1e5f2bfe0bd3225b631",
   "modules/result_summary/scripts/compatibility_history.py": "2ad26314783dd23609a21216bd33a4934fbff8e6a7b81eb34b417221ae47b6ee",
   "modules/result_summary/scripts/compatibility_view.py": "ffb4a450b802cddd9b7efebc277648f54f456bc9c25645d21433d4d671271f31",
   "modules/result_summary/scripts/merge_features.py": "a7d60382baf1b722a33970d5c509d639a1fc2d16f3ec8b629a40ffec1decb333",
   "modules/result_summary/scripts/merged_annotation.py": "6a2681b6dc9c659403cd9cdd6db919006cd9f04024a21d3be3b95609baeaa195",
   "modules/result_summary/scripts/publish_summary.py": "7671b0e007fabe4c65989345715fb7c88cabe1c4902dfef2c155e5b30e803cce",
-  "modules/result_summary/scripts/retained_build.py": "747cb212b7523c4a3db3276d13304eed0d07d12acf5517e9385ca99d328cf8a1",
+  "modules/result_summary/scripts/retained_build.py": "d3e9538e2ad1d9f8a9416794a55d099647936992865b19db870b6f31028476d5",
   "modules/result_summary/scripts/retained_inputs.py": "a81c047f5c941af3e60becc43f13d79bfeb3728ba24870e4eee21d8dc932f380",
   "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
   "modules/result_summary/scripts/retained_views.py": "2cc0d715a615a242bcf6503e48506cdc44513fb2eff79b384f77693c939cb284",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "2a4deff212f4120e111dc92c6cc11027a9bc8b162e185c650826900f9ac87a3a",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "828e28c3e8380c1025fb2cbb8c0e26c6cbd009773d3f8fc131682c6362a3f58a",
   "modules/viral_abundance/scripts/breadth_filtered.py": "1e1de98bd66f7283fe2324443aef814a77e760bf8c7ad9ef05b6f1092e2891bb",
   "modules/viral_abundance/scripts/map_reads.py": "e9d65694c987f6a93b9fe166f523679ac943748ae2cd383b60c680f64bf53eb4",
   "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",
@@ -36,7 +36,7 @@
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
   "workflow/scripts/lib/abundance_bundle.py": "d34c3baa35cc0c50959bc4716cd6ca06c938d0112a19b71111ca16e9659d522b",
-  "workflow/scripts/lib/abundance_table.py": "65986180636eac4396e4cbdf5539e1474097715c6dafff00a64aab5ece934bf9",
+  "workflow/scripts/lib/abundance_table.py": "0e2df76c4fc161f162cb0e42a26700a71a6801cd165f8f35314d5244fa387b29",
   "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
   "workflow/scripts/lib/catalog_input.py": "71318fb2bfb5eed1be528782064d9951259eef88b1bafdbc3a080208164398f5",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
@@ -45,10 +45,10 @@
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/feature_products.py": "a986575753a6d6cbfb2ede538725f685a67b6e707f2e9ae0dc702cf7827f8758",
   "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
-  "workflow/scripts/lib/project_abundance_set.py": "d41a7e27a55c2789e7781c429881eef6311775308820d245f414795816713c2f",
+  "workflow/scripts/lib/project_abundance_set.py": "70aa75d674d12d3a94952b358dad5c1840b980c8ee627c84d5f8d770601fe575",
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
-  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
+  "workflow/scripts/lib/tables.py": "9b3543a9a113e820863c89a35f13dc6253c248657dae38221b5f30e1e7b9c9c9"
  },
  "environments": {
   "modules/viral_abundance/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",

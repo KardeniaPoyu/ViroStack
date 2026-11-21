@@ -96,15 +96,17 @@ def write_summary(
         )
         if published_abundance:
             if abundance is None:
-                raise ValueError("The published abundance table requires a bound abundance set")
-            bound, fields, rows = abundance_rows(
-                abundance["manifest"],
-                sizes,
-                metadata=metadata,
-                origin=abundance["origin"],
-                bound_files=abundance.get("files"),
-            )
-            verify_abundance_table(outdir / "abundance.tsv", fields, rows)
+                bound = None
+                verify_abundance_table(outdir / "abundance.tsv", ABUNDANCE_FIELDS, ())
+            else:
+                bound, fields, rows = abundance_rows(
+                    abundance["manifest"],
+                    sizes,
+                    metadata=metadata,
+                    origin=abundance["origin"],
+                    bound_files=abundance.get("files"),
+                )
+                verify_abundance_table(outdir / "abundance.tsv", fields, rows)
         elif abundance is None:
             write_compatibility_tsv(stage / "abundance.tsv", (), ABUNDANCE_FIELDS)
             bound = None

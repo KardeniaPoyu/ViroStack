@@ -21,7 +21,12 @@ sys.path[:0] = [
 ]
 from common import fasta, status, table
 
-from lib.abundance_table import ABUNDANCE_FIELDS, abundance_rows, verify_abundance_table
+from lib.abundance_table import (
+    ABUNDANCE_FIELDS,
+    abundance_rows,
+    retained_abundance_rows,
+    verify_abundance_table,
+)
 from lib.catalog_input import verified_catalog
 from compatibility_view import LAYOUT
 from retained_inputs import NATIVE_TABLE_COLUMNS, decode_retained_inputs
@@ -32,7 +37,7 @@ from lib.abundance_bundle import ABUNDANCE_METRICS, check_external_policies
 from modules.host_prediction.scripts.prediction_record import iphop_from_record
 
 from policies import LEGACY_TAXONOMY, PHABOX_WITHOUT_GENOMAD_CLASS, TAXONOMY_POLICIES
-from lib.tables import read_tsv
+from lib.tables import read_legacy_tsv, read_tsv
 from lib.states import (
     COMPLETED,
     DISABLED,
@@ -91,14 +96,7 @@ HOST_SUMMARY_FIELDS = [
 
 
 def read_rows(path):
-    with Path(path).open(newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
-            raise ValueError(f"Invalid or duplicate header: {path}")
-        rows = list(reader)
-        if any(None in row or any(v is None for v in row.values()) for row in rows):
-            raise ValueError(f"Malformed table: {path}")
-        return rows
+    return read_legacy_tsv(path)[1]
 
 
 def matrix(path, expected):
@@ -211,8 +209,6 @@ def main(argv=None):
         help="Publish one primary merge with these declared features",
     )
     a = p.parse_args(argv)
-    if a.published_abundance and not a.abundance_json:
-        p.error("The published abundance table requires a bound abundance set")
     a.catalog = str(verified_catalog(a.catalog, manifest=a.catalog_manifest))
     try:
         binding = decode_retained_inputs(a.retained_inputs)
@@ -429,30 +425,26 @@ def main(argv=None):
             bound.paths,
         )
         abundance = list(long_rows)
+    elif has_abundance and "abundance" in bundles:
+        bundle, _, long_rows = retained_abundance_rows(
+            {
+                "files": {metric: inputs[metric] for metric in MATRICES},
+                "status": abundance_status,
+                "markers": markers,
+            },
+            expected,
+            out,
+            a.metadata or None,
+        )
+        abundance_origin, abundance_policy, matrix_paths = bundle.origin, bundle.policy, bundle.paths
+        abundance = list(long_rows)
     elif has_abundance:
-        if "abundance" in bundles:
-            from adapters_quant import read_abundance_bundle
-
-            bundle = read_abundance_bundle(
-                inputs,
-                expected,
-                out,
-                status_path=abundance_status,
-                external_status_paths=markers,
-            )
-            abundance_origin, abundance_policy, matrix_paths = (
-                bundle.origin,
-                bundle.policy,
-                bundle.paths,
-            )
-            matrices, samples = bundle.matrices, bundle.sample_ids
-        else:
-            abundance_origin, abundance_policy, matrix_paths = abundance_set(inputs, out)
-            matrices = {name: matrix(inputs[name], expected) for name in MATRICES}
-            samples = matrices["tpm"][1]
-            if any(data[1] != samples for data in matrices.values()):
-                raise ValueError("Abundance matrix sample columns differ")
-            matrices = {name: data[0] for name, data in matrices.items()}
+        abundance_origin, abundance_policy, matrix_paths = abundance_set(inputs, out)
+        matrices = {name: matrix(inputs[name], expected) for name in MATRICES}
+        samples = matrices["tpm"][1]
+        if any(data[1] != samples for data in matrices.values()):
+            raise ValueError("Abundance matrix sample columns differ")
+        matrices = {name: data[0] for name, data in matrices.items()}
         metadata = {}
         if a.metadata:
             for row in read_rows(a.metadata):
