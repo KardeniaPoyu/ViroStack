@@ -138,7 +138,7 @@ D3 验收记录。各生产模块从已有记录发布新类型产物，原有�
 - [x] 新模块 `lifestyle_summary`：读生活史特征和 `abundance_set`，出 `lifestyle_by_sample.tsv`、`lifestyle_summary.tsv`（V65 的 TPM > 0 规则保留）。
 - [x] 新模块 `host_summary`：读所有 `host_links` 和 `abundance_set`，出 `host_coupling.tsv`、`host_coupling_aggregates.tsv`。
 - [ ] AMG 汇总、AMG 上下文、AMG 宿主：并入 `amg_evidence`，或单独做 `amg_summary`，二选一，写明理由。读 `gene_annotations`、CheckV 特征和 `abundance_set`，不再读 result_summary。
-- [ ] 分类组成、IMG/VR 新颖性：各自一个模块或一个模块里的独立规则。`summary/extensions.py` 的 `--mode` 拆掉。
+- [x] 分类组成、IMG/VR 新颖性：各自一个模块或一个模块里的独立规则。`summary/extensions.py` 的 `--mode` 拆掉。
 - [ ] 旧的输出路径（`results/result_summary/lifestyle_by_sample.tsv` 等）在一个版本内保留为兼容副本，内容和新模块产物逐字节相同。兼容副本写进 CHANGELOG 和 `docs/usage/outputs.md`，注明哪个版本移除。
 
 D4 验证记录。46 个旧场景保留原参数和输入，报告入口迁移 14 处，新增 6 个模块的独立场景。844 份旧产物逐字节一致。核心名允许项降到 1,456。全量检查 2,233 项通过、11 项跳过。
@@ -162,7 +162,7 @@ D5 验证记录。全量 2,327 项通过、11 项跳过。52 个规划保留原�
 - [x] `sample_summary`：各模块出 `sample_features`，它按样本 ID 合并，不点名模块。
 - [x] `mag_virus_integration`：读 `host_links`、`mag_set`、`mag_features`、MAG 丰度，不再读 result_summary。
 - [ ] `functional_summary`：读 `gene_annotations` 和 `abundance_set`。
-- [ ] `amg_evidence`、`marker_tree`：读 CheckV 特征产品，不点名 catalog_quality。`reference_annotation` 读微生物谱产品，不点名 microbial_profiles。
+- [x] `amg_evidence`、`marker_tree`：读 CheckV 特征产品，不点名 catalog_quality。`reference_annotation` 读微生物谱产品，不点名 microbial_profiles。
 - [x] `viral_diversity`：读 `abundance_set`。
 
 D6 验证记录。52 份规划完成。全量检查 2,368 项通过、11 项跳过。质控、组装、候选支持和质量汇总从已有文件发布样本特征，兼容视图在小夹具上对齐旧表。质量和微生物组成的消费者使用已绑定的收据。保存数据的功能和 MAG 汇总支持类型输入，MAG 的保存输入流程已脱离 result_summary。这些历史输入的发布者和有些原生默认路由还需下放。
@@ -178,6 +178,8 @@ MAG 每样本丰度由生产端发布有序文件收据。报告按声明绑定�
 功能汇总的 MGE 分支能通过 `gene_annotations@1` 选取并校验原生注释表。新产物校对已有基因 ID 与代表目录，区分空目录和未检出，保留归档输入路径和原表内容。KEGG 主表来自独立的注释投影，可在停用汇总报告时按同一配方生成。旧报告另按交接记录发布。定点回放确认主表、原状态和旧报告的字节，相关规划保留原有 KEGG 命令和正式产物路径。
 
 样本汇总按生产模块声明选择兼容视图，并按样本 ID 合并。目录总表读取已发布的类型化簇与状态。显式提供的组装序列仍可生成原样本表，旧命令入口保留。定点检查覆盖旧报表数值和两份改变输入的规划。
+
+兼容报告规则放入各自模块，沿用现有配置、命令和结果路径。参考注释按声明选择微生物谱；质量消费者使用 CheckV 特征收据。用覆盖旧报告最多的路线二规划确认命令一致。
 
 ### D7 中央清单下放
 

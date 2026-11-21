@@ -173,16 +173,11 @@ if CTX.enabled("reference_annotation"):
                     "FAPROTAX taxonomy_table cannot be combined with taxonomy_source: kraken2"
                 )
             FAP_PROFILE = CTX.reference_taxonomy_product()
-            if FAP_PROFILE:
-                FAP_TABLE, FAP_RECEIPT = FAP_PROFILE
-            else:
-                # Older workflow snapshots can expose the existing summary
-                # output without declaring the companion receipt.
-                if not rules.has("microbial_kraken2_summary"):
-                    raise ValueError(
-                        "FAPROTAX taxonomy_source: kraken2 requires an explicitly enabled Kraken2 profile"
-                    )
-                FAP_TABLE = rules.microbial_kraken2_summary.output.taxonomy
+            if FAP_PROFILE is None:
+                raise ValueError(
+                    "FAPROTAX taxonomy_source: kraken2 requires an explicitly enabled Kraken2 profile"
+                )
+            FAP_TABLE, FAP_RECEIPT = FAP_PROFILE
         elif FAP["taxonomy_source"] == "external":
             if not FAP["taxonomy_table"]:
                 raise ValueError("FAPROTAX requires an explicit compatible taxonomy table")
