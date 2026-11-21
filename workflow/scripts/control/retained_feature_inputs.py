@@ -1,4 +1,4 @@
-"""Bind exact retained files declared beside an available feature product."""
+"""Bind exact retained files declared beside versioned products."""
 
 from __future__ import annotations
 
@@ -63,35 +63,57 @@ def _files(manifest, namespace, capability, product, settings, module):
     return {role: stable_path(path, relative=True) for role, path in contract["files"].items()}
 
 
+def _select_provider(ctx, kind, capability, roles):
+    namespace = "retained_feature_inputs" if kind == FEATURE_TYPE else "retained_product_inputs"
+    candidates, paths = [], {}
+    manifests = {}
+    for product in ctx.products(kind):
+        if product.origin != "this_run":
+            continue
+        module, _, name = product.name.partition(".")
+        if module not in manifests:
+            manifests[module] = describe(Path(ctx.repo) / "modules" / module)
+        bound = _files(manifests[module], namespace, capability, name, getattr(ctx, "module", None), module)
+        if bound is not None and set(roles) <= bound.keys():
+            candidates.append(product)
+            paths[product.name] = {role: bound[role] for role in roles}
+    if not candidates:
+        raise ValueError(
+            f"No provider of {kind} declares retained {capability} files; supply an explicit table"
+        )
+    product = ctx.product(kind, name=select_product(candidates, kind).name)
+    return product, paths[product.name]
+
+
 def bind_retained_product(
     ctx: Context, kind: str, capability: str, roles: Sequence[str]
 ) -> RetainedFeatureInputs:
     """Select one native provider with the declared retained file roles."""
-    namespace = "retained_feature_inputs" if kind == FEATURE_TYPE else "retained_product_inputs"
-    candidates, files = [], {}
-    manifests = {}
     try:
-        for product in ctx.products(kind):
-            if product.origin != "this_run":
-                continue
-            module, _, name = product.name.partition(".")
-            if module not in manifests:
-                manifests[module] = describe(Path(ctx.repo) / "modules" / module)
-            bound = _files(
-                manifests[module], namespace, capability, name, getattr(ctx, "module", None), module
-            )
-            if bound is not None and set(roles) <= bound.keys():
-                candidates.append(product)
-                files[product.name] = {role: ctx.result(module, bound[role]) for role in roles}
-        if not candidates:
-            raise ValueError(
-                f"No provider of {kind} declares retained {capability} files; supply an explicit table"
-            )
-        product = ctx.product(kind, name=select_product(candidates, kind).name)
-        saved = files[product.name]
-        if len(set((*saved.values(), *product.files.values()))) != len(saved) + len(product.files):
+        product, paths = _select_provider(ctx, kind, capability, roles)
+        module = product.name.partition(".")[0]
+        files = {role: ctx.result(module, path) for role, path in paths.items()}
+        if len(set((*files.values(), *product.files.values()))) != len(files) + len(product.files):
             raise ValueError(f"{product.name}: retained and feature files must be distinct")
-        return RetainedFeatureInputs(saved, product.files["table"], product.files["status"])
+        return RetainedFeatureInputs(files, product.files["table"], product.files["status"])
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        raise ConfigError(str(exc), code="CFG006") from exc
+
+
+def bind_retained_sample_files(ctx: Context, capability: str, role: str):
+    """Bind the ordered sample files from one declared status producer."""
+    try:
+        product, paths = _select_provider(ctx, "status@1", capability, (role,))
+        module = product.name.partition(".")[0]
+        template = paths[role]
+        literal = template.replace("{sample}", "")
+        if template.count("{sample}") != 1 or "{" in literal or "}" in literal:
+            raise ValueError(f"{product.name}: retained sample file needs one {{sample}} placeholder")
+        files = [ctx.result(module, template.replace("{sample}", sample)) for sample in ctx.samples]
+        record = product.files["record"]
+        if not files or len(set([record, *files])) != len(files) + 1:
+            raise ValueError(f"{product.name}: retained sample files must be distinct and nonempty")
+        return {"record": record, "files": files}
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise ConfigError(str(exc), code="CFG006") from exc
 

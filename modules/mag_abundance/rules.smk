@@ -67,3 +67,21 @@ if CTX.enabled("mag_abundance"):
             "python {params.script:q} abundance --inputs {params.inputs:q} --output {output.table:q} --provenance {output.provenance:q} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.mag_abundance_long.output))
+
+    rule publish_mag_abundance_sample_receipt:
+        input:
+            _mag_abundance_paths,
+        output:
+            status=ensure(CTX.result("mag_abundance", "mag_abundance.status.json"), non_empty=True),
+        log:
+            CTX.log("mag_abundance", "shared", "sample_receipt.log"),
+        benchmark:
+            CTX.log("mag_abundance", "shared", "sample_receipt.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        params:
+            script=str(CTX.repo / "modules/mag_abundance/scripts/publish_sample_receipt.py"),
+        shell:
+            "python {params.script:q} --tables {input:q} --status {output.status:q} > {log:q} 2>&1"
+
+    CTX.targets.extend(list(rules.publish_mag_abundance_sample_receipt.output))

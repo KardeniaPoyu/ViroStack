@@ -3,6 +3,14 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_abundance
 order: 13
+provides:
+  sample_tables:
+    type: status@1
+    files: {record: mag_abundance.status.json}
+retained_product_inputs:
+  representative_mag_abundance:
+    product: sample_tables
+    files: {mag_abundance: "{sample}/abundance.tsv"}
 
 deliver:
 - path: mag_abundance.tsv

@@ -23,6 +23,7 @@
   "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
   "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
   "modules/lifestyle_summary/scripts/evidence.py": "1ecf174e0e6e42b53bc63a4fdd734952ac4d11b491dd117f53a32f2bda77b8ce",
+  "modules/mag_abundance/scripts/publish_sample_receipt.py": "02203166a095ff88af5ca1a55c26a5301b2786e3fe80d3394236bf8aca929686",
   "modules/mag_annotation/scripts/publish_mag_features.py": "c71f3343c8b9962b5d4a7672b3055766e2974530c558676c30a37516d3f180b4",
   "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
   "modules/mag_catalog/scripts/publish_mag_set.py": "cd972efef3f44a5432cfc4fd5419d0f375aa7361992f7e972db02f637e89563a",
@@ -243,6 +244,7 @@
   "publish_contamination_features": 1,
   "publish_default_abundance_set_product": 1,
   "publish_host_prediction_products": 1,
+  "publish_mag_abundance_sample_receipt": 1,
   "publish_mag_annotation_features": 1,
   "publish_mag_catalog_set": 1,
   "publish_qc_sample_features": 1,
@@ -305,6 +307,7 @@
     "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.provenance.json",
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.status.json",
     "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations",
     "<PROJECT>/runs/a/results/mag_annotation/mag_features.status.json",
@@ -2829,6 +2832,28 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_abundance/shared/sample_receipt.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_abundance/scripts/publish_sample_receipt.py --tables <PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv <PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv --status <PROJECT>/runs/a/results/mag_abundance/mag_abundance.status.json > <PROJECT>/runs/a/logs/mag_abundance/shared/sample_receipt.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
+    "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_abundance/shared/sample_receipt.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.status.json"
+   ],
+   "resources": {},
+   "rule": "publish_mag_abundance_sample_receipt",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/mag_annotation/shared/mag_features.benchmark.tsv"
    ],
    "command": "python <REPO>/modules/mag_annotation/scripts/publish_mag_features.py --mag-set <PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv --function <PROJECT>/runs/a/results/mag_annotation/mag_function.tsv --function-status <PROJECT>/runs/a/results/mag_annotation/mag_function_status.tsv --table <PROJECT>/runs/a/results/mag_annotation/mag_features.tsv --status <PROJECT>/runs/a/results/mag_annotation/mag_features.status.json > <PROJECT>/runs/a/logs/mag_annotation/shared/mag_features.log 2>&1",
@@ -3078,6 +3103,7 @@
     "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.provenance.json",
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.status.json",
     "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations",
     "<PROJECT>/runs/a/results/mag_annotation/mag_features.status.json",

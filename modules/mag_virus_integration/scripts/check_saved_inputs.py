@@ -45,6 +45,8 @@ def retained_artifacts(status, roles):
 
 def bound_paths(plan):
     files = list((plan["abundance"] or {}).values())
+    if native := plan.get("native_mag_abundance"):
+        files.extend([native["record"], *native["files"]])
     for item in plan["products"]:
         files.append(item["status"])
         if item["table"]:
@@ -75,6 +77,8 @@ def _verify_product(item, schemas, abundance_digest):
     read_product(status, schemas["status@1"])
     if record["state"] not in OBSERVED_STATES:
         raise ValueError(f"{status}: saved report binding needs an observed result")
+    if item["kind"] == "status@1" and "mag_abundance" in item["artifacts"] and record["state"] != COMPLETED:
+        raise ValueError(f"{status}: a sample abundance receipt must be completed")
     if retained_artifacts(status, item["artifacts"]) != item["artifacts"]:
         raise ValueError(f"{status}: retained report files changed after planning")
     table = Path(item["table"]) if item["table"] else None
@@ -88,7 +92,9 @@ def _verify_product(item, schemas, abundance_digest):
         rows = data[""]
         if file_sha256(table) != table_digest:
             raise ValueError(f"{table}: changed during verification")
-    elif abundance_digest is None or record.get("bundle_sha256") != abundance_digest:
+    elif item["artifacts"].keys() != {"mag_abundance"} and (
+        abundance_digest is None or record.get("bundle_sha256") != abundance_digest
+    ):
         raise ValueError(f"{status}: the retained abundance table has a different bundle digest")
     targets = {status.resolve(), *([table.resolve()] if table else [])}
     for role, entries in item["artifacts"].items():
@@ -100,6 +106,25 @@ def _verify_product(item, schemas, abundance_digest):
     if file_sha256(status) != digest:
         raise ValueError(f"{status}: changed during verification")
     return rows, {"status_sha256": digest, "table_sha256": table_digest, "files": item["artifacts"]}
+
+
+def _verify_native_abundance(binding, schema):
+    status = Path(binding["record"])
+    digest = file_sha256(status)
+    read_product(status, schema)
+    record = read_json(status)
+    if record["state"] != COMPLETED or record["origin"] != "this_run":
+        raise ValueError(f"{status}: expected a completed native abundance receipt")
+    files = retained_artifacts(status, ("mag_abundance",))
+    entries = files.get("mag_abundance", ())
+    if [entry["path"] for entry in entries] != [str(Path(path).resolve()) for path in binding["files"]]:
+        raise ValueError(f"{status}: receipt differs from the planned MAG abundance files")
+    for entry in entries:
+        if file_sha256(entry["path"]) != entry["sha256"]:
+            raise ValueError(f"{status}: retained input digest differs for {entry['path']}")
+    if file_sha256(status) != digest:
+        raise ValueError(f"{status}: changed during verification")
+    return {"kind": "status@1", "status_sha256": digest, "table_sha256": None, "files": files}
 
 
 def verify_saved_inputs(plan, output):
@@ -127,6 +152,8 @@ def verify_saved_inputs(plan, output):
             feature_ids.update(row["mag_id"] for row in rows)
     if feature_ids and (len(mag_sets) != 1 or not feature_ids <= mag_sets[0]):
         raise ValueError("Saved MAG features contain IDs outside the selected MAG set")
+    if native := plan.get("native_mag_abundance"):
+        sources.append(_verify_native_abundance(native, schemas["status@1"]))
     atomic_json(output, {"sources": sources, "abundance_set_sha256": abundance_digest})
 
 

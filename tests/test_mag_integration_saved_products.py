@@ -364,6 +364,7 @@ def write_native_mag_report_plan(directory):
     document["modules"]["mag_catalog"].setdefault("parameters", {})["taxonomy"] = True
     integration = document["modules"]["mag_virus_integration"].setdefault("parameters", {})
     integration.update(taxonomy=None, mag_function=None, mag_function_status=None, host_evidence=None)
+    integration["mag_abundance"] = []
     config.write_text(yaml.safe_dump(document))
     return config
 
@@ -379,6 +380,8 @@ def test_report_dag_binds_native_catalog_receipt(tmp_path):
     assert plan.returncode == 0, plan.stdout + plan.stderr
     assert "rule publish_mag_catalog_set:" in plan.stdout
     assert "rule publish_mag_annotation_features:" in plan.stdout
+    assert "rule publish_mag_abundance_sample_receipt:" in plan.stdout
+    assert "results/mag_abundance/mag_abundance.status.json" in plan.stdout
     published = (
         "results/mag_catalog/mag_set.tsv",
         "results/mag_catalog/mag_set.status.json",
@@ -392,6 +395,7 @@ def test_report_dag_binds_native_catalog_receipt(tmp_path):
     matrix = plan.stdout.split("rule mag_virus_matrix:", 1)[1].split("\n\n", 1)[0]
     join = plan.stdout.split("rule mag_virus_join:", 1)[1].split("\n\n", 1)[0]
     assert "verified_taxonomy.json" in matrix
+    assert "verified_inputs.json" in matrix
     assert "verified_function.json" not in matrix
     assert "verified_function.json" in join
     assert "verified_host.json" in join and "verified_host.json" not in matrix
@@ -491,3 +495,57 @@ def test_native_function_product_preserves_states_and_retained_hashes(tmp_path):
         verify_retained_feature(binding, files)
     rejected = subprocess.run(command, capture_output=True, text=True)
     assert rejected.returncode != 0 and "status disagree" in rejected.stderr
+
+
+def test_mag_sample_receipt_preserves_order_and_can_be_reimported(tmp_path, archived):
+    config, _, chosen, _, _ = archived
+    settings = yaml.safe_load(config.read_text())
+    products = settings["inputs"]["products"]
+    saved_set = Path(products["mag_set"]["files"]["status"])
+    set_record = json.loads(saved_set.read_text())
+    del set_record["retained_artifacts"]["mag_abundance"]
+    saved_set.write_text(json.dumps(set_record))
+
+    tables = chosen["mag_abundance"]
+    receipt = tmp_path / "saved/mag_abundance.status.json"
+    writer = REPO / "modules/mag_abundance/scripts/publish_sample_receipt.py"
+    subprocess.run(
+        [sys.executable, str(writer), "--tables", *tables, "--status", str(receipt)],
+        check=True,
+    )
+    native = {"record": str(receipt), "files": tables}
+    reader = load_hooks(ADAPTER)
+    reader.verify_saved_inputs(
+        {"products": [], "abundance": None, "native_mag_abundance": native},
+        tmp_path / "verified_native.json",
+    )
+    with pytest.raises(ValueError, match="differs from the planned MAG abundance files"):
+        reader.verify_saved_inputs(
+            {
+                "products": [],
+                "abundance": None,
+                "native_mag_abundance": {**native, "files": list(reversed(tables))},
+            },
+            tmp_path / "invalid.json",
+        )
+
+    products["sample_receipt"] = {"type": "status@1", "files": {"record": str(receipt)}}
+    config.write_text(yaml.safe_dump(settings))
+    ctx = load_context(config, REPO)
+    selected, plan, _ = ctx.mag_report_saved_bindings(ctx.module("mag_virus_integration"))
+    assert selected["mag_abundance"] == tables
+    assert "native_mag_abundance" not in plan
+    reader.verify_saved_inputs(plan, tmp_path / "verified_import.json")
+    original = receipt.read_text()
+    incomplete = json.loads(original)
+    incomplete["state"] = "no_hits"
+    receipt.write_text(json.dumps(incomplete))
+    with pytest.raises(ValueError, match="sample abundance receipt must be completed"):
+        reader.verify_saved_inputs(plan, tmp_path / "invalid.json")
+    receipt.write_text(original)
+    Path(tables[0]).write_text("changed")
+    with pytest.raises(ValueError, match="retained input digest differs"):
+        reader.verify_saved_inputs(
+            {"products": [], "abundance": None, "native_mag_abundance": native},
+            tmp_path / "invalid.json",
+        )

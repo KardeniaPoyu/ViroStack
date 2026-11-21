@@ -1,5 +1,6 @@
 {
  "code": {
+  "modules/mag_abundance/scripts/publish_sample_receipt.py": "02203166a095ff88af5ca1a55c26a5301b2786e3fe80d3394236bf8aca929686",
   "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
@@ -21,7 +22,8 @@
   "all": 1,
   "mag_abundance_long": 1,
   "mag_abundance_sample": 2,
-  "mag_effective_configuration": 1
+  "mag_effective_configuration": 1,
+  "publish_mag_abundance_sample_receipt": 1
  },
  "jobs": [
   {
@@ -29,6 +31,7 @@
     "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.provenance.json",
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.status.json",
     "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.tsv"
    ],
    "resources": {},
@@ -138,6 +141,28 @@
    ],
    "resources": {},
    "rule": "mag_effective_configuration",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_abundance/shared/sample_receipt.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_abundance/scripts/publish_sample_receipt.py --tables <PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv <PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv --status <PROJECT>/runs/a/results/mag_abundance/mag_abundance.status.json > <PROJECT>/runs/a/logs/mag_abundance/shared/sample_receipt.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
+    "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_abundance/shared/sample_receipt.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.status.json"
+   ],
+   "resources": {},
+   "rule": "publish_mag_abundance_sample_receipt",
    "wildcards": {}
   }
  ],

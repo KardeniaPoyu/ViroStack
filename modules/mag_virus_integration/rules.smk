@@ -56,8 +56,6 @@ if CTX.enabled("mag_virus_integration"):
         _mvi_func_status = None
     _mvi_ab = [CTX.data_path(p) for p in _mvi["mag_abundance"]]
     _mvi_ab = _mvi_ab or _mvi_saved.get("mag_abundance", [])
-    if not _mvi_ab and CTX.enabled("mag_abundance"):
-        _mvi_ab = expand(CTX.result("mag_abundance", "{sample}", "abundance.tsv"), sample=CTX.samples)
     if not _mvi_ab:
         raise ValueError("mag_virus_integration requires per-sample mag_abundance")
     _mvi_native_bindings = {

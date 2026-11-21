@@ -3,7 +3,7 @@
 from control.config import ConfigError
 from control.module_hooks import load_hooks
 from control.product_bindings import BindingError, select_bundle_for_member
-from control.retained_feature_inputs import bind_retained_product
+from control.retained_feature_inputs import bind_retained_product, bind_retained_sample_files
 from lib.catalog_input import bind_catalog
 
 MAG_SET = "mag_set@1"
@@ -15,7 +15,7 @@ ROLES = {
     MAG_SET: ("taxonomy", "mag_abundance"),
     MAG_FEATURES: ("mag_function", "mag_function_status"),
     HOST_LINKS: ("host_evidence",),
-    STATUS: ("virus_abundance",),
+    STATUS: ("virus_abundance", "mag_abundance"),
 }
 
 
@@ -80,10 +80,14 @@ def _select_saved(context, settings, reader):
 
 
 def mag_report_saved_bindings(self, settings):
-    """Resolve optional archival sources before consulting legacy producer paths."""
+    """Resolve archived inputs and bind the native sample receipts when needed."""
     reader = load_hooks(self.repo / "modules/mag_virus_integration/scripts/check_saved_inputs.py")
     try:
         selected, plan = _select_saved(self, settings, reader)
+        if not settings["mag_abundance"] and "mag_abundance" not in selected:
+            native = bind_retained_sample_files(self, "representative_mag_abundance", "mag_abundance")
+            selected["mag_abundance"] = native["files"]
+            plan["native_mag_abundance"] = native
         return selected, plan, reader.bound_paths(plan)
     except ConfigError:
         raise

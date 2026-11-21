@@ -433,6 +433,12 @@ Product type is `status@1`.
 
 - `record` is `status.json`.
 
+### `mag_abundance.sample_tables`
+
+Product type is `status@1`.
+
+- `record` is `mag_abundance.status.json`.
+
 ### `mag_annotation.functions`
 
 Product type is `mag_features@1`.

@@ -160,7 +160,7 @@ D5 验证记录。全量 2,327 项通过、11 项跳过。52 个规划保留原�
 ### D6 其他汇总型模块
 
 - [ ] `sample_summary`：各模块出 `sample_features`，它按样本 ID 合并，不点名模块。
-- [ ] `mag_virus_integration`：读 `host_links`、`mag_set`、`mag_features`、MAG 丰度，不再读 result_summary。
+- [x] `mag_virus_integration`：读 `host_links`、`mag_set`、`mag_features`、MAG 丰度，不再读 result_summary。
 - [ ] `functional_summary`：读 `gene_annotations` 和 `abundance_set`。
 - [ ] `amg_evidence`、`marker_tree`：读 CheckV 特征产品，不点名 catalog_quality。`reference_annotation` 读微生物谱产品，不点名 microbial_profiles。
 - [x] `viral_diversity`：读 `abundance_set`。
@@ -172,6 +172,8 @@ D6 验证记录。52 份规划完成。全量检查 2,368 项通过、11 项跳�
 原生 MAG 目录发布 `mag_set@1`，从交付的基因组和质量表核对代表身份，已记录的样本来源直接沿用。MAG 报告从声明的代表集选取原分类表，并在读取前验证收据与文件哈希。已保存和显式导入的输入沿用原优先级。
 
 原生 MAG 注释从既有功能表生成 `mag_features@1`，保留每个代表的评估状态和计数。MAG 报告按产物声明验证分类、功能注释和宿主原表的哈希，并继续读取相同的证据文件。功能与宿主收据只约束联表阶段。
+
+MAG 每样本丰度由生产端发布有序文件收据。报告按声明绑定原文件，校验状态、顺序和哈希，也可重用已归档的同一收据。相关规划保留原丰度与联表命令。
 
 ### D7 中央清单下放
 
