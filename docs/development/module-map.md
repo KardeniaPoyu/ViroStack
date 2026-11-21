@@ -200,13 +200,14 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_annotation`
 
 - config template: `modules/mag_annotation/config.yaml`
-- rules: `modules/mag_annotation/rules.smk`: `mag_eggnog`, `mag_function_long`, `mag_functional_panel`, `mag_gene_delivery`, `mag_genes`, `mag_kofam`
+- rules: `modules/mag_annotation/rules.smk`: `mag_eggnog`, `mag_function_long`, `mag_functional_panel`, `mag_gene_delivery`, `mag_genes`, `mag_kofam`, `publish_mag_annotation_features`
 - scripts: `workflow/scripts/integration/mag_deliver.py`
 - helpers (imported): `workflow/scripts/integration/integration_io.py`
+- module files (with their imports): `modules/mag_annotation/scripts/publish_mag_features.py`, `workflow/scripts/lib/content_hash.py`, `workflow/scripts/lib/states.py`, `workflow/scripts/lib/tables.py`
 - environments: `modules/mag_annotation/envs/kofam.yaml`, `workflow/envs/core-python.yaml`, `workflow/envs/diamond.yaml`, `workflow/envs/eggnog.yaml`, `workflow/envs/prodigal.yaml`
 - databases: none
-- results: `results/eggnog`, `results/kofam`, `results/mag_function.provenance.json`, `results/mag_function.tsv`, `results/mag_function_status.tsv`, `results/mag_function_summary.tsv`, `results/orf_status.tsv`, `results/panels`, `results/protein_to_mag.tsv`, `results/proteins.faa`
-- tests (grep: scripts, rules or template): `modules/mag_abundance/tests/test_mag_abundance_genome_list.py`, `modules/mag_collection/tests/test_mag_collection.py`, `tests/test_mag_delivery.py`, `tests/test_mag_function_sets.py`, `tests/test_rule_structure.py`
+- results: `results/eggnog`, `results/kofam`, `results/mag_features.status.json`, `results/mag_features.tsv`, `results/mag_function.provenance.json`, `results/mag_function.tsv`, `results/mag_function_status.tsv`, `results/mag_function_summary.tsv`, `results/orf_status.tsv`, `results/panels`, `results/protein_to_mag.tsv`, `results/proteins.faa`
+- tests (grep: scripts, rules or template): `modules/mag_abundance/tests/test_mag_abundance_genome_list.py`, `modules/mag_collection/tests/test_mag_collection.py`, `tests/test_mag_delivery.py`, `tests/test_mag_function_sets.py`, `tests/test_mag_integration_saved_products.py`, `tests/test_rule_structure.py`
 - tests quoting only the module name: `tests/test_control_config.py`, `tests/test_extensions_dag.py`, `tests/test_mag_annotated_set_and_quality_export.py`, `tests/test_mag_drep_zero_threshold.py`, `tests/test_mag_empty_focus_drep_filters.py`, `tests/test_mag_function_adapter.py`, `tests/test_mag_helpers.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_methods.py`
 - also gates shared rules: `modules/mag_catalog/mag.smk: mag_effective_configuration`
 
@@ -221,7 +222,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - databases: `gtdb`, `iphop`
 - results: `results/custom`, `results/custom_prediction`, `results/prediction`, `results/products`, `results/virus_host_evidence.provenance.json`, `results/virus_host_evidence.tsv`, `results/{prediction}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `mags`
-- tests (grep: scripts, rules or template): `modules/mag_abundance/tests/test_mag_abundance_genome_list.py`, `tests/test_amg_abundance_source.py`, `tests/test_audit_mag_host.py`, `tests/test_control_config.py`, `tests/test_export.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_host_quality_products.py`, `tests/test_mag_delivery.py`, `tests/test_mag_function_sets.py`, `tests/test_methods.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`, `tests/test_summary_bundle_routing.py`
+- tests (grep: scripts, rules or template): `modules/mag_abundance/tests/test_mag_abundance_genome_list.py`, `tests/test_amg_abundance_source.py`, `tests/test_audit_mag_host.py`, `tests/test_control_config.py`, `tests/test_export.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extensions_dag.py`, `tests/test_host_clusters.py`, `tests/test_host_quality_products.py`, `tests/test_mag_delivery.py`, `tests/test_mag_function_sets.py`, `tests/test_mag_integration_saved_products.py`, `tests/test_methods.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`, `tests/test_summary_bundle_routing.py`
 - not statically resolved: `CTX.result('host_prediction', <non-literal first path part>, ...)`
 
 ### `gene_sharing`
@@ -409,15 +410,15 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 ### `mag_virus_integration`
 
 - config template: `modules/mag_virus_integration/config.yaml`
-- rules: `modules/mag_virus_integration/rules.smk`: `mag_virus_join`, `mag_virus_matrix`, `mag_virus_validate_saved_inputs`, `mag_virus_verify_catalog_taxonomy`
+- rules: `modules/mag_virus_integration/rules.smk`: `mag_virus_join`, `mag_virus_matrix`, `mag_virus_validate_saved_inputs`, `mag_virus_verify_retained_input`
 - scripts: `workflow/scripts/integration/integrate_mag_virome.py`, `workflow/scripts/lib/retained_feature_receipt.py`
 - helpers (imported): `workflow/scripts/integration/integration_io.py`, `workflow/scripts/integration/mag_function_input.py`, `workflow/scripts/lib/content_hash.py`, `workflow/scripts/lib/contracts.py`, `workflow/scripts/lib/states.py`
 - module files (with their imports): `modules/mag_virus_integration/scripts/check_saved_inputs.py`, `workflow/scripts/integration/integration_io.py`, `workflow/scripts/lib/atomic_json.py`, `workflow/scripts/lib/content_hash.py`, `workflow/scripts/lib/contracts.py`, `workflow/scripts/lib/states.py`
 - environments: `workflow/envs/core-python.yaml`
 - databases: none
 - results: `results/deliverables.tsv`, `results/host_predictions_not_MAG_specific.tsv`, `results/join.provenance.json`, `results/mag_function_evidence.tsv`, `results/mag_matrix.tsv`, `results/matrix.provenance.json`, `results/status.json`, `results/unmapped.tsv`, `results/virus_mag_by_sample.tsv`, `results/virus_mag_edges.tsv`
-- reads results of other modules: `host_prediction/virus_host_evidence.tsv`, `mag_abundance/{sample}`, `mag_annotation/mag_function.tsv`, `mag_annotation/mag_function_status.tsv`
-- inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `mag_report_input`, `mag_report_native_taxonomy`, `mag_report_saved_bindings`, `mag_report_viral_abundance`, `mvi_input`
+- reads results of other modules: `mag_abundance/{sample}`
+- inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `mag_report_input`, `mag_report_native_input`, `mag_report_saved_bindings`, `mag_report_viral_abundance`, `mvi_input`
 - tests (grep: scripts, rules or template): `modules/amg_summary/tests/test_amg_summary_module.py`, `modules/host_summary/tests/test_host_summary_module.py`, `modules/taxonomy_consensus/tests/test_taxonomy_consensus_product.py`, `tests/test_abundance_default_copies.py`, `tests/test_audit_duplicates.py`, `tests/test_catalog_and_abundance_products.py`, `tests/test_delivery_and_empty_inputs.py`, `tests/test_error_contract.py`, `tests/test_extend.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extend_inputs.py`, `tests/test_functional_input_products.py`, `tests/test_generic_feature_merge.py`, `tests/test_host_quality_products.py`, `tests/test_lib.py`, `tests/test_mag_delivery.py`, `tests/test_mag_function_adapter.py`, `tests/test_mag_integration_saved_products.py`, `tests/test_mag_virus_function_counts.py`, `tests/test_mag_virus_unique_edges.py`, `tests/test_mag_virus_zero_representatives.py`, `tests/test_product_contracts.py`, `tests/test_product_declarations.py`, `tests/test_publish_products.py`, `tests/test_publish_status.py`, `tests/test_result_extensions.py`, `tests/test_retained_quality_consumers.py`, `tests/test_sample_features_merge.py`, `tests/test_sample_summary_routing.py`, `tests/test_status_producer_key.py`, `tests/test_status_vocabulary.py`, `tests/test_summary_adapters_host.py`, `tests/test_summary_public_states.py`, `tests/test_verify_contracts.py`
 - tests quoting only the module name: `tests/test_methods.py`
 - not statically resolved: `CTX.result('mag_virus_integration', <non-literal first path part>, ...)`

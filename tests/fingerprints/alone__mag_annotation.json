@@ -1,5 +1,6 @@
 {
  "code": {
+  "modules/mag_annotation/scripts/publish_mag_features.py": "c71f3343c8b9962b5d4a7672b3055766e2974530c558676c30a37516d3f180b4",
   "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
@@ -8,6 +9,7 @@
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
+  "workflow/scripts/lib/tables.py": "9b3543a9a113e820863c89a35f13dc6253c248657dae38221b5f30e1e7b9c9c9",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933"
  },
@@ -25,12 +27,15 @@
   "mag_eggnog": 1,
   "mag_function_long": 1,
   "mag_gene_delivery": 1,
-  "mag_genes": 1
+  "mag_genes": 1,
+  "publish_mag_annotation_features": 1
  },
  "jobs": [
   {
    "input": [
     "<PROJECT>/runs/a/results/mag_annotation/eggnog/mag.emapper.annotations",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_features.status.json",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_features.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/mag_function.provenance.json",
     "<PROJECT>/runs/a/results/mag_annotation/mag_function.tsv",
     "<PROJECT>/runs/a/results/mag_annotation/mag_function_status.tsv",
@@ -165,6 +170,30 @@
    ],
    "resources": {},
    "rule": "mag_genes",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/mag_features.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_annotation/scripts/publish_mag_features.py --mag-set <PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv --function <PROJECT>/runs/a/results/mag_annotation/mag_function.tsv --function-status <PROJECT>/runs/a/results/mag_annotation/mag_function_status.tsv --table <PROJECT>/runs/a/results/mag_annotation/mag_features.tsv --status <PROJECT>/runs/a/results/mag_annotation/mag_features.status.json > <PROJECT>/runs/a/logs/mag_annotation/shared/mag_features.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function.tsv",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_function_status.tsv",
+    "<PROJECT>/runs/a/work/mag/orfs/orf_mag_set.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_annotation/shared/mag_features.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_annotation/mag_features.status.json",
+    "<PROJECT>/runs/a/results/mag_annotation/mag_features.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_mag_annotation_features",
    "wildcards": {}
   }
  ],

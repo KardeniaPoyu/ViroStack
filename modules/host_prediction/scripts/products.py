@@ -67,7 +67,10 @@ def project(catalog, record, source, table, status, links, links_status):
         votu: {field: row.get(spec["compatibility_name"]) for field, spec in fields.items()}
         for votu, row in saved.items()
     }
+    source_digest = file_sha256(source)
     edges = reported_links(source)
+    if file_sha256(source) != source_digest:
+        raise ValueError(f"{source}: saved evidence table changed during projection")
     if edges and source_state == EMPTY_CANDIDATES:
         raise ValueError("Saved links disagree with the empty catalog")
     absence = EMPTY_CANDIDATES if source_state == EMPTY_CANDIDATES else NO_HITS
@@ -82,6 +85,7 @@ def project(catalog, record, source, table, status, links, links_status):
         source_state=source_state,
         table_sha256=file_sha256(links),
         catalog_sha256=file_sha256(catalog),
+        retained_files_sha256={"host_evidence": source_digest},
     )
 
 

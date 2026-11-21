@@ -91,8 +91,17 @@ def mag_report_saved_bindings(self, settings):
         raise ConfigError(str(exc), code="CFG006") from exc
 
 
-def mag_report_native_taxonomy(self):
-    return bind_retained_product(self, MAG_SET, "representative_mag_taxonomy", ("taxonomy",))
+def mag_report_native_input(self, role):
+    contracts = {
+        "taxonomy": (MAG_SET, "representative_mag_taxonomy", ("taxonomy",)),
+        "host_evidence": (HOST_LINKS, "representative_host_evidence", ("host_evidence",)),
+        "mag_function": (
+            MAG_FEATURES,
+            "representative_mag_functions",
+            ("mag_function", "mag_function_status"),
+        ),
+    }
+    return bind_retained_product(self, *contracts[role])
 
 
 def mag_report_viral_abundance(self):

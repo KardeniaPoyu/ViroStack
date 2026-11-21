@@ -357,32 +357,44 @@ def test_saved_long_table_requires_its_bound_abundance_bundle(archived):
         ctx.mag_report_saved_bindings(ctx.module("mag_virus_integration"))
 
 
-def write_native_mag_taxonomy_plan(directory):
+def write_native_mag_report_plan(directory):
     api = runpy.run_path(str(REPO / "scripts/plan_fingerprint.py"))
     config = api["make_project"](directory, api["scenarios"]()["combo/all_modules"])
     document = yaml.safe_load(config.read_text())
     document["modules"]["mag_catalog"].setdefault("parameters", {})["taxonomy"] = True
-    document["modules"]["mag_virus_integration"].setdefault("parameters", {})["taxonomy"] = None
+    integration = document["modules"]["mag_virus_integration"].setdefault("parameters", {})
+    integration.update(taxonomy=None, mag_function=None, mag_function_status=None, host_evidence=None)
     config.write_text(yaml.safe_dump(document))
     return config
 
 
 @pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")
 def test_report_dag_binds_native_catalog_receipt(tmp_path):
-    config = write_native_mag_taxonomy_plan(tmp_path)
+    config = write_native_mag_report_plan(tmp_path)
     plan = subprocess.run(
         [sys.executable, str(REPO / "scripts/pipeline.py"), "plan", "--config", str(config), "--cores", "1"],
         capture_output=True,
         text=True,
     )
     assert plan.returncode == 0, plan.stdout + plan.stderr
-    validation = plan.stdout.split("rule mag_virus_verify_catalog_taxonomy:", 1)[1].split("\n\n", 1)[0]
-    assert "results/mag_catalog/mag_set.tsv" in validation
-    assert "results/mag_catalog/mag_set.status.json" in validation
-    assert "results/mag_catalog/taxonomy/mag_taxonomy.tsv" in validation
     assert "rule publish_mag_catalog_set:" in plan.stdout
+    assert "rule publish_mag_annotation_features:" in plan.stdout
+    published = (
+        "results/mag_catalog/mag_set.tsv",
+        "results/mag_catalog/mag_set.status.json",
+        "results/mag_catalog/taxonomy/mag_taxonomy.tsv",
+        "results/mag_annotation/mag_features.tsv",
+        "results/mag_annotation/mag_features.status.json",
+        "results/host_prediction/products/host_links.tsv",
+        "results/host_prediction/products/host_links.status.json",
+    )
+    assert all(name in plan.stdout for name in published)
     matrix = plan.stdout.split("rule mag_virus_matrix:", 1)[1].split("\n\n", 1)[0]
+    join = plan.stdout.split("rule mag_virus_join:", 1)[1].split("\n\n", 1)[0]
     assert "verified_taxonomy.json" in matrix
+    assert "verified_function.json" not in matrix
+    assert "verified_function.json" in join
+    assert "verified_host.json" in join and "verified_host.json" not in matrix
 
 
 def test_native_mag_set_checks_exact_taxonomy_and_genome_files(tmp_path):
@@ -423,3 +435,59 @@ def test_native_mag_set_checks_exact_taxonomy_and_genome_files(tmp_path):
     taxonomy.write_text("mag_id\ttaxonomy\nforeign\trecorded label\n")
     rejected = subprocess.run(command, capture_output=True, text=True)
     assert rejected.returncode != 0 and "foreign MAG IDs" in rejected.stderr
+
+
+def test_native_function_product_preserves_states_and_retained_hashes(tmp_path):
+    from lib.contracts import read_json, read_product, schema_registry
+    from lib.retained_feature_receipt import verify_retained_feature
+
+    members = put(tmp_path / "orf_mag_set.tsv", "mag_id\nm1\nm2\nm3\n")
+    function = put(
+        tmp_path / "mag_function.tsv",
+        "mag_id\tdatabase\tannotation\tannotation_type\nm1\tpanel\tfixture\tsubject_id\n",
+    )
+    observations = put(
+        tmp_path / "mag_function_status.tsv",
+        "mag_id\tdatabase\tstate\n"
+        "m1\tpanel\tsimilarity_hit\nm1\tother\trun_no_hit\n"
+        "m2\tpanel\trun_no_hit\nm2\tother\trun_no_hit\n"
+        "m3\tpanel\tnot_run\nm3\tother\tnot_run\n",
+    )
+    table = tmp_path / "mag_features.tsv"
+    receipt = tmp_path / "mag_features.status.json"
+    command = [
+        sys.executable,
+        str(REPO / "modules/mag_annotation/scripts/publish_mag_features.py"),
+        "--mag-set",
+        str(members),
+        "--function",
+        str(function),
+        "--function-status",
+        str(observations),
+        "--table",
+        str(table),
+        "--status",
+        str(receipt),
+    ]
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    columns = read_json(receipt)["columns"]
+    schema = schema_registry(REPO / "schemas")["mag_features@1"]
+    tables, _ = read_product(table, schema, columns=columns)
+    assert [(row["mag_id"], row["state"], row["mag_other_annotation_count"]) for row in tables[""]] == [
+        ("m1", "completed", 1),
+        ("m2", "no_hits", 0),
+        ("m3", "disabled", 0),
+    ]
+    files = {"mag_function": str(function), "mag_function_status": str(observations)}
+    binding = {"table": str(table), "status": str(receipt), "files": files}
+    verify_retained_feature(binding, files)
+    observations.write_text(
+        observations.read_text()
+        .replace("m1\tpanel\tsimilarity_hit", "m1\tpanel\trun_no_hit")
+        .replace("m1\tother\trun_no_hit", "m1\tother\tsimilarity_hit")
+    )
+    with pytest.raises(ValueError, match="retained input digest differs"):
+        verify_retained_feature(binding, files)
+    rejected = subprocess.run(command, capture_output=True, text=True)
+    assert rejected.returncode != 0 and "status disagree" in rejected.stderr

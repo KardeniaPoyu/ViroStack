@@ -197,7 +197,7 @@ def reached(tmp_path_factory) -> set[str]:
     from test_import_crispr_arrays import write_plan_fixture
     from test_mag_integration_saved_products import (
         select_abundance_bundle,
-        write_native_mag_taxonomy_plan,
+        write_native_mag_report_plan,
         write_saved_report_fixture,
     )
     from test_retained_quality_consumers import write_quality_consumer_config
@@ -217,7 +217,7 @@ def reached(tmp_path_factory) -> set[str]:
     select_abundance_bundle(config)
     found |= dry_run_rules(directory, config)
     directory = tmp_path_factory.mktemp("mag-report-from-native-catalog")
-    found |= dry_run_rules(directory, write_native_mag_taxonomy_plan(directory))
+    found |= dry_run_rules(directory, write_native_mag_report_plan(directory))
     directory = tmp_path_factory.mktemp("retained-quality-consumers")
     config = write_quality_consumer_config(directory)
     found |= dry_run_rules(directory, config)

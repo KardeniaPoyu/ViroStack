@@ -418,6 +418,7 @@ Product type is `votu_features@1`.
 
 Product type is `host_links@1`.
 
+- `status` is `products/host_links.status.json`.
 - `table` is `products/host_links.tsv`.
 
 ### `host_prediction.links_status`
@@ -431,6 +432,13 @@ Product type is `status@1`.
 Product type is `status@1`.
 
 - `record` is `status.json`.
+
+### `mag_annotation.functions`
+
+Product type is `mag_features@1`.
+
+- `status` is `mag_features.status.json`.
+- `table` is `mag_features.tsv`.
 
 ### `mag_catalog.representatives`
 

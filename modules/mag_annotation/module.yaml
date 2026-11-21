@@ -3,6 +3,16 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_annotation
 order: 14
+provides:
+  functions:
+    type: mag_features@1
+    files: {table: mag_features.tsv, status: mag_features.status.json}
+retained_product_inputs:
+  representative_mag_functions:
+    product: functions
+    files:
+      mag_function: mag_function.tsv
+      mag_function_status: mag_function_status.tsv
 
 deliver:
 - path: mag_function.tsv

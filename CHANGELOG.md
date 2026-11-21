@@ -12,6 +12,7 @@ The following typed files and receipts are additional to the frozen legacy outpu
 - `results/crispr_host_prediction/` — `products/features.status.json`, `products/features.tsv`, `products/host_links.status.json`, `products/host_links.tsv`
 - `results/host_prediction/` — `products/features.status.json`, `products/features.tsv`, `products/host_links.status.json`, `products/host_links.tsv`
 - `results/lifestyle_summary/` — `status.json`
+- `results/mag_annotation/` — `mag_features.tsv`, `mag_features.status.json`
 - `results/mag_catalog/` — `mag_set.tsv`, `mag_set.status.json`
 - `results/microbial_profiles/` — `kraken2/kraken2_taxonomy_table.tsv.table.json`
 - `results/phabox/` — `features.tsv`, `status.json`

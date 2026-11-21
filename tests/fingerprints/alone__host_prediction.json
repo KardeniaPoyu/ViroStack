@@ -2,7 +2,7 @@
  "code": {
   "modules/host_prediction/scripts/iphop.py": "87e6f5dc74bd9d9656b16d3b39fb00261f4eb58fb9d05fe552deb217642b0797",
   "modules/host_prediction/scripts/prediction_record.py": "cfcaa6f95dde37ad18d7e691ac4c21ecd5b71084f26a46a5bac62bc5ee996e94",
-  "modules/host_prediction/scripts/products.py": "03ce5964ae1f7512171991e50367b16e773889c904e3348b21a03866c8aac111",
+  "modules/host_prediction/scripts/products.py": "38fed7518e2933f524e18f0093aebe428f1908cf0f81bf502bee072df2bc942f",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",

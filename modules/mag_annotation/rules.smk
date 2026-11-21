@@ -179,3 +179,25 @@ if CTX.enabled("mag_annotation"):
             "python {params.script:q} functions --inputs {params.inputs:q} --output {output.table:q} --status-output {output.status:q} --summary-output {output.summary:q} --provenance {output.provenance:q} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.mag_function_long.output))
+
+    rule publish_mag_annotation_features:
+        input:
+            mags=rules.mag_genes.output.mags,
+            table=rules.mag_function_long.output.table,
+            status=rules.mag_function_long.output.status,
+        output:
+            table=ensure(CTX.result("mag_annotation", "mag_features.tsv"), non_empty=True),
+            status=ensure(CTX.result("mag_annotation", "mag_features.status.json"), non_empty=True),
+        log:
+            CTX.log("mag_annotation", "shared", "mag_features.log"),
+        benchmark:
+            CTX.log("mag_annotation", "shared", "mag_features.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        params:
+            script=str(CTX.repo / "modules/mag_annotation/scripts/publish_mag_features.py"),
+        shell:
+            "python {params.script:q} --mag-set {input.mags:q} --function {input.table:q} "
+            "--function-status {input.status:q} --table {output.table:q} --status {output.status:q} > {log:q} 2>&1"
+
+    CTX.targets.extend(list(rules.publish_mag_annotation_features.output))

@@ -1,6 +1,7 @@
 """Descriptive virus/MAG join; no treatment statistics or inferred infections."""
 
 import json
+import re
 
 if CTX.enabled("mag_virus_integration"):
     _mvi = CTX.module("mag_virus_integration")
@@ -11,7 +12,7 @@ if CTX.enabled("mag_virus_integration"):
     if _mvi["taxonomy"] or "taxonomy" in _mvi_saved:
         _mvi_tax = CTX.mag_report_input(_mvi, _mvi_saved, CTX.mvi_input, "taxonomy", lambda: None)
     else:
-        _mvi_tax_binding = CTX.mag_report_native_taxonomy()
+        _mvi_tax_binding = CTX.mag_report_native_input("taxonomy")
         _mvi_tax = _mvi_tax_binding.files["taxonomy"]
     if _mvi["virus_abundance"] or "virus_abundance" in _mvi_saved:
         _mvi_virus = CTX.mag_report_input(_mvi, _mvi_saved, CTX.mvi_input, "virus_abundance", lambda: None)
@@ -26,24 +27,18 @@ if CTX.enabled("mag_virus_integration"):
             CTX.config["samples"],
         )
 
-    _mvi_host = CTX.mag_report_input(
-        _mvi,
-        _mvi_saved,
-        CTX.mvi_input,
-        "host_evidence",
-        lambda: (
-            CTX.result("host_prediction", "virus_host_evidence.tsv")
-            if CTX.enabled("host_prediction")
-            else None
-        ),
-    )
-    _mvi_func = CTX.mag_report_input(
-        _mvi,
-        _mvi_saved,
-        CTX.mvi_input,
-        "mag_function",
-        lambda: (CTX.result("mag_annotation", "mag_function.tsv") if CTX.enabled("mag_annotation") else None),
-    )
+    _mvi_host_binding = None
+    if _mvi["host_evidence"] or "host_evidence" in _mvi_saved:
+        _mvi_host = CTX.mag_report_input(_mvi, _mvi_saved, CTX.mvi_input, "host_evidence", lambda: None)
+    else:
+        _mvi_host_binding = CTX.mag_report_native_input("host_evidence")
+        _mvi_host = _mvi_host_binding.files["host_evidence"]
+    _mvi_function_binding = None
+    if _mvi["mag_function"] or "mag_function" in _mvi_saved:
+        _mvi_func = CTX.mag_report_input(_mvi, _mvi_saved, CTX.mvi_input, "mag_function", lambda: None)
+    else:
+        _mvi_function_binding = CTX.mag_report_native_input("mag_function")
+        _mvi_func = _mvi_function_binding.files["mag_function"]
     if _mvi["function_adapter"] not in ("legacy", "typed"):
         raise ValueError("mag_virus_integration.function_adapter must be legacy or typed")
     # Only pair a status with its selected source. A historical import may have no pair-level record.
@@ -55,37 +50,49 @@ if CTX.enabled("mag_virus_integration"):
         _mvi_func_status = CTX.data_path(_mvi["mag_function_status"])
     elif "mag_function" in _mvi_saved:
         _mvi_func_status = _mvi_saved.get("mag_function_status")
+    elif _mvi_function_binding is not None:
+        _mvi_func_status = _mvi_function_binding.files["mag_function_status"]
     else:
-        _mvi_func_status = (
-            CTX.result("mag_annotation", "mag_function_status.tsv")
-            if not _mvi["mag_function"] and CTX.enabled("mag_annotation")
-            else None
-        )
+        _mvi_func_status = None
     _mvi_ab = [CTX.data_path(p) for p in _mvi["mag_abundance"]]
     _mvi_ab = _mvi_ab or _mvi_saved.get("mag_abundance", [])
     if not _mvi_ab and CTX.enabled("mag_abundance"):
         _mvi_ab = expand(CTX.result("mag_abundance", "{sample}", "abundance.tsv"), sample=CTX.samples)
     if not _mvi_ab:
         raise ValueError("mag_virus_integration requires per-sample mag_abundance")
-    _mvi_validation = []
-    if _mvi_tax_binding is not None:
-        _mvi_tax_marker = CTX.work("mag_virus_integration", "verified_taxonomy.json")
-        _mvi_validation.append(_mvi_tax_marker)
+    _mvi_native_bindings = {
+        role: binding
+        for role, binding in (
+            ("taxonomy", _mvi_tax_binding),
+            ("function", _mvi_function_binding),
+            ("host", _mvi_host_binding),
+        )
+        if binding is not None
+    }
+    _mvi_validation = (
+        [CTX.work("mag_virus_integration", "verified_taxonomy.json")] if _mvi_tax_binding else []
+    )
+    if _mvi_native_bindings:
 
-        rule mag_virus_verify_catalog_taxonomy:
+        rule mag_virus_verify_retained_input:
             input:
-                [*_mvi_tax_binding.dependencies, *_mvi_tax_binding.files.values()],
+                lambda wc: [
+                    *_mvi_native_bindings[wc.role].dependencies,
+                    *_mvi_native_bindings[wc.role].files.values(),
+                ],
             output:
-                ensure(CTX.work("mag_virus_integration", "verified_taxonomy.json"), non_empty=True),
+                ensure(CTX.work("mag_virus_integration", "verified_{role}.json"), non_empty=True),
             log:
-                CTX.log("mag_virus_integration", "shared", "verify_taxonomy.log"),
+                CTX.log("mag_virus_integration", "shared", "verify_{role}.log"),
             benchmark:
-                CTX.log("mag_virus_integration", "shared", "verify_taxonomy.benchmark.tsv")
+                CTX.log("mag_virus_integration", "shared", "verify_{role}.benchmark.tsv")
+            wildcard_constraints:
+                role="|".join(re.escape(role) for role in _mvi_native_bindings),
             conda:
                 CTX.env("core-python")
             params:
                 script=CTX.script("lib/retained_feature_receipt.py"),
-                binding=_mvi_tax_binding.json_binding(),
+                binding=lambda wc: _mvi_native_bindings[wc.role].json_binding(),
             shell:
                 "python {params.script:q} --binding {params.binding:q} --out {output:q} > {log:q} 2>&1"
 
@@ -137,7 +144,12 @@ if CTX.enabled("mag_virus_integration"):
             taxonomy=_mvi_tax,
             function=_mvi_func,
             function_status=[_mvi_func_status] if _mvi_func_status else [],
-            validated=_mvi_validation,
+            validated=_mvi_validation
+            + [
+                CTX.work("mag_virus_integration", f"verified_{role}.json")
+                for role in ("function", "host")
+                if role in _mvi_native_bindings
+            ],
         output:
             joined=CTX.result("mag_virus_integration", "virus_mag_by_sample.tsv"),
             edges=CTX.result("mag_virus_integration", "virus_mag_edges.tsv"),

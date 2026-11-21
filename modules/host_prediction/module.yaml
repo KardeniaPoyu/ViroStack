@@ -8,6 +8,7 @@ provides:
     type: host_links@1
     files:
       table: products/host_links.tsv
+      status: products/host_links.status.json
   links_status:
     type: status@1
     files:
@@ -30,6 +31,11 @@ provides:
       host_order: {type: string, unit: label, description: Recorded host lineage order, compatibility_name: iphop_host_order}
       host_family: {type: string, unit: label, description: Recorded host lineage family, compatibility_name: iphop_host_family}
       host_genus: {type: string, unit: label, description: Recorded host lineage genus, compatibility_name: iphop_host_genus}
+
+retained_product_inputs:
+  representative_host_evidence:
+    product: links
+    files: {host_evidence: virus_host_evidence.tsv}
 
 reuse_order: 7
 reuse:
