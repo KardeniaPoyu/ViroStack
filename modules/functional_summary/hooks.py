@@ -3,6 +3,7 @@
 from control.config import ConfigError
 from control.module_hooks import load_hooks
 from control.product_bindings import select_bundle_for_member
+from control.retained_feature_inputs import bind_retained_product
 
 GENES = "gene_annotations@1"
 ABUNDANCE = "abundance_set@1"
@@ -11,8 +12,6 @@ ABUNDANCE = "abundance_set@1"
 def functional_gene_inputs(self, role):
     """Select a saved product explicitly binding this unchanged legacy input."""
     candidates = [item for item in self.products(GENES) if item.origin == "imported"]
-    if not candidates:
-        return None
     adapter = load_hooks(self.repo / "modules/functional_summary/scripts/input_checks.py")
     matches = []
     try:
@@ -36,7 +35,21 @@ def functional_gene_inputs(self, role):
             }
     except (OSError, ValueError) as exc:
         raise ConfigError(str(exc), code="CFG006") from exc
-    return None
+    binding = bind_retained_product(self, GENES, role, (role,), optional=True)
+    if binding is None:
+        return None
+    artifact = binding.files[role]
+    if role == "mge_annotations":
+        historical = getattr(self, "dramv_native", lambda: None)()
+        if historical is not None and self.dramv_annotations() != artifact:
+            # The configured historical input keeps precedence over a native declaration.
+            return None
+    return {
+        "files": {"table": binding.table, "status": binding.status},
+        "role": role,
+        "artifact": artifact,
+        "origin": "this_run",
+    }
 
 
 def functional_abundance_inputs(self):

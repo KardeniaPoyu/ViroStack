@@ -51,3 +51,28 @@ if DRAMV_NATIVE is not None:
 
     if DRAMV_NATIVE == CTX.result("viral_annotation", "dramv", "native.tsv"):
         CTX.targets.extend(list(rules.dramv_flag_correction.output))
+    if CTX.enabled("viral_annotation") and CTX.module("viral_annotation")["tools"]["dramv"]:
+
+        rule publish_retained_gene_annotations:
+            input:
+                catalog=CTX.catalog(),
+                source=rules.dramv_flag_correction.output.annotations,
+                assessment=rules.dramv_flag_correction.output.status,
+            output:
+                table=ensure(CTX.result("viral_annotation", "dramv", "genes.tsv"), non_empty=True),
+                status=ensure(CTX.result("viral_annotation", "dramv", "genes.status.json"), non_empty=True),
+            log:
+                CTX.log("viral_annotation", "shared", "retained-genes.log"),
+            benchmark:
+                CTX.log("viral_annotation", "shared", "retained-genes.benchmark.tsv")
+            conda:
+                CTX.env("core-python")
+            params:
+                script=str(CTX.repo / "modules/viral_annotation/scripts/publish_gene_annotations.py"),
+                native=" --native" if DRAMV_PRODUCER_STATUS else "",
+            shell:
+                "python {params.script:q} --catalog {input.catalog:q} --source {input.source:q} "
+                "--assessment {input.assessment:q} --table {output.table:q} --status {output.status:q}"
+                "{params.native} > {log:q} 2>&1"
+
+        CTX.targets.extend(list(rules.publish_retained_gene_annotations.output))

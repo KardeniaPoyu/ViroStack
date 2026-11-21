@@ -63,7 +63,7 @@ def _files(manifest, namespace, capability, product, settings, module):
     return {role: stable_path(path, relative=True) for role, path in contract["files"].items()}
 
 
-def _select_provider(ctx, kind, capability, roles):
+def _select_provider(ctx, kind, capability, roles, *, optional=False):
     namespace = "retained_feature_inputs" if kind == FEATURE_TYPE else "retained_product_inputs"
     candidates, paths = [], {}
     manifests = {}
@@ -78,6 +78,8 @@ def _select_provider(ctx, kind, capability, roles):
             candidates.append(product)
             paths[product.name] = {role: bound[role] for role in roles}
     if not candidates:
+        if optional:
+            return None
         raise ValueError(
             f"No provider of {kind} declares retained {capability} files; supply an explicit table"
         )
@@ -86,11 +88,14 @@ def _select_provider(ctx, kind, capability, roles):
 
 
 def bind_retained_product(
-    ctx: Context, kind: str, capability: str, roles: Sequence[str]
-) -> RetainedFeatureInputs:
+    ctx: Context, kind: str, capability: str, roles: Sequence[str], *, optional: bool = False
+) -> RetainedFeatureInputs | None:
     """Select one native provider with the declared retained file roles."""
     try:
-        product, paths = _select_provider(ctx, kind, capability, roles)
+        selected = _select_provider(ctx, kind, capability, roles, optional=optional)
+        if selected is None:
+            return None
+        product, paths = selected
         module = product.name.partition(".")[0]
         files = {role: ctx.result(module, path) for role, path in paths.items()}
         if len(set((*files.values(), *product.files.values()))) != len(files) + len(product.files):

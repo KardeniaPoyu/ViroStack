@@ -5,11 +5,12 @@
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
   "modules/viral_abundance/scripts/abundance_bundle.py": "828e28c3e8380c1025fb2cbb8c0e26c6cbd009773d3f8fc131682c6362a3f58a",
-  "modules/viral_annotation/module.yaml": "2e99bb82820f6bd95c4db3ec78a1aa9a8dbb79517bbeb8decfd852dbea061582",
+  "modules/viral_annotation/module.yaml": "eca180bdfc6cf0575a12899f62008855018a8260c6b6bc143fa41aff0d15a950",
   "modules/viral_annotation/scripts/context.py": "e4c0bc58919c504189d78daab7260604d644dc6ba7067212e018e4a76f8fa1fd",
   "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",
   "modules/viral_annotation/scripts/native_tables.py": "96549d780dc8d7500da6484a9b3fe5d6d35e53b3d50b9566035d6f885b768e3a",
   "modules/viral_annotation/scripts/publish.py": "927cd51e40df32d4994bcf8383313f269c480ef1eb83942c136ed8a374066b23",
+  "modules/viral_annotation/scripts/publish_gene_annotations.py": "656503e4a139fa782549fa645efefa8350b23e159d39005706e80b93e8389e1f",
   "modules/viral_annotation/scripts/run_tool.py": "fe0d130d5f753979716a6d141654a6caf1ccf22b1b0c145ba0d6d7e389040feb",
   "modules/viral_annotation/scripts/summarize.py": "0733d1ae28fd76b3eb38f0c3f319c5a76d97c9cbc55698109f583f0fc3021834",
   "workflow/scripts/annotation/dramv_context.py": "4a206afca93bb66cc04ac5e6aeaec2b1eeafa012938cadc10619306a6a746400",
@@ -63,6 +64,7 @@
   "annotation_viral_context": 1,
   "dramv_flag_correction": 1,
   "publish_annotation_features": 2,
+  "publish_retained_gene_annotations": 1,
   "summarize_viral_annotation": 1,
   "viral_annotation_tool": 2
  },
@@ -75,6 +77,8 @@
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/flag_delta.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/gained_genes.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/genes.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/genes.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.status.json",
     "<PROJECT>/runs/a/results/viral_annotation/eggnog/features.tsv",
     "<PROJECT>/runs/a/results/viral_annotation/status.json"
@@ -194,6 +198,30 @@
    "wildcards": {
     "tool": "eggnog"
    }
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/retained-genes.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/viral_annotation/scripts/publish_gene_annotations.py --catalog <PROJECT>/catalog.fna --source <PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv --assessment <PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json --table <PROJECT>/runs/a/results/viral_annotation/dramv/genes.tsv --status <PROJECT>/runs/a/results/viral_annotation/dramv/genes.status.json --native > <PROJECT>/runs/a/logs/viral_annotation/shared/retained-genes.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/annotations.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/flag_correction/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/viral_annotation/shared/retained-genes.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/genes.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/dramv/genes.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_retained_gene_annotations",
+   "wildcards": {}
   },
   {
    "benchmark": [

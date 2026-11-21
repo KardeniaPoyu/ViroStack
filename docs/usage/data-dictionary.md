@@ -610,6 +610,13 @@ Product type is `votu_features@1`.
 | `amg_flags` | `string` | source_values | `dramv_amg_flags` |  |
 | `rank_summary` | `string` | source_values | `dramv_rank_summary` |  |
 
+### `viral_annotation.dramv_genes`
+
+Product type is `gene_annotations@1`.
+
+- `status` is `dramv/genes.status.json`.
+- `table` is `dramv/genes.tsv`.
+
 ### `viral_annotation.eggnog`
 
 Product type is `votu_features@1`.

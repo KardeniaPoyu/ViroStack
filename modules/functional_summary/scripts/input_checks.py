@@ -48,20 +48,28 @@ def _verify_gene(binding, schemas):
     initial = file_sha256(status)
     record = read_json(status)
     read_product(status, schemas["status@1"])
-    if record.get("state") != "completed":
+    native = binding.get("origin") == "this_run"
+    if native:
+        if (
+            record.get("state") not in {"completed", "no_hits", "empty_candidates"}
+            or record.get("origin") != "this_run"
+        ):
+            raise ValueError(f"{status}: no usable native gene annotation receipt")
+    elif record.get("state") != "completed":
         raise ValueError(f"{status}: only a completed gene annotation receipt can bind a retained artifact")
     expected = retained_reference(status, binding["role"])
-    if expected != (artifact, binding["sha256"]):
+    if expected is None or expected[0] != artifact or (not native and expected[1] != binding["sha256"]):
         raise ValueError(f"{status}: retained artifact selection changed after planning")
+    artifact_digest = expected[1]
     table_digest = file_sha256(table)
     if table_digest != record.get("table_sha256"):
         raise ValueError(f"{status}: gene table digest differs from its status")
     read_product(table, schemas[GENES])
     if file_sha256(table) != table_digest or file_sha256(status) != initial:
         raise ValueError(f"{status}: gene inputs changed during validation")
-    if file_sha256(artifact) != binding["sha256"]:
+    if file_sha256(artifact) != artifact_digest:
         raise ValueError(f"{status}: retained artifact digest differs for {binding['role']}")
-    return {"table_sha256": table_digest, "status_sha256": initial, "artifact_sha256": binding["sha256"]}
+    return {"table_sha256": table_digest, "status_sha256": initial, "artifact_sha256": artifact_digest}
 
 
 def _verify_abundance(files, schema):

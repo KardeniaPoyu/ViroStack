@@ -4,6 +4,10 @@
 name: viral_annotation
 order: 8
 provides:
+  dramv_genes:
+    type: gene_annotations@1
+    when: {setting: tools.dramv, equals: true}
+    files: {table: dramv/genes.tsv, status: dramv/genes.status.json}
   genomad:
     type: votu_features@1
     when: {setting: tools.genomad, equals: true}
@@ -106,6 +110,11 @@ provides:
       identity_method: {type: string, unit: label, compatibility_name: imgvr_identity_method}
 
 reuse_order: 5
+retained_product_inputs:
+  mge_annotations:
+    product: dramv_genes
+    files: {mge_annotations: dramv/annotations.tsv}
+
 reuse:
   upstream:
   - qc

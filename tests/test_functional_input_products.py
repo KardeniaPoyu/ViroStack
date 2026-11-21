@@ -1,6 +1,7 @@
 """Saved functional input bindings, with arbitrary inert fixture labels."""
 
 import json
+import runpy
 import shutil
 import subprocess
 import sys
@@ -226,3 +227,86 @@ def test_imported_abundance_binding_does_not_lookup_retired_producer(saved_input
     )
     hooks = load_hooks(ROOT / "modules/functional_summary/hooks.py")
     assert hooks.functional_abundance_inputs(context) == files
+
+
+def write_native_functional_gene_config(root):
+    api = runpy.run_path(str(ROOT / "scripts/plan_fingerprint.py"))
+    modules = {
+        "viral_annotation": {"enabled": True, "parameters": {"tools": {"dramv": True}}},
+        "functional_summary": {
+            "enabled": True,
+            "parameters": {"mge": {"enabled": True, "abundance": "table.tsv"}},
+        },
+    }
+    return api["make_project"](root, modules)
+
+
+@pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")
+def test_functional_summary_uses_native_gene_receipt(tmp_path):
+    config = write_native_functional_gene_config(tmp_path)
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/pipeline.py"), "plan", "--config", str(config), "--cores", "1"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "rule publish_retained_gene_annotations:" in result.stdout
+    check = result.stdout.split("rule functional_summary_validate_inputs:", 1)[1].split("\n\n", 1)[0]
+    assert "dramv/genes.tsv" in check and "dramv/genes.status.json" in check
+    assert "dramv/annotations.tsv" in check
+    report = result.stdout.split("rule evidence_mge:", 1)[1].split("\n\n", 1)[0]
+    assert "dramv/annotations.tsv" in report and "validated/mge.json" in report
+
+
+def test_native_gene_projection_uses_recorded_ids_and_retains_legacy_bytes(tmp_path):
+    catalog = put(tmp_path / "catalog.fna", ">v1\nACGTACGT\n")
+    source = put(
+        tmp_path / "annotations.tsv",
+        "\tscaffold\tamg_flags\tstart_position\tend_position\norf-1\tv1\tmarker\t2.0\t4\n",
+    )
+    assessment = tmp_path / "assessment.json"
+    write_status(assessment, "completed", origin="this_run")
+    table, status = tmp_path / "genes.tsv", tmp_path / "genes.status.json"
+    program = ROOT / "modules/viral_annotation/scripts/publish_gene_annotations.py"
+    command = [
+        sys.executable,
+        str(program),
+        "--catalog",
+        str(catalog),
+        "--source",
+        str(source),
+        "--assessment",
+        str(assessment),
+        "--table",
+        str(table),
+        "--status",
+        str(status),
+    ]
+    previous = source.read_bytes()
+    subprocess.run([*command, "--native"], check=True)
+    assert source.read_bytes() == previous
+    assert table.read_text().splitlines()[1].split("\t")[:4] == ["v1", "orf-1", "2", "4"]
+    binding = {
+        "gene": {
+            "files": {"table": str(table), "status": str(status)},
+            "role": "mge_annotations",
+            "artifact": str(source),
+            "origin": "this_run",
+        },
+        "abundance": None,
+    }
+    BINDS.verify_inputs(binding, tmp_path / "verified.json")
+    source.write_text("scaffold\tamg_flags\nv1\tmarker\n")
+    rejected = subprocess.run([*command, "--native"], capture_output=True, text=True)
+    assert rejected.returncode != 0 and "no recorded gene identifier" in rejected.stderr
+    subprocess.run(command, check=True)
+    assert json.loads(status.read_text())["state"] == "unavailable"
+
+    source.write_text("scaffold\tamg_flags\n")
+    write_status(assessment, "empty_candidates", origin="this_run")
+    mismatch = subprocess.run([*command, "--native"], capture_output=True, text=True)
+    assert mismatch.returncode != 0 and "candidate state differs" in mismatch.stderr
+    catalog.write_text("")
+    subprocess.run([*command, "--native"], check=True)
+    assert json.loads(status.read_text())["state"] == "empty_candidates"
+    BINDS.verify_inputs(binding, tmp_path / "verified-empty.json")
