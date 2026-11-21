@@ -105,6 +105,11 @@ NEXT: Every member must appear in one vOTU, once, with exactly one row in the me
 
 NEXT: One abundance.tsv row joins counts, TPM, RPKM and mean depth of one abundance set. Edit CONFIG: under modules.result_summary.parameters.imports set all four of counts, tpm, rpkm and mean_depth to the matrices of one set (one run and policy), or leave all four null to read viral_abundance's default_policy. Ask the user which set the study reports if unsure; never fill the missing ones with matrices of another set. Then rerun `python scripts/pipeline.py check --config CONFIG`.
 
+<a id="cfg023"></a>
+## CFG023: result_summary selects a source that no installed module reads
+
+NEXT: The source named in the message is an import or a producer output of this run, but the module that reads it for annotation.tsv (for PhaBOX, modules/phabox) is not in this checkout or release. Writing the summary anyway would mark the source completed with empty columns. Either install the module that reads it (restore the module directory, or add it as an external module), or edit CONFIG to stop selecting the source (set its modules.result_summary.parameters.imports entry to null, or turn the tool off in the producing module). Ask the user which they intend. Then rerun `python scripts/pipeline.py check --config CONFIG`.
+
 <a id="res001"></a>
 ## RES001: Database path or version is not configured
 

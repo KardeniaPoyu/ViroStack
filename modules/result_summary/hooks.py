@@ -9,8 +9,10 @@ from lib.feature_products import declared_products, external_product, name_ok
 
 def summary_adapters(self, sources):
     """Bind saved readers from the available input roles."""
+    reader = load_hooks(self.repo / "modules/result_summary/scripts/retained_inputs.py")
+    if unread := reader.unread_sources(sources):
+        raise ConfigError(reader.unread_source_message(unread, code=False), code="CFG023")
     try:
-        reader = load_hooks(self.repo / "modules/result_summary/scripts/retained_inputs.py")
         return reader.available_adapters(sources)
     except ValueError as exc:
         raise ConfigError(str(exc), code="CFG006") from exc

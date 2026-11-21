@@ -83,6 +83,7 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 ### Fixes
 
 - Require the completed-product receipt to match the declared supplementary table path exactly, and match the copied bytes to its checksum before publishing the export.
+- **Defect fix: a selected summary source without a reader stops the summary (`CFG023`).** `result_summary` called only the readers declared by installed modules and skipped any other selected source, yet still marked it `completed`. With `modules/phabox` removed, for example, a PhaBOX import or a PhaBOX table from `viral_annotation` gave empty PhaBOX columns in `annotation.tsv` with `phabox_state` and `sources.tsv` both `completed`, a lifestyle report that called every vOTU `Unresolved`, and no PhaBOX family fallback in the taxonomy consensus, without an error. `plan`/`check` now stop with `CFG023` when a selected source has no reader, and the summary script refuses such a selection before it writes anything. Runs whose sources all have readers are unchanged. New `tests/test_summary_missing_reader.py` (fails without the fix).
 
 ### Refactor: decoupling (no method change)
 
