@@ -142,3 +142,18 @@ def write_abundance_table(manifest, catalog_ids, output, *, metadata=None, origi
             raise ValueError("Abundance manifest changed while writing its long table")
         staged.replace(output)
     return sources
+
+
+def verify_abundance_table(path, fields, rows):
+    """Confirm the shared view has exactly the bytes the input binding implies."""
+    checksum = hashlib.sha256()
+
+    class DigestStream:
+        def write(self, data):
+            checksum.update(data.encode("utf-8"))
+
+    writer = csv.DictWriter(DigestStream(), fieldnames=fields, delimiter="\t")
+    writer.writeheader()
+    writer.writerows(rows)
+    if file_sha256(path) != checksum.hexdigest():
+        raise ValueError(f"{path}: projected abundance differs from the selected matrices")

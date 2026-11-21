@@ -171,9 +171,14 @@ def select_abundance_bundle(config):
 
 
 @pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")
-def test_report_projects_selected_abundance_without_result_summary(tmp_path, archived):
+@pytest.mark.parametrize("with_summary", (False, True))
+def test_report_projects_selected_abundance(tmp_path, archived, with_summary):
     config, _, _, _, _ = archived
     select_abundance_bundle(config)
+    if with_summary:
+        settings = yaml.safe_load(config.read_text())
+        settings["modules"]["result_summary"] = {"enabled": True}
+        config.write_text(yaml.safe_dump(settings))
     run = tmp_path / "run"
     plan = subprocess.run(
         [
@@ -189,16 +194,35 @@ def test_report_projects_selected_abundance_without_result_summary(tmp_path, arc
         text=True,
     )
     assert plan.returncode == 0, plan.stdout + plan.stderr
-    assert "rule project_mag_report_virus_abundance:" in plan.stdout
-    assert "results/result_summary" not in plan.stdout
+    assert plan.stdout.count("rule publish_abundance_projection:") == 1
+    if with_summary:
+        target = run / "results/result_summary/abundance.tsv"
+        join = plan.stdout.split("rule mag_virus_join:", 1)[1].split("\n\n", 1)[0]
+        assert str(target) in join
+    else:
+        target = run / "work/mag_virus_integration/virus_abundance.tsv"
+        assert "results/result_summary" not in plan.stdout
     [command] = [
         shlex.split(line.removeprefix("Shell command: "))
         for line in plan.stdout.splitlines()
-        if line.startswith("Shell command: ") and "project_virus_abundance.py" in line
+        if line.startswith("Shell command: ") and "project_abundance_set.py" in line
     ]
     subprocess.run([sys.executable, *command[1 : command.index(">")]], check=True)
-    path = run / "work/mag_virus_integration/virus_abundance.tsv"
-    with path.open(newline="") as handle:
+    if with_summary:
+        [summary] = [
+            shlex.split(line.removeprefix("Shell command: "))
+            for line in plan.stdout.splitlines()
+            if line.startswith("Shell command: ") and "publish_summary.py" in line
+        ]
+        args = summary[1 : summary.index(">")]
+        assert "--published-abundance" in args
+        subprocess.run([sys.executable, *args], check=True)
+        baseline = tmp_path / "previous-layout"
+        direct = [part for part in args if part != "--published-abundance"]
+        direct[direct.index("--outdir") + 1] = str(baseline)
+        subprocess.run([sys.executable, *direct], check=True)
+        assert target.read_bytes() == (baseline / "abundance.tsv").read_bytes()
+    with target.open(newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
     assert [(row["sample_id"], row["votu"], row["tpm"]) for row in rows] == [
         ("sB", "label-v", "4.0000"),

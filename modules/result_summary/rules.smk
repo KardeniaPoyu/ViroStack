@@ -86,6 +86,15 @@ if CTX.enabled("result_summary"):
         f" --catalog-manifest {shlex.quote(_summary_catalog.manifest)}" if _summary_catalog.manifest else ""
     )
     _summary_metadata = CTX.config["samples"] or ""
+    _summary_abundance = CTX.result("result_summary", "abundance.tsv")
+    _summary_projection_inputs = []
+    _summary_projection_arg = ""
+    if _bundle_arg:
+        _default_abundance_projection = register_abundance_projection(
+            _summary_abundance, _summary_catalog, _bundle_spec, _summary_metadata
+        )
+        _summary_projection_inputs = [_default_abundance_projection]
+        _summary_projection_arg = " --published-abundance"
     _summary_adapters = CTX.summary_adapters(_legacy_sources)
     _summary_arguments = []
     if "iphop" in _summary_adapters and "iphop_record" in _summary_sources:
@@ -178,6 +187,7 @@ if CTX.enabled("result_summary"):
                 statuses=[*_summary_statuses.values(), *_abundance_marker_inputs],
                 features=_feature_paths,
                 metadata=[_summary_metadata] if _summary_metadata else [],
+                abundance_projection=_summary_projection_inputs,
             output:
                 features=CTX.result("result_summary", "features.tsv"),
                 columns=CTX.result("result_summary", "features.columns.tsv"),
@@ -185,7 +195,7 @@ if CTX.enabled("result_summary"):
                 feature_status=CTX.result("result_summary", "feature_status.json"),
                 retained_inputs=directory(CTX.result("result_summary", "retained_inputs")),
                 annotation=CTX.result("result_summary", "annotation.tsv"),
-                abundance=CTX.result("result_summary", "abundance.tsv"),
+                abundance=[] if _summary_projection_inputs else _summary_abundance,
                 states=CTX.result("result_summary", "sources.tsv"),
                 status=CTX.result("result_summary", "status.json"),
                 lifestyle=CTX.result("result_summary", "lifestyle_by_sample.tsv"),
@@ -202,7 +212,7 @@ if CTX.enabled("result_summary"):
                 script=str(CTX.repo / "modules/result_summary/scripts/publish_summary.py"),
                 binding=_summary_binding,
                 products=json.dumps(_all_feature_products, sort_keys=True),
-                retained_args=f"{_summary_arguments}{_bundle_arg}",
+                retained_args=f"{_summary_arguments}{_bundle_arg}{_summary_projection_arg}",
                 metadata_arg=(f" --metadata {shlex.quote(_summary_metadata)}" if _summary_metadata else ""),
                 out=CTX.result("result_summary"),
                 catalog_receipt=_summary_catalog_arg,
@@ -226,13 +236,14 @@ if CTX.enabled("result_summary"):
                 features=_feature_paths,
                 abundance_members=_bundle_inputs,
                 metadata=[_summary_metadata] if _summary_metadata else [],
+                abundance_projection=_summary_projection_inputs,
             output:
                 features=CTX.result("result_summary", "features.tsv"),
                 columns=CTX.result("result_summary", "features.columns.tsv"),
                 feature_sources=CTX.result("result_summary", "feature_sources.tsv"),
                 feature_status=CTX.result("result_summary", "feature_status.json"),
                 annotation=CTX.result("result_summary", "annotation.tsv"),
-                abundance=CTX.result("result_summary", "abundance.tsv"),
+                abundance=[] if _summary_projection_inputs else _summary_abundance,
                 sources=CTX.result("result_summary", "sources.tsv"),
                 status=CTX.result("result_summary", "status.json"),
                 lifestyle=CTX.result("result_summary", "lifestyle_by_sample.tsv"),
@@ -249,7 +260,7 @@ if CTX.enabled("result_summary"):
                 script=str(CTX.repo / "modules/result_summary/scripts/publish_summary.py"),
                 products=json.dumps(_all_feature_products, sort_keys=True),
                 history=json.dumps(_typed_summary_history),
-                bundle=_bundle_arg,
+                bundle=f"{_bundle_arg}{_summary_projection_arg}",
                 metadata=(f" --metadata {shlex.quote(_summary_metadata)}" if _summary_metadata else ""),
                 out=CTX.result("result_summary"),
                 catalog_receipt=_summary_catalog_arg,
@@ -261,7 +272,6 @@ if CTX.enabled("result_summary"):
 
     _virome_ext = _summary_options["extensions"]
     _summary_annotation = CTX.result("result_summary", "annotation.tsv")
-    _summary_abundance = CTX.result("result_summary", "abundance.tsv")
     _summary_state = CTX.result("result_summary", "status.json")
     _summary_source_table = CTX.result("result_summary", "sources.tsv")
     _ext_out = CTX.result("result_summary", "extensions")

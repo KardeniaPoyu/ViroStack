@@ -20,43 +20,19 @@ if CTX.enabled("mag_virus_integration"):
     )
     if _mvi["virus_abundance"] or "virus_abundance" in _mvi_saved:
         _mvi_virus = CTX.mag_report_input(_mvi, _mvi_saved, CTX.mvi_input, "virus_abundance", lambda: None)
+    elif _default_abundance_projection is not None:
+        _mvi_virus = _default_abundance_projection
     elif CTX.enabled("result_summary"):
-        # Existing projects record this compatibility path in their join provenance.
+        # Historical four-matrix imports still use the retained compatibility writer.
         _mvi_virus = CTX.result("result_summary", "abundance.tsv")
     else:
         _mvi_catalog, _mvi_abundance_binding = CTX.mag_report_viral_abundance()
-        _mvi_virus = CTX.work("mag_virus_integration", "virus_abundance.tsv")
-        _mvi_optional_input_flags = [
-            token
-            for flag, value in (
-                ("--catalog-manifest", _mvi_catalog.manifest),
-                ("--metadata", CTX.config["samples"]),
-            )
-            if value
-            for token in (flag, value)
-        ]
-
-        rule project_mag_report_virus_abundance:
-            input:
-                catalog=_mvi_catalog.sequence_file,
-                catalog_manifest=[_mvi_catalog.manifest] if _mvi_catalog.manifest else [],
-                abundance=list(_mvi_abundance_binding["files"].values()),
-                metadata=[CTX.config["samples"]] if CTX.config["samples"] else [],
-            output:
-                table=ensure(CTX.work("mag_virus_integration", "virus_abundance.tsv"), non_empty=True),
-            log:
-                CTX.log("mag_virus_integration", "shared", "virus_abundance.log"),
-            benchmark:
-                CTX.log("mag_virus_integration", "shared", "virus_abundance.benchmark.tsv")
-            conda:
-                CTX.env("core-python")
-            params:
-                script=str(CTX.repo / "modules/mag_virus_integration/scripts/project_virus_abundance.py"),
-                binding=json.dumps(_mvi_abundance_binding, sort_keys=True),
-                optional=shlex.join(_mvi_optional_input_flags),
-            shell:
-                "python {params.script:q} --catalog {input.catalog:q} --binding {params.binding:q} "
-                "{params.optional} --output {output.table:q} > {log:q} 2>&1"
+        _mvi_virus = register_abundance_projection(
+            CTX.work("mag_virus_integration", "virus_abundance.tsv"),
+            _mvi_catalog,
+            _mvi_abundance_binding,
+            CTX.config["samples"],
+        )
 
     _mvi_host = CTX.mag_report_input(
         _mvi,
@@ -74,9 +50,7 @@ if CTX.enabled("mag_virus_integration"):
         _mvi_saved,
         CTX.mvi_input,
         "mag_function",
-        lambda: (
-            CTX.result("mag_annotation", "mag_function.tsv") if CTX.enabled("mag_annotation") else None
-        ),
+        lambda: (CTX.result("mag_annotation", "mag_function.tsv") if CTX.enabled("mag_annotation") else None),
     )
     if _mvi["function_adapter"] not in ("legacy", "typed"):
         raise ValueError("mag_virus_integration.function_adapter must be legacy or typed")

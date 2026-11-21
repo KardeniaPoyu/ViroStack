@@ -1,4 +1,4 @@
-"""Project one bound abundance set for the existing report writer."""
+"""Project one bound abundance set as a long table."""
 
 import argparse
 import json

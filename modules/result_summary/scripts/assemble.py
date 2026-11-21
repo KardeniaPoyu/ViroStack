@@ -12,7 +12,12 @@ from merge_features import catalog_sizes
 from merged_annotation import merge_declared_features, write_merged_annotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "workflow/scripts"))
-from lib.abundance_table import ABUNDANCE_FIELDS, write_abundance_table  # noqa: E402
+from lib.abundance_table import (
+    ABUNDANCE_FIELDS,
+    abundance_rows,
+    verify_abundance_table,
+    write_abundance_table,
+)  # noqa: E402
 from lib.catalog_input import verified_catalog  # noqa: E402
 from lib.contracts import read_json  # noqa: E402
 from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, public_state  # noqa: E402
@@ -69,7 +74,16 @@ def legacy_status(size, bound, metadata):
 
 
 def write_summary(
-    catalog, products, history, outdir, *, abundance=None, metadata=None, results=None, input_files=()
+    catalog,
+    products,
+    history,
+    outdir,
+    *,
+    abundance=None,
+    metadata=None,
+    results=None,
+    input_files=(),
+    published_abundance=False,
 ):
     catalog, outdir = Path(catalog), Path(outdir)
     sizes = catalog_sizes(catalog)
@@ -80,7 +94,18 @@ def write_summary(
         states = write_merged_annotation(
             catalog, products, stage, provenance, history, stage / "annotation.tsv", sizes=sizes
         )
-        if abundance is None:
+        if published_abundance:
+            if abundance is None:
+                raise ValueError("The published abundance table requires a bound abundance set")
+            bound, fields, rows = abundance_rows(
+                abundance["manifest"],
+                sizes,
+                metadata=metadata,
+                origin=abundance["origin"],
+                bound_files=abundance.get("files"),
+            )
+            verify_abundance_table(outdir / "abundance.tsv", fields, rows)
+        elif abundance is None:
             write_compatibility_tsv(stage / "abundance.tsv", (), ABUNDANCE_FIELDS)
             bound = None
         else:
@@ -133,6 +158,7 @@ def main(argv=None):
     abundance = parser.add_mutually_exclusive_group()
     abundance.add_argument("--abundance", type=Path)
     abundance.add_argument("--abundance-json", type=json.loads)
+    parser.add_argument("--published-abundance", action="store_true")
     args = parser.parse_args(argv)
     specifications = read_json(args.products) if args.products else args.products_json
     write_summary(
@@ -145,6 +171,7 @@ def main(argv=None):
         abundance=read_json(args.abundance) if args.abundance else args.abundance_json,
         metadata=args.metadata,
         results=args.results,
+        published_abundance=args.published_abundance,
         input_files=[
             path for path in (args.products, args.history, args.abundance, args.catalog_manifest) if path
         ],

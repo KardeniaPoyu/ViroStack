@@ -1,12 +1,12 @@
 {
  "code": {
-  "modules/result_summary/scripts/assemble.py": "39b822a8281211c309fd53019e1ef33c92f846dbda7a480cc9fdd637e9f81214",
+  "modules/result_summary/scripts/assemble.py": "fc0cb5362be03de82776ced50c6c2c5bdf2df4d1e698784854271ece7e637b20",
   "modules/result_summary/scripts/compatibility_history.py": "2ad26314783dd23609a21216bd33a4934fbff8e6a7b81eb34b417221ae47b6ee",
   "modules/result_summary/scripts/compatibility_view.py": "ffb4a450b802cddd9b7efebc277648f54f456bc9c25645d21433d4d671271f31",
   "modules/result_summary/scripts/merge_features.py": "a7d60382baf1b722a33970d5c509d639a1fc2d16f3ec8b629a40ffec1decb333",
   "modules/result_summary/scripts/merged_annotation.py": "6a2681b6dc9c659403cd9cdd6db919006cd9f04024a21d3be3b95609baeaa195",
   "modules/result_summary/scripts/publish_summary.py": "7671b0e007fabe4c65989345715fb7c88cabe1c4902dfef2c155e5b30e803cce",
-  "modules/result_summary/scripts/retained_build.py": "5040b509d0d504d95c5a1dee08acea6c23eb557210af5d1b702d15d5448350a4",
+  "modules/result_summary/scripts/retained_build.py": "747cb212b7523c4a3db3276d13304eed0d07d12acf5517e9385ca99d328cf8a1",
   "modules/result_summary/scripts/retained_inputs.py": "a81c047f5c941af3e60becc43f13d79bfeb3728ba24870e4eee21d8dc932f380",
   "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
   "modules/result_summary/scripts/retained_views.py": "2cc0d715a615a242bcf6503e48506cdc44513fb2eff79b384f77693c939cb284",
@@ -36,7 +36,7 @@
   "workflow/scripts/databases/receipt_check.py": "e7f5c84a283cf656196aa5bf6f119d65ef5e3d2e76173342784ed921fe72c1c9",
   "workflow/scripts/databases/tool_setup.py": "e157bdd97ce0dad177b2793b9128af8e763a2d44c9ecce66c153dabebbe52bd0",
   "workflow/scripts/lib/abundance_bundle.py": "d34c3baa35cc0c50959bc4716cd6ca06c938d0112a19b71111ca16e9659d522b",
-  "workflow/scripts/lib/abundance_table.py": "92c276ad4211da39653680c7c1be56c1b636777adb780c3f857a16fc2b68180c",
+  "workflow/scripts/lib/abundance_table.py": "1818a71b53f476ac0634e46c57ed2b283266b7731e5e6aa93d637ab53be8160e",
   "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
   "workflow/scripts/lib/catalog_input.py": "71318fb2bfb5eed1be528782064d9951259eef88b1bafdbc3a080208164398f5",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
@@ -45,6 +45,7 @@
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/feature_products.py": "a986575753a6d6cbfb2ede538725f685a67b6e707f2e9ae0dc702cf7827f8758",
   "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
+  "workflow/scripts/lib/project_abundance_set.py": "d41a7e27a55c2789e7781c429881eef6311775308820d245f414795816713c2f",
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
@@ -57,6 +58,7 @@
  },
  "job_counts": {
   "all": 1,
+  "publish_abundance_projection": 1,
   "publish_abundance_set_product": 2,
   "publish_default_abundance_set_product": 1,
   "publish_typed_summary": 1,
@@ -85,6 +87,35 @@
    "resources": {},
    "rule": "all",
    "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/abundance_projection/results/result_summary/abundance.tsv.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/lib/project_abundance_set.py --catalog <PROJECT>/catalog.fna --binding '{\"files\": {\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv\", \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv\"}, \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"origin\": \"this_run\"}' --metadata <PROJECT>/samples.tsv --output <PROJECT>/runs/a/results/result_summary/abundance.tsv > <PROJECT>/runs/a/logs/abundance_projection/results/result_summary/abundance.tsv.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv",
+    "<PROJECT>/samples.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/abundance_projection/results/result_summary/abundance.tsv.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_abundance_projection",
+   "wildcards": {
+    "projection": "results/result_summary/abundance.tsv"
+   }
   },
   {
    "benchmark": [
@@ -176,12 +207,13 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/result_summary/scripts/publish_summary.py --catalog <PROJECT>/catalog.fna --products-json '{}' --history-json '{\"emitter_order\": []}' --outdir <PROJECT>/runs/a/results/result_summary --results <PROJECT>/runs/a/results --abundance-json '{\"files\": {\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv\", \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv\"}, \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"origin\": \"this_run\"}' --metadata <PROJECT>/samples.tsv > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/result_summary/scripts/publish_summary.py --catalog <PROJECT>/catalog.fna --products-json '{}' --history-json '{\"emitter_order\": []}' --outdir <PROJECT>/runs/a/results/result_summary --results <PROJECT>/runs/a/results --abundance-json '{\"files\": {\"counts\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv\", \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_rpkm.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_tpm.tsv\"}, \"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json\", \"origin\": \"this_run\"}' --published-abundance --metadata <PROJECT>/samples.tsv > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
    "input": [
     "<PROJECT>/catalog.fna",
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/abundance-set.product.json",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_counts_breadth_filtered.tsv",
     "<PROJECT>/runs/a/results/viral_abundance/coverm_primary/votu_mean_depth.tsv",
@@ -193,7 +225,6 @@
     "<PROJECT>/runs/a/logs/result_summary/shared/summary.log"
    ],
    "output": [
-    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
     "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
     "<PROJECT>/runs/a/results/result_summary/feature_sources.tsv",
     "<PROJECT>/runs/a/results/result_summary/feature_status.json",

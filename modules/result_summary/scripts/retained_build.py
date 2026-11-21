@@ -21,7 +21,7 @@ sys.path[:0] = [
 ]
 from common import fasta, status, table
 
-from lib.abundance_table import abundance_rows
+from lib.abundance_table import ABUNDANCE_FIELDS, abundance_rows, verify_abundance_table
 from lib.catalog_input import verified_catalog
 from compatibility_view import LAYOUT
 from retained_inputs import NATIVE_TABLE_COLUMNS, decode_retained_inputs
@@ -198,6 +198,7 @@ def main(argv=None):
         help="Versioned binding for retained tables and bundles",
     )
     p.add_argument("--abundance-json", type=json.loads)
+    p.add_argument("--published-abundance", action="store_true")
     p.add_argument("--metadata", default="")
     p.add_argument("--out", required=True)
     p.add_argument("--imgvr-identity", type=float, default=95.0)
@@ -210,6 +211,8 @@ def main(argv=None):
         help="Publish one primary merge with these declared features",
     )
     a = p.parse_args(argv)
+    if a.published_abundance and not a.abundance_json:
+        p.error("The published abundance table requires a bound abundance set")
     a.catalog = str(verified_catalog(a.catalog, manifest=a.catalog_manifest))
     try:
         binding = decode_retained_inputs(a.retained_inputs)
@@ -472,6 +475,10 @@ def main(argv=None):
                     mean_depth=matrices["mean_depth"][votu][sample],
                 )
                 abundance.append(row)
+    abundance_path = out / "abundance.tsv"
+    abundance_fields = fields(abundance, ABUNDANCE_FIELDS)
+    if a.published_abundance:
+        verify_abundance_table(abundance_path, abundance_fields, abundance)
     feature_columns, feature_sources = write_retained_annotation(
         a.catalog,
         out / "annotation.tsv",
@@ -482,14 +489,8 @@ def main(argv=None):
         planned=a.merge_products_json,
         binding=binding,
     )
-    table(
-        out / "abundance.tsv",
-        fields(
-            abundance,
-            ["sample_id", "sample", "votu", "count", "tpm", "rpkm", "mean_depth"],
-        ),
-        abundance,
-    )
+    if not a.published_abundance:
+        table(abundance_path, abundance_fields, abundance)
     tables = [
         ("lifestyle_by_sample.tsv", LIFESTYLE_FIELDS),
         ("lifestyle_summary.tsv", LIFESTYLE_SUMMARY_FIELDS),
