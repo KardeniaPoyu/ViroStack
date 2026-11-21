@@ -7,7 +7,7 @@
   "modules/qc/scripts/process.py": "edc81cfb40fc69f0ae6983de122e39e1b66fc5360a8c161a76e14099cd5811dd",
   "modules/qc/scripts/project_sample_features.py": "1105b8b6f769997aa0ff88a7e5b02c7163ec21bfafc95773efd397739a0915ec",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "49cdfa0ea5c97ae36b7c8340836d5dc959bc854c6f1b266c04edfb6b3e911f59",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "2a4deff212f4120e111dc92c6cc11027a9bc8b162e185c650826900f9ac87a3a",
   "modules/viral_abundance/scripts/breadth_filtered.py": "1e1de98bd66f7283fe2324443aef814a77e760bf8c7ad9ef05b6f1092e2891bb",
   "modules/viral_abundance/scripts/map_reads.py": "e9d65694c987f6a93b9fe166f523679ac943748ae2cd383b60c680f64bf53eb4",
   "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",

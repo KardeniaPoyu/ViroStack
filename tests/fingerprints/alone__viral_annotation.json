@@ -4,7 +4,7 @@
   "modules/phabox/scripts/native_operation.py": "49586847d76325d0732f116ca18565b9f8edf629627d89d11f5d174d951c66d2",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "49cdfa0ea5c97ae36b7c8340836d5dc959bc854c6f1b266c04edfb6b3e911f59",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "2a4deff212f4120e111dc92c6cc11027a9bc8b162e185c650826900f9ac87a3a",
   "modules/viral_annotation/module.yaml": "2e99bb82820f6bd95c4db3ec78a1aa9a8dbb79517bbeb8decfd852dbea061582",
   "modules/viral_annotation/scripts/context.py": "e4c0bc58919c504189d78daab7260604d644dc6ba7067212e018e4a76f8fa1fd",
   "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",

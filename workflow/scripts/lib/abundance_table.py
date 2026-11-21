@@ -11,7 +11,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 
-from lib.abundance_bundle import check_external_abundance_origins  # noqa: E402
+from lib.abundance_bundle import check_external_abundance_origins, legacy_policy_label  # noqa: E402
 from lib.content_hash import file_sha256  # noqa: E402
 from lib.contracts import inside, read_json, schema_registry, validate_product  # noqa: E402
 from lib.tables import read_tsv  # noqa: E402
@@ -32,7 +32,7 @@ class AbundanceSources:
     @property
     def legacy_policy(self):
         # The compatibility status historically called an imported matrix set explicit.
-        return "explicit" if self.origin == "imported" else self.policy.removeprefix("coverm_")
+        return "explicit" if self.origin == "imported" else legacy_policy_label(self.policy)
 
 
 def _checked_sources(manifest, expected, origin, bound_files):

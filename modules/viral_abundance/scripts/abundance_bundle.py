@@ -32,6 +32,11 @@ def external_abundance_markers(paths):
     return result
 
 
+def legacy_policy_label(policy):
+    """Return the policy label used by the historical long-table receipt."""
+    return policy.removeprefix("coverm_")
+
+
 def read_policy_marker(path, *, strict=False):
     try:
         record = json.loads(Path(path).read_text())
