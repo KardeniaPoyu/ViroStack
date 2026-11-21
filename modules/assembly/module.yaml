@@ -38,11 +38,12 @@ evidence:
     environments built from pin files): two contigs (5,380 and 4,990 bp), each a substring of its known source (phiX174,
     synthetic); independent checker passed'
   next_gate: Representative data, memory sizing
-  execution_content: '`verified/e2e_86599` `1c8a9d066e3c` verified at `f01a6ed` (run 86599; equal digest at that
+  execution_content: '`verified/e2e_86599` `53169ce1854e` verified at `f01a6ed` (run 86599; equal digest at that
     commit; module selection and settings from that run''s recorded methods); execution content changed since (2026-11-20,
     audit V37: the shared helper `catalogs/common.py` changed (its FASTA reader also reads gzip); this module reads
     no FASTA through it, so commands and outputs are unchanged) D6 adds a projection or receipt for saved output.
-    Its compatibility tables were checked on inert fixtures.'
+    Its compatibility tables were checked on inert fixtures.
+    2026-11-21, goal acceptance-fixes F5: the shared product-cell checks in `lib/contracts.py` and `lib/feature_products.py` refuse number cells with underscores, surrounding spaces or non-decimal text; they validate saved products only, so commands and outputs are unchanged.'
 method_tools:
   megahit:
     order: 5

@@ -316,10 +316,13 @@ def finished_run(tmp_path, empty=False, imported=False):
         "clusters": results / "viral_catalog/clusters.tsv",
     }
     sources = {name: str(path) for name, path in {**members, **matrices}.items()}
+    # As the rule does: this run's own set is read with its policy folder's status, an imported set
+    # with the policy records found next to its matrices (CTX.summary_abundance_markers).
+    own_status = None if imported else str(folder / "status.json")
     command = [
         "--catalog",
         results / "viral_catalog/representatives.fna",
-        *retained_input_args(sources),
+        *retained_input_args(sources, abundance_status=own_status),
     ]
     command += ["--metadata", samples, "--out", results / "result_summary"]
     python(ROOT / "modules/result_summary/scripts/retained_build.py", *command)

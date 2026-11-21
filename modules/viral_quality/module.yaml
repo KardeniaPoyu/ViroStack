@@ -25,7 +25,7 @@ evidence:
     run); mixed reference/synthetic input gave 2 candidates, 1 retained; empty input gave `no_candidates`; independent
     checker passed'
   next_gate: Completeness accuracy, no-hit behaviour, upstream checksum, other database versions
-  execution_content: '`alone/viral_quality` `35d5bf077769` watched from `ea9648c` (2026-11-16); the CheckV pilot''s
+  execution_content: '`alone/viral_quality` `22f544c8d607` watched from `ea9648c` (2026-11-16); the CheckV pilot''s
     content was not recorded; execution content changed since (2026-11-17: `checkv_policy.py` writes `NA` instead
     of `0.0` in the `contamination` column of `decisions.tsv` when CheckV gave no estimate; tier decisions unchanged.
     2026-11-19, audit V22: a parent with several CheckV viral regions, which used to stop the step, is split and
@@ -43,7 +43,8 @@ evidence:
     The existing native rule''s default command and tier policy remain as before; 2026-11-20: native CheckV parent
     and subsequence identities are verified. The exact caller threshold is now explicit at its historical default.
     New gates were tested on fixtures.) D6 adds a projection or receipt for saved output. Its compatibility tables
-    were checked on inert fixtures.'
+    were checked on inert fixtures.
+    2026-11-21, goal acceptance-fixes F5: the shared product-cell checks in `lib/contracts.py` and `lib/feature_products.py` refuse number cells with underscores, surrounding spaces or non-decimal text; they validate saved products only, so commands and outputs are unchanged.'
 database_order:
   checkv: 1
 method_tools:

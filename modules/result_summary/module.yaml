@@ -12,10 +12,11 @@ moved_parameters:
     template_before: [feature_products]
   taxonomy_policy:
     to: taxonomy_consensus.policy
-    after: [table_adapters, feature_products, feature_imports]
+    # table_adapters, once the anchor of this row, is gone: keep the row where its drafts always had it.
+    after: [imports.tpm]
+    template_after: [feature_products, feature_imports]
 # These values are used only when rendering historical records without the new owner.
 moved_parameter_display_defaults:
-  table_adapters: []
   taxonomy_policy: legacy
 compatibility_deliver:
   - results/result_summary/lifestyle_summary.tsv
@@ -31,6 +32,16 @@ errors:
     Ask the user which set the study reports if unsure; never fill the missing ones
     with matrices of another set. Then rerun `python scripts/pipeline.py check --config
     CONFIG`.'
+- code: CFG024
+  after: CFG023
+  title: result_summary selects a source that no installed module reads
+  next_step: 'The source named in the message is an import or a producer output of this run, but the
+    module that reads it for annotation.tsv (for PhaBOX, modules/phabox) is not in this checkout or
+    release. Writing the summary anyway would mark the source completed with empty columns. Either
+    install the module that reads it (restore the module directory, or add it as an external module),
+    or edit CONFIG to stop selecting the source (set its modules.result_summary.parameters.imports
+    entry to null, or turn the tool off in the producing module). Ask the user which they intend.
+    Then rerun `python scripts/pipeline.py check --config CONFIG`.'
 deliver:
 - path: annotation.tsv
   order: 21

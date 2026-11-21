@@ -133,7 +133,7 @@ def check_external_inputs(run):
         out.append(result(name, "inputs", PASS if same else FAIL, f"reused {path}: sha256 {text}"))
     recorded = set(run.identity.get("input_contents") or [])
     for role, value in sorted((run.effective.get("inputs") or {}).items()):
-        if not value or not isinstance(value, str):
+        if not value or not isinstance(value, str) or role == "abundance_set":  # a product name, not a file
             continue
         if not recorded:
             out.append(result(name, "inputs", SKIP, f"inputs.{role}: no content identity recorded"))

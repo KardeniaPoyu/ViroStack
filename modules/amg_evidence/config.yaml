@@ -10,7 +10,8 @@ quality_summary: null
 # high_confidence only with CheckV contamination 0 (reason
 # checkv_contamination_without_host_coordinates); NA is written unknown and changes nothing.
 checkv_contamination: null
-# TPM matrix; null reads viral_abundance's default_policy. Every AMG table (genes.tsv, and
+# TPM matrix; null reads the run's abundance source: viral_abundance's default_policy, or the TPM of
+# the imported set inputs.abundance_set names (policy explicit). Every AMG table (genes.tsv, and
 # result_summary's KO, carrier and host tables) takes detection from it and names its policy
 # (abundance_policy, explicit for a named matrix); result_summary bound to another one is CFG020.
 abundance: null

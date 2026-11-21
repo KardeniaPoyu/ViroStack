@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
+from lib.abundance_bundle import ABUNDANCE_METRICS  # noqa: E402
 from lib.feature_products import name_ok  # noqa: E402
 from control.owner_declarations import ordered_owner_data  # noqa: E402
 
@@ -17,6 +18,32 @@ ADAPTERS = {name: spec for name, (_, spec) in ordered_owner_data(ROOT, "legacy_s
 NATIVE_TABLE_COLUMNS = {name: tuple(spec["columns"]) for name, spec in ADAPTERS.items() if "columns" in spec}
 BUNDLE_SOURCES = {name: tuple(spec["files"]) for name, spec in ADAPTERS.items() if "files" in spec}
 RESULT_ADAPTERS = tuple(ADAPTERS)
+# Input roles some installed module reads (legacy_summary_readers), plus the abundance matrices the
+# summary reads itself. A selected role outside this set would be published as `completed` with empty
+# columns, so it is refused (CFG024).
+READ_ROLES = frozenset(
+    role
+    for _, spec in ordered_owner_data(ROOT, "legacy_summary_readers").values()
+    for role in spec.get("sources", ())
+) | frozenset(ABUNDANCE_METRICS)
+# The summary takes clusters only together with members, and the reader of members reads both.
+COMPANION_ROLES = {"clusters": "members"}
+UNREAD_SOURCE = "CFG024"
+
+
+def unread_sources(sources):
+    """Selected input roles that no installed module reads, in name order."""
+    return sorted(
+        role for role in sources if role not in READ_ROLES and COMPANION_ROLES.get(role) not in READ_ROLES
+    )
+
+
+def unread_source_message(roles, *, code=True):
+    message = (
+        f"result_summary has no reader for the selected source(s) {', '.join(roles)}: the module that "
+        "reads them is not installed in this checkout"
+    )
+    return f"{message} ({UNREAD_SOURCE}; see docs/usage/errors.md#cfg023)" if code else message
 
 
 def available_adapters(sources):
@@ -167,6 +194,8 @@ def _decode(document: object) -> RetainedInputs:
     statuses = _paths(document["statuses"], "Source statuses")
     if unresolved := statuses.keys() - sources.keys():
         raise ValueError(f"Status has no selected source: {', '.join(sorted(unresolved))}")
+    if unread := unread_sources(sources):
+        raise ValueError(unread_source_message(unread))
     return RetainedInputs(sources, named, frozenset(document["bundles"]), statuses, bundle_status, markers)
 
 

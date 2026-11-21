@@ -21,12 +21,19 @@ def test_explicit_input_wins_and_roles_are_not_mixed(tmp_path):
     stored, records = explicit_products(
         {
             "prior": {"type": "abundance_set@1", "files": {"manifest": "historic/set.json"}},
+            "catalog": {"type": "votu_catalog@1", "files": {"manifest": "historic/catalog.json"}},
         },
         lambda value: str(tmp_path / value),
     )
     assert stored["prior"]["files"]["manifest"] == str(tmp_path / "historic/set.json")
     producer = Product(native, "abundance_set@1", "this_run", {"manifest": "new/set.json"})
-    assert select_product([producer, *records], "abundance_set@1").name == imported
+    catalog = Product("producer.catalog", "votu_catalog@1", "this_run", {"manifest": "new/catalog.json"})
+    assert select_product([catalog, *records], "votu_catalog@1").name == "import.catalog"
+    # An imported abundance set does not silently replace a producer's: one source per run (CFG023).
+    with pytest.raises(ValueError, match="More than one abundance set source") as caught:
+        select_product([producer, *records], "abundance_set@1")
+    assert caught.value.code == "CFG023"
+    assert select_product([producer, *records], "abundance_set@1", name=imported).name == imported
     assert select_product([producer, *records], "abundance_set@1", name=native) == producer
 
 

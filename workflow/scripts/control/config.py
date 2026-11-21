@@ -26,8 +26,10 @@ from control.modules import discover as _discover
 from control.modules import ordered_rule_paths
 from control.run_layout import layout
 from control.product_bindings import (
+    ABUNDANCE_KIND,
     explicit_products,
     produced_products,
+    resolve_abundance_source,
     select_product,
     validate_requirements,
 )
@@ -172,7 +174,7 @@ def moved_parameters(declaration):
         if (
             not name_ok(old)
             or not isinstance(entry, dict)
-            or not {"to", "after"} <= entry.keys() <= {"to", "after", "template_before"}
+            or not {"to", "after"} <= entry.keys() <= {"to", "after", "template_before", "template_after"}
         ):
             raise ConfigError(f"Invalid moved parameter declaration for {old!r}", code="CFG006")
         target = entry["to"]
@@ -192,9 +194,12 @@ def moved_parameters(declaration):
             )
         ):
             raise ConfigError(f"Invalid display position for moved parameter {old!r}", code="CFG006")
-        before = entry.get("template_before", [])
-        if not isinstance(before, list) or any(not name_ok(key) for key in before):
-            raise ConfigError(f"Invalid template display position for moved parameter {old!r}", code="CFG006")
+        for key in ("template_before", "template_after"):
+            names = entry.get(key, [])
+            if not isinstance(names, list) or any(not name_ok(item) for item in names):
+                raise ConfigError(
+                    f"Invalid template display position for moved parameter {old!r}", code="CFG006"
+                )
     return moves
 
 
@@ -351,7 +356,7 @@ class Context:
         except ValueError as exc:
             raise ConfigError(str(exc), code="CFG006") from exc
         supplied = raw.get("inputs") or {}
-        keys(supplied, allowed_inputs | {"products"}, "inputs")
+        keys(supplied, allowed_inputs | {"products", "abundance_set"}, "inputs")
         self._inputs = {
             key: self._external(supplied[key]) for key in supplied if key in allowed_inputs and supplied[key]
         }
@@ -364,6 +369,20 @@ class Context:
         self.input_paths.update(
             Path(file) for product in imported_products for file in product.files.values()
         )
+        # Which abundance set every consumer reads (audit V48, V30): resolved once, by abundance_source().
+        self._abundance_choice = supplied.get("abundance_set")
+        parts = self._abundance_choice.split(".") if isinstance(self._abundance_choice, str) else None
+        if self._abundance_choice is not None and (
+            parts is None
+            or not all(name_ok(part) for part in parts)
+            or not (len(parts) == 1 or (len(parts) == 2 and parts[0] == "import"))
+        ):
+            raise ConfigError(
+                "inputs.abundance_set must name an imported abundance set (import.NAME) or a module "
+                "that produces abundance_set@1 in this run",
+                code="CFG023",
+            )
+        self._abundance_source = None
         samples_path = None
         if raw.get("samples") is not None:
             samples_path = resolve(raw["samples"], self.project)
@@ -423,6 +442,8 @@ class Context:
                 *produced_products(descriptions, self.enabled, self.result, settings=self.module),
             ]
             validate_requirements(descriptions, self.enabled, self._products)
+            if self._abundance_choice is not None:
+                self.abundance_source()
             self.bound_products = {}
             self._product_needs = {
                 name: declared_requirements(module)
@@ -489,6 +510,8 @@ class Context:
             "databases": self.databases,
             "modules": self._modules,
         }
+        if self._abundance_choice is not None:
+            self.config["inputs"] = {**self.config["inputs"], "abundance_set": self._abundance_choice}
         if self.reuse is not None:
             self.config["reuse"] = self.reuse
         requirements = {kind for needs in self._product_needs.values() for kind in needs}
@@ -504,18 +527,48 @@ class Context:
             raise AttributeError(name)
         return bind_hook(self, name)
 
+    def abundance_source(self):
+        """(source, abundance sets) every consumer of this run reads: the one place that decides.
+
+        The source is ``inputs.abundance_set`` when set, else the only available one (an import or a
+        module declaring abundance_set@1); with more than one and no choice, CFG023. Consumers see
+        only its sets."""
+        if self._abundance_source is None:
+            try:
+                self._abundance_source = resolve_abundance_source(self._products, self._abundance_choice)
+            except ValueError as exc:
+                raise ConfigError(str(exc), code=getattr(exc, "code", "CFG006")) from exc
+        return self._abundance_source
+
     def products(self, kind):
-        """List enabled providers and explicit imports of one declared data type."""
+        """List enabled providers and explicit imports of one declared data type.
+
+        For abundance sets, only those of the run's one source (abundance_source)."""
         if kind not in PRODUCT_TYPES:
             raise ConfigError(f"Unknown product type {kind!r}", code="CFG006")
+        if kind == ABUNDANCE_KIND:
+            return self.abundance_source()[1]
         return tuple(product for product in self._products if product.kind == kind)
 
     def product(self, kind, *, name=None):
-        """Bind one data product; explicit imports take priority over producers."""
+        """Bind one data product; explicit imports take priority over producers.
+
+        An abundance set comes from the run's one source; a name outside it is CFG023."""
+        candidates = self._products
+        if kind == ABUNDANCE_KIND:
+            source, candidates = self.abundance_source()
+            if name is not None and name not in {item.name for item in candidates}:
+                if not any(item.kind == kind and item.name == name for item in self._products):
+                    raise ConfigError(f"No provider for {kind} named {name!r}", code="CFG006")
+                raise ConfigError(
+                    f"{name} is not an abundance set of the source this run reads ({source}); one run "
+                    "reads one abundance set",
+                    code="CFG023",
+                )
         try:
-            selected = select_product(self._products, kind, name=name)
+            selected = select_product(candidates, kind, name=name)
         except ValueError as exc:
-            raise ConfigError(str(exc), code="CFG006") from exc
+            raise ConfigError(str(exc), code=getattr(exc, "code", "CFG006")) from exc
         self.bound_products[selected.name] = selected
         return selected
 

@@ -14,7 +14,7 @@
   "workflow/scripts/lib/candidate_import.py": "d34c3baa35cc0c50959bc4716cd6ca06c938d0112a19b71111ca16e9659d522b",
   "workflow/scripts/lib/categorical_sample_features.py": "0e6f76bb381648208cf61f66af5fbb4a04a912ecf3990816663dd0bae31cba10",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
-  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/contracts.py": "1a789a9010ecf0c672c3c1c55df5955ee62a6411e5f732c24a061956a8beceb1",
   "workflow/scripts/lib/declared_python.py": "ce5a1134eb7182d7b81eea8a6a714679339127d5d599198ff3a60f70547881aa",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",

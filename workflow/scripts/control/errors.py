@@ -103,6 +103,15 @@ _CORE_REGISTRY: dict[str, ErrorInfo] = {
         "file. For a historical checkout, check the Snakefile's recorded rule inventory. Then rerun",
         "`python scripts/module_conformance.py`.",
     ),
+    "CFG023": _info(
+        "More than one abundance_set@1 source is available and CONFIG does not say which one the run reads",
+        "Every module of a run reads abundance from one source. The message lists the sources found:",
+        "imports (`import.NAME`, from `inputs.products`) and enabled modules that produce",
+        "abundance_set@1. Ask the user which one the study reports, then edit CONFIG: set",
+        "`inputs.abundance_set` to that source, or remove the other imports or disable the other",
+        "producing modules. A module setting that names an abundance set must name one of the chosen",
+        f"source. Then rerun `{CHECK}`.",
+    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",

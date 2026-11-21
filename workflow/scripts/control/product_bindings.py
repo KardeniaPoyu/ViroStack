@@ -18,6 +18,10 @@ from lib.feature_products import (
 )
 
 
+ABUNDANCE_KIND = "abundance_set@1"
+ABUNDANCE_CHOICE_CODE = "CFG023"
+
+
 @dataclass(frozen=True)
 class Product:
     name: str
@@ -135,10 +139,54 @@ def produced_products(descriptions, enabled, output, *, schemas=None, settings=N
     return products
 
 
+def abundance_sources(products):
+    """Abundance sets grouped by where they come from: each import, and each producing module."""
+    sources = {}
+    for item in products:
+        if item.kind == ABUNDANCE_KIND:
+            source = item.name if item.origin == "imported" else item.name.partition(".")[0]
+            sources.setdefault(source, []).append(item)
+    return {source: tuple(items) for source, items in sources.items()}
+
+
+def resolve_abundance_source(products, choice=None):
+    """(source, its abundance sets): the one source every consumer of a run reads (audit V48, V30).
+
+    ``choice`` is ``inputs.abundance_set``: an imported set (``import.NAME``) or an enabled module
+    whose declarations provide abundance_set@1. Without one, a single available source is used; two or
+    more (an import beside a producing module, or two imports) would let consumers read different
+    sets: CFG023.
+    """
+    sources = abundance_sources(products)
+    if choice is not None:
+        if choice not in sources:
+            available = ", ".join(sorted(sources)) or "none"
+            raise BindingError(
+                f"inputs.abundance_set names {choice!r}, which supplies no abundance set in this run "
+                f"(available: {available})",
+                ABUNDANCE_CHOICE_CODE,
+            )
+        return choice, sources[choice]
+    if not sources:
+        return None, ()
+    if len(sources) > 1:
+        raise BindingError(
+            "More than one abundance set source is available ("
+            + ", ".join(sorted(sources))
+            + "); every module of a run must read the same one. Name it with inputs.abundance_set",
+            ABUNDANCE_CHOICE_CODE,
+        )
+    ((source, items),) = sources.items()
+    return source, items
+
+
 def select_product(products, kind, *, name=None):
     if kind not in PRODUCT_TYPES:
         raise ValueError(f"Unknown product type {kind!r}")
     selected = [item for item in products if item.kind == kind and (name is None or item.name == name)]
+    if kind == ABUNDANCE_KIND and name is None:
+        # An import does not silently replace this run's own sets: one source, or CFG023.
+        selected = list(resolve_abundance_source(selected)[1])
     imported = [item for item in selected if item.origin == "imported"]
     preferred = [item for item in selected if item.preferred]
     selected = imported or preferred or selected

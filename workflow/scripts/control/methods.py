@@ -157,6 +157,7 @@ def listing(items: list[str]) -> str:
 _abundance_inputs = load_api(_REPO, "abundance_method_inputs")
 run_default_policy = _abundance_inputs.run_default_policy
 tpm_source = _abundance_inputs.tpm_source
+imported_abundance_set = _abundance_inputs.imported_abundance_set
 proteins_of_catalog = load_api(_REPO, "protein_method_inputs").proteins_of_catalog
 
 
@@ -274,6 +275,12 @@ def recorded_setting_rows(repo, name, modules):
                 position,
             )
             position = first
+        if not canonical and "template_after" in entry:
+            last = max(
+                (index + 1 for index, row in enumerate(rows) if row[0] in entry["template_after"]),
+                default=position,
+            )
+            position = last
         rows.insert(position, (old, value))
     yield from rows
 

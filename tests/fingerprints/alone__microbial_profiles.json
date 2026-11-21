@@ -14,7 +14,7 @@
   "modules/microdiversity/scripts/extension_operations.py": "82afcc34ef791c8105c293248f347672629a223d73b6e4d360a5b11c68e126a4",
   "workflow/scripts/extensions/operations.py": "213177ae148f7e564df90e58563e0188d799d519c596539965c26d07cfca34d3",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
-  "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
+  "workflow/scripts/lib/contracts.py": "1a789a9010ecf0c672c3c1c55df5955ee62a6411e5f732c24a061956a8beceb1",
   "workflow/scripts/lib/declared_python.py": "ce5a1134eb7182d7b81eea8a6a714679339127d5d599198ff3a60f70547881aa",
   "workflow/scripts/lib/extension_runtime.py": "1f2bdab0eeed7b692bfcc78072678b539d07257927d34d4e6cc915134313d442",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",

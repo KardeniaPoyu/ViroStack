@@ -1,6 +1,6 @@
 """Describe the abundance source recorded for the diversity tables."""
 
-from control.methods import listing, tpm_source
+from control.methods import imported_abundance_set, listing, tpm_source
 from lib.contracts import read_json
 
 
@@ -13,9 +13,8 @@ def _matrix_description(settings, run, source_run):
         if owner == "viral_abundance":
             return tpm_source(None, run, key)
         return f"the TPM matrix of the selected abundance set ({policy})"
-    imports = run.inputs.get("products") or {}
-    if any(item["type"] == "abundance_set@1" for item in imports.values()):
-        return "the TPM matrix of an imported abundance set"
+    if imported_abundance_set(run):
+        return tpm_source(None, run, policy)
     if source_run is not None:
         status = source_run / "results/viral_diversity/status.json"
         if status.is_file() and read_json(status).get("policy") == "explicit":

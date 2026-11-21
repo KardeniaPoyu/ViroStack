@@ -63,7 +63,8 @@ def annotation_projection_requested(self):
 
 
 def functional_abundance_inputs(self):
-    """Bind one coherent set, retaining the existing default member selection."""
+    """Bind one coherent set of the run's one source (CTX.abundance_source), retaining the existing
+    default member selection of viral_abundance."""
     providers = self.products(ABUNDANCE)
     if not providers:
         return None
