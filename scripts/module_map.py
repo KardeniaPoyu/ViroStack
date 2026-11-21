@@ -13,8 +13,9 @@ Everything is derived from the repository text, nothing is hand-listed:
   assignments of the same file count when the chunk mentions ``NAME``.
 * Scripts additionally pull in local helpers found by parsing their ``import`` statements
   (``ast``), searched in the script's directory, directories it adds to ``sys.path`` and
-  ``workflow/scripts``. Helpers are transitive. A script in a module directory is named by its
-  literal repository path (``modules/<name>/scripts/x.py``) and listed as a module file.
+  ``workflow/scripts``. Helpers are transitive. Each module also owns the Python files beside
+  its manifest and under its ``scripts/`` directory. Other module files named by literal
+  repository paths are listed where referenced.
 * A non-literal argument is resolved only in three forms, each listed under "Resolved from
   literals": a subscript of a literal dict assigned in the same chunk (``CTX.env(_envs[wc.tool])``
   -> every value, including declared additions to the owning rule map); a ``CTX.db`` argument
@@ -559,7 +560,7 @@ def test_hits(
             stem = Path(base).stem
             quoted = rf"""['"]{re.escape(directory)}['"]\s*/\s*['"]{re.escape(base)}['"]"""
             pair = quoted if directory else None
-            unique = stems.get(stem, 0) == 1 and stem not in {"__init__"}
+            unique = not rel.startswith("modules/") and stems.get(stem, 0) == 1 and stem != "__init__"
             words = rf"(?:import|from)\s+(?:\w+\.)*{re.escape(stem)}\b|\b{re.escape(stem)}\.py\b"
             found = found or rel in text or bool(pair and re.search(pair, text))
             found = found or bool(unique and re.search(words, text))
@@ -577,6 +578,10 @@ def config_templates() -> dict[str, str]:
 def analyse() -> tuple[dict[str, Entry], list[tuple[Chunk, Entry, list[str]]], dict[str, Entry]]:
     """Per-module entries, shared chunks (chunk, entry, guard modules) and files per module."""
     modules = {name: Entry() for name in MODULES}
+    for name, entry in modules.items():
+        directory = MODULE_DIRS / name
+        sources = [*directory.glob("*.py"), *(directory / "scripts").rglob("*.py")]
+        entry.local.update(path.relative_to(REPO).as_posix() for path in sources if path.is_file())
     shared: list[tuple[Chunk, Entry, list[str]]] = []
     for path in rule_files():
         chunks, assigned = split_chunks(path)
@@ -611,7 +616,8 @@ def render_entry(
     entry: Entry, tests: tuple[list[str], list[str]], helpers_label: str = "helpers"
 ) -> list[str]:
     lines = [f"- rules: {rule_text(entry.rules)}"]
-    lines.append(f"- scripts: {code('workflow/scripts/' + s for s in entry.scripts)}")
+    if entry.scripts:
+        lines.append(f"- workflow scripts: {code('workflow/scripts/' + s for s in entry.scripts)}")
     if entry.helpers:
         lines.append(f"- {helpers_label} (imported): {code('workflow/scripts/' + s for s in entry.helpers)}")
     if entry.local:
@@ -644,8 +650,9 @@ the [evidence table](evidence.md); for module purpose see the [module guide](../
 **How it is derived.** Rules belong to the module named by their top-level
 `if CTX.enabled('<module>'):` guard. Scripts, environments, databases and result directories are the
 literal arguments of `CTX.script`, `CTX.env`, `CTX.db`/`CTX.require_db` and `CTX.result` inside
-that guard (plus module-level script variables of the same file). "Imported" files are local
-helpers found from the scripts' `import` statements. "tests (grep)" lists test files that mention one
+that guard (plus module-level script variables of the same file). The map also lists Python files
+beside the module manifest or under its `scripts/` directory. "Imported" files are local helpers
+found from the scripts' `import` statements. "tests (grep)" lists test files that mention one
 of the module's rules, scripts or config template; a second line lists tests that only quote the
 module name (short names may over-match). Tests that build paths dynamically are missed.
 Rules outside any single-module guard are in "Shared rules". Whatever cannot be read from
@@ -655,7 +662,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 
 
 def module_section(name: str, entry: Entry, template: str, tests: dict[str, str]) -> list[str]:
-    files = entry.scripts | entry.helpers
+    files = entry.scripts | entry.helpers | entry.local
     hits = test_hits(tests, name, files, template, {n for ns in entry.rules.values() for n in ns})
     lines = [f"### `{name}`", "", f"- config template: `{template}`"]
     lines += render_entry(entry, hits)

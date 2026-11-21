@@ -137,3 +137,20 @@ def test_local_reader_path_enters_code_inventory(tmp_path, monkeypatch):
     monkeypatch.setattr(module_map, "MODULE_DIRS", modules)
     monkeypatch.setattr(module_map, "SCRIPTS", scripts)
     assert module_map.import_targets(path) == {destination}
+
+
+def test_owned_scripts_enter_code_inventory_without_literal_rule_paths(tmp_path, monkeypatch):
+    module = tmp_path / "modules/example"
+    owned = {"modules/example/hooks.py", "modules/example/scripts/report.py"}
+    for relative in (*owned, "modules/example/tests/test_report.py"):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+    monkeypatch.setattr(module_map, "REPO", tmp_path)
+    monkeypatch.setattr(module_map, "MODULE_DIRS", module.parent)
+    monkeypatch.setattr(module_map, "MODULES", ("example",))
+    monkeypatch.setattr(module_map, "rule_files", lambda: [])
+
+    modules, _, _ = module_map.analyse()
+
+    assert modules["example"].local == owned
