@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 LAYOUT = Path(__file__).resolve().parents[1] / "legacy-columns.json"
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from lib.contracts import read_json  # noqa: E402
-from lib.states import COMPLETED, DISABLED, public_state  # noqa: E402
+from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, public_state  # noqa: E402
 from lib.tables import read_tsv  # noqa: E402
 
 SOURCE_FIELDS = ("source", "state", "path", "origin")
@@ -37,6 +37,30 @@ def legacy_source_rows(layout, paths, states, origins, matrices, matrix_origin):
             origin = origins.get(name, "imported" if is_import else "")
         rows.append({"source": name, "state": state, "path": str(path), "origin": origin})
     return rows
+
+
+def legacy_status(layout, size, *, abundance, origin, policy, metadata):
+    """Describe the compatibility outputs using the historical status field order."""
+    receipt = {
+        "output_schema_version": 1,
+        "state": COMPLETED if size else EMPTY_CANDIDATES,
+        "catalog_sequences": size,
+    }
+    if "taxonomy_policy" in metadata:
+        receipt["taxonomy_policy"] = metadata["taxonomy_policy"]
+    receipt.update(
+        abundance=COMPLETED if abundance else DISABLED,
+        abundance_origin=origin,
+        abundance_policy=policy,
+    )
+    if origin == "imported":
+        receipt["abundance_set_identity"] = "unverified"
+    if "feature_columns" in metadata:
+        receipt["feature_columns"] = metadata["feature_columns"]
+    receipt.update(
+        {branch: public_state(metadata.get(branch, DISABLED)) for branch in layout["report_requirements"]}
+    )
+    return receipt
 
 
 def _text(value, label):

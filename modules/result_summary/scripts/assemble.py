@@ -6,7 +6,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-from compatibility_view import LAYOUT, SOURCE_FIELDS, legacy_source_rows, write_compatibility_tsv
+from compatibility_view import (
+    LAYOUT,
+    SOURCE_FIELDS,
+    legacy_source_rows,
+    legacy_status,
+    write_compatibility_tsv,
+)
 from merge_features import catalog_sizes
 from merged_annotation import merge_declared_features, write_merged_annotation
 from publish_summary_reports import publish_handoff, validate_handoff
@@ -20,7 +26,6 @@ from lib.abundance_table import (
 )  # noqa: E402
 from lib.catalog_input import verified_catalog  # noqa: E402
 from lib.contracts import read_json  # noqa: E402
-from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, public_state  # noqa: E402
 
 
 def summary_source_rows(history, bound, states):
@@ -38,28 +43,6 @@ def summary_source_rows(history, bound, states):
         matrices,
         bound.origin if bound else "",
     )
-
-
-def legacy_status(size, bound, metadata):
-    # Preserve the original insertion order and public vocabulary of the compatibility record.
-    receipt = {
-        "output_schema_version": 1,
-        "state": COMPLETED if size else EMPTY_CANDIDATES,
-        "catalog_sequences": size,
-    }
-    if "taxonomy_policy" in metadata:
-        receipt["taxonomy_policy"] = metadata["taxonomy_policy"]
-    receipt.update(
-        abundance=COMPLETED if bound else DISABLED,
-        abundance_origin=bound.origin if bound else "",
-        abundance_policy=bound.legacy_policy if bound else "",
-    )
-    if receipt["abundance_origin"] == "imported":
-        receipt["abundance_set_identity"] = "unverified"
-    if "feature_columns" in metadata:
-        receipt["feature_columns"] = metadata["feature_columns"]
-    receipt.update({branch: public_state(metadata.get(branch, DISABLED)) for branch in ("lifestyle", "host")})
-    return receipt
 
 
 def write_summary(
@@ -126,7 +109,14 @@ def write_summary(
         write_compatibility_tsv(
             stage / "sources.tsv", summary_source_rows(history, bound, states), SOURCE_FIELDS
         )
-        receipt = legacy_status(len(sizes), bound, history.get("status", {}))
+        receipt = legacy_status(
+            read_json(LAYOUT),
+            len(sizes),
+            abundance=bound is not None,
+            origin=bound.origin if bound else "",
+            policy=bound.legacy_policy if bound else "",
+            metadata=history.get("status", {}),
+        )
         standalone = report_handoff is None and not annotation_only
         if standalone:
             for name, fields in read_json(LAYOUT)["empty_tables"].items():

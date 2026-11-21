@@ -26,7 +26,13 @@ from lib.abundance_table import (
     verify_abundance_table,
 )
 from lib.catalog_input import verified_catalog
-from compatibility_view import LAYOUT, SOURCE_FIELDS, legacy_source_rows, write_compatibility_tsv
+from compatibility_view import (
+    LAYOUT,
+    SOURCE_FIELDS,
+    legacy_source_rows,
+    legacy_status,
+    write_compatibility_tsv,
+)
 from retained_inputs import decode_retained_inputs
 from retained_readers import RetainedRead, build_retained_rows
 from retained_views import write_retained_annotation
@@ -44,10 +50,7 @@ from lib.states import (
 )
 
 RETAINED_LAYOUT = json.loads(LAYOUT.read_text())
-FLAG_SOURCE = "contamination_flags"
-HISTORICAL_SOURCES = tuple(
-    source for source in RETAINED_LAYOUT["source_states"].values() if source != FLAG_SOURCE
-)
+HISTORICAL_SOURCES = tuple(RETAINED_LAYOUT["source_states"].values())
 # Every state this summary writes is a public word of lib/states.py (decision B5-D4). A source read from
 # a producer of this run takes the producer's state, one of USABLE; an imported table (no producer status)
 # is `completed` once read and checked here, and sources.tsv says where it came from (`origin`: this_run
@@ -101,7 +104,7 @@ def main(argv=None):
     statuses, markers = binding.statuses, binding.abundance_markers
     abundance_status = binding.abundance_status
     for tool in statuses:
-        if tool not in (*HISTORICAL_SOURCES, FLAG_SOURCE):
+        if tool not in HISTORICAL_SOURCES:
             p.error(f"status for {tool} has no selected source")
     if a.abundance_json and any(name in inputs for name in MATRICES):
         p.error("choose one typed abundance bundle or retained abundance paths")
@@ -111,10 +114,8 @@ def main(argv=None):
     lengths = {item[0]: len(item[2]) for item in records}
     expected = set(lengths)
     explicit_features = json.loads(a.feature_products)
-    states = {
-        tool: (COMPLETED if tool in inputs else DISABLED) for tool in (*HISTORICAL_SOURCES, FLAG_SOURCE)
-    }
-    origins = {tool: (IMPORTED if tool in inputs else "") for tool in (*HISTORICAL_SOURCES, FLAG_SOURCE)}
+    states = {tool: (COMPLETED if tool in inputs else DISABLED) for tool in HISTORICAL_SOURCES}
+    origins = {tool: (IMPORTED if tool in inputs else "") for tool in HISTORICAL_SOURCES}
     for tool, path in statuses.items():
         word = json.loads(Path(path).read_text()).get("state")
         try:
@@ -202,44 +203,38 @@ def main(argv=None):
     )
     if not a.published_abundance:
         table(abundance_path, abundance_fields, abundance)
-    # A branch is selected when its sources are (abundance and one source); it runs when there are rows.
-    lifestyle_selected = has_abundance and states["phabox"] != DISABLED
-    host_selected = has_abundance and any(
-        states[x] != DISABLED for x in ("iphop", "phabox", "imgvr", "crispropendb")
-    )
-    lifestyle_ready = lifestyle_selected and bool(annotation) and bool(abundance)
-    host_ready = host_selected and bool(annotation) and bool(abundance)
     source_paths = {name: path for name, path in inputs.items() if name not in MATRICES}
     source_rows = legacy_source_rows(
         RETAINED_LAYOUT, source_paths, states, origins, matrix_paths, abundance_origin
     )
     write_compatibility_tsv(out / "sources.tsv", [*source_rows, *feature_sources], SOURCE_FIELDS)
 
-    def branch_state(selected, ready):
-        return COMPLETED if ready else EMPTY_CANDIDATES if selected else DISABLED
-
     if a.annotation_only:
         return
 
-    legacy_status = dict(
-        output_schema_version=1,
-        state=COMPLETED if expected else EMPTY_CANDIDATES,
-        catalog_sequences=len(expected),
-        **({"taxonomy_policy": a.taxonomy_policy} if a.taxonomy_policy != LEGACY_TAXONOMY else {}),
-        abundance=COMPLETED if has_abundance else DISABLED,
-        abundance_origin=abundance_origin,
-        abundance_policy=abundance_policy,
-        **({"abundance_set_identity": "unverified"} if abundance_origin == IMPORTED else {}),
-        **({"feature_columns": feature_columns} if feature_columns else {}),
-        lifestyle=branch_state(lifestyle_selected, lifestyle_ready),
-        host=branch_state(host_selected, host_ready),
+    report_states = {}
+    for branch, sources in RETAINED_LAYOUT["report_requirements"].items():
+        selected = has_abundance and any(states[source] != DISABLED for source in sources)
+        ready = selected and bool(annotation) and bool(abundance)
+        report_states[branch] = COMPLETED if ready else EMPTY_CANDIDATES if selected else DISABLED
+    metadata = dict(report_states)
+    if a.taxonomy_policy != LEGACY_TAXONOMY:
+        metadata["taxonomy_policy"] = a.taxonomy_policy
+    if feature_columns:
+        metadata["feature_columns"] = feature_columns
+    receipt = legacy_status(
+        RETAINED_LAYOUT,
+        len(expected),
+        abundance=has_abundance,
+        origin=abundance_origin,
+        policy=abundance_policy,
+        metadata=metadata,
     )
+    reports = {name: state == COMPLETED for name, state in report_states.items()}
     if a.report_handoff:
-        publish_handoff(
-            a.report_handoff, out, legacy_status, annotation, lifestyle=lifestyle_ready, host=host_ready
-        )
+        publish_handoff(a.report_handoff, out, receipt, annotation, **reports)
     else:
-        write_reports(out, legacy_status, annotation, abundance, lifestyle=lifestyle_ready, host=host_ready)
+        write_reports(out, receipt, annotation, abundance, **reports)
 
 
 if __name__ == "__main__":
