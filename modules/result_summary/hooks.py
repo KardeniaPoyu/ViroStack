@@ -9,17 +9,9 @@ from lib.feature_products import declared_products, external_product, name_ok
 
 def summary_adapters(self, sources):
     """Bind saved readers from the available input roles."""
-    complete = {
-        "genomad": "genomad" in sources,
-        "phabox": "phabox" in sources,
-        "iphop": bool({"iphop", "iphop_record"} & sources.keys()),
-        "imgvr": {"imgvr", "imgvr_metadata"} <= sources.keys(),
-        "dramv": "dramv" in sources,
-        "abundance": set(SUMMARY_MATRICES) <= sources.keys(),
-    }
     try:
         reader = load_hooks(self.repo / "modules/result_summary/scripts/retained_inputs.py")
-        return reader.bound_adapters([name for name in reader.RESULT_ADAPTERS if complete[name]], sources)
+        return reader.available_adapters(sources)
     except ValueError as exc:
         raise ConfigError(str(exc), code="CFG006") from exc
 

@@ -86,3 +86,10 @@ method_tools:
 legacy_summary_readers:
   iphop: {order: 30, sources: [iphop], reader: iphop}
   host_record: {order: 50, sources: [iphop_record, iphop_native], reader: host_record}
+
+legacy_summary_adapters:
+  iphop:
+    order: 30
+    files: [iphop, iphop_record, iphop_native]
+    alternatives: [[iphop], [iphop_record], [iphop_record, iphop_native]]
+    error: iPHoP adapter requires one genus TSV or one prediction record, with its optional native directory.

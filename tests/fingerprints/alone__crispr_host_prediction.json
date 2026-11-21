@@ -4,7 +4,7 @@
   "modules/crispr_host_prediction/scripts/products.py": "5800cdf27a9bff51ec5fc44fd0a2a7a21c8d0485822abe7681e4e604569f7b32",
   "modules/crispr_host_prediction/scripts/saved_crispropendb_table.py": "35e932fbc6adf65f28e3acf2de3078b4e24fc59c2637fd1699ab3a4f51938700",
   "modules/host_prediction/scripts/saved_iphop_table.py": "d4922dbc6428fd70ec762aecbabeda3159c759453fc3388b4eca2e4385bef614",
-  "modules/phabox/module.yaml": "643df5b4e3a274a94123ec881cd25e6047dc6d6307976fb9b541c0aa289d5b7d",
+  "modules/phabox/module.yaml": "bd307df3ce8025cb6d13187b0ef8954ea5907ed31b3fb18eaa5376c97a7176fd",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
   "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",

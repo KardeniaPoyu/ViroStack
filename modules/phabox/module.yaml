@@ -51,3 +51,6 @@ controller_apis:
 
 legacy_summary_readers:
   phabox: {order: 20, sources: [phabox], reader: phabox}
+
+legacy_summary_adapters:
+  phabox: {order: 20, columns: [Accession, Lineage]}

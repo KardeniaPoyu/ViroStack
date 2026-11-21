@@ -1,11 +1,11 @@
 {
  "code": {
-  "modules/phabox/module.yaml": "643df5b4e3a274a94123ec881cd25e6047dc6d6307976fb9b541c0aa289d5b7d",
+  "modules/phabox/module.yaml": "bd307df3ce8025cb6d13187b0ef8954ea5907ed31b3fb18eaa5376c97a7176fd",
   "modules/phabox/scripts/native_operation.py": "49586847d76325d0732f116ca18565b9f8edf629627d89d11f5d174d951c66d2",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
   "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
-  "modules/viral_annotation/module.yaml": "a471ff63ac8672a1ac4df57a1ffcdb64cdd95fb045abd111caeed6e5493066b8",
+  "modules/viral_annotation/module.yaml": "f67588a2ef7c3c47a70954536d11f6655cb3e999e8df1a05ff76a92b153ad6ca",
   "modules/viral_annotation/scripts/context.py": "e4c0bc58919c504189d78daab7260604d644dc6ba7067212e018e4a76f8fa1fd",
   "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",
   "modules/viral_annotation/scripts/native_tables.py": "96549d780dc8d7500da6484a9b3fe5d6d35e53b3d50b9566035d6f885b768e3a",

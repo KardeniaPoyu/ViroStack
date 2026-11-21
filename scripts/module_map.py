@@ -457,6 +457,20 @@ def import_targets(path: Path) -> set[Path]:
                 values = [argument.value for argument in node.args[1:]]
                 for declaration, entry in owner_declarations(REPO, *values):
                     found.update((declaration, entry))
+    if "control.owner_declarations.ordered_owner_data" in names:
+        from control.owner_declarations import ordered_owner_data
+
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "ordered_owner_data"
+                and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)
+                and isinstance(node.args[1].value, str)
+            ):
+                for owner, _ in ordered_owner_data(REPO, node.args[1].value).values():
+                    found.add(MODULE_DIRS / owner / "module.yaml")
     if "control.owner_declarations.ordered_owner_sources" in names:
         from control.owner_declarations import ordered_owner_sources
 

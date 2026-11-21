@@ -272,3 +272,8 @@ legacy_summary_readers:
   eggnog: {order: 70, sources: [eggnog], reader: eggnog}
   imgvr: {order: 80, sources: [imgvr], reader: imgvr}
   imgvr_metadata: {order: 120, sources: [imgvr, imgvr_metadata], reader: imgvr_metadata}
+
+legacy_summary_adapters:
+  genomad: {order: 10, columns: [seq_name, lineage]}
+  imgvr: {order: 40, files: [imgvr, imgvr_metadata]}
+  dramv: {order: 50, files: [dramv]}

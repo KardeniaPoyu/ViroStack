@@ -10,22 +10,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from lib.feature_products import name_ok  # noqa: E402
-from lib.abundance_bundle import ABUNDANCE_METRICS  # noqa: E402
+from control.owner_declarations import ordered_owner_data  # noqa: E402
 
 
-NATIVE_TABLE_COLUMNS = {"genomad": ("seq_name", "lineage"), "phabox": ("Accession", "Lineage")}
+ADAPTERS = {name: spec for name, (_, spec) in ordered_owner_data(ROOT, "legacy_summary_adapters").items()}
+NATIVE_TABLE_COLUMNS = {name: tuple(spec["columns"]) for name, spec in ADAPTERS.items() if "columns" in spec}
+BUNDLE_SOURCES = {name: tuple(spec["files"]) for name, spec in ADAPTERS.items() if "files" in spec}
+RESULT_ADAPTERS = tuple(ADAPTERS)
 
-BUNDLE_SOURCES = {
-    "iphop": ("iphop", "iphop_record", "iphop_native"),
-    "imgvr": ("imgvr", "imgvr_metadata"),
-    "dramv": ("dramv",),
-    "abundance": ABUNDANCE_METRICS,
-}
-RESULT_ADAPTERS = (*NATIVE_TABLE_COLUMNS, *BUNDLE_SOURCES)
+
+def available_adapters(sources):
+    """Select readers for complete inputs while leaving older direct tables available."""
+    names = []
+    for name, spec in ADAPTERS.items():
+        alternatives = spec.get("alternatives", [spec.get("files", (name,))])
+        if any(set(roles) <= sources.keys() for roles in alternatives):
+            names.append(name)
+    return bound_adapters(names, sources)
 
 
 def bound_adapters(names, sources):
-    """Activate configured adapters with inputs and reject partial or ambiguous bundles."""
+    """Validate the inputs of each explicitly selected reader."""
     active = []
     for name in names:
         if name in NATIVE_TABLE_COLUMNS:
@@ -33,16 +38,15 @@ def bound_adapters(names, sources):
                 active.append(name)
             continue
         inputs = BUNDLE_SOURCES[name]
-        present = [key for key in inputs if key in sources]
+        present = sources.keys() & inputs
         if not present:
             continue
-        if name == "iphop":
-            if len(set(present) & {"iphop", "iphop_record"}) != 1:
-                raise ValueError("iPHoP adapter requires one genus TSV or one prediction record")
-            if "iphop_native" in present and "iphop_record" not in present:
-                raise ValueError("iPHoP native directory requires its prediction record")
+        spec = ADAPTERS[name]
+        if "alternatives" in spec:
+            if present not in [set(roles) for roles in spec["alternatives"]]:
+                raise ValueError(spec["error"])
         else:
-            missing = [key for key in inputs if key not in sources]
+            missing = [key for key in inputs if key not in present]
             if missing:
                 raise ValueError(f"{name} adapter is missing its companion inputs: {', '.join(missing)}")
         active.append(name)
@@ -143,7 +147,7 @@ def _bundles(record: object, sources: dict[str, str]) -> tuple[str | None, dict[
         bound_adapters((name,), files)
         sources.update(files)
         if "receipt" in entry:
-            if name != "abundance":
+            if not ADAPTERS[name].get("receipt"):
                 raise ValueError(f"{name}: provenance receipts are not supported for this reader")
             status, markers = _receipt(entry["receipt"])
     return status, markers
@@ -191,9 +195,10 @@ def encode_retained_inputs(
     if abundance_status and abundance_markers:
         raise ValueError("Choose one native or external abundance provenance receipt")
     if abundance_status or abundance_markers:
-        if "abundance" not in bundles:
+        receipt_bundles = [name for name in bundles if ADAPTERS[name].get("receipt")]
+        if len(receipt_bundles) != 1:
             raise ValueError("Abundance provenance requires a selected abundance bundle")
-        bundles["abundance"]["receipt"] = (
+        bundles[receipt_bundles[0]]["receipt"] = (
             {"status": abundance_status} if abundance_status else {"markers": abundance_markers}
         )
     roles = {role for bundle in bundles.values() for role in bundle["files"]}

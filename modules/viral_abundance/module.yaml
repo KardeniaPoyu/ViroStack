@@ -473,3 +473,9 @@ verification_views:
   abundance_matrices:
     order: 30
     pattern: votu_*.tsv
+
+legacy_summary_adapters:
+  abundance:
+    order: 60
+    files: [counts, tpm, rpkm, mean_depth]
+    receipt: true
