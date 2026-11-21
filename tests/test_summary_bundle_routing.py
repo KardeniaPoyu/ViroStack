@@ -53,15 +53,11 @@ def inputs_for_summary(tmp_path, *, empty=False):
 @pytest.mark.parametrize("empty", [False, True])
 def test_complete_source_groups_preserve_every_summary_product(tmp_path, empty):
     inputs = inputs_for_summary(tmp_path, empty=empty)
-    result, baseline = run_summary(tmp_path, inputs)
+    # The direct-table route (b0d1969's default, `table_adapters: []`) against the default readers.
+    result, baseline = run_summary(tmp_path, inputs, readers=())
     assert result.returncode == 0, result.stderr
     upgraded = tmp_path / "upgraded"
-    result, _ = run_summary(
-        tmp_path,
-        inputs,
-        readers=("iphop", "imgvr", "dramv", "abundance", "genomad", "phabox"),
-        extra=("--out", str(upgraded)),
-    )
+    result, _ = run_summary(tmp_path, inputs, extra=("--out", str(upgraded)))
     assert result.returncode == 0, result.stderr
     assert {p.name: p.read_bytes() for p in upgraded.iterdir()} == {
         p.name: p.read_bytes() for p in baseline.iterdir()
@@ -278,11 +274,6 @@ def test_empty_typed_dramv_cannot_mask_stale_gene_rows(tmp_path):
     path.write_text("gene\tscaffold\tkegg_hit\nv1_1\tv1\tK00001\n")
     status = tmp_path / "status.json"
     status.write_text(json.dumps({"state": "empty_candidates"}))
-    result, out = run_summary(
-        tmp_path,
-        {"dramv": str(path)},
-        statuses={"dramv": str(status)},
-        readers=("dramv",),
-    )
+    result, out = run_summary(tmp_path, {"dramv": str(path)}, statuses={"dramv": str(status)})
     assert result.returncode != 0 and "empty_candidates" in result.stderr
     assert not (out / "status.json").exists()
