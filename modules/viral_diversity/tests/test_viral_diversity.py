@@ -414,7 +414,7 @@ def test_invalid_core_thresholds_fail(tmp_path, thresholds):
 # ---- dry-run DAG -------------------------------------------------------------------------------
 
 
-def dry_run(tmp_path, parameters, extra_modules=None, reads=False, *, products=None):
+def dry_run(tmp_path, parameters, extra_modules=None, reads=False, *, products=None, choice=None):
     (tmp_path / "samples.tsv").write_text(
         "sample\tread1\tread2\tcontigs\nS1\t" + ("r1.fq\tr2.fq" if reads else "\t") + "\tassembly.fna\n"
     )
@@ -438,6 +438,8 @@ def dry_run(tmp_path, parameters, extra_modules=None, reads=False, *, products=N
     }
     if products is not None:
         config["inputs"]["products"] = products
+    if choice is not None:
+        config["inputs"]["abundance_set"] = choice
     path = tmp_path / "config.yaml"
     path.write_text(yaml.safe_dump(config))
     command = shutil.which("snakemake")
@@ -601,12 +603,20 @@ def test_dag_resolves_a_qualified_product_without_mixing_imports(tmp_path):
         for name, data in candidates.items()
     }
     ambiguous = dry_run(tmp_path, {}, products=products)
-    assert ambiguous.returncode and "More than one provider" in ambiguous.stdout + ambiguous.stderr
-    selected = dry_run(tmp_path, {"policy": "import.second"}, products=products)
-    assert selected.returncode == 0, selected.stdout + selected.stderr
-    block = selected.stdout.split("rule viral_diversity:")[1].split("\n\n")[0]
-    inputs = next(line for line in block.splitlines() if "input:" in line)
-    assert set(inputs.split("input:", 1)[1].strip().split(", ")) == set(candidates["second"].values())
+    assert (
+        ambiguous.returncode and "More than one abundance set source" in ambiguous.stdout + ambiguous.stderr
+    )
+    # The policy names the set for viral_diversity only; the run names the one every module reads.
+    alone = dry_run(tmp_path, {"policy": "import.second"}, products=products)
+    assert alone.returncode and "More than one abundance set source" in alone.stdout + alone.stderr
+    for parameters in ({}, {"policy": "import.second"}):
+        selected = dry_run(tmp_path, parameters, products=products, choice="import.second")
+        assert selected.returncode == 0, selected.stdout + selected.stderr
+        block = selected.stdout.split("rule viral_diversity:")[1].split("\n\n")[0]
+        inputs = next(line for line in block.splitlines() if "input:" in line)
+        assert set(inputs.split("input:", 1)[1].strip().split(", ")) == set(candidates["second"].values())
+    conflict = dry_run(tmp_path, {"policy": "import.first"}, products=products, choice="import.second")
+    assert conflict.returncode and "not an abundance set of the source" in conflict.stdout + conflict.stderr
 
 
 def test_methods_describe_the_configured_typed_source():
@@ -616,7 +626,9 @@ def test_methods_describe_the_configured_typed_source():
     config = {
         "inputs": {"products": {"saved": {"type": "abundance_set@1", "files": {"manifest": "archive.json"}}}},
     }
-    assert "TPM matrix of an imported abundance set" in paragraph("viral_diversity", settings, {}, config)
+    assert "TPM matrix of the imported abundance set (import.saved)" in paragraph(
+        "viral_diversity", settings, {}, config
+    )
     chosen = {**settings, "policy": "viral_abundance.strict"}
     assert "viral_abundance (strict policy)" in paragraph("viral_diversity", chosen, {}, config)
     named = {**settings, "policy": "import.saved"}

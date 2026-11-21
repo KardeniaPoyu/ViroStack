@@ -41,6 +41,8 @@ The TSV columns are `sample`, `read1`, `read2`, `contigs`, `viral_candidates`. `
 
 Global `inputs` can explicitly provide a `viral_catalog`, `proteins`, `gff` or `mags` directory for supported downstream tasks. A candidate FASTA and a dereplicated catalog are different objects. `inputs.viral_candidates` is a candidate FASTA for the samples whose `viral_candidates` column is empty; it names no sample, so `viral_catalog` collects it once with an empty `sample_id`, and `viral_quality`, which judges each sample's own candidates, refuses it (`CFG015`). User sequence identifiers are preserved, and an imported file is recorded as an external input.
 
+`inputs.products` imports versioned products by name; a module reads `import.NAME`. One run reads one abundance set: viral_diversity, amg_evidence, functional_summary, result_summary and the other summaries all take it from the same source. When an imported `abundance_set@1` and this run's viral_abundance are both available, or two abundance sets are imported, set `inputs.abundance_set` to `import.NAME` or `viral_abundance`. Without that choice planning stops (`CFG023`). With a single source available, it is used. A module setting that names a set (`viral_diversity.policy`, `lifestyle_summary.abundance_product`) must name one of that source.
+
 The workflow uses enabled upstream producers or explicitly supplied input files. A file placed at an internal output path is not treated as a finished product. Read-based abundance still needs reads; contextual gene analysis needs the appropriate sequence and coordinate relationships.
 
 ## Resource locations

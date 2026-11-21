@@ -70,6 +70,11 @@ properties:
         anyOf:
         - *id001
         - type: 'null'
+      abundance_set:
+        type: string
+        description: The abundance set every module of the run reads, an imported one (import.NAME)
+          or this run's own (viral_abundance). Needed when more than one is available (CFG023).
+        pattern: '^(import\.(?!.*__)[a-z][a-z0-9_]*|(?!.*__)[a-z][a-z0-9_]*)$'
       products:
         type: object
         description: Named imports of versioned products. The workflow checks declared types, file roles and paths.

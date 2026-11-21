@@ -3,15 +3,28 @@
 from pathlib import Path
 
 from control.config import ConfigError
+from control.product_bindings import select_bundle_for_member
+
+ABUNDANCE = "abundance_set@1"
 
 
 def amg_abundance(self):
     """(TPM matrix, policy) amg_evidence reads: amg_evidence.abundance (policy ``explicit``), else
-    the viral_abundance matrix of default_policy. Every AMG deliverable takes detection, positive
-    samples and maximum TPM from this matrix and names the policy (decision B4-D6, audit V30)."""
+    the TPM of the run's abundance source (CTX.abundance_source): an imported set (policy
+    ``explicit``) or the viral_abundance matrix of default_policy. Every AMG deliverable takes
+    detection, positive samples and maximum TPM from this matrix and names the policy (decision
+    B4-D6, audit V30)."""
     explicit = self.module("amg_evidence")["abundance"]
     if explicit:
         return self.data_path(explicit), "explicit"
+    if any(item.origin == "imported" for item in self.products(ABUNDANCE)):
+        try:
+            _, files = select_bundle_for_member(self, ABUNDANCE, "tpm")
+        except ConfigError:
+            raise
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ConfigError(str(exc), code="CFG022") from exc
+        return files["tpm"], "explicit"
     if self.enabled("viral_abundance"):
         return self.viral_abundance("tpm"), self.viral_abundance_default()
     raise ConfigError(

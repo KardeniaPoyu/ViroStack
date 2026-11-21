@@ -59,6 +59,23 @@ class RunContext:
     def parameters(self, module: str) -> dict | None:
         return (self.modules.get(module) or {}).get("parameters")
 
+    def imported_abundance_set(self) -> str | None:
+        """The imported abundance set (``import.NAME``) the run's consumers read, else None.
+
+        ``inputs.abundance_set`` when the configuration names one; otherwise the only imported set of
+        a run without viral_abundance (with both and no name, planning stopped with CFG023)."""
+        choice = self.inputs.get("abundance_set")
+        if choice:
+            return choice if choice.startswith("import.") else None
+        imported = [
+            f"import.{name}"
+            for name, item in (self.inputs.get("products") or {}).items()
+            if isinstance(item, dict) and item.get("type") == "abundance_set@1"
+        ]
+        if len(imported) == 1 and not self.enabled("viral_abundance"):
+            return imported[0]
+        return None
+
     def predicts_proteins(self) -> bool:
         """Whether the run used protein prediction instead of a supplied protein file."""
         return not self.inputs.get("proteins")

@@ -50,7 +50,8 @@ def diversity_abundance(self, settings, policy):
                 code="CFG006",
             )
         return self.data_path(settings["abundance"]), "explicit", {}
-    providers = self.products(ABUNDANCE_KIND)
+    # The run's one abundance source (CTX.abundance_source); the policy chooses within it.
+    source, providers = self.abundance_source()
     if not providers:
         raise ConfigError(
             "viral_diversity requires viral_abundance or an explicit abundance source "
@@ -59,9 +60,13 @@ def diversity_abundance(self, settings, policy):
         )
 
     previous = None
-    has_import = any(item.origin == "imported" for item in providers)
-    has_native = any(item.name.partition(".")[0] == NATIVE_SOURCE for item in providers)
-    if not name and not has_import and has_native:
+    if policy in NATIVE_POLICIES and source != NATIVE_SOURCE:
+        raise ConfigError(
+            f"viral_diversity.policy {policy} selects a viral_abundance policy, but this run reads the "
+            f"abundance set {source}; one run reads one abundance set",
+            code="CFG023",
+        )
+    if not name and source == NATIVE_SOURCE:
         chosen = self.viral_abundance_default() if policy == "default" else policy
         previous = self.viral_abundance("tpm", chosen)
     try:
