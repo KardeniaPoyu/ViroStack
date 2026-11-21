@@ -457,6 +457,20 @@ def import_targets(path: Path) -> set[Path]:
                 values = [argument.value for argument in node.args[1:]]
                 for declaration, entry in owner_declarations(REPO, *values):
                     found.update((declaration, entry))
+    if "control.owner_declarations.ordered_owner_sources" in names:
+        from control.owner_declarations import ordered_owner_sources
+
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "ordered_owner_sources"
+                and len(node.args) == 3
+                and all(isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in node.args[1:])
+            ):
+                field, relative = (arg.value for arg in node.args[1:])
+                for _, _, manifest, entry in ordered_owner_sources(REPO, field, relative):
+                    found.update((manifest, entry))
     api_names = {
         node.args[1].value
         for node in ast.walk(tree)

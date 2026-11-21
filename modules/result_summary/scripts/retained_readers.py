@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from control.module_hooks import load_hooks
-from control.owner_declarations import ordered_owner_data
+from control.owner_declarations import ordered_owner_sources
 from lib.feature_products import name_ok
 from lib.states import EMPTY_CANDIDATES
 from lib.tables import read_tsv
@@ -57,25 +57,21 @@ class RetainedRead:
             self.loaded[role] = read(path)
 
 
-def callback(owner, name):
-    directory = (REPO / "modules" / owner).resolve()
-    path = (directory / "scripts/read_retained_summary.py").resolve()
-    if (
-        not name_ok(name)
-        or not directory.is_relative_to(REPO / "modules")
-        or not path.is_relative_to(directory)
-    ):
-        raise ValueError(f"{owner}: invalid retained summary reader")
-    return getattr(load_hooks(path), name)
+def callback(source, name):
+    if not name_ok(name):
+        raise ValueError(f"{source}: invalid retained summary reader")
+    return getattr(load_hooks(source), name)
 
 
 def read_sources(context):
-    for owner, record in ordered_owner_data(REPO, "legacy_summary_readers").values():
+    for _, record, _, source in ordered_owner_sources(
+        REPO, "legacy_summary_readers", "scripts/read_retained_summary.py"
+    ):
         sources = record.get("sources")
         if not isinstance(sources, list) or not sources or not all(map(name_ok, sources)):
-            raise ValueError(f"{owner}: a retained reader must declare its inputs")
+            raise ValueError(f"{source}: a retained reader must declare its inputs")
         if context.inputs.keys() & set(sources):
-            callback(owner, record["reader"])(context)
+            callback(source, record["reader"])(context)
     for name, rows in context.loaded.items():
         extra = set(rows) - context.expected
         if extra:
@@ -85,6 +81,8 @@ def read_sources(context):
 
 def derived_fields():
     return [
-        (view, callback(owner, record["reader"]))
-        for view, (owner, record) in ordered_owner_data(REPO, "legacy_summary_derivations").items()
+        (view, callback(source, record["reader"]))
+        for view, record, _, source in ordered_owner_sources(
+            REPO, "legacy_summary_derivations", "scripts/read_retained_summary.py"
+        )
     ]

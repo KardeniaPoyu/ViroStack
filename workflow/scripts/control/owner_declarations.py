@@ -39,3 +39,15 @@ def ordered_owner_data(repo, field, *, descriptions=None):
     if values is None and root != REPO:
         values = _declared(discover(REPO), field)
     return {} if values is None else values
+
+
+def ordered_owner_sources(repo, field, relative):
+    """Resolve ordered declarations and the installed implementation of each."""
+    root = Path(repo).resolve() / "modules"
+    records = _declared(discover(root.parent), field) or {}
+    for name, (owner, record) in records.items():
+        directory = (root / owner).resolve()
+        source = (directory / relative).resolve()
+        if not directory.is_relative_to(root) or not source.is_relative_to(directory) or not source.is_file():
+            raise ValueError(f"{owner}: missing or invalid implementation for {field}.{name}")
+        yield name, record, directory / "module.yaml", source
