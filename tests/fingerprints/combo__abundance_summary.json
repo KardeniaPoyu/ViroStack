@@ -2,7 +2,7 @@
  "code": {
   "modules/catalog_quality/module.yaml": "a59dceb6f9f382e4a08c1a44e261332b7bb0470b2f3ef6095f58b6ed2a0b8704",
   "modules/catalog_quality/scripts/read_retained_summary.py": "615b29cdf72b1025cdfcae733fff2cf44d27cf5e924c9e1005cdf94ae5b79ddf",
-  "modules/contamination_flags/module.yaml": "f31f5d3e9f9ca0c507cab4e003df3cd817115d9c2ddcd303732a75995c0cf333",
+  "modules/contamination_flags/module.yaml": "4607c0c6bf3dc6cb0d2b70096d9b4ec58c0d96c4d886c97ea44a74e9736e3de8",
   "modules/contamination_flags/scripts/read_retained_summary.py": "5a844ab4cf8175848446c74c403d4aa117e5ecc6866dd6de973f5783afa02869",
   "modules/crispr_host_prediction/module.yaml": "6764b16320c82301d013fb9af32e7a6fe9b566290b4280dc3bb2fb6d6713a360",
   "modules/crispr_host_prediction/scripts/read_retained_summary.py": "1df5d4ed182bbe61e24fb42413a8aefaf288a1da713e57e5892f1b768336679b",

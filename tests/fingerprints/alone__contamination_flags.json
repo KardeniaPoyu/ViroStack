@@ -1,7 +1,7 @@
 {
  "code": {
   "modules/contamination_flags/scripts/flags.py": "6cc2690ba4a20c9b9946beb2d537a86cdd84e302091d0578659aa027980084e5",
-  "modules/contamination_flags/scripts/products.py": "ba65cd4fa81da9c46910319bd4dc665a9dabeb2aec3e0278c81cdbfa07271b89",
+  "modules/contamination_flags/scripts/products.py": "c38b7e2af3c02cd9e0f124f130c360c556166d20c5186c83625c117c64ea7eb6",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/feature_products.py": "a986575753a6d6cbfb2ede538725f685a67b6e707f2e9ae0dc702cf7827f8758",

@@ -364,6 +364,9 @@ Product type is `votu_features@1`.
 | `plasmid_like` | `string` | label | `plasmid_like` | Recorded plasmid-like flag |
 | `flags` | `string` | label | `contamination_flags` | Recorded contamination flag list |
 | `reason` | `string` | text | `contamination_flag_reason` | Recorded flag evidence or unresolved reason |
+| `genomad_virus_score` | `number` | source_score |  | Recorded score from the saved flag table |
+| `genomad_chromosome_score` | `number` | source_score |  | Recorded score from the saved flag table |
+| `ribosomal_protein_genes` | `integer` | count |  | Recorded count from the saved flag table |
 
 ### `crispr_host_prediction.features`
 

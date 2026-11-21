@@ -13,6 +13,9 @@ provides:
       plasmid_like: {type: string, unit: label, description: Recorded plasmid-like flag, compatibility_name: plasmid_like}
       flags: {type: string, unit: label, description: Recorded contamination flag list, compatibility_name: contamination_flags}
       reason: {type: string, unit: text, description: Recorded flag evidence or unresolved reason, compatibility_name: contamination_flag_reason}
+      genomad_virus_score: {type: number, unit: source_score, description: Recorded score from the saved flag table}
+      genomad_chromosome_score: {type: number, unit: source_score, description: Recorded score from the saved flag table}
+      ribosomal_protein_genes: {type: integer, unit: count, description: Recorded count from the saved flag table}
 
 reuse_order: 9
 reuse:
