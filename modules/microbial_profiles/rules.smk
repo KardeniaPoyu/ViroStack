@@ -5,6 +5,8 @@ import csv
 import json
 import re
 
+EXT_SCRIPT = CTX.script("extensions/operations.py")
+
 if CTX.enabled("microbial_profiles"):
     PROFILE_SETTINGS = CTX.module("microbial_profiles")
     PROFILE_TOOLS = PROFILE_SETTINGS["tools"]

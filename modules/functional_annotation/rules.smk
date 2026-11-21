@@ -5,6 +5,8 @@ import csv
 import json
 import re
 
+EXT_SCRIPT = CTX.script("extensions/operations.py")
+
 if CTX.enabled("functional_annotation"):
     FUNCTION_SETTINGS = CTX.module("functional_annotation")
     FUNCTION_DIAMOND = FUNCTION_SETTINGS["diamond_databases"]

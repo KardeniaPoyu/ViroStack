@@ -153,4 +153,5 @@ def test_owned_scripts_enter_code_inventory_without_literal_rule_paths(tmp_path,
 
     modules, _, _ = module_map.analyse()
 
-    assert modules["example"].local == owned
+    assert modules["example"].owned == owned
+    assert not modules["example"].local

@@ -70,6 +70,7 @@ class Entry:
     rules: dict[str, list[str]] = field(default_factory=dict)
     scripts: set[str] = field(default_factory=set)
     local: set[str] = field(default_factory=set)  # repository-relative files of module directories
+    owned: set[str] = field(default_factory=set)  # inventory; not necessarily executed by the rules
     envs: set[str] = field(default_factory=set)
     dbs: set[str] = field(default_factory=set)
     results: set[str] = field(default_factory=set)
@@ -581,7 +582,7 @@ def analyse() -> tuple[dict[str, Entry], list[tuple[Chunk, Entry, list[str]]], d
     for name, entry in modules.items():
         directory = MODULE_DIRS / name
         sources = [*directory.glob("*.py"), *(directory / "scripts").rglob("*.py")]
-        entry.local.update(path.relative_to(REPO).as_posix() for path in sources if path.is_file())
+        entry.owned.update(path.relative_to(REPO).as_posix() for path in sources if path.is_file())
     shared: list[tuple[Chunk, Entry, list[str]]] = []
     for path in rule_files():
         chunks, assigned = split_chunks(path)
@@ -620,9 +621,10 @@ def render_entry(
         lines.append(f"- workflow scripts: {code('workflow/scripts/' + s for s in entry.scripts)}")
     if entry.helpers:
         lines.append(f"- {helpers_label} (imported): {code('workflow/scripts/' + s for s in entry.helpers)}")
-    if entry.local:
+    module_files = entry.local | entry.owned
+    if module_files:
         lines.append(
-            f"- module files (with their imports): {code(entry.local | repo_helper_closure(entry.local))}"
+            f"- module files (with their imports): {code(module_files | repo_helper_closure(module_files))}"
         )
     lines.append(f"- environments: {code(environment_file(e) for e in entry.envs)}")
     lines.append(f"- databases: {code(entry.dbs)}")
@@ -662,7 +664,7 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 
 
 def module_section(name: str, entry: Entry, template: str, tests: dict[str, str]) -> list[str]:
-    files = entry.scripts | entry.helpers | entry.local
+    files = entry.scripts | entry.helpers | entry.local | entry.owned
     hits = test_hits(tests, name, files, template, {n for ns in entry.rules.values() for n in ns})
     lines = [f"### `{name}`", "", f"- config template: `{template}`"]
     lines += render_entry(entry, hits)

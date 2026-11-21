@@ -5,6 +5,8 @@ import csv
 import json
 import re
 
+EXT_SCRIPT = CTX.script("extensions/operations.py")
+
 if CTX.enabled("defense"):
     DEFENSE_SETTINGS = CTX.module("defense")
     DEFENSE_TARGET = DEFENSE_SETTINGS["target"]

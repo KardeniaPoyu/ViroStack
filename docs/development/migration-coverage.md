@@ -13,7 +13,7 @@ Internal migration inventory: which source outputs have an implementation path h
 | MAG binning, QC/catalog, multi-focus collection, long-form abundance and annotation | `workflow/rules/mag.smk`, `modules/mag_collection/rules.smk`, `workflow/scripts/mag/` |
 | Virus–MAG integration | `modules/mag_virus_integration/rules.smk`, `workflow/scripts/integration/` |
 | Host prediction and gene sharing | `modules/host_prediction/rules.smk`, `workflow/scripts/host/`, `modules/gene_sharing/rules.smk`, `workflow/scripts/clusters/` |
-| Functional panels, cross-sample microbial profiles, CRISPR, defense and microdiversity | `workflow/rules/extensions.smk`, `workflow/scripts/extensions/`, `workflow/scripts/microbial/`, `workflow/scripts/functional_summary/` |
+| Functional panels, cross-sample microbial profiles, CRISPR, defense and microdiversity | `modules/functional_annotation/`, `modules/microbial_profiles/`, `modules/crispr/`, `modules/defense/`, `modules/microdiversity/`; shared CLI at `workflow/scripts/extensions/operations.py` |
 | Reference annotation and taxonomy metadata join | `modules/reference_annotation/rules.smk`, `workflow/scripts/extensions/reference_tools.py` |
 | Catalog quality, source summaries, viral composition and AMG/MGE/KEGG evidence | `modules/result_summary/rules.smk`, `workflow/scripts/summary/`, `workflow/scripts/tables/`, `modules/catalog_quality/rules.smk`, `modules/amg_evidence/rules.smk`, `modules/functional_summary/rules.smk`, `workflow/scripts/evidence/` |
 | Explicit public-reference comparison and marker-family trees | `modules/reference_comparison/rules.smk`, `modules/marker_tree/rules.smk`, `workflow/scripts/comparison/` |

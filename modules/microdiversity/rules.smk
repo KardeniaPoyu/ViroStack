@@ -5,6 +5,8 @@ import csv
 import json
 import re
 
+EXT_SCRIPT = CTX.script("extensions/operations.py")
+
 if CTX.enabled("microdiversity"):
     MICRO_SETTINGS = CTX.module("microdiversity")
     MICRO_CATALOG = CTX.catalog()

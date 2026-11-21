@@ -5,6 +5,8 @@ import csv
 import json
 import re
 
+EXT_SCRIPT = CTX.script("extensions/operations.py")
+
 if CTX.enabled("crispr"):
     CRISPR_SETTINGS = CTX.module("crispr")
     CRISPR_CONTIGS = {s: CTX.contigs(s) for s in CTX.samples}

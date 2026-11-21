@@ -152,13 +152,14 @@ def map_units(tests: dict[str, str]) -> list[Unit]:
     for name, entry, template in named:
         entry.helpers = module_map.helper_closure(entry.scripts)
         scripts = entry.scripts | entry.helpers
+        module_files = entry.local | entry.owned
         rules = {rule for names in entry.rules.values() for rule in names}
         strong, weak = module_map.test_hits(
-            tests, name if template else None, scripts | entry.local, template, rules
+            tests, name if template else None, scripts | module_files, template, rules
         )
-        files = {f"workflow/scripts/{script}" for script in scripts} | set(entry.local) | set(entry.rules)
+        files = {f"workflow/scripts/{script}" for script in scripts} | module_files | set(entry.rules)
         files |= {module_map.environment_file(env) for env in entry.envs}
-        files |= module_map.repo_helper_closure(set(entry.local))
+        files |= module_map.repo_helper_closure(module_files)
         if template:
             files.add(template)
         units.append(Unit(name, frozenset(files), frozenset([*strong, *weak])))
