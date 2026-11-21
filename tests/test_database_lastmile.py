@@ -54,11 +54,21 @@ def run_manager(*argv):
     return manager.main([str(item) for item in argv])
 
 
+# The layout `virsorter setup` (2.2.4) writes; group/<group>/model are the classifiers.
+VIRSORTER_FILES = {
+    "hmm/viral/combined.hmm": "HMMER3/f\n",
+    "hmm/pfam/Pfam-A-Viruses.hmm": "HMMER3/f\n",
+    "group/dsDNAphage/model": "pickle\n",
+    "group/dsDNAphage/hallmark-gene.list": "gene\n",
+    "rbs/rbs-catetory.tsv": "rbs\tcategory\n",
+}
+
+
 def make_virsorter_dir(path):
-    (path / "hmm").mkdir(parents=True)
-    (path / "hmm" / "viral.hmm").write_text("HMMER3/f\n")
-    (path / "rbs").mkdir()
-    (path / "rbs" / "model.pkl").write_text("pickle\n")
+    for name, text in VIRSORTER_FILES.items():
+        (path / name).parent.mkdir(parents=True, exist_ok=True)
+        (path / name).write_text(text)
+    (path / "Done_all_setup").touch()
     return path
 
 
@@ -269,8 +279,12 @@ def test_build_writes_config_for_an_automatic_recipe(tmp_path, monkeypatch):
 # ---- tool-setup ---------------------------------------------------------------------------------
 
 
-def fake_conda(tmp_path, fail=False):
-    """A stand-in conda that records its calls and fakes `virsorter setup` output."""
+def fake_conda(tmp_path, fail=False, install_deps=False):
+    """A stand-in conda that records its calls and fakes `virsorter setup` output.
+
+    Like the real setup it leaves Snakemake's `.snakemake/` and the `conda_envs/` prefix in the
+    database folder; that prefix holds an environment unless the call has --skip-deps-install.
+    """
     script = tmp_path / "fake-bin" / "conda"
     script.parent.mkdir(exist_ok=True)
     calls = tmp_path / "calls.jsonl"
@@ -285,10 +299,16 @@ elif argv[0] == "run":
     if {fail!r}:
         sys.exit(3)
     target = Path(argv[argv.index("-d") + 1])
-    (target / "hmm").mkdir(parents=True)
-    (target / "hmm" / "viral.hmm").write_text("HMMER3/f\\n")
-    (target / "rbs").mkdir()
-    (target / "rbs" / "model.pkl").write_text("pickle\\n")
+    for name, text in {VIRSORTER_FILES!r}.items():
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
+        (target / name).write_text(text)
+    (target / "Done_all_setup").touch()
+    (target / ".snakemake" / "log").mkdir(parents=True)
+    (target / ".snakemake" / "log" / "setup.snakemake.log").write_text("log\\n")
+    (target / "conda_envs").mkdir()
+    if {install_deps!r} or "--skip-deps-install" not in argv:
+        (target / "conda_envs" / "601b2793" / "bin").mkdir(parents=True)
+        (target / "conda_envs" / "601b2793" / "bin" / "python3").symlink_to("python3.8")
 """
     script.write_text(body)
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
@@ -326,6 +346,7 @@ def test_plan_command_construction(tmp_path):
         "setup",
         "-d",
         str(stage),
+        "--skip-deps-install",
         "-j",
         "4",
     ]
@@ -434,8 +455,15 @@ def test_execution_with_a_fake_conda_publishes_and_registers(tmp_path, monkeypat
     result = json.loads(capsys.readouterr().out)
     final = root / "virsorter2" / "vs2-a"
     assert result["execution"] == "completed" and result["config_update"]["action"] == "updated"
-    assert (final / "data/hmm/viral.hmm").is_file()
+    assert (final / "data/hmm/viral/combined.hmm").is_file()
+    # Only VirSorter2's data is registered: no environment prefix, no Snakemake records.
+    assert sorted(p.name for p in (final / "data").iterdir()) == ["Done_all_setup", "group", "hmm", "rbs"]
+    assert (root / ".logs/virsorter2-vs2-a.records/.snakemake/log/setup.snakemake.log").is_file()
     manifest = json.loads((final / "manifest.json").read_text())
+    assert manifest["setup_records"] == [
+        "removed empty conda_envs/",
+        f"moved .snakemake to {root.resolve() / '.logs/virsorter2-vs2-a.records/.snakemake'}",
+    ]
     assert manifest["schema_version"] == 2 and manifest["identity_scope"] == "complete_directory"
     assert manifest["validation_level"] == "content_verified" and manifest["path"] == str(final / "data")
     assert manifest["preparation"] == "tool_setup" and manifest["version"] == "vs2-a"
@@ -521,6 +549,39 @@ def test_failed_setup_keeps_staging_and_publishes_nothing(tmp_path, monkeypatch,
             conda,
         )
     assert "earlier attempt" in capsys.readouterr().err
+
+
+def test_setup_that_installs_its_own_environment_is_not_published(tmp_path, monkeypatch, capsys):
+    # Without --skip-deps-install VirSorter2 solves vs2.yaml into <db>/conda_envs (links included).
+    monkeypatch.setattr(manager, "platform_supports_tools", lambda: True)
+    conda, _ = fake_conda(tmp_path, install_deps=True)
+    root = tmp_path / "ref"
+    with pytest.raises(SystemExit):
+        run_manager(
+            "tool-setup",
+            "--resource",
+            "virsorter2",
+            "--root",
+            root,
+            "--version",
+            "vs2-a",
+            "--conda-exe",
+            conda,
+        )
+    assert "setup wrote into" in capsys.readouterr().err
+    assert (root / ".staging/virsorter2-vs2-a/data/conda_envs/601b2793").is_dir()
+    assert not (root / "virsorter2" / "vs2-a").exists()
+
+
+def test_bundled_virsorter2_patterns_accept_the_official_layout_only(tmp_path):
+    spec = manager.effective_spec(
+        manager.load_registry(ROOT / "resources/databases/registry.yaml")["virsorter2"], "vs2-test"
+    )
+    source = make_virsorter_dir(tmp_path / "vs2")
+    assert manager.validate_resource(source, spec, "virsorter2", hash_files=False)["resource"] == "virsorter2"
+    (source / "group/dsDNAphage/model").unlink()
+    with pytest.raises(manager.ResourceError, match="group/\\*/model"):
+        manager.validate_resource(source, spec, "virsorter2", hash_files=False)
 
 
 def test_locked_resource_is_refused(tmp_path, monkeypatch, capsys):

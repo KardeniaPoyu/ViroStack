@@ -1124,3 +1124,89 @@ def test_crispropendb_registry_entry_and_structure_check(tmp_path):
     (tmp_path / "CrisprOpenDB.sqlite").unlink()
     with pytest.raises(manager.ResourceError, match="CrisprOpenDB.sqlite"):
         manager.validate_resource(tmp_path, spec, "crispropendb")
+
+
+def _dram_database(root, channels):
+    """A DRAM 1.4.6-shaped database: CONFIG with the given search channels and a description database."""
+    import sqlite3
+
+    root.mkdir()
+    search = {}
+    for key, value in channels.items():
+        if value is None:
+            search[key] = None
+        else:
+            (root / value).write_text("x\n")
+            search[key] = str(root / value)
+    (root / "CONFIG").write_text(json.dumps({"search_databases": search, "dram_version": "1.4.6"}))
+    # Like DRAM: one description table per channel, empty for a channel that was not set up.
+    with sqlite3.connect(root / "description_db.sqlite") as db:
+        for table in DRAM_DESCRIPTION_TABLES:
+            db.execute(f"CREATE TABLE {table}_description (id TEXT, description TEXT)")
+            if channels.get(table) is not None:
+                db.execute(f"INSERT INTO {table}_description VALUES ('x1', 'a description')")
+    return root
+
+
+DRAM_DESCRIPTION_TABLES = ("kegg", "uniref", "pfam", "dbcan", "viral", "peptidase", "vogdb")
+
+
+DRAM_SET_UP = {
+    "kegg": "kegg.mmsdb",
+    "kofam_hmm": "kofam_profiles.hmm",
+    "kofam_ko_list": "kofam_ko_list.tsv",
+    "uniref": "uniref90.mmsdb",
+    "pfam": "pfam.mmspro",
+    "dbcan": "dbCAN-HMMdb-V11.txt",
+    "viral": "refseq_viral.mmsdb",
+    "peptidase": "peptidases.mmsdb",
+    "vogdb": "vog_latest_hmms.txt",
+}
+
+
+def dram_spec():
+    root = Path(__file__).resolve().parents[1]
+    return manager.load_registry(root / "resources/databases/registry.yaml")["dramv"]
+
+
+def test_dram_without_kegg_licence_or_uniref_is_accepted_and_recorded(tmp_path):
+    # DRAM 1.4.6 set up without a KEGG licence and with --skip_uniref writes kegg: null and uniref: null.
+    source = _dram_database(tmp_path / "dram", dict(DRAM_SET_UP, kegg=None, uniref=None))
+    for structure_only in (True, False):
+        receipt = manager.validate_resource(source, dram_spec(), "dramv", hash_files=not structure_only)
+        assert receipt["dram_config"] == {
+            "dram_version": "1.4.6",
+            "channels_set_up": ["dbcan", "kofam_hmm", "kofam_ko_list", "peptidase", "pfam", "viral", "vogdb"],
+            "channels_absent": ["kegg", "uniref"],
+            "ko_source": "kofam",
+        }
+    full = manager.validate_resource(_dram_database(tmp_path / "full", DRAM_SET_UP), dram_spec(), "dramv")
+    assert full["dram_config"]["channels_absent"] == [] and full["dram_config"]["ko_source"] == "kegg"
+
+
+def test_dram_description_table_may_be_empty_only_for_an_absent_channel(tmp_path):
+    import sqlite3
+
+    source = _dram_database(tmp_path / "dram", dict(DRAM_SET_UP, uniref=None))
+    with sqlite3.connect(source / "description_db.sqlite") as db:
+        db.execute("DELETE FROM kegg_description")  # kegg is set up, so its descriptions must exist
+    with pytest.raises(manager.ResourceError, match="kegg_description is empty"):
+        manager.validate_resource(source, dram_spec(), "dramv", hash_files=False)
+
+
+@pytest.mark.parametrize(
+    "channels, message",
+    [
+        (dict(DRAM_SET_UP, pfam=None), "null search database channels: pfam"),
+        (dict(DRAM_SET_UP, viral=None, vogdb=None, kegg=None), "null search database channels: viral, vogdb"),
+        (
+            {key: value for key, value in DRAM_SET_UP.items() if key != "kofam_ko_list"} | {"kegg": None},
+            "no KO source",
+        ),
+        ({}, "no search database channels"),
+    ],
+)
+def test_dram_still_refuses_other_null_channels_and_no_ko_source(tmp_path, channels, message):
+    source = _dram_database(tmp_path / "dram", channels)
+    with pytest.raises(manager.ResourceError, match=message):
+        manager.validate_resource(source, dram_spec(), "dramv", hash_files=False)

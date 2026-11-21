@@ -43,7 +43,8 @@ evidence:
   record: 'DeepVirFinder PyTorch protocol (PyTorch 2.5.1, 8 workers, models registered read-only) in end-to-end
     HPC run 86599 (release f01a6ed, Linux, local executor in a Slurm allocation, environments built from pin files):
     phiX174 contig score 0.99999 (p 0.0005) selected, synthetic non-viral contig score 0.60 rejected; prediction
-    table passed the new completeness check. VIBRANT and VirSorter2 not run'
+    table passed the new completeness check. VIBRANT and VirSorter2 not run (VirSorter2 has since run once through
+    its wrapper outside the workflow, 2026-11-21; Workflow-wide records)'
   next_gate: VIBRANT and VirSorter2 runs, candidate comparisons
   execution_content: '`verified/viral_detection_dvf` `ed504c6833ed` verified at `f01a6ed` (run 86599; equal digest
     at that commit); DeepVirFinder only with module defaults, not yet compared with the run''s effective configuration;

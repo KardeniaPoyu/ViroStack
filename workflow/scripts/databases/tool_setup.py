@@ -29,6 +29,10 @@ class ToolSetup:
     supported: bool
     summary: str
     manual: str
+    # Folders the setup's own scheduler leaves in the data folder: moved to the logs (records) or
+    # removed when empty (empty), so the registered resource holds only the tool's data.
+    records: tuple[str, ...] = ()
+    empty: tuple[str, ...] = ()
 
 
 TOOL_SETUPS: dict[str, ToolSetup] = {
@@ -39,6 +43,10 @@ TOOL_SETUPS: dict[str, ToolSetup] = {
         supported=True,
         summary="VirSorter2 downloads its own HMM/model database with `virsorter setup`.",
         manual="",
+        # `virsorter setup` runs Snakemake in the database folder (`.snakemake/`) and passes
+        # `--conda-prefix <db>/conda_envs`, which stays empty with --skip-deps-install.
+        records=(".snakemake",),
+        empty=("conda_envs",),
     ),
     "vibrant": ToolSetup(
         resource="vibrant",
@@ -128,8 +136,40 @@ def run_command(conda: str, prefix: Path, argv: list[str]) -> list[str]:
 
 def setup_argv(setup: ToolSetup, target: Path, threads: int) -> list[str]:
     if setup.resource == "virsorter2":
-        return ["virsorter", "setup", "-d", str(target), "-j", str(threads)]
+        # --skip-deps-install: VirSorter2 runs with --use-conda-off in the pinned environment, so it needs
+        # no environment of its own, and none is solved into the database folder.
+        return ["virsorter", "setup", "-d", str(target), "--skip-deps-install", "-j", str(threads)]
     raise ToolSetupError(setup.manual or f"{setup.resource} setup is not scriptable")
+
+
+def tidy_output(setup: ToolSetup, data: Path, records: Path) -> list[str]:
+    """Move the setup scheduler's records out of the data folder; returns what was moved or removed.
+
+    A non-empty `empty` folder means the setup installed something there (for VirSorter2: its own
+    environments), which this resource must not contain.
+    """
+    done = []
+    for name in setup.empty:
+        folder = Path(data) / name
+        if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+            raise ToolSetupError(f"{folder} is not a plain folder")
+        if folder.is_dir():
+            if any(folder.iterdir()):
+                raise ToolSetupError(
+                    f"{setup.resource} setup wrote into {folder}; the resource must hold only the tool's data"
+                )
+            folder.rmdir()
+            done.append(f"removed empty {name}/")
+    for name in setup.records:
+        item = Path(data) / name
+        if item.exists() or item.is_symlink():
+            target = Path(records) / name
+            if target.exists() or target.is_symlink():
+                raise ToolSetupError(f"Setup records already exist: {target}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            item.rename(target)
+            done.append(f"moved {name} to {target}")
+    return done
 
 
 def build_plan(

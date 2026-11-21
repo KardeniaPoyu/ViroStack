@@ -1,8 +1,13 @@
-# Community tier (the catalog input) defaults follow one version of the source workflow's code: every
-# candidate of at least 1000 bp is kept, with no CheckV quality, contamination or viral-gene filter.
-# The source study's production catalog used at least 2000 bp and at least one viral gene
-# (community_min_length: 2000, min_viral_genes: 1); set those values to rebuild that catalog.
-# Raise community_min_length / min_viral_genes or lower community_max_contamination for a stricter catalog.
+# Community tier (the catalog input). A candidate must pass community_min_length and
+# community_max_contamination, and then any one of three evidence conditions:
+#   - at least min_viral_genes CheckV viral genes;
+#   - at least community_min_exact_callers distinct callers on the identical sequence (0 turns this off);
+#   - CheckV medium quality or better.
+# The defaults follow one version of the source workflow's code: at least 1000 bp and min_viral_genes: 0,
+# so the viral-gene condition always holds and every candidate of at least 1000 bp is kept.
+# The source study's production Stage 2 filter used community_min_length: 2000,
+# community_max_contamination: 100, min_viral_genes: 1 and community_min_exact_callers: 2, with the
+# per-sample caller support of Stage 1 (use_imported_candidate_support: true); set those to rebuild it.
 community_min_length: 1000
 community_max_contamination: 100
 genome_min_length: 5000

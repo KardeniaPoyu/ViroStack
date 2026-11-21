@@ -50,7 +50,11 @@ For resources a tool prepares with its own command (currently VirSorter2: `virso
    `REF_ROOT/.tool-envs/<tool>-<spec hash>` (reused when present), with `conda`, `mamba` or
    `micromamba` from `--conda-exe` or `PATH`.
 2. It runs the setup with `conda run -p PREFIX` into a fresh staging directory under
-   `REF_ROOT/.staging`, under the per-resource lock, logging to `REF_ROOT/.logs`.
+   `REF_ROOT/.staging`, under the per-resource lock, logging to `REF_ROOT/.logs`. VirSorter2 runs
+   `virsorter setup --skip-deps-install`: it downloads the database but solves no environment into
+   it (ViroStack runs VirSorter2 with `--use-conda-off` in the pinned `virsorter2` environment). The
+   setup's Snakemake records (`.snakemake/`) are moved to `REF_ROOT/.logs/<resource>-<version>.records`
+   and its empty `conda_envs/` is removed; a non-empty `conda_envs/` fails the setup.
 3. It validates the result against the registry patterns, writes a schema 2 `manifest.json` and
    publishes `REF_ROOT/<resource>/<version>/{data,manifest.json}` atomically.
 
@@ -114,7 +118,11 @@ single file. Receipts are written outside the resource and never overwritten. Sc
 receipts are not complete: register again to a new receipt path and keep the old one.
 `--structure-only` records no content identity and is not enough for execution. An official
 checksum, when the registry has one, is checked separately from local hashes. DRAM needs content
-checks: a CONFIG with null channels or an empty description database is incomplete.
+checks: a CONFIG with a null search channel other than `kegg` and `uniref`, or an empty description
+table for a channel it sets up, is incomplete. `kegg` and `uniref` may be null (no KEGG licence,
+`--skip_uniref`; their description tables are then empty) when KOfam (`kofam_hmm` and
+`kofam_ko_list`) gives the KO assignments; the receipt's `dram_config` lists the channels set up and
+absent, for the methods text.
 
 ## How runs re-check
 

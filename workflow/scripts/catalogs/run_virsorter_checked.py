@@ -5,6 +5,17 @@ A per-workdir kernel lock prevents concurrent writers. Attempt identity binds
 input, DB metadata, science flags, and installed tool code. Existing native
 runs require explicit --adopt-existing; subsequent resume uses the same manifest.
 This wrapper never retries arbitrary errors or marks missing outputs successful.
+
+VirSorter2 runs with --use-conda-off: its rules use the tools of this (pinned)
+environment. Without it VirSorter2 solves an unpinned environment from its own
+envs/vs2.yaml into <db-dir>/conda_envs, which writes into the registered database.
+VirSorter2 reads its parameter template from ~/.virsorter/template-config.yaml or,
+failing that, writes one into its installed package. The wrapper gives it a
+private HOME holding that template (the packaged template-config-original.yaml
+plus DBDIR, as `virsorter config --init-source` writes it), so neither the shared
+environment nor the user's home is written, and a user's own template cannot
+change the parameters. The run fails if the database folder or the installed
+package changed.
 """
 
 from __future__ import annotations
@@ -59,6 +70,77 @@ def database_identity(root):
         "metadata_sha256": hashlib.sha256(json.dumps(rows).encode()).hexdigest(),
         "files": len(rows),
     }
+
+
+# Executables VirSorter2's run rules call (prodigal, hmmsearch); with --use-conda-off they must be here.
+RULE_TOOLS = ("prodigal", "hmmsearch")
+# VirSorter2's classifiers (group/*/model) are scikit-learn 0.22.1 pickles; its vs2.yaml pins this version.
+CLASSIFIER_SKLEARN = "0.22.1"
+
+
+def tree_listing(root):
+    """Every entry below root with type, size and mtime: a database folder must not change in a run."""
+    rows = {}
+    for folder, dirs, files in os.walk(root):
+        for name in dirs + files:
+            path = Path(folder) / name
+            info = path.lstat()
+            kind = "link" if path.is_symlink() else "dir" if path.is_dir() else "file"
+            rows[str(path.relative_to(root))] = (
+                kind,
+                info.st_size if kind == "file" else 0,
+                info.st_mtime_ns,
+            )
+    return rows
+
+
+def listing_changes(before, after):
+    changed = sorted(set(before) ^ set(after)) + sorted(
+        name for name in set(before) & set(after) if before[name] != after[name]
+    )
+    return changed
+
+
+def config_template(package, db_dir):
+    """Text of ~/.virsorter/template-config.yaml for this database.
+
+    Same content as `virsorter config --init-source --db-dir DB` writes: the packaged
+    template-config-original.yaml with DBDIR added.
+    """
+    import yaml
+
+    original_path = package / "template-config-original.yaml"
+    original = original_path.read_text()
+    parsed = yaml.safe_load(original)
+    if not isinstance(parsed, dict) or "DBDIR" in parsed:
+        raise RuntimeError(f"Unexpected VirSorter2 template: {original_path}")
+    text = original + ("" if original.endswith("\n") else "\n") + f"DBDIR: {db_dir}\n"
+    if yaml.safe_load(text) != dict(parsed, DBDIR=str(db_dir)):
+        raise RuntimeError("Cannot write the VirSorter2 template for this database path")
+    return text
+
+
+def rule_tools():
+    """Rule executables and the classifier library of this environment (VirSorter2 runs --use-conda-off)."""
+    from importlib import metadata
+
+    found = {}
+    for tool in RULE_TOOLS:
+        path = shutil.which(tool)
+        if not path:
+            raise RuntimeError(f"{tool} is not on PATH; VirSorter2 runs its rules in this environment")
+        found[tool] = sha256(Path(path).resolve())
+    try:
+        sklearn = metadata.version("scikit-learn")
+    except metadata.PackageNotFoundError as exc:
+        raise RuntimeError("scikit-learn is not installed; VirSorter2's classifiers need it") from exc
+    if sklearn != CLASSIFIER_SKLEARN:
+        raise RuntimeError(
+            f"scikit-learn {sklearn} cannot be used: VirSorter2's classifiers are scikit-learn "
+            f"{CLASSIFIER_SKLEARN} pickles"
+        )
+    found["scikit-learn"] = sklearn
+    return found
 
 
 def read_table(path, required, key):
@@ -207,7 +289,8 @@ def official_command(executable, args):
         command.append("--prep-for-dramv")
     if args.keep_original_seq:
         command.append("--keep-original-seq")
-    command += ["--verbose", "all"]
+    # Rules use this pinned environment, never an environment solved into <db-dir>/conda_envs.
+    command += ["--use-conda-off", "--verbose", "all"]
     return command
 
 
@@ -241,6 +324,7 @@ def main():
     lockpath = args.workdir.parent / (args.workdir.name + ".checked.lock")
     with lockpath.open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        sys.dont_write_bytecode = True  # importing the tools must not write caches into the environment
         import snakemake
         import virsorter
 
@@ -265,6 +349,7 @@ def main():
             and "__pycache__" not in p.parts
         )
         code_files.append(package / "Snakefile")
+        template = config_template(package, args.db_dir)
         identity = {
             "input_sha256": sha256(args.input),
             "input": str(args.input),
@@ -274,6 +359,10 @@ def main():
             "tool_code": {str(p.relative_to(package)): sha256(p) for p in code_files},
             "executable_sha256": sha256(executable),
             "interpreter": str(Path(sys.executable).resolve()),
+            # Rules run in this environment (--use-conda-off), with a private parameter template.
+            "rule_environment": "wrapper_environment",
+            "rule_tools": rule_tools(),
+            "config_template_sha256": hashlib.sha256(template.encode()).hexdigest(),
             "parameters": {
                 "min_length": args.min_length,
                 "prep_for_dramv": args.prep_for_dramv,
@@ -304,6 +393,11 @@ def main():
         if success.exists():
             success.rename(state / ("success.previous." + str(time.time_ns()) + ".json"))
         compatibility_entry = Path(__file__).with_name("snakemake526_checkpoint.py").resolve()
+        home = state / "home"
+        (home / ".virsorter").mkdir(parents=True, exist_ok=True)
+        (home / ".virsorter" / "template-config.yaml").write_text(template)
+        database_before = tree_listing(args.db_dir)
+        package_before = tree_listing(package)
         with tempfile.TemporaryDirectory(prefix="vs2-scheduler-") as folder:
             shim = Path(folder) / "snakemake"
             import shlex
@@ -316,7 +410,13 @@ def main():
                 + ' "$@"\n'
             )
             shim.chmod(0o700)
-            environment = dict(os.environ, PATH=folder + os.pathsep + os.environ.get("PATH", ""))
+            # No bytecode caches either: the installed package stays exactly as built.
+            environment = dict(
+                os.environ,
+                PATH=folder + os.pathsep + os.environ.get("PATH", ""),
+                HOME=str(home),
+                PYTHONDONTWRITEBYTECODE="1",
+            )
             atomic_json(
                 state / "attempt.json",
                 {
@@ -327,7 +427,19 @@ def main():
                 },
             )
             print("Official VirSorter2 + checked nested scheduler:", shlex.join(command), flush=True)
-            subprocess.run(command, env=environment, check=True)
+            try:
+                subprocess.run(command, env=environment, check=True)
+            finally:
+                # Also after a failure: a changed database or installation must be reported.
+                for where, root, before in (
+                    ("database folder", args.db_dir, database_before),
+                    ("installed VirSorter2 package", package, package_before),
+                ):
+                    changes = listing_changes(before, tree_listing(root))
+                    if changes:
+                        raise RuntimeError(
+                            f"VirSorter2 changed its {where} {root}: " + ", ".join(changes[:10])
+                        )
         outputs = check_outputs(args.workdir, args.prep_for_dramv)
         atomic_json(
             success,

@@ -572,7 +572,7 @@ def checkout_changed(run: Path, release: str | None, repo: Path) -> bool:
 def methods_command(run: str) -> str:
     """`methods` defaults to PROJECT/methods/RUN_NAME only for a run under PROJECT/runs/; else --output."""
     output = "" if Path(run).parent.name == "runs" else " --output DIR"
-    return f"{TOOL} methods --run {run}{output}"
+    return f"{TOOL} methods --run {shlex.quote(str(run))}{output}"
 
 
 def suggest(report: dict, situation: str, config: str, changed_checkout: Callable[[], bool]) -> list[dict]:
@@ -601,8 +601,8 @@ def suggest(report: dict, situation: str, config: str, changed_checkout: Callabl
         found.append(
             {
                 "rule": "extend_reuse",
-                "command": f"{TOOL} extend --from-run {report['run']} --config "
-                f"{config} --output NEW.yaml --run NEW_RUN --dry-run",
+                "command": f"{TOOL} extend --from-run {shlex.quote(report['run'])} --config "
+                f"{shlex.quote(config)} --output NEW.yaml --run NEW_RUN --dry-run",
                 "read_only": True,
                 "why": f"the configuration enables {', '.join(newly)} beyond this finished run and changes "
                 f"more ({others}), so NEXT starts a new run; "

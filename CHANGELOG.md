@@ -2,6 +2,47 @@
 
 ## 0.1.0-dev — development candidate
 
+### Method changes and fixes (route-2 paper release)
+
+- **Method change: VirSorter2's internal tools come from ViroStack's pinned environment.** VirSorter2
+  now always runs with `--use-conda-off` (`run_virsorter_checked.py`, used by `viral_detection` and the
+  DRAM-v context step). Before, its rules ran in an unpinned environment that VirSorter2 solved from its
+  own `virsorter/envs/vs2.yaml` into `<database>/conda_envs` at run time. The `virsorter2` environment
+  now holds those tools at the versions of the mp75 run's VirSorter2 rule environment
+  (`conda_envs/601b2793`; its sibling `70fb0f76` has the same tool versions): Python 3.8.20,
+  HMMER 3.4, Prodigal 2.6.3, LAST 1651, scikit-learn 0.22.1 (VirSorter2's classifiers are 0.22.1
+  pickles), imbalanced-learn 0.7.0, screed 1.1.3, NumPy 1.23.5, SciPy 1.10.1, pandas 1.2.5,
+  joblib 1.4.2, seaborn 0.13.2, matplotlib 3.7.3, click 8.1.7, ncbi-genome-download 0.3.3 and
+  OpenBLAS 0.3.25, all with the same builds as that environment. Differences: ruamel.yaml 0.16.12
+  instead of 0.18.6 (VirSorter2 2.2.4 requires 0.16.*), Perl 5.44.0 and GNU parallel 20260922
+  instead of 5.32.1 and 20260422 (not called by `virsorter run`), and newer system libraries
+  (libgcc 16.2 instead of 15.2). VirSorter2 2.2.4 and its scheduler (now `snakemake-minimal` 5.26.0,
+  as in the mp75 `metavirome` environment, instead of the full `snakemake` 5.26.0 package) are
+  unchanged; the environment's Python moves from 3.9.23 to 3.8.20. VirSorter2's parameter template
+  is the packaged `template-config-original.yaml` plus `DBDIR`, as before, but it is now written to a
+  private HOME of each attempt instead of into the installed package, so a user's
+  `~/.virsorter/template-config.yaml` no longer applies. The attempt identity records the rule
+  executables, the scikit-learn version and the template, so an old workdir is not resumed.
+  `virsorter2.linux-64.pin.txt` is regenerated (194 packages).
+- **VirSorter2 database fixes.** `tool-setup --resource virsorter2` runs `virsorter setup
+  --skip-deps-install`, moves the setup's `.snakemake/` records to the logs and removes its empty
+  `conda_envs/`, so the published folder registers. A VirSorter2 run fails if it changed anything in
+  its database folder or installed package. The bundled registry entry expected `**/*.pkl`, which an
+  official database does not have; it now lists `hmm/viral/combined.hmm`, `hmm/pfam/*.hmm`,
+  `group/*/model`, `group/*/hallmark-gene.list` and `rbs/rbs-catetory.tsv` (checked against a
+  2.2.4 setup of 2026-06-22).
+- **DRAM-v database registration fix.** The DRAM validator refused every CONFIG with a null search
+  channel. A standard DRAM 1.4.6 setup without a KEGG licence and with `--skip_uniref` has
+  `kegg: null` and `uniref: null`, and its `kegg_description` and `uniref_description` tables are
+  empty; those two channels may now be null and their description tables empty, every other channel
+  still must be set up with a non-empty table, and a KO source (`kegg`, or both `kofam_hmm` and
+  `kofam_ko_list`) is required. The receipt's new `dram_config` records the channels set up, the
+  absent ones and the KO source, for the methods text.
+  No result changes for databases that were already accepted; a CONFIG without any KO source, which
+  passed before, is now refused.
+
+- **iPHoP custom-database base hosts.** `custom_database.json` now has a `base_hosts` object. It counts the base `Host_Genomes.tsv` rows that `iphop add_to_db` kept and dropped, split into GTDB-accession rows and other rows, how many GTDB rows were absent from the supplied trees, and up to 20 dropped GTDB IDs. iPHoP drops these rows without an error, for example when the trees come from a different GTDB release than the base database's. Non-GTDB base genomes are expected to drop. The step also prints a one-line summary to its log, and it stops with an error if the base host table is missing or unreadable. A run is never stopped because rows were dropped. Predictions and all other numbers are unchanged.
+
 ### New declared result files
 
 The following typed files and receipts are additional to the frozen legacy outputs.
@@ -68,7 +109,7 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 - **Result delivery fixes.** A summary with no sample metadata now executes with the normal CLI default. Named empty taxonomy results are checked for residual rows. Stage acceptance verifies recorded SHA-256 values and refuses linked products, including same-size replacements.
 
 - **Compressed FASTA inputs.** MinCED, ResFinder and vConTACT3 receive plain sequence bytes even when the input is gzip-compressed. Bowtie2 and all inStrain samples share one plain copy of the selected catalog. The comparison, DRAM-v context and MAG collection readers also accept gzip FASTA. The sequence bytes, search settings and decisions are unchanged.
-- **Extension attempts.** MinCED and DefenseFinder validate native outputs from a fresh attempt. Incomplete attempts cannot satisfy a retry with old tables, and the DefenseFinder manifest records the hashes of the exact protein inputs.
+- **Extension attempts.** MinCED and DefenseFinder validate native outputs from a fresh attempt. Incomplete attempts cannot satisfy a retry with old tables, and the DefenseFinder manifest records the hashes of the exact protein inputs. Each DefenseFinder attempt writes its native tables under `results/defense/native-<attempt>/<genome>/` instead of `results/defense/<genome>/`, and the DIAMOND status table gains a `query_sha256` column; the delivered tables and their numbers are unchanged.
 - **MAG–virus integration status.** New runs record `results/mag_virus_integration/status.json` after writing the join tables, with row counts and distinct states for no representative MAGs, no edges, and a completed join with edges.
 - **Comparison sample selection.** `compare --samples shared` limits TPM, Shannon and per-sample retention to sample IDs common to both runs. All samples remain the default. A vOTU with only missing TPM has no mean and is omitted from the ranking; sequence-based catalog overlap still includes it.
 - **Frozen IMG/VR methods.** The draft describes the historical merged-span threshold when the recorded annotation used that output schema and names aligned-column coverage for runs that record the new fields.
@@ -89,6 +130,7 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 
 - **Comparison input validation (V62, V66).** `compare` requires unique TPM rows and sample columns, an exact match between TPM row identifiers and the representative catalog, and the same samples in the default policy's mapping summary. It verifies native result files against completed-product receipts when present and labels legacy native files without receipts as unverified.
 - **Status command correction (V60).** The printed continuation command shell-quotes configuration, profile and Conda prefix paths; a frozen-release suggestion also quotes the release script path.
+- **Status suggestions (V60 follow-up).** The `extend` and `methods` commands printed as SUGGEST lines also shell-quote the run and configuration paths, so a path with spaces is copied as one argument. No result changes.
 
 - **Imported abundance validation (V61).** `check`, `plan` and the result summary refuse four imported matrices when adjacent ViroStack status files name conflicting policies. Historical imports still use the `explicit` policy, and their set identity is recorded as unverified in the result summary.
 - **Optional result summary CLI.** `--table genomad=PATH` and `--table phabox=PATH` select the same native table readers used by `--sources`. An input may only be specified once. The Snakemake entry point still uses its existing flags.
@@ -96,7 +138,7 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 
 - **Imported candidate validation (V64).** Per-sample FASTA and provenance IDs must be unique and match. Where the provenance records an uppercase-sequence `sequence_sha256`, the import validates it before writing the project. Legacy rows without hashes retain the ID check.
 
-- **Optional CLI interface (candidate adapter pilot, no default workflow change).** The candidate merge script accepts repeated named caller inputs alongside its existing legacy interface. The workflow still uses the original flags. Named geNomad input accepts only an explicitly supplied candidate FASTA. Existing caller order, sequence keys, exact and overlap counts, and output bytes match in local synthetic fixtures. Eight plan fingerprints change only the merge script hash.
+- **Named caller inputs (candidate adapter pilot).** The candidate merge script accepts repeated `--caller NAME=PATH` inputs, and the workflow now passes the native callers this way; the legacy flags remain accepted. Named geNomad input accepts only an explicitly supplied candidate FASTA. Existing caller order, sequence keys, exact and overlap counts, and output bytes match the legacy flags in local synthetic fixtures. A DeepVirFinder score table with repeated names, non-integer lengths, lengths that differ from the assembly record, passing names absent from the assembly, or scores and p-values outside 0–1 now stops the merge. No result changes for valid inputs.
 
 - Establish a generic configuration-driven workflow with external project/run directories.
 - Separate analysis code, shared resources, logs, provenance and private support cases.

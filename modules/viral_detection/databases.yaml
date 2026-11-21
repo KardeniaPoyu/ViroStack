@@ -6,9 +6,13 @@ resources:
     summary: VirSorter2 HMM and classifier database for viral contig detection
     homepage: https://github.com/jiarong/VirSorter2
     license: Check upstream terms before acquisition or redistribution.
+    # What `virsorter setup` (2.2.4) writes and `virsorter run` reads; the classifiers are group/<group>/model.
     expected:
-    - '**/*.hmm'
-    - '**/*.pkl'
+    - hmm/viral/combined.hmm
+    - hmm/pfam/*.hmm
+    - group/*/model
+    - group/*/hallmark-gene.list
+    - rbs/rbs-catetory.tsv
     builder: none
     space_bytes: null
     environment: virsorter2

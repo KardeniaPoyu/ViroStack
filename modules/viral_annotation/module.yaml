@@ -218,7 +218,9 @@ audit:
   - UNCLASSIFIED_FLAG
 evidence:
   level: <=L2
-  record: DRAM-v flag correction covered by local tests
+  record: 'DRAM-v flag correction covered by local tests. The DRAM-v context step''s VirSorter2 call ran once through
+    its wrapper with the context flags, outside the workflow (2026-11-21, Workflow-wide records); DRAM-v itself has
+    not run'
   next_gate: Each selected tool and database
   execution_content: ''
 legacy_verification:
