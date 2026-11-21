@@ -28,6 +28,26 @@ def test_new_product_allowance_cannot_mask_changed_or_missing_artifacts():
     }
 
 
+def test_approval_accepts_only_the_documented_correction():
+    expected = {"corrected.tsv": "before", "deleted.tsv": "present", "other.tsv": "unchanged"}
+    approved = {
+        "corrected.tsv": {"baseline_sha256": "before", "current_sha256": "fixed"},
+        "deleted.tsv": {"baseline_sha256": "present", "current_sha256": "replacement"},
+    }
+    for current, state in (
+        ("fixed", "declared-change"),
+        ("before", "declared-change-mismatch"),
+        ("different", "declared-change-mismatch"),
+    ):
+        actual = {"corrected.tsv": current, "other.tsv": "changed"}
+        rows = baseline.differences(expected, actual, [], approved)
+        assert {path: result for path, result, _, _ in rows} == {
+            "corrected.tsv": state,
+            "deleted.tsv": "missing",
+            "other.tsv": "changed",
+        }
+
+
 def test_missing_candidate_products_do_not_discard_completed_lane(tmp_path):
     cases = [{"name": "first", "products": ["tables/*.tsv"]}, {"name": "second", "products": ["*.tsv"]}]
     output = tmp_path / "first/tables/kept.tsv"
@@ -68,7 +88,8 @@ def test_manifest_products_cannot_escape_case(tmp_path, pattern):
         baseline.case_specs(path)
 
 
-def test_selected_case_records_omitted_cases_and_preserves_full_index(tmp_path, monkeypatch):
+@pytest.mark.parametrize("corrected", [False, True])
+def test_selected_case_records_omitted_cases_and_preserves_full_index(tmp_path, monkeypatch, corrected):
     gold = tmp_path / "baseline"
     gold.mkdir()
     cases = []
@@ -76,6 +97,7 @@ def test_selected_case_records_omitted_cases_and_preserves_full_index(tmp_path, 
         folder = gold / name
         folder.mkdir()
         (folder / "product.tsv").write_text("constant\n")
+        candidate = "corrected\n" if corrected and name == "second" else "constant\n"
         cases.append(
             {
                 "name": name,
@@ -83,7 +105,7 @@ def test_selected_case_records_omitted_cases_and_preserves_full_index(tmp_path, 
                     sys.executable,
                     "-c",
                     "from pathlib import Path; import sys\n"
-                    "p = Path(sys.argv[1]); p.mkdir(); (p / 'product.tsv').write_text('constant\\n')",
+                    f"p = Path(sys.argv[1]); p.mkdir(); (p / 'product.tsv').write_text({candidate!r})",
                     "{output}",
                 ],
                 "products": ["*.tsv"],
@@ -100,10 +122,24 @@ def test_selected_case_records_omitted_cases_and_preserves_full_index(tmp_path, 
 
     monkeypatch.setattr(baseline, "checkout_revision", checkout)
     out = tmp_path / "replay"
-    assert baseline.main(["--baseline", str(gold), "--output", str(out), "--case", "second"]) == 0
+    args = ["--baseline", str(gold), "--output", str(out), "--case", "second"]
+    changes = {}
+    if corrected:
+        changes["second/product.tsv"] = {
+            "baseline_sha256": sha256(b"constant\n").hexdigest(),
+            "current_sha256": sha256(b"corrected\n").hexdigest(),
+            "reason": "Fixture reproduces a corrected output",
+        }
+        manifest = tmp_path / "approved.json"
+        baseline.document(manifest, changes)
+        args += ["--approved-changes", str(manifest)]
+    assert baseline.main(args) == 0
     assert (gold / "hashes.json").read_bytes() == raw_index
-    assert json.loads((out / "revision.json").read_text())["omitted_cases"] == ["first"]
-    assert "second/product.tsv\tequal" in (out / "differences.tsv").read_text()
+    revision = json.loads((out / "revision.json").read_text())
+    assert revision["omitted_cases"] == ["first"]
+    assert revision.get("approved_changes", {}) == changes
+    state = "declared-change" if corrected else "equal"
+    assert f"second/product.tsv\t{state}" in (out / "differences.tsv").read_text()
     assert not (out / "first").exists()
 
 

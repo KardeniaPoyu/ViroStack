@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -118,11 +119,38 @@ def run_case(case, baseline, checkout, output, *, controller=None):
     return name, completed.returncode
 
 
-def differences(expected, actual, allow_new):
+def approved_changes(path, expected):
+    """Read exact, reasoned corrections to existing baseline products."""
+    if path is None:
+        return {}
+    records = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(records, dict):
+        raise ValueError("Approved changes must map exact baseline product paths to change records")
+    for product, record in records.items():
+        if product not in expected:
+            raise ValueError(f"Approved change names an unknown baseline product: {product}")
+        if not isinstance(record, dict) or set(record) != {"baseline_sha256", "current_sha256", "reason"}:
+            raise ValueError(f"{product}: approved change needs baseline_sha256, current_sha256 and reason")
+        old, new = record["baseline_sha256"], record["current_sha256"]
+        if old != expected[product]:
+            raise ValueError(f"{product}: approved change refers to a different baseline digest")
+        if not isinstance(new, str) or not re.fullmatch(r"[a-f0-9]{64}", new) or new == old:
+            raise ValueError(f"{product}: approved change needs a distinct candidate digest")
+        if not isinstance(record["reason"], str) or not record["reason"].strip():
+            raise ValueError(f"{product}: approved change needs a reason")
+    return records
+
+
+def differences(expected, actual, allow_new, approved=None):
+    approved = approved or {}
     states = []
     for path in sorted(expected.keys() | actual.keys()):
         old, new = expected.get(path), actual.get(path)
-        if old == new:
+        if path in approved and new is not None:
+            record = approved[path]
+            matches = old == record["baseline_sha256"] and new == record["current_sha256"]
+            state = "declared-change" if matches else "declared-change-mismatch"
+        elif old == new:
             state = "equal"
         elif old is None:
             accepted = any(fnmatch.fnmatchcase(path, pattern) for pattern in allow_new)
@@ -199,6 +227,11 @@ def main(argv=None):
         help="Allow a new product matching this glob",
     )
     parser.add_argument(
+        "--approved-changes",
+        type=Path,
+        help="JSON mapping of exact product paths to prior digest, corrected digest and reason",
+    )
+    parser.add_argument(
         "--case",
         action="append",
         default=[],
@@ -220,8 +253,15 @@ def main(argv=None):
     runner_hashes = {str(path): digest(path) for path in runners}
     index = baseline / "hashes.json"
     if args.record:
-        if args.output or args.allow_new or args.case or controller or args.replay_adapters:
-            parser.error("--record does not accept --output, --allow-new, --case, or --controller")
+        if (
+            args.output
+            or args.allow_new
+            or args.approved_changes
+            or args.case
+            or controller
+            or args.replay_adapters
+        ):
+            parser.error("--record cannot be combined with replay options")
         document(
             index,
             {
@@ -244,6 +284,7 @@ def main(argv=None):
     all_cases = {case["name"] for case in cases}
     try:
         adapters, prepare, adapter_hash = replay_adapters(args.replay_adapters, runner_hashes, all_cases)
+        approved = approved_changes(args.approved_changes, expected["files"])
         for case in cases:
             mapping = adapters.get(case["name"], {})
             if mapping.keys() - set(case["argv"]):
@@ -261,6 +302,7 @@ def main(argv=None):
     expected_files = {
         path: checksum for path, checksum in expected["files"].items() if path.split("/", 1)[0] not in omitted
     }
+    approved = {path: change for path, change in approved.items() if path in expected_files}
     output = args.output.resolve()
     if output.is_relative_to(ROOT) or output.is_relative_to(baseline):
         parser.error("Write replay outputs outside the checkout and baseline")
@@ -280,6 +322,7 @@ def main(argv=None):
             "omitted_cases": omitted,
             "controller": str(controller) if controller else None,
             **({"adapter_manifest_sha256": adapter_hash} if adapter_hash else {}),
+            **({"approved_changes": approved} if approved else {}),
         },
     )
     failed = []
@@ -289,9 +332,9 @@ def main(argv=None):
         ):
             if status:
                 failed.append((case, status))
-    rows = differences(expected_files, collect(output, cases, strict=False), args.allow_new)
+    rows = differences(expected_files, collect(output, cases, strict=False), args.allow_new, approved)
     write_differences(output / "differences.tsv", rows, failed)
-    accepted = sum(state in {"equal", "declared-new"} for _, state, _, _ in rows)
+    accepted = sum(state in {"equal", "declared-new", "declared-change"} for _, state, _, _ in rows)
     print(f"{accepted}/{len(rows)} products accepted, {len(failed)} cases failed")
     if omitted:
         print(f"Omitted cases: {', '.join(omitted)}")
