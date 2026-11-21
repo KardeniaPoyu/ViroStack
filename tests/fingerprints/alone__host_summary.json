@@ -4,7 +4,7 @@
   "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
   "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "138ec706398ab4a335dd134675da37dcb896bc6d92483e8343b100e4befe0e8b",
   "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",
   "workflow/scripts/control/errors.py": "cf810c8a5330f9eeb8182fccd754598447311c7737f5b8f65ff20bd83cd2089b",
   "workflow/scripts/control/identity.py": "95c862994c7a6c67cebda802b4dacda5e27cc4c70bde161aae3b67618f40ba3c",

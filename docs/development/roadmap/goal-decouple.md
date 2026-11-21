@@ -145,7 +145,7 @@ AMG 报告采用单独模块，复用已经保存的证据表。类型化丰度�
 - [ ] `build.py` 只做三件事：读目录；读所有 `votu_features` 产品（内置的、外来模块的、导入的一视同仁）按 `votu` 合并；写 `sources.tsv` 和 `status.json`。不 import 任何工具专用函数。
 - [x] 新的主产物 `features.tsv`：列名是 `产品名.列名`，同时出一份列说明 `features.columns.tsv`（列、类型、单位、来源模块、含义）。
 - [ ] `annotation.tsv` 保留为兼容视图：列名和顺序由一份映射文件定义（放在 `result_summary` 模块目录里），从 `features.tsv` 生成，和基线逐字节相同。这份映射是唯一还写着旧列名的地方。
-- [ ] 删掉 `TOOLS`、`ANNOTATION_FIELDS`、`TABLE_ADAPTERS`、`lib/result_adapters.py`、`--sources`/`--table`/`--adapter` 三套参数、`table_adapters` 设置。旧配置写了 `table_adapters` 时报 CFG 错误码，NEXT 提示删掉这一行。路线二配方的 overlay 同步删掉这一行。
+- [x] 删掉 `TOOLS`、`ANNOTATION_FIELDS`、`TABLE_ADAPTERS`、`lib/result_adapters.py`、`--sources`/`--table`/`--adapter` 三套参数、`table_adapters` 设置。旧配置写了 `table_adapters` 时报 CFG 错误码，NEXT 提示删掉这一行。路线二配方的 overlay 同步删掉这一行。
 - [x] `abundance.tsv`（长表）由 `abundance_set` 通用生成。
 
 D5 验证记录。全量 2,327 项通过、11 项跳过。52 个规划保留原科学任务和参数，新增 10 条类型产物与汇总的净任务。529 份冻结夹具产物、两份配方的 102 份产物，以及 46 个场景的方法草稿和导出清单均无字节差异。核心名允许项从 1,456 降到 1,432。
@@ -155,6 +155,8 @@ D5 验证记录。全量 2,327 项通过、11 项跳过。52 个规划保留原�
 旧汇总从模块声明调用读表代码。规划指纹跟随这些读表脚本和声明，继续使用原有规划检查。
 
 旧输入的列要求、配套文件、两种预测记录入口和丰度收据由生产模块声明。现有绑定格式沿用。
+
+旧四矩阵的文件检查、策略和来源判定由丰度模块持有；主汇总使用同一长表投影，保留输入值的原始文本。
 
 ### D6 其他汇总型模块
 

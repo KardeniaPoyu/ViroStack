@@ -486,6 +486,7 @@ def test_low_breadth_count_and_tpm_are_both_filtered(tmp_path):
     result, out = run_summary(tmp_path, files)
     assert result.returncode == 0, result.stdout + result.stderr
     rows = read(out / "abundance.tsv")
+    assert [row["tpm"] for row in rows] == [row["S1"] for row in read(Path(files["tpm"]))]
     assert float(rows[0]["count"]) == 0 and float(rows[0]["tpm"]) == 0
     assert float(rows[1]["count"]) == 5 and float(rows[1]["tpm"]) == 2
 

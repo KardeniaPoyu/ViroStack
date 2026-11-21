@@ -8,7 +8,7 @@
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
   "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "138ec706398ab4a335dd134675da37dcb896bc6d92483e8343b100e4befe0e8b",
   "modules/viral_annotation/scripts/native_tables.py": "96549d780dc8d7500da6484a9b3fe5d6d35e53b3d50b9566035d6f885b768e3a",
   "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
   "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",

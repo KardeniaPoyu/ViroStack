@@ -3,7 +3,7 @@
   "modules/qc/scripts/project_sample_features.py": "1105b8b6f769997aa0ff88a7e5b02c7163ec21bfafc95773efd397739a0915ec",
   "modules/sample_summary/scripts/build.py": "c8a69a61859bc2711e631c998c4b25ce6bedced0de24702e176c71993aa37663",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
-  "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
+  "modules/viral_abundance/scripts/abundance_bundle.py": "138ec706398ab4a335dd134675da37dcb896bc6d92483e8343b100e4befe0e8b",
   "modules/viral_detection/scripts/project_sample_features.py": "e246a179400bb19fb740be400cfe8f3abedf03b276c069091b70be8fac242360",
   "modules/viral_quality/scripts/project_sample_features.py": "51c8256a6d84e6144f2aafc74c9f9b721879e67e4152057027d0e8225cdc9ef4",
   "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 import argparse
-import csv
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -33,10 +31,9 @@ from retained_inputs import decode_retained_inputs
 from retained_readers import RetainedRead, derived_fields, read_sources
 from retained_views import write_retained_annotation
 from publish_summary_reports import publish_handoff, validate_handoff, write_reports
-from lib.abundance_bundle import ABUNDANCE_METRICS, check_external_policies
+from lib.abundance_bundle import ABUNDANCE_METRICS
 
 from policies import LEGACY_TAXONOMY, PHABOX_WITHOUT_GENOMAD_CLASS, TAXONOMY_POLICIES
-from lib.tables import read_legacy_tsv
 from lib.states import (
     COMPLETED,
     DISABLED,
@@ -58,68 +55,6 @@ HISTORICAL_SOURCES = tuple(
 USABLE = (COMPLETED, NO_HITS, EMPTY_CANDIDATES, FILTERED_ALL)
 THIS_RUN, IMPORTED = "this_run", "imported"
 MATRICES = ABUNDANCE_METRICS
-# viral_abundance writes each policy's matrices and a status.json naming the policy into one folder.
-COVERM_POLICY_PREFIX = "coverm_"
-EXPLICIT_POLICY = "explicit"
-
-
-def read_rows(path):
-    return read_legacy_tsv(path)[1]
-
-
-def matrix(path, expected):
-    with Path(path).open(newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        fields = reader.fieldnames or []
-        if not fields or fields[0] != "vOTU" or len(fields) != len(set(fields)):
-            raise ValueError(f"Invalid matrix header: {path}")
-        samples = fields[1:]
-        values = {}
-        for row in reader:
-            votu = row.get("vOTU", "")
-            if not votu or votu in values or None in row:
-                raise ValueError(f"Duplicate or malformed matrix row: {path}")
-            for sample in samples:
-                try:
-                    value = float(row[sample])
-                except (TypeError, ValueError):
-                    raise ValueError(f"Invalid matrix value: {path}/{votu}/{sample}") from None
-                if not math.isfinite(value) or value < 0:
-                    raise ValueError(f"Invalid matrix value: {path}/{votu}/{sample}")
-            values[votu] = row
-    if set(values) != expected:
-        raise ValueError(f"Abundance matrix/catalog ID mismatch: {path}")
-    return values, samples
-
-
-def abundance_set(inputs, out):
-    """(origin, policy, paths) of the four matrices of abundance.tsv, which must be one set (audit V48).
-
-    The run's own set is viral_abundance's default policy: four files of one policy folder of this run's
-    results/viral_abundance/ (an import cannot lie inside the run, CFG010), whose status.json, written by
-    the same job, names the policy. Anything else is an imported set, policy `explicit` (as amg_evidence
-    names a matrix it was given). Some matrices from the run and others from elsewhere are refused: one
-    row would carry two sets' values (the plan stops such a configuration with CFG022).
-    """
-    paths = {name: Path(inputs[name]).resolve() for name in MATRICES}
-    own = Path(out).resolve().parent / "viral_abundance"
-    inside = sorted(name for name, path in paths.items() if own in path.parents)
-    if not inside:
-        check_external_policies(paths)
-        return IMPORTED, EXPLICIT_POLICY, paths
-    folders = {paths[name].parent for name in inside}
-    if len(inside) != len(MATRICES) or len(folders) != 1:
-        raise ValueError(
-            "Abundance matrices are not one set: "
-            + ", ".join(f"{name} {paths[name]}" for name in MATRICES)
-            + "; result_summary joins all four of one set, imported or this run's (CFG022)"
-        )
-    folder = folders.pop()
-    record = json.loads((folder / "status.json").read_text())
-    policy = record.get("policy") if isinstance(record, dict) else None
-    if not isinstance(policy, str) or not policy:
-        raise ValueError(f"{folder / 'status.json'} names no abundance policy")
-    return THIS_RUN, policy.removeprefix(COVERM_POLICY_PREFIX), paths
 
 
 def fields(rows, required):
@@ -249,7 +184,7 @@ def main(argv=None):
             bound.paths,
         )
         abundance = list(long_rows)
-    elif has_abundance and "abundance" in bundles:
+    elif has_abundance:
         bundle, _, long_rows = retained_abundance_rows(
             {
                 "files": {metric: inputs[metric] for metric in MATRICES},
@@ -259,38 +194,10 @@ def main(argv=None):
             expected,
             out,
             a.metadata or None,
+            direct="abundance" not in bundles,
         )
         abundance_origin, abundance_policy, matrix_paths = bundle.origin, bundle.policy, bundle.paths
         abundance = list(long_rows)
-    elif has_abundance:
-        abundance_origin, abundance_policy, matrix_paths = abundance_set(inputs, out)
-        matrices = {name: matrix(inputs[name], expected) for name in MATRICES}
-        samples = matrices["tpm"][1]
-        if any(data[1] != samples for data in matrices.values()):
-            raise ValueError("Abundance matrix sample columns differ")
-        matrices = {name: data[0] for name, data in matrices.items()}
-        metadata = {}
-        if a.metadata:
-            for row in read_rows(a.metadata):
-                sample = row.get("sample") or row.get("sample_id")
-                if not sample or sample in metadata:
-                    raise ValueError("Missing or duplicate sample metadata ID")
-                metadata[sample] = row
-            if not set(samples) <= set(metadata):
-                raise ValueError("Abundance sample missing from metadata")
-        for votu in sorted(expected):
-            for sample in samples:
-                row = dict(metadata.get(sample, {}))
-                row.update(
-                    sample_id=sample,
-                    sample=sample,
-                    votu=votu,
-                    count=matrices["counts"][votu][sample],
-                    tpm=matrices["tpm"][votu][sample],
-                    rpkm=matrices["rpkm"][votu][sample],
-                    mean_depth=matrices["mean_depth"][votu][sample],
-                )
-                abundance.append(row)
     abundance_path = out / "abundance.tsv"
     abundance_fields = fields(abundance, ABUNDANCE_FIELDS)
     if a.published_abundance:

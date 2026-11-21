@@ -11,7 +11,12 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 
-from lib.abundance_bundle import check_external_abundance_origins, legacy_policy_label, read_abundance_bundle  # noqa: E402
+from lib.abundance_bundle import (  # noqa: E402
+    check_external_abundance_origins,
+    legacy_policy_label,
+    read_abundance_bundle,
+    read_direct_abundance_bundle,
+)
 from lib.content_hash import file_sha256  # noqa: E402
 from lib.contracts import inside, read_json, schema_registry, validate_product  # noqa: E402
 from lib.tables import read_legacy_tsv, read_tsv  # noqa: E402
@@ -119,16 +124,19 @@ def abundance_rows(manifest, catalog_ids, *, metadata=None, origin, bound_files=
     return sources, columns, _abundance_rows(expected, sources.sample_ids, matrices, samples)
 
 
-def retained_abundance_rows(binding, catalog_ids, outdir, metadata=None):
+def retained_abundance_rows(binding, catalog_ids, outdir, metadata=None, *, direct=False):
     """Apply the historical policy and matrix checks to a retained four-file selection."""
     expected = set(catalog_ids)
-    bundle = read_abundance_bundle(
-        binding["files"],
-        expected,
-        outdir,
-        status_path=binding.get("status"),
-        external_status_paths=binding.get("markers"),
-    )
+    if direct:
+        bundle = read_direct_abundance_bundle(binding["files"], expected, outdir)
+    else:
+        bundle = read_abundance_bundle(
+            binding["files"],
+            expected,
+            outdir,
+            status_path=binding.get("status"),
+            external_status_paths=binding.get("markers"),
+        )
     fields, samples = _sample_metadata(metadata, bundle.sample_ids, reader=read_legacy_tsv)
     columns = tuple(dict.fromkeys((*ABUNDANCE_FIELDS, *fields))) if expected else ABUNDANCE_FIELDS
     rows = _abundance_rows(expected, bundle.sample_ids, bundle.matrices, samples)

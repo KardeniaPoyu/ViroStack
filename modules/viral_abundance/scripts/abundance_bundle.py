@@ -1,5 +1,6 @@
 """Read policy labels and check the ownership of imported ViroStack abundance matrices."""
 
+import csv
 import json
 import math
 from dataclasses import dataclass
@@ -159,6 +160,64 @@ class AbundanceBundle:
     sample_ids: list[str]
     matrices: dict[str, dict[str, dict[str, str]]]
     identity: str
+
+
+def _read_direct_matrix(path, expected):
+    """Read the original four-file import format, retaining its exact text and checks."""
+    with path.open(newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        fields = reader.fieldnames or []
+        if not fields or fields[0] != "vOTU" or len(fields) != len(set(fields)):
+            raise ValueError(f"Invalid matrix header: {path}")
+        samples = fields[1:]
+        values = {}
+        for row in reader:
+            votu = row.get("vOTU", "")
+            if not votu or votu in values or None in row:
+                raise ValueError(f"Duplicate or malformed matrix row: {path}")
+            for sample in samples:
+                try:
+                    value = float(row[sample])
+                except (TypeError, ValueError):
+                    raise ValueError(f"Invalid matrix value: {path}/{votu}/{sample}") from None
+                if not math.isfinite(value) or value < 0:
+                    raise ValueError(f"Invalid matrix value: {path}/{votu}/{sample}")
+            values[votu] = row
+    if values.keys() != expected:
+        raise ValueError(f"Abundance matrix/catalog ID mismatch: {path}")
+    return values, samples
+
+
+def read_direct_abundance_bundle(inputs, expected, out):
+    """Read a retained binding without the explicit policy files of newer bundles."""
+    paths = {name: Path(inputs[name]).resolve() for name in ABUNDANCE_METRICS}
+    native_root = Path(out).resolve().parent / "viral_abundance"
+    native = [path for path in paths.values() if native_root in path.parents]
+    if native:
+        folders = {path.parent for path in native}
+        if len(native) != len(paths) or len(folders) != 1:
+            raise ValueError(
+                "Abundance matrices are not one set: "
+                + ", ".join(f"{name} {path}" for name, path in paths.items())
+                + "; result_summary joins all four of one set, imported or this run's (CFG022)"
+            )
+        status_path = folders.pop() / "status.json"
+        record = json.loads(status_path.read_text())
+        policy = record.get("policy") if isinstance(record, dict) else None
+        if not isinstance(policy, str) or not policy:
+            raise ValueError(f"{status_path} names no abundance policy")
+        origin, policy, identity = "this_run", policy.removeprefix("coverm_"), "native_policy_folder"
+    else:
+        check_external_policies(paths)
+        origin, policy, identity = "imported", "explicit", "unverified"
+
+    matrices, axes = {}, {}
+    for name, path in paths.items():
+        matrices[name], axes[name] = _read_direct_matrix(path, expected)
+    sample_ids = axes["tpm"]
+    if any(axis != sample_ids for axis in axes.values()):
+        raise ValueError("Abundance matrix sample columns differ")
+    return AbundanceBundle(origin, policy, paths, sample_ids, matrices, identity)
 
 
 def _read_matrix(path, expected):
