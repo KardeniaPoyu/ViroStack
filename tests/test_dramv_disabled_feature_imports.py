@@ -143,7 +143,7 @@ def test_a_path_under_a_disabled_feature_does_not_replace_the_runs_dramv(tmp_pat
     stdout = plan(config)
     flags = command(stdout, "dramv_flag_correction", "dramv_flags.py")
     assert str(run_dir / RUN_NATIVE) in flags and "old_dramv.tsv" not in flags
-    summary = command(stdout, "build_result_summary", "result_summary/scripts/retained_build.py")
+    summary = command(stdout, "build_result_summary", "result_summary/scripts/publish_summary.py")
     sources, statuses = retained_summary_paths(summary)
     assert sources["dramv"] == str(run_dir / RUN_TABLE)
     assert statuses["dramv"] == str(run_dir / RUN_STATUS)
@@ -174,7 +174,7 @@ def test_an_active_feature_keeps_its_import_and_the_state_follows_the_table(tmp_
     stdout = plan(config)
     flags = command(stdout, "dramv_flag_correction", "dramv_flags.py")
     assert str(tmp_path / "old_dramv.tsv") in flags and "--producer-status" not in flags
-    summary = command(stdout, "build_result_summary", "result_summary/scripts/retained_build.py")
+    summary = command(stdout, "build_result_summary", "result_summary/scripts/publish_summary.py")
     sources, statuses = retained_summary_paths(summary)
     assert sources["dramv"] == str(run_dir / IMPORT_TABLE)
     # Before the fix the summary paired this imported table with the run's own DRAM-v status.

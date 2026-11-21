@@ -119,7 +119,7 @@ def test_summary_runs_the_generic_merge_for_an_imported_product(tmp_path, with_b
         for line in result.stdout.splitlines()
         if line.startswith("Shell command: python ")
     ]
-    assert {Path(argv[1]).name for argv in commands} == {"assemble.py"}
+    assert {Path(argv[1]).name for argv in commands} == {"publish_summary.py"}
     for argv in commands:
         redirect = argv.index(">")
         executed = subprocess.run(argv[:redirect], capture_output=True, text=True, cwd=run_path)

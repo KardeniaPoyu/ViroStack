@@ -187,7 +187,7 @@ def read_adapted_table(tool, path):
     return getattr(source, f"{tool}_records")(rows)
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--catalog", required=True)
     p.add_argument("--catalog-manifest")
@@ -208,7 +208,7 @@ def main():
         type=json.loads,
         help="Publish one primary merge with these declared features",
     )
-    a = p.parse_args()
+    a = p.parse_args(argv)
     a.catalog = str(verified_catalog(a.catalog, manifest=a.catalog_manifest))
     try:
         binding = decode_retained_inputs(a.retained_inputs)

@@ -3,6 +3,7 @@
 import json
 import shlex
 
+from control.config import ConfigError
 from control.product_bindings import select_product
 from lib.contracts import inside, read_json
 
@@ -41,6 +42,11 @@ if CTX.enabled("lifestyle_summary"):
                 for item_field in item.fields.values()
             )
         ]
+        if not _lifestyle_candidates:
+            raise ConfigError(
+                "lifestyle_summary needs a votu_features@1 product with a lifestyle field",
+                code="CFG015",
+            )
         if _lifestyle_selected is None:
             _lifestyle_selected = select_product(_lifestyle_candidates, "votu_features@1").name
         _lifestyle_features = CTX.product("votu_features@1", name=_lifestyle_selected)

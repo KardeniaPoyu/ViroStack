@@ -1,11 +1,17 @@
 {
  "code": {
   "modules/result_summary/scripts/abundance_table.py": "92c276ad4211da39653680c7c1be56c1b636777adb780c3f857a16fc2b68180c",
-  "modules/result_summary/scripts/assemble.py": "fd3604ec4c242afc028361bccf8023ef5cd87d674910bd48c17c7a676266f23b",
+  "modules/result_summary/scripts/assemble.py": "bb31a40c12fdce360b5fa36aa1a8904218417e8a223139da56e163e3eeb90e40",
   "modules/result_summary/scripts/catalog_input.py": "71318fb2bfb5eed1be528782064d9951259eef88b1bafdbc3a080208164398f5",
   "modules/result_summary/scripts/compatibility_history.py": "2ad26314783dd23609a21216bd33a4934fbff8e6a7b81eb34b417221ae47b6ee",
   "modules/result_summary/scripts/compatibility_view.py": "ffb4a450b802cddd9b7efebc277648f54f456bc9c25645d21433d4d671271f31",
   "modules/result_summary/scripts/merge_features.py": "e00f71d606f5d53105324eecf97bffd56d24541b9ff0769f80f1dfb057a0ea5f",
+  "modules/result_summary/scripts/merged_annotation.py": "6a2681b6dc9c659403cd9cdd6db919006cd9f04024a21d3be3b95609baeaa195",
+  "modules/result_summary/scripts/publish_summary.py": "7671b0e007fabe4c65989345715fb7c88cabe1c4902dfef2c155e5b30e803cce",
+  "modules/result_summary/scripts/retained_build.py": "6ebcd6c1526ed793d7f298be5e895d71ea2c7f378e17e571cb21bd6f49ea8fa2",
+  "modules/result_summary/scripts/retained_inputs.py": "a81c047f5c941af3e60becc43f13d79bfeb3728ba24870e4eee21d8dc932f380",
+  "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
+  "modules/result_summary/scripts/retained_views.py": "2cc0d715a615a242bcf6503e48506cdc44513fb2eff79b384f77693c939cb284",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
   "modules/viral_abundance/scripts/abundance_bundle.py": "49cdfa0ea5c97ae36b7c8340836d5dc959bc854c6f1b266c04edfb6b3e911f59",
   "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",
@@ -33,6 +39,7 @@
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/feature_products.py": "a986575753a6d6cbfb2ede538725f685a67b6e707f2e9ae0dc702cf7827f8758",
   "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
+  "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79"
  },
@@ -58,7 +65,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/result_summary/scripts/assemble.py --catalog <PROJECT>/catalog.fna --products-json '{}' --history-json '{\"emitter_order\": []}' --outdir <PROJECT>/runs/a/results/result_summary --results <PROJECT>/runs/a/results --metadata <PROJECT>/samples.tsv > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/result_summary/scripts/publish_summary.py --catalog <PROJECT>/catalog.fna --products-json '{}' --history-json '{\"emitter_order\": []}' --outdir <PROJECT>/runs/a/results/result_summary --results <PROJECT>/runs/a/results --metadata <PROJECT>/samples.tsv > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],

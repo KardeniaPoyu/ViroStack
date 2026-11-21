@@ -86,10 +86,7 @@ def summary_command(plan: str) -> str:
     return next(
         line
         for line in plan.splitlines()
-        if line.startswith("Shell command: ")
-        and (
-            "result_summary/scripts/retained_build.py" in line or "result_summary/scripts/assemble.py" in line
-        )
+        if line.startswith("Shell command: ") and "result_summary/scripts/publish_summary.py" in line
     )
 
 

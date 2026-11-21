@@ -9,14 +9,13 @@ from pathlib import Path
 
 from abundance_table import ABUNDANCE_FIELDS, write_abundance_table
 from catalog_input import verified_catalog
-from compatibility_history import build_history
-from compatibility_view import LAYOUT, write_annotation
-from merge_features import catalog_sizes, merge_features
+from compatibility_view import LAYOUT
+from merge_features import catalog_sizes
+from merged_annotation import merge_declared_features, write_merged_annotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "workflow/scripts"))
 from lib.contracts import read_json  # noqa: E402
 from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, public_state  # noqa: E402
-from lib.tables import read_tsv  # noqa: E402
 
 SOURCE_FIELDS = ("source", "state", "path", "origin")
 
@@ -77,43 +76,9 @@ def write_summary(
     outdir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".typed-summary-", dir=outdir) as temporary:
         stage = Path(temporary)
-        provenance = merge_features(
-            catalog,
-            products,
-            stage,
-            results=results,
-            sources_name="feature_sources.tsv",
-            status_name="feature_status.json",
-        )
-        _, rows = read_tsv(stage / "features.tsv", ("votu",))
-        _, columns = read_tsv(stage / "features.columns.tsv", ("column",))
-        retained = (
-            build_history(
-                rows,
-                columns,
-                products,
-                provenance,
-                emitter_order=history["emitter_order"],
-                source_roles=history.get("source_roles"),
-                passthrough=history.get("passthrough"),
-                states=history.get("states"),
-            )
-            if "emitter_order" in history
-            else history
-        )
-        aliases = dict(retained.get("aliases", {}))
-        aliases["catalog.length"] = "length"
-        columns.append({"column": "catalog.length"})
-        for row in rows:
-            row["catalog.length"] = str(sizes[row["votu"]])
-        write_annotation(
-            stage / "annotation.tsv",
-            rows,
-            columns,
-            states=retained["states"],
-            extras=retained["extras"],
-            aliases=aliases,
-            passthrough=retained.get("passthrough"),
+        provenance = merge_declared_features(catalog, products, stage, results)
+        states = write_merged_annotation(
+            catalog, products, stage, provenance, history, stage / "annotation.tsv", sizes=sizes
         )
         if abundance is None:
             write_compatibility_tsv(stage / "abundance.tsv", (), ABUNDANCE_FIELDS)
@@ -128,7 +93,7 @@ def write_summary(
                 bound_files=abundance.get("files"),
             )
         write_compatibility_tsv(
-            stage / "sources.tsv", legacy_source_rows(history, bound, retained["states"]), SOURCE_FIELDS
+            stage / "sources.tsv", legacy_source_rows(history, bound, states), SOURCE_FIELDS
         )
         for name, fields in read_json(LAYOUT)["empty_tables"].items():
             write_compatibility_tsv(stage / name, (), fields)

@@ -199,7 +199,7 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=str(CTX.repo / "modules/result_summary/scripts/retained_build.py"),
+                script=str(CTX.repo / "modules/result_summary/scripts/publish_summary.py"),
                 binding=_summary_binding,
                 products=json.dumps(_all_feature_products, sort_keys=True),
                 retained_args=f"{_summary_arguments}{_bundle_arg}",
@@ -246,7 +246,7 @@ if CTX.enabled("result_summary"):
             conda:
                 CTX.env("core-python")
             params:
-                script=str(CTX.repo / "modules/result_summary/scripts/assemble.py"),
+                script=str(CTX.repo / "modules/result_summary/scripts/publish_summary.py"),
                 products=json.dumps(_all_feature_products, sort_keys=True),
                 history=json.dumps(_typed_summary_history),
                 bundle=_bundle_arg,

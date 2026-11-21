@@ -28,7 +28,7 @@ class Captured(Exception):
         self.parser = parser
 
 
-def required_options(relative: str):
+def required_options(relative: str, flags: set[str]):
     """Option strings argparse marks required at the script's command-line entry point."""
     path = ROOT / relative
     original_path = sys.path[:]
@@ -42,7 +42,7 @@ def required_options(relative: str):
 
     argparse.ArgumentParser.parse_args = stop
     argparse.ArgumentParser.parse_known_args = stop
-    sys.argv = [str(path)]
+    sys.argv = [str(path), *sorted(flags)]
     try:
         runpy.run_path(str(path), run_name="__main__")
     except Captured as captured:
@@ -111,7 +111,7 @@ def rule_calls():
 def test_rules_pass_every_required_option():
     checked, unloadable, missing = 0, set(), []
     for smk, rule, script, flags in rule_calls():
-        required = required_options(script)
+        required = required_options(script, flags)
         if required is None:
             unloadable.add(script)
             continue

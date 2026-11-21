@@ -42,15 +42,22 @@ def planned_publication(repo, project, label, *, module=True):
         for line in output.splitlines()
         if line.startswith("Shell command: python ")
     ]
-    if not module:
+    if module:
+        [argv] = [args for args in commands if args[1].endswith(PUBLISH.as_posix())]
+        assert Path(argv[1]).resolve() == (repo / PUBLISH).resolve()
+        assert "viral_annotation_tool" not in output
+        execute([sys.executable, "-B", *argv[1 : argv.index(">")]], cwd=project)
+    else:
         assert all(not args[1].endswith(PUBLISH.as_posix()) for args in commands)
-        return None
-    [argv] = [args for args in commands if args[1].endswith(PUBLISH.as_posix())]
-    assert Path(argv[1]).resolve() == (repo / PUBLISH).resolve()
-    assert "viral_annotation_tool" not in output
+    summary = output.split("rule publish_typed_summary:", 1)[1].split("Shell command: ", 1)[1].splitlines()[0]
+    argv = shlex.split(summary)
     execute([sys.executable, "-B", *argv[1 : argv.index(">")]], cwd=project)
-    products = project / label / "results/phabox"
-    return [(products / name).read_bytes() for name in ("features.tsv", "status.json")]
+    features = project / label / "results/result_summary/features.tsv"
+    header = features.read_text().splitlines()[0].split("\t")
+    assert any(column.startswith("phabox.") for column in header) is module
+    if module:
+        products = project / label / "results/phabox"
+        return [(products / name).read_bytes() for name in ("features.tsv", "status.json")]
 
 
 def planned_native(repo, project):

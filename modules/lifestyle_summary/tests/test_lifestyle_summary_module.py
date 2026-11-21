@@ -211,12 +211,25 @@ def test_standalone_module_plans_from_bound_inputs(tmp_path, route):
             }
         ),
     )
-    result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/pipeline.py"), "plan", "--config", str(config), "--cores", "1"],
-        capture_output=True,
-        text=True,
-    )
+    command = [
+        sys.executable,
+        str(ROOT / "scripts/pipeline.py"),
+        "plan",
+        "--config",
+        str(config),
+        "--cores",
+        "1",
+    ]
+    result = subprocess.run(command, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr + result.stdout
     assert "rule summarize_lifestyle_products:" in result.stdout
     assert all(str(path) in result.stdout for path in expected)
     assert "rule build_result_summary:" not in result.stdout
+
+    if route == "typed":
+        missing = yaml.safe_load(config.read_text())
+        del missing["inputs"]["products"]["lifestyle"]
+        config.write_text(yaml.safe_dump(missing))
+        result = subprocess.run(command, capture_output=True, text=True)
+        assert result.returncode != 0
+        assert "CFG015" in result.stderr and "votu_features@1" in result.stderr and "NEXT:" in result.stderr
