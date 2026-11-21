@@ -13,7 +13,7 @@ SUMMARY = ROOT / "modules/result_summary/scripts/retained_build.py"
 sys.path.insert(0, str(ROOT / "workflow/scripts/catalogs"))
 
 
-def run_summary(tmp_path, files, metadata="", extra=(), *, readers=(), statuses=None, binding=None):
+def run_summary(tmp_path, files, metadata="", extra=(), *, readers=None, statuses=None, binding=None):
     catalog = tmp_path / "catalog.fna"
     if not catalog.exists():
         catalog.write_text(">v1\nACGT\n>v2\nAAAA\n")
@@ -945,12 +945,13 @@ def test_named_result_table_adapters_match_legacy_outputs(tmp_path, empty):
         tmp_path,
         {**files, "phabox": str(phabox), "genomad": str(genomad)},
         statuses=statuses,
+        readers=(),
     )
     assert legacy.returncode == 0, legacy.stderr
     baseline = {path.name: path.read_bytes() for path in expected.iterdir()}
-    for names in (("phabox",), ("phabox", "genomad")):
+    for names in (("phabox",), ("phabox", "genomad"), None):
         specific = {"phabox": str(phabox), "genomad": str(genomad)}
-        named = tmp_path / "-".join(names)
+        named = tmp_path / "-".join(names or ("default",))
         result, _ = run_summary(
             tmp_path,
             {**files, **specific},
@@ -993,7 +994,7 @@ def test_invalid_adapter_selection_leaves_no_result_directory(tmp_path, tables, 
 def test_named_adapter_rejects_wrong_native_header(tmp_path):
     malformed = tmp_path / "phabox.tsv"
     malformed.write_text("Unrelated\tStatus\nv1\tprevious tool failure\n")
-    process, out = run_summary(tmp_path, {"phabox": str(malformed)}, readers=("phabox",))
+    process, out = run_summary(tmp_path, {"phabox": str(malformed)})
     assert process.returncode != 0 and "Accession" in process.stderr
     assert not (out / "status.json").exists()
 
@@ -1008,7 +1009,6 @@ def test_named_empty_catalog_status_cannot_mask_stale_taxonomy_rows(tmp_path):
         tmp_path,
         {"genomad": str(table)},
         statuses={"genomad": str(status)},
-        readers=("genomad",),
     )
     assert process.returncode != 0 and "empty_candidates disagrees" in process.stderr
     assert not (out / "status.json").exists()
@@ -1058,6 +1058,6 @@ def test_opt_in_phabox_fallback_keeps_source_fields_distinct(tmp_path):
 def test_genomad_virus_summary_is_not_a_taxonomy_table(tmp_path):
     virus_summary = tmp_path / "query_virus_summary.tsv"
     virus_summary.write_text("seq_name\ttaxonomy\tdummy_column\nv1\tViruses;R;K;P;Class\t0.8\n")
-    result, out = run_summary(tmp_path, {"genomad": str(virus_summary)}, readers=("genomad",))
+    result, out = run_summary(tmp_path, {"genomad": str(virus_summary)})
     assert result.returncode != 0 and "lineage" in result.stderr
     assert not (out / "status.json").exists()

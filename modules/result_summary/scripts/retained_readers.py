@@ -8,7 +8,7 @@ from control.owner_declarations import ordered_owner_sources
 from lib.feature_products import name_ok
 from lib.states import EMPTY_CANDIDATES
 from lib.tables import read_tsv
-from retained_inputs import NATIVE_TABLE_COLUMNS, RetainedInputs
+from retained_inputs import NATIVE_TABLE_COLUMNS, RetainedInputs, unread_source_message, unread_sources
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -64,6 +64,9 @@ def callback(source, name):
 
 
 def read_sources(context):
+    # A selected input with no reader would keep its producer's state but none of its rows (audit 2775f66).
+    if unread := unread_sources(context.inputs):
+        raise ValueError(unread_source_message(unread))
     for _, record, _, source in ordered_owner_sources(
         REPO, "legacy_summary_readers", "scripts/read_retained_summary.py"
     ):

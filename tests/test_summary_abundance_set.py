@@ -130,11 +130,12 @@ def test_plan_binds_one_set_whole(tmp_path):
         assert path in command
 
 
-def run_summary(tmp_path: Path, sources: dict) -> tuple[subprocess.CompletedProcess, Path]:
+def run_summary(tmp_path: Path, sources: dict, status=None) -> tuple[subprocess.CompletedProcess, Path]:
     (tmp_path / "catalog.fna").write_text(">v1\nACGTACGT\n")
     out = tmp_path / "run/results/result_summary"
     command = [sys.executable, str(SUMMARY), "--catalog", str(tmp_path / "catalog.fna")]
-    command += [*retained_input_args(sources), "--metadata", "", "--out", str(out)]
+    selection = retained_input_args(sources, abundance_status=status)
+    command += [*selection, "--metadata", "", "--out", str(out)]
     return subprocess.run(command, capture_output=True, text=True), out
 
 
@@ -166,7 +167,9 @@ def test_the_summary_refuses_the_audit_mix_of_two_sets(tmp_path):
 )
 def test_one_row_carries_one_set_and_says_which(tmp_path, case, values, origin, policy):
     sources = own_set(tmp_path) if case == "own" else write_set(tmp_path / "strict", STRICT)
-    result, out = run_summary(tmp_path, sources)
+    # The rule gives this run's own set its policy folder's status (CTX.summary_abundance_markers).
+    status = str(Path(sources["tpm"]).parent / "status.json") if case == "own" else None
+    result, out = run_summary(tmp_path, sources, status)
     assert result.returncode == 0, result.stderr
     (row,) = read(out / "abundance.tsv")
     # Every value of the row comes from the set's own matrices (the values written above).
