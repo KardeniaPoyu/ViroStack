@@ -155,5 +155,18 @@
       "max_tpm",
       "evidence"
     ]
+  },
+  "observation_order": [
+    "genomad",
+    "phabox",
+    "iphop",
+    "dramv",
+    "eggnog",
+    "imgvr",
+    "crispropendb"
+  ],
+  "annotation_defaults": {
+    "consensus_source": "",
+    "consensus_confidence": ""
   }
 }

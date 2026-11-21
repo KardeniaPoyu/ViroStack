@@ -29,3 +29,6 @@ evidence:
   level: <=L2
   record: Synthetic fixtures cover source precedence, family filling, and both existing policies.
   next_gate: Compare the legacy projection on the locked private acceptance replay.
+
+legacy_summary_derivations:
+  consensus: {order: 10, reader: derive}

@@ -90,3 +90,6 @@ legacy_verification:
 
 contract_checks:
   region_coordinates: {order: 40, contract: identity, function: check_regions}
+
+legacy_summary_readers:
+  quality: {order: 100, sources: [checkv], reader: quality}

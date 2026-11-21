@@ -265,3 +265,10 @@ compatibility_exports:
     source: hooks.py
     names:
     - has_dramv
+
+legacy_summary_readers:
+  genomad: {order: 10, sources: [genomad], reader: genomad}
+  dramv: {order: 40, sources: [dramv], reader: dramv}
+  eggnog: {order: 70, sources: [eggnog], reader: eggnog}
+  imgvr: {order: 80, sources: [imgvr], reader: imgvr}
+  imgvr_metadata: {order: 120, sources: [imgvr, imgvr_metadata], reader: imgvr_metadata}

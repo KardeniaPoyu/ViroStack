@@ -82,3 +82,7 @@ method_tools:
     - iPHoP
     - - iphop
     - iphop
+
+legacy_summary_readers:
+  iphop: {order: 30, sources: [iphop], reader: iphop}
+  host_record: {order: 50, sources: [iphop_record, iphop_native], reader: host_record}

@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "catalogs"))
-import membership  # noqa: E402
 
 # Keep historical imports available while the implementation lives with the producer.
 _native_path = Path(__file__).resolve().parents[3] / "modules/viral_annotation/scripts/native_tables.py"
@@ -104,27 +103,15 @@ def fasta_lengths(path: Path):
 
 
 def read_manifest(path: Path):
-    """members.tsv rows by joint_id; a sequence with two rows is refused (CFG021, audit V54)."""
-    return membership.read_manifest(path)
+    from modules.viral_catalog.scripts.read_retained_summary import read_manifest as recorded
+
+    return recorded(path)
 
 
 def read_clusters(path: Path, manifest):
-    """Member count and source samples per vOTU, after the catalog's membership rules (audit V54).
+    from modules.viral_catalog.scripts.read_retained_summary import read_clusters as recorded
 
-    A member listed twice or without a manifest row is an error (CFG021), never a count. A member whose
-    row names no sample (``inputs.viral_candidates``, audit V50) counts as a member, not as a sample.
-    """
-    listed = membership.read_clusters(path)
-    membership.check(listed, manifest, path, "the member manifest")
-    clusters = {}
-    for representative, members in listed:
-        samples = {manifest[m].get("sample") or manifest[m].get("sample_id", "") for m in members} - {""}
-        clusters[representative] = {
-            "cluster_member_count": len(members),
-            "cluster_source_sample_count": len(samples),
-            "cluster_source_samples": ";".join(sorted(samples)),
-        }
-    return clusters
+    return recorded(path, manifest)
 
 
 # phabox_family_check: whether PhaBOX's family fills in a geNomad call without a family (B4-D10).

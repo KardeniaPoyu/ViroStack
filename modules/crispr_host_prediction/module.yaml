@@ -67,3 +67,6 @@ snapshot_assets:
   scripts:
   - setting: cli
     required: true
+
+legacy_summary_readers:
+  crispropendb: {order: 60, sources: [crispropendb], reader: crispropendb}

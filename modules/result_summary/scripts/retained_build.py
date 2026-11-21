@@ -29,16 +29,14 @@ from lib.abundance_table import (
 )
 from lib.catalog_input import verified_catalog
 from compatibility_view import LAYOUT
-from retained_inputs import NATIVE_TABLE_COLUMNS, decode_retained_inputs
+from retained_inputs import decode_retained_inputs
+from retained_readers import RetainedRead, derived_fields, read_sources
 from retained_views import write_retained_annotation
 from publish_summary_reports import publish_handoff, validate_handoff, write_reports
-import source_functions as source
-import source_branches as branches
 from lib.abundance_bundle import ABUNDANCE_METRICS, check_external_policies
-from modules.host_prediction.scripts.prediction_record import iphop_from_record
 
 from policies import LEGACY_TAXONOMY, PHABOX_WITHOUT_GENOMAD_CLASS, TAXONOMY_POLICIES
-from lib.tables import read_legacy_tsv, read_tsv
+from lib.tables import read_legacy_tsv
 from lib.states import (
     COMPLETED,
     DISABLED,
@@ -63,12 +61,6 @@ MATRICES = ABUNDANCE_METRICS
 # viral_abundance writes each policy's matrices and a status.json naming the policy into one folder.
 COVERM_POLICY_PREFIX = "coverm_"
 EXPLICIT_POLICY = "explicit"
-FLAG_COLUMNS = {
-    "likely_bacterial": "likely_bacterial",
-    "plasmid_like": "plasmid_like",
-    "flags": "contamination_flags",
-    "reason": "contamination_flag_reason",
-}
 
 
 def read_rows(path):
@@ -130,19 +122,6 @@ def abundance_set(inputs, out):
     return THIS_RUN, policy.removeprefix(COVERM_POLICY_PREFIX), paths
 
 
-def read_flags(path, expected):
-    """Flags are carried over unchanged; they never remove or reorder a vOTU."""
-    flags = {}
-    for row in read_rows(path):
-        votu = row.get("votu", "")
-        if not votu or votu in flags or any(key not in row for key in FLAG_COLUMNS):
-            raise ValueError(f"Duplicate vOTU or missing flag column: {path}")
-        flags[votu] = {column: row[key] for key, column in FLAG_COLUMNS.items()}
-    if set(flags) != expected:
-        raise ValueError("contamination_flags and catalog IDs differ")
-    return flags
-
-
 def fields(rows, required):
     result = list(required)
     for row in rows:
@@ -150,16 +129,6 @@ def fields(rows, required):
             if key not in result:
                 result.append(key)
     return result
-
-
-def read_adapted_table(tool, path):
-    """Validate the native table at the adapter boundary and reuse the established normalization."""
-    columns = NATIVE_TABLE_COLUMNS[tool]
-    key = columns[0]
-    _, rows = read_tsv(path, columns)
-    if any(not row[key].strip() for row in rows):
-        raise ValueError(f"{path}: blank {key} in {tool} input")
-    return getattr(source, f"{tool}_records")(rows)
 
 
 def main(argv=None):
@@ -222,166 +191,42 @@ def main(argv=None):
         states[tool], origins[tool] = state, THIS_RUN
         if state == EMPTY_CANDIDATES and expected and tool in named | bundles:
             raise ValueError(f"{tool} reports empty_candidates for a nonempty catalog")
-    loaded = {}
-    for tool, reader in (
-        ("genomad", source.read_genomad),
-        ("phabox", source.read_phabox),
-        ("iphop", source.read_iphop),
-        ("dramv", source.read_dramv),
-    ):
-        if tool in named and states[tool] == EMPTY_CANDIDATES:
-            header, rows = read_tsv(inputs[tool])
-            placeholder = tool == "phabox" and header == ["status"]
-            if rows or (not placeholder and not set(NATIVE_TABLE_COLUMNS[tool]) <= set(header)):
-                raise ValueError(f"{tool}: empty_candidates disagrees with the named native table")
-        if tool in inputs and (
-            states[tool] != EMPTY_CANDIDATES or (tool in {"iphop", "dramv"} and tool in bundles)
-        ):
-            path = Path(inputs[tool])
-            if tool in named:
-                loaded[tool] = read_adapted_table(tool, path)
-            elif tool == "iphop" and tool in bundles:
-                from adapters_host import read_iphop_tsv
-
-                loaded[tool] = read_iphop_tsv(path)
-                if states[tool] == EMPTY_CANDIDATES and loaded[tool]:
-                    raise ValueError("iPHoP reports empty_candidates with genus rows")
-            elif tool == "dramv" and tool in bundles:
-                from adapters_quant import read_dramv_table
-
-                loaded[tool] = read_dramv_table(path, expected)
-            else:
-                loaded[tool] = reader(path)
-    if "iphop_record" in inputs:
-        if "iphop" in bundles:
-            from adapters_host import read_iphop_record
-
-            loaded["iphop"], states["iphop"] = read_iphop_record(
-                inputs["iphop_record"], a.catalog, native_dir=inputs.get("iphop_native")
-            )
-        else:
-            loaded["iphop"], states["iphop"] = iphop_from_record(inputs["iphop_record"])
-        origins["iphop"] = THIS_RUN
-    if "crispropendb" in inputs and states["crispropendb"] != EMPTY_CANDIDATES:
-        loaded["crispropendb"] = source.read_crispropendb(Path(inputs["crispropendb"]))
-    if "eggnog" in inputs and states["eggnog"] != EMPTY_CANDIDATES:
-        loaded["eggnog"] = source.read_eggnog(Path(inputs["eggnog"]), {name: name for name in expected})
-    imgvr_meta = {}
-    if "imgvr" in bundles:
-        from adapters_host import read_imgvr_bundle
-
-        loaded["imgvr"], imgvr_meta = read_imgvr_bundle(
-            inputs["imgvr"],
-            inputs["imgvr_metadata"],
-            expected=lengths,
-            identity_percent=a.imgvr_identity,
-            query_coverage_percent=a.imgvr_coverage,
-            state=states["imgvr"],
-        )
-    elif "imgvr" in inputs and states["imgvr"] != EMPTY_CANDIDATES:
-        loaded["imgvr"] = source.best_imgvr_hits(
-            Path(inputs["imgvr"]),
-            identity_percent=a.imgvr_identity,
-            query_coverage_percent=a.imgvr_coverage,
-        )
-    flags = {}
-    if FLAG_SOURCE in inputs and states[FLAG_SOURCE] != EMPTY_CANDIDATES:
-        flags = read_flags(inputs[FLAG_SOURCE], expected)
-    checkv = {}
-    if "checkv" in inputs:
-        for row in read_rows(inputs["checkv"]):
-            name = row.get("contig_id", "")
-            if not name or name in checkv:
-                raise ValueError("Duplicate or missing CheckV contig_id")
-            checkv[name] = row
-        if set(checkv) != expected:
-            raise ValueError("CheckV and catalog IDs differ")
-    for name, rows in loaded.items():
-        extra = set(rows) - expected
-        if extra:
-            raise ValueError(f"{name} references unknown catalog IDs: {sorted(extra)[:10]}")
-    clusters = {}
-    if "members" in inputs:
-        manifest = source.read_manifest(Path(inputs["members"]))
-        clusters = source.read_clusters(Path(inputs["clusters"]), manifest)
-        if set(clusters) != expected:
-            raise ValueError("Cluster representatives and catalog IDs differ")
-    if "imgvr_metadata" in inputs and "imgvr" not in bundles:
-        imgvr_meta = source.imgvr_metadata(
-            Path(inputs["imgvr_metadata"]),
-            {row["imgvr_uvig"] for row in loaded.get("imgvr", {}).values()},
-        )
-    observation_order = (
-        "genomad",
-        "phabox",
-        "iphop",
-        "dramv",
-        "eggnog",
-        "imgvr",
-        "crispropendb",
+    context = RetainedRead(
+        binding,
+        a.catalog,
+        lengths,
+        states,
+        origins,
+        a.imgvr_identity,
+        a.imgvr_coverage,
+        a.taxonomy_policy == PHABOX_WITHOUT_GENOMAD_CLASS,
     )
+    loaded, views = read_sources(context)
+    order = RETAINED_LAYOUT["observation_order"]
     observations = {
-        "membership": clusters,
-        **{tool: loaded.get(tool, {}) for tool in observation_order},
-        "imgvr_metadata": {},
-        "checkv": {},
+        "membership": views.get("membership", {}),
+        **{name: loaded.get(name, {}) for name in order},
+        "imgvr_metadata": views.get("imgvr_metadata", {}),
+        "checkv": views.get("checkv", {}),
         "consensus": {},
-        FLAG_SOURCE: flags,
+        FLAG_SOURCE: views.get(FLAG_SOURCE, {}),
     }
+    derivations = derived_fields()
     annotation = []
     for votu in sorted(expected):
         rec = {"votu": votu, "length": lengths[votu]}
-        rec.update(clusters.get(votu, {}))
-        for tool in observation_order:
-            rec.update(observations[tool].get(votu, {}))
-        if votu in loaded.get("imgvr", {}):
-            meta = imgvr_meta.get(loaded["imgvr"][votu]["imgvr_uvig"], {})
-            cells = {
-                "imgvr_lineage": meta.get("Taxonomic classification", ""),
-                "imgvr_host": meta.get("Host taxonomy prediction", ""),
-                "imgvr_host_method": meta.get("Host prediction method", ""),
-            }
-            observations["imgvr_metadata"][votu] = cells
-            rec.update(cells)
-        if votu in checkv:
-            cells = {
-                key if key.startswith("checkv_") else f"checkv_{key}": value
-                for key, value in checkv[votu].items()
-                if key != "contig_id"
-            }
-            cells.pop("checkv_state", None)
-            observations["checkv"][votu] = cells
-            rec.update(cells)
-        if any(states[t] != DISABLED for t in ("genomad", "phabox", "imgvr")):
-            provenance, confidence, taxonomy = source.choose_consensus(
-                rec,
-                a.imgvr_identity,
-                a.imgvr_coverage,
-                phabox_fallback=a.taxonomy_policy == PHABOX_WITHOUT_GENOMAD_CLASS,
-            )
-            selected = {
-                "consensus_source": provenance,
-                "consensus_confidence": confidence,
-                **{f"consensus_{rank}": value for rank, value in taxonomy.items()},
-            }
-            rec.update(selected)
-            rank_evidence = source.consensus_rank_evidence(
-                rec, provenance, a.imgvr_identity, a.imgvr_coverage
-            )
-            rec.update(rank_evidence)
-            family_evidence = source.consensus_family_evidence(rec, provenance, taxonomy)
-            rec.update(family_evidence)
-            observations["consensus"][votu] = {
-                **selected,
-                **rank_evidence,
-                **family_evidence,
-            }
-        else:
-            rec["consensus_source"] = ""
-            rec["consensus_confidence"] = ""
+        for view in ("membership", *order, "imgvr_metadata", "checkv"):
+            rec.update(observations[view].get(votu, {}))
+        for view, derive in derivations:
+            cells = derive(context, rec)
+            if cells:
+                rec.update(cells)
+                observations.setdefault(view, {})[votu] = cells
+        for column, value in RETAINED_LAYOUT["annotation_defaults"].items():
+            rec.setdefault(column, value)
         for tool in HISTORICAL_SOURCES:
             rec[f"{tool}_state"] = states[tool]
-        rec.update(flags.get(votu, {}))
+        rec.update(observations[FLAG_SOURCE].get(votu, {}))
         rec[f"{FLAG_SOURCE}_state"] = states[FLAG_SOURCE]
         annotation.append(rec)
     abundance = []

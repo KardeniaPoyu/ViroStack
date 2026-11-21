@@ -113,7 +113,7 @@ evidence:
     in `tests/test_catalog_pair_ani.py`)'
   next_gate: Pinned-environment run (BLAST 2.17.0) of the changed protocol through `pipeline.py`; viral identity,
     concurrent reference-database use
-  execution_content: '`alone/viral_catalog` `60f9cbc7df1a` watched from `ea9648c` (2026-11-16); the pilot projects''
+  execution_content: '`alone/viral_catalog` `b48ad99f6fac` watched from `ea9648c` (2026-11-16); the pilot projects''
     content was not recorded; execution content changed since (2026-11-19: pair ANI by unique columns as the default,
     `btop` in the BLAST output. 2026-11-19, decision B4-D3: `pair_ani_audit.tsv` is a declared result in `results/viral_catalog/`,
     and aniclust runs a second time with the outcomes of all order-sensitive pairs reversed, reported in `status.json`;
@@ -193,3 +193,6 @@ verification_views:
       clusters: clusters.tsv
       members: members.tsv
       membership: membership.tsv
+
+legacy_summary_readers:
+  clusters: {order: 110, sources: [members], reader: clusters}

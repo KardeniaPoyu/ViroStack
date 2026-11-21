@@ -1,7 +1,7 @@
 {
  "code": {
   "modules/assembly/scripts/project_sample_features.py": "37b582ff7e5215ae7d7b5cee0db87c45f168ea7be0944c670a501398baa56e29",
-  "modules/phabox/module.yaml": "a9cb66dab1d1a059b8bb2be8b751680426bcf74528386f259d9edeb87dd66aae",
+  "modules/phabox/module.yaml": "643df5b4e3a274a94123ec881cd25e6047dc6d6307976fb9b541c0aa289d5b7d",
   "modules/phabox/scripts/native_operation.py": "49586847d76325d0732f116ca18565b9f8edf629627d89d11f5d174d951c66d2",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
   "modules/qc/scripts/process.py": "edc81cfb40fc69f0ae6983de122e39e1b66fc5360a8c161a76e14099cd5811dd",
@@ -13,7 +13,7 @@
   "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
   "modules/viral_abundance/scripts/summarize.py": "1847a4a34435648a7bd2dd802df8b9d1f989b32f1b298c6e8b6bea36c425df30",
-  "modules/viral_annotation/module.yaml": "eca180bdfc6cf0575a12899f62008855018a8260c6b6bc143fa41aff0d15a950",
+  "modules/viral_annotation/module.yaml": "a471ff63ac8672a1ac4df57a1ffcdb64cdd95fb045abd111caeed6e5493066b8",
   "modules/viral_annotation/scripts/context.py": "e4c0bc58919c504189d78daab7260604d644dc6ba7067212e018e4a76f8fa1fd",
   "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",
   "modules/viral_annotation/scripts/native_tables.py": "96549d780dc8d7500da6484a9b3fe5d6d35e53b3d50b9566035d6f885b768e3a",
@@ -21,7 +21,7 @@
   "modules/viral_annotation/scripts/publish_gene_annotations.py": "656503e4a139fa782549fa645efefa8350b23e159d39005706e80b93e8389e1f",
   "modules/viral_annotation/scripts/run_tool.py": "fe0d130d5f753979716a6d141654a6caf1ccf22b1b0c145ba0d6d7e389040feb",
   "modules/viral_annotation/scripts/summarize.py": "0733d1ae28fd76b3eb38f0c3f319c5a76d97c9cbc55698109f583f0fc3021834",
-  "modules/viral_catalog/module.yaml": "7d92f787097415d695f925ab6174ef03c2ca30f61c7be7126bd18eb81c3869ec",
+  "modules/viral_catalog/module.yaml": "bfe0f7dbc124b74f692a344461cd8f51f1fb95bd298bf4d01cd3f4eeb2a2d40f",
   "modules/viral_catalog/scripts/build_catalog.py": "af5dd1e2052c2eeb9b7c203c085a1195ddc83bcf42677eb9f4195140eef38630",
   "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",

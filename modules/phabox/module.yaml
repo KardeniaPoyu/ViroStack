@@ -48,3 +48,6 @@ rule_mappings:
 controller_apis:
   native_annotation: scripts/native_operation.py
   phabox_table_reader: scripts/saved_table.py
+
+legacy_summary_readers:
+  phabox: {order: 20, sources: [phabox], reader: phabox}

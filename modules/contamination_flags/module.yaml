@@ -55,3 +55,6 @@ legacy_verification:
   order: 3
   representative_columns:
   - votu
+
+legacy_summary_readers:
+  flags: {order: 90, sources: [contamination_flags], reader: flags}
