@@ -17,10 +17,12 @@ owner 2026-11-21 说「直接帮我把这些问题修了」。问题清单和位
   `modules/host_prediction/scripts/iphop.py`；VirSorter2 的文件模式搬进对应模块的 `databases.yaml`；
   CHANGELOG 和 evidence 两边都保留；重新生成规划指纹；逐个核对自动合并的文件落在生效的代码上。
   验收：合并提交上 main 新增的测试都在并且通过。
-- [ ] F1 已选的来源没有读取器时报错（验收第 1 项）。验收：删掉 `modules/phabox` 后汇总失败的测试，
-  修复前不通过，修复后通过。
+- [x] F1 已选的来源没有读取器时报错（验收第 1 项）。验收：删掉 `modules/phabox` 后汇总失败的测试，
+  修复前不通过，修复后通过。`15a2896`：新错误码 CFG023（规划阶段和汇总脚本都报），
+  `tests/test_summary_missing_reader.py`。
 - [ ] F2 导入丰度不再混用（验收第 2 项）。验收：正例（显式选择，所有消费者用同一套）和反例（含糊时报错）测试。
-- [ ] F3 默认配置改走读取器这件事记进 CHANGELOG；汇总单元测试改走读取器路径（验收第 3 项）。
+- [x] F3 默认配置改走读取器这件事记进 CHANGELOG；汇总单元测试改走读取器路径（验收第 3 项）。
+  `852e1f6`：`tests/test_summary_reader_defaults.py` 覆盖三类边缘输入。
 - [ ] F4 更新回放读取器清单，重跑 solo、recipe-plan-gold、archives 三组（验收第 4 项）。
   验收：三组跑完，差异逐条有解释。
 - [ ] F5 小修：方法草稿的 `table_adapters = []` 行、`status` 把产品收据算进状态计数、数字检查放过
