@@ -19,7 +19,7 @@ sys.path[:0] = [
     str(SCRIPTS / "summary"),
     str(ROOT / "modules/taxonomy_consensus/scripts"),
 ]
-from common import fasta, status, table
+from common import fasta, table
 
 from lib.abundance_table import (
     ABUNDANCE_FIELDS,
@@ -31,6 +31,7 @@ from lib.catalog_input import verified_catalog
 from compatibility_view import LAYOUT
 from retained_inputs import NATIVE_TABLE_COLUMNS, decode_retained_inputs
 from retained_views import write_retained_annotation
+from publish_summary_reports import publish_handoff, validate_handoff, write_reports
 import source_functions as source
 import source_branches as branches
 from lib.abundance_bundle import ABUNDANCE_METRICS, check_external_policies
@@ -68,31 +69,6 @@ FLAG_COLUMNS = {
     "flags": "contamination_flags",
     "reason": "contamination_flag_reason",
 }
-LIFESTYLE_FIELDS = [
-    "sample_id",
-    "lifestyle",
-    "tpm_sum",
-    "votu_count",
-    "denominator_votu_count",
-    "unresolved_denominator",
-    "evidence",
-]
-LIFESTYLE_SUMMARY_FIELDS = [
-    "lifestyle",
-    "votu_count",
-    "sum_tpm_across_samples",
-    "positive_sample_links",
-    "evidence",
-]
-HOST_FIELDS = ["source", "host", "votu", "score", "method", "max_tpm"]
-HOST_SUMMARY_FIELDS = [
-    "source",
-    "host",
-    "votu_count",
-    "positive_sample_count",
-    "max_tpm",
-    "evidence",
-]
 
 
 def read_rows(path):
@@ -197,6 +173,9 @@ def main(argv=None):
     )
     p.add_argument("--abundance-json", type=json.loads)
     p.add_argument("--published-abundance", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--report-handoff", type=Path)
+    mode.add_argument("--annotation-only", action="store_true")
     p.add_argument("--metadata", default="")
     p.add_argument("--out", required=True)
     p.add_argument("--imgvr-identity", type=float, default=95.0)
@@ -471,6 +450,21 @@ def main(argv=None):
     abundance_fields = fields(abundance, ABUNDANCE_FIELDS)
     if a.published_abundance:
         verify_abundance_table(abundance_path, abundance_fields, abundance)
+    if a.report_handoff:
+        features = (*explicit_features.values(), *(a.merge_products_json or {}).values())
+        validate_handoff(
+            a.report_handoff,
+            out,
+            [
+                a.catalog,
+                a.catalog_manifest,
+                a.metadata,
+                *binding.dependencies,
+                (a.abundance_json or {}).get("manifest"),
+                *matrix_paths.values(),
+                *(spec[key] for spec in features for key in ("table", "status")),
+            ],
+        )
     feature_columns, feature_sources = write_retained_annotation(
         a.catalog,
         out / "annotation.tsv",
@@ -483,12 +477,6 @@ def main(argv=None):
     )
     if not a.published_abundance:
         table(abundance_path, abundance_fields, abundance)
-    tables = [
-        ("lifestyle_by_sample.tsv", LIFESTYLE_FIELDS),
-        ("lifestyle_summary.tsv", LIFESTYLE_SUMMARY_FIELDS),
-        ("host_coupling.tsv", HOST_FIELDS),
-        ("host_coupling_aggregates.tsv", HOST_SUMMARY_FIELDS),
-    ]
     # A branch is selected when its sources are (abundance and one source); it runs when there are rows.
     lifestyle_selected = has_abundance and states["phabox"] != DISABLED
     host_selected = has_abundance and any(
@@ -496,15 +484,6 @@ def main(argv=None):
     )
     lifestyle_ready = lifestyle_selected and bool(annotation) and bool(abundance)
     host_ready = host_selected and bool(annotation) and bool(abundance)
-    if lifestyle_ready:
-        branches.summarize_lifestyle(annotation, abundance, out)
-    if host_ready:
-        branches.summarize_host(annotation, abundance, out)
-    for name, columns in tables:
-        if (name.startswith("lifestyle") and not lifestyle_ready) or (
-            name.startswith("host") and not host_ready
-        ):
-            table(out / name, columns, [])
     source_rows = [
         dict(
             source=t,
@@ -549,9 +528,12 @@ def main(argv=None):
     def branch_state(selected, ready):
         return COMPLETED if ready else EMPTY_CANDIDATES if selected else DISABLED
 
-    status(
-        out / "status.json",
-        COMPLETED if expected else EMPTY_CANDIDATES,
+    if a.annotation_only:
+        return
+
+    legacy_status = dict(
+        output_schema_version=1,
+        state=COMPLETED if expected else EMPTY_CANDIDATES,
         catalog_sequences=len(expected),
         **({"taxonomy_policy": a.taxonomy_policy} if a.taxonomy_policy != LEGACY_TAXONOMY else {}),
         abundance=COMPLETED if has_abundance else DISABLED,
@@ -562,6 +544,12 @@ def main(argv=None):
         lifestyle=branch_state(lifestyle_selected, lifestyle_ready),
         host=branch_state(host_selected, host_ready),
     )
+    if a.report_handoff:
+        publish_handoff(
+            a.report_handoff, out, legacy_status, annotation, lifestyle=lifestyle_ready, host=host_ready
+        )
+    else:
+        write_reports(out, legacy_status, annotation, abundance, lifestyle=lifestyle_ready, host=host_ready)
 
 
 if __name__ == "__main__":

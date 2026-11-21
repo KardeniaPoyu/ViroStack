@@ -55,21 +55,15 @@ if CTX.enabled("functional_summary"):
             KEGG_MASTER = CTX.data_path(KEGG_SETTINGS["master"])
         elif KEGG_GENE:
             KEGG_MASTER = KEGG_GENE["artifact"]
-        elif CTX.enabled("result_summary"):
-            KEGG_MASTER = CTX.result("result_summary", "annotation.tsv")
-            _kegg_flags = (
-                CTX.enabled("contamination_flags")
-                or CTX.module("result_summary")["imports"]["contamination_flags"]
-            )
-            if KEGG_CARRIERS == "exclude" and not _kegg_flags:
+        elif _default_annotation_projection:
+            KEGG_MASTER = _default_annotation_projection["table"]
+            if KEGG_CARRIERS == "exclude" and not _default_annotation_projection["contamination_flags"]:
                 raise ValueError(
-                    "functional_summary.kegg.likely_bacterial_carriers: exclude needs contamination flags: "
-                    "enable contamination_flags or set result_summary.imports.contamination_flags"
+                    "functional_summary.kegg.likely_bacterial_carriers: exclude needs contamination flags "
+                    "in the selected annotation view"
                 )
         else:
-            raise ValueError(
-                "KEGG summary requires an explicit master annotation table or result_summary"
-            )
+            raise ValueError("KEGG summary requires a bound or explicit master annotation table")
         if bool(KEGG_SETTINGS.get("abundance")) != bool(KEGG_SETTINGS.get("metadata")):
             raise ValueError("KEGG abundance and metadata must be supplied together")
         KEGG_SET = None if KEGG_SETTINGS.get("abundance") else CTX.functional_abundance_inputs()

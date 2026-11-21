@@ -52,6 +52,16 @@ def functional_gene_inputs(self, role):
     }
 
 
+def annotation_projection_requested(self):
+    """Request the compatibility annotation only when a consumer needs its default view."""
+    if not self.enabled("functional_summary"):
+        return False
+    settings = self.module("functional_summary")["kegg"]
+    return (
+        settings["enabled"] and not settings["master"] and self.functional_gene_inputs("kegg_master") is None
+    )
+
+
 def functional_abundance_inputs(self):
     """Bind one coherent set, retaining the existing default member selection."""
     providers = self.products(ABUNDANCE)

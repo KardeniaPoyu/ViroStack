@@ -109,6 +109,7 @@ def test_package_discovers_external_product_and_reports_its_values(tmp_path):
         "workflow/Snakefile",
         "workflow/scripts/control/config.py",
         "modules/result_summary/rules.smk",
+        "modules/result_summary/annotation_view.smk",
     ):
         assert manifest["files"][relative] == sha(REPO / relative)
 

@@ -310,3 +310,32 @@ def test_native_gene_projection_uses_recorded_ids_and_retains_legacy_bytes(tmp_p
     subprocess.run([*command, "--native"], check=True)
     assert json.loads(status.read_text())["state"] == "empty_candidates"
     BINDS.verify_inputs(binding, tmp_path / "verified-empty.json")
+
+
+@pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")
+def test_kegg_requests_annotation_without_legacy_summary_reports(tmp_path):
+    api = runpy.run_path(str(ROOT / "scripts/plan_fingerprint.py"))
+    config = api["make_project"](tmp_path, api["scenarios"]()["recipe/catalog-to-virome-ecology"])
+    settings = yaml.safe_load(config.read_text())
+    settings["modules"]["result_summary"] = {"enabled": False}
+    settings["modules"]["functional_summary"] = {"enabled": True, "parameters": {"kegg": {"enabled": True}}}
+    databases = tmp_path / "databases.yaml"
+    entries = yaml.safe_load(databases.read_text())
+    entries["kegg_mapping"] = {"path": "db", "version": "fixture"}
+    databases.write_text(yaml.safe_dump(entries))
+    for layer in ("pathway", "module", "brite"):
+        put(tmp_path / "db" / f"ko_to_{layer}.tsv", "ko\tcategory\n")
+        put(tmp_path / "db" / f"{layer}_list.tsv", "category\tlabel\n")
+    config.write_text(yaml.safe_dump(settings))
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/pipeline.py"), "plan", "--config", str(config), "--cores", "1"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "rule evidence_kegg:" in result.stdout
+    assert "--annotation-only" in result.stdout
+    assert "rule publish_summary_legacy_reports:" not in result.stdout
+    kegg = result.stdout.split("rule evidence_kegg:", 1)[1].split("\n\n", 1)[0]
+    assert "results/result_summary/annotation.tsv" in kegg
+    assert "report_handoff.json" not in kegg and "result_summary/status.json" not in kegg

@@ -1,17 +1,19 @@
 {
  "code": {
-  "modules/result_summary/scripts/assemble.py": "2dc67b480f3c4930e0d9fc0c0c689713fca43a6ae6c2b1e5f2bfe0bd3225b631",
+  "modules/result_summary/scripts/assemble.py": "df00e296491db3b8b2d0a7aa470d661c4abfb08003b749fe4f86716dbfed03a0",
   "modules/result_summary/scripts/compatibility_history.py": "2ad26314783dd23609a21216bd33a4934fbff8e6a7b81eb34b417221ae47b6ee",
   "modules/result_summary/scripts/compatibility_view.py": "ffb4a450b802cddd9b7efebc277648f54f456bc9c25645d21433d4d671271f31",
   "modules/result_summary/scripts/merge_features.py": "a7d60382baf1b722a33970d5c509d639a1fc2d16f3ec8b629a40ffec1decb333",
   "modules/result_summary/scripts/merged_annotation.py": "6a2681b6dc9c659403cd9cdd6db919006cd9f04024a21d3be3b95609baeaa195",
   "modules/result_summary/scripts/publish_summary.py": "7671b0e007fabe4c65989345715fb7c88cabe1c4902dfef2c155e5b30e803cce",
-  "modules/result_summary/scripts/retained_build.py": "d3e9538e2ad1d9f8a9416794a55d099647936992865b19db870b6f31028476d5",
+  "modules/result_summary/scripts/publish_summary_reports.py": "542177bb6aceff63502fe8e913f9ffcd2122856b4410c533307a57b00e59f0fb",
+  "modules/result_summary/scripts/retained_build.py": "7ce1b6ee8bb991687428f97c39120b1385f58d7e0d06ef80317f8b3db805bf08",
   "modules/result_summary/scripts/retained_inputs.py": "a81c047f5c941af3e60becc43f13d79bfeb3728ba24870e4eee21d8dc932f380",
   "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
   "modules/result_summary/scripts/retained_views.py": "2cc0d715a615a242bcf6503e48506cdc44513fb2eff79b384f77693c939cb284",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
   "modules/viral_abundance/scripts/abundance_bundle.py": "828e28c3e8380c1025fb2cbb8c0e26c6cbd009773d3f8fc131682c6362a3f58a",
+  "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/control/config.py": "06570e35b2e1c8aa8b473e34d6946e37687111cab44838bf787af3eef56ee84c",
   "workflow/scripts/control/errors.py": "cf810c8a5330f9eeb8182fccd754598447311c7737f5b8f65ff20bd83cd2089b",
   "workflow/scripts/control/identity.py": "95c862994c7a6c67cebda802b4dacda5e27cc4c70bde161aae3b67618f40ba3c",
@@ -51,6 +53,7 @@
  "job_counts": {
   "all": 1,
   "publish_abundance_projection": 1,
+  "publish_summary_legacy_reports": 1,
   "publish_typed_summary": 1
  },
  "jobs": [
@@ -89,9 +92,36 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/legacy_reports.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/result_summary/scripts/publish_summary_reports.py --handoff <PROJECT>/runs/a/work/result_summary/report_handoff.json --outdir <PROJECT>/runs/a/results/result_summary > <PROJECT>/runs/a/logs/result_summary/shared/legacy_reports.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
+    "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
+    "<PROJECT>/runs/a/work/result_summary/report_handoff.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/result_summary/shared/legacy_reports.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/result_summary/host_coupling.tsv",
+    "<PROJECT>/runs/a/results/result_summary/host_coupling_aggregates.tsv",
+    "<PROJECT>/runs/a/results/result_summary/lifestyle_by_sample.tsv",
+    "<PROJECT>/runs/a/results/result_summary/lifestyle_summary.tsv",
+    "<PROJECT>/runs/a/results/result_summary/status.json"
+   ],
+   "resources": {},
+   "rule": "publish_summary_legacy_reports",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/summary.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/result_summary/scripts/publish_summary.py --catalog <PROJECT>/catalog.fna --products-json '{}' --history-json '{\"emitter_order\": []}' --outdir <PROJECT>/runs/a/results/result_summary --results <PROJECT>/runs/a/results --published-abundance --metadata <PROJECT>/samples.tsv > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
+   "command": "python <REPO>/modules/result_summary/scripts/publish_summary.py --catalog <PROJECT>/catalog.fna --products-json '{}' --history-json '{\"emitter_order\": []}' --outdir <PROJECT>/runs/a/results/result_summary --results <PROJECT>/runs/a/results --published-abundance --metadata <PROJECT>/samples.tsv --report-handoff <PROJECT>/runs/a/work/result_summary/report_handoff.json > <PROJECT>/runs/a/logs/result_summary/shared/summary.log 2>&1",
    "environments": [
     "core-python"
    ],
@@ -109,12 +139,8 @@
     "<PROJECT>/runs/a/results/result_summary/feature_status.json",
     "<PROJECT>/runs/a/results/result_summary/features.columns.tsv",
     "<PROJECT>/runs/a/results/result_summary/features.tsv",
-    "<PROJECT>/runs/a/results/result_summary/host_coupling.tsv",
-    "<PROJECT>/runs/a/results/result_summary/host_coupling_aggregates.tsv",
-    "<PROJECT>/runs/a/results/result_summary/lifestyle_by_sample.tsv",
-    "<PROJECT>/runs/a/results/result_summary/lifestyle_summary.tsv",
     "<PROJECT>/runs/a/results/result_summary/sources.tsv",
-    "<PROJECT>/runs/a/results/result_summary/status.json"
+    "<PROJECT>/runs/a/work/result_summary/report_handoff.json"
    ],
    "resources": {},
    "rule": "publish_typed_summary",

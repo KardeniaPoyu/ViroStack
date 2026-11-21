@@ -20,6 +20,7 @@ def selected_outputs(selection):
 
 _abundance_projections = {}
 _default_abundance_projection = None
+_default_annotation_projection = None
 
 
 def register_abundance_projection(path, catalog, binding, metadata):

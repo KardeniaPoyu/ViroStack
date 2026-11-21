@@ -229,12 +229,29 @@ def test_report_projects_selected_abundance(tmp_path, archived, route):
         args = summary[1 : summary.index(">")]
         assert "--published-abundance" in args
         subprocess.run([sys.executable, *args], check=True)
+        [reports] = [
+            shlex.split(line.removeprefix("Shell command: "))
+            for line in plan.stdout.splitlines()
+            if line.startswith("Shell command: ") and "publish_summary_reports.py" in line
+        ]
+        subprocess.run([sys.executable, *reports[1 : reports.index(">")]], check=True)
         baseline = tmp_path / "previous-layout"
         direct = [part for part in args if part != "--published-abundance"]
+        handoff = direct.index("--report-handoff")
+        del direct[handoff : handoff + 2]
         out_flag = "--outdir" if "--outdir" in direct else "--out"
         direct[direct.index(out_flag) + 1] = str(baseline)
         subprocess.run([sys.executable, *direct], check=True)
         assert target.read_bytes() == (baseline / "abundance.tsv").read_bytes()
+        for name in (
+            "annotation.tsv",
+            "status.json",
+            "lifestyle_by_sample.tsv",
+            "lifestyle_summary.tsv",
+            "host_coupling.tsv",
+            "host_coupling_aggregates.tsv",
+        ):
+            assert (target.parent / name).read_bytes() == (baseline / name).read_bytes(), name
     with target.open(newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
     expected = [] if route == "empty" else [("sB", "label-v", "4.0000"), ("sA", "label-v", "0.0000")]

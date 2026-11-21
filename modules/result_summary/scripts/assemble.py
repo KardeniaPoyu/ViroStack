@@ -10,6 +10,7 @@ from pathlib import Path
 from compatibility_view import LAYOUT
 from merge_features import catalog_sizes
 from merged_annotation import merge_declared_features, write_merged_annotation
+from publish_summary_reports import publish_handoff, validate_handoff
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "workflow/scripts"))
 from lib.abundance_table import (
@@ -84,9 +85,24 @@ def write_summary(
     results=None,
     input_files=(),
     published_abundance=False,
+    report_handoff=None,
+    annotation_only=False,
 ):
     catalog, outdir = Path(catalog), Path(outdir)
     sizes = catalog_sizes(catalog)
+    if report_handoff is not None:
+        validate_handoff(
+            report_handoff,
+            outdir,
+            [
+                catalog,
+                metadata,
+                *input_files,
+                *(spec[key] for spec in products.values() for key in ("table", "status")),
+                (abundance or {}).get("manifest"),
+                *((abundance or {}).get("files") or {}).values(),
+            ],
+        )
     outdir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".typed-summary-", dir=outdir) as temporary:
         stage = Path(temporary)
@@ -122,10 +138,12 @@ def write_summary(
         write_compatibility_tsv(
             stage / "sources.tsv", legacy_source_rows(history, bound, states), SOURCE_FIELDS
         )
-        for name, fields in read_json(LAYOUT)["empty_tables"].items():
-            write_compatibility_tsv(stage / name, (), fields)
         receipt = legacy_status(len(sizes), bound, history.get("status", {}))
-        (stage / "status.json").write_text(json.dumps(receipt, indent=2) + "\n")
+        standalone = report_handoff is None and not annotation_only
+        if standalone:
+            for name, fields in read_json(LAYOUT)["empty_tables"].items():
+                write_compatibility_tsv(stage / name, (), fields)
+            (stage / "status.json").write_text(json.dumps(receipt, indent=2) + "\n")
         protected = {
             catalog.resolve(),
             *(Path(spec[key]).resolve() for spec in products.values() for key in ("table", "status")),
@@ -135,14 +153,18 @@ def write_summary(
             protected.add(Path(metadata).resolve())
         if bound:
             protected.update(Path(path).resolve() for path in [abundance["manifest"], *bound.paths.values()])
+        if report_handoff is not None:
+            validate_handoff(report_handoff, outdir, protected)
         if any((outdir / path.name).resolve() in protected for path in stage.iterdir()):
             raise ValueError("Summary outputs would overwrite a bound input")
-        receipts = ("feature_status.json", "status.json")
+        receipts = ("feature_status.json", "status.json") if standalone else ("feature_status.json",)
         for path in sorted(stage.iterdir()):
             if path.name not in receipts:
                 path.replace(outdir / path.name)
         for name in receipts:
             (stage / name).replace(outdir / name)
+        if report_handoff is not None:
+            publish_handoff(report_handoff, outdir, receipt)
 
 
 def main(argv=None):
@@ -161,6 +183,9 @@ def main(argv=None):
     abundance.add_argument("--abundance", type=Path)
     abundance.add_argument("--abundance-json", type=json.loads)
     parser.add_argument("--published-abundance", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--report-handoff", type=Path)
+    mode.add_argument("--annotation-only", action="store_true")
     args = parser.parse_args(argv)
     specifications = read_json(args.products) if args.products else args.products_json
     write_summary(
@@ -174,6 +199,8 @@ def main(argv=None):
         metadata=args.metadata,
         results=args.results,
         published_abundance=args.published_abundance,
+        report_handoff=args.report_handoff,
+        annotation_only=args.annotation_only,
         input_files=[
             path for path in (args.products, args.history, args.abundance, args.catalog_manifest) if path
         ],

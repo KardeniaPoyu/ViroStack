@@ -121,6 +121,30 @@ def test_source_priority_and_host_lifestyle_summaries(tmp_path):
     assert {x["lifestyle"] for x in lifestyle} == {"temperate", "Unresolved"}
     assert all("not confirmed infection" in x["evidence"] for x in read(out / "host_coupling_aggregates.tsv"))
 
+    view = tmp_path / "split-output"
+    handoff = tmp_path / "report-input.json"
+    projected, _ = run_summary(tmp_path, files, extra=("--out", str(view), "--report-handoff", str(handoff)))
+    assert projected.returncode == 0, projected.stdout + projected.stderr
+    assert (view / "annotation.tsv").read_bytes() == (out / "annotation.tsv").read_bytes()
+    assert not (view / "status.json").exists()
+    command = ROOT / "modules/result_summary/scripts/publish_summary_reports.py"
+    subprocess.run(
+        [sys.executable, str(command), "--handoff", str(handoff), "--outdir", str(view)], check=True
+    )
+    for name in (
+        "status.json",
+        "lifestyle_by_sample.tsv",
+        "lifestyle_summary.tsv",
+        "host_coupling.tsv",
+        "host_coupling_aggregates.tsv",
+        "sources.tsv",
+    ):
+        assert (view / name).read_bytes() == (out / name).read_bytes(), name
+    original = phabox.read_bytes()
+    rejected, _ = run_summary(tmp_path, files, extra=("--out", str(view), "--report-handoff", str(phabox)))
+    assert rejected.returncode != 0 and "Report handoff must be separate" in rejected.stderr
+    assert phabox.read_bytes() == original
+
 
 def test_lifestyle_detection_counts_only_positive_tpm(tmp_path):
     phabox = tmp_path / "phabox.tsv"
@@ -307,8 +331,8 @@ def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path)
 
 
 def test_summary_rule_passes_the_configured_imgvr_thresholds():
-    rule = (ROOT / "modules/result_summary/rules.smk").read_text()
-    block = rule[rule.index("rule build_result_summary:") : rule.index("_virome_ext = ")]
+    rule = (ROOT / "modules/result_summary/annotation_view.smk").read_text()
+    block = rule.split("rule build_result_summary:", 1)[1].split("if not _needs_legacy:", 1)[0]
     assert '_summary_options["extensions"]["imgvr_identity_percent"]' in block
     assert "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage}" in block
 
