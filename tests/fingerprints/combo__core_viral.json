@@ -1,6 +1,6 @@
 {
  "code": {
-  "modules/assembly/scripts/project_sample_features.py": "589046cb0fa618ca1b286948825f56909a6a7327d14f461a0c3615e2eae15793",
+  "modules/assembly/scripts/project_sample_features.py": "37b582ff7e5215ae7d7b5cee0db87c45f168ea7be0944c670a501398baa56e29",
   "modules/phabox/module.yaml": "a9cb66dab1d1a059b8bb2be8b751680426bcf74528386f259d9edeb87dd66aae",
   "modules/phabox/scripts/native_operation.py": "49586847d76325d0732f116ca18565b9f8edf629627d89d11f5d174d951c66d2",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
@@ -21,7 +21,7 @@
   "modules/viral_annotation/scripts/publish_gene_annotations.py": "656503e4a139fa782549fa645efefa8350b23e159d39005706e80b93e8389e1f",
   "modules/viral_annotation/scripts/run_tool.py": "fe0d130d5f753979716a6d141654a6caf1ccf22b1b0c145ba0d6d7e389040feb",
   "modules/viral_annotation/scripts/summarize.py": "0733d1ae28fd76b3eb38f0c3f319c5a76d97c9cbc55698109f583f0fc3021834",
-  "modules/viral_catalog/module.yaml": "7f66be77bf74a956a4ca31f45e18d174e816c366cfefe8dd8ec6c40c2c7753e5",
+  "modules/viral_catalog/module.yaml": "157f2781fee91a94a6da8ea98292996705211996228443a3e8b1cea953814990",
   "modules/viral_catalog/scripts/build_catalog.py": "af5dd1e2052c2eeb9b7c203c085a1195ddc83bcf42677eb9f4195140eef38630",
   "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",
@@ -70,6 +70,7 @@
   "workflow/scripts/lib/categorical_sample_features.py": "0e6f76bb381648208cf61f66af5fbb4a04a912ecf3990816663dd0bae31cba10",
   "workflow/scripts/lib/cells.py": "0276e3ae81e99ea87780b8d37954dd25b1bff364fe4004c0a2c1cbe04bbffe43",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contig_measurements.py": "cc2e6b296231f91c2ba26421ada4985409308f5d287cae1285e00a2d6b47d4be",
   "workflow/scripts/lib/contracts.py": "cd6d3a71f9891ef20e7f62df74bda0690e59e7dd83fed6defecb55f6b9f83ed9",
   "workflow/scripts/lib/declared_python.py": "ce5a1134eb7182d7b81eea8a6a714679339127d5d599198ff3a60f70547881aa",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",

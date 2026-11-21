@@ -1,6 +1,5 @@
 {
   "qc": {
-    "product": "qc.sample_features",
     "columns": [
       "sample",
       "reads_before",
@@ -27,7 +26,6 @@
     ]
   },
   "assembly": {
-    "product": "assembly.sample_features",
     "columns": [
       "sample",
       "origin",
@@ -52,7 +50,6 @@
     ]
   },
   "candidate_support": {
-    "product": "viral_detection.sample_features",
     "columns": [
       "sample",
       "support",
@@ -74,7 +71,6 @@
     ]
   },
   "viral_quality": {
-    "product": "viral_quality.sample_features",
     "columns": [
       "sample",
       "checkv_quality",

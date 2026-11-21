@@ -4,6 +4,9 @@
 name: viral_quality
 order: 5
 
+sample_summary_views:
+  viral_quality: {product: sample_features}
+
 provides:
   sample_features:
     type: sample_features@1

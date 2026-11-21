@@ -4,6 +4,9 @@
 name: qc
 order: 1
 
+sample_summary_views:
+  qc: {product: sample_features}
+
 provides:
   sample_features:
     type: sample_features@1

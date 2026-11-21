@@ -137,3 +137,20 @@ def test_normal_dag_routes_qc_through_declared_sample_product(tmp_path):
     assert "sample_summary/qc.tsv" in summary_job
     assert "sample_summary/status.json" in summary_job
     assert "sample_summary/sample_features.tsv" in summary_job
+
+
+def test_catalog_view_uses_typed_clusters_with_legacy_values(tmp_path):
+    fasta = write(tmp_path / "catalog.fna", ">v1\nACGT\n>v2\nAC\n")
+    results = tmp_path / "results"
+    legacy = results / "viral_catalog"
+    write(legacy / "clusters.tsv", "v1\tv1,x\nv2\tv2\n")
+    receipt = legacy / "status.json"
+    write_status(receipt, "completed", origin="this_run")
+    typed_clusters = write(tmp_path / "clusters.tsv", "votu\tmember_count\nv1\t2\nv2\t1\n")
+    builder = load_hooks(SUMMARY / "scripts/build.py")
+    assert builder.catalog_row(fasta, results) == builder.catalog_row(
+        fasta, results, {"clusters": str(typed_clusters), "status": str(receipt)}
+    )
+    typed_clusters.write_text("votu\tmember_count\nv1\t2\nforeign\t1\n")
+    with pytest.raises(ValueError, match="do not match the representative catalog"):
+        builder.catalog_row(fasta, results, {"clusters": str(typed_clusters), "status": str(receipt)})

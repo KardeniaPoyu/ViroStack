@@ -159,7 +159,7 @@ D5 验证记录。全量 2,327 项通过、11 项跳过。52 个规划保留原�
 
 ### D6 其他汇总型模块
 
-- [ ] `sample_summary`：各模块出 `sample_features`，它按样本 ID 合并，不点名模块。
+- [x] `sample_summary`：各模块出 `sample_features`，它按样本 ID 合并，不点名模块。
 - [x] `mag_virus_integration`：读 `host_links`、`mag_set`、`mag_features`、MAG 丰度，不再读 result_summary。
 - [ ] `functional_summary`：读 `gene_annotations` 和 `abundance_set`。
 - [ ] `amg_evidence`、`marker_tree`：读 CheckV 特征产品，不点名 catalog_quality。`reference_annotation` 读微生物谱产品，不点名 microbial_profiles。
@@ -176,6 +176,8 @@ D6 验证记录。52 份规划完成。全量检查 2,368 项通过、11 项跳�
 MAG 每样本丰度由生产端发布有序文件收据。报告按声明绑定原文件，校验状态、顺序和哈希，也可重用已归档的同一收据。相关规划保留原丰度与联表命令。
 
 功能汇总的 MGE 分支能通过 `gene_annotations@1` 选取并校验原生注释表。新产物校对已有基因 ID 与代表目录，区分空目录和未检出，保留归档输入路径和原表内容。KEGG 主表来自独立的注释投影，可在停用汇总报告时按同一配方生成。旧报告另按交接记录发布。定点回放确认主表、原状态和旧报告的字节，相关规划保留原有 KEGG 命令和正式产物路径。
+
+样本汇总按生产模块声明选择兼容视图，并按样本 ID 合并。目录总表读取已发布的类型化簇与状态。显式提供的组装序列仍可生成原样本表，旧命令入口保留。定点检查覆盖旧报表数值和两份改变输入的规划。
 
 ### D7 中央清单下放
 

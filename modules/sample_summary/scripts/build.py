@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "workflow/scripts"))
 
 from control.module_hooks import load_hooks  # noqa: E402
+from lib.contig_measurements import contig_measurements  # noqa: E402
 from lib.fasta import sequence_lengths  # noqa: E402
 from lib.states import (  # noqa: E402
     COMPLETED,
@@ -30,29 +31,13 @@ from lib.tables import read_tsv as read_tsv, write_tsv  # noqa: E402
 
 
 REPO = Path(__file__).resolve().parents[3]
-_assembly_project_sample_features = load_hooks(REPO / "modules/assembly/scripts/project_sample_features.py")
-ASSEMBLY_FEATURE_FIELDS = _assembly_project_sample_features.FIELDS
-assembly_measurements = _assembly_project_sample_features.assembly_measurements
-_qc_project_sample_features = load_hooks(REPO / "modules/qc/scripts/project_sample_features.py")
-QC_FEATURE_FIELDS = _qc_project_sample_features.FIELDS
-qc_measurements = _qc_project_sample_features.qc_measurements
-_viral_detection_project_sample_features = load_hooks(
-    REPO / "modules/viral_detection/scripts/project_sample_features.py"
-)
-candidate_support_rows = _viral_detection_project_sample_features.candidate_support_rows
-support_counts = _viral_detection_project_sample_features.support_counts
-_viral_quality_project_sample_features = load_hooks(
-    REPO / "modules/viral_quality/scripts/project_sample_features.py"
-)
-CHECKV_CATEGORIES = _viral_quality_project_sample_features.CHECKV_CATEGORIES
-recorded_quality_rows = _viral_quality_project_sample_features.recorded_quality_rows
-
+LAYOUT = json.loads((Path(__file__).resolve().parents[1] / "legacy-views.json").read_text())
 TABLES = ("qc", "assembly", "candidate_support", "viral_quality", "catalog")
 SKIP_STATES = (DISABLED, UNAVAILABLE)
-QC_FIELDS = ["sample", *QC_FEATURE_FIELDS[1:]]
-ASSEMBLY_FIELDS = ["sample", *ASSEMBLY_FEATURE_FIELDS[1:]]
-SUPPORT_FIELDS = ["sample", "support", "candidates", "state"]
-QUALITY_FIELDS = ["sample", "checkv_quality", "count", "state"]
+QC_FIELDS = LAYOUT["qc"]["columns"]
+ASSEMBLY_FIELDS = LAYOUT["assembly"]["columns"]
+SUPPORT_FIELDS = LAYOUT["candidate_support"]["columns"]
+QUALITY_FIELDS = LAYOUT["viral_quality"]["columns"]
 CATALOG_FIELDS = [
     "votus",
     "total_bases",
@@ -79,7 +64,8 @@ def sample_file(results: Path, module: str, sample: str, name: str) -> Path:
 
 def qc_row(sample: str, results: Path) -> dict:
     """Project the QC producer's measurements into the historical sample column."""
-    row = qc_measurements(
+    producer = load_hooks(REPO / "modules/qc/scripts/project_sample_features.py")
+    row = producer.qc_measurements(
         sample,
         sample_file(results, "qc", sample, "fastp.json"),
         sample_file(results, "qc", sample, "status.json"),
@@ -93,9 +79,7 @@ def qc_table(samples: list[str], results: Path) -> list[dict]:
 
 def assembly_row(sample: str, fasta: Path, origin: str, results: Path) -> dict:
     """Project the assembly producer's measurements into the historical sample column."""
-    row = assembly_measurements(
-        sample, fasta, origin, sample_file(results, "assembly", sample, "status.json")
-    )
+    row = contig_measurements(sample, fasta, origin, sample_file(results, "assembly", sample, "status.json"))
     return {"sample": row.pop("sample_id"), **row}
 
 
@@ -104,7 +88,8 @@ def assembly_table(samples: list[str], contigs: dict[str, str], origin: str, res
 
 
 def candidate_support_table(samples: list[str], results: Path) -> list[dict]:
-    return candidate_support_rows(
+    producer = load_hooks(REPO / "modules/viral_detection/scripts/project_sample_features.py")
+    return producer.candidate_support_rows(
         samples,
         [sample_file(results, "viral_detection", sample, "sources.tsv") for sample in samples],
         [sample_file(results, "viral_detection", sample, "status.json") for sample in samples],
@@ -112,7 +97,8 @@ def candidate_support_table(samples: list[str], results: Path) -> list[dict]:
 
 
 def quality_rows(sample: str, results: Path) -> list[dict]:
-    return recorded_quality_rows(
+    producer = load_hooks(REPO / "modules/viral_quality/scripts/project_sample_features.py")
+    return producer.recorded_quality_rows(
         sample,
         sample_file(results, "viral_quality", sample, "decisions.tsv"),
         sample_file(results, "viral_quality", sample, "status.json"),
@@ -140,13 +126,22 @@ def cluster_sizes(path: Path) -> list[int]:
     return sizes
 
 
-def catalog_row(fasta: Path, results: Path) -> dict:
+def catalog_row(fasta: Path, results: Path, product=None) -> dict:
     """Representative statistics; the median is the true median (mean of the middle two when even)."""
-    lengths = list(sequence_lengths(fasta).values())
-    sizes = cluster_sizes(results / "viral_catalog" / "clusters.tsv")
+    sequences = sequence_lengths(fasta)
+    lengths = list(sequences.values())
+    if product:
+        _, rows = read_tsv(product["clusters"], ("votu", "member_count"))
+        sizes = [int(row["member_count"]) for row in rows]
+        if {row["votu"] for row in rows} != sequences.keys() or any(size < 1 for size in sizes):
+            raise ValueError(f"{fasta}: typed cluster sizes do not match the representative catalog")
+        status = Path(product["status"])
+    else:
+        sizes = cluster_sizes(results / "viral_catalog" / "clusters.tsv")
+        status = results / "viral_catalog" / "status.json"
     if len(sizes) != len(lengths):
         raise ValueError(f"{fasta}: {len(lengths)} representatives but {len(sizes)} clusters in clusters.tsv")
-    state = public_state(load_status(results / "viral_catalog" / "status.json")["state"])
+    state = public_state(load_status(status)["state"])
     return {
         "votus": len(lengths),
         "total_bases": sum(lengths),
@@ -172,7 +167,10 @@ def build_tables(args: argparse.Namespace) -> dict[str, str]:
         ),
         "candidate_support": (lambda: candidate_support_table(samples, results), SUPPORT_FIELDS),
         "viral_quality": (lambda: viral_quality_table(samples, results), QUALITY_FIELDS),
-        "catalog": (lambda: [catalog_row(Path(args.catalog), results)], CATALOG_FIELDS),
+        "catalog": (
+            lambda: [catalog_row(Path(args.catalog), results, getattr(args, "catalog_product", None))],
+            CATALOG_FIELDS,
+        ),
     }
     states = json.loads(args.skipped)
     for name in args.tables:
@@ -204,6 +202,7 @@ def parse_arguments(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--contigs")
     parser.add_argument("--assembly-origin", choices=["produced", "supplied"])
     parser.add_argument("--catalog")
+    parser.add_argument("--catalog-product", type=json.loads)
     return parser.parse_args(argv)
 
 

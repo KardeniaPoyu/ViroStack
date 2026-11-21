@@ -3,6 +3,9 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_detection
 order: 4
+sample_summary_views:
+  candidate_support: {product: sample_features}
+
 provides:
   candidate_identities:
     type: sequence_identity@1

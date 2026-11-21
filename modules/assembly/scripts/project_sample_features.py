@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from lib.content_hash import file_sha256  # noqa: E402
 from lib.contracts import schema_registry, validate_product  # noqa: E402
-from lib.fasta import n50, sequence_lengths  # noqa: E402
-from lib.states import COMPLETED, EMPTY_CANDIDATES, read_state, write_status  # noqa: E402
+from lib.contig_measurements import contig_measurements as assembly_measurements  # noqa: E402
+from lib.states import COMPLETED, write_status  # noqa: E402
 from lib.tables import write_tsv  # noqa: E402
 
 FEATURES = [
@@ -25,23 +25,6 @@ FEATURES = [
     {"name": "state", "type": "string", "unit": "state", "nullable": False},
 ]
 FIELDS = ("sample_id", *(field["name"] for field in FEATURES))
-
-
-def assembly_measurements(sample: str, fasta: Path, origin: str, status: Path) -> dict:
-    """Use the historical statistics and public states for the selected contigs."""
-    lengths = list(sequence_lengths(fasta).values())
-    state = read_state(status) if origin == "produced" else COMPLETED
-    if not lengths:
-        state = EMPTY_CANDIDATES
-    return {
-        "sample_id": sample,
-        "origin": origin,
-        "contigs": len(lengths),
-        "total_bases": sum(lengths),
-        "n50": n50(lengths),
-        "max_length": max(lengths, default=None),
-        "state": state,
-    }
 
 
 def publish_assembly_features(
