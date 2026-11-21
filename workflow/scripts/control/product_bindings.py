@@ -152,9 +152,10 @@ def abundance_sources(products):
 def resolve_abundance_source(products, choice=None):
     """(source, its abundance sets): the one source every consumer of a run reads (audit V48, V30).
 
-    ``choice`` is ``inputs.abundance_set``: an imported set (``import.NAME``) or a producing module
-    (``viral_abundance``). Without one, a single available source is used; two or more (an import
-    beside this run's viral_abundance, or two imports) would let consumers read different sets: CFG023.
+    ``choice`` is ``inputs.abundance_set``: an imported set (``import.NAME``) or an enabled module
+    whose declarations provide abundance_set@1. Without one, a single available source is used; two or
+    more (an import beside a producing module, or two imports) would let consumers read different
+    sets: CFG023.
     """
     sources = abundance_sources(products)
     if choice is not None:

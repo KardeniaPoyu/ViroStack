@@ -59,23 +59,6 @@ class RunContext:
     def parameters(self, module: str) -> dict | None:
         return (self.modules.get(module) or {}).get("parameters")
 
-    def imported_abundance_set(self) -> str | None:
-        """The imported abundance set (``import.NAME``) the run's consumers read, else None.
-
-        ``inputs.abundance_set`` when the configuration names one; otherwise the only imported set of
-        a run without viral_abundance (with both and no name, planning stopped with CFG023)."""
-        choice = self.inputs.get("abundance_set")
-        if choice:
-            return choice if choice.startswith("import.") else None
-        imported = [
-            f"import.{name}"
-            for name, item in (self.inputs.get("products") or {}).items()
-            if isinstance(item, dict) and item.get("type") == "abundance_set@1"
-        ]
-        if len(imported) == 1 and not self.enabled("viral_abundance"):
-            return imported[0]
-        return None
-
     def predicts_proteins(self) -> bool:
         """Whether the run used protein prediction instead of a supplied protein file."""
         return not self.inputs.get("proteins")
@@ -174,6 +157,7 @@ def listing(items: list[str]) -> str:
 _abundance_inputs = load_api(_REPO, "abundance_method_inputs")
 run_default_policy = _abundance_inputs.run_default_policy
 tpm_source = _abundance_inputs.tpm_source
+imported_abundance_set = _abundance_inputs.imported_abundance_set
 proteins_of_catalog = load_api(_REPO, "protein_method_inputs").proteins_of_catalog
 
 

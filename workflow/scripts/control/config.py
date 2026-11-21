@@ -375,8 +375,8 @@ class Context:
             or not (len(parts) == 1 or (len(parts) == 2 and parts[0] == "import"))
         ):
             raise ConfigError(
-                "inputs.abundance_set must name an imported abundance set (import.NAME) or the module "
-                "producing this run's own (viral_abundance)",
+                "inputs.abundance_set must name an imported abundance set (import.NAME) or a module "
+                "that produces abundance_set@1 in this run",
                 code="CFG023",
             )
         self._abundance_source = None
@@ -527,8 +527,9 @@ class Context:
     def abundance_source(self):
         """(source, abundance sets) every consumer of this run reads: the one place that decides.
 
-        The source is ``inputs.abundance_set`` when set, else the only available one (an import or
-        viral_abundance); with more than one and no choice, CFG023. Consumers see only its sets."""
+        The source is ``inputs.abundance_set`` when set, else the only available one (an import or a
+        module declaring abundance_set@1); with more than one and no choice, CFG023. Consumers see
+        only its sets."""
         if self._abundance_source is None:
             try:
                 self._abundance_source = resolve_abundance_source(self._products, self._abundance_choice)
