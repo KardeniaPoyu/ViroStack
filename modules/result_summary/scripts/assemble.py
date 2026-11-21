@@ -7,13 +7,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-from abundance_table import ABUNDANCE_FIELDS, write_abundance_table
-from catalog_input import verified_catalog
 from compatibility_view import LAYOUT
 from merge_features import catalog_sizes
 from merged_annotation import merge_declared_features, write_merged_annotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "workflow/scripts"))
+from lib.abundance_table import ABUNDANCE_FIELDS, write_abundance_table  # noqa: E402
+from lib.catalog_input import verified_catalog  # noqa: E402
 from lib.contracts import read_json  # noqa: E402
 from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, public_state  # noqa: E402
 

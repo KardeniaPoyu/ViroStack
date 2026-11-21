@@ -7,10 +7,9 @@ from pathlib import Path
 import sys
 import tempfile
 
-from catalog_input import verified_catalog
-
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
+from lib.catalog_input import verified_catalog  # noqa: E402
 from lib.content_hash import file_sha256  # noqa: E402
 from lib.fasta import read_fasta  # noqa: E402
 from lib.feature_products import feature_spec, load_features, retained_feature_fields  # noqa: E402

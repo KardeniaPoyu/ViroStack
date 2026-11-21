@@ -2,7 +2,8 @@
 
 from control.config import ConfigError
 from control.module_hooks import load_hooks
-from control.product_bindings import select_bundle_for_member
+from control.product_bindings import BindingError, select_bundle_for_member
+from lib.catalog_input import bind_catalog
 
 MAG_SET = "mag_set@1"
 MAG_FEATURES = "mag_features@1"
@@ -87,6 +88,17 @@ def mag_report_saved_bindings(self, settings):
         raise
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise ConfigError(str(exc), code="CFG006") from exc
+
+
+def mag_report_viral_abundance(self):
+    """Bind a catalog and coherent abundance set for the standalone report."""
+    try:
+        product, files = select_bundle_for_member(self, ABUNDANCE, "tpm")
+        return bind_catalog(self), {"origin": product.origin, "files": files}
+    except ConfigError:
+        raise
+    except (BindingError, OSError, KeyError, TypeError, ValueError) as exc:
+        raise ConfigError(str(exc), code=getattr(exc, "code", "CFG022")) from exc
 
 
 def mag_report_input(self, settings, saved, resolve, role, fallback):

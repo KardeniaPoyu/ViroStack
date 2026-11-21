@@ -195,7 +195,7 @@ def reached(tmp_path_factory) -> set[str]:
     import test_viral_dag as viral
     from test_functional_input_products import write_saved_functional_config, write_saved_functional_inputs
     from test_import_crispr_arrays import write_plan_fixture
-    from test_mag_integration_saved_products import write_saved_report_fixture
+    from test_mag_integration_saved_products import select_abundance_bundle, write_saved_report_fixture
     from test_retained_quality_consumers import write_quality_consumer_config
     from test_saved_microbial_profile import fixture as write_profile_fixture
 
@@ -207,6 +207,10 @@ def reached(tmp_path_factory) -> set[str]:
     found |= dry_run_rules(directory, config)
     directory = tmp_path_factory.mktemp("saved-mag-report")
     config, *_ = write_saved_report_fixture(directory)
+    found |= dry_run_rules(directory, config)
+    directory = tmp_path_factory.mktemp("mag-report-from-abundance-bundle")
+    config, *_ = write_saved_report_fixture(directory)
+    select_abundance_bundle(config)
     found |= dry_run_rules(directory, config)
     directory = tmp_path_factory.mktemp("retained-quality-consumers")
     config = write_quality_consumer_config(directory)

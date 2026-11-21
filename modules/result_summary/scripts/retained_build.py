@@ -13,6 +13,7 @@ SCRIPTS = ROOT / "workflow/scripts"
 sys.path[:0] = [
     str(Path(__file__).resolve().parent),
     str(ROOT),
+    str(SCRIPTS),
     str(SCRIPTS / "tables"),
     str(SCRIPTS / "catalogs"),
     str(SCRIPTS / "summary"),
@@ -20,8 +21,8 @@ sys.path[:0] = [
 ]
 from common import fasta, status, table
 
-from abundance_table import abundance_rows
-from catalog_input import verified_catalog
+from lib.abundance_table import abundance_rows
+from lib.catalog_input import verified_catalog
 from compatibility_view import LAYOUT
 from retained_inputs import NATIVE_TABLE_COLUMNS, decode_retained_inputs
 from retained_views import write_retained_annotation

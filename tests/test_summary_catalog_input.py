@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "modules/result_summary/scripts"))
-from catalog_input import CATALOG_KIND, bind_catalog, verified_catalog  # noqa: E402
+sys.path.insert(0, str(ROOT / "workflow/scripts"))
+from lib.catalog_input import CATALOG_KIND, bind_catalog, verified_catalog  # noqa: E402
 from control.product_bindings import BindingError, Product, select_product  # noqa: E402
 
 

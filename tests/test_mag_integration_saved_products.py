@@ -1,6 +1,8 @@
 """Verify saved MAG report compatibility using inert identifier and measurement tables."""
 
+import csv
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -159,6 +161,49 @@ def test_saved_report_guard_rejects_changed_or_mismatched_inputs(tmp_path, archi
     with pytest.raises(ValueError, match=message):
         load_hooks(ADAPTER).verify_saved_inputs(plan, marker)
     assert not marker.exists()
+
+
+def select_abundance_bundle(config):
+    settings = yaml.safe_load(config.read_text())
+    settings["inputs"]["products"].pop("bundle_receipt")
+    settings["inputs"]["viral_catalog"] = str(put(config.parent / "catalog.fna", ">label-v\nACGT\n"))
+    config.write_text(yaml.safe_dump(settings))
+
+
+@pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")
+def test_report_projects_selected_abundance_without_result_summary(tmp_path, archived):
+    config, _, _, _, _ = archived
+    select_abundance_bundle(config)
+    run = tmp_path / "run"
+    plan = subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "scripts/pipeline.py"),
+            "plan",
+            "--config",
+            str(config),
+            "--cores",
+            "1",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    assert "rule project_mag_report_virus_abundance:" in plan.stdout
+    assert "results/result_summary" not in plan.stdout
+    [command] = [
+        shlex.split(line.removeprefix("Shell command: "))
+        for line in plan.stdout.splitlines()
+        if line.startswith("Shell command: ") and "project_virus_abundance.py" in line
+    ]
+    subprocess.run([sys.executable, *command[1 : command.index(">")]], check=True)
+    path = run / "work/mag_virus_integration/virus_abundance.tsv"
+    with path.open(newline="") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    assert [(row["sample_id"], row["votu"], row["tpm"]) for row in rows] == [
+        ("sB", "label-v", "4.0000"),
+        ("sA", "label-v", "0.0000"),
+    ]
 
 
 @pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")

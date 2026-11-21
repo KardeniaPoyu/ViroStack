@@ -125,9 +125,10 @@ def collect_summary_feature_inputs(self):
 
 
 def summary_catalog_binding(self):
-    path = self.repo / "modules/result_summary/scripts/catalog_input.py"
+    from lib.catalog_input import bind_catalog
+
     try:
-        return load_hooks(path).bind_catalog(self)
+        return bind_catalog(self)
     except BindingError as exc:
         raise ConfigError(str(exc), code=getattr(exc, "code", "CFG021")) from exc
 

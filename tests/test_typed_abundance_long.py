@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "modules/result_summary/scripts"))
-from abundance_table import ABUNDANCE_FIELDS, write_abundance_table  # noqa: E402
+sys.path.insert(0, str(ROOT / "workflow/scripts"))
+from lib.abundance_table import ABUNDANCE_FIELDS, write_abundance_table  # noqa: E402
 
 
 def text(path, data):
