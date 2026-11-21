@@ -9,7 +9,7 @@
   "workflow/scripts/control/identity.py": "95c862994c7a6c67cebda802b4dacda5e27cc4c70bde161aae3b67618f40ba3c",
   "workflow/scripts/control/module_hooks.py": "3a24ffa0c525e9f235257feae210369b58c8b9d082750138b13df9cc0a131863",
   "workflow/scripts/control/modules.py": "5ee36fb89fed09fa280f980c6cfeb61a3f785568e73f0af54c8aca177b36723f",
-  "workflow/scripts/control/product_bindings.py": "8111ee0c0b31d1cb6a4cd0df3cca335a0d3be5053e1829bdf7bf8f7112b5271c",
+  "workflow/scripts/control/product_bindings.py": "b3cd6af1254904774c5fdf4009c33379abce99861b4801eb28c87b668491f8b9",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
   "workflow/scripts/control/release.py": "6b6d9feee4e483c68ed4fb7dedaf8de9106062db62c58c6f945169299a858c3c",
   "workflow/scripts/control/resource_metadata.py": "1a790e703d598d76ef78c1cad82fe38c45bc5f0e3ff11f6bfc87665e6ad94897",

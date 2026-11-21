@@ -74,14 +74,14 @@ if CTX.enabled("functional_summary"):
         if KEGG_SETTINGS.get("abundance"):
             KEGG_ABUNDANCE = CTX.data_path(KEGG_SETTINGS["abundance"])
             KEGG_METADATA = CTX.data_path(KEGG_SETTINGS["metadata"])
-        elif KEGG_SET or CTX.enabled("viral_abundance"):
+        elif KEGG_SET:
             KEGG_ABUNDANCE = CTX.work("functional_summary", "kegg", "abundance_long.tsv")
             KEGG_METADATA = CTX.work("functional_summary", "kegg", "sample_metadata.tsv")
 
             rule evidence_kegg_abundance_adapter:
                 input:
-                    tpm=KEGG_SET["tpm"] if KEGG_SET else CTX.viral_abundance("tpm"),
-                    counts=KEGG_SET["counts"] if KEGG_SET else CTX.viral_abundance("counts"),
+                    tpm=KEGG_SET["tpm"],
+                    counts=KEGG_SET["counts"],
                     validation=KEGG_VALIDATION,
                     samples=CTX.config["samples"],
                 output:

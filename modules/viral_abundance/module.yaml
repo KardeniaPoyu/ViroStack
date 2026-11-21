@@ -8,6 +8,13 @@ legacy_import_target:
     To map reads instead: enable this, fill read1/read2 in samples.tsv and remove the
     `abundance` and `imports` parameters below.
 order: 7
+legacy_bundle_selections:
+  abundance_set@1:
+    setting: default_policy
+    products:
+      breadth_filtered: breadth_filtered
+      primary: primary
+      strict: strict
 provides:
   default:
     type: abundance_set@1

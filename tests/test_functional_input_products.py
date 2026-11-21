@@ -319,6 +319,9 @@ def test_kegg_requests_annotation_without_legacy_summary_reports(tmp_path):
     settings = yaml.safe_load(config.read_text())
     settings["modules"]["result_summary"] = {"enabled": False}
     settings["modules"]["functional_summary"] = {"enabled": True, "parameters": {"kegg": {"enabled": True}}}
+    settings["modules"]["viral_abundance"].setdefault("parameters", {}).update(
+        coverm_policies=["primary", "strict"], default_policy="strict"
+    )
     databases = tmp_path / "databases.yaml"
     entries = yaml.safe_load(databases.read_text())
     entries["kegg_mapping"] = {"path": "db", "version": "fixture"}
@@ -339,3 +342,6 @@ def test_kegg_requests_annotation_without_legacy_summary_reports(tmp_path):
     kegg = result.stdout.split("rule evidence_kegg:", 1)[1].split("\n\n", 1)[0]
     assert "results/result_summary/annotation.tsv" in kegg
     assert "report_handoff.json" not in kegg and "result_summary/status.json" not in kegg
+    abundance = result.stdout.split("rule evidence_kegg_abundance_adapter:", 1)[1].split("\n\n", 1)[0]
+    assert "coverm_strict/votu_tpm.tsv" in abundance
+    assert "coverm_strict/votu_counts_breadth_filtered.tsv" in abundance

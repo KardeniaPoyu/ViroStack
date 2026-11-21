@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from control.errors import REGISTRY
+from control.modules import describe
 from lib.contracts import inside, read_json, schema_registry
 
 from lib.feature_products import (
@@ -208,3 +209,25 @@ def select_bundle_for_member(context, kind, role, previous_path=None, *, name=No
         name = select_product(matched, kind).name
     product = context.product(kind, name=name)
     return product, bundle_member_paths(product, schema, context.data_path)
+
+
+def retained_bundle_member(context, kind, role, candidates):
+    """Resolve a historical member path using the selected producer's declarations."""
+    if any(item.origin == "imported" for item in candidates):
+        return None
+    owners = dict.fromkeys(item.name.partition(".")[0] for item in candidates)
+    selected = []
+    for owner in owners:
+        manifest = describe(context.repo / "modules" / owner)
+        binding = manifest.get("legacy_bundle_selections", {}).get(kind)
+        if binding is None:
+            continue
+        value = context.module(owner)[binding["setting"]]
+        name = f"{owner}.{binding['products'][value]}"
+        product = next((item for item in candidates if item.name == name), None)
+        if product is None or role not in product.files:
+            raise ValueError(f"{name} does not supply the retained {kind} member {role}")
+        selected.append(product)
+    if not selected:
+        return None
+    return select_product(selected, kind).files[role]

@@ -2,7 +2,7 @@
 
 from control.config import ConfigError
 from control.module_hooks import load_hooks
-from control.product_bindings import select_bundle_for_member
+from control.product_bindings import retained_bundle_member, select_bundle_for_member
 from control.retained_feature_inputs import bind_retained_product
 
 GENES = "gene_annotations@1"
@@ -67,12 +67,8 @@ def functional_abundance_inputs(self):
     providers = self.products(ABUNDANCE)
     if not providers:
         return None
-    previous = None
-    if not any(item.origin == "imported" for item in providers) and any(
-        item.name.partition(".")[0] == "viral_abundance" for item in providers
-    ):
-        previous = self.viral_abundance("tpm")
     try:
+        previous = retained_bundle_member(self, ABUNDANCE, "tpm", providers)
         _, files = select_bundle_for_member(self, ABUNDANCE, "tpm", previous)
     except ConfigError:
         raise
