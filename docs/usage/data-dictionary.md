@@ -432,6 +432,13 @@ Product type is `status@1`.
 
 - `record` is `status.json`.
 
+### `mag_catalog.representatives`
+
+Product type is `mag_set@1`.
+
+- `status` is `mag_set.status.json`.
+- `table` is `mag_set.tsv`.
+
 ### `microbial_profiles.kraken_taxonomy`
 
 Product type is `status@1`.
