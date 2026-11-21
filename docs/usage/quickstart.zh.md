@@ -10,6 +10,7 @@ description: "写给要在 Slurm 集群上跑 ViroStack、并且用 AI 编程助
 
 ViroStack 是一个 Snakemake 流程，从双端 reads 做到病毒 OTU（vOTU）目录、丰度、注释和宿主预测，也能从已有的 vOTU 目录接着做。
 每个分析是一个模块，不打开就不会跑，也不需要对应的数据库。
+内置模块的参数模板在代码目录的 `modules/模块名/config.yaml`。项目的阈值和其他覆盖值写在项目配置里。
 要先说清楚：大多数模块还没有在真实数据上验证过，目前只有合成数据或小样本的记录。
 每个模块验证到哪一步，看 [evidence](../development/evidence.md)；新集群先用一两个样本试跑。
 

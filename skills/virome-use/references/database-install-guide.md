@@ -27,7 +27,7 @@ lists only the databases the selected modules need.
 | `virsorter2` | viral_detection | `manage.py tool-setup` | the tool's own download | run the dry-run first |
 | `vibrant`, `vibrant_models` | viral_detection | tool's own setup, then `register` | GitHub, VIBRANT site | a finished-looking setup with no HMM files |
 | `dvf_models` | viral_detection (DeepVirFinder) | `models/` of the pinned upstream commit, then `register`; see [DeepVirFinder models](#deepvirfinder-models) | GitHub (`secdio/DeepVirFinder_protocol`) | non-commercial licence; checksums |
-| `phabox` | viral_annotation | PhaBOX bundle, then `register` | PhaBOX project | bundle must match the PhaBOX version |
+| `phabox` | PhaBOX via viral_annotation or in the standalone module's native mode | PhaBOX bundle, then `register` | PhaBOX project | bundle must match the PhaBOX version |
 | `dramv` | viral_annotation, amg_evidence | DRAM setup in its environment, then `register` | several (KEGG not included) | null entries in `CONFIG`, empty description tables |
 | `eggnog` | viral_annotation, functional panels | `download_eggnog_data.py`, then `register` | eggNOG servers (Europe) | both `eggnog.db` and the DIAMOND file |
 | `iphop` | host_prediction | iPHoP bundle (split parts), then `register` | NERSC portal | all parts joined before unpacking |

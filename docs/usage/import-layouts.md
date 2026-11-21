@@ -15,7 +15,7 @@ python scripts/pipeline.py init --project DIR --import-layout LAYOUT.yaml \
 ```
 
 Optional: `--recipe NAME` or `--recipe PATH.yaml` (default `reads-to-virome-ecology`), `--no-mags`
-(MAG modules off), `--pilot-samples K` and `--pilot-votus N` (a pilot on the first K samples and the
+(turn off the modules in the MAG stage), `--pilot-samples K` and `--pilot-votus N` (a pilot on the first K samples and the
 first N vOTUs; `--pilot-votus` needs a stage that imports the catalog).
 
 Everything is checked before anything is written. The files of the earlier run are read where they

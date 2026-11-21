@@ -52,6 +52,7 @@ Matrices are vOTU rows by sample columns, with the same file names for every pol
 |---|---|---|---|
 | Per-tool annotation tables (taxonomy, function, lifestyle, host) | `results/viral_annotation/<tool>/native.tsv` (geNomAD also `taxonomy.tsv` and the chromosome/plasmid/virus scores `classification.tsv`) | `viral_annotation` (optional) | [modules](../modules/README.md) |
 | Normalized evidence across tools | `results/viral_annotation/evidence.tsv`, `manifest.tsv` | `viral_annotation` (optional) | [modules](../modules/README.md) |
+| Published feature table from the standalone PhaBOX module | `results/phabox/features.tsv`, `status.json` | `phabox` (optional) | [data dictionary](data-dictionary.md) |
 | Features from declared products and their field descriptions | `results/result_summary/features.tsv`, `features.columns.tsv`, `feature_sources.tsv` | `result_summary` (optional) | [data dictionary](data-dictionary.md) |
 | One annotation table per vOTU joined with abundance | `results/result_summary/annotation.tsv`, `abundance.tsv`, `sources.tsv` | `result_summary` (optional) | [results](results.md) |
 | Which vOTUs look like bacterial chromosome or plasmid fragments, and why (a flag, not a filter) | `results/contamination_flags/votu_flags.tsv`; columns also appended to `results/result_summary/annotation.tsv` | `contamination_flags` (optional) | [modules](../modules/README.md) |

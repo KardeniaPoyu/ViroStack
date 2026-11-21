@@ -5,6 +5,8 @@ description: "Each run separates formal results, intermediate work, logs, proven
 
 Each run separates formal `results/`, intermediate `work/`, `logs/`, `provenance/` and the lightweight `report/`. Module result descriptions are under [modules](../modules/README.md). Keep sequence provenance, candidate/member/representative maps and meaningful filter audits with the relevant products.
 
+When a run contains `results/result_summary/features.tsv`, use its qualified column names and the accompanying `features.columns.tsv` to read the values, types and units. Existing scripts can keep reading `annotation.tsv` for the established column names. The [data dictionary](data-dictionary.md) describes both conventions.
+
 | State | Meaning |
 |---|---|
 | disabled | The module was not requested |

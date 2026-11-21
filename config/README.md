@@ -26,8 +26,10 @@ inputs: {}
 modules:
   viral_detection:
     enabled: true
-    config: modules/viral_detection.yaml
+    config: overrides/viral_detection.yaml
 ```
+
+Here `overrides/viral_detection.yaml` is a user file beside the project configuration. The shipped parameter template is `modules/viral_detection/config.yaml` in the checkout.
 
 To run this excerpt you would also provide assemblies (or enable their producer) and the tool databases. An omitted module is disabled. A false module never becomes enabled because a later target needs its output.
 

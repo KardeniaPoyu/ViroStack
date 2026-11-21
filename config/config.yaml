@@ -19,6 +19,7 @@ modules:
   viral_catalog: {enabled: false, config: ../modules/viral_catalog/config.yaml}
   viral_abundance: {enabled: false, config: ../modules/viral_abundance/config.yaml}
   viral_annotation: {enabled: false, config: ../modules/viral_annotation/config.yaml}
+  phabox: {enabled: false, config: ../modules/phabox/config.yaml}
   mag_binning: {enabled: false, config: ../modules/mag_binning/config.yaml}
   mag_quality: {enabled: false, config: ../modules/mag_quality/config.yaml}
   mag_collection: {enabled: false, config: ../modules/mag_collection/config.yaml}

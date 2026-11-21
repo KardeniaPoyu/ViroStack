@@ -93,6 +93,8 @@ python scripts/pipeline.py extend --from-run /data/study-a/runs/catalog-001 \
   --output /data/study-a/configs/annotation/extended.yaml --run runs/annotation-001 [--reuse viral_catalog] [--dry-run]
 ```
 
+Reuse bindings come from the producing modules' manifests. The [configuration reference](../../config/README.md) lists the bindings for common products.
+
 `extend` reads the source run's frozen effective configuration, product receipt (`provenance/products.json`) and status, and reuses a module only when all of these hold; otherwise it lists the module under "Not reused" with the reason (explicit `--reuse MODULE` refuses instead):
 
 - no writer guard on the source run (`REU002`; a stale guard needs `resume` on that run first) and the module is `completed` in it (`REU003`);

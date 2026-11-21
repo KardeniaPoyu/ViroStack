@@ -6,6 +6,8 @@ Module inputs resolve to enabled producers or explicit external products. Extern
 
 Each module owns its manifest, configuration and rules in `modules/NAME/`, alongside any module-specific scripts, hooks, environments and tests. The Snakefile includes files by the `rule_order` declared in module manifests and `*.rules.yaml` sidecars, then appends unranked contributed modules in name order. Sidecars cover shared rule files in `workflow/rules/` and additional rule files within a module.
 
+Internal and contributed modules declare the same versioned products with `provides` and declare inputs with `requires`. The same manifest can declare exported files and reuse bindings. See the [module author guide](../../skills/virome-maintain/references/adding-a-module.md) for the layout and an example.
+
 Code releases contain executable source and configuration/asset specifications, never reads, installed environments or database contents. Actual resource identity is recorded separately. Queued and running tasks reference the fixed release, including helper scripts; developer worktree changes must not leak into it.
 
 Run identity distinguishes scientific inputs/settings/resources from permitted scheduling retries. Configuration and output protocols carry versions. Public interface changes come with tests of direct consumers and explicit migration semantics. Configuration has no hidden overlay hierarchy.

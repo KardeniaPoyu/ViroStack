@@ -209,7 +209,7 @@ D7 验证记录。53 份规划，2,403 项通过、11 项跳过。核心名允�
 
 - [ ] 把一个现有工具完整搬成"只有一个目录"的样子，作为证明。用 PhaBOX：从 viral_annotation 拆成独立模块 `phabox`，所有代码、方法、复用、导出、测试都在 `modules/phabox/`。把这个目录移出仓库、放进外部模块目录后，`release --module-dir` 冻结，规划和产物与在仓库内完全相同；目录拿掉后，核心不报错，PhaBOX 的列从汇总表消失，生活史模块报「缺少需要的产品」并给出 NEXT。
 - [x] 更新已有的 `skills/virome-maintain/references/adding-a-module.md`（不要另起一份）：内置模块和外来模块同一布局，从零加一个工具要放哪些文件、每个文件写什么、`provides`/`requires` 怎么写、方法钩子怎么写、怎么测。按这份文档新写一个玩具模块（读一个假工具的输出，出一个 `votu_features` 产品），放进测试。
-- [ ] 文档按新结构改：`docs/development/module-map.md`、`architecture.md`；`docs/usage/` 里的 `outputs.md`、`results.md`、`data-dictionary.md`、`import-layouts.md`、`recovery.md`、`quickstart.zh.md`；`config/README.md`、`config/config.yaml`、`config/recipes/*.yaml`；`skills/virome-use/`、`skills/virome-maintain/` 里提到旧路径、旧选项（`table_adapters`、`result_summary.taxonomy_policy`、`config/modules/`）的地方。`skills status` 和 `skills install` 照常工作。
+- [x] 文档按新结构改：`docs/development/module-map.md`、`architecture.md`；`docs/usage/` 里的 `outputs.md`、`results.md`、`data-dictionary.md`、`import-layouts.md`、`recovery.md`、`quickstart.zh.md`；`config/README.md`、`config/config.yaml`、`config/recipes/*.yaml`；`skills/virome-use/`、`skills/virome-maintain/` 里提到旧路径、旧选项（`table_adapters`、`result_summary.taxonomy_policy`、`config/modules/`）的地方。`skills status` 和 `skills install` 照常工作。
 
 D8 验证记录。54 份短规划。全量测试有 2,405 项通过、11 项跳过，修正唯一风格项后快速检查通过。PhaBOX 的保存表模块完成目录加入、移除和外部冻结的对照。玩具模块贯通特征列、方法、导出和续用。原生计算依旧使用同一条历史共享规则，完整原生规则归属留在本节未完成项。
 
