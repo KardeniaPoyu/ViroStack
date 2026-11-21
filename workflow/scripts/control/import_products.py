@@ -4,9 +4,13 @@ from pathlib import Path
 
 import yaml
 
+from control.modules import discover
 
-_REGISTRY_PATH = Path(__file__).resolve().parents[3] / "config" / "import-products.yaml"
+
+_REPO = Path(__file__).resolve().parents[3]
+_REGISTRY_PATH = _REPO / "config" / "import-products.yaml"
 _REGISTRY = yaml.safe_load(_REGISTRY_PATH.read_text(encoding="utf-8"))
+_RECIPE_TARGET_FIELD = "legacy_import_target"
 
 
 def product_key(binding):
@@ -23,7 +27,14 @@ CATALOG_ROLE = ALIAS_BY_KEY["votu_catalog@1", "representative_sequences"]
 MEMBER_ROLE = ALIAS_BY_KEY["votu_catalog@1", "members"]
 CLUSTER_ROLE = ALIAS_BY_KEY["votu_catalog@1", "clusters"]
 TPM_ROLE = ALIAS_BY_KEY["abundance_set@1", "tpm"]
-RECIPE_BINDINGS = _REGISTRY["recipe"]
+RECIPE_BINDINGS = {
+    **_REGISTRY["recipe"],
+    "targets": {
+        module["name"]: module[_RECIPE_TARGET_FIELD]
+        for module in discover(_REPO)
+        if _RECIPE_TARGET_FIELD in module
+    },
+}
 LAYOUT_BINDINGS = _REGISTRY["layout"]
 
 

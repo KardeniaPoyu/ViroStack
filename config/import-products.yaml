@@ -32,18 +32,6 @@ recipe:
   catalog_error: >-
     --catalog fits only a recipe that starts from inputs.viral_catalog;
     {recipe!r} does not (use catalog-to-virome-ecology)
-  targets:
-    viral_abundance:
-      disable_comment: |-
-        Off: the abundance matrices were imported by `init` (see result_summary.imports).
-        To map reads instead: enable this, fill read1/read2 in samples.tsv and remove the
-        `abundance` and `imports` parameters below.
-    amg_evidence:
-      bind: {parameter: abundance, kind: abundance_set@1, role: tpm}
-    viral_diversity:
-      bind: {parameter: abundance, kind: abundance_set@1, role: tpm}
-    result_summary:
-      merge_imports: imports
 layout:
   candidate_column: viral_candidates
   candidate_readers: [viral_quality, viral_catalog]

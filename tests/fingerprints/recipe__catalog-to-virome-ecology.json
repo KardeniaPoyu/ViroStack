@@ -53,7 +53,7 @@
   "modules/taxonomy_composition/scripts/run.py": "eadb838ff8c1a6293a048ea88a60949bc816dd196a70bcf0886f32dffd35f45d",
   "modules/taxonomy_consensus/module.yaml": "6939aebd1c6ab5199ef323f6a3e53f7f663fe6f33d0387cfcc9ecfa88ba52e8c",
   "modules/taxonomy_consensus/scripts/read_retained_summary.py": "7eede6e133988b1bcaa42fd06f58a5dfd6dfdd97a7e0937e6154f1554333af0a",
-  "modules/viral_abundance/module.yaml": "4ca414b1246e5070310befc519e8fe1fe178cd3809694b7ac459616afda729d3",
+  "modules/viral_abundance/module.yaml": "1480b873a78a15dbec7ca8ce5669d5dc4fbd20362178bc50a71b7e983b5421d5",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
   "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
   "modules/viral_abundance/scripts/breadth_filtered.py": "1e1de98bd66f7283fe2324443aef814a77e760bf8c7ad9ef05b6f1092e2891bb",

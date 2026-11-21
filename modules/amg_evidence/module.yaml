@@ -2,6 +2,8 @@
 # that file's docstring and imports. Its parameter template is modules/amg_evidence/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: amg_evidence
+legacy_import_target:
+  bind: {parameter: abundance, kind: abundance_set@1, role: tpm}
 order: 27
 
 errors:
