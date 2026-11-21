@@ -13,10 +13,11 @@ owner 2026-11-21 说「直接帮我把这些问题修了」。问题清单和位
 
 ## 任务
 
-- [ ] F0 并入 main：解决冲突；main 的 iPHoP base_hosts 审计搬进
+- [x] F0 并入 main：解决冲突；main 的 iPHoP base_hosts 审计搬进
   `modules/host_prediction/scripts/iphop.py`；VirSorter2 的文件模式搬进对应模块的 `databases.yaml`；
   CHANGELOG 和 evidence 两边都保留；重新生成规划指纹；逐个核对自动合并的文件落在生效的代码上。
   验收：合并提交上 main 新增的测试都在并且通过。
+  完成：合并提交 `eabff4b`；main 新增的 15 个测试都在并且通过，全量 `scripts/check.py` 通过（2463 passed，11 skipped，指纹 54/54 一致）。
 - [ ] F1 已选的来源没有读取器时报错（验收第 1 项）。验收：删掉 `modules/phabox` 后汇总失败的测试，
   修复前不通过，修复后通过。
 - [ ] F2 导入丰度不再混用（验收第 2 项）。验收：正例（显式选择，所有消费者用同一套）和反例（含糊时报错）测试。
