@@ -2,7 +2,7 @@
  "code": {
   "modules/amg_summary/scripts/amg_context.py": "43216c8ed51b2c0d2fac954285fe542d8aeb898074cb6073b4f44531934345b5",
   "modules/amg_summary/scripts/amg_tables.py": "582e651ae3ca37df1b5d7bc645e272f1f3f030a18dfff244e26674e614d9a5ca",
-  "modules/amg_summary/scripts/report.py": "f7e12ae01467f334f8d9f76a9add194c19c2203dc84a537b4fae8e51e3e48210",
+  "modules/amg_summary/scripts/report.py": "a698157efc18c5a0b01fd3788619667e41a75718753fea60c82af167996d0ded",
   "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
   "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
   "modules/reference_novelty/scripts/build.py": "fa0eb65bd203f205da4122df3f9d6f82944a87f460f71e0daa15086c755eb6c1",
@@ -34,6 +34,7 @@
   "workflow/scripts/lib/declared_python.py": "ce5a1134eb7182d7b81eea8a6a714679339127d5d599198ff3a60f70547881aa",
   "workflow/scripts/lib/feature_products.py": "a986575753a6d6cbfb2ede538725f685a67b6e707f2e9ae0dc702cf7827f8758",
   "workflow/scripts/lib/legacy_routing.py": "05c1dbf14f7ec0a9e26ba9fbbcf9fa79187511cc9762de2d798a23c747bc4d93",
+  "workflow/scripts/lib/report_output.py": "5eff10d06647b15088ad344cc6d3b4232516406e49f957b361cb549c6b60fa28",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
   "workflow/scripts/lib/tables.py": "9b3543a9a113e820863c89a35f13dc6253c248657dae38221b5f30e1e7b9c9c9",
   "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5",

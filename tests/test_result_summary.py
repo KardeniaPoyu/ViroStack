@@ -52,6 +52,21 @@ def read(path):
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
+def test_incomplete_report_staging_keeps_existing_files(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "workflow/scripts"))
+    from lib.report_output import stage_report
+
+    previous = {"table.tsv": b"column\nold\n", "status.json": b'{"state":"completed"}\n'}
+    for name, content in previous.items():
+        (tmp_path / name).write_bytes(content)
+
+    with pytest.raises(ValueError, match="Report writer did not finish status.json"):
+        with stage_report(tmp_path, "status.json") as stage:
+            (stage / "table.tsv").write_bytes(b"column\nnew\n")
+
+    assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == previous
+
+
 def test_unselected_sources_remain_disabled(tmp_path):
     # Public state words since 2026-11-20 (decision B5-D4): an unselected source is disabled, not not_run.
     result, out = run_summary(tmp_path, {})

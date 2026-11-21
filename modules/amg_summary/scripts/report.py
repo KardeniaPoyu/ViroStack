@@ -15,6 +15,7 @@ sys.path[:0] = [str(MODULE_SCRIPTS), str(ROOT / "workflow/scripts")]
 import amg_tables  # noqa: E402
 from amg_context import build_amg_context  # noqa: E402
 from lib.contracts import read_product, schema_registry  # noqa: E402
+from lib.report_output import stage_report  # noqa: E402
 from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, NO_HITS, public_state  # noqa: E402
 from summary import source_branches as branch, source_extensions as ext  # noqa: E402
 
@@ -198,53 +199,53 @@ def compatibility_report(
     if mode == "amg-context":
         check_amg_coordinates(amg, dram)
     check = check_amg_abundance(amg, abundance_rows) if has_abundance else NOT_CHECKED
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    extra = {}
+    status_name = mode + "_status.json"
+    with stage_report(Path(out), status_name) as stage:
+        extra = {}
 
-    if mode == "amg-context":
-        build_amg_context(amg, dram, abund, out, window)
-        path = out / "amg_carrier_abundance.tsv"
-        with path.open(newline="") as handle:
-            columns = next(csv.reader(handle, delimiter="\t"))
-        records = rows(path)
-        policy = amg_tables.amg_abundance_policy(amg)
-        for record in records:
-            record["abundance_policy"] = policy
-            record["abundance_check"] = check
-        ext.write_tsv(path, records, columns + ["abundance_policy", "abundance_check"])
-    elif mode == "amg-summary":
-        with tempfile.TemporaryDirectory(dir=out) as temp:
-            work = Path(temp)
-            extra = amg_tables.summarize_amg(amg, abundance_rows, annotation, work)
-            shutil.copyfile(work / "amg_risk.tsv", out / "amg_tier_summary.tsv")
-            shutil.copyfile(work / "amg_ko_summary.tsv", out / "amg_ko_summary.tsv")
-        for name in ("amg_tier_summary.tsv", "amg_ko_summary.tsv"):
-            add_check_column(out / name, check)
-    else:
-        if host_consensus is None:
-            with tempfile.TemporaryDirectory(dir=out) as temp:
-                # Compatibility only. No native tool or result-summary program is invoked.
-                branch.write_evidence_tables(annotation, abundance_rows, Path(temp))
-                host_consensus = rows(Path(temp) / "host_consensus.tsv")
-        amg_tables.summarize_amg_hosts(amg, host_consensus, out)
-        add_check_column(out / "amg_host_summary.tsv", check)
-    extra["abundance_check"] = check
+        if mode == "amg-context":
+            build_amg_context(amg, dram, abund, stage, window)
+            path = stage / "amg_carrier_abundance.tsv"
+            with path.open(newline="") as handle:
+                columns = next(csv.reader(handle, delimiter="\t"))
+            records = rows(path)
+            policy = amg_tables.amg_abundance_policy(amg)
+            for record in records:
+                record["abundance_policy"] = policy
+                record["abundance_check"] = check
+            ext.write_tsv(path, records, columns + ["abundance_policy", "abundance_check"])
+        elif mode == "amg-summary":
+            with tempfile.TemporaryDirectory(dir=stage) as temp:
+                work = Path(temp)
+                extra = amg_tables.summarize_amg(amg, abundance_rows, annotation, work)
+                shutil.copyfile(work / "amg_risk.tsv", stage / "amg_tier_summary.tsv")
+                shutil.copyfile(work / "amg_ko_summary.tsv", stage / "amg_ko_summary.tsv")
+            for name in ("amg_tier_summary.tsv", "amg_ko_summary.tsv"):
+                add_check_column(stage / name, check)
+        else:
+            if host_consensus is None:
+                with tempfile.TemporaryDirectory(dir=stage) as temp:
+                    # Compatibility only. No native tool or result-summary program is invoked.
+                    branch.write_evidence_tables(annotation, abundance_rows, Path(temp))
+                    host_consensus = rows(Path(temp) / "host_consensus.tsv")
+            amg_tables.summarize_amg_hosts(amg, host_consensus, stage)
+            add_check_column(stage / "amg_host_summary.tsv", check)
+        extra["abundance_check"] = check
 
-    (out / (mode + "_status.json")).write_text(
-        json.dumps(
-            {
-                "state": EMPTY_CANDIDATES
-                if source_state(state.get("state")) == EMPTY_CANDIDATES
-                else COMPLETED,
-                "source_states": sources,
-                "interpretation": "descriptive computational evidence; no infection, expression or activity established",
-                **extra,
-            },
-            indent=2,
+        (stage / status_name).write_text(
+            json.dumps(
+                {
+                    "state": EMPTY_CANDIDATES
+                    if source_state(state.get("state")) == EMPTY_CANDIDATES
+                    else COMPLETED,
+                    "source_states": sources,
+                    "interpretation": "descriptive computational evidence; no infection, expression or activity established",
+                    **extra,
+                },
+                indent=2,
+            )
+            + "\n"
         )
-        + "\n"
-    )
 
 
 def typed_abundance(files):
