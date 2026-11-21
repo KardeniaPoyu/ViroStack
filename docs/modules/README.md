@@ -157,10 +157,8 @@ For a new package version, run `upgrade --config CONFIG --module-release NEW_REL
 to preview the effective configuration and source changes. Add `--accept` to copy that exact verified package
 into the project and update its lock. The old package remains available for runs tied to it.
 
-A built-in module may live in a directory too (`modules/<name>/` with `module.yaml` holding `name`,
-optionally `stage`, and `rules.smk`; the optional files above may join it). Its rules are included where
-its rule file was in the Snakefile's `RULE_FILES`, so the order of the module list and of the rules is
-unchanged. Its parameter template stays `modules/<name>/config.yaml`, its stage `config/stages.yaml`, its
-methods sentence `workflow/scripts/control/methods.py` and its level the evidence table, so a directory
-with `config.yaml`, `methods` or `evidence` does not conform. All 35 have moved (work plan E3, 2026-11-17). `workflow/rules/` keeps only shared code: `common.smk` and `genes.smk` (helpers and the shared gene calls), `databases.smk`, `annotation.smk` (the DRAM-v flag correction), `extensions.smk` (`EXT_SCRIPT`) and `mag.smk` (the MAG setup that every MAG stage reads).
+Built-in modules use the same directory layout. Each module keeps its parameter template,
+rules, and method hooks together. The manifest holds its stage and evidence record.
+Rule inclusion follows the declared order, with shared rules under `workflow/rules/`.
+See the [module map](../development/module-map.md) for the current file inventory.
 

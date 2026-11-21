@@ -6,6 +6,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.config import BUILTIN_ORDER as MODULES  # noqa: E402
@@ -86,6 +88,39 @@ def test_citations_are_only_the_tools_used_and_all_verified(tmp_path):
     _, _, bib = write_methods(run, tmp_path / "out", ROOT)
     keys = set(re.findall(r"@\w+\{([^,]+),", bib.read_text()))
     assert keys == {"snakemake", "fastp", "megahit", "checkv"}
+
+
+def test_undeclared_contributed_citation_leaves_the_methods_package_untouched(tmp_path, monkeypatch):
+    from control import methods as controller
+
+    run = fake_run(tmp_path, enable_all=False)
+    config_path = run / "provenance/attempts/a1/effective-config.json"
+    config = json.loads(config_path.read_text())
+    config["modules"]["fixture_plugin"] = {"enabled": True, "parameters": {}}
+    config_path.write_text(json.dumps(config))
+    monkeypatch.setattr(
+        controller,
+        "recorded_method_declarations",
+        lambda data, enabled: ({"fixture_plugin": "Summarised saved records."}, {}, {"fixture_plugin"}),
+    )
+    hook = controller._owned_method
+
+    def resolve(module, name):
+        if module == "fixture_plugin" and name == "references":
+            return lambda settings, run_context: ["missing_plugin_citation"]
+        return hook(module, name)
+
+    monkeypatch.setattr(controller, "_owned_method", resolve)
+    output = tmp_path / "out"
+    output.mkdir()
+    previous = {name: f"Earlier {name}\n" for name in ("methods.md", "software.tsv", "references.bib")}
+    for name, text in previous.items():
+        (output / name).write_text(text)
+
+    with pytest.raises(controller.ConfigError, match="requests undeclared references"):
+        write_methods(run, output, ROOT)
+
+    assert {path.name: path.read_text() for path in output.iterdir()} == previous
 
 
 def test_every_citation_key_exists_in_the_verified_bibliography():

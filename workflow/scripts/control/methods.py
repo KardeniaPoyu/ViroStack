@@ -420,15 +420,6 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
             if key
         ]
         lines.append("")
-    out.mkdir(parents=True, exist_ok=True)
-    methods, software, bib = out / "methods.md", out / "software.tsv", out / "references.bib"
-    methods.write_text("\n".join(lines))
-    with software.open("w", newline="") as handle:
-        writer = csv.DictWriter(
-            handle, fieldnames=["tool", "packages", "version", "citation"], delimiter="\t"
-        )
-        writer.writeheader()
-        writer.writerows(rows)
     keys = {TOOLS[tool][2] for tool in used if TOOLS[tool][2]}
     keys |= {key for tool in used for key in EXTRA_CITATIONS.get(tool, [])}
     keys |= {DATABASE_CITATIONS[name] for name in resources if name in DATABASE_CITATIONS}
@@ -443,5 +434,15 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
             keys.update(requested)
     selected = {key: entry for key, entry in shared.items() if key in keys}
     selected.update(references)
+
+    out.mkdir(parents=True, exist_ok=True)
+    methods, software, bib = out / "methods.md", out / "software.tsv", out / "references.bib"
+    methods.write_text("\n".join(lines))
+    with software.open("w", newline="") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=["tool", "packages", "version", "citation"], delimiter="\t"
+        )
+        writer.writeheader()
+        writer.writerows(rows)
     bib.write_text("\n\n".join(selected.values()) + "\n")
     return [methods, software, bib]
