@@ -23,8 +23,11 @@ owner 2026-11-21 说「直接帮我把这些问题修了」。问题清单和位
 - [x] F2 导入丰度不再混用（验收第 2 项）。验收：正例（显式选择，所有消费者用同一套）和反例（含糊时报错）测试。提交 `9c11919`：`Context.abundance_source()` 统一解析，`inputs.abundance_set` 指定来源，含糊时 `CFG023`；测试 `tests/test_abundance_set_choice.py`（在 eabff4b 上 15/16 失败，修复后全过）。
 - [x] F3 默认配置改走读取器这件事记进 CHANGELOG；汇总单元测试改走读取器路径（验收第 3 项）。
   `852e1f6`：`tests/test_summary_reader_defaults.py` 覆盖三类边缘输入。
-- [ ] F4 更新回放读取器清单，重跑 solo、recipe-plan-gold、archives 三组（验收第 4 项）。
-  验收：三组跑完，差异逐条有解释。
+- [x] F4 更新回放读取器清单，重跑 solo、recipe-plan-gold、archives 三组（验收第 4 项）。
+  验收：三组跑完，差异逐条有解释。读取器在仓库外（研究工作目录 `tools/*_f4.py`，清单
+  `f4-replay-adapters.json`），仓库里没有要改的代码。在 `84f2a0a` 上重跑六组，875 份：836 份逐字节一致，
+  31 份是已登记的新产物，8 份是 a11afd4 删掉 `table_adapters` 行带来的方法草稿变化，没有无法解释的差异。
+  这 8 份里有 5 份的 `taxonomy_policy` 行跟着挪了位置（它排在 `table_adapters` 后面），不影响科学输出。
 - [x] F5 小修：方法草稿的 `table_adapters = []` 行、`status` 把产品收据算进状态计数、数字检查放过
   `1_000` 和 `" 90 "`。每条带测试。提交 a11afd4（方法行）、0f8f1c7（状态计数）、657408e（数字检查；整数本来就用正则，只有 number 放过）。
 - [ ] F6 全量 `python scripts/check.py` 通过。
