@@ -31,7 +31,8 @@ owner 2026-11-21 说「直接帮我把这些问题修了」。问题清单和位
   这 8 份里有 5 份的 `taxonomy_policy` 行跟着挪了位置（它排在 `table_adapters` 后面），不影响科学输出。之后 `87b0c8a` 把这一行放回原位，方法草稿只少 `table_adapters` 一行。
 - [x] F5 小修：方法草稿的 `table_adapters = []` 行、`status` 把产品收据算进状态计数、数字检查放过
   `1_000` 和 `" 90 "`。每条带测试。提交 a11afd4（方法行）、0f8f1c7（状态计数）、657408e（数字检查；整数本来就用正则，只有 number 放过）。
-- [ ] F6 全量 `python scripts/check.py` 通过。
+- [x] F6 全量 `python scripts/check.py` 通过。在合并提交 `a8c79dc` 上：2536 passed，11 skipped，全部检查通过。
+  同一提交上六组回放重跑：875 份里 836 份逐字节一致，31 份已登记新产物，8 份方法草稿只少 `table_adapters` 一行。
 
 ## 不在这一轮
 
