@@ -60,6 +60,19 @@ def test_missing_candidate_products_do_not_discard_completed_lane(tmp_path):
         baseline.collect(tmp_path, cases, strict=True)
 
 
+def test_replay_ignores_adapters_for_omitted_cases(tmp_path):
+    manifest = tmp_path / "adapters.json"
+    baseline.document(
+        manifest, {"cases": {"first": {"driver": {"file": "unavailable.py", "sha256": "0" * 64}}}}
+    )
+    known = {"first", "second"}
+    runners = {"driver": "frozen"}
+    substitutions, _, _ = baseline.replay_adapters(manifest, runners, known, {"second"})
+    assert substitutions == {}
+    with pytest.raises(ValueError, match="Replay adapter differs"):
+        baseline.replay_adapters(manifest, runners, known, known)
+
+
 def test_failed_launch_remains_visible_next_to_completed_product(tmp_path):
     fake = {"name": "failed", "argv": [str(tmp_path / "absent-program")]}
     ok = {"name": "passed", "argv": [sys.executable, "-c", "print(7)"]}

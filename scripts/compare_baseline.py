@@ -169,7 +169,7 @@ def write_differences(path, rows, failed):
         writer.writerows((case, f"execution-failed:{status}", "", "") for case, status in failed)
 
 
-def replay_adapters(manifest, frozen_runners, known_cases):
+def replay_adapters(manifest, frozen_runners, known_cases, selected_cases):
     if manifest is None:
         return {}, None, None
     root = manifest.resolve().parent
@@ -198,6 +198,8 @@ def replay_adapters(manifest, frozen_runners, known_cases):
 
     substitutions = {}
     for name, mapping in groups.items():
+        if name not in selected_cases:
+            continue
         if not isinstance(mapping, dict) or set(mapping) - set(frozen_runners):
             raise ValueError(f"{name}: adapter does not replace a frozen replay driver")
         substitutions[name] = {key: str(resolve_adapter(value)) for key, value in mapping.items()}
@@ -282,8 +284,16 @@ def main(argv=None):
     if expected["files"] != collect(baseline, cases, strict=True):
         parser.error("Baseline products changed since they were indexed")
     all_cases = {case["name"] for case in cases}
+    selected_cases = set(args.case) if args.case else all_cases
+    missing = selected_cases - all_cases
+    if missing:
+        parser.error(f"Unknown comparison cases: {sorted(missing)}")
+    omitted = sorted(all_cases - selected_cases)
+    cases = [case for case in cases if case["name"] in selected_cases]
     try:
-        adapters, prepare, adapter_hash = replay_adapters(args.replay_adapters, runner_hashes, all_cases)
+        adapters, prepare, adapter_hash = replay_adapters(
+            args.replay_adapters, runner_hashes, all_cases, selected_cases
+        )
         approved = approved_changes(args.approved_changes, expected["files"])
         for case in cases:
             mapping = adapters.get(case["name"], {})
@@ -293,12 +303,6 @@ def main(argv=None):
     except (KeyError, OSError, TypeError, ValueError) as exc:
         parser.error(str(exc))
 
-    omitted = sorted(all_cases - set(args.case)) if args.case else []
-    if args.case:
-        missing = set(args.case) - all_cases
-        if missing:
-            parser.error(f"Unknown comparison cases: {sorted(missing)}")
-        cases = [case for case in cases if case["name"] in args.case]
     expected_files = {
         path: checksum for path, checksum in expected["files"].items() if path.split("/", 1)[0] not in omitted
     }
