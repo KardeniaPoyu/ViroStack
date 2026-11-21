@@ -12,7 +12,9 @@ moved_parameters:
     template_before: [feature_products]
   taxonomy_policy:
     to: taxonomy_consensus.policy
-    after: [table_adapters, feature_products, feature_imports]
+    # table_adapters, once the anchor of this row, is gone: keep the row where its drafts always had it.
+    after: [imports.tpm]
+    template_after: [feature_products, feature_imports]
 # These values are used only when rendering historical records without the new owner.
 moved_parameter_display_defaults:
   taxonomy_policy: legacy

@@ -17,7 +17,9 @@ from control.methods import (  # noqa: E402
     NO_PARAGRAPH,
     TOOLS,
     module_tools,
+    flatten,
     paragraph,
+    recorded_setting_rows,
     write_methods,
 )
 
@@ -77,6 +79,38 @@ def test_settings_table_does_not_list_the_removed_table_adapters_setting(tmp_pat
     text = methods.read_text()
     assert "table_adapters" not in text
     assert "`taxonomy_policy`" in text  # the other moved setting keeps its row
+
+
+def nested(flat):
+    result = {}
+    for key, value in flat:
+        node = result
+        *parents, leaf = key.split(".")
+        for part in parents:
+            node = node.setdefault(part, {})
+        node[leaf] = value
+    return result
+
+
+def test_taxonomy_policy_row_keeps_the_place_it_had_before_table_adapters_went():
+    """Only the table_adapters row is gone; taxonomy_policy stays where those drafts always had it."""
+    parameters = load_module_defaults(ROOT)["result_summary"]
+    flat = list(flatten(parameters))
+    order = {}
+    for label, items in (("template", flat), ("recorded", sorted(flat))):
+        modules = {"result_summary": {"parameters": nested(items)}}
+        rows = [key for key, _ in recorded_setting_rows(ROOT, "result_summary", modules)]
+        assert "table_adapters" not in rows
+        order[label] = rows
+    template, recorded = order["template"], order["recorded"]
+    # A recorded (sorted) configuration: right after its last import column, as before.
+    assert recorded.index("taxonomy_policy") == recorded.index("imports.tpm") + 1
+    # The template order: right after the other two settings it always followed.
+    assert template[: template.index("taxonomy_policy") + 1][-3:] == [
+        "feature_products",
+        "feature_imports",
+        "taxonomy_policy",
+    ]
 
 
 @pytest.mark.parametrize(

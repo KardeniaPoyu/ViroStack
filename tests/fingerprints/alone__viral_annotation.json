@@ -18,7 +18,7 @@
   "workflow/scripts/annotation/sequence_io.py": "9bbe218704a835db83a24a0bde12140e2976afbd9229a634616c8ba7cf5bebc7",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
-  "workflow/scripts/control/config.py": "110efc4c5969811d90011e269ed62f191bda20ed3da8c05eb4d299c248141df4",
+  "workflow/scripts/control/config.py": "7bfd999aea4d7ae10efc3c4522f68c21000e278bf862914dbe1d4904bce8f57a",
   "workflow/scripts/control/errors.py": "b820d4574904ff76edb48844fe45bf57b847c5c81f1b34c2610bea23341d3ad5",
   "workflow/scripts/control/identity.py": "87b552b87ec68e24fbf78f7c8d4970275cbd0e48564ed794890675d3fb67f5aa",
   "workflow/scripts/control/module_api.py": "ff70853914e34d3ffdc544a54a34f35e554cb203ee7b48f50b338d8a7de821db",

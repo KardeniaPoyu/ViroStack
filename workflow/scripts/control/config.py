@@ -174,7 +174,7 @@ def moved_parameters(declaration):
         if (
             not name_ok(old)
             or not isinstance(entry, dict)
-            or not {"to", "after"} <= entry.keys() <= {"to", "after", "template_before"}
+            or not {"to", "after"} <= entry.keys() <= {"to", "after", "template_before", "template_after"}
         ):
             raise ConfigError(f"Invalid moved parameter declaration for {old!r}", code="CFG006")
         target = entry["to"]
@@ -194,9 +194,12 @@ def moved_parameters(declaration):
             )
         ):
             raise ConfigError(f"Invalid display position for moved parameter {old!r}", code="CFG006")
-        before = entry.get("template_before", [])
-        if not isinstance(before, list) or any(not name_ok(key) for key in before):
-            raise ConfigError(f"Invalid template display position for moved parameter {old!r}", code="CFG006")
+        for key in ("template_before", "template_after"):
+            names = entry.get(key, [])
+            if not isinstance(names, list) or any(not name_ok(item) for item in names):
+                raise ConfigError(
+                    f"Invalid template display position for moved parameter {old!r}", code="CFG006"
+                )
     return moves
 
 

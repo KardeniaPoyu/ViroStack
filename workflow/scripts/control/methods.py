@@ -275,6 +275,12 @@ def recorded_setting_rows(repo, name, modules):
                 position,
             )
             position = first
+        if not canonical and "template_after" in entry:
+            last = max(
+                (index + 1 for index, row in enumerate(rows) if row[0] in entry["template_after"]),
+                default=position,
+            )
+            position = last
         rows.insert(position, (old, value))
     yield from rows
 
