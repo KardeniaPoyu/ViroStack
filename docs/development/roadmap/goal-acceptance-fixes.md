@@ -1,0 +1,34 @@
+# 目标：修完 Claude 对 2775f66 的验收问题（2026-11-21）
+
+owner 2026-11-21 说「直接帮我把这些问题修了」。问题清单和位置见验收记录
+`/Users/skitse/macrovirus-process/毕设/风险项/16_Claude验收_plugin-refactor_20261121.md`（本机研究文件，不进仓库）。
+每项做完勾上，写上提交号。
+
+## 已经定下的
+
+- 修复在 `plugin-refactor` 上做，先把 main（到 `e718fd5`）并进来，再修。
+- 导入丰度（验收第 2 项）：一次运行只解析一次「用哪套丰度」，viral_diversity、functional_summary、
+  amg_evidence 都用这个结果。既有导入又有本次运行的丰度、配置又没写明用哪套时，规划阶段报错并给出 NEXT。
+- 提交信息里不写 AI 署名。
+
+## 任务
+
+- [ ] F0 并入 main：解决冲突；main 的 iPHoP base_hosts 审计搬进
+  `modules/host_prediction/scripts/iphop.py`；VirSorter2 的文件模式搬进对应模块的 `databases.yaml`；
+  CHANGELOG 和 evidence 两边都保留；重新生成规划指纹；逐个核对自动合并的文件落在生效的代码上。
+  验收：合并提交上 main 新增的测试都在并且通过。
+- [ ] F1 已选的来源没有读取器时报错（验收第 1 项）。验收：删掉 `modules/phabox` 后汇总失败的测试，
+  修复前不通过，修复后通过。
+- [ ] F2 导入丰度不再混用（验收第 2 项）。验收：正例（显式选择，所有消费者用同一套）和反例（含糊时报错）测试。
+- [ ] F3 默认配置改走读取器这件事记进 CHANGELOG；汇总单元测试改走读取器路径（验收第 3 项）。
+- [ ] F4 更新回放读取器清单，重跑 solo、recipe-plan-gold、archives 三组（验收第 4 项）。
+  验收：三组跑完，差异逐条有解释。
+- [ ] F5 小修：方法草稿的 `table_adapters = []` 行、`status` 把产品收据算进状态计数、数字检查放过
+  `1_000` 和 `" 90 "`。每条带测试。
+- [ ] F6 全量 `python scripts/check.py` 通过。
+
+## 不在这一轮
+
+- 在集群上用真实数据跑这个分支（验收第 5 项）：要提交作业，等 main 上的论文试跑跑完、owner 同意后再做。
+- 推送、删除验收输出目录：要 owner 点头。
+- IMG/VR 阈值合成一处设置、目标文件里没勾的长期结构项：以后再做。
