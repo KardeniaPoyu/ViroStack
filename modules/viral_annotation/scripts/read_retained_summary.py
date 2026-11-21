@@ -52,9 +52,10 @@ def imgvr_metadata(read):
             Path(read.inputs["imgvr_metadata"]),
             {row["imgvr_uvig"] for row in read.loaded.get("imgvr", {}).values()},
         )
+    view = read.views.setdefault("imgvr_metadata", {})
     for votu, row in read.loaded.get("imgvr", {}).items():
         record = read.metadata.get(row["imgvr_uvig"], {})
-        read.views["imgvr_metadata"][votu] = {
+        view[votu] = {
             "imgvr_lineage": record.get("Taxonomic classification", ""),
             "imgvr_host": record.get("Host taxonomy prediction", ""),
             "imgvr_host_method": record.get("Host prediction method", ""),

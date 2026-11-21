@@ -156,15 +156,24 @@
       "evidence"
     ]
   },
-  "observation_order": [
-    "genomad",
-    "phabox",
-    "iphop",
-    "dramv",
-    "eggnog",
-    "imgvr",
-    "crispropendb"
+  "observations_before_derivations": {
+    "membership": "views",
+    "genomad": "loaded",
+    "phabox": "loaded",
+    "iphop": "loaded",
+    "dramv": "loaded",
+    "eggnog": "loaded",
+    "imgvr": "loaded",
+    "crispropendb": "loaded",
+    "imgvr_metadata": "views",
+    "checkv": "views"
+  },
+  "derived_observations": [
+    "consensus"
   ],
+  "observations_after_derivations": {
+    "contamination_flags": "views"
+  },
   "annotation_defaults": {
     "consensus_source": "",
     "consensus_confidence": ""

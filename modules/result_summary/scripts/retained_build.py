@@ -28,7 +28,7 @@ from lib.abundance_table import (
 from lib.catalog_input import verified_catalog
 from compatibility_view import LAYOUT
 from retained_inputs import decode_retained_inputs
-from retained_readers import RetainedRead, derived_fields, read_sources
+from retained_readers import RetainedRead, build_retained_rows
 from retained_views import write_retained_annotation
 from publish_summary_reports import publish_handoff, validate_handoff, write_reports
 from lib.abundance_bundle import ABUNDANCE_METRICS
@@ -136,34 +136,7 @@ def main(argv=None):
         a.imgvr_coverage,
         a.taxonomy_policy == PHABOX_WITHOUT_GENOMAD_CLASS,
     )
-    loaded, views = read_sources(context)
-    order = RETAINED_LAYOUT["observation_order"]
-    observations = {
-        "membership": views.get("membership", {}),
-        **{name: loaded.get(name, {}) for name in order},
-        "imgvr_metadata": views.get("imgvr_metadata", {}),
-        "checkv": views.get("checkv", {}),
-        "consensus": {},
-        FLAG_SOURCE: views.get(FLAG_SOURCE, {}),
-    }
-    derivations = derived_fields()
-    annotation = []
-    for votu in sorted(expected):
-        rec = {"votu": votu, "length": lengths[votu]}
-        for view in ("membership", *order, "imgvr_metadata", "checkv"):
-            rec.update(observations[view].get(votu, {}))
-        for view, derive in derivations:
-            cells = derive(context, rec)
-            if cells:
-                rec.update(cells)
-                observations.setdefault(view, {})[votu] = cells
-        for column, value in RETAINED_LAYOUT["annotation_defaults"].items():
-            rec.setdefault(column, value)
-        for tool in HISTORICAL_SOURCES:
-            rec[f"{tool}_state"] = states[tool]
-        rec.update(observations[FLAG_SOURCE].get(votu, {}))
-        rec[f"{FLAG_SOURCE}_state"] = states[FLAG_SOURCE]
-        annotation.append(rec)
+    observations, annotation = build_retained_rows(context, RETAINED_LAYOUT)
     abundance = []
     if any(k in inputs for k in MATRICES) and not all(k in inputs for k in MATRICES):
         raise ValueError("result_summary requires all four abundance matrices or none (CFG022)")

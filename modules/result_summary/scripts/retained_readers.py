@@ -24,7 +24,7 @@ class RetainedRead:
     coverage: float
     phabox_fallback: bool
     loaded: dict = field(default_factory=dict)
-    views: dict = field(default_factory=lambda: {"imgvr_metadata": {}})
+    views: dict = field(default_factory=dict)
     metadata: dict = field(default_factory=dict)
 
     @property
@@ -86,3 +86,42 @@ def derived_fields():
             REPO, "legacy_summary_derivations", "scripts/read_retained_summary.py"
         )
     ]
+
+
+def build_retained_rows(context, layout):
+    """Assemble the saved report rows in the compatibility layout's declared order."""
+    loaded, views = read_sources(context)
+    tables = {"loaded": loaded, "views": views}
+    before = {
+        name: tables[source].get(name, {})
+        for name, source in layout["observations_before_derivations"].items()
+    }
+    after = {
+        name: tables[source].get(name, {})
+        for name, source in layout["observations_after_derivations"].items()
+    }
+    observations = {**before, **{name: {} for name in layout["derived_observations"]}, **after}
+    prior_states, final_states = {}, {}
+    for column, source in layout["source_states"].items():
+        target = final_states if source in after else prior_states
+        target[column] = context.states[source]
+
+    derivations = derived_fields()
+    rows = []
+    for votu, length in sorted(context.lengths.items()):
+        row = {layout["identifier"]: votu, "length": length}
+        for records in before.values():
+            row.update(records.get(votu, {}))
+        for view, derive in derivations:
+            cells = derive(context, row)
+            if cells:
+                row.update(cells)
+                observations.setdefault(view, {})[votu] = cells
+        for column, value in layout["annotation_defaults"].items():
+            row.setdefault(column, value)
+        row.update(prior_states)
+        for records in after.values():
+            row.update(records.get(votu, {}))
+        row.update(final_states)
+        rows.append(row)
+    return observations, rows
