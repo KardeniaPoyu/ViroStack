@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -42,7 +41,7 @@ from control.audit import write_audit
 from control.config import ConfigError
 from control.delivery_registry import REPO, delivery_name, delivery_source, supplementary_paths
 from control.identity import IdentityError
-from control.methods import write_methods
+from control.methods import load_run, verified_recorded_release, write_methods
 from control.products import verify_import
 
 EXPORT_MANIFEST = "export_manifest.tsv"
@@ -217,17 +216,16 @@ def write_data_availability(record: dict, path: Path) -> Path:
 
 def write_export(run: Path, out: Path, repo: Path) -> list[Path]:
     run = Path(run).resolve()
-    record_path = run / "provenance/run.json"
-    if not record_path.is_file():
-        raise ConfigError(f"{run} has no recorded run identity", code="RUN003")
-    record = json.loads(record_path.read_text())
-    tables = verified_tables(run, repo)
+    data = load_run(run)
+    record = data["record"]
+    frozen_release = verified_recorded_release(data)
+    tables = verified_tables(run, frozen_release or repo)
     out = Path(out)
     replaced = earlier_package(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
     try:
-        write_methods(run, staging / "methods", repo)
+        write_methods(run, staging / "methods", repo, data=data, frozen_release=frozen_release)
         write_databases(record.get("scientific_identity", {}), staging / "databases.tsv")
         write_audit(run, staging / "audit", repo)
         write_supplementary(run, staging / "supplementary", tables)

@@ -203,7 +203,7 @@ MAG 每样本丰度由生产端发布有序文件收据。报告按声明绑定�
   - 环境 → `modules/NAME/envs/`；数据库配方 → `modules/NAME/databases.yaml`；测试 → `modules/NAME/tests/`；
   - `workflow/rules/` 的共享规则文件（`annotation.smk`、`genes.smk`、`mag.smk`、`extensions.smk`、`databases.smk`）拆进各自所属的模块。`genes.smk` 是共用的蛋白预测，做成一个产出 `proteins` 产品的模块；`annotation.smk` 的 DRAM-v 旗标校正归 `viral_annotation`；`mag.smk` 归 MAG 链，MAG 链各模块之间用 `mag_set`/`mag_features` 产品连接，不再读共享的 `CTX.result("mag", ...)` 目录；
   - `workflow/Snakefile` 的 `RULE_FILES` 清单删掉，全部规则由模块发现加载。
-- [ ] `compare`、`export`、`extend`、`status`、`init` 的模板生成，都改为通过数据约定读产品，不点名模块文件路径。
+- [x] `compare`、`export`、`extend`、`status`、`init` 的模板生成，都改为通过数据约定读产品，不点名模块文件路径。
 
 D7 验证记录。53 份规划，2,403 项通过、11 项跳过。核心名允许项降到 517。阶段顺序、环境、数据库配方、工具说明、审计和检查清单都有模块侧声明。通用规则发现取代固定表。独立蛋白模块复制既有 FASTA 并记录哈希。已有路径的归档兼容入口、跨模块遗留逻辑以及剩余中央引用仍需收尾。
 
@@ -220,6 +220,8 @@ D7 验证记录。53 份规划，2,403 项通过、11 项跳过。核心名允�
 状态查询与复用检查共用模块状态读取。已有状态文件沿用原优先级；没有旧文件时，从运行记录的冻结模块声明读取可用的状态产物。
 
 运行对照从记录的发布版读取代表序列、多样性表和默认丰度策略的产物声明，共同样本比较也使用同一路径。旧发布版沿用历史相对路径，对照使用原产物收据。
+
+导出从运行记录的冻结发布版读取交付声明。当前 checkout 未安装的外部插件也可按原收据交付文件；外部模块夹具核对了两种导出的同一份文件和清单。
 
 ### D8 外部模块和"加一个工具"的证明
 

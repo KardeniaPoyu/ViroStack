@@ -196,6 +196,13 @@ def test_package_discovers_external_product_and_reports_its_values(tmp_path):
         }
     ]
 
+    archived_export = project / "archived-export"
+    cli(REPO, "export", "--run", run_dir, "--output", archived_export)
+    assert (archived_export / "supplementary" / delivery.name).read_bytes() == original.read_bytes()
+    assert (archived_export / "supplementary/manifest.tsv").read_bytes() == (
+        supplementary / "manifest.tsv"
+    ).read_bytes()
+
     requested = yaml.safe_load(config.read_text(encoding="utf-8"))
     requested["run"]["directory"] = "extend-target"
     requested["modules"]["result_summary"].setdefault("parameters", {})["feature_products"] = [prefix]

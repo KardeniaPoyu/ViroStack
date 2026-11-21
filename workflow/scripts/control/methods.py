@@ -292,26 +292,35 @@ def bib_entries(keys: set[str], bib: Path) -> str:
     return "\n\n".join(entry for key, entry in bibliography(bib).items() if key in keys) + "\n"
 
 
-def recorded_method_declarations(data, enabled):
-    """Read frozen external declarations and mark hooks installed in this interpreter's release."""
-    if not enabled:
-        return {}, {}, set()
-    from control.modules import discover
+def verified_recorded_release(data, *, required=False):
+    """Find the frozen source for a run's declarative metadata and verify its identity."""
     from control.release import verify_release
     from control.status import code_digest
 
     recorded = data["attempt_record"].get("release")
     if not recorded or not Path(recorded).is_absolute():
+        if not required:
+            return None
         raise ConfigError(
             "Contributed module methods require the run's recorded frozen release", code="RUN003"
         )
     release = Path(recorded)
+    if not required and not release.is_dir():
+        return None
     manifest = verify_release(release)
     code = (data["record"].get("scientific_identity") or {}).get("code")
     if code and code_digest(manifest["files"]) != code:
-        raise ConfigError(
-            "Contributed module methods source differs from the run's recorded code", code="RUN003"
-        )
+        raise ConfigError("Frozen module declarations differ from the run's recorded code", code="RUN003")
+    return release
+
+
+def recorded_method_declarations(data, enabled, *, release=None):
+    """Read frozen external declarations and mark hooks installed in this interpreter's release."""
+    if not enabled:
+        return {}, {}, set()
+    from control.modules import discover
+
+    release = release or verified_recorded_release(data, required=True)
     declarations = {item["name"]: item for item in discover(release, builtin_names(release))}
     statements, references = {}, {}
     shared = bibliography(release / "docs/references/references.bib")
@@ -340,8 +349,9 @@ def recorded_method_declarations(data, enabled):
     return statements, references, trusted
 
 
-def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
-    data = load_run(run)
+def write_methods(run: Path, out: Path, repo: Path, *, data=None, frozen_release=None) -> list[Path]:
+    if data is None:
+        data = load_run(run)
     identity = data["record"].get("scientific_identity", {})
     versions = installed_versions(identity.get("environments", {}))
     if data["snakemake"]:
@@ -352,7 +362,9 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     contributed = sorted(
         name for name, entry in modules.items() if name not in builtin and entry.get("enabled")
     )
-    statements, references, installed_extensions = recorded_method_declarations(data, contributed)
+    statements, references, installed_extensions = recorded_method_declarations(
+        data, contributed, release=frozen_release
+    )
     hook_owners = set(builtin) | installed_extensions
     enabled = [name for name in builtin if modules.get(name, {}).get("enabled")] + contributed
     used = ["snakemake"] + [

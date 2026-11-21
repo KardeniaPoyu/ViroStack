@@ -126,7 +126,11 @@ def test_undeclared_contributed_citation_leaves_the_methods_package_untouched(tm
     monkeypatch.setattr(
         controller,
         "recorded_method_declarations",
-        lambda data, enabled: ({"fixture_plugin": "Summarised saved records."}, {}, {"fixture_plugin"}),
+        lambda data, enabled, release=None: (
+            {"fixture_plugin": "Summarised saved records."},
+            {},
+            {"fixture_plugin"},
+        ),
     )
     hook = controller._owned_method
 
