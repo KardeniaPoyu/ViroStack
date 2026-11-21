@@ -27,6 +27,16 @@ def release(tmp_path):
     (repo / "workflow/Snakefile").write_text("# fixture\n")
     (repo / "scripts").mkdir()
     (repo / "scripts/pipeline.py").write_text("# fixture\n")
+    plugin = repo / "modules/fixture_plugin"
+    plugin.mkdir(parents=True)
+    (plugin / "module.yaml").write_text(
+        "name: fixture_plugin\n"
+        "provides:\n"
+        "  saved_state:\n"
+        "    type: status@1\n"
+        "    files: {record: products/readiness.json}\n"
+        "    when: {setting: publish, equals: true}\n"
+    )
     return create_release(repo, tmp_path / "releases")
 
 
@@ -173,6 +183,21 @@ def test_completed_run_reports_module_states(tmp_path, release):
     report = build_report(run)
     assert report["modules"] == {"qc": "completed"}
     assert report["guard"]["present"] is False
+
+
+@pytest.mark.parametrize("publish", [True, False])
+def test_status_reads_declared_product_from_the_recorded_release(tmp_path, release, publish):
+    run = tmp_path / "run"
+    config = {"modules": {"fixture_plugin": {"enabled": True, "parameters": {"publish": publish}}}}
+    attempt = start(run, release, config)
+    record = run / "results/fixture_plugin/products/readiness.json"
+    record.parent.mkdir(parents=True)
+    record.write_text(json.dumps({"state": "completed"}))
+    finish_attempt(run, attempt, "succeeded")
+
+    report = build_report(run)
+
+    assert report["modules"] == {"fixture_plugin": "completed" if publish else "unknown"}
 
 
 def test_interrupted_attempt_without_guard(tmp_path, release):

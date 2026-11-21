@@ -96,7 +96,7 @@ def load_source(run: Path) -> Source:
         receipts,
         release_dir,
         release_id,
-        module_states(run, modules),
+        module_states(run, modules, effective=effective, release=release_dir),
         tuple(sorted(scientific.get("samples", {}))),
     )
 

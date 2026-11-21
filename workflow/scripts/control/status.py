@@ -180,8 +180,48 @@ def status_files(run: Path, module: str) -> list[Path]:
     return sorted(path for path in base.rglob("*.json") if path.is_file() and is_status_name(path.name))
 
 
-def module_states(run: Path, modules: list[str]) -> dict[str, str]:
-    return {name: summarize_states(status_files(run, name)) for name in modules}
+def declared_status_files(run: Path, module: str, release: Path, parameters: dict) -> list[Path]:
+    """Resolve a module's published status products from its frozen manifest."""
+    from control.modules import describe
+    from control.product_bindings import condition_matches
+    from lib.feature_products import declared_products, name_ok
+
+    if not name_ok(module):
+        return []
+    directory = release / "modules" / module
+    manifest = directory / "module.yaml"
+    if not manifest.resolve().is_relative_to(release.resolve()) or not manifest.is_file():
+        return []
+    base = (run / "results" / module).resolve()
+    if not base.is_relative_to(run.resolve()):
+        return []
+    try:
+        products = declared_products(describe(directory), include_unrouted=True)
+        files = set()
+        for spec in products.values():
+            if spec["type"] != "status@1":
+                continue
+            if "when" in spec and not condition_matches(spec["when"], lambda _: parameters, module):
+                continue
+            for relative in spec["files"].values():
+                path = (base / relative).resolve()
+                if path.is_relative_to(base) and path.is_file():
+                    files.add(path)
+        return sorted(files)
+    except (KeyError, OSError, TypeError, ValueError):
+        # Older or unreadable declarations cannot establish an observed state.
+        return []
+
+
+def module_states(run: Path, modules: list[str], *, effective=None, release=None) -> dict[str, str]:
+    settings = (effective or {}).get("modules", {})
+    states = {}
+    for name in modules:
+        files = status_files(run, name)
+        if not files and release is not None:
+            files = declared_status_files(run, name, release, settings.get(name, {}).get("parameters", {}))
+        states[name] = summarize_states(files)
+    return states
 
 
 def effective_config(run: Path, attempt: dict | None) -> dict | None:
@@ -619,6 +659,7 @@ def build_report(
     if situation == "running" and failed:
         situation = "failing"
     phase = phase_of(situation, guard)
+    release = check_release(latest)
     report = {
         "schema": SCHEMA,
         "generated": now(),
@@ -633,11 +674,16 @@ def build_report(
         "timing": timing(latest, progress, phase in ACTIVE_PHASES),
         "guard": guard,
         "attempts": {"count": len(attempts), "latest": latest, "all": attempts},
-        "modules": module_states(run, selected_modules(run, latest)),
+        "modules": module_states(
+            run,
+            selected_modules(run, latest),
+            effective=effective_config(run, latest),
+            release=Path(release["path"]) if release["state"] == "verified" else None,
+        ),
         "identity": {
             "project": (record.get("scientific_identity") or {}).get("project_id"),
             "created": record.get("created"),
-            "release": check_release(latest),
+            "release": release,
             "config_snapshot": check_snapshot(config_snapshot(log)),
         },
         "config_drift": config_drift(run, latest, config, repo or REPO),
