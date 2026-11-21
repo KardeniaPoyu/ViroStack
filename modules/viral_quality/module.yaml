@@ -3,6 +3,7 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_quality
 order: 5
+legacy_import_candidate_reader: its own CheckV
 
 sample_summary_views:
   viral_quality: {product: sample_features}

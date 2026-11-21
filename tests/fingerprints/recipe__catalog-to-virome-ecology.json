@@ -69,7 +69,7 @@
   "modules/viral_annotation/scripts/read_retained_summary.py": "a357ababcb05c047000956447edbec040925d6af2e24cc911b45b1733c6fbaa1",
   "modules/viral_annotation/scripts/run_tool.py": "fe0d130d5f753979716a6d141654a6caf1ccf22b1b0c145ba0d6d7e389040feb",
   "modules/viral_annotation/scripts/summarize.py": "0733d1ae28fd76b3eb38f0c3f319c5a76d97c9cbc55698109f583f0fc3021834",
-  "modules/viral_catalog/module.yaml": "bfe0f7dbc124b74f692a344461cd8f51f1fb95bd298bf4d01cd3f4eeb2a2d40f",
+  "modules/viral_catalog/module.yaml": "8fc7a961e1d9f109e01d7980d967ba96228184ff55f41ab1bb3797da99580f4a",
   "modules/viral_catalog/scripts/read_retained_summary.py": "fb0b8cd6bef144cf74588c50c773d143b1587473a368a8a48943b1965392f4c7",
   "modules/viral_diversity/scripts/compute.py": "70112c968168eed5b3a3a4f4c714566c7d63ccab9aaa8277d14925884187f4cf",
   "modules/viral_diversity/scripts/incidence.py": "ee65fabce7586e8bd10a80eac5dc27f732e28abbf85168f3aeef3ba486ddaa58",

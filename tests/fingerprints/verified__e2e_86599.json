@@ -8,7 +8,7 @@
   "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
   "modules/viral_abundance/scripts/summarize.py": "1847a4a34435648a7bd2dd802df8b9d1f989b32f1b298c6e8b6bea36c425df30",
-  "modules/viral_catalog/module.yaml": "bfe0f7dbc124b74f692a344461cd8f51f1fb95bd298bf4d01cd3f4eeb2a2d40f",
+  "modules/viral_catalog/module.yaml": "8fc7a961e1d9f109e01d7980d967ba96228184ff55f41ab1bb3797da99580f4a",
   "modules/viral_catalog/scripts/build_catalog.py": "af5dd1e2052c2eeb9b7c203c085a1195ddc83bcf42677eb9f4195140eef38630",
   "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",

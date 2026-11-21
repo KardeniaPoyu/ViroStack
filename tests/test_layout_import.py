@@ -259,6 +259,10 @@ def test_per_sample_stage_fills_candidates_and_plans_without_upstream_jobs(tmp_p
     assert f"# Import layout: {layout} (SHA-256 {digest})." in text
     assert "no sequences (empty FASTA, provenance lists none): S2" in text
     assert "per_sample/{sample}/viruses/candidates.fna (union of two detectors)" in text
+    assert (
+        "ViroStack runs its own CheckV (viral_quality) and clustering (viral_catalog) on the candidates."
+        in text
+    )
     data = yaml.safe_load(text)
     assert data["run"]["directory"] == "runs/from-lagoon-001"
     modules = data["modules"]

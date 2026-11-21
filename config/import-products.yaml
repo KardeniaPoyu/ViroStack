@@ -34,7 +34,6 @@ recipe:
     {recipe!r} does not (use catalog-to-virome-ecology)
 layout:
   candidate_column: viral_candidates
-  candidate_readers: [viral_quality, viral_catalog]
-  candidate_note: ViroStack runs its own CheckV (viral_quality) and clustering (viral_catalog) on the candidates.
+  no_mags_stage: mags
   no_mags_prefix: mag_
   unbound_import_note: clusters, members and matrices (the recipe has no result_summary)

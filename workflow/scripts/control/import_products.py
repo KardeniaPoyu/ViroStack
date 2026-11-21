@@ -10,7 +10,9 @@ from control.modules import discover
 _REPO = Path(__file__).resolve().parents[3]
 _REGISTRY_PATH = _REPO / "config" / "import-products.yaml"
 _REGISTRY = yaml.safe_load(_REGISTRY_PATH.read_text(encoding="utf-8"))
+_MODULES = discover(_REPO)
 _RECIPE_TARGET_FIELD = "legacy_import_target"
+_CANDIDATE_READER_FIELD = "legacy_import_candidate_reader"
 
 
 def product_key(binding):
@@ -30,12 +32,23 @@ TPM_ROLE = ALIAS_BY_KEY["abundance_set@1", "tpm"]
 RECIPE_BINDINGS = {
     **_REGISTRY["recipe"],
     "targets": {
-        module["name"]: module[_RECIPE_TARGET_FIELD]
-        for module in discover(_REPO)
-        if _RECIPE_TARGET_FIELD in module
+        module["name"]: module[_RECIPE_TARGET_FIELD] for module in _MODULES if _RECIPE_TARGET_FIELD in module
     },
 }
 LAYOUT_BINDINGS = _REGISTRY["layout"]
+CANDIDATE_READERS = {
+    module["name"]: module[_CANDIDATE_READER_FIELD]
+    for module in sorted(
+        (module for module in _MODULES if _CANDIDATE_READER_FIELD in module),
+        key=lambda module: module.get("order", float("inf")),
+    )
+}
+NO_MAGS_MODULES = {
+    module["name"]
+    for module in _MODULES
+    if module.get("stage") == LAYOUT_BINDINGS["no_mags_stage"]
+    or module["name"].startswith(LAYOUT_BINDINGS["no_mags_prefix"])
+}
 
 
 def by_kind_role(values):

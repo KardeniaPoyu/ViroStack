@@ -29,7 +29,7 @@
   "modules/viral_abundance/scripts/abundance_bundle.py": "29b66589779b15b9ed07539042bd90d43ad28bfcab78c349ff5bd427c0ba62b7",
   "modules/viral_annotation/module.yaml": "f67588a2ef7c3c47a70954536d11f6655cb3e999e8df1a05ff76a92b153ad6ca",
   "modules/viral_annotation/scripts/read_retained_summary.py": "a357ababcb05c047000956447edbec040925d6af2e24cc911b45b1733c6fbaa1",
-  "modules/viral_catalog/module.yaml": "bfe0f7dbc124b74f692a344461cd8f51f1fb95bd298bf4d01cd3f4eeb2a2d40f",
+  "modules/viral_catalog/module.yaml": "8fc7a961e1d9f109e01d7980d967ba96228184ff55f41ab1bb3797da99580f4a",
   "modules/viral_catalog/scripts/read_retained_summary.py": "fb0b8cd6bef144cf74588c50c773d143b1587473a368a8a48943b1965392f4c7",
   "workflow/scripts/catalogs/common.py": "05aa7bcba0830afe174c4cd66136eb545d64b2936f25c79e4fc01dffe7957e95",
   "workflow/scripts/catalogs/membership.py": "383fefacbd7ca8d8a02fdedb1182991d88c343fa27643043975553eb19d94a3b",

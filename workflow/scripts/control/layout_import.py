@@ -37,11 +37,13 @@ import yaml
 from control.config import MODULES, ConfigError, imported_membership_error
 from control.identity import file_hash
 from control.import_products import (
+    CANDIDATE_READERS,
     CATALOG_ROLE,
     CLUSTER_ROLE,
     LAYOUT_BINDINGS,
     MATRIX_ROLES,
     MEMBER_ROLE,
+    NO_MAGS_MODULES,
     RECIPE_BINDINGS,
     ROLE_DECLARATIONS,
     RUN_ROLES,
@@ -58,7 +60,6 @@ STAGE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 SAMPLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")  # control.config: samples-table ids
 COLUMNS = ("read1", "read2", "contigs", "viral_candidates")
 FASTA_COLUMNS = ("contigs", "viral_candidates")
-CANDIDATE_READERS = tuple(LAYOUT_BINDINGS["candidate_readers"])
 CANDIDATE_COLUMN = LAYOUT_BINDINGS["candidate_column"]
 RECORD_FORMAT = "virostack-layout-import/1"
 SHOWN = 8
@@ -866,7 +867,7 @@ def configure(recipe: dict[str, Any], found: Found, products: dict | None, no_ma
         if entry["name"] in stage.replaces:
             # Settings of a step the earlier run did would describe work that did not happen here.
             entry = {"name": entry["name"], "enabled": False, "comment": done}
-        elif no_mags and entry["name"].startswith(LAYOUT_BINDINGS["no_mags_prefix"]):
+        elif no_mags and entry["name"] in NO_MAGS_MODULES:
             entry.update(enabled=False, comment="Off: --no-mags.")
         modules.append(entry)
     return dict(recipe, modules=modules)
@@ -875,10 +876,13 @@ def configure(recipe: dict[str, Any], found: Found, products: dict | None, no_ma
 def check_recipe(configured: dict[str, Any], found: Found) -> None:
     """Imported candidates need a module that reads them (IMP004)."""
     enabled = {entry["name"] for entry in configured["modules"] if entry["enabled"]}
-    if CANDIDATE_COLUMN in found.stage.columns(found.layout) and not enabled & set(CANDIDATE_READERS):
+    if CANDIDATE_COLUMN in found.stage.columns(found.layout) and not enabled & CANDIDATE_READERS.keys():
+        names = " and ".join(CANDIDATE_READERS)
+        verb = "is" if len(CANDIDATE_READERS) == 1 else "are"
+        note = f" ({names} {verb} off)" if names else ""
         raise ConfigError(
-            f"recipe {configured['name']!r} uses no viral candidates ({' and '.join(CANDIDATE_READERS)} are "
-            f"off), but stage {found.stage.name} imports them; import a later stage or choose a recipe that "
+            f"recipe {configured['name']!r} uses no viral candidates{note}, "
+            f"but stage {found.stage.name} imports them; import a later stage or choose a recipe that "
             "builds the vOTU catalog",
             code="IMP004",
         )
@@ -1007,8 +1011,13 @@ def _preamble(
     if off:
         lines.append(f"Off because {stage.title} of {layout.name} did them: {', '.join(off)}.")
     enabled = {e["name"] for e in recipe["modules"] if e["enabled"]}
-    if CANDIDATE_COLUMN in stage.columns(layout) and set(CANDIDATE_READERS) <= enabled:
-        lines.append(LAYOUT_BINDINGS["candidate_note"])
+    if (
+        CANDIDATE_READERS
+        and CANDIDATE_COLUMN in stage.columns(layout)
+        and CANDIDATE_READERS.keys() <= enabled
+    ):
+        readers = " and ".join(f"{description} ({owner})" for owner, description in CANDIDATE_READERS.items())
+        lines.append(f"ViroStack runs {readers} on the candidates.")
     return [f"# {line}".rstrip() for line in lines]
 
 
