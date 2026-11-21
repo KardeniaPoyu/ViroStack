@@ -24,6 +24,7 @@
   "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
   "modules/lifestyle_summary/scripts/evidence.py": "1ecf174e0e6e42b53bc63a4fdd734952ac4d11b491dd117f53a32f2bda77b8ce",
   "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
+  "modules/mag_catalog/scripts/publish_mag_set.py": "cd972efef3f44a5432cfc4fd5419d0f375aa7361992f7e972db02f637e89563a",
   "modules/phabox/module.yaml": "a9cb66dab1d1a059b8bb2be8b751680426bcf74528386f259d9edeb87dd66aae",
   "modules/phabox/scripts/native_operation.py": "49586847d76325d0732f116ca18565b9f8edf629627d89d11f5d174d951c66d2",
   "modules/phabox/scripts/saved_table.py": "b2068ebe5c52d89527e9d274a27d4a0734e4016b6c4caaa116d143c343b15f9d",
@@ -241,6 +242,7 @@
   "publish_contamination_features": 1,
   "publish_default_abundance_set_product": 1,
   "publish_host_prediction_products": 1,
+  "publish_mag_catalog_set": 1,
   "publish_qc_sample_features": 1,
   "publish_quality_sample_features": 1,
   "publish_viral_abundance_default": 1,
@@ -315,6 +317,8 @@
     "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/genomes",
     "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.status.json",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv",
     "<PROJECT>/runs/a/results/mag_quality/genomes",
     "<PROJECT>/runs/a/results/mag_quality/quality.tsv",
@@ -2821,6 +2825,30 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/publish_mag_set.py --genomes <PROJECT>/runs/a/results/mag_catalog/genomes --quality <PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv --table <PROJECT>/runs/a/results/mag_catalog/mag_set.tsv --status <PROJECT>/runs/a/results/mag_catalog/mag_set.status.json --taxonomy <PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.status.json",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_mag_catalog_set",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/qc/shared/sample_features.benchmark.tsv"
    ],
    "command": "python <REPO>/modules/qc/scripts/project_sample_features.py --samples '[\"S1\", \"S2\"]' --reports <PROJECT>/runs/a/results/qc/S1/fastp.json <PROJECT>/runs/a/results/qc/S2/fastp.json --statuses <PROJECT>/runs/a/results/qc/S1/status.json <PROJECT>/runs/a/results/qc/S2/status.json --outdir <PROJECT>/runs/a/results/qc/products > <PROJECT>/runs/a/logs/qc/shared/sample_features.log 2>&1",
@@ -3036,6 +3064,8 @@
     "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/genomes",
     "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.status.json",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv",
     "<PROJECT>/runs/a/results/mag_quality/genomes",
     "<PROJECT>/runs/a/results/mag_quality/quality.tsv",

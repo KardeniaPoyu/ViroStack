@@ -3,6 +3,15 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_catalog
 order: 12
+provides:
+  representatives:
+    type: mag_set@1
+    files: {table: mag_set.tsv, status: mag_set.status.json}
+retained_product_inputs:
+  representative_mag_taxonomy:
+    product: representatives
+    files: {taxonomy: taxonomy/mag_taxonomy.tsv}
+    when: {setting: taxonomy, equals: true}
 
 reuse_order: 10
 reuse:

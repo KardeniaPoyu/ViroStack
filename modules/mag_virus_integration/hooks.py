@@ -3,6 +3,7 @@
 from control.config import ConfigError
 from control.module_hooks import load_hooks
 from control.product_bindings import BindingError, select_bundle_for_member
+from control.retained_feature_inputs import bind_retained_product
 from lib.catalog_input import bind_catalog
 
 MAG_SET = "mag_set@1"
@@ -88,6 +89,10 @@ def mag_report_saved_bindings(self, settings):
         raise
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise ConfigError(str(exc), code="CFG006") from exc
+
+
+def mag_report_native_taxonomy(self):
+    return bind_retained_product(self, MAG_SET, "representative_mag_taxonomy", ("taxonomy",))
 
 
 def mag_report_viral_abundance(self):

@@ -29,6 +29,7 @@
   "modules/host_prediction/scripts/products.py": "03ce5964ae1f7512171991e50367b16e773889c904e3348b21a03866c8aac111",
   "modules/host_prediction/scripts/saved_iphop_table.py": "d4922dbc6428fd70ec762aecbabeda3159c759453fc3388b4eca2e4385bef614",
   "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
+  "modules/mag_catalog/scripts/publish_mag_set.py": "cd972efef3f44a5432cfc4fd5419d0f375aa7361992f7e972db02f637e89563a",
   "modules/microbial_profiles/extension-cli.json": "1353383d2360bf8f611dca730a97a61a71ac1510415ceba77545400110d2b50f",
   "modules/microbial_profiles/scripts/extension_operations.py": "03f0a4336f0e798348a4640e26eb1a2541120fdc780f5318bc1d53324c5b2246",
   "modules/microbial_profiles/scripts/kraken_summary.py": "f21c4f0300d83df5b710568899980a4ac68152b56b53522e8288411b31267ef4",
@@ -302,6 +303,7 @@
   "publish_crispr_host_products": 1,
   "publish_default_abundance_set_product": 1,
   "publish_host_prediction_products": 1,
+  "publish_mag_catalog_set": 1,
   "publish_microbial_taxonomy_receipt": 1,
   "publish_qc_sample_features": 1,
   "publish_quality_sample_features": 1,
@@ -392,6 +394,8 @@
     "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/genomes",
     "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.status.json",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv",
     "<PROJECT>/runs/a/results/mag_quality/genomes",
     "<PROJECT>/runs/a/results/mag_quality/quality.tsv",
@@ -3968,6 +3972,30 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/publish_mag_set.py --genomes <PROJECT>/runs/a/results/mag_catalog/genomes --quality <PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv --table <PROJECT>/runs/a/results/mag_catalog/mag_set.tsv --status <PROJECT>/runs/a/results/mag_catalog/mag_set.status.json --taxonomy <PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.status.json",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_mag_catalog_set",
+   "wildcards": {}
+  },
+  {
    "command": "python <REPO>/workflow/scripts/lib/saved_table_receipt.py publish --kind kraken2_taxonomy --table <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv --receipt <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv.table.json > <PROJECT>/runs/a/logs/microbial_profiles/shared/taxonomy_receipt.log 2>&1",
    "environments": [
     "core-python"
@@ -4279,6 +4307,8 @@
     "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/genomes",
     "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.status.json",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.tsv",
     "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv",
     "<PROJECT>/runs/a/results/mag_quality/genomes",
     "<PROJECT>/runs/a/results/mag_quality/quality.tsv",

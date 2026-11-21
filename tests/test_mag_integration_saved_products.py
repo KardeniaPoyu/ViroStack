@@ -2,6 +2,7 @@
 
 import csv
 import json
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -354,3 +355,71 @@ def test_saved_long_table_requires_its_bound_abundance_bundle(archived):
     ctx = load_context(config, REPO)
     with pytest.raises(ConfigError, match="requires an imported abundance_set"):
         ctx.mag_report_saved_bindings(ctx.module("mag_virus_integration"))
+
+
+def write_native_mag_taxonomy_plan(directory):
+    api = runpy.run_path(str(REPO / "scripts/plan_fingerprint.py"))
+    config = api["make_project"](directory, api["scenarios"]()["combo/all_modules"])
+    document = yaml.safe_load(config.read_text())
+    document["modules"]["mag_catalog"].setdefault("parameters", {})["taxonomy"] = True
+    document["modules"]["mag_virus_integration"].setdefault("parameters", {})["taxonomy"] = None
+    config.write_text(yaml.safe_dump(document))
+    return config
+
+
+@pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")
+def test_report_dag_binds_native_catalog_receipt(tmp_path):
+    config = write_native_mag_taxonomy_plan(tmp_path)
+    plan = subprocess.run(
+        [sys.executable, str(REPO / "scripts/pipeline.py"), "plan", "--config", str(config), "--cores", "1"],
+        capture_output=True,
+        text=True,
+    )
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    validation = plan.stdout.split("rule mag_virus_verify_catalog_taxonomy:", 1)[1].split("\n\n", 1)[0]
+    assert "results/mag_catalog/mag_set.tsv" in validation
+    assert "results/mag_catalog/mag_set.status.json" in validation
+    assert "results/mag_catalog/taxonomy/mag_taxonomy.tsv" in validation
+    assert "rule publish_mag_catalog_set:" in plan.stdout
+    matrix = plan.stdout.split("rule mag_virus_matrix:", 1)[1].split("\n\n", 1)[0]
+    assert "verified_taxonomy.json" in matrix
+
+
+def test_native_mag_set_checks_exact_taxonomy_and_genome_files(tmp_path):
+    from lib.retained_feature_receipt import verify_retained_feature
+
+    genomes = tmp_path / "genomes"
+    sample = put(genomes / "mag1.fa", ">label\nACGT\n")
+    quality = put(tmp_path / "quality.tsv", f"mag_id\tgenome_sha256\nmag1\t{file_sha256(sample)}\n")
+    membership = put(tmp_path / "membership.tsv", "mag_id\tsource_sample\nmag1\tsA\n")
+    taxonomy = put(tmp_path / "taxonomy.tsv", "mag_id\ttaxonomy\nmag1\trecorded label\n")
+    table = tmp_path / "mag_set.tsv"
+    status = tmp_path / "mag_set.status.json"
+    command = [
+        sys.executable,
+        str(REPO / "modules/mag_catalog/scripts/publish_mag_set.py"),
+        "--genomes",
+        str(genomes),
+        "--quality",
+        str(quality),
+        "--table",
+        str(table),
+        "--status",
+        str(status),
+        "--taxonomy",
+        str(taxonomy),
+        "--membership",
+        str(membership),
+    ]
+    completed = subprocess.run(command, capture_output=True, text=True)
+    assert completed.returncode == 0, completed.stderr
+    assert table.read_text().splitlines()[1] == f"mag1\tsA\t{file_sha256(sample)}"
+    files = {"taxonomy": str(taxonomy)}
+    binding = {"table": str(table), "status": str(status), "files": files}
+    verify_retained_feature(binding, files)
+    taxonomy.write_text("mag_id\ttaxonomy\nmag1\tchanged\n")
+    with pytest.raises(ValueError, match="retained input digest differs"):
+        verify_retained_feature(binding, files)
+    taxonomy.write_text("mag_id\ttaxonomy\nforeign\trecorded label\n")
+    rejected = subprocess.run(command, capture_output=True, text=True)
+    assert rejected.returncode != 0 and "foreign MAG IDs" in rejected.stderr

@@ -1,6 +1,7 @@
 """Independent MAG construction, quality, catalog, abundance and annotation."""
 
 import json
+import shlex
 from pathlib import Path
 
 if CTX.enabled("mag_catalog"):
@@ -169,3 +170,31 @@ if CTX.enabled("mag_catalog"):
                 "python {params.script:q} taxonomy --config {input.config:q} --root {params.root:q} --out {params.out:q} --threads {threads} --expected {output:q} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"mag_taxonomy": CTX.module("mag_catalog")["taxonomy"]}))
+    _mag_set_inputs = {}
+    if CTX.module("mag_catalog")["taxonomy"]:
+        _mag_set_inputs["--taxonomy"] = CTX.result("mag_catalog", "taxonomy", "mag_taxonomy.tsv")
+    if MAG_PROMOTED:
+        _mag_set_inputs["--membership"] = CTX.result("mag_catalog", "contig_to_bin.tsv")
+
+    rule publish_mag_catalog_set:
+        input:
+            genomes=MAG_REPRESENTATIVES,
+            quality=CTX.result("mag_catalog", "mag_quality.tsv"),
+            retained=list(_mag_set_inputs.values()),
+        output:
+            table=ensure(CTX.result("mag_catalog", "mag_set.tsv"), non_empty=True),
+            status=ensure(CTX.result("mag_catalog", "mag_set.status.json"), non_empty=True),
+        log:
+            CTX.log("mag_catalog", "shared", "mag_set.log"),
+        benchmark:
+            CTX.log("mag_catalog", "shared", "mag_set.benchmark.tsv")
+        conda:
+            CTX.env("core-python")
+        params:
+            script=str(CTX.repo / "modules/mag_catalog/scripts/publish_mag_set.py"),
+            retained=shlex.join([item for pair in _mag_set_inputs.items() for item in pair]),
+        shell:
+            "python {params.script:q} --genomes {input.genomes:q} --quality {input.quality:q} "
+            "--table {output.table:q} --status {output.status:q} {params.retained} > {log:q} 2>&1"
+
+    CTX.targets.extend(list(rules.publish_mag_catalog_set.output))

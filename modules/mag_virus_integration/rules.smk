@@ -7,17 +7,12 @@ if CTX.enabled("mag_virus_integration"):
     _mvi_saved, _mvi_saved_plan, _mvi_saved_files = CTX.mag_report_saved_bindings(_mvi)
     _mvi_meta = CTX.mvi_input(_mvi, "metadata")
 
-    _mvi_tax = CTX.mag_report_input(
-        _mvi,
-        _mvi_saved,
-        CTX.mvi_input,
-        "taxonomy",
-        lambda: (
-            CTX.result("mag_catalog", "taxonomy", "mag_taxonomy.tsv")
-            if CTX.enabled("mag_catalog") and CTX.module("mag_catalog")["taxonomy"]
-            else None
-        ),
-    )
+    _mvi_tax_binding = None
+    if _mvi["taxonomy"] or "taxonomy" in _mvi_saved:
+        _mvi_tax = CTX.mag_report_input(_mvi, _mvi_saved, CTX.mvi_input, "taxonomy", lambda: None)
+    else:
+        _mvi_tax_binding = CTX.mag_report_native_taxonomy()
+        _mvi_tax = _mvi_tax_binding.files["taxonomy"]
     if _mvi["virus_abundance"] or "virus_abundance" in _mvi_saved:
         _mvi_virus = CTX.mag_report_input(_mvi, _mvi_saved, CTX.mvi_input, "virus_abundance", lambda: None)
     elif _default_abundance_projection is not None:
@@ -73,9 +68,30 @@ if CTX.enabled("mag_virus_integration"):
     if not _mvi_ab:
         raise ValueError("mag_virus_integration requires per-sample mag_abundance")
     _mvi_validation = []
+    if _mvi_tax_binding is not None:
+        _mvi_tax_marker = CTX.work("mag_virus_integration", "verified_taxonomy.json")
+        _mvi_validation.append(_mvi_tax_marker)
+
+        rule mag_virus_verify_catalog_taxonomy:
+            input:
+                [*_mvi_tax_binding.dependencies, *_mvi_tax_binding.files.values()],
+            output:
+                ensure(CTX.work("mag_virus_integration", "verified_taxonomy.json"), non_empty=True),
+            log:
+                CTX.log("mag_virus_integration", "shared", "verify_taxonomy.log"),
+            benchmark:
+                CTX.log("mag_virus_integration", "shared", "verify_taxonomy.benchmark.tsv")
+            conda:
+                CTX.env("core-python")
+            params:
+                script=CTX.script("lib/retained_feature_receipt.py"),
+                binding=_mvi_tax_binding.json_binding(),
+            shell:
+                "python {params.script:q} --binding {params.binding:q} --out {output:q} > {log:q} 2>&1"
+
     if _mvi_saved_files:
         _mvi_marker = CTX.work("mag_virus_integration", "verified_inputs.json")
-        _mvi_validation = [_mvi_marker]
+        _mvi_validation.append(_mvi_marker)
 
         rule mag_virus_validate_saved_inputs:
             input:
