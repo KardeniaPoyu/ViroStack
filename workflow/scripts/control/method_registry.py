@@ -1,6 +1,19 @@
 """Gather published software labels and citation metadata from module owners."""
 
+from pathlib import Path
+
 from control.modules import describe, module_dirs
+
+
+def manifest_paragraph(filename):
+    """Use the same module-owned paragraph in installed and archived releases."""
+    owner = describe(Path(filename).resolve().parent)
+    text = None if owner.get("method_paragraph") is False else owner["methods"].strip()
+
+    def paragraph(settings, named, run, source_run=None):
+        return text
+
+    return paragraph
 
 
 def load_method_registry(repo):

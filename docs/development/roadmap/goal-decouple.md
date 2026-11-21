@@ -190,7 +190,7 @@ MAG 每样本丰度由生产端发布有序文件收据。报告按声明绑定�
 
 ### D7 中央清单下放
 
-- [ ] 方法段落：每个模块目录一个 `methods.py`，提供 `tools(settings)`、`paragraph(settings, run)`、`references()`。`control/methods.py` 只负责收集和排序，内置模块和外来模块走同一条路，`contributed_methods` 并进去。方法草稿和基线逐字节相同。
+- [x] 方法段落：每个模块目录一个 `methods.py`，提供 `tools(settings)`、`paragraph(settings, run)`、`references()`。`control/methods.py` 只负责收集和排序，内置模块和外来模块走同一条路，`contributed_methods` 并进去。方法草稿和基线逐字节相同。
 - [x] 复用：`config/reuse.yaml` 的每个模块条目搬进该模块的 `module.yaml` 的 `reuse:`，格式不变。核心读取所有模块的 `reuse:`。`extend` 的全部测试照旧通过。
 - [x] 导出：`export.py` 的 `SUPPLEMENTARY` 改为每个模块在 `module.yaml` 声明 `deliver:`。导出清单和基线一致。
 - [x] 错误码：模块专用错误码由模块声明，`errors.py` 汇总；`docs/usage/errors.md` 照旧生成。
@@ -214,6 +214,8 @@ D7 验证记录。53 份规划，2,403 项通过、11 项跳过。核心名允�
 旧项目导入沿用原命令行和文件角色。导入丰度后需要停用的生产者、接收矩阵的模块和保留其他导入项的汇总入口，都由各模块声明。 样本输入接收方由模块声明，`--no-mags` 根据模块阶段识别要跳过的模块，并兼容旧的命名约定。
 
 五个扩展模块各自绑定共享的命令入口，移除了共享规则文件。模块目录里的源码会出现在模块地图和快速检查中；复用比较沿用规则实际引用的依赖。
+
+43 个模块目录均提供方法钩子。固定方法句仍以模块清单为准。方法草稿、软件表和参考文献与保存的基线逐字节相同。
 
 ### D8 外部模块和"加一个工具"的证明
 

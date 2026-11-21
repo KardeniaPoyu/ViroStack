@@ -70,6 +70,31 @@ def test_every_module_renders_with_its_default_settings(tmp_path):
     assert {"fastp", "MEGAHIT"} <= {row["tool"] for row in rows}
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "amg_summary",
+        "host_summary",
+        "lifestyle_summary",
+        "protein_prediction",
+        "reference_novelty",
+        "report",
+        "taxonomy_composition",
+        "taxonomy_consensus",
+    ],
+)
+def test_manifest_method_hooks_and_archived_declarations_render_the_same_text(name):
+    from control import methods as controller
+    from control.modules import describe
+
+    directory = ROOT / "modules" / name
+    assert (directory / "methods.py").is_file()
+    declaration = describe(directory)
+    assert controller.paragraph(name, {}, {}) == controller.paragraph(
+        name, {}, {}, declaration=declaration.get("methods"), include_hooks=False
+    )
+
+
 def test_imgvr_coverage_text_follows_the_recorded_schema(tmp_path):
     run = fake_run(tmp_path)
     annotation = run / "results/result_summary/annotation.tsv"

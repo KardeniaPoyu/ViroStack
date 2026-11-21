@@ -34,6 +34,8 @@ Built-in modules live in `modules/`; their parameter templates stay in
 Declare local bibliography keys under `citations` in `module.yaml`. The recorded methods sentence
 and citations remain available when rendering a run from another release. For custom hooks,
 invoke the workflow from the run's installed frozen release.
+For a fixed methods sentence, `manifest_paragraph(__file__)` from
+`control.method_registry` uses the manifest text as the installed paragraph hook.
 A method change updates its paragraph and its test in the same change. `workflow/rules/` keeps only shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
 `examples/modules/contig_gc/` (a step that may run in chunks).
 
