@@ -24,6 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
@@ -119,10 +120,12 @@ def make_run(
     return run
 
 
-def compare(tmp_path, a, b, capsys):
+def compare(tmp_path, a, b, capsys, *, sample_scope="all"):
     """Run `pipeline.py compare`; (exit code, compare.json or None, compare.md text, stderr)."""
     out = tmp_path / "compared"
-    code = pipeline.main(["compare", "--run", str(a), "--run", str(b), "--output", str(out)])
+    code = pipeline.main(
+        ["compare", "--run", str(a), "--run", str(b), "--output", str(out), "--samples", sample_scope]
+    )
     err = capsys.readouterr().err
     report = out / "compare.json"
     data = json.loads(report.read_text()) if report.is_file() else None
@@ -164,18 +167,24 @@ def test_each_diversity_table_is_reported_with_its_own_policy_and_matrix(tmp_pat
     assert "Samples in both runs | 2 |" in text
 
 
-def test_compare_follows_catalog_and_diversity_paths_in_the_recorded_release(tmp_path, capsys):
+def test_compare_follows_product_paths_in_the_recorded_release(tmp_path, capsys):
     a, b = (make_run(tmp_path / name) for name in ("a", "b"))
     release = tmp_path / "release"
     catalog = release / "modules/viral_catalog"
+    abundance = release / "modules/viral_abundance"
     diversity = release / "modules/viral_diversity"
     catalog.mkdir(parents=True)
+    abundance.mkdir()
     diversity.mkdir()
 
     route = json.loads((ROOT / "modules/viral_catalog/legacy-routing.json").read_text())
     new_catalog = "results/viral_catalog/products/catalog.fna"
     route["product"]["relative_file"] = new_catalog
     (catalog / "legacy-routing.json").write_text(json.dumps(route))
+    products = yaml.safe_load((ROOT / "modules/viral_abundance/module.yaml").read_text())
+    products["provides"]["primary"]["files"]["tpm"] = "products/primary/tpm.tsv"
+    products["legacy_comparison_summary"] = "sample-summary.tsv"
+    (abundance / "module.yaml").write_text(yaml.safe_dump(products))
     (diversity / "module.yaml").write_text(
         "name: viral_diversity\n"
         "legacy_comparison_inputs:\n"
@@ -185,6 +194,14 @@ def test_compare_follows_catalog_and_diversity_paths_in_the_recorded_release(tmp
     )
     for before, after in (
         ("results/viral_catalog/representatives.fna", new_catalog),
+        (
+            "results/viral_abundance/coverm_primary/votu_tpm.tsv",
+            "results/viral_abundance/products/primary/tpm.tsv",
+        ),
+        (
+            "results/viral_abundance/coverm_primary/sample_mapping_summary.tsv",
+            "results/viral_abundance/products/primary/sample-summary.tsv",
+        ),
         ("results/viral_diversity/alpha.tsv", "results/viral_diversity/products/alpha.tsv"),
         ("results/viral_diversity/status.json", "results/viral_diversity/products/metrics.json"),
     ):
@@ -194,7 +211,7 @@ def test_compare_follows_catalog_and_diversity_paths_in_the_recorded_release(tmp
     attempt = json.loads(attempt_path.read_text())
     attempt_path.write_text(json.dumps({**attempt, "release": str(release)}))
 
-    code, data, _, err = compare(tmp_path, a, b, capsys)
+    code, data, _, err = compare(tmp_path, a, b, capsys, sample_scope="shared")
 
     assert code == 0, err
     assert data["catalog"] == [new_catalog, "results/viral_catalog/representatives.fna"]

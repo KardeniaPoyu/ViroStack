@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 from control.config import ConfigError
+from control.modules import describe
+from lib.feature_products import declared_products, stable_path
 
 BREADTH_POLICY = "breadth_filtered"
 # viral_abundance.protocol since abundance policies (and default_policy) were introduced; a release before
@@ -157,11 +159,31 @@ def recorded_default_policy(effective):
     return policy
 
 
-def recorded_abundance(effective, run, metric, policy=None):
-    """(policy, path) of the matrix a finished run's consumers read for ``metric``.
+def _declared_policy_file(release, run, policy, metric):
+    """Resolve a saved policy member in releases that declared its bundle."""
+    directory = Path(release) / "modules/viral_abundance"
+    if not (directory / "module.yaml").is_file():
+        return None
+    owner = describe(directory)
+    route = owner.get("legacy_bundle_selections", {}).get("abundance_set@1")
+    if route is None:
+        return None
+    name = route["products"].get(policy)
+    selected = declared_products(owner, include_unrouted=True).get(name, {})
+    if selected.get("type") != "abundance_set@1":
+        raise ValueError(f"the recorded abundance policy {policy!r} has no declared abundance bundle")
+    folder = Path(run) / "results" / directory.name
+    files = selected["files"]
+    if metric in files:
+        return folder / files[metric]
+    if metric == "summary" and owner.get("legacy_comparison_summary"):
+        report = stable_path(owner["legacy_comparison_summary"], relative=True)
+        return (folder / files["tpm"]).parent / report
+    return None
 
-    Policy None is the run's recorded default (recorded_default_policy: breadth_filtered when the
-    configuration names none); the path is that policy's own file (recorded_policy_file), so a run of
-    an earlier release, whose unprefixed files were always breadth_filtered, is read correctly too."""
+
+def recorded_abundance(effective, run, metric, policy=None, *, release=None):
+    """Resolve one saved policy file, preserving the paths of older releases."""
     policy = policy or recorded_default_policy(effective)
-    return policy, recorded_policy_file(run, policy, metric)
+    declared = _declared_policy_file(release, run, policy, metric) if release is not None else None
+    return policy, declared if declared is not None else recorded_policy_file(run, policy, metric)

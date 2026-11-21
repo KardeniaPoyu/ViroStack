@@ -15,6 +15,7 @@ legacy_bundle_selections:
       breadth_filtered: breadth_filtered
       primary: primary
       strict: strict
+legacy_comparison_summary: sample_mapping_summary.tsv
 provides:
   default:
     type: abundance_set@1

@@ -52,7 +52,7 @@ from control.config import BREADTH_POLICY, ConfigError, load_context, read_yaml,
 from control.identity import IdentityError, file_hash
 from control.owner_declarations import ordered_owner_data
 from control.products import verify_import
-from control.status import effective_config, inspect_guard, latest_effective_config, list_attempts, read_json
+from control.status import effective_config, inspect_guard, list_attempts, read_json
 from lib.fasta import read_fasta
 from lib.feature_products import stable_path
 from lib.legacy_routing import route_for_method
@@ -242,10 +242,10 @@ def sequence_keys(run: Path, effective: dict, *, release: Path = REPO) -> tuple[
     return relative(path, run), keys
 
 
-def abundance(run: Path, metric: str, effective: dict | None) -> tuple[str, Path]:
+def abundance(run: Path, metric: str, effective: dict | None, *, release=None) -> tuple[str, Path]:
     """(policy, path) of the run's own default-policy matrix for ``metric``; SEN003 when it cannot be named."""
     try:
-        return recorded_abundance(effective, run, metric)
+        return recorded_abundance(effective, run, metric, release=release)
     except ValueError as exc:
         raise ConfigError(f"{run}: {exc}", code="SEN003") from None
 
@@ -259,8 +259,16 @@ def tpm_samples(header: list[str], path: Path) -> list[str]:
     return header[1:]
 
 
+def comparison_run_config(run):
+    attempts = list_attempts(run, inspect_guard(run))
+    latest = attempts[-1] if attempts else None
+    recorded_release = (latest or {}).get("release")
+    return effective_config(run, latest), Path(recorded_release) if recorded_release else None
+
+
 def comparison_sample_ids(run: Path) -> set[str]:
-    _, path = abundance(run, "tpm", latest_effective_config(run))
+    effective, release = comparison_run_config(run)
+    _, path = abundance(run, "tpm", effective, release=release)
     if not path.is_file():
         raise ConfigError(f"{run}: the default-policy TPM matrix is missing: {path}", code="SEN004")
     with path.open(newline="") as handle:
@@ -348,14 +356,10 @@ def diversity(run: Path, effective: dict, cohort: set[str] | None = None, *, rel
 
 def headline(run: Path, cohort: set[str] | None = None) -> dict:
     run = run.resolve()
-    attempts = list_attempts(run, inspect_guard(run))
-    latest = attempts[-1] if attempts else None
-    effective = effective_config(run, latest)
-    recorded_release = (latest or {}).get("release")
-    release = Path(recorded_release) if recorded_release else REPO
-    policy, tpm_path = abundance(run, "tpm", effective)
-    _, summary_path = abundance(run, "summary", effective)
-    catalog, keys = sequence_keys(run, effective, release=release)
+    effective, release = comparison_run_config(run)
+    policy, tpm_path = abundance(run, "tpm", effective, release=release)
+    _, summary_path = abundance(run, "summary", effective, release=release)
+    catalog, keys = sequence_keys(run, effective, release=release or REPO)
     tpm, samples = mean_tpm(run, tpm_path, keys, catalog, cohort)
     header, summary = read_table(summary_path, run, "the default-policy sample_mapping_summary.tsv")
     column = RETAINED_COLUMN[policy]
@@ -383,7 +387,7 @@ def headline(run: Path, cohort: set[str] | None = None) -> dict:
             ) from None
     if cohort is not None:
         retained = {sample: count for sample, count in retained.items() if sample in cohort}
-    shannon = diversity(run, effective, cohort, release=release)
+    shannon = diversity(run, effective, cohort, release=release or REPO)
     observed = {key: mean for key, mean in tpm.items() if mean is not None}
     return {
         "abundance_policy": policy,
