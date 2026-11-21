@@ -152,13 +152,14 @@ def test_saved_quality_and_flags_keep_nulls_instead_of_numerical_zeros(tmp_path)
     flags_status = write(flag_root / "source.json", '{"state":"completed"}\n')
     table, status = run(flag_root, "contamination_flags", catalog, flags, {"source-status": flags_status})
     (row,) = read_tsv(table)[1]
-    assert row == {
+    assert {key: row[key] for key in ("votu", "likely_bacterial", "plasmid_like", "flags", "reason")} == {
         "votu": "vtoy",
         "likely_bacterial": "unresolved",
         "plasmid_like": "false",
         "flags": "",
         "reason": "missing evidence",
     }
+    assert (row["genomad_virus_score"], row["genomad_chromosome_score"], row["ribosomal_protein_genes"]) == ("", "", "")
     receipt(status, table, catalog, state="completed", source_state="completed")
 
 

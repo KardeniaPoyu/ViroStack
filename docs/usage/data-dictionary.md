@@ -1050,7 +1050,7 @@ DRAM-v gene counts of `annotation.tsv` (from the flag-corrected DRAM-v table, be
 
 `abundance.tsv`: the abundance matrices in long form, every vOTU x sample pair including zeros
 (key `sample_id` + `votu`), plus any sample metadata columns that were supplied.
-<!-- columns: modules/result_summary/scripts/abundance_table.py -->
+<!-- columns: workflow/scripts/lib/abundance_table.py -->
 
 | Column | Meaning |
 |---|---|
@@ -1077,7 +1077,7 @@ were computed, `empty_candidates` when their sources were selected but there was
 `sources.tsv`: one row per source of the summary (key `source`): the tools of `TOOL_state`,
 `imgvr_metadata`, `contamination_flags`, and since 2026-11-20 the four abundance matrices `counts`,
 `tpm`, `rpkm`, `mean_depth`.
-<!-- columns: modules/result_summary/scripts/assemble.py -->
+<!-- columns: modules/result_summary/scripts/compatibility_view.py -->
 
 | Column | Meaning |
 |---|---|

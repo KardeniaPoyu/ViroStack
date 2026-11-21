@@ -101,17 +101,20 @@ def command(stdout: str, rule: str, script: str) -> str:
 
 
 def run(text: str) -> None:
+    args = shlex.split(text)
+    log = Path(args[args.index(">") + 1])
+    log.parent.mkdir(parents=True, exist_ok=True)
     done = subprocess.run(["bash", "-c", text], capture_output=True, text=True)
-    assert done.returncode == 0, text + done.stdout + done.stderr
+    assert done.returncode == 0, text + done.stdout + done.stderr + (log.read_text() if log.is_file() else "")
 
 
-def publish_saved_features(stdout, run_dir, table, *, native):
+def publish_summary_inputs(stdout, table, *, native):
     projection = command(stdout, "publish_annotation_features", "viral_annotation/scripts/publish.py")
     argv = shlex.split(projection)
     assert argv[argv.index("--native") + 1] == str(table)
     assert ("--source-status" in argv) is native
-    (run_dir / "logs/viral_annotation/shared").mkdir(parents=True, exist_ok=True)
     run(projection)
+    run(command(stdout, "publish_abundance_projection", "project_abundance_set.py"))
 
 
 def retained_summary_paths(command):
@@ -156,7 +159,7 @@ def test_a_path_under_a_disabled_feature_does_not_replace_the_runs_dramv(tmp_pat
     (run_dir / RUN_STATUS).write_text(json.dumps({"state": "completed"}))
     for folder in ("logs/result_summary/shared", "logs/functional_summary/shared"):
         (run_dir / folder).mkdir(parents=True, exist_ok=True)
-    publish_saved_features(stdout, run_dir, table, native=True)
+    publish_summary_inputs(stdout, table, native=True)
     run(summary)
     (row,) = read(run_dir / "results/result_summary/annotation.tsv")
     assert (row["dramv_ko_ids"], row["dramv_state"]) == ("K00002", "completed")
@@ -183,7 +186,7 @@ def test_an_active_feature_keeps_its_import_and_the_state_follows_the_table(tmp_
     table.parent.mkdir(parents=True)
     table.write_text(DRAMV_HEADER + "v1\t1\t1\t300\tM\tK00001\told\n")
     (run_dir / "logs/result_summary/shared").mkdir(parents=True)
-    publish_saved_features(stdout, run_dir, table, native=False)
+    publish_summary_inputs(stdout, table, native=False)
     run(summary)
     (row,) = read(run_dir / "results/result_summary/annotation.tsv")
     assert (row["dramv_ko_ids"], row["dramv_state"]) == ("K00001", "completed")

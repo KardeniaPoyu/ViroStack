@@ -214,12 +214,14 @@ def declared_status_files(run: Path, module: str, release: Path, parameters: dic
 
 
 def module_states(run: Path, modules: list[str], *, effective=None, release=None) -> dict[str, str]:
-    settings = (effective or {}).get("modules", {})
+    configured_modules = (effective or {}).get("modules", {})
     states = {}
     for name in modules:
         files = status_files(run, name)
         if not files and release is not None:
-            files = declared_status_files(run, name, release, settings.get(name, {}).get("parameters", {}))
+            module_config = configured_modules.get(name)
+            parameters = module_config.get("parameters") if isinstance(module_config, dict) else None
+            files = declared_status_files(run, name, release, parameters)
         states[name] = summarize_states(files)
     return states
 

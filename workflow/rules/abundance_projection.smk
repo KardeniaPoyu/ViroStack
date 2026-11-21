@@ -4,24 +4,6 @@ import json
 import re
 import shlex
 
-
-def abundance_projection_inputs(wildcards):
-    catalog, binding, metadata = _abundance_projections[wildcards.projection]
-    return [
-        *([catalog.manifest] if catalog.manifest else []),
-        *binding["files"].values(),
-        *([binding["status"]] if binding.get("status") else []),
-        *binding.get("markers", {}).values(),
-        *([metadata] if metadata else []),
-    ]
-
-
-def abundance_projection_arguments(wildcards):
-    catalog, _, metadata = _abundance_projections[wildcards.projection]
-    fields = {"--catalog-manifest": catalog.manifest, "--metadata": metadata}
-    return shlex.join([item for flag, value in fields.items() if value for item in (flag, value)])
-
-
 if _abundance_projections:
 
     rule publish_abundance_projection:

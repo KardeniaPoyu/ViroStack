@@ -78,12 +78,14 @@ if CTX.enabled("sample_summary"):
             origin=_summary_origin,
             catalog=_summary_catalog,
             catalog_product=(
-                " --catalog-product " + shlex.quote(json.dumps(_summary_catalog_product, sort_keys=True))
+                shlex.quote(json.dumps(_summary_catalog_product, sort_keys=True))
                 if _summary_catalog_product
                 else ""
             ),
+            catalog_product_flag=" --catalog-product " if _summary_catalog_product else "",
         shell:
             "python {params.script:q} --samples {params.samples:q} --results {params.results:q} "
             "--output {params.out:q} --tables {params.tables} --skipped {params.skipped:q} "
             "--contigs {params.contigs:q} --assembly-origin {params.origin:q} "
-            "--catalog={params.catalog:q}{params.catalog_product}{params.routing} > {log:q} 2>&1"
+            "--catalog={params.catalog:q}{params.catalog_product_flag}{params.catalog_product}"
+            "{params.routing} > {log:q} 2>&1"
