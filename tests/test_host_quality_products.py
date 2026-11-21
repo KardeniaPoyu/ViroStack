@@ -159,7 +159,11 @@ def test_saved_quality_and_flags_keep_nulls_instead_of_numerical_zeros(tmp_path)
         "flags": "",
         "reason": "missing evidence",
     }
-    assert (row["genomad_virus_score"], row["genomad_chromosome_score"], row["ribosomal_protein_genes"]) == ("", "", "")
+    assert (row["genomad_virus_score"], row["genomad_chromosome_score"], row["ribosomal_protein_genes"]) == (
+        "",
+        "",
+        "",
+    )
     receipt(status, table, catalog, state="completed", source_state="completed")
 
 

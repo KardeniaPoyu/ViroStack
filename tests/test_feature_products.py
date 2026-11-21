@@ -144,7 +144,10 @@ def test_local_module_runs_through_normal_cli_and_joins_features(tmp_path):
         json.dumps({"identity": "fixture", "scientific_identity": {"code": "0" * 64}})
     )
     mismatch = cli(ROOT, "methods", "--run", run, "--output", tmp_path / "wrong-code")
-    assert mismatch.returncode != 0 and "Frozen module declarations differ from the run's recorded code" in mismatch.stderr
+    assert (
+        mismatch.returncode != 0
+        and "Frozen module declarations differ from the run's recorded code" in mismatch.stderr
+    )
 
 
 @pytest.mark.skipif(shutil.which("snakemake") is None, reason="Snakemake controller unavailable")
