@@ -164,6 +164,44 @@ def test_each_diversity_table_is_reported_with_its_own_policy_and_matrix(tmp_pat
     assert "Samples in both runs | 2 |" in text
 
 
+def test_compare_follows_catalog_and_diversity_paths_in_the_recorded_release(tmp_path, capsys):
+    a, b = (make_run(tmp_path / name) for name in ("a", "b"))
+    release = tmp_path / "release"
+    catalog = release / "modules/viral_catalog"
+    diversity = release / "modules/viral_diversity"
+    catalog.mkdir(parents=True)
+    diversity.mkdir()
+
+    route = json.loads((ROOT / "modules/viral_catalog/legacy-routing.json").read_text())
+    new_catalog = "results/viral_catalog/products/catalog.fna"
+    route["product"]["relative_file"] = new_catalog
+    (catalog / "legacy-routing.json").write_text(json.dumps(route))
+    (diversity / "module.yaml").write_text(
+        "name: viral_diversity\n"
+        "legacy_comparison_inputs:\n"
+        "  diversity:\n"
+        "    order: 1\n"
+        "    files: {table: products/alpha.tsv, status: products/metrics.json}\n"
+    )
+    for before, after in (
+        ("results/viral_catalog/representatives.fna", new_catalog),
+        ("results/viral_diversity/alpha.tsv", "results/viral_diversity/products/alpha.tsv"),
+        ("results/viral_diversity/status.json", "results/viral_diversity/products/metrics.json"),
+    ):
+        (a / after).parent.mkdir(parents=True, exist_ok=True)
+        (a / before).rename(a / after)
+    attempt_path = a / "provenance/attempts/a1/record.json"
+    attempt = json.loads(attempt_path.read_text())
+    attempt_path.write_text(json.dumps({**attempt, "release": str(release)}))
+
+    code, data, _, err = compare(tmp_path, a, b, capsys)
+
+    assert code == 0, err
+    assert data["catalog"] == [new_catalog, "results/viral_catalog/representatives.fna"]
+    assert data["diversity"][0]["table"] == "results/viral_diversity/products/alpha.tsv"
+    assert data["mean_shannon"][0] == data["mean_shannon"][1]
+
+
 def test_no_shared_sample_gives_no_votu_overlap_or_correlation(tmp_path, capsys):
     a = make_run(tmp_path / "a")
     b = make_run(tmp_path / "b", samples=("T1", "T2"))

@@ -50,10 +50,14 @@ import yaml
 
 from control.config import BREADTH_POLICY, ConfigError, load_context, read_yaml, recorded_abundance, resolve
 from control.identity import IdentityError, file_hash
+from control.owner_declarations import ordered_owner_data
 from control.products import verify_import
-from control.status import latest_effective_config, read_json
+from control.status import effective_config, inspect_guard, latest_effective_config, list_attempts, read_json
 from lib.fasta import read_fasta
+from lib.feature_products import stable_path
+from lib.legacy_routing import route_for_method
 
+REPO = Path(__file__).resolve().parents[3]
 TOP = 10
 MISSING = {"", "NA"}
 # vOTUs kept per sample in each policy's sample_mapping_summary.tsv (abundance/breadth_filtered.py,
@@ -69,7 +73,6 @@ STATISTICS_USE = (
 )
 SHARED_STATISTICS_USE = "only sample IDs present in both default-policy TPM matrices"
 VOTU_IDENTITY = "SHA-256 of the upper-case representative sequence"
-REPRESENTATIVES = "results/viral_catalog/representatives.fna"
 
 
 def value(text: str | None, where: str) -> float | None:
@@ -182,33 +185,33 @@ def module_enabled(effective: dict, name: str) -> bool:
     return bool(((effective.get("modules") or {}).get(name) or {}).get("enabled"))
 
 
-def catalog_fasta(run: Path, effective: dict) -> Path:
+def catalog_fasta(run: Path, effective: dict, *, release: Path = REPO) -> Path:
     """The FASTA whose records are the rows of the run's abundance matrices.
 
     The run's own representatives when viral_catalog ran; else ``inputs.viral_catalog`` of its recorded
     configuration, with the content the run's identity recorded for it (when it recorded one)."""
-    if module_enabled(effective, "viral_catalog"):
-        path = run / REPRESENTATIVES
+    route = route_for_method("catalog", release)
+    name = route["name"]
+    if module_enabled(effective, name):
+        path = run / stable_path(route["relative_file"], relative=True)
         if not path.is_file():
             raise ConfigError(
                 f"{run}: the catalog's representative sequences are missing: {path}", code="SEN004"
             )
         verify_native_result(path, run)
         return path
-    imported = (effective.get("inputs") or {}).get("viral_catalog")
+    imported = (effective.get("inputs") or {}).get(name)
     if not imported:
         raise ConfigError(
-            f"{run}: the recorded configuration names no catalog (viral_catalog is off and "
-            "inputs.viral_catalog is not set), so its vOTUs have no representative sequences",
+            f"{run}: the recorded configuration names no catalog ({name} is off and "
+            f"inputs.{name} is not set), so its vOTUs have no representative sequences",
             code="SEN005",
         )
     path = Path(imported)
     if not path.is_file():
-        raise ConfigError(
-            f"{run}: the imported catalog (inputs.viral_catalog) is missing: {path}", code="SEN004"
-        )
+        raise ConfigError(f"{run}: the imported catalog (inputs.{name}) is missing: {path}", code="SEN004")
     identity = (read_json(run / "provenance/run.json") or {}).get("scientific_identity") or {}
-    recorded = (identity.get("input_roles") or {}).get("viral_catalog")
+    recorded = (identity.get("input_roles") or {}).get(name)
     if isinstance(recorded, dict) and recorded.get("content_identity"):
         if file_hash(path) != recorded["content_identity"]:
             raise ConfigError(
@@ -219,9 +222,9 @@ def catalog_fasta(run: Path, effective: dict) -> Path:
     return path
 
 
-def sequence_keys(run: Path, effective: dict) -> tuple[str, dict[str, str]]:
+def sequence_keys(run: Path, effective: dict, *, release: Path = REPO) -> tuple[str, dict[str, str]]:
     """(catalog as reported, vOTU id -> SHA-256 of its upper-case representative sequence)."""
-    path = catalog_fasta(run, effective)
+    path = catalog_fasta(run, effective, release=release)
     keys: dict[str, str] = {}
     owners: dict[str, str] = {}
     for identifier, sequence in read_fasta(path):
@@ -294,9 +297,10 @@ def mean_tpm(
     return means, samples
 
 
-def diversity(run: Path, effective: dict, cohort: set[str] | None = None) -> dict:
+def diversity(run: Path, effective: dict, cohort: set[str] | None = None, *, release: Path = REPO) -> dict:
     """Mean Shannon of the run's alpha.tsv, and the matrix and policy its own status.json records."""
-    if not module_enabled(effective, "viral_diversity"):
+    selection = ordered_owner_data(release, "legacy_comparison_inputs").get("diversity")
+    if selection is None or not module_enabled(effective, selection[0]):
         return {
             "table": None,
             "abundance": None,
@@ -306,14 +310,16 @@ def diversity(run: Path, effective: dict, cohort: set[str] | None = None) -> dic
             "samples": 0,
             "not_available": 0,
         }
-    folder = run / "results/viral_diversity"
-    status = folder / "status.json"
+    owner, spec = selection
+    folder = run / "results" / owner
+    files = {role: stable_path(path, relative=True) for role, path in spec["files"].items()}
+    status = folder / files["status"]
     if not status.is_file():
-        raise ConfigError(f"{run}: viral_diversity's status.json is missing: {status}", code="SEN004")
+        raise ConfigError(f"{run}: {owner}'s {files['status']} is missing: {status}", code="SEN004")
     verify_native_result(status, run)
     record = json.loads(status.read_text())
-    alpha_path = folder / "alpha.tsv"
-    header, rows = read_table(alpha_path, run, "viral_diversity's alpha.tsv")
+    alpha_path = folder / files["table"]
+    header, rows = read_table(alpha_path, run, f"{owner}'s {files['table']}")
     if cohort is not None:
         if not {"sample", "shannon"} <= set(header):
             raise ConfigError(f"{alpha_path}: expected sample and shannon columns", code="SEN002")
@@ -342,10 +348,14 @@ def diversity(run: Path, effective: dict, cohort: set[str] | None = None) -> dic
 
 def headline(run: Path, cohort: set[str] | None = None) -> dict:
     run = run.resolve()
-    effective = latest_effective_config(run)
+    attempts = list_attempts(run, inspect_guard(run))
+    latest = attempts[-1] if attempts else None
+    effective = effective_config(run, latest)
+    recorded_release = (latest or {}).get("release")
+    release = Path(recorded_release) if recorded_release else REPO
     policy, tpm_path = abundance(run, "tpm", effective)
     _, summary_path = abundance(run, "summary", effective)
-    catalog, keys = sequence_keys(run, effective)
+    catalog, keys = sequence_keys(run, effective, release=release)
     tpm, samples = mean_tpm(run, tpm_path, keys, catalog, cohort)
     header, summary = read_table(summary_path, run, "the default-policy sample_mapping_summary.tsv")
     column = RETAINED_COLUMN[policy]
@@ -373,7 +383,7 @@ def headline(run: Path, cohort: set[str] | None = None) -> dict:
             ) from None
     if cohort is not None:
         retained = {sample: count for sample, count in retained.items() if sample in cohort}
-    shannon = diversity(run, effective, cohort)
+    shannon = diversity(run, effective, cohort, release=release)
     observed = {key: mean for key, mean in tpm.items() if mean is not None}
     return {
         "abundance_policy": policy,

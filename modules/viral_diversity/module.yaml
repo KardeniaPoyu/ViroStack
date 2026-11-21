@@ -7,6 +7,10 @@ legacy_import_target:
 order: 33
 requires:
   - {optional: abundance_set@1}
+legacy_comparison_inputs:
+  diversity:
+    order: 1
+    files: {table: alpha.tsv, status: status.json}
 
 deliver:
 - path: alpha.tsv
