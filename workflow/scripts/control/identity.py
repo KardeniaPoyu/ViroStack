@@ -446,6 +446,9 @@ def scientific_identity(ctx):
         "imports": sorted(imports, key=lambda item: (item["content_identity"], item["run_identity"])),
     }
 
+    if "abundance_set" in ctx.config["inputs"]:
+        # The named source of every consumer's abundance set; a name, not a file (no input role).
+        identity["abundance_set"] = ctx.config["inputs"]["abundance_set"]
     bound = getattr(ctx, "bound_products", {})
     if bound:
         identity["product_sources"] = {

@@ -103,6 +103,16 @@ _CORE_REGISTRY: dict[str, ErrorInfo] = {
         "file. For a historical checkout, check the Snakefile's recorded rule inventory. Then rerun",
         "`python scripts/module_conformance.py`.",
     ),
+    "CFG023": _info(
+        "More than one abundance set is available and CONFIG does not say which one the run reads",
+        "Every module of a run reads one abundance set (viral_diversity, amg_evidence,",
+        "functional_summary, result_summary and the other summaries). Ask the user which set the",
+        "study reports, then edit CONFIG: set `inputs.abundance_set` to the imported set",
+        "(`import.NAME`, NAME from `inputs.products`) or to `viral_abundance` for this run's own",
+        "matrices; or remove the import from `inputs.products`, or disable viral_abundance. A",
+        "module setting that names a set (viral_diversity.policy,",
+        f"lifestyle_summary.abundance_product) must name one of the chosen source. Then rerun `{CHECK}`.",
+    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",

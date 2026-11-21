@@ -59,15 +59,20 @@ def test_historical_member_wins_over_native_mirror(tmp_path):
 def test_imported_manifest_expands_once_and_explicit_name_is_respected(tmp_path):
     saved = archived(tmp_path)
     chosen = native(tmp_path / "older", "producer.original")
-    context = ContextFixture([chosen, saved])
+    context = ContextFixture([saved])
     binding, files = select_bundle_for_member(context, KIND, "tpm", chosen.files["tpm"])
     assert binding is saved
     assert files["manifest"] == saved.files["manifest"]
     assert context.external == [files[role] for role in MEMBERS]
     assert context.bound == [saved.name]
 
-    binding, _ = select_bundle_for_member(context, KIND, "tpm", name=chosen.name)
-    assert binding is chosen and context.bound == [saved.name, chosen.name]
+    both = ContextFixture([chosen, saved])
+    binding, _ = select_bundle_for_member(both, KIND, "tpm", name=chosen.name)
+    assert binding is chosen and both.bound == [chosen.name]
+    # Neither replaces the other unnamed: the run names its one source (inputs.abundance_set, CFG023).
+    with pytest.raises(ValueError, match="More than one abundance set source"):
+        select_bundle_for_member(both, KIND, "tpm", chosen.files["tpm"])
+    assert both.bound == [chosen.name]
 
 
 def test_unmatched_previous_member_and_unknown_role_are_rejected(tmp_path):

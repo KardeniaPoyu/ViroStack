@@ -19,9 +19,11 @@ def tpm_source(explicit, run: RunContext, policy: str | None = None) -> str:
     """Where an evidence module reads vOTU TPM: an explicit table first, else viral_abundance.
 
     No policy (or "default") is the run's own default policy (run_default_policy), which the consumers'
-    rules resolved in that run."""
+    rules resolved in that run, or the imported abundance set the run read instead (CFG023)."""
     if explicit:
         return "the supplied abundance table"
+    if policy in (None, "default") and (imported := run.imported_abundance_set()):
+        return f"the TPM matrix of the imported abundance set ({imported})"
     if policy in (None, "default"):
         policy = run_default_policy(run.parameters("viral_abundance")) or policy
     if policy is None:

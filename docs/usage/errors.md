@@ -105,6 +105,11 @@ NEXT: Every member must appear in one vOTU, once, with exactly one row in the me
 
 NEXT: One abundance.tsv row joins counts, TPM, RPKM and mean depth of one abundance set. Edit CONFIG: under modules.result_summary.parameters.imports set all four of counts, tpm, rpkm and mean_depth to the matrices of one set (one run and policy), or leave all four null to read viral_abundance's default_policy. Ask the user which set the study reports if unsure; never fill the missing ones with matrices of another set. Then rerun `python scripts/pipeline.py check --config CONFIG`.
 
+<a id="cfg023"></a>
+## CFG023: More than one abundance set is available and CONFIG does not say which one the run reads
+
+NEXT: Every module of a run reads one abundance set (viral_diversity, amg_evidence, functional_summary, result_summary and the other summaries). Ask the user which set the study reports, then edit CONFIG: set `inputs.abundance_set` to the imported set (`import.NAME`, NAME from `inputs.products`) or to `viral_abundance` for this run's own matrices; or remove the import from `inputs.products`, or disable viral_abundance. A module setting that names a set (viral_diversity.policy, lifestyle_summary.abundance_product) must name one of the chosen source. Then rerun `python scripts/pipeline.py check --config CONFIG`.
+
 <a id="res001"></a>
 ## RES001: Database path or version is not configured
 
