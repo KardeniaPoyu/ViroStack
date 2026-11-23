@@ -121,6 +121,41 @@ def evidence_abundance(settings):
     raise ValueError("Select viral abundance or provide abundance explicitly")
 
 
+def kegg_abundance_matrices(settings):
+    """(TPM, counts) matrices the KEGG abundance adapter converts: one abundance set, never a mix.
+
+    ``kegg.tpm`` and ``kegg.counts`` together (extend binds the reused viral_abundance set there), else
+    the enabled viral_abundance default policy. Named matrices must be of one policy, and when
+    result_summary reads an abundance set they must be its TPM and counts (one abundance set per run)."""
+    tpm, counts = settings["tpm"], settings["counts"]
+    if bool(tpm) != bool(counts):
+        raise ValueError(
+            "functional_summary.kegg.tpm and kegg.counts must be supplied together (one abundance set)"
+        )
+    if not tpm:
+        if CTX.enabled("viral_abundance"):
+            return CTX.viral_abundance("tpm"), CTX.viral_abundance("counts")
+        raise ValueError(
+            "KEGG summary requires viral abundance, kegg.tpm and kegg.counts, or explicit abundance "
+            "and metadata"
+        )
+    from lib.abundance_bundle import check_external_policies
+
+    paths = {"tpm": CTX.data_path(tpm), "counts": CTX.data_path(counts)}
+    check_external_policies(paths)
+    if CTX.enabled("result_summary"):
+        summary = CTX.summary_abundance(CTX.module("result_summary")["imports"])
+        if summary and any(
+            Path(summary[metric]).resolve() != Path(paths[metric]).resolve() for metric in paths
+        ):
+            raise ValueError(
+                f"functional_summary.kegg.tpm and kegg.counts ({paths['tpm']}, {paths['counts']}) are "
+                f"not the TPM and counts result_summary reads ({summary['tpm']}, {summary['counts']}): "
+                "one run reads one abundance set"
+            )
+    return paths["tpm"], paths["counts"]
+
+
 def amg_context_settings(settings):
     """Catalog for contig lengths (None when no catalog is configured), flags table, context windows
     and the two likely-bacterial choices (demote, keep or exclude carriers)."""

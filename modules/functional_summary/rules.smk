@@ -59,16 +59,24 @@ if CTX.enabled("functional_summary"):
         if bool(KEGG_SETTINGS.get("abundance")) != bool(KEGG_SETTINGS.get("metadata")):
             raise ValueError("KEGG abundance and metadata must be supplied together")
         if KEGG_SETTINGS.get("abundance"):
+            if KEGG_SETTINGS["tpm"] or KEGG_SETTINGS["counts"]:
+                raise ValueError(
+                    "functional_summary.kegg: set abundance and metadata (long tables) or tpm and counts "
+                    "(viral_abundance matrices), not both"
+                )
             KEGG_ABUNDANCE = CTX.data_path(KEGG_SETTINGS["abundance"])
             KEGG_METADATA = CTX.data_path(KEGG_SETTINGS["metadata"])
-        elif CTX.enabled("viral_abundance"):
+        else:
+            # The adapter converts one abundance set's TPM and counts matrices: kegg.tpm and kegg.counts
+            # (extend binds the reused viral_abundance set there), else viral_abundance's default policy.
+            KEGG_TPM, KEGG_COUNTS = kegg_abundance_matrices(KEGG_SETTINGS)
             KEGG_ABUNDANCE = CTX.work("functional_summary", "kegg", "abundance_long.tsv")
             KEGG_METADATA = CTX.work("functional_summary", "kegg", "sample_metadata.tsv")
 
             rule evidence_kegg_abundance_adapter:
                 input:
-                    tpm=CTX.viral_abundance("tpm"),
-                    counts=CTX.viral_abundance("counts"),
+                    tpm=KEGG_TPM,
+                    counts=KEGG_COUNTS,
                     samples=CTX.config["samples"],
                 output:
                     abundance=KEGG_ABUNDANCE,
@@ -88,8 +96,6 @@ if CTX.enabled("functional_summary"):
                 shell:
                     "python {params.script:q} --tpm {input.tpm:q} --counts {input.counts:q} --sample-table {input.samples:q} --abundance-out {output.abundance:q} --metadata-out {output.metadata:q} > {log:q} 2>&1"
 
-        else:
-            raise ValueError("KEGG summary requires viral abundance or explicit abundance and metadata")
         KEGG_DB = CTX.db("kegg_mapping")
         KEGG_FILES = [
             str(Path(KEGG_DB) / f"ko_to_{layer}.tsv") for layer in ("pathway", "module", "brite")

@@ -2,6 +2,26 @@
 
 ## 0.1.0-dev — development candidate
 
+- **`extend` connects the KEGG summary to a reused `viral_abundance` (bug fix; interface addition, no
+  method change).** Found on the route-2 pilot: `extend --from-run` reused `viral_abundance` (bound its
+  matrices, switched the module off), but the KEGG summary read its abundance only through the in-run
+  rule `evidence_kegg_abundance_adapter` on the enabled module's matrices, so `check` of the extended
+  configuration failed with `CFG006` ("KEGG summary requires viral abundance or explicit abundance and
+  metadata"); `config/reuse.yaml` listed `functional_summary.kegg` as an omitted consumer. New settings
+  `functional_summary.kegg.tpm` and `kegg.counts` (null by default; both or neither) name the TPM and
+  counts matrices of one abundance set; the adapter converts them in the run, so the long tables stay
+  under that run's records (`work/functional_summary/kegg/`). `extend` binds the source run's
+  `default_policy` TPM and counts there (`coverm_primary/`, `coverm_strict/` or `breadth_filtered/`), the
+  set `result_summary` gets too. `check` refuses `kegg.tpm` without `kegg.counts` (or the reverse), both
+  pairs (`abundance`/`metadata` and `tpm`/`counts`) at once, matrices of two policies, and matrices other
+  than the TPM and counts `result_summary` reads (all `CFG006`). With both null the adapter reads
+  `viral_abundance`'s default policy as before, so plans and results of runs without these settings are
+  unchanged. Reuse checks a product group's completeness per consumer and `when` condition, so the MGE
+  part of `functional_summary` (TPM only) and its KEGG part (TPM and counts) are checked separately.
+  Other abundance consumers (`result_summary`, `amg_evidence`, `functional_summary.mge`,
+  `viral_diversity`) were already bound. `tests/test_extend_kegg_abundance.py` (extend, `check` and `plan`
+  of an extended run; group completeness; refusals); `tests/test_abundance_default_policy.py` (KEGG
+  bindings for each source default policy).
 - **Method change: VirSorter2's internal tools come from ViroStack's pinned environment.** VirSorter2
   now always runs with `--use-conda-off` (`run_virsorter_checked.py`, used by `viral_detection` and the
   DRAM-v context step). Before, its rules ran in an unpinned environment that VirSorter2 solved from its

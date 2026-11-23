@@ -11,7 +11,8 @@
 #             (a parameter path in a consumer module; optional `when` on another parameter).
 # when_source: a condition on the source run's own settings of the reused module (its effective
 #             configuration), next to `when`, which reads the consumer's settings in the new configuration.
-# NOTE viral_abundance: result_summary, amg_evidence, functional_summary.mge and viral_diversity with
+# NOTE viral_abundance: result_summary, amg_evidence, functional_summary.mge, functional_summary.kegg
+#             (TPM and counts, which its adapter converts in the new run) and viral_diversity with
 #             policy `default` get the matrices of the source run's viral_abundance.default_policy from
 #             that policy's own folder (breadth_filtered/, coverm_primary/, coverm_strict/), as they would
 #             in that run. The unprefixed copies of the default policy are never bound. A source run of a
@@ -63,7 +64,7 @@ modules:
           - {kind: module_param, module: result_summary, path: [imports, clusters]}
   viral_abundance:
     upstream: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog]
-    omitted_consumers: [functional_summary.kegg]
+    omitted_consumers: []
     products:
       - id: counts
         path: results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv
@@ -71,11 +72,17 @@ modules:
         binds:
           - {kind: module_param, module: result_summary, path: [imports, counts],
              when_source: {path: [default_policy], equals: breadth_filtered}}
+          - {kind: module_param, module: functional_summary, path: [kegg, counts],
+             when: {path: [kegg, enabled], equals: true},
+             when_source: {path: [default_policy], equals: breadth_filtered}}
       - id: tpm
         path: results/viral_abundance/breadth_filtered/votu_tpm.tsv
         group: matrices
         binds:
           - {kind: module_param, module: result_summary, path: [imports, tpm],
+             when_source: {path: [default_policy], equals: breadth_filtered}}
+          - {kind: module_param, module: functional_summary, path: [kegg, tpm],
+             when: {path: [kegg, enabled], equals: true},
              when_source: {path: [default_policy], equals: breadth_filtered}}
           - {kind: module_param, module: amg_evidence, path: [abundance],
              when_source: {path: [default_policy], equals: breadth_filtered}}
@@ -105,11 +112,17 @@ modules:
         binds:
           - {kind: module_param, module: result_summary, path: [imports, counts],
              when_source: {path: [default_policy], equals: primary}}
+          - {kind: module_param, module: functional_summary, path: [kegg, counts],
+             when: {path: [kegg, enabled], equals: true},
+             when_source: {path: [default_policy], equals: primary}}
       - id: primary_tpm
         path: results/viral_abundance/coverm_primary/votu_tpm.tsv
         group: primary_matrices
         binds:
           - {kind: module_param, module: result_summary, path: [imports, tpm],
+             when_source: {path: [default_policy], equals: primary}}
+          - {kind: module_param, module: functional_summary, path: [kegg, tpm],
+             when: {path: [kegg, enabled], equals: true},
              when_source: {path: [default_policy], equals: primary}}
           - {kind: module_param, module: amg_evidence, path: [abundance],
              when_source: {path: [default_policy], equals: primary}}
@@ -139,11 +152,17 @@ modules:
         binds:
           - {kind: module_param, module: result_summary, path: [imports, counts],
              when_source: {path: [default_policy], equals: strict}}
+          - {kind: module_param, module: functional_summary, path: [kegg, counts],
+             when: {path: [kegg, enabled], equals: true},
+             when_source: {path: [default_policy], equals: strict}}
       - id: strict_tpm
         path: results/viral_abundance/coverm_strict/votu_tpm.tsv
         group: strict_matrices
         binds:
           - {kind: module_param, module: result_summary, path: [imports, tpm],
+             when_source: {path: [default_policy], equals: strict}}
+          - {kind: module_param, module: functional_summary, path: [kegg, tpm],
+             when: {path: [kegg, enabled], equals: true},
              when_source: {path: [default_policy], equals: strict}}
           - {kind: module_param, module: amg_evidence, path: [abundance],
              when_source: {path: [default_policy], equals: strict}}

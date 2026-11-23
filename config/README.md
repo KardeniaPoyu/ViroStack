@@ -71,6 +71,7 @@ Use a new analysis configuration/run when changing scientific inputs, selected t
 | `viral_catalog` | `results/viral_catalog/representatives.fna` | `inputs.viral_catalog` |
 | `viral_catalog` | `members.tsv`, `clusters.tsv` (together) | `result_summary` `imports.members`, `imports.clusters` |
 | `viral_abundance` | the matrices of the source run's `default_policy` from that policy's folder (`coverm_primary/`, `coverm_strict/` or `breadth_filtered/`; never the unprefixed copies): `votu_counts_breadth_filtered.tsv`, `votu_tpm.tsv`, `votu_rpkm.tsv`, `votu_mean_depth.tsv` (together). A source run of a release before these folders (B4-D5) has other `viral_abundance` rules and is refused | `result_summary` `imports.counts/tpm/rpkm/mean_depth` |
+| `viral_abundance` | `votu_tpm.tsv` and `votu_counts_breadth_filtered.tsv` of the source run's `default_policy` (together) | `functional_summary.kegg.tpm`, `kegg.counts` (if `kegg.enabled`): the KEGG abundance adapter converts them in the new run, so its long tables stay under the new run's records and come from the same set as `result_summary`'s |
 | `viral_abundance` | `votu_tpm.tsv` of the source run's `default_policy` | `amg_evidence.abundance`, `functional_summary.mge.abundance` (if `mge.enabled`), `viral_diversity.abundance` (policy `default`, the template value) |
 | `viral_abundance` | `breadth_filtered/votu_tpm.tsv`, `coverm_primary/votu_tpm.tsv`, `coverm_strict/votu_tpm.tsv` | `viral_diversity.abundance` (policy `breadth_filtered`, `primary` or `strict`) |
 | `viral_annotation` | `dramv/native.tsv` (if DRAM-v was selected) | the single DRAM-v import: `result_summary.imports.dramv`, `amg_evidence.annotations`, `functional_summary.mge.annotations` (flag-corrected again in the new run) |
@@ -85,6 +86,6 @@ Use a new analysis configuration/run when changing scientific inputs, selected t
 
 `host_prediction` is compared together with the MAG catalog chain (mode `custom`/`both` reads MAGs), so enabling or changing MAG modules in the new configuration means iPHoP is not reused. Its `custom_prediction` (mode `both`), `virus_host_evidence.tsv` and `iphop_tool_evidence.tsv` are not bound: `mag_virus_integration` reads host evidence only while `host_prediction` is enabled.
 
-Not bound (never reused automatically): `viral_quality` and `gene_sharing` (their consumers read them only from the same run; no import exists), KEGG abundance inputs, MAG quality/taxonomy tables, mapping BAMs and every other product. A consumer in the new configuration that is not enabled receives nothing.
+Not bound (never reused automatically): `viral_quality` and `gene_sharing` (their consumers read them only from the same run; no import exists), the KEGG summary's long `kegg.abundance`/`kegg.metadata` tables (run products of no module; a configuration that names them also gets `kegg.tpm`/`kegg.counts` bound, which `check` refuses: keep one pair), MAG quality/taxonomy tables, mapping BAMs and every other product. A consumer in the new configuration that is not enabled receives nothing.
 
 Step-by-step configuration help: [the use skill](../skills/virome-use/SKILL.md).

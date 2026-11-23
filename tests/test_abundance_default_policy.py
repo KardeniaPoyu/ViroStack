@@ -213,7 +213,10 @@ def test_extend_binds_the_source_runs_default_policy_matrices(tmp_path, monkeypa
         "viral_abundance": {"enabled": True, "parameters": params},
         "result_summary": {"enabled": True},
         "amg_evidence": {"enabled": True},
-        "functional_summary": {"enabled": True, "parameters": {"mge": {"enabled": True}}},
+        "functional_summary": {
+            "enabled": True,
+            "parameters": {"mge": {"enabled": True}, "kegg": {"enabled": True}},
+        },
         "viral_diversity": {"enabled": True},
     }
     ctx = load_context(project(tmp_path, modules), ROOT)
@@ -244,5 +247,10 @@ def test_extend_binds_the_source_runs_default_policy_matrices(tmp_path, monkeypa
         "modules.amg_evidence.abundance": tpm,
         "modules.functional_summary.mge.abundance": tpm,
         "modules.viral_diversity.abundance": tpm,
+        # The KEGG adapter converts TPM and counts of the same set in the new run.
+        "modules.functional_summary.kegg.tpm": tpm,
+        "modules.functional_summary.kegg.counts": {
+            str(origin.run / folder / "votu_counts_breadth_filtered.tsv")
+        },
     }
     assert bound == expected
