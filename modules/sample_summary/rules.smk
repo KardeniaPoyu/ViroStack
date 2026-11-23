@@ -76,9 +76,10 @@ if CTX.enabled("sample_summary"):
             skipped=json.dumps(_summary_skipped),
             contigs=json.dumps(_summary_contigs),
             origin=_summary_origin,
-            catalog=_summary_catalog,
+            # The whole option or nothing: Snakemake renders an empty {x:q} as nothing, not ''.
+            catalog=shlex.join(["--catalog", _summary_catalog]) if _summary_catalog else "",
         shell:
             "python {params.script:q} --samples {params.samples:q} --results {params.results:q} "
             "--output {params.out:q} --tables {params.tables} --skipped {params.skipped:q} "
             "--contigs {params.contigs:q} --assembly-origin {params.origin:q} "
-            "--catalog {params.catalog:q} > {log:q} 2>&1"
+            "{params.catalog} > {log:q} 2>&1"

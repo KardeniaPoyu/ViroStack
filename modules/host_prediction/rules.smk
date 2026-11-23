@@ -53,10 +53,19 @@ if CTX.enabled("host_prediction"):
                     script=CTX.script("host/build_trees.py"),
                     database=HOST_GTDB,
                     release=HOST_SETTINGS["gtdb_release"],
-                    bacteria=HOST_SETTINGS.get("bacteria_outgroup") or "",
-                    archaea=HOST_SETTINGS.get("archaea_outgroup") or "",
+                    # Whole options or nothing: Snakemake renders an empty {x:q} as nothing, not ''.
+                    bacteria=(
+                        shlex.join(["--bacteria-outgroup", HOST_SETTINGS["bacteria_outgroup"]])
+                        if HOST_SETTINGS.get("bacteria_outgroup")
+                        else ""
+                    ),
+                    archaea=(
+                        shlex.join(["--archaea-outgroup", HOST_SETTINGS["archaea_outgroup"]])
+                        if HOST_SETTINGS.get("archaea_outgroup")
+                        else ""
+                    ),
                 shell:
-                    "python {params.script:q} --genomes {input.genomes:q} --taxonomy {input.taxonomy:q} --compatibility {input.evidence:q} --database-manifest {input.database_manifest:q} --gtdb-manifest {input.gtdb_manifest:q} --database {params.database:q} --release {params.release:q} --bacteria-outgroup {params.bacteria:q} --archaea-outgroup {params.archaea:q} --out {output.trees:q} --manifest {output.manifest:q} --threads {threads} > {log:q} 2>&1"
+                    "python {params.script:q} --genomes {input.genomes:q} --taxonomy {input.taxonomy:q} --compatibility {input.evidence:q} --database-manifest {input.database_manifest:q} --gtdb-manifest {input.gtdb_manifest:q} --database {params.database:q} --release {params.release:q} {params.bacteria} {params.archaea} --out {output.trees:q} --manifest {output.manifest:q} --threads {threads} > {log:q} 2>&1"
 
         else:
             if not HOST_SETTINGS.get("gtdb_trees") or not HOST_SETTINGS.get("tree_manifest"):

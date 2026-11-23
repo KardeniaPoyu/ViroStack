@@ -38,6 +38,18 @@
   absent ones and the KO source, for the methods text.
   No result changes for databases that were already accepted; a CONFIG without any KO source, which
   passed before, is now refused.
+- **Optional command options with an empty value.** Snakemake renders an empty `{x:q}` as nothing,
+  not as `''`, so a rule line `--flag {params.x:q}` with an empty value left the option without its
+  argument and the script stopped at argument parsing ("expected one argument") as soon as the job
+  started. Affected: `viral_annotation` for PhaBOX, IMG/VR and DRAM-v (`--proteins`, which only eggNOG
+  uses; the route-2 pilot stopped here), `viral_detection` for VIBRANT and VirSorter2 (`--script`, and
+  `--models` for VirSorter2), `sample_summary` without the catalog table (`--catalog`),
+  `host_prediction` tree building with an outgroup for only one domain (`--bacteria-outgroup`,
+  `--archaea-outgroup`) and `reference_annotation` PHROG metadata without `hhm_dir` (`--hhm-dir`).
+  These options are now passed whole or not at all. Commands that already ran (eggNOG, geNomAD,
+  DeepVirFinder) are unchanged, and no result changes. `tests/test_shell_arguments.py` parses every
+  script command of the plan-fingerprint scenarios, and the commands of these branches, with the
+  script's own argument parser.
 
 - **iPHoP custom-database base hosts.** `custom_database.json` now has a `base_hosts` object. It counts the base `Host_Genomes.tsv` rows that `iphop add_to_db` kept and dropped, split into GTDB-accession rows and other rows, how many GTDB rows were absent from the supplied trees, and up to 20 dropped GTDB IDs. iPHoP drops these rows without an error, for example when the trees come from a different GTDB release than the base database's. Non-GTDB base genomes are expected to drop. The step also prints a one-line summary to its log, and it stops with an error if the base host table is missing or unreadable. A run is never stopped because rows were dropped. Predictions and all other numbers are unchanged.
 - **Local contributed modules.** `release --module-dir` freezes trusted module directories and `upgrade --module-release` selects a verified package. Project initialization exposes contributed templates. Modules can require catalog or sample assembly inputs, provide typed `votu_features@1` tables, and declare methods and references read from the run's frozen package. `result_summary` joins selected contributions with their catalog and table hashes, types, units and source states.

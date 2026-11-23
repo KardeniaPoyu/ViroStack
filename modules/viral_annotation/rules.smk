@@ -90,7 +90,10 @@ if CTX.enabled("viral_annotation"):
             params:
                 script=CTX.script("annotation/run_tool.py"),
                 database=lambda wc: _annotation_dbs[wc.tool],
-                proteins=lambda wc: _annotation_proteins if wc.tool == "eggnog" else "",
+                # The whole option or nothing: Snakemake renders an empty {x:q} as nothing, not ''.
+                proteins=lambda wc: (
+                    shlex.join(["--proteins", _annotation_proteins]) if wc.tool == "eggnog" else ""
+                ),
                 out=lambda wc: CTX.result("viral_annotation", wc.tool),
                 work=lambda wc: CTX.work("viral_annotation", wc.tool),
                 context=lambda wc: (
@@ -107,7 +110,7 @@ if CTX.enabled("viral_annotation"):
                 ),
                 settings=json.dumps(_annotation_settings),
             shell:
-                "python {params.script:q} --tool {wildcards.tool:q} --input {input.catalog:q} --proteins {params.proteins:q} "
+                "python {params.script:q} --tool {wildcards.tool:q} --input {input.catalog:q} {params.proteins} "
                 "--database {params.database:q} --output {params.out:q} --work {params.work:q} --log {log:q} "
                 "--threads {threads} --settings {params.settings:q} {params.context}"
 
