@@ -32,7 +32,21 @@ SAFE_ID = re.compile(r"[A-Za-z0-9_.:-]+")
 NO_HITS_LINE = "No hits found. Sorry!"
 NO_HITS_HOST = "No hits found. Sorry"
 UNRESOLVED_HOSTS = {"UNKNOWN", "Unknown"}
-REQUIRED_TABLES = {"ORGANISM", "SPACER_TABLE", "SPACER_ARRAY_LENGTH"}
+# What upstream CrisprOpenDB_HostID.py reads: "from ORGANISM ORG, SPACER_TABLE ST, SPACER_ARRAY_LENGTH SAL",
+# with the columns it selects and joins on. The 2020-05-29 release defines SPACER_ARRAY_LENGTH as a view
+# over SPACER_TABLE (and ORGANISM_SPACER as another view), so a table or a view is accepted.
+REQUIRED_COLUMNS = {
+    "ORGANISM": {"GENEBANK_ID", "ORGANISM_NAME", "SPECIES", "GENUS", "FAMILY", "TORDER"},
+    "SPACER_TABLE": {
+        "SPACER_ID",
+        "GENEBANK_ID",
+        "SPACER",
+        "SPACER_LENGTH",
+        "POSITION_INSIDE_LOCUS",
+        "NUMERO_LOCUS",
+    },
+    "SPACER_ARRAY_LENGTH": {"GENEBANK_ID", "NUMERO_LOCUS", "COUNT_SPACER"},
+}
 SOURCE_FILES = ("CrisprOpenDB/CrisprOpenDB_HostID.py", "CrisprOpenDB/SpacersDB/CrisprOpenDB.py")
 SQLITE_LINK = Path("CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite")
 FAILURE_PATTERN = re.compile(
@@ -77,11 +91,26 @@ def source_files(cli: Path) -> list[Path]:
 def check_sqlite(sqlite_path: Path) -> None:
     """Read-only compatibility check; never creates or upgrades the database."""
     uri = sqlite_path.as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as connection:
-        rows = connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
-        tables = {row[0] for row in rows}
-    if not REQUIRED_TABLES <= tables:
-        raise ValueError("CrisprOpenDB SQLite schema is missing required tables")
+    try:
+        with sqlite3.connect(uri, uri=True) as connection:
+            rows = connection.execute("SELECT name FROM sqlite_master WHERE type IN ('table', 'view')")
+            names = {row[0].upper() for row in rows}
+            missing = sorted(set(REQUIRED_COLUMNS) - names)
+            if missing:
+                raise ValueError(
+                    "CrisprOpenDB SQLite schema is missing required tables or views: " + ", ".join(missing)
+                )
+            for name, required in REQUIRED_COLUMNS.items():
+                # table_info also lists a view's columns (and fails if the view's own tables are missing).
+                columns = {row[1].upper() for row in connection.execute(f'PRAGMA table_info("{name}")')}
+                absent = sorted(required - columns)
+                if absent:
+                    raise ValueError(
+                        f"CrisprOpenDB SQLite {name} lacks columns the upstream host query reads: "
+                        + ", ".join(absent)
+                    )
+    except sqlite3.Error as exc:
+        raise ValueError(f"CrisprOpenDB SQLite database cannot be read: {exc}") from exc
 
 
 def prepare_workspace(work: Path, sqlite_path: Path, cli: Path) -> None:

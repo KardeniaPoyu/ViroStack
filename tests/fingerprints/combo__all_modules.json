@@ -68,7 +68,7 @@
   "workflow/scripts/extensions/run_diamond_panel.py": "73c5bd7bf91918e88feabca83be6032e2e1be9366b26a7fc83b15d23260b75ef",
   "workflow/scripts/extensions/run_hmm_profile.py": "cf3a42388017bc03b4b89227b0d447606981ba3d507baa34885f3c21ed622bee",
   "workflow/scripts/functional_summary/summarize.py": "4f61eb0e12ec4f77179d38e63ce4bca23d34373e4612df9aa33b3db2afc6f775",
-  "workflow/scripts/host/crispropendb.py": "54f93c0dedc67e1b9fcc0997c8c1111c076997e3c58c4d2d787db6196c21e4ee",
+  "workflow/scripts/host/crispropendb.py": "80453094a1e84ead586713563ae76f9ec501e6befc0243f5247c26936d9a9d48",
   "workflow/scripts/host/iphop.py": "5ca30857a64a3f63d2876f06797b78bc66311fbb486b666e1b75482650ec9ea9",
   "workflow/scripts/integration/integrate_mag_virome.py": "8cbe15479960d0c0c776066ffec6d25baf5acd8a66eeba199eee153d39bd470c",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",

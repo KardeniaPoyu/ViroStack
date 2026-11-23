@@ -50,6 +50,14 @@
   DeepVirFinder) are unchanged, and no result changes. `tests/test_shell_arguments.py` parses every
   script command of the plan-fingerprint scenarios, and the commands of these branches, with the
   script's own argument parser.
+- **CrisprOpenDB database check accepts the upstream views.** `crispr_host_prediction` refused the
+  upstream `CrisprOpenDB.sqlite` (release of 2020-05-29) with "schema is missing required tables",
+  because it looked only for tables and that release defines `SPACER_ARRAY_LENGTH` as a view over
+  `SPACER_TABLE`. The check now accepts a table or a view for `ORGANISM`, `SPACER_TABLE` and
+  `SPACER_ARRAY_LENGTH`, and requires the columns the upstream host query in
+  `CrisprOpenDB_HostID.py` selects and joins on. The native tool and its parameters are unchanged, and
+  no result changes. The database registry check (presence of the listed files) did not read the
+  schema and is unchanged.
 
 - **iPHoP custom-database base hosts.** `custom_database.json` now has a `base_hosts` object. It counts the base `Host_Genomes.tsv` rows that `iphop add_to_db` kept and dropped, split into GTDB-accession rows and other rows, how many GTDB rows were absent from the supplied trees, and up to 20 dropped GTDB IDs. iPHoP drops these rows without an error, for example when the trees come from a different GTDB release than the base database's. Non-GTDB base genomes are expected to drop. The step also prints a one-line summary to its log, and it stops with an error if the base host table is missing or unreadable. A run is never stopped because rows were dropped. Predictions and all other numbers are unchanged.
 - **Local contributed modules.** `release --module-dir` freezes trusted module directories and `upgrade --module-release` selects a verified package. Project initialization exposes contributed templates. Modules can require catalog or sample assembly inputs, provide typed `votu_features@1` tables, and declare methods and references read from the run's frozen package. `result_summary` joins selected contributions with their catalog and table hashes, types, units and source states.

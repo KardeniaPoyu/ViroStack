@@ -24,10 +24,39 @@ print(('v1', 'Escherichia', 2))
 """
 
 
-def make_sqlite(path, tables=("ORGANISM", "SPACER_TABLE", "SPACER_ARRAY_LENGTH")):
+# Laid out like the upstream CrisprOpenDB.sqlite of 2020-05-29: tables ORGANISM, SPACER_TABLE and APP,
+# views SPACER_ARRAY_LENGTH (statement as in the release) and ORGANISM_SPACER.
+ORGANISM = (
+    "CREATE TABLE ORGANISM (GENEBANK_ID TEXT, ORGANISM_NAME TEXT, SPECIES TEXT, GENUS TEXT, FAMILY TEXT, "
+    "TORDER TEXT, CLASS TEXT, PHYLUM TEXT)"
+)
+SPACER_TABLE = (
+    "CREATE TABLE SPACER_TABLE (SPACER_ID INTEGER, GENEBANK_ID TEXT, NUMERO_LOCUS INTEGER, SPACER TEXT, "
+    "SPACER_LENGTH INTEGER, POSITION_INSIDE_LOCUS INTEGER)"
+)
+RELEASE_SCHEMA = (
+    ORGANISM,
+    SPACER_TABLE,
+    "CREATE TABLE APP (VERSION TEXT)",
+    "CREATE VIEW SPACER_ARRAY_LENGTH as select GENEBANK_ID, NUMERO_LOCUS, count(SPACER) as COUNT_SPACER "
+    "from SPACER_TABLE group by GENEBANK_ID, NUMERO_LOCUS",
+    "CREATE VIEW ORGANISM_SPACER as select ORG.ORGANISM_NAME, ST.SPACER from ORGANISM ORG, SPACER_TABLE ST "
+    "where ORG.GENEBANK_ID = ST.GENEBANK_ID",
+)
+# The query of upstream CrisprOpenDB_HostID.py (_findHost), for one spacer.
+UPSTREAM_QUERY = (
+    "select ST.SPACER_ID, ST.GENEBANK_ID, ORG.ORGANISM_NAME, ORG.SPECIES, ORG.GENUS, ORG.FAMILY, "
+    "ORG.TORDER, ST.SPACER, ST.SPACER_LENGTH, SAL.COUNT_SPACER, ST.POSITION_INSIDE_LOCUS "
+    "from ORGANISM ORG, SPACER_TABLE ST, SPACER_ARRAY_LENGTH SAL "
+    "where ST.GENEBANK_ID=ORG.GENEBANK_ID and ST.GENEBANK_ID=SAL.GENEBANK_ID "
+    "and ST.NUMERO_LOCUS=SAL.NUMERO_LOCUS and ST.SPACER_ID in (?)"
+)
+
+
+def make_sqlite(path, statements=RELEASE_SCHEMA):
     with sqlite3.connect(path) as connection:
-        for name in tables:
-            connection.execute(f"CREATE TABLE {name} (x TEXT)")
+        for statement in statements:
+            connection.execute(statement)
     return path
 
 
@@ -233,7 +262,7 @@ def test_prepare_rejections(tmp_path, setup):
 
 def test_sqlite_schema_overlap_and_foreign_link_rejected(tmp_path, setup):
     catalog, cli, sqlite_path = setup
-    other = make_sqlite(tmp_path / "other.sqlite", tables=("ORGANISM",))
+    other = make_sqlite(tmp_path / "other.sqlite", statements=(ORGANISM,))
     assert "missing required tables" in execute(*run_args(tmp_path, catalog, cli, other)).stderr
     inside_db = run_args(tmp_path, catalog, cli, sqlite_path, work=tmp_path / "db/w")
     assert "overlap" in execute(*inside_db).stderr
@@ -243,6 +272,45 @@ def test_sqlite_schema_overlap_and_foreign_link_rejected(tmp_path, setup):
     good = make_sqlite(tmp_path / "good/good.sqlite")
     assert execute(*run_args(tmp_path, catalog, cli, good)).returncode == 0
     assert "another database" in execute(*run_args(tmp_path, catalog, cli, sqlite_path)).stderr
+
+
+def test_sqlite_with_the_release_views_is_accepted(tmp_path):
+    path = make_sqlite(tmp_path / "CrisprOpenDB.sqlite")
+    with sqlite3.connect(path) as connection:
+        connection.execute("INSERT INTO ORGANISM VALUES ('G1', 'E. coli', 's', 'g', 'f', 'o', 'c', 'p')")
+        connection.execute("INSERT INTO SPACER_TABLE VALUES (7, 'G1', 1, 'ACGT', 4, 1)")
+        connection.execute("INSERT INTO SPACER_TABLE VALUES (8, 'G1', 1, 'TTTT', 4, 2)")
+        kind = "SELECT type FROM sqlite_master WHERE name = 'SPACER_ARRAY_LENGTH'"
+        assert connection.execute(kind).fetchone() == ("view",)
+        # The fixture answers the upstream query; COUNT_SPACER comes from the view.
+        assert connection.execute(UPSTREAM_QUERY, (7,)).fetchall() == [
+            (7, "G1", "E. coli", "s", "g", "f", "o", "ACGT", 4, 2, 1)
+        ]
+    module.check_sqlite(path)
+
+
+@pytest.mark.parametrize(
+    ("statements", "message"),
+    [
+        ((ORGANISM, SPACER_TABLE), "missing required tables or views: SPACER_ARRAY_LENGTH"),
+        (
+            (
+                ORGANISM,
+                SPACER_TABLE.replace(", POSITION_INSIDE_LOCUS INTEGER", ""),
+                RELEASE_SCHEMA[3],
+            ),
+            "SPACER_TABLE lacks columns the upstream host query reads: POSITION_INSIDE_LOCUS",
+        ),
+        (
+            (ORGANISM, SPACER_TABLE, RELEASE_SCHEMA[3].replace(" as COUNT_SPACER", "")),
+            "SPACER_ARRAY_LENGTH lacks columns the upstream host query reads: COUNT_SPACER",
+        ),
+    ],
+)
+def test_sqlite_without_what_the_upstream_query_reads_is_refused(tmp_path, statements, message):
+    path = make_sqlite(tmp_path / "CrisprOpenDB.sqlite", statements=statements)
+    with pytest.raises(ValueError, match=message):
+        module.check_sqlite(path)
 
 
 def run_dag(tmp_path, modules, databases=True):
