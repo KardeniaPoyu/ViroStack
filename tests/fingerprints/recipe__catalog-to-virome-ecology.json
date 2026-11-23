@@ -89,8 +89,8 @@
   "workflow/envs/genomad.yaml": "1885eb1edb97bd4d8099ee98eda9a2d856f5b8af3a15b6fe8f41637cd09c3c60",
   "workflow/envs/iphop.linux-64.pin.txt": "6c089d2ecf8241cc01c7e62cc2c6b1a43466e9c9e38abd85fda50df98caaf1c8",
   "workflow/envs/iphop.yaml": "07a903a963ba39a770f36a81643a35c2a52262c39558466c3d630c39c42bc08a",
-  "workflow/envs/phabox.linux-64.pin.txt": "179d34d1754c08bab9f0783bdf72f17d09801b34b08f881b3912304c679b9672",
-  "workflow/envs/phabox.yaml": "d43355ad0384d5a3151857f84b50fc46ad1b7686777d0bebc6a526348cfa3f0b",
+  "workflow/envs/phabox.linux-64.pin.txt": "3c7080de3d2bd17d0bfa9140fe5d4b57caf1012d0885a05717e30bb9150dc057",
+  "workflow/envs/phabox.yaml": "732ef6cfed181148de41f601f745461eb40bbffb8207f2869ae032e40e0dfabf",
   "workflow/envs/vcontact3.linux-64.pin.txt": "1869fe79af567084848262e33dbb97cdf107848fafcabc61e25e948e8e5fd662",
   "workflow/envs/vcontact3.yaml": "94035a1c734777fbced70e6228c288da4b89549f79ec8f2531917738404496bc"
  },

@@ -72,7 +72,11 @@ guarantee identical Conda builds.
 - **Dependency fixes without version changes:** DRAM 1.4.6 and CONCOCT 1.1.0 import
   `pkg_resources`, which setuptools 81+ no longer ships, so `dramv` and `mag-binning` pin
   `setuptools<81`. Bioconda ships HUMAnN 3.9 only for Python 3.12, so `humann` uses Python 3.12
-  (the source study's Python 3.10 environment had the same mismatch). A Linux installation of the
+  (the source study's Python 3.10 environment had the same mismatch). PhaBOX 2.1.13 writes a
+  string into an integer column when it builds genus-level clusters in PhaGCN, which pandas 3
+  refuses (`Invalid value 'known_genus' for dtype 'int64'`); the first locked `phabox` environment
+  had pandas 3.0.6 and its `--help` smoke command did not reach that code, so `phabox` pins
+  `pandas<3` (2026-11-23, after the paper pilot failed there). A Linux installation of the
   34 solve-only specifications installed 31 whose main executables ran; these three fixes address
   the rest and have not been reinstalled yet.
 

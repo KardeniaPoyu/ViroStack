@@ -2,6 +2,23 @@
 
 ## 0.1.0-dev — development candidate
 
+- **PhaBOX environment pins pandas below 3 (METHOD CHANGE: environment of `viral_annotation`
+  tool=phabox).** Found on the route-2 pilot (run `from-mp75-pilot-002`): PhaBOX 2.1.13 stopped in PhaGCN
+  at "generating genus level clusters" with `TypeError: Invalid value 'known_genus' for dtype 'int64'`,
+  because it writes a string into an integer column and pandas 3 refuses that (pandas 2 cast the column
+  instead). The locked `phabox` environment had pandas 3.0.6; its smoke command (`phabox2 --help`) never
+  reached that code. `workflow/envs/phabox.yaml` now pins `pandas<3`, and
+  `workflow/envs/phabox.linux-64.pin.txt` swaps pandas 3.0.6 for pandas 2.3.3
+  (`py312hf79963d_1`) and adds its dependency pytz 2026.6; the other 221 packages, PhaBOX 2.1.13 and the
+  CPU-generic PyTorch 2.4.1 build included, are unchanged. The environment was installed on the cluster
+  from exactly this package set (smoke and module imports pass), and PhaBOX `end_to_end` on the pilot's
+  527 query sequences, run in an environment solved from the new YAML (same PhaBOX and pandas 2.3.3, a
+  different PyTorch build), completed all tasks (PhaGCN, PhaMer/PhaVIP, PhaTYP, CHERRY). PhaBOX outputs
+  of runs made with the previous environment do not exist: that environment failed before writing them.
+  Test: `tests/test_envlock.py::test_every_checked_in_pin_file_satisfies_its_yaml` fails on the old pin
+  ("pandas 3.0.6 does not satisfy <3"). Snakemake hashes the pin file into the environment directory, so
+  runs build a new environment rather than reusing the pandas 3 one.
+
 - **CrisprOpenDB runs from a workspace copy of the checkout and never writes into it (bug fix; no method
   change: same tool code, database and parameters).** Found on the cluster: the user's CrisprOpenDB
   checkout carries a local patch in `CrisprOpenDB/CrisprOpenDB_HostID.py` that opens the SQLite next to
