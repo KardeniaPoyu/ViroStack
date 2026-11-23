@@ -2,6 +2,30 @@
 
 ## 0.1.0-dev — development candidate
 
+- **CrisprOpenDB runs from a workspace copy of the checkout and never writes into it (bug fix; no method
+  change: same tool code, database and parameters).** Found on the cluster: the user's CrisprOpenDB
+  checkout carries a local patch in `CrisprOpenDB/CrisprOpenDB_HostID.py` that opens the SQLite next to
+  that file (`os.path.dirname(os.path.abspath(__file__))`) instead of relative to the working directory,
+  as upstream does. The wrapper ran the checkout's own `CL_Interface.py` with the private work directory
+  as its working directory, so the patched lookup missed the work directory's database link, SQLite
+  created an empty `CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite` inside the checkout, and the tool failed
+  with `no such table: ORGANISM` although the pre-flight check of the registered database passed.
+  `crispr_host_run` now copies the checkout's Python files (relative paths kept) into
+  `work/crispr_host_prediction/` and runs the copied `CL_Interface.py` there, so both lookups reach the
+  link. A rerun keeps identical copies, replaces changed ones and removes Python files that are no longer
+  in the checkout; a link or directory where a copy belongs is refused. After the native run the wrapper
+  compares every checkout file (`.git` and Python caches excepted, as in the source identity) with its
+  state before the run and fails, naming the created, changed or removed files, if anything differs.
+  `inputs.json` records the original checkout files and hashes as before, plus `workspace_copy` (the copy's
+  root and files). A checkout that already holds an empty `CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite`
+  from such a failed run should have that file removed: it is part of the checkout's source identity,
+  although the run never reads it. Tests: `tests/test_crispr_host.py` (fake checkouts that open the
+  database relative to the working directory and relative to their own files; a run that creates, changes
+  or removes a checkout file; reruns with stale copies; a link in place of a copy; all 7 new cases failed
+  before the fix, the cwd-relative one only on the new `workspace_copy` record). Plan fingerprints:
+  `alone/crispr_host_prediction` and `combo/all_modules` record the new content hash of
+  `workflow/scripts/host/crispropendb.py`; no job, command or output path changed.
+
 - **Post-run tools read a `viral_abundance` that `extend` reused (bug fix; report and methods text only,
   no method or result change).** Found on the route-2 pilot after the KEGG fix above: a run made by
   `extend --from-run` that reused `viral_abundance` has the module off and no `results/viral_abundance`
