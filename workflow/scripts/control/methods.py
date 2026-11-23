@@ -7,6 +7,12 @@ module that computes something, stating what it did and with which settings; the
 has none), then software, databases and all settings), ``software.tsv`` and ``references.bib``
 (the subset of ``docs/references/references.bib`` the run used). Versions and settings come
 from the run, never from today's defaults. The text is a draft for the authors to edit.
+
+A run made by ``extend --from-run`` that reused viral_abundance has the module off in its own
+configuration; its draft still gets a viral_abundance paragraph, written from the source run's records
+(settings of the attempt the reuse record names, tool versions, breadth_filtered status record) and
+naming that run by its directory name and identity, and the consumers bound to the reused matrices
+say so instead of "the supplied abundance table".
 """
 
 from __future__ import annotations
@@ -17,11 +23,15 @@ import re
 from pathlib import Path
 
 from control.config import (
+    ABUNDANCE_FILES,
     BREADTH_POLICY,
     BUILTIN_MODULES,
     ConfigError,
+    abundance_folder,
+    abundance_producer,
     recorded_default_policy,
     recorded_policy_file,
+    reuses_abundance,
 )
 
 # tool key -> (display name, package names to look up, citation key or None)
@@ -87,6 +97,18 @@ class RunContext:
         config = config or {}
         self.modules = config.get("modules") or {}
         self.inputs = config.get("inputs") or {}
+        self.reuse = config.get("reuse") if reuses_abundance(config) else None
+
+    def reused_matrix(self, path) -> tuple[str | None, str] | None:
+        """(policy, source run name) when ``path`` is a viral_abundance matrix reused from another run."""
+        if not path or self.reuse is None:
+            return None
+        for entry in self.reuse["entries"]:
+            if entry["module"] == "viral_abundance" and Path(str(entry["path"])) == Path(str(path)):
+                folder = Path(str(entry["path"])).parent.name
+                policy = next((name for name in ABUNDANCE_FILES if abundance_folder(name) == folder), None)
+                return policy, Path(str(self.reuse["source_run"])).name
+        return None
 
     def enabled(self, module: str) -> bool:
         return bool((self.modules.get(module) or {}).get("enabled"))
@@ -283,6 +305,11 @@ def tpm_source(explicit, run: RunContext, policy: str | None = None) -> str:
 
     No policy (or "default") is the run's own default policy (run_default_policy), which the consumers'
     rules resolved in that run."""
+    reused = run.reused_matrix(explicit)
+    if reused:
+        policy, source = reused
+        shown = f" ({policy} policy)" if policy else ""
+        return f"the vOTU TPM matrix of viral_abundance{shown}, reused from run `{source}`"
     if explicit:
         return "the supplied abundance table"
     if policy in (None, "default"):
@@ -798,6 +825,11 @@ def functional_summary(p, n, run):
                 if p["kegg"]["likely_bacterial_carriers"] == "exclude"
                 else ""
             )
+            + (
+                f" TPM and mapped reads came from {tpm_source(p['kegg']['tpm'], run)} and its read-count matrix."
+                if p["kegg"].get("tpm")
+                else ""
+            )
         )
     return " ".join(texts) or NOTHING_SELECTED
 
@@ -1286,6 +1318,55 @@ def abundance_paragraph(p: dict, n, counted: str | None = "primary") -> str:
     return " ".join(text)
 
 
+def abundance_reuse(effective: dict, run: Path) -> dict | None:
+    """What a run made by ``extend --from-run`` records of the viral_abundance it reused; None otherwise.
+
+    ``name``, ``identity`` and ``attempt`` of the source run come from the reuse record (the directory
+    name, not the path: the draft goes into submission packages). ``parameters``, ``effective``,
+    ``versions`` and ``run`` come from the source run's own records; ``error`` says why they could not be
+    read (the paragraph then says so instead of describing a method)."""
+    if not reuses_abundance(effective):
+        return None
+    record = effective["reuse"]
+    reuse = {
+        "name": Path(str(record.get("source_run"))).name,
+        "identity": str(record.get("source_run_identity") or "?")[:12],
+        "attempt": str(record.get("source_attempt") or "?")[:12],
+        "error": None,
+    }
+    try:
+        producer = abundance_producer(effective, run)
+        source_record = json.loads((producer.run / "provenance/run.json").read_text())
+    except (OSError, ValueError) as exc:
+        return {**reuse, "error": str(exc)}
+    environments = (source_record.get("scientific_identity") or {}).get("environments", {})
+    return {
+        **reuse,
+        "run": producer.run,
+        "effective": producer.effective,
+        "parameters": producer.parameters(),
+        "versions": installed_versions(environments),
+    }
+
+
+def reused_abundance_paragraph(reuse: dict) -> str:
+    """The viral_abundance paragraph of a run that reused the module's matrices from another run."""
+    text = (
+        f"Abundance was not computed again in this run: the viral_abundance matrices of run `{reuse['name']}` "
+        f"(run identity `{reuse['identity']}`, attempt `{reuse['attempt']}`) were reused with ViroStack's "
+        "`extend --from-run`, which reuses a product only when the samples and the settings, inputs, "
+        "databases and code of the module and of every module upstream of it are unchanged."
+    )
+    if reuse["error"] is not None:
+        return text + (
+            f" That run's records could not be read when this draft was written ({reuse['error']}); take "
+            "the abundance method from that run's own methods draft."
+        )
+    n = lambda tool: named(tool, reuse["versions"])  # noqa: E731
+    method = abundance_paragraph(reuse["parameters"], n, breadth_record_set(reuse["run"]))
+    return f"{text} That run computed them as follows. {method}"
+
+
 def flatten(value, prefix=""):
     if isinstance(value, dict):
         for key, inner in value.items():
@@ -1362,12 +1443,27 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         name for name, entry in modules.items() if name not in BUILTIN_MODULES and entry.get("enabled")
     )
     statements, references = contributed_methods(data, contributed)
-    enabled = [name for name in BUILTIN_MODULES if modules.get(name, {}).get("enabled")] + contributed
+    reuse = abundance_reuse(data["effective"], run)
+    enabled = [
+        name
+        for name in BUILTIN_MODULES
+        if modules.get(name, {}).get("enabled") or (name == "viral_abundance" and reuse)
+    ] + contributed
     used = ["snakemake"] + [
         tool
         for name in enabled
+        if not (name == "viral_abundance" and reuse)
         for tool in module_tools(name, modules[name]["parameters"], data["effective"])
     ]
+    if reuse and reuse["error"] is None:
+        # The source run's tools, with the versions it recorded (also when this run used another one).
+        reused_tools = module_tools("viral_abundance", reuse["parameters"], reuse["effective"])
+        used += reused_tools
+        for tool in reused_tools:
+            for package in TOOLS[tool][1]:
+                found = reuse["versions"].get(package.lower())
+                if found:
+                    versions.setdefault(package.lower(), set()).update(found)
     used = list(dict.fromkeys(used))
     resources = identity.get("databases", {})
     lines = [
@@ -1387,11 +1483,14 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
         "",
     ]
     for name in enabled:
-        text = (
-            statements.get(name)
-            if name in statements
-            else paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
-        )
+        if name == "viral_abundance" and reuse:
+            text = reused_abundance_paragraph(reuse)
+        else:
+            text = (
+                statements.get(name)
+                if name in statements
+                else paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
+            )
         if text is not None:
             if name in RESULT_SENTENCES:
                 text += RESULT_SENTENCES[name](run)
@@ -1415,12 +1514,15 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     lines += [f"| {name} | {entry.get('version', '?')} |" for name, entry in sorted(resources.items())]
     lines += ["", "## Settings of the enabled modules", ""]
     for name in enabled:
-        lines += [f"### {name}", "", "| Setting | Value |", "|---|---|"]
-        lines += [
-            f"| `{key}` | `{json.dumps(value)}` |"
-            for key, value in flatten(modules[name]["parameters"])
-            if key
-        ]
+        settings = modules[name]["parameters"]
+        heading = f"### {name}"
+        if name == "viral_abundance" and reuse:
+            if reuse["error"] is not None:
+                continue
+            settings = reuse["parameters"]
+            heading += f" (recorded by run `{reuse['name']}`, reused)"
+        lines += [heading, "", "| Setting | Value |", "|---|---|"]
+        lines += [f"| `{key}` | `{json.dumps(value)}` |" for key, value in flatten(settings) if key]
         lines.append("")
     out.mkdir(parents=True, exist_ok=True)
     methods, software, bib = out / "methods.md", out / "software.tsv", out / "references.bib"

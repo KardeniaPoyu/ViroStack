@@ -25,6 +25,12 @@ A product table is copied only when it matches the run's own completed-product r
 (``provenance/products.json``, checked by ``control.products.verify_import``, as imports are): a table
 changed after the run, one without a receipt, or a run whose writer is still active is refused (EXP002)
 before anything is written.
+
+A run made by ``extend --from-run`` that reused viral_abundance has no ``results/viral_abundance`` of its
+own: its abundance tables are the source run's (``control.config.abundance_producer``), copied under the
+same names, checked against the source run's receipt, and listed in ``manifest.tsv`` with their path
+relative to this run (``../SOURCE/results/viral_abundance/...``). A reused set whose source run cannot be
+read is refused (EXP002).
 """
 
 from __future__ import annotations
@@ -32,15 +38,17 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
 
 from control.audit import write_audit
-from control.config import ConfigError
+from control.config import ConfigError, abundance_producer, reuses_abundance
 from control.identity import IdentityError
 from control.methods import write_methods
 from control.products import verify_import
+from control.status import latest_effective_config
 
 EXPORT_MANIFEST = "export_manifest.tsv"
 EXPORT_FIELDS = ["file", "bytes", "sha256"]
@@ -147,15 +155,35 @@ def write_databases(identity: dict, path: Path) -> Path:
     return path
 
 
-def verified_tables(run: Path) -> list[str]:
-    """The SUPPLEMENTARY tables the run has, each matching its completed-product receipt; else EXP002."""
-    present = [relative for relative in SUPPLEMENTARY if (run / relative).is_file()]
-    problems = []
-    for relative in present:
+def table_sources(run: Path) -> list[tuple[str, Path, str]]:
+    """(SUPPLEMENTARY name, file, its path relative to the run) of the tables the run has, own or reused.
+
+    viral_abundance's tables come from the source run when the run reused them (abundance_producer)."""
+    abundance_run = run
+    effective = latest_effective_config(run)
+    if reuses_abundance(effective):
         try:
-            verify_import(run / relative)
+            abundance_run = abundance_producer(effective, run).run
+        except ValueError as exc:
+            raise ConfigError(f"{run}: {exc}", code="EXP002") from None
+    sources = []
+    for relative in SUPPLEMENTARY:
+        owner = abundance_run if relative.startswith("results/viral_abundance/") else run
+        path = owner / relative
+        if path.is_file():
+            sources.append((relative, path, relative if owner == run else os.path.relpath(path, run)))
+    return sources
+
+
+def verified_tables(run: Path) -> list[tuple[str, Path, str]]:
+    """The tables of table_sources, each matching its completed-product receipt; else EXP002."""
+    present = table_sources(run)
+    problems = []
+    for _, path, shown in present:
+        try:
+            verify_import(path)
         except IdentityError as exc:
-            problems.append(f"{relative} ({exc})")
+            problems.append(f"{shown} ({exc})")
     if problems:
         more = f"; and {len(problems) - 5} more" if len(problems) > 5 else ""
         raise ConfigError(
@@ -237,13 +265,12 @@ def write_export_manifest(folder: Path) -> Path:
     return manifest
 
 
-def write_supplementary(run: Path, out: Path, tables: list[str]) -> list[Path]:
+def write_supplementary(out: Path, tables: list[tuple[str, Path, str]]) -> list[Path]:
     """Copies of ``tables`` (verified_tables) with ``manifest.tsv`` (source path, size, SHA-256)."""
     out.mkdir(parents=True, exist_ok=True)
     rows = []
-    for relative in tables:
-        source = run / relative
-        target = out / relative.removeprefix("results/").replace("/", "__")
+    for name, source, relative in tables:
+        target = out / name.removeprefix("results/").replace("/", "__")
         shutil.copyfile(source, target)
         rows.append([target.name, relative, source.stat().st_size, sha256(source)])
     manifest = out / "manifest.tsv"
@@ -291,7 +318,7 @@ def write_export(run: Path, out: Path, repo: Path) -> list[Path]:
         write_methods(run, staging / "methods", repo)
         write_databases(record.get("scientific_identity", {}), staging / "databases.tsv")
         write_audit(run, staging / "audit", repo)
-        write_supplementary(run, staging / "supplementary", tables)
+        write_supplementary(staging / "supplementary", tables)
         write_data_availability(record, staging / "data-availability.md")
         write_export_manifest(staging)
         if replaced:

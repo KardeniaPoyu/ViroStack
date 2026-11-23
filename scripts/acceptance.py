@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
-from control.config import BREADTH_POLICY, MODULES, recorded_abundance  # noqa: E402
+from control.config import BREADTH_POLICY, MODULES, reuses_abundance, run_abundance  # noqa: E402
 from control.errors import render_error  # noqa: E402
 from control.identity import IdentityError, file_hash, identify_path  # noqa: E402
 from control.stage_acceptance import ACCEPTED_STATES, accept_stage  # noqa: E402
@@ -85,6 +85,12 @@ def inside(run, path):
     return path == run or run in path.parents
 
 
+def shown(run, path):
+    """A path in the run relative to it; a reused product of another run as it is."""
+    path = Path(path)
+    return str(path.relative_to(run.run)) if inside(run.run, path) else str(path)
+
+
 class Run:
     def __init__(self, run):
         self.run = Path(run).resolve()
@@ -102,10 +108,15 @@ class Run:
         return name in self.modules
 
     def abundance(self, metric):
-        """(policy, path) of the run's own default-policy matrix (its recorded configuration; breadth_filtered
-        when it names none, B4-D5), the one its consumers read; ValueError with the reason when there is no
-        recorded configuration or viral_abundance is not enabled in it."""
-        return recorded_abundance(self.effective, self.run, metric)
+        """(policy, path) of the run's default-policy matrix (its recorded configuration; breadth_filtered
+        when it names none, B4-D5), the one its consumers read: the source run's when this run was made by
+        `extend --from-run` with viral_abundance reused. ValueError with the reason when there is no
+        recorded configuration or viral_abundance is neither enabled nor reused in it."""
+        return run_abundance(self.effective, self.run, metric)
+
+    def has_abundance(self):
+        """viral_abundance ran in this run or was reused from another one (`extend --from-run`)."""
+        return self.enabled("viral_abundance") or reuses_abundance(self.effective)
 
     def catalog_path(self):
         if self.enabled("viral_catalog"):
@@ -253,14 +264,15 @@ def abundance_tables(run):
 
     The viral_abundance matrix is the TPM of the run's own default policy, from that policy's folder
     (coverm_primary/ for runs of the current default, breadth_filtered/ for runs configured that way,
-    the unprefixed names for breadth_filtered runs of releases before B4-D5)."""
+    the unprefixed names for breadth_filtered runs of releases before B4-D5); the source run's when this
+    run reused viral_abundance (`extend --from-run`)."""
     found, skipped = [], []
     long_table = run.results / "result_summary/abundance.tsv"
     if run.enabled("result_summary") and long_table.is_file():
         rows, fields = rows_of(long_table)
         key = "sample" if "sample" in fields else "sample_id"
         found.append(("result_summary", long_table, {r["votu"] for r in rows}, {r[key] for r in rows}))
-    if run.enabled("viral_abundance"):
+    if run.has_abundance():
         try:
             _, matrix = run.abundance("tpm")
         except ValueError as exc:
@@ -283,7 +295,7 @@ def check_abundance(run):
     samples = set(run.samples())
     out = list(skipped)
     for module, path, votus, columns in tables:
-        relative = path.relative_to(run.run)
+        relative = shown(run, path)
         problems, notes = [], []
         if catalog is None:
             notes.append(f"vOTU subset not checked ({why})")
@@ -430,7 +442,7 @@ def check_tpm(run):
     breadth rule without renormalising (risk R14), so a sample sums to at most 1e6: checked are no
     negative value and no sum above 1e6. In both, a zero count must have zero TPM and RPKM."""
     name, module = "tpm_sums_and_zero_counts", "viral_abundance"
-    if not run.enabled(module):
+    if not run.has_abundance():
         return [result(name, module, SKIP, f"{module} is not enabled")]
     try:
         policy, tpm_path = run.abundance("tpm")
@@ -439,7 +451,7 @@ def check_tpm(run):
     except ValueError as exc:
         return [result(name, module, SKIP, f"default abundance policy unknown: {exc}")]
     if not tpm_path.is_file():
-        return [result(name, module, FAIL, f"missing {tpm_path.relative_to(run.run)}")]
+        return [result(name, module, FAIL, f"missing {shown(run, tpm_path)}")]
     tpm, samples = matrix(tpm_path)
     renormalised = policy == BREADTH_POLICY
     problems = []
@@ -469,7 +481,9 @@ def check_tpm(run):
                     if value:
                         problems.append(f"{votu} in {sample}: count 0 but {label} {value:g}")
     rule = "each sample 1e6 or 0" if renormalised else "each sample at most 1e6, not renormalised (R14)"
-    detail = f"{tpm_path.relative_to(run.run)} (policy {policy}; {rule}): {len(tpm)} vOTUs, {len(samples)} samples{note}"
+    detail = (
+        f"{shown(run, tpm_path)} (policy {policy}; {rule}): {len(tpm)} vOTUs, {len(samples)} samples{note}"
+    )
     return [result(name, module, FAIL if problems else PASS, detail, problems)]
 
 

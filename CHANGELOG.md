@@ -2,6 +2,34 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Post-run tools read a `viral_abundance` that `extend` reused (bug fix; report and methods text only,
+  no method or result change).** Found on the route-2 pilot after the KEGG fix above: a run made by
+  `extend --from-run` that reused `viral_abundance` has the module off and no `results/viral_abundance`
+  of its own, and the post-run tools read only the run's own folder and settings, so on such a run
+  `audit` reported read proportions as `not_assessed` ("viral_abundance did not run") and computed no
+  TPM shares, `compare` refused the run (`SEN003`), `scripts/acceptance.py` skipped its abundance checks
+  (`Run.abundance` raised), `export` copied no abundance table, and the methods draft had no
+  `viral_abundance` paragraph while the bound consumers said "the supplied abundance table". New
+  `control.config.abundance_producer` follows the run's reuse record to the source run and reads the
+  configuration of the attempt it names, so every tool takes the source run's recorded `default_policy`
+  set, the matrices `config/reuse.yaml` bound to the consumers; `run_abundance` replaces
+  `recorded_abundance` in `audit`, `compare` and `acceptance`. `audit` takes the mapping summary and the
+  QC read totals from the source run (the run that mapped the reads) and names it in `reused_from` and
+  `tpm_reused_from`; `compare.json` has a new key `abundance_reused_from` (null for a run's own set) and
+  checks the reused tables against the source run's receipt; `export` copies the source run's abundance
+  tables under the usual names, verified against that run's receipt, with their path relative to the run
+  (`../SOURCE/results/viral_abundance/...`) in `supplementary/manifest.tsv`, and refuses a reused set whose
+  source run cannot be read (`EXP002`); the methods draft gets a `viral_abundance` paragraph saying the
+  matrices were reused and naming the source run by directory name, identity and attempt, followed by
+  that run's own method (its settings, tool versions and `breadth_filtered` record set), its settings
+  table and its tool versions in the software list, and the bound consumers name "the vOTU TPM matrix of
+  viral_abundance (POLICY policy), reused from run `SOURCE`". The KEGG paragraph names its TPM and count
+  source whenever `functional_summary.kegg.tpm` is set. Runs that computed `viral_abundance` themselves
+  read exactly as before. Tests: `tests/test_extend_reused_abundance_tools.py` (7, all failing before the
+  fix) builds a real extension with `extend_run` over a finished source run and runs each tool on it. Plan
+  fingerprints: six scenarios record the new content hashes of `control/config.py` and
+  `control/errors.py` (`SEN003` text); no job, command or output path changed.
+
 - **`extend` connects the KEGG summary to a reused `viral_abundance` (bug fix; interface addition, no
   method change).** Found on the route-2 pilot: `extend --from-run` reused `viral_abundance` (bound its
   matrices, switched the module off), but the KEGG summary read its abundance only through the in-run

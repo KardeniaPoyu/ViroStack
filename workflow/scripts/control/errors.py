@@ -322,8 +322,10 @@ REGISTRY: dict[str, ErrorInfo] = {
         "A run's abundance policy cannot be named from its records",
         "`compare` reads each run's TPM from its own `viral_abundance.default_policy`, taken from the",
         "effective configuration its latest attempt recorded; a configuration that names none is read as",
-        "`breadth_filtered`. The message says what is missing: give runs with a recorded configuration and",
-        "viral_abundance on. A run whose configuration records the protocol `bwa_coverm_primary_strict`",
+        "`breadth_filtered`; a run made by `extend --from-run` that reused viral_abundance is read through",
+        "the source run's recorded configuration. The message says what is missing: give runs with a",
+        "recorded configuration and viral_abundance on (or reused from a source run that still has its",
+        "records). A run whose configuration records the protocol `bwa_coverm_primary_strict`",
         "(a release before abundance policies) is not read as `breadth_filtered`; compare it by hand.",
     ),
     "SEN004": _info(
