@@ -17,7 +17,7 @@ module does: [module guide](../modules/README.md).
 
 Each level is distinct: a passing test suite, an environment solve, an installation, a scheduler run
 and scientific acceptance establish different things. No module has reached L5 or L6, and every
-L3/L4 row below used synthetic or toy input. When promoting a module, record the exact version,
+L3/L4 row below used synthetic or toy input, except `mag_abundance` (two samples of pilot data). When promoting a module, record the exact version,
 input, resource identity, environment, result and remaining limits.
 
 ## By module
@@ -64,7 +64,7 @@ scenario selects are not covered.
 | `mag_quality` | <=L2 | | CheckM2/GUNC runs | |
 | `mag_collection` | <=L2 | | Real-tool run | |
 | `mag_catalog` | <=L2 | | Dereplication and taxonomy runs | |
-| `mag_abundance` | <=L2 | | CoverM on MAGs | |
+| `mag_abundance` | L4 (pilot data, two samples) | CoverM 0.8.0 `genome --coupled` with strobealign 0.18.0 and samtools 1.23.1 (the `coverm` environment built from its pin file) on the 228 dereplicated MAGs of the source study and the QC reads of CK0_1 and PHBFH_e_1 (86.9 million read pairs for CK0_1), through `pipeline.py` with the Slurm profile of the route-2 pilot's part B project (run-002, release 0e7eb1bd1887 of commit `04bb4a6`, 2026-11-24, module defaults). Compared with the source study's tables: same rows, unmapped 35.455723 % against 35.455738 % (CK0_1), median relative difference about 0.04 %, at most 3.8 %; one CK0_1 job outside the workflow with the same command, environment and reads but the genomes in the source run's directory order matched all 687 cells, so the difference is the genome order (CHANGELOG). Before the strobealign pin (0.20.0, run-001) the median difference was about 1 % | Output contract checks on more samples; independent check of the relative abundance | `alone/mag_abundance` `462bcd0014af` verified at `04bb4a6` (part B run-002; equal digest at that commit; the scenario's settings are the module defaults the run used) |
 | `mag_annotation` | <=L2 | | eggNOG/KOfam/DIAMOND runs | |
 | `host_prediction` | <=L2 | | iPHoP, WiSH, RaFAH runs | |
 | `gene_sharing` | L3 (installation) | vConTACT3 3.2.4 in an isolated Linux environment: dependency check, CLI version/help, MMseqs2 18.8cc5c and Networkit 11.0 checks passed; the 15 source Python files, version file and HTML template matched source. Installed `tqdm` is 4.66.3 (Conda metadata still lists 4.70.0) | Reference database, sample analysis | `alone/gene_sharing` `59038e4a8450` watched from `ea9648c` (2026-11-16); the installation's content was not recorded; execution content changed since (audit V27 added the empty-catalog path; audit R28 added gzip catalog staging with the original file hash preserved; the installation is unchanged) |

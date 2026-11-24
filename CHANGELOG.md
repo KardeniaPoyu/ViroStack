@@ -14,7 +14,14 @@
   `strobealign-0.18.0-hab7d0fd_0` (the build of the source environment, which depends only on glibc);
   the other packages are unchanged. The viral matrices of the same check were equal cell by cell: their
   CoverM runs read BWA alignments (`coverm contig --bam-files`) and do not call strobealign, so the
-  `abundance` environment is not changed. Not yet run with the new environment. Test:
+  `abundance` environment is not changed. Run with the new environment on the same two samples
+  (part B run-002, release 0e7eb1bd1887, 2026-11-24): unmapped 35.455723 % against 35.455738 % for
+  CK0_1, median relative difference about 0.04 %. The rest comes from the order of the genomes: the
+  source run gave CoverM the MAG folder, which it concatenates in directory-listing order, and
+  ViroStack passes the files sorted by name, so reads that align equally well to two MAGs are placed
+  differently. One CK0_1 job outside the workflow with the same command, environment and reads, but
+  the genomes in the source run's order, reproduced the source table in all 687 cells. ViroStack keeps
+  the sorted order, which does not depend on the file system. Test:
   `tests/test_envlock.py::test_every_checked_in_pin_file_satisfies_its_yaml` fails on the old pin
   ("strobealign 0.20.0 does not satisfy =0.18.0").
 
