@@ -63,6 +63,10 @@ guarantee identical Conda builds.
   CheckV uses pyrodigal-gv rather than a Prodigal executable.
 - **Abundance** uses exact matches for CoverM 0.8.0, BWA 0.7.19 and samtools 1.23.1 so Conda prefix
   matching cannot pick later patch versions.
+- **CoverM** (`coverm`, used by `mag_abundance`) also pins strobealign 0.18.0, the version of the
+  source study's environment: CoverM `genome` maps reads with strobealign, and 0.20.0 changed about 1 %
+  of each MAG's values on the pilot's two samples (2026-11-24). The `abundance` environment keeps
+  strobealign 0.20.0 in its lock, because its CoverM reads BWA alignments and never calls it.
 - **DIAMOND builder** pins `diamond=2.0.4`; the preparation DAG gives it one thread
   (`diamond makedb --threads 1`).
 - **vConTACT3 3.2.4** (Python 3.10): the post-deployment script installs the fixed source commit

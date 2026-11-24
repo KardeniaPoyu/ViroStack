@@ -2,6 +2,22 @@
 
 ## 0.1.0-dev — development candidate
 
+- **CoverM environment pins strobealign 0.18.0 (METHOD CHANGE: environment of `mag_abundance`).**
+  Found on the route-2 pilot's part B check (`pilot.sh B2-compare`, 2026-11-24): CoverM 0.8.0
+  `genome` on the 228 old mp75 MAGs and the same reads (the old `analysis_*.fq.gz` are links to the
+  `01_qc/clean_*.fq.gz` files ViroStack read), with the same methods, gave values different from the
+  source study's in almost every cell (median relative difference about 1 %, at most 3.4 %, Pearson
+  r > 0.9999; unmapped 36.09 % against 35.46 % for CK0_1). CoverM maps these reads with strobealign;
+  the source environment `microplastic-abundance` had strobealign 0.18.0 and the locked `coverm`
+  environment 0.20.0, which CoverM 0.8.0 accepts. `workflow/envs/coverm.yaml` now pins
+  `strobealign=0.18.0`, and `workflow/envs/coverm.linux-64.pin.txt` swaps the 0.20.0 package for
+  `strobealign-0.18.0-hab7d0fd_0` (the build of the source environment, which depends only on glibc);
+  the other packages are unchanged. The viral matrices of the same check were equal cell by cell: their
+  CoverM runs read BWA alignments (`coverm contig --bam-files`) and do not call strobealign, so the
+  `abundance` environment is not changed. Not yet run with the new environment. Test:
+  `tests/test_envlock.py::test_every_checked_in_pin_file_satisfies_its_yaml` fails on the old pin
+  ("strobealign 0.20.0 does not satisfy =0.18.0").
+
 - **PhaBOX environment pins pandas below 3 (METHOD CHANGE: environment of `viral_annotation`
   tool=phabox).** Found on the route-2 pilot (run `from-mp75-pilot-002`): PhaBOX 2.1.13 stopped in PhaGCN
   at "generating genus level clusters" with `TypeError: Invalid value 'known_genus' for dtype 'int64'`,
