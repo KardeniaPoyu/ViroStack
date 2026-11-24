@@ -2,6 +2,17 @@
 
 ## 0.1.0-dev — development candidate
 
+- **A job that sacct does not list yet no longer stops the Slurm controller.** The cluster-generic
+  status command `profiles/slurm-generic/status-sacct.sh` exited with an error when sacct had no row
+  for a job, and Snakemake then shut the controller down. A job submitted seconds earlier can be
+  missing from sacct until slurmdbd records it: the route-2 formal run (2026-11-24) stopped this way
+  12 minutes after start, on its first status checks, while its four jobs ran on normally. Now a job
+  missing from sacct but listed by `squeue` is reported as running, and a job neither knows is looked
+  up in sacct again (6 more times, 10 s apart, by default) before the error. Scheduling only; no result
+  changes. Tests: `tests/profile/test_slurm_generic.py::test_job_not_yet_in_sacct_but_queued_is_running`,
+  `test_job_appearing_in_sacct_after_a_retry_is_read` and
+  `test_job_unknown_to_sacct_and_squeue_after_retries_is_an_error` fail without the fix.
+
 - **Result tables are readable by the project group again.** `lib/tables.py` wrote every table
   through `tempfile.mkstemp`, which creates files with mode 0600, so on the route-2 pilot (2026-11-24)
   group members could not read tables such as `dramv/annotations.tsv` or `viral_diversity/*.tsv`.

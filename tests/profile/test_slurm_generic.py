@@ -87,12 +87,73 @@ def test_submit_passes_arguments_without_shell_and_logs_under_run(tmp_path):
 )
 def test_sacct_requires_matching_known_terminal_status(tmp_path, output, expected, code):
     executable(tmp_path / "sacct", 'import os, sys\nsys.stdout.write(os.environ["FAKE_STATUS"])\n')
-    env = dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}', FAKE_STATUS=output)
+    executable(tmp_path / "squeue", "import sys\nsys.exit(1)\n")  # not queued either
+    env = dict(
+        os.environ,
+        PATH=f'{tmp_path}:{os.environ["PATH"]}',
+        FAKE_STATUS=output,
+        VIROSTACK_SACCT_RETRIES="1",
+        VIROSTACK_SACCT_WAIT="0",
+    )
     result = subprocess.run(
         ["bash", str(PROFILE / "status-sacct.sh"), "12"], env=env, text=True, capture_output=True
     )
     assert result.returncode == code
     assert result.stdout.strip() == expected
+
+
+def fake_slurm(tmp_path, sacct_rows, squeue_state):
+    """sacct answers from a list of outputs, one per call (the last repeats); squeue prints a state or fails."""
+    rows = tmp_path / "rows.json"
+    rows.write_text(json.dumps(sacct_rows))
+    calls = tmp_path / "calls"
+    executable(
+        tmp_path / "sacct",
+        "import json, os, sys\n"
+        f"rows = json.load(open({str(rows)!r}))\n"
+        f"calls = {str(calls)!r}\n"
+        "n = len(open(calls).read()) if os.path.exists(calls) else 0\n"
+        "open(calls, 'a').write('x')\n"
+        "sys.stdout.write(rows[min(n, len(rows) - 1)])\n",
+    )
+    squeue = f"print({squeue_state!r})\n" if squeue_state else "import sys\nsys.exit(1)\n"
+    executable(tmp_path / "squeue", squeue)
+    env = dict(
+        os.environ,
+        PATH=f'{tmp_path}:{os.environ["PATH"]}',
+        VIROSTACK_SACCT_RETRIES="3",
+        VIROSTACK_SACCT_WAIT="0",
+    )
+    return env, calls
+
+
+@pytest.mark.parametrize("state", ["PENDING", "RUNNING"])
+def test_job_not_yet_in_sacct_but_queued_is_running(tmp_path, state):
+    """A just-submitted job missing from sacct stopped the formal run's controller (2026-11-24)."""
+    env, _ = fake_slurm(tmp_path, [""], state)
+    result = subprocess.run(
+        ["bash", str(PROFILE / "status-sacct.sh"), "12"], env=env, text=True, capture_output=True
+    )
+    assert (result.returncode, result.stdout.strip()) == (0, "running")
+
+
+def test_job_appearing_in_sacct_after_a_retry_is_read(tmp_path):
+    env, calls = fake_slurm(tmp_path, ["", "", "12|COMPLETED|0:0\n"], None)
+    result = subprocess.run(
+        ["bash", str(PROFILE / "status-sacct.sh"), "12"], env=env, text=True, capture_output=True
+    )
+    assert (result.returncode, result.stdout.strip()) == (0, "success")
+    assert len(calls.read_text()) == 3
+
+
+def test_job_unknown_to_sacct_and_squeue_after_retries_is_an_error(tmp_path):
+    env, calls = fake_slurm(tmp_path, [""], None)
+    result = subprocess.run(
+        ["bash", str(PROFILE / "status-sacct.sh"), "12"], env=env, text=True, capture_output=True
+    )
+    assert result.returncode == 1 and result.stdout.strip() == ""
+    assert "no matching allocation" in result.stderr
+    assert len(calls.read_text()) == 4  # the first query and three retries
 
 
 def test_sacct_command_failure_is_not_success(tmp_path):
