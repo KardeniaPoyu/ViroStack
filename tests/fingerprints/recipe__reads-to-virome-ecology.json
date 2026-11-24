@@ -72,7 +72,7 @@
   "workflow/scripts/lib/producer_states.py": "d59c7b19b92839b873160bb0f690bc248bd5e9a910cdae008356b37a14a6c573",
   "workflow/scripts/lib/result_adapters.py": "6a98496ab7df6b4832cfef037129e58e3e691f92ee40221d1a395f1d353a3893",
   "workflow/scripts/lib/states.py": "0613bac564fd1cf011ca215e6795d40ef6ae209bd2fb0568339e397ac787869e",
-  "workflow/scripts/lib/tables.py": "10da6fd4cd1c9e5adec101aab28c3191aa29004722d5036464e3201711e3af79",
+  "workflow/scripts/lib/tables.py": "04b1f5798c42985c89f0a6c9ae0fea258417bbff3992a5e720cfabd71c9f3446",
   "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
   "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
   "workflow/scripts/mag/operations.py": "feb2602c7b6c84e581d352cff7f22ff5c4174abee980eacfe253ea276f99df3f",

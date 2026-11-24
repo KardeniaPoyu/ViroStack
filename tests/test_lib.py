@@ -1,6 +1,8 @@
 """Shared table, FASTA and state helpers used by new workflow scripts."""
 
 import json
+import os
+import stat
 import sys
 from pathlib import Path
 
@@ -18,6 +20,17 @@ def test_tsv_round_trip_writes_missing_as_na(tmp_path):
     write_tsv(path, [{"a": 1, "b": None}], ["a", "b"])
     assert path.read_text() == "a\tb\n1\tNA\n"
     assert read_tsv(path, required=["a"]) == (["a", "b"], [{"a": "1", "b": "NA"}])
+
+
+@pytest.mark.parametrize("mask, mode", [(0o022, 0o644), (0o002, 0o664), (0o077, 0o600)])
+def test_tsv_gets_the_mode_of_an_ordinary_file(tmp_path, mask, mode):
+    """Tables were written 0600 through mkstemp, so the project group could not read results."""
+    old = os.umask(mask)
+    try:
+        write_tsv(tmp_path / "t.tsv", [{"a": 1}], ["a"])
+    finally:
+        os.umask(old)
+    assert stat.S_IMODE((tmp_path / "t.tsv").stat().st_mode) == mode
 
 
 @pytest.mark.parametrize("text", ["", "a\ta\n1\t2\n", "a\tb\n1\n"])

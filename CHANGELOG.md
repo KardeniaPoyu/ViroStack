@@ -2,6 +2,12 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Result tables are readable by the project group again.** `lib/tables.py` wrote every table
+  through `tempfile.mkstemp`, which creates files with mode 0600, so on the route-2 pilot (2026-11-24)
+  group members could not read tables such as `dramv/annotations.tsv` or `viral_diversity/*.tsv`.
+  Tables now get the mode an ordinary `open()` gives under the process umask. Contents are unchanged.
+  Test: `tests/test_lib.py::test_tsv_gets_the_mode_of_an_ordinary_file` fails without the fix.
+
 - **CoverM environment pins strobealign 0.18.0 (METHOD CHANGE: environment of `mag_abundance`).**
   Found on the route-2 pilot's part B check (`pilot.sh B2-compare`, 2026-11-24): CoverM 0.8.0
   `genome` on the 228 old mp75 MAGs and the same reads (the old `analysis_*.fq.gz` are links to the

@@ -38,6 +38,9 @@ def write_tsv(path: Path | str, rows: Iterable[Mapping[str, object]], fields: Se
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
+        # mkstemp creates the file 0600; give the table the mode an ordinary open() would, so the
+        # project group can read results (route-2 pilot, 2026-11-24).
+        os.chmod(temporary, 0o666 & ~_umask())
         with os.fdopen(descriptor, "w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(fields), delimiter="\t", lineterminator="\n")
             writer.writeheader()
@@ -47,3 +50,10 @@ def write_tsv(path: Path | str, rows: Iterable[Mapping[str, object]], fields: Se
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise
+
+
+def _umask() -> int:
+    """The process umask (reading it means setting it, so it is put back at once)."""
+    mask = os.umask(0o022)
+    os.umask(mask)
+    return mask
