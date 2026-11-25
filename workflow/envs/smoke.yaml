@@ -63,6 +63,8 @@ genomad:
   - genomad --version
 gtdbtk:
   - gtdbtk -h
+gtdbtk_r226:
+  - gtdbtk -h
 gunc:
   - gunc --version
 hmmer:

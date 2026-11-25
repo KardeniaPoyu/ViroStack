@@ -2,6 +2,21 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Host trees for GTDB r226 are built with GTDB-Tk 2.6.1 (METHOD CHANGE: environment of
+  `host_build_trees`).** A GTDB-Tk version reads only the reference data releases upstream lists for
+  it ([compatibility table](https://ecogenomics.github.io/GTDBTk/installing/index.html#gtdb-tk-reference-data)):
+  r226 needs 2.4.1 to 2.6.1, r232 needs 2.7.0 or later. `host_build_trees` used the `gtdbtk`
+  environment (2.7.2) for every `gtdb_release`, so the r226 trees that match the iPHoP Jun25 database
+  (its host genomes are from GTDB r226) could not be built. The rule now picks the environment by
+  release: `r226` uses the new `gtdbtk_r226` environment (`workflow/envs/gtdbtk_r226.yaml`, GTDB-Tk
+  2.6.1, the last version that reads r226; locked in `gtdbtk_r226.linux-64.pin.txt`, 53 packages from
+  an HPC install on 2026-11-25 whose `gtdbtk -h` smoke command passed), `r232` keeps `gtdbtk`, and any other release stops the
+  plan with a message naming the supported ones (an `r220` setting planned before and would have
+  failed in the job). Results with `gtdb_release: r232` and `mag_catalog` taxonomy (still `gtdbtk`)
+  do not change. Tests: `tests/test_gtdbtk_release_env.py::test_tree_rule_uses_the_gtdbtk_of_the_release[r226-gtdbtk_r226-gtdbtk]`
+  and `test_release_without_a_gtdbtk_environment_is_refused` fail without the change;
+  `tests/test_shell_arguments.py::test_host_tree_build_with_one_outgroup_parses` now plans with r226.
+
 - **A job that sacct does not list yet no longer stops the Slurm controller.** The cluster-generic
   status command `profiles/slurm-generic/status-sacct.sh` exited with an error when sacct had no row
   for a job, and Snakemake then shut the controller down. A job submitted seconds earlier can be

@@ -1,0 +1,9 @@
+# Linux environment for GTDB reference data r226, which GTDB-Tk 2.4.1 to 2.6.1 read (the gtdbtk
+# environment's 2.7.2 reads r232). host_build_trees uses it when gtdb_release is r226; see README.md.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.11
+- gtdbtk=2.6.1

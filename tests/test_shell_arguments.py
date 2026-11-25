@@ -215,7 +215,7 @@ def test_host_tree_build_with_one_outgroup_parses(tmp_path):
         "mode": "custom",
         "build_trees": True,
         "taxonomy": "table.tsv",
-        "gtdb_release": "r220",
+        "gtdb_release": "r226",
         "compatibility_evidence": "table.tsv",
         "bacteria_outgroup": "p__Patescibacteria",
     }

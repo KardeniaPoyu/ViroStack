@@ -27,6 +27,15 @@ if CTX.enabled("host_prediction"):
                 raise ValueError("Building host trees requires databases.gtdb.manifest")
             HOST_TREES = CTX.work("host_prediction", "trees")
             HOST_TREE_MANIFEST = CTX.work("host_prediction", "tree_manifest.json")
+            # A GTDB-Tk version reads only the reference data releases upstream lists for it
+            # (ecogenomics.github.io/GTDBTk/installing): r226 needs 2.4.1 to 2.6.1, r232 2.7.0 or later.
+            HOST_GTDBTK_ENVS = {"r226": "gtdbtk_r226", "r232": "gtdbtk"}
+            HOST_GTDB_RELEASE = HOST_SETTINGS["gtdb_release"]
+            if HOST_GTDB_RELEASE not in HOST_GTDBTK_ENVS:
+                raise ValueError(
+                    f"host_prediction.gtdb_release {HOST_GTDB_RELEASE!r} has no GTDB-Tk environment; "
+                    "building host trees supports " + ", ".join(sorted(HOST_GTDBTK_ENVS))
+                )
 
             rule host_build_trees:
                 input:
@@ -43,7 +52,7 @@ if CTX.enabled("host_prediction"):
                 benchmark:
                     CTX.log("host_prediction", "shared", "trees.benchmark.tsv")
                 conda:
-                    CTX.env("gtdbtk")
+                    CTX.env(HOST_GTDBTK_ENVS[HOST_GTDB_RELEASE])
                 threads: 8
                 resources:
                     mem_mb=64000,
@@ -52,7 +61,7 @@ if CTX.enabled("host_prediction"):
                 params:
                     script=CTX.script("host/build_trees.py"),
                     database=HOST_GTDB,
-                    release=HOST_SETTINGS["gtdb_release"],
+                    release=HOST_GTDB_RELEASE,
                     # Whole options or nothing: Snakemake renders an empty {x:q} as nothing, not ''.
                     bacteria=(
                         shlex.join(["--bacteria-outgroup", HOST_SETTINGS["bacteria_outgroup"]])

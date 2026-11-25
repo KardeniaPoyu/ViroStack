@@ -67,6 +67,11 @@ guarantee identical Conda builds.
   source study's environment: CoverM `genome` maps reads with strobealign, and 0.20.0 changed about 1 %
   of each MAG's values on the pilot's two samples (2026-11-24). The `abundance` environment keeps
   strobealign 0.20.0 in its lock, because its CoverM reads BWA alignments and never calls it.
+- **GTDB-Tk** has two environments because each version reads only certain GTDB releases
+  ([upstream table](https://ecogenomics.github.io/GTDBTk/installing/index.html#gtdb-tk-reference-data)):
+  `gtdbtk` (2.7.2) for r232, used by `mag_catalog` taxonomy and r232 host trees, and `gtdbtk_r226`
+  (2.6.1, the last version that reads r226) for the r226 host trees that match the iPHoP Jun25
+  database.
 - **DIAMOND builder** pins `diamond=2.0.4`; the preparation DAG gives it one thread
   (`diamond makedb --threads 1`).
 - **vConTACT3 3.2.4** (Python 3.10): the post-deployment script installs the fixed source commit

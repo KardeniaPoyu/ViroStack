@@ -215,11 +215,12 @@ candidates and listed under "Resolved from literals" (see `scripts/module_map.py
 - rules: `modules/host_prediction/rules.smk`: `host_build_trees`, `host_custom_database`, `host_evidence_long`, `host_prediction`, `host_prediction_custom`, `host_tool_evidence`
 - scripts: `workflow/scripts/host/build_trees.py`, `workflow/scripts/host/iphop.py`, `workflow/scripts/host/tool_evidence.py`, `workflow/scripts/integration/mag_deliver.py`
 - helpers (imported): `workflow/scripts/host/collect_iphop_tool_evidence.py`, `workflow/scripts/integration/integration_io.py`, `workflow/scripts/lib/fasta.py`, `workflow/scripts/mag/fasta_qc.py`
-- environments: `workflow/envs/core-python.yaml`, `workflow/envs/gtdbtk.yaml`, `workflow/envs/iphop.yaml`
+- environments: `workflow/envs/core-python.yaml`, `workflow/envs/gtdbtk.yaml`, `workflow/envs/gtdbtk_r226.yaml`, `workflow/envs/iphop.yaml`
 - databases: `gtdb`, `iphop`
 - results: `results/custom`, `results/custom_prediction`, `results/prediction`, `results/virus_host_evidence.provenance.json`, `results/virus_host_evidence.tsv`, `results/{prediction}`
 - inputs via `CTX` helpers (defined in `workflow/scripts/control/config.py`): `catalog`, `mags`
-- tests (grep: scripts, rules or template): `tests/test_amg_abundance_source.py`, `tests/test_audit_mag_host.py`, `tests/test_control_config.py`, `tests/test_export.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extensions_dag.py`, `tests/test_extensions_helpers.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_host_clusters.py`, `tests/test_lib.py`, `tests/test_mag_abundance_genome_list.py`, `tests/test_mag_delivery.py`, `tests/test_mag_function_sets.py`, `tests/test_methods.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`, `tests/test_shell_arguments.py`, `tests/test_summary_adapters_host.py`, `tests/test_summary_bundle_routing.py`
+- tests (grep: scripts, rules or template): `tests/test_amg_abundance_source.py`, `tests/test_audit_mag_host.py`, `tests/test_control_config.py`, `tests/test_export.py`, `tests/test_extend_annotation_layer.py`, `tests/test_extensions_dag.py`, `tests/test_extensions_helpers.py`, `tests/test_fasta_gzip_entries.py`, `tests/test_gtdbtk_release_env.py`, `tests/test_host_clusters.py`, `tests/test_lib.py`, `tests/test_mag_abundance_genome_list.py`, `tests/test_mag_delivery.py`, `tests/test_mag_function_sets.py`, `tests/test_methods.py`, `tests/test_recipes.py`, `tests/test_rule_structure.py`, `tests/test_shell_arguments.py`, `tests/test_summary_adapters_host.py`, `tests/test_summary_bundle_routing.py`
+- resolved from literals: `CTX.env(HOST_GTDBTK_ENVS[HOST_GTDB_RELEASE]) -> gtdbtk, gtdbtk_r226`
 - not statically resolved: `CTX.result('host_prediction', <non-literal first path part>, ...)`
 
 ### `gene_sharing`
