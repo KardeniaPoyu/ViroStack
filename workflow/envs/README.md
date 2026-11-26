@@ -63,6 +63,15 @@ guarantee identical Conda builds.
   CheckV uses pyrodigal-gv rather than a Prodigal executable.
 - **Abundance** uses exact matches for CoverM 0.8.0, BWA 0.7.19 and samtools 1.23.1 so Conda prefix
   matching cannot pick later patch versions.
+- **CoverM** (`coverm`, used by `mag_abundance`) also pins strobealign 0.18.0, the version of the
+  source study's environment: CoverM `genome` maps reads with strobealign, and 0.20.0 changed about 1 %
+  of each MAG's values on the pilot's two samples (2026-11-24). The `abundance` environment keeps
+  strobealign 0.20.0 in its lock, because its CoverM reads BWA alignments and never calls it.
+- **GTDB-Tk** has two environments because each version reads only certain GTDB releases
+  ([upstream table](https://ecogenomics.github.io/GTDBTk/installing/index.html#gtdb-tk-reference-data)):
+  `gtdbtk` (2.7.2) for r232, used by `mag_catalog` taxonomy and r232 host trees, and `gtdbtk_r226`
+  (2.6.1, the last version that reads r226) for the r226 host trees that match the iPHoP Jun25
+  database.
 - **DIAMOND builder** pins `diamond=2.0.4`; the preparation DAG gives it one thread
   (`diamond makedb --threads 1`).
 - **vConTACT3 3.2.4** (Python 3.10): the post-deployment script installs the fixed source commit
@@ -72,7 +81,11 @@ guarantee identical Conda builds.
 - **Dependency fixes without version changes:** DRAM 1.4.6 and CONCOCT 1.1.0 import
   `pkg_resources`, which setuptools 81+ no longer ships, so `dramv` and `mag-binning` pin
   `setuptools<81`. Bioconda ships HUMAnN 3.9 only for Python 3.12, so `humann` uses Python 3.12
-  (the source study's Python 3.10 environment had the same mismatch). A Linux installation of the
+  (the source study's Python 3.10 environment had the same mismatch). PhaBOX 2.1.13 writes a
+  string into an integer column when it builds genus-level clusters in PhaGCN, which pandas 3
+  refuses (`Invalid value 'known_genus' for dtype 'int64'`); the first locked `phabox` environment
+  had pandas 3.0.6 and its `--help` smoke command did not reach that code, so `phabox` pins
+  `pandas<3` (2026-11-23, after the paper pilot failed there). A Linux installation of the
   34 solve-only specifications installed 31 whose main executables ran; these three fixes address
   the rest and have not been reinstalled yet.
 

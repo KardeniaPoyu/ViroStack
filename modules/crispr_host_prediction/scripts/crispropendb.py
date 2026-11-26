@@ -2,8 +2,11 @@
 
 ``run`` validates the query catalog, the user-supplied CrisprOpenDB source checkout and its SQLite database,
 prepares an isolated working directory that links the database where the native tool looks for it, and runs
-the upstream ``CL_Interface.py`` (BLAST mode) with unchanged scientific parameters. ``parse`` converts the
-native stdout into one evidence row per catalog sequence.
+the upstream ``CL_Interface.py`` (BLAST mode) with unchanged scientific parameters. The checkout's Python
+files are copied into that directory and the copy runs there, so the database path resolves to the link
+whether the tool opens it relative to the working directory (upstream) or to its own source files (a locally
+patched checkout). The checkout itself is part of the run's source identity: a run that creates, changes or
+removes a file in it fails. ``parse`` converts the native stdout into one evidence row per catalog sequence.
 
 A failed, killed or empty native run is never read as "no host predicted": the parser raises unless the tool
 either printed predictions or explicitly reported that nothing matched, with a clean stderr. Predictions
@@ -22,6 +25,7 @@ _owner_sys.path.insert(0, str(_SOURCE_CONTEXT.parent))
 import argparse
 import ast
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -39,7 +43,21 @@ SAFE_ID = re.compile(r"[A-Za-z0-9_.:-]+")
 NO_HITS_LINE = "No hits found. Sorry!"
 NO_HITS_HOST = "No hits found. Sorry"
 UNRESOLVED_HOSTS = {"UNKNOWN", "Unknown"}
-REQUIRED_TABLES = {"ORGANISM", "SPACER_TABLE", "SPACER_ARRAY_LENGTH"}
+# What upstream CrisprOpenDB_HostID.py reads: "from ORGANISM ORG, SPACER_TABLE ST, SPACER_ARRAY_LENGTH SAL",
+# with the columns it selects and joins on. The 2020-05-29 release defines SPACER_ARRAY_LENGTH as a view
+# over SPACER_TABLE (and ORGANISM_SPACER as another view), so a table or a view is accepted.
+REQUIRED_COLUMNS = {
+    "ORGANISM": {"GENEBANK_ID", "ORGANISM_NAME", "SPECIES", "GENUS", "FAMILY", "TORDER"},
+    "SPACER_TABLE": {
+        "SPACER_ID",
+        "GENEBANK_ID",
+        "SPACER",
+        "SPACER_LENGTH",
+        "POSITION_INSIDE_LOCUS",
+        "NUMERO_LOCUS",
+    },
+    "SPACER_ARRAY_LENGTH": {"GENEBANK_ID", "NUMERO_LOCUS", "COUNT_SPACER"},
+}
 SOURCE_FILES = ("CrisprOpenDB/CrisprOpenDB_HostID.py", "CrisprOpenDB/SpacersDB/CrisprOpenDB.py")
 SQLITE_LINK = Path("CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite")
 FAILURE_PATTERN = re.compile(
@@ -74,7 +92,7 @@ def validate_queries(catalog: Path) -> dict[str, int]:
 
 
 def source_files(cli: Path) -> list[Path]:
-    """The three upstream files whose bytes define the executed tool."""
+    """The three upstream files whose bytes define the executed tool (recorded in the provenance)."""
     files = [cli] + [cli.parent / relative for relative in SOURCE_FILES]
     if any(not item.is_file() for item in files):
         raise ValueError("CrisprOpenDB CLI source checkout is incomplete")
@@ -84,15 +102,87 @@ def source_files(cli: Path) -> list[Path]:
 def check_sqlite(sqlite_path: Path) -> None:
     """Read-only compatibility check; never creates or upgrades the database."""
     uri = sqlite_path.as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as connection:
-        rows = connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
-        tables = {row[0] for row in rows}
-    if not REQUIRED_TABLES <= tables:
-        raise ValueError("CrisprOpenDB SQLite schema is missing required tables")
+    try:
+        with sqlite3.connect(uri, uri=True) as connection:
+            rows = connection.execute("SELECT name FROM sqlite_master WHERE type IN ('table', 'view')")
+            names = {row[0].upper() for row in rows}
+            missing = sorted(set(REQUIRED_COLUMNS) - names)
+            if missing:
+                raise ValueError(
+                    "CrisprOpenDB SQLite schema is missing required tables or views: " + ", ".join(missing)
+                )
+            for name, required in REQUIRED_COLUMNS.items():
+                # table_info also lists a view's columns (and fails if the view's own tables are missing).
+                columns = {row[1].upper() for row in connection.execute(f'PRAGMA table_info("{name}")')}
+                absent = sorted(required - columns)
+                if absent:
+                    raise ValueError(
+                        f"CrisprOpenDB SQLite {name} lacks columns the upstream host query reads: "
+                        + ", ".join(absent)
+                    )
+    except sqlite3.Error as exc:
+        raise ValueError(f"CrisprOpenDB SQLite database cannot be read: {exc}") from exc
 
 
-def prepare_workspace(work: Path, sqlite_path: Path, cli: Path) -> None:
-    """Create the isolated directory with the database link the native tool resolves relative to its cwd."""
+def checkout_state(root: Path) -> dict[str, str]:
+    """Every checkout file and its hash, skipping ``.git`` and Python caches like the source identity."""
+    files = {}
+    for path in sorted(root.rglob("*")):
+        relative = path.relative_to(root)
+        if {"__pycache__", ".git"} & set(relative.parts) or path.suffix == ".pyc":
+            continue
+        if path.is_symlink():
+            files[str(relative)] = "symlink:" + os.readlink(path)
+        elif path.is_file():
+            files[str(relative)] = file_hash(path)
+    return files
+
+
+def checkout_changes(before: dict[str, str], after: dict[str, str]) -> list[str]:
+    created = sorted(set(after) - set(before))
+    removed = sorted(set(before) - set(after))
+    changed = sorted(name for name in set(before) & set(after) if before[name] != after[name])
+    groups = (("created", created), ("changed", changed), ("removed", removed))
+    return [f"{label}: {', '.join(names)}" for label, names in groups if names]
+
+
+def copy_sources(work: Path, root: Path, names: list[str]) -> None:
+    """Copy the checkout's Python files into the workspace, keeping relative paths.
+
+    An identical copy from an earlier attempt is kept; a different one is replaced, and a Python file left by
+    an earlier checkout is removed, so the code that runs is always the checkout's current code. A link or a
+    directory where a copy belongs is refused: writing through it could reach the checkout.
+    """
+    wanted = set(names)
+    for path in sorted(work.rglob("*.py")):
+        relative = path.relative_to(work)
+        if "__pycache__" in relative.parts or str(relative) in wanted:
+            continue
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Refuse to replace {path} in the CrisprOpenDB workspace: not a file copy")
+        path.unlink()
+        print(f"Removed stale workspace copy {relative} (not in the checkout)")
+    for name in names:
+        source, target = root / name, work / name
+        if target.is_symlink() or (target.exists() and not target.is_file()):
+            raise ValueError(f"Refuse to replace {target} in the CrisprOpenDB workspace: not a file copy")
+        data = source.read_bytes()
+        if target.is_file():
+            if target.read_bytes() == data:
+                continue
+            print(f"Replaced stale workspace copy {name}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_name(target.name + ".partial")
+        partial.write_bytes(data)
+        os.replace(partial, target)
+
+
+def prepare_workspace(work: Path, sqlite_path: Path, cli: Path, copies: list[str]) -> None:
+    """Create the isolated directory with the database link and a copy of the checkout's Python files.
+
+    The copy keeps the checkout's layout, so ``CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite`` relative to the
+    working directory and relative to the copied ``CrisprOpenDB_HostID.py`` are both the link.
+    """
     if _overlaps(work, cli.parent) or work in sqlite_path.parents or sqlite_path.parent in work.parents:
         raise ValueError("CrisprOpenDB workspace must not overlap the source or database")
     link = work / SQLITE_LINK
@@ -104,6 +194,7 @@ def prepare_workspace(work: Path, sqlite_path: Path, cli: Path) -> None:
         raise ValueError("Refuse to replace an existing workspace SQLite file")
     else:
         link.symlink_to(sqlite_path)
+    copy_sources(work, cli.parent, copies)
 
 
 def run_native(args: argparse.Namespace, cli: Path, catalog: Path, blast_db: Path, work: Path) -> int:
@@ -149,8 +240,23 @@ def run(args: argparse.Namespace) -> None:
     sources = source_files(cli)
     check_sqlite(sqlite_path)
     work = Path(args.work).resolve()
-    prepare_workspace(work, sqlite_path, cli)
-    code = run_native(args, cli, catalog, Path(args.blast_db).resolve(), work)
+    checkout = cli.parent
+    before = checkout_state(checkout)
+    copies = sorted(
+        {name for name in before if name.endswith(".py")}
+        | {str(item.relative_to(checkout)) for item in sources}
+    )
+    prepare_workspace(work, sqlite_path, cli, copies)
+    code = run_native(args, work / cli.name, catalog, Path(args.blast_db).resolve(), work)
+    changes = checkout_changes(before, checkout_state(checkout))
+    if changes:
+        raise RuntimeError(
+            f"CrisprOpenDB changed its source checkout {checkout} during the run (exit status {code}; "
+            + "; ".join(changes)
+            + "). Its output is not used. NEXT: the checkout is part of the run's source identity; "
+            "restore it (remove created files, recover changed or removed ones), then find out which code "
+            "wrote there."
+        )
     record.update(
         invoked=True,
         exit_code=code,
@@ -159,6 +265,7 @@ def run(args: argparse.Namespace) -> None:
         sqlite={"path": str(sqlite_path), "sha256": file_hash(sqlite_path)},
         source_files=[{"path": str(item), "sha256": file_hash(item)} for item in sources],
         workspace=str(work),
+        workspace_copy={"root": str(work), "files": copies},
     )
     write_provenance(Path(args.provenance), record)
     if code != 0:

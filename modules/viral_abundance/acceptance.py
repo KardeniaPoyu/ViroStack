@@ -1,7 +1,15 @@
 """Acceptance checks for the viral_abundance output tables."""
 
+from pathlib import Path
+
 from control.acceptance_helpers import FAIL, PASS, SKIP, number, result, rows_of
 from control.config import BREADTH_POLICY
+
+
+def shown(run, path):
+    """A path in the run relative to it; a reused product of another run as it is."""
+    path = Path(path).resolve()
+    return str(path.relative_to(run.run)) if path.is_relative_to(run.run) else str(path)
 
 
 def abundance_tables(run):
@@ -9,14 +17,15 @@ def abundance_tables(run):
 
     The viral_abundance matrix is the TPM of the run's own default policy, from that policy's folder
     (coverm_primary/ for runs of the current default, breadth_filtered/ for runs configured that way,
-    the unprefixed names for breadth_filtered runs of releases before B4-D5)."""
+    the unprefixed names for breadth_filtered runs of releases before B4-D5); the source run's when this
+    run reused viral_abundance (`extend --from-run`)."""
     found, skipped = [], []
     long_table = run.results / "result_summary/abundance.tsv"
     if run.enabled("result_summary") and long_table.is_file():
         rows, fields = rows_of(long_table)
         key = "sample" if "sample" in fields else "sample_id"
         found.append(("result_summary", long_table, {r["votu"] for r in rows}, {r[key] for r in rows}))
-    if run.enabled("viral_abundance"):
+    if run.has_abundance():
         try:
             _, matrix = run.abundance("tpm")
         except ValueError as exc:
@@ -39,7 +48,7 @@ def check_abundance(run):
     samples = set(run.samples())
     out = list(skipped)
     for module, path, votus, columns in tables:
-        relative = path.relative_to(run.run)
+        relative = shown(run, path)
         problems, notes = [], []
         if catalog is None:
             notes.append(f"vOTU subset not checked ({why})")
@@ -71,7 +80,7 @@ def check_tpm(run):
     breadth rule without renormalising (risk R14), so a sample sums to at most 1e6: checked are no
     negative value and no sum above 1e6. In both, a zero count must have zero TPM and RPKM."""
     name, module = "tpm_sums_and_zero_counts", "viral_abundance"
-    if not run.enabled(module):
+    if not run.has_abundance():
         return [result(name, module, SKIP, f"{module} is not enabled")]
     try:
         policy, tpm_path = run.abundance("tpm")
@@ -80,7 +89,7 @@ def check_tpm(run):
     except ValueError as exc:
         return [result(name, module, SKIP, f"default abundance policy unknown: {exc}")]
     if not tpm_path.is_file():
-        return [result(name, module, FAIL, f"missing {tpm_path.relative_to(run.run)}")]
+        return [result(name, module, FAIL, f"missing {shown(run, tpm_path)}")]
     tpm, samples = matrix(tpm_path)
     renormalised = policy == BREADTH_POLICY
     problems = []
@@ -110,7 +119,9 @@ def check_tpm(run):
                     if value:
                         problems.append(f"{votu} in {sample}: count 0 but {label} {value:g}")
     rule = "each sample 1e6 or 0" if renormalised else "each sample at most 1e6, not renormalised (R14)"
-    detail = f"{tpm_path.relative_to(run.run)} (policy {policy}; {rule}): {len(tpm)} vOTUs, {len(samples)} samples{note}"
+    detail = (
+        f"{shown(run, tpm_path)} (policy {policy}; {rule}): {len(tpm)} vOTUs, {len(samples)} samples{note}"
+    )
     return [result(name, module, FAIL if problems else PASS, detail, problems)]
 
 

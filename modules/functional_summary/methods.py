@@ -24,5 +24,10 @@ def paragraph(p, n, run, source_run=None):
                 if p["kegg"]["likely_bacterial_carriers"] == "exclude"
                 else ""
             )
+            + (
+                f" TPM and mapped reads came from {tpm_source(p['kegg']['tpm'], run)} and its read-count matrix."
+                if p["kegg"].get("tpm")
+                else ""
+            )
         )
     return " ".join(texts) or NOTHING_SELECTED

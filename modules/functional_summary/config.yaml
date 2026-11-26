@@ -5,8 +5,14 @@ mge:
 kegg:
   enabled: false
   master: null
+  # Long tables (sample_id, votu, tpm, mapped_reads; sample_id), used as given. Both or neither.
   abundance: null
   metadata: null
+  # Otherwise the TPM and counts matrices of one abundance set (viral_abundance format), converted to
+  # the long tables in the run: both or neither; null reads viral_abundance's default policy. `extend`
+  # sets them to the reused viral_abundance matrices. Not together with abundance and metadata.
+  tpm: null
+  counts: null
   # Study choice for vOTUs flagged likely bacterial (the master table's likely_bacterial column,
   # from contamination_flags): keep (default, as before) or exclude (they contribute no KO).
   # kegg_carrier_selection.tsv lists every vOTU with a KO as included, excluded or unknown (flag

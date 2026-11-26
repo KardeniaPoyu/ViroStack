@@ -1,6 +1,6 @@
 """Method reporting owned by the viral_abundance module."""
 
-from control.config import BREADTH_POLICY, recorded_policy_file
+from control.config import BREADTH_POLICY, abundance_producer, recorded_policy_file, reuses_abundance
 from pathlib import Path
 import json
 
@@ -101,3 +101,56 @@ def abundance_paragraph(p: dict, n, counted: str | None = "primary") -> str:
             "configuration names no default policy; breadth_filtered was the default of its release)."
         )
     return " ".join(text)
+
+
+def reused(effective: dict, run: Path) -> dict | None:
+    """What a run made by ``extend --from-run`` records of the viral_abundance it reused; None otherwise.
+
+    ``name``, ``identity`` and ``attempt`` of the source run come from the reuse record (the directory
+    name, not the path: the draft goes into submission packages). ``parameters``, ``effective``,
+    ``versions`` and ``run`` come from the source run's own records; ``error`` says why they could not be
+    read (the paragraph then says so instead of describing a method)."""
+    from control.methods import installed_versions
+
+    if not reuses_abundance(effective):
+        return None
+    record = effective["reuse"]
+    reuse = {
+        "name": Path(str(record.get("source_run"))).name,
+        "identity": str(record.get("source_run_identity") or "?")[:12],
+        "attempt": str(record.get("source_attempt") or "?")[:12],
+        "error": None,
+    }
+    try:
+        producer = abundance_producer(effective, run)
+        source_record = json.loads((producer.run / "provenance/run.json").read_text())
+    except (OSError, ValueError) as exc:
+        return {**reuse, "error": str(exc)}
+    environments = (source_record.get("scientific_identity") or {}).get("environments", {})
+    return {
+        **reuse,
+        "run": producer.run,
+        "effective": producer.effective,
+        "parameters": producer.parameters(),
+        "versions": installed_versions(environments),
+    }
+
+
+def reused_paragraph(reuse: dict) -> str:
+    """The viral_abundance paragraph of a run that reused the module's matrices from another run."""
+    from control.methods import named
+
+    text = (
+        f"Abundance was not computed again in this run: the viral_abundance matrices of run `{reuse['name']}` "
+        f"(run identity `{reuse['identity']}`, attempt `{reuse['attempt']}`) were reused with ViroStack's "
+        "`extend --from-run`, which reuses a product only when the samples and the settings, inputs, "
+        "databases and code of the module and of every module upstream of it are unchanged."
+    )
+    if reuse["error"] is not None:
+        return text + (
+            f" That run's records could not be read when this draft was written ({reuse['error']}); take "
+            "the abundance method from that run's own methods draft."
+        )
+    n = lambda tool: named(tool, reuse["versions"])  # noqa: E731
+    method = abundance_paragraph(reuse["parameters"], n, breadth_record_set(reuse["run"]))
+    return f"{text} That run computed them as follows. {method}"

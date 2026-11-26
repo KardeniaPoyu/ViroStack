@@ -78,6 +78,38 @@ def functional_abundance_inputs(self):
     return files
 
 
+def kegg_abundance_matrices(self, settings):
+    """(TPM, counts) named by ``kegg.tpm`` and ``kegg.counts``, else None: the run's abundance set.
+
+    ``extend`` binds the reused viral_abundance set there. Both or neither; the two must be of one
+    policy, and when result_summary reads an abundance set they must be its TPM and counts (one
+    abundance set per run)."""
+    from pathlib import Path
+
+    from lib.abundance_bundle import check_external_policies
+
+    tpm, counts = settings.get("tpm"), settings.get("counts")
+    if bool(tpm) != bool(counts):
+        raise ValueError(
+            "functional_summary.kegg.tpm and kegg.counts must be supplied together (one abundance set)"
+        )
+    if not tpm:
+        return None
+    paths = {"tpm": self.data_path(tpm), "counts": self.data_path(counts)}
+    check_external_policies(paths)
+    if self.enabled("result_summary"):
+        summary = self.summary_abundance(self.module("result_summary")["imports"])
+        if summary and any(
+            Path(summary[metric]).resolve() != Path(paths[metric]).resolve() for metric in paths
+        ):
+            raise ValueError(
+                f"functional_summary.kegg.tpm and kegg.counts ({paths['tpm']}, {paths['counts']}) are "
+                f"not the TPM and counts result_summary reads ({summary['tpm']}, {summary['counts']}): "
+                "one run reads one abundance set"
+            )
+    return paths["tpm"], paths["counts"]
+
+
 def functional_validation_files(self, bindings, branch):
     binding = bindings[branch]
     gene, abundance = binding["gene"], binding["abundance"]

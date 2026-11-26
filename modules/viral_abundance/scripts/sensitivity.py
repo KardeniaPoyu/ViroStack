@@ -20,8 +20,11 @@ recorded configuration names it (``control.config.recorded_abundance``), read fr
 folder: CoverM ``primary`` under ``coverm_primary/`` for runs of the current default, breadth_filtered
 under ``breadth_filtered/`` (at the unprefixed names in runs of releases before B4-D5). A run whose
 configuration names no default policy is read as breadth_filtered, its default at the time (B4-D5).
-``abundance_policy`` in compare.json says which; a run without a recorded configuration or without
-viral_abundance is refused (SEN003). Mean Shannon comes from ``viral_diversity/alpha.tsv``, which may
+``abundance_policy`` in compare.json says which. A run made by ``extend --from-run`` that reused
+viral_abundance reads the source run's matrices of that run's default policy, the ones its consumers
+were bound to (``control.config.abundance_producer``); ``abundance_reused_from`` names that source run
+(null for a run's own set). A run without a recorded configuration, or with viral_abundance neither
+enabled nor reused, is refused (SEN003). Mean Shannon comes from ``viral_diversity/alpha.tsv``, which may
 have been computed from another policy's matrix (``viral_diversity.policy``): ``diversity`` in
 compare.json names each table, the matrix it was computed from and that matrix's policy, as the
 table's own ``status.json`` records them (audit V35).
@@ -48,7 +51,15 @@ from pathlib import Path
 
 import yaml
 
-from control.config import BREADTH_POLICY, ConfigError, load_context, read_yaml, recorded_abundance, resolve
+from control.config import (
+    BREADTH_POLICY,
+    ConfigError,
+    abundance_producer,
+    load_context,
+    read_yaml,
+    recorded_abundance,
+    resolve,
+)
 from control.identity import IdentityError, file_hash
 from control.owner_declarations import ordered_owner_data
 from control.products import verify_import
@@ -242,10 +253,32 @@ def sequence_keys(run: Path, effective: dict, *, release: Path = REPO) -> tuple[
     return relative(path, run), keys
 
 
-def abundance(run: Path, metric: str, effective: dict | None, *, release=None) -> tuple[str, Path]:
-    """(policy, path) of the run's own default-policy matrix for ``metric``; SEN003 when it cannot be named."""
+def producer_of(run: Path, effective: dict | None):
+    """The run whose viral_abundance computed the matrices (itself, or a reused source run); SEN003."""
     try:
-        return recorded_abundance(effective, run, metric, release=release)
+        return abundance_producer(effective, run)
+    except ValueError as exc:
+        raise ConfigError(f"{run}: {exc}", code="SEN003") from None
+
+
+def producer_release(producer, release):
+    """The release that wrote the producer's matrices: the run's own, or the reused source attempt's."""
+    if not producer.reused:
+        return release
+    attempt = str(producer.record.get("source_attempt"))
+    for entry in list_attempts(producer.run, inspect_guard(producer.run)):
+        if str(entry.get("attempt")) == attempt and entry.get("release"):
+            return Path(entry["release"])
+    return None
+
+
+def abundance(run: Path, metric: str, effective: dict | None, *, release=None) -> tuple[str, Path]:
+    """(policy, path) of the run's default-policy matrix for ``metric``; SEN003 when it cannot be named."""
+    producer = producer_of(run, effective)
+    try:
+        return recorded_abundance(
+            producer.effective, producer.run, metric, release=producer_release(producer, release)
+        )
     except ValueError as exc:
         raise ConfigError(f"{run}: {exc}", code="SEN003") from None
 
@@ -357,11 +390,14 @@ def diversity(run: Path, effective: dict, cohort: set[str] | None = None, *, rel
 def headline(run: Path, cohort: set[str] | None = None) -> dict:
     run = run.resolve()
     effective, release = comparison_run_config(run)
+    producer = producer_of(run, effective)
     policy, tpm_path = abundance(run, "tpm", effective, release=release)
     _, summary_path = abundance(run, "summary", effective, release=release)
     catalog, keys = sequence_keys(run, effective, release=release or REPO)
-    tpm, samples = mean_tpm(run, tpm_path, keys, catalog, cohort)
-    header, summary = read_table(summary_path, run, "the default-policy sample_mapping_summary.tsv")
+    # A reused matrix is a product of the source run; its receipt names that run.
+    producer_run = producer.run.resolve()
+    tpm, samples = mean_tpm(producer_run, tpm_path, keys, catalog, cohort)
+    header, summary = read_table(summary_path, producer_run, "the default-policy sample_mapping_summary.tsv")
     column = RETAINED_COLUMN[policy]
     if not {"sample_id", column}.issubset(header):
         raise ConfigError(f"{summary_path}: expected sample_id and {column} columns", code="SEN002")
@@ -391,6 +427,7 @@ def headline(run: Path, cohort: set[str] | None = None) -> dict:
     observed = {key: mean for key, mean in tpm.items() if mean is not None}
     return {
         "abundance_policy": policy,
+        "abundance_reused_from": str(producer_run) if producer.reused else None,
         "native_product_receipts": "verified" if has_product_receipts(run) else "unverified",
         "catalog": catalog,
         "votus": len(tpm),
@@ -468,6 +505,8 @@ def compare_runs(run_a: Path, run_b: Path, *, sample_scope: str = "all") -> dict
     return {
         "runs": labels,
         "abundance_policy": [a["abundance_policy"], b["abundance_policy"]],
+        # The source run of a reused viral_abundance (`extend --from-run`), or null for a run's own set.
+        "abundance_reused_from": [a["abundance_reused_from"], b["abundance_reused_from"]],
         "catalog": [a["catalog"], b["catalog"]],
         "native_product_receipts": [a["native_product_receipts"], b["native_product_receipts"]],
         "votu_identity": VOTU_IDENTITY,
@@ -506,6 +545,13 @@ def diversity_line(entry: dict) -> str:
     return f"`{entry['table']}` from `{entry['abundance']}`, policy {entry['policy'] or 'not recorded'}"
 
 
+def reused_rows(sources: list[str | None]) -> list[str]:
+    if not any(sources):
+        return []
+    shown_sources = [f"`{source}`" if source else "this run" for source in sources]
+    return [f"| Abundance computed by (A, B) | {shown_sources[0]}, {shown_sources[1]} |"]
+
+
 def listed(names: list[str]) -> str:
     return ", ".join(names) if names else "none"
 
@@ -528,6 +574,7 @@ def write_comparison(run_a: Path, run_b: Path, out: Path, *, sample_scope: str =
         "| Measure | Value |",
         "|---|---|",
         f"| Abundance policy read (A, B) | {data['abundance_policy'][0]}, {data['abundance_policy'][1]} |",
+        *reused_rows(data["abundance_reused_from"]),
         f"| Catalog sequences (A, B) | `{data['catalog'][0]}`, `{data['catalog'][1]}` |",
         f"| Native product receipts (A, B) | {receipts} |",
         f"| vOTUs (A, B) | {data['votus'][0]}, {data['votus'][1]} |",

@@ -20,9 +20,20 @@ stage: mags
 stage_order: 5
 stage_member_order: 5
 evidence:
-  level: <=L2
-  record: ''
-  next_gate: CoverM on MAGs
-  execution_content: ''
+  level: L4 (pilot data, two samples)
+  record: 'CoverM 0.8.0 `genome --coupled` with strobealign 0.18.0 and samtools 1.23.1 (the `coverm` environment built
+    from its pin file) on the 228 dereplicated MAGs of the source study and the QC reads of CK0_1 and PHBFH_e_1 (86.9
+    million read pairs for CK0_1), through `pipeline.py` with the Slurm profile of the route-2 pilot''s part B project
+    (run-002, release 0e7eb1bd1887 of commit `04bb4a6`, 2026-11-24, module defaults). Compared with the source study''s
+    tables: same rows, unmapped 35.455723 % against 35.455738 % (CK0_1), median relative difference about 0.04 %,
+    at most 3.8 %; one CK0_1 job outside the workflow with the same command, environment and reads but the genomes
+    in the source run''s directory order matched all 687 cells, so the difference is the genome order (CHANGELOG).
+    Before the strobealign pin (0.20.0, run-001) the median difference was about 1 %'
+  next_gate: Output contract checks on more samples; independent check of the relative abundance
+  execution_content: '`alone/mag_abundance` `88a7681f9426` watched from the merge of main `62be708` into plugin-refactor
+    (2026-11-27). The record is main''s: digest `462bcd0014af` verified at `04bb4a6` (part B run-002). On this branch
+    the CoverM command differs only in the script path (`modules/mag_catalog/scripts/operations.py`), the `coverm`
+    environment files equal main''s, and the module also runs the declared `publish_mag_abundance_sample_receipt`
+    job; this branch has not run the module'
 
 sample_required: true

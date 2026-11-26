@@ -66,22 +66,35 @@ if CTX.enabled("functional_summary"):
             raise ValueError("KEGG summary requires a bound or explicit master annotation table")
         if bool(KEGG_SETTINGS.get("abundance")) != bool(KEGG_SETTINGS.get("metadata")):
             raise ValueError("KEGG abundance and metadata must be supplied together")
-        KEGG_SET = None if KEGG_SETTINGS.get("abundance") else CTX.functional_abundance_inputs()
+        # The adapter converts one abundance set's TPM and counts matrices: kegg.tpm and kegg.counts
+        # (extend binds the reused viral_abundance set there), else the run's abundance set.
+        KEGG_MATRICES = (
+            None if KEGG_SETTINGS.get("abundance") else CTX.kegg_abundance_matrices(KEGG_SETTINGS)
+        )
+        KEGG_SET = (
+            None if KEGG_SETTINGS.get("abundance") or KEGG_MATRICES else CTX.functional_abundance_inputs()
+        )
         KEGG_VALIDATION = []
         if KEGG_GENE or KEGG_SET:
             _functional_validation["kegg"] = {"gene": KEGG_GENE, "abundance": KEGG_SET}
             KEGG_VALIDATION = [CTX.work("functional_summary", "validated", "kegg.json")]
         if KEGG_SETTINGS.get("abundance"):
+            if KEGG_SETTINGS["tpm"] or KEGG_SETTINGS["counts"]:
+                raise ValueError(
+                    "functional_summary.kegg: set abundance and metadata (long tables) or tpm and counts "
+                    "(viral_abundance matrices), not both"
+                )
             KEGG_ABUNDANCE = CTX.data_path(KEGG_SETTINGS["abundance"])
             KEGG_METADATA = CTX.data_path(KEGG_SETTINGS["metadata"])
-        elif KEGG_SET:
+        elif KEGG_SET or KEGG_MATRICES:
+            KEGG_TPM, KEGG_COUNTS = KEGG_MATRICES or (KEGG_SET["tpm"], KEGG_SET["counts"])
             KEGG_ABUNDANCE = CTX.work("functional_summary", "kegg", "abundance_long.tsv")
             KEGG_METADATA = CTX.work("functional_summary", "kegg", "sample_metadata.tsv")
 
             rule evidence_kegg_abundance_adapter:
                 input:
-                    tpm=KEGG_SET["tpm"],
-                    counts=KEGG_SET["counts"],
+                    tpm=KEGG_TPM,
+                    counts=KEGG_COUNTS,
                     validation=KEGG_VALIDATION,
                     samples=CTX.config["samples"],
                 output:
@@ -102,8 +115,6 @@ if CTX.enabled("functional_summary"):
                 shell:
                     "python {params.script:q} --tpm {input.tpm:q} --counts {input.counts:q} --sample-table {input.samples:q} --abundance-out {output.abundance:q} --metadata-out {output.metadata:q} > {log:q} 2>&1"
 
-        else:
-            raise ValueError("KEGG summary requires viral abundance or explicit abundance and metadata")
         KEGG_DB = CTX.db("kegg_mapping")
         KEGG_FILES = [
             str(Path(KEGG_DB) / f"ko_to_{layer}.tsv") for layer in ("pathway", "module", "brite")

@@ -25,26 +25,29 @@ evidence:
     run); mixed reference/synthetic input gave 2 candidates, 1 retained; empty input gave `no_candidates`; independent
     checker passed'
   next_gate: Completeness accuracy, no-hit behaviour, upstream checksum, other database versions
-  execution_content: '`alone/viral_quality` `22f544c8d607` watched from `ea9648c` (2026-11-16); the CheckV pilot''s
+  execution_content: '`alone/viral_quality` `29f42e313dab` watched from `ea9648c` (2026-11-16); the CheckV pilot''s
     content was not recorded; execution content changed since (2026-11-17: `checkv_policy.py` writes `NA` instead
     of `0.0` in the `contamination` column of `decisions.tsv` when CheckV gave no estimate; tier decisions unchanged.
-    2026-11-19, audit V22: a parent with several CheckV viral regions, which used to stop the step, is split and
-    its regions go through CheckV a second time, new output `region_quality_summary.tsv`; other inputs give the
-    same decisions, with new columns; the second pass has not run with real CheckV. 2026-11-19, decision B4-D2:
-    every CheckV viral region, also a provirus''s only one, goes through that second pass and is selected on its
-    own row, so an input with a provirus gets other region quality rows and genome-tier decisions than the pilot''s
-    code would give; at the default thresholds community retention depends on length alone, so the recorded retained
-    count cannot change; inputs without a host region give the same decisions; new column `proviral_in_rerun`; the
-    second pass has still not run with real CheckV. 2026-11-20, audit V37: the FASTA reader shared through `catalogs/common.py`
-    and `lib/fasta.py` also reads gzip, and a script that hands the FASTA to a tool hands it the plain text; a plain
-    FASTA gives the same records and reaches the tools as the same file as before (`tests/test_fasta_gzip_entries.py`),
-    rule commands unchanged. 2026-11-20, audit V63: an opt-in imported candidate sidecar is verified against sequence
-    SHA-256 before caller support contributes to community selection. Synthetic CLI and planning only for this option.
-    The existing native rule''s default command and tier policy remain as before; 2026-11-20: native CheckV parent
-    and subsequence identities are verified. The exact caller threshold is now explicit at its historical default.
-    New gates were tested on fixtures.) D6 adds a projection or receipt for saved output. Its compatibility tables
-    were checked on inert fixtures.
-    2026-11-21, goal acceptance-fixes F5: the shared product-cell checks in `lib/contracts.py` and `lib/feature_products.py` refuse number cells with underscores, surrounding spaces or non-decimal text; they validate saved products only, so commands and outputs are unchanged.'
+    2026-11-19, audit V22: a parent with several CheckV viral regions, which used to stop the step, is split and its
+    regions go through CheckV a second time, new output `region_quality_summary.tsv`; other inputs give the same decisions,
+    with new columns; the second pass has not run with real CheckV. 2026-11-19, decision B4-D2: every CheckV viral
+    region, also a provirus''s only one, goes through that second pass and is selected on its own row, so an input
+    with a provirus gets other region quality rows and genome-tier decisions than the pilot''s code would give; at
+    the default thresholds community retention depends on length alone, so the recorded retained count cannot change;
+    inputs without a host region give the same decisions; new column `proviral_in_rerun`; the second pass has still
+    not run with real CheckV. 2026-11-20, audit V37: the FASTA reader shared through `catalogs/common.py` and `lib/fasta.py`
+    also reads gzip, and a script that hands the FASTA to a tool hands it the plain text; a plain FASTA gives the
+    same records and reaches the tools as the same file as before (`tests/test_fasta_gzip_entries.py`), rule commands
+    unchanged. 2026-11-20, audit V63: an opt-in imported candidate sidecar is verified against sequence SHA-256 before
+    caller support contributes to community selection. Synthetic CLI and planning only for this option. The existing
+    native rule''s default command and tier policy remain as before; 2026-11-20: native CheckV parent and subsequence
+    identities are verified. The exact caller threshold is now explicit at its historical default. New gates were
+    tested on fixtures.) D6 adds a projection or receipt for saved output. Its compatibility tables were checked on
+    inert fixtures. 2026-11-21, goal acceptance-fixes F5: the shared product-cell checks in `lib/contracts.py` and
+    `lib/feature_products.py` refuse number cells with underscores, surrounding spaces or non-decimal text; they validate
+    saved products only, so commands and outputs are unchanged. 2026-11-27, merge of main `62be708` into plugin-refactor:
+    `lib/tables.py` writes result tables with the normal file mode instead of mkstemp''s 0600 (main `88b5dd2`); table
+    contents and commands unchanged.'
 database_order:
   checkv: 1
 method_tools:

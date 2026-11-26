@@ -24,10 +24,39 @@ print(('v1', 'Escherichia', 2))
 """
 
 
-def make_sqlite(path, tables=("ORGANISM", "SPACER_TABLE", "SPACER_ARRAY_LENGTH")):
+# Laid out like the upstream CrisprOpenDB.sqlite of 2020-05-29: tables ORGANISM, SPACER_TABLE and APP,
+# views SPACER_ARRAY_LENGTH (statement as in the release) and ORGANISM_SPACER.
+ORGANISM = (
+    "CREATE TABLE ORGANISM (GENEBANK_ID TEXT, ORGANISM_NAME TEXT, SPECIES TEXT, GENUS TEXT, FAMILY TEXT, "
+    "TORDER TEXT, CLASS TEXT, PHYLUM TEXT)"
+)
+SPACER_TABLE = (
+    "CREATE TABLE SPACER_TABLE (SPACER_ID INTEGER, GENEBANK_ID TEXT, NUMERO_LOCUS INTEGER, SPACER TEXT, "
+    "SPACER_LENGTH INTEGER, POSITION_INSIDE_LOCUS INTEGER)"
+)
+RELEASE_SCHEMA = (
+    ORGANISM,
+    SPACER_TABLE,
+    "CREATE TABLE APP (VERSION TEXT)",
+    "CREATE VIEW SPACER_ARRAY_LENGTH as select GENEBANK_ID, NUMERO_LOCUS, count(SPACER) as COUNT_SPACER "
+    "from SPACER_TABLE group by GENEBANK_ID, NUMERO_LOCUS",
+    "CREATE VIEW ORGANISM_SPACER as select ORG.ORGANISM_NAME, ST.SPACER from ORGANISM ORG, SPACER_TABLE ST "
+    "where ORG.GENEBANK_ID = ST.GENEBANK_ID",
+)
+# The query of upstream CrisprOpenDB_HostID.py (_findHost), for one spacer.
+UPSTREAM_QUERY = (
+    "select ST.SPACER_ID, ST.GENEBANK_ID, ORG.ORGANISM_NAME, ORG.SPECIES, ORG.GENUS, ORG.FAMILY, "
+    "ORG.TORDER, ST.SPACER, ST.SPACER_LENGTH, SAL.COUNT_SPACER, ST.POSITION_INSIDE_LOCUS "
+    "from ORGANISM ORG, SPACER_TABLE ST, SPACER_ARRAY_LENGTH SAL "
+    "where ST.GENEBANK_ID=ORG.GENEBANK_ID and ST.GENEBANK_ID=SAL.GENEBANK_ID "
+    "and ST.NUMERO_LOCUS=SAL.NUMERO_LOCUS and ST.SPACER_ID in (?)"
+)
+
+
+def make_sqlite(path, statements=RELEASE_SCHEMA):
     with sqlite3.connect(path) as connection:
-        for name in tables:
-            connection.execute(f"CREATE TABLE {name} (x TEXT)")
+        for statement in statements:
+            connection.execute(statement)
     return path
 
 
@@ -233,7 +262,7 @@ def test_prepare_rejections(tmp_path, setup):
 
 def test_sqlite_schema_overlap_and_foreign_link_rejected(tmp_path, setup):
     catalog, cli, sqlite_path = setup
-    other = make_sqlite(tmp_path / "other.sqlite", tables=("ORGANISM",))
+    other = make_sqlite(tmp_path / "other.sqlite", statements=(ORGANISM,))
     assert "missing required tables" in execute(*run_args(tmp_path, catalog, cli, other)).stderr
     inside_db = run_args(tmp_path, catalog, cli, sqlite_path, work=tmp_path / "db/w")
     assert "overlap" in execute(*inside_db).stderr
@@ -243,6 +272,45 @@ def test_sqlite_schema_overlap_and_foreign_link_rejected(tmp_path, setup):
     good = make_sqlite(tmp_path / "good/good.sqlite")
     assert execute(*run_args(tmp_path, catalog, cli, good)).returncode == 0
     assert "another database" in execute(*run_args(tmp_path, catalog, cli, sqlite_path)).stderr
+
+
+def test_sqlite_with_the_release_views_is_accepted(tmp_path):
+    path = make_sqlite(tmp_path / "CrisprOpenDB.sqlite")
+    with sqlite3.connect(path) as connection:
+        connection.execute("INSERT INTO ORGANISM VALUES ('G1', 'E. coli', 's', 'g', 'f', 'o', 'c', 'p')")
+        connection.execute("INSERT INTO SPACER_TABLE VALUES (7, 'G1', 1, 'ACGT', 4, 1)")
+        connection.execute("INSERT INTO SPACER_TABLE VALUES (8, 'G1', 1, 'TTTT', 4, 2)")
+        kind = "SELECT type FROM sqlite_master WHERE name = 'SPACER_ARRAY_LENGTH'"
+        assert connection.execute(kind).fetchone() == ("view",)
+        # The fixture answers the upstream query; COUNT_SPACER comes from the view.
+        assert connection.execute(UPSTREAM_QUERY, (7,)).fetchall() == [
+            (7, "G1", "E. coli", "s", "g", "f", "o", "ACGT", 4, 2, 1)
+        ]
+    module.check_sqlite(path)
+
+
+@pytest.mark.parametrize(
+    ("statements", "message"),
+    [
+        ((ORGANISM, SPACER_TABLE), "missing required tables or views: SPACER_ARRAY_LENGTH"),
+        (
+            (
+                ORGANISM,
+                SPACER_TABLE.replace(", POSITION_INSIDE_LOCUS INTEGER", ""),
+                RELEASE_SCHEMA[3],
+            ),
+            "SPACER_TABLE lacks columns the upstream host query reads: POSITION_INSIDE_LOCUS",
+        ),
+        (
+            (ORGANISM, SPACER_TABLE, RELEASE_SCHEMA[3].replace(" as COUNT_SPACER", "")),
+            "SPACER_ARRAY_LENGTH lacks columns the upstream host query reads: COUNT_SPACER",
+        ),
+    ],
+)
+def test_sqlite_without_what_the_upstream_query_reads_is_refused(tmp_path, statements, message):
+    path = make_sqlite(tmp_path / "CrisprOpenDB.sqlite", statements=statements)
+    with pytest.raises(ValueError, match=message):
+        module.check_sqlite(path)
 
 
 def run_dag(tmp_path, modules, databases=True):
@@ -338,3 +406,145 @@ def test_cli_checkout_is_bound_into_source_identity_without_git_metadata(tmp_pat
     assets = source_assets(ctx)
     assert list(assets) == [str(checkout.resolve())]
     assert set(assets[str(checkout.resolve())]) == {"CL_Interface.py"}
+
+
+# A checkout whose host lookup goes through its package, like CrisprOpenDB: CL_Interface.py imports
+# CrisprOpenDB_HostID, which opens the SQLite through SpacersDB/CrisprOpenDB.py. Upstream opens the
+# database relative to the working directory; the cluster checkout carries a local patch that opens it
+# next to CrisprOpenDB_HostID.py instead (os.path.dirname(os.path.abspath(__file__))).
+PACKAGE_CLI = """from CrisprOpenDB import CrisprOpenDB_HostID
+print(CrisprOpenDB_HostID.find_host('v1'))
+"""
+HOST_ID = {
+    "cwd": """from CrisprOpenDB.SpacersDB import CrisprOpenDB
+def find_host(virus):
+    return CrisprOpenDB.lookup('CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite', virus)
+""",
+    "file": """import os
+from CrisprOpenDB.SpacersDB import CrisprOpenDB
+def find_host(virus):
+    db_dir = os.path.dirname(os.path.abspath(__file__))
+    return CrisprOpenDB.lookup(os.path.join(db_dir, 'SpacersDB', 'CrisprOpenDB.sqlite'), virus)
+""",
+}
+SPACERS_DB = """import sqlite3
+def lookup(path, virus):
+    with sqlite3.connect(path) as connection:
+        genus = connection.execute('select GENUS from ORGANISM').fetchone()[0]
+    return (virus, genus, 2)
+"""
+
+
+def make_package_checkout(root, resolution):
+    (root / "CrisprOpenDB/SpacersDB").mkdir(parents=True)
+    (root / "CL_Interface.py").write_text(PACKAGE_CLI)
+    (root / "CrisprOpenDB/CrisprOpenDB_HostID.py").write_text(HOST_ID[resolution])
+    (root / "CrisprOpenDB/SpacersDB/CrisprOpenDB.py").write_text(SPACERS_DB)
+    (root / "README.md").write_text("fixture checkout\n")
+    return root / "CL_Interface.py"
+
+
+def checkout_files(root):
+    return sorted(
+        str(path.relative_to(root))
+        for path in root.rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+    )
+
+
+@pytest.fixture
+def package_setup(tmp_path):
+    (tmp_path / "db").mkdir()
+    sqlite_path = make_sqlite(tmp_path / "db/CrisprOpenDB.sqlite")
+    with sqlite3.connect(sqlite_path) as connection:
+        connection.execute(
+            "INSERT INTO ORGANISM VALUES ('G1', 'E. coli', 's', 'Escherichia', 'f', 'o', 'c', 'p')"
+        )
+    catalog = tmp_path / "catalog.fna"
+    catalog.write_text(">v1\nACGT\n")
+    return catalog, sqlite_path
+
+
+@pytest.mark.parametrize("resolution", ["cwd", "file"])
+def test_checkout_finds_the_workspace_database_however_it_resolves_the_path(
+    tmp_path, package_setup, resolution
+):
+    catalog, sqlite_path = package_setup
+    cli = make_package_checkout(tmp_path / "src", resolution)
+    before = checkout_files(tmp_path / "src")
+    result = execute(*run_args(tmp_path, catalog, cli, sqlite_path))
+    assert result.returncode == 0, result.stderr + (tmp_path / "o/stderr.txt").read_text()
+    assert (tmp_path / "o/stdout.txt").read_text().strip() == "('v1', 'Escherichia', 2)"
+    # Nothing is created in the checkout (before the fix the patched lookup made an empty SQLite there).
+    assert checkout_files(tmp_path / "src") == before
+    assert not (tmp_path / "src/CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite").exists()
+    record = json.loads((tmp_path / "o/inputs.json").read_text())
+    # Provenance names the user's checkout files and their hashes, not the workspace copies.
+    assert [item["path"] for item in record["source_files"]] == [
+        str((tmp_path / "src" / name).resolve())
+        for name in (
+            "CL_Interface.py",
+            "CrisprOpenDB/CrisprOpenDB_HostID.py",
+            "CrisprOpenDB/SpacersDB/CrisprOpenDB.py",
+        )
+    ]
+    assert record["source_files"][1]["sha256"] == module.file_hash(
+        tmp_path / "src/CrisprOpenDB/CrisprOpenDB_HostID.py"
+    )
+    assert record["workspace_copy"]["root"] == str((tmp_path / "work").resolve())
+    assert "CrisprOpenDB/CrisprOpenDB_HostID.py" in record["workspace_copy"]["files"]
+
+
+@pytest.mark.parametrize("change", ["create", "modify", "delete"])
+def test_a_run_that_changes_the_checkout_fails_and_names_the_files(tmp_path, package_setup, change):
+    catalog, sqlite_path = package_setup
+    src = tmp_path / "src"
+    cli = make_package_checkout(src, "cwd")
+    readme = (src / "README.md").resolve()
+    action = {
+        "create": f"open({str(src.resolve() / 'CrisprOpenDB/SpacersDB/stray.sqlite')!r}, 'w').close()",
+        "modify": f"open({str(readme)!r}, 'a').write('edited')",
+        "delete": f"import os; os.remove({str(readme)!r})",
+    }[change]
+    cli.write_text(PACKAGE_CLI + action + "\n")
+    result = execute(*run_args(tmp_path, catalog, cli, sqlite_path))
+    assert result.returncode != 0
+    assert "changed its source checkout" in result.stderr
+    name = "CrisprOpenDB/SpacersDB/stray.sqlite" if change == "create" else "README.md"
+    assert name in result.stderr
+    assert not (tmp_path / "o/inputs.json").exists()
+
+
+def test_rerun_refreshes_stale_workspace_copies(tmp_path, package_setup):
+    catalog, sqlite_path = package_setup
+    src = tmp_path / "src"
+    cli = make_package_checkout(src, "file")
+    (src / "CrisprOpenDB/extra.py").write_text("# removed before the rerun\n")
+    assert execute(*run_args(tmp_path, catalog, cli, sqlite_path)).returncode == 0
+    assert (tmp_path / "work/CrisprOpenDB/extra.py").is_file()
+    # An identical copy is kept; a changed source file replaces its copy; a removed one loses its copy.
+    (src / "CrisprOpenDB/extra.py").unlink()
+    (src / "CrisprOpenDB/SpacersDB/CrisprOpenDB.py").write_text(
+        SPACERS_DB.replace("virus, genus, 2", "virus, genus, 3")
+    )
+    result = execute(*run_args(tmp_path, catalog, cli, sqlite_path))
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "o/stdout.txt").read_text().strip() == "('v1', 'Escherichia', 3)"
+    assert not (tmp_path / "work/CrisprOpenDB/extra.py").exists()
+    for name in (
+        "CL_Interface.py",
+        "CrisprOpenDB/CrisprOpenDB_HostID.py",
+        "CrisprOpenDB/SpacersDB/CrisprOpenDB.py",
+    ):
+        assert (tmp_path / "work" / name).read_bytes() == (src / name).read_bytes()
+
+
+def test_workspace_copy_refuses_a_link_in_place_of_a_source_file(tmp_path, package_setup):
+    catalog, sqlite_path = package_setup
+    src = tmp_path / "src"
+    cli = make_package_checkout(src, "cwd")
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work/CL_Interface.py").symlink_to(cli)
+    result = execute(*run_args(tmp_path, catalog, cli, sqlite_path))
+    assert result.returncode != 0 and "Refuse to replace" in result.stderr
+    assert cli.read_text() == PACKAGE_CLI

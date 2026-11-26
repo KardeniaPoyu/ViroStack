@@ -187,24 +187,40 @@ def selected_tool(source: Source, module: str, product: Product) -> bool:
     return isinstance(tools, dict) and bool(tools.get(product.when_tool))
 
 
+def group_consumer(bind: Bind) -> tuple:
+    """A consumer of a product group: the module (or bind kind) under one `when` condition, so the
+    parts of a module that read different products (one part's TPM, another part's TPM and
+    counts) are each checked for a complete group."""
+    return (bind.module or bind.kind, bind.when_path, repr(bind.when_equals))
+
+
+def consumer_name(consumer: tuple) -> str:
+    name, when_path, when_equals = consumer
+    return f"{name} ({'.'.join(when_path)} = {when_equals})" if when_path else name
+
+
 def drop_incomplete_groups(entry: ModuleEntry, decision: Decision) -> None:
     """Products of one group are bound to one consumer together or not at all."""
-    units: dict[tuple[str, str], set[str]] = {}
+    units: dict[tuple[str, tuple], set[str]] = {}
     for assignment in decision.assignments:
         for product in entry.products:
             if product.group and assignment.product == product.id:
-                key = (product.group, assignment.bind.module or assignment.bind.kind)
+                key = (product.group, group_consumer(assignment.bind))
                 units[key] = units.get(key, set()) | {product.id}
     for (group, consumer), present in units.items():
         wanted = {
             p.id
             for p in entry.products
-            if p.group == group and any((b.module or b.kind) == consumer for b in p.binds)
+            if p.group == group and any(group_consumer(b) == consumer for b in p.binds)
         }
         if present != wanted:
             missing = ", ".join(sorted(wanted - present))
             decision.reasons.append(
-                ("REU008", f"{group} needs {missing} for {consumer} too; " f"it cannot be bound partially")
+                (
+                    "REU008",
+                    f"{group} needs {missing} for {consumer_name(consumer)} too; "
+                    "it cannot be bound partially",
+                )
             )
 
 

@@ -76,8 +76,7 @@ reuse:
   - viral_detection
   - viral_quality
   - viral_catalog
-  omitted_consumers:
-  - functional_summary.kegg
+  omitted_consumers: []
   products:
   - id: counts
     path: results/viral_abundance/breadth_filtered/votu_counts_breadth_filtered.tsv
@@ -92,6 +91,20 @@ reuse:
         path:
         - default_policy
         equals: breadth_filtered
+    - kind: module_param
+      module: functional_summary
+      path:
+      - kegg
+      - counts
+      when:
+        path:
+        - kegg
+        - enabled
+        equals: true
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
   - id: tpm
     path: results/viral_abundance/breadth_filtered/votu_tpm.tsv
     group: matrices
@@ -101,6 +114,20 @@ reuse:
       path:
       - imports
       - tpm
+      when_source:
+        path:
+        - default_policy
+        equals: breadth_filtered
+    - kind: module_param
+      module: functional_summary
+      path:
+      - kegg
+      - tpm
+      when:
+        path:
+        - kegg
+        - enabled
+        equals: true
       when_source:
         path:
         - default_policy
@@ -186,6 +213,20 @@ reuse:
         path:
         - default_policy
         equals: primary
+    - kind: module_param
+      module: functional_summary
+      path:
+      - kegg
+      - counts
+      when:
+        path:
+        - kegg
+        - enabled
+        equals: true
+      when_source:
+        path:
+        - default_policy
+        equals: primary
   - id: primary_tpm
     path: results/viral_abundance/coverm_primary/votu_tpm.tsv
     group: primary_matrices
@@ -195,6 +236,20 @@ reuse:
       path:
       - imports
       - tpm
+      when_source:
+        path:
+        - default_policy
+        equals: primary
+    - kind: module_param
+      module: functional_summary
+      path:
+      - kegg
+      - tpm
+      when:
+        path:
+        - kegg
+        - enabled
+        equals: true
       when_source:
         path:
         - default_policy
@@ -280,6 +335,20 @@ reuse:
         path:
         - default_policy
         equals: strict
+    - kind: module_param
+      module: functional_summary
+      path:
+      - kegg
+      - counts
+      when:
+        path:
+        - kegg
+        - enabled
+        equals: true
+      when_source:
+        path:
+        - default_policy
+        equals: strict
   - id: strict_tpm
     path: results/viral_abundance/coverm_strict/votu_tpm.tsv
     group: strict_matrices
@@ -289,6 +358,20 @@ reuse:
       path:
       - imports
       - tpm
+      when_source:
+        path:
+        - default_policy
+        equals: strict
+    - kind: module_param
+      module: functional_summary
+      path:
+      - kegg
+      - tpm
+      when:
+        path:
+        - kegg
+        - enabled
+        equals: true
       when_source:
         path:
         - default_policy
@@ -464,6 +547,10 @@ compatibility_exports:
     - recorded_policy_file
     - recorded_default_policy
     - recorded_abundance
+    - AbundanceProducer
+    - reuses_abundance
+    - abundance_producer
+    - run_abundance
 controller_apis:
   abundance_method_inputs: scripts/method_inputs.py
   sensitivity: scripts/sensitivity.py
@@ -472,10 +559,11 @@ errors:
 - code: SEN003
   title: A run's abundance policy cannot be named from its records
   next_step: '`compare` reads each run''s TPM from its own `viral_abundance.default_policy`, taken from the effective
-    configuration its latest attempt recorded; a configuration that names none is read as `breadth_filtered`. The
-    message says what is missing: give runs with a recorded configuration and viral_abundance on. A run whose configuration
-    records the protocol `bwa_coverm_primary_strict` (a release before abundance policies) is not read as `breadth_filtered`;
-    compare it by hand.'
+    configuration its latest attempt recorded; a configuration that names none is read as `breadth_filtered`; a run
+    made by `extend --from-run` that reused viral_abundance is read through the source run''s recorded configuration.
+    The message says what is missing: give runs with a recorded configuration and viral_abundance on (or reused from
+    a source run that still has its records). A run whose configuration records the protocol `bwa_coverm_primary_strict`
+    (a release before abundance policies) is not read as `breadth_filtered`; compare it by hand.'
   after: SEN002
 
 contract_checks:

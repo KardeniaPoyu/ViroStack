@@ -88,6 +88,10 @@ class Run:
     def abundance(self, metric):
         return _input_api("abundance_acceptance_inputs").abundance(self, metric)
 
+    def has_abundance(self):
+        """The run computed its abundance set or reused one from another run (`extend --from-run`)."""
+        return _input_api("abundance_acceptance_inputs").has_abundance(self)
+
     def catalog_path(self):
         return _input_api("catalog_acceptance_inputs").catalog_path(self)
 

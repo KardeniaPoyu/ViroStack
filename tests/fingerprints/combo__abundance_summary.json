@@ -29,7 +29,7 @@
   "modules/result_summary/scripts/retained_views.py": "2cc0d715a615a242bcf6503e48506cdc44513fb2eff79b384f77693c939cb284",
   "modules/taxonomy_consensus/module.yaml": "6939aebd1c6ab5199ef323f6a3e53f7f663fe6f33d0387cfcc9ecfa88ba52e8c",
   "modules/taxonomy_consensus/scripts/read_retained_summary.py": "7eede6e133988b1bcaa42fd06f58a5dfd6dfdd97a7e0937e6154f1554333af0a",
-  "modules/viral_abundance/module.yaml": "8532567fa5c75b0cc121a2f0e8a75201f481a01a474ee2042ead7149d38ab7de",
+  "modules/viral_abundance/module.yaml": "d4c32f4f83e96ed9edcaf39a663a7b768b6789cb670521a3423a56e697befd42",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
   "modules/viral_abundance/scripts/abundance_bundle.py": "138ec706398ab4a335dd134675da37dcb896bc6d92483e8343b100e4befe0e8b",
   "modules/viral_abundance/scripts/breadth_filtered.py": "1e1de98bd66f7283fe2324443aef814a77e760bf8c7ad9ef05b6f1092e2891bb",
@@ -78,7 +78,7 @@
   "workflow/scripts/lib/publish_products.py": "a0daa0fb20750cbe4c264d4573d6cdb31b38fbfb239f6a3054fd83884aef8ce0",
   "workflow/scripts/lib/report_output.py": "5eff10d06647b15088ad344cc6d3b4232516406e49f957b361cb549c6b60fa28",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
-  "workflow/scripts/lib/tables.py": "9b3543a9a113e820863c89a35f13dc6253c248657dae38221b5f30e1e7b9c9c9",
+  "workflow/scripts/lib/tables.py": "b676606e32834814ae2ffda790d2fb8fa6242ce2590b5f4505a28c5341b3800a",
   "workflow/scripts/summary/source_branches.py": "78ce77bc80870ac4595882f20c439ba276acd08bac799be15a446d06ca299bb5"
  },
  "environments": {

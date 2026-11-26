@@ -17,7 +17,7 @@
   "workflow/scripts/lib/declared_python.py": "ce5a1134eb7182d7b81eea8a6a714679339127d5d599198ff3a60f70547881aa",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
   "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
-  "workflow/scripts/lib/tables.py": "9b3543a9a113e820863c89a35f13dc6253c248657dae38221b5f30e1e7b9c9c9"
+  "workflow/scripts/lib/tables.py": "b676606e32834814ae2ffda790d2fb8fa6242ce2590b5f4505a28c5341b3800a"
  },
  "environments": {
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
@@ -158,7 +158,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S1/virsorter2.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool virsorter2 --input <PROJECT>/S1_assembly.fna --database <PROJECT>/db --models  --script  --output <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/native --log <PROJECT>/runs/a/logs/viral_detection/S1/virsorter2.log --threads 1 --settings '{\"tools\": {\"vibrant\": false, \"virsorter2\": true, \"deepvirfinder\": false}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool virsorter2 --input <PROJECT>/S1_assembly.fna --database <PROJECT>/db   --output <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/status.json --work <PROJECT>/runs/a/work/viral_detection/S1/virsorter2/native --log <PROJECT>/runs/a/logs/viral_detection/S1/virsorter2.log --threads 1 --settings '{\"tools\": {\"vibrant\": false, \"virsorter2\": true, \"deepvirfinder\": false}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "virsorter2"
    ],
@@ -189,7 +189,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/viral_detection/S2/virsorter2.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool virsorter2 --input <PROJECT>/S2_assembly.fna --database <PROJECT>/db --models  --script  --output <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/native --log <PROJECT>/runs/a/logs/viral_detection/S2/virsorter2.log --threads 1 --settings '{\"tools\": {\"vibrant\": false, \"virsorter2\": true, \"deepvirfinder\": false}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
+   "command": "python <REPO>/modules/viral_detection/scripts/call_viruses.py --tool virsorter2 --input <PROJECT>/S2_assembly.fna --database <PROJECT>/db   --output <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/candidates.tsv --status <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/status.json --work <PROJECT>/runs/a/work/viral_detection/S2/virsorter2/native --log <PROJECT>/runs/a/logs/viral_detection/S2/virsorter2.log --threads 1 --settings '{\"tools\": {\"vibrant\": false, \"virsorter2\": true, \"deepvirfinder\": false}, \"genomad_candidate_import\": null, \"vibrant_version\": \"1.2.1\", \"virsorter2_min_length_bp\": 1500, \"deepvirfinder_script\": null, \"deepvirfinder_upstream\": null, \"deepvirfinder_min_length_bp\": 2000, \"deepvirfinder_score\": 0.7, \"deepvirfinder_pvalue\": 0.05, \"deepvirfinder_batch_size\": 200}'",
    "environments": [
     "virsorter2"
    ],

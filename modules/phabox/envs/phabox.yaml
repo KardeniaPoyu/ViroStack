@@ -6,3 +6,5 @@ channels:
 dependencies:
 - python=3.12
 - phabox=2.1.13
+# PhaBOX 2.1.13 writes strings into an int64 column in PhaGCN; pandas 3 refuses that (PDEP-6).
+- pandas<3

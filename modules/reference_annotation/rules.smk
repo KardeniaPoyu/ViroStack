@@ -35,9 +35,10 @@ if CTX.enabled("reference_annotation"):
                 sample_slots=1,
             params:
                 script=str(CTX.repo / "modules/reference_annotation/scripts/phrog_metadata.py"),
-                hhm=PHROG_HHM,
+                # The whole option or nothing: Snakemake renders an empty {x:q} as nothing, not ''.
+                hhm=shlex.join(["--hhm-dir", PHROG_HHM]) if PHROG_HHM else "",
             shell:
-                "python {params.script:q} --source {input.source:q} --table {output.table:q} --manifest {output.manifest:q} --hhm-dir {params.hhm:q} > {log:q} 2>&1"
+                "python {params.script:q} --source {input.source:q} --table {output.table:q} --manifest {output.manifest:q} {params.hhm} > {log:q} 2>&1"
 
     REF_TARGETS.extend(selected_outputs({"reference_phrog_metadata": REF["phrog_metadata"]["enabled"]}))
     if REF["envhogdb_mmseqs"]["enabled"]:

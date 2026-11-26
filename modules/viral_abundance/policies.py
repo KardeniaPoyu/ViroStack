@@ -187,3 +187,80 @@ def recorded_abundance(effective, run, metric, policy=None, *, release=None):
     policy = policy or recorded_default_policy(effective)
     declared = _declared_policy_file(release, run, policy, metric) if release is not None else None
     return policy, declared if declared is not None else recorded_policy_file(run, policy, metric)
+
+
+class AbundanceProducer:
+    """The run whose ``results/viral_abundance`` holds a finished run's abundance set.
+
+    A run that computed viral_abundance is its own producer. A run made by ``extend --from-run`` that
+    reused viral_abundance (the module is off in it and its consumers are bound to the source run's
+    matrices) has the source run as producer: ``run`` and ``effective`` are the source run and the
+    configuration of the attempt the reuse record names, so its recorded default policy is the one
+    this module's ``reuse`` declaration bound to the consumers. ``record`` is the extended run's reuse record."""
+
+    def __init__(self, run, effective, record=None):
+        self.run = Path(run)
+        self.effective = effective
+        self.record = record
+
+    @property
+    def reused(self):
+        return self.record is not None
+
+    def parameters(self):
+        """The recorded viral_abundance settings of the run that computed the matrices."""
+        return ((self.effective.get("modules") or {}).get("viral_abundance") or {}).get("parameters") or {}
+
+    def bound(self):
+        """Paths of the viral_abundance products the extended run bound (empty for a run's own set)."""
+        if not self.reused:
+            return set()
+        return {
+            str(entry["path"]) for entry in self.record["entries"] if entry["module"] == "viral_abundance"
+        }
+
+
+def reuses_abundance(effective):
+    """True when a run's recorded configuration reuses viral_abundance of another run (its reuse record)."""
+    record = effective.get("reuse") if isinstance(effective, dict) else None
+    entries = record.get("entries") if isinstance(record, dict) else None
+    return any(
+        isinstance(entry, dict) and entry.get("module") == "viral_abundance" for entry in entries or ()
+    )
+
+
+def abundance_producer(effective, run):
+    """AbundanceProducer of a finished run from its recorded effective configuration.
+
+    ValueError with the reason when the run has no abundance set: no configuration, viral_abundance
+    neither enabled nor reused, or a reused source run whose recorded configuration cannot be read."""
+    if not isinstance(effective, dict):
+        raise ValueError("the run records no effective configuration")
+    module = (effective.get("modules") or {}).get("viral_abundance") or {}
+    if module.get("enabled"):
+        return AbundanceProducer(run, effective)
+    if not reuses_abundance(effective):
+        raise ValueError("viral_abundance is not enabled in the run's recorded configuration")
+    record = effective["reuse"]
+    source = Path(str(record.get("source_run")))
+    path = source / "provenance/attempts" / str(record.get("source_attempt")) / "effective-config.json"
+    try:
+        recorded = json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        raise ValueError(
+            f"viral_abundance is reused from run {source}, whose recorded configuration cannot be read: {exc}"
+        ) from None
+    if not isinstance(recorded, dict):
+        raise ValueError(
+            f"viral_abundance is reused from run {source}, whose recorded configuration is not a mapping"
+        )
+    return AbundanceProducer(source, recorded, record)
+
+
+def run_abundance(effective, run, metric, policy=None, *, release=None):
+    """(policy, path) of the matrix a finished run's consumers read, also when the run reused it.
+
+    recorded_abundance on the run's own viral_abundance, or on the source run's when the run was made
+    by ``extend --from-run`` with viral_abundance reused (abundance_producer)."""
+    producer = abundance_producer(effective, run)
+    return recorded_abundance(producer.effective, producer.run, metric, policy, release=release)

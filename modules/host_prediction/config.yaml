@@ -7,6 +7,7 @@ tree_manifest: null
 # For build_trees: tab-separated mag_id/taxonomy, a GTDB release, its explicit
 # compatibility evidence JSON, and release-specific outgroups for present domains.
 taxonomy: null
+# r226 (built with GTDB-Tk 2.6.1, environment gtdbtk_r226) or r232 (GTDB-Tk 2.7.2, gtdbtk).
 gtdb_release: null
 compatibility_evidence: null
 bacteria_outgroup: null

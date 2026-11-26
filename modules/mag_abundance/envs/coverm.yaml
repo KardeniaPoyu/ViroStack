@@ -6,4 +6,7 @@ channels:
 dependencies:
 - python=3.10
 - coverm=0.8.0
+# CoverM genome maps reads with strobealign; the source study's MAG abundance used 0.18.0, and 0.20.0
+# changes about 1 % of each MAG's values (paper pilot, 2026-11-24).
+- strobealign=0.18.0
 - samtools=1.23.1

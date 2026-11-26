@@ -84,16 +84,17 @@ if CTX.enabled("viral_detection"):
             script=str(CTX.repo / "modules/viral_detection/scripts/call_viruses.py"),
             work=lambda wc: CTX.work("viral_detection", wc.sample, wc.tool, "native"),
             database=lambda wc: _call_dbs[wc.tool],
+            # Whole options or nothing: Snakemake renders an empty {x:q} as nothing, not ''.
             models=lambda wc: (
-                _call_dbs[wc.tool]
+                shlex.join(["--models", _call_dbs[wc.tool]])
                 if wc.tool == "deepvirfinder"
-                else _call_models if wc.tool == "vibrant" else ""
+                else shlex.join(["--models", _call_models]) if wc.tool == "vibrant" else ""
             ),
-            source=lambda wc: _dvf_script if wc.tool == "deepvirfinder" else "",
+            source=lambda wc: shlex.join(["--script", _dvf_script]) if wc.tool == "deepvirfinder" else "",
             settings=json.dumps(_call_settings),
         shell:
             "python {params.script:q} --tool {wildcards.tool:q} --input {input.contigs:q} "
-            "--database {params.database:q} --models {params.models:q} --script {params.source:q} "
+            "--database {params.database:q} {params.models} {params.source} "
             "--output {output.candidates:q} --status {output.status:q} --work {params.work:q} "
             "--log {log:q} --threads {threads} --settings {params.settings:q}"
 

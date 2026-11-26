@@ -7,6 +7,12 @@ module that computes something, stating what it did and with which settings; the
 has none), then software, databases and all settings), ``software.tsv`` and ``references.bib``
 (the subset of ``docs/references/references.bib`` the run used). Versions and settings come
 from the run, never from today's defaults. The text is a draft for the authors to edit.
+
+A run made by ``extend --from-run`` that reused a module has the module off in its
+own configuration; its draft still gets that module's paragraph when the owner's ``methods.py`` offers
+``reused(effective, run)`` and ``reused_paragraph(record)``: written from the source run's records
+(settings of the attempt the reuse record names, tool versions) and naming that run by its directory
+name and identity. Its software comes from the source run, its settings table is the source run's.
 """
 
 from __future__ import annotations
@@ -52,6 +58,8 @@ class RunContext:
         config = config or {}
         self.modules = config.get("modules") or {}
         self.inputs = config.get("inputs") or {}
+        # The reuse record of a run made by ``extend --from-run`` (control/reuse.py), or None.
+        self.reuse = config.get("reuse") if isinstance(config.get("reuse"), dict) else None
 
     def enabled(self, module: str) -> bool:
         return bool((self.modules.get(module) or {}).get("enabled"))
@@ -356,6 +364,23 @@ def recorded_method_declarations(data, enabled, *, release=None):
     return statements, references, trusted
 
 
+def reused_modules(config: dict, run: Path, builtin, modules: dict) -> dict[str, dict]:
+    """Built-in modules that are off in the run but whose products it reused (``extend --from-run``).
+
+    Each owner says so through its ``reused(effective, run)`` methods hook: a record with ``name``,
+    ``identity``, ``attempt`` and ``error`` of the source run, and, when its records could be read,
+    ``parameters``, ``effective`` and ``versions``."""
+    found = {}
+    for name in builtin:
+        if (modules.get(name) or {}).get("enabled"):
+            continue
+        hook = _owned_method(name, "reused")
+        record = hook(config, run) if hook is not None else None
+        if record is not None:
+            found[name] = record
+    return found
+
+
 def write_methods(run: Path, out: Path, repo: Path, *, data=None, frozen_release=None) -> list[Path]:
     if data is None:
         data = load_run(run)
@@ -373,12 +398,27 @@ def write_methods(run: Path, out: Path, repo: Path, *, data=None, frozen_release
         data, contributed, release=frozen_release
     )
     hook_owners = set(builtin) | installed_extensions
-    enabled = [name for name in builtin if modules.get(name, {}).get("enabled")] + contributed
+    reused = reused_modules(config, run, builtin, modules)
+    enabled = [
+        name for name in builtin if modules.get(name, {}).get("enabled") or name in reused
+    ] + contributed
     used = ["snakemake"] + [
         tool
         for name in enabled
+        if name not in reused
         for tool in module_tools(name, modules[name]["parameters"], config, include_hooks=name in hook_owners)
     ]
+    for name, reuse in reused.items():
+        if reuse["error"] is not None:
+            continue
+        # The source run's tools, with the versions it recorded (also when this run used another one).
+        reused_tools = module_tools(name, reuse["parameters"], reuse["effective"])
+        used += reused_tools
+        for tool in reused_tools:
+            for package in TOOLS[tool][1]:
+                found = reuse["versions"].get(package.lower())
+                if found:
+                    versions.setdefault(package.lower(), set()).update(found)
     used = list(dict.fromkeys(used))
     resources = identity.get("databases", {})
     lines = [
@@ -399,15 +439,18 @@ def write_methods(run: Path, out: Path, repo: Path, *, data=None, frozen_release
     ]
     for name in enabled:
         use_hooks = name in hook_owners
-        text = paragraph(
-            name,
-            modules[name]["parameters"],
-            versions,
-            config,
-            run,
-            declaration=statements.get(name),
-            include_hooks=use_hooks,
-        )
+        if name in reused:
+            text = _owned_method(name, "reused_paragraph")(reused[name])
+        else:
+            text = paragraph(
+                name,
+                modules[name]["parameters"],
+                versions,
+                config,
+                run,
+                declaration=statements.get(name),
+                include_hooks=use_hooks,
+            )
         if text is not None:
             result_sentence = _owned_method(name, "result_sentence") if use_hooks else None
             if result_sentence is not None:
@@ -432,12 +475,16 @@ def write_methods(run: Path, out: Path, repo: Path, *, data=None, frozen_release
     lines += [f"| {name} | {entry.get('version', '?')} |" for name, entry in sorted(resources.items())]
     lines += ["", "## Settings of the enabled modules", ""]
     for name in enabled:
-        lines += [f"### {name}", "", "| Setting | Value |", "|---|---|"]
-        lines += [
-            f"| `{key}` | `{json.dumps(value)}` |"
-            for key, value in recorded_setting_rows(repo, name, modules)
-            if key
-        ]
+        heading = f"### {name}"
+        if name in reused:
+            if reused[name]["error"] is not None:
+                continue
+            settings = flatten(reused[name]["parameters"])
+            heading += f" (recorded by run `{reused[name]['name']}`, reused)"
+        else:
+            settings = recorded_setting_rows(repo, name, modules)
+        lines += [heading, "", "| Setting | Value |", "|---|---|"]
+        lines += [f"| `{key}` | `{json.dumps(value)}` |" for key, value in settings if key]
         lines.append("")
     keys = {TOOLS[tool][2] for tool in used if TOOLS[tool][2]}
     keys |= {key for tool in used for key in EXTRA_CITATIONS.get(tool, [])}

@@ -4,6 +4,150 @@
 
 ### Method changes and fixes (route-2 paper release)
 
+- **Host trees for GTDB r226 are built with GTDB-Tk 2.6.1 (METHOD CHANGE: environment of
+  `host_build_trees`).** A GTDB-Tk version reads only the reference data releases upstream lists for
+  it ([compatibility table](https://ecogenomics.github.io/GTDBTk/installing/index.html#gtdb-tk-reference-data)):
+  r226 needs 2.4.1 to 2.6.1, r232 needs 2.7.0 or later. `host_build_trees` used the `gtdbtk`
+  environment (2.7.2) for every `gtdb_release`, so the r226 trees that match the iPHoP Jun25 database
+  (its host genomes are from GTDB r226) could not be built. The rule now picks the environment by
+  release: `r226` uses the new `gtdbtk_r226` environment (`workflow/envs/gtdbtk_r226.yaml`, GTDB-Tk
+  2.6.1, the last version that reads r226; locked in `gtdbtk_r226.linux-64.pin.txt`, 53 packages from
+  an HPC install on 2026-11-25 whose `gtdbtk -h` smoke command passed), `r232` keeps `gtdbtk`, and any other release stops the
+  plan with a message naming the supported ones (an `r220` setting planned before and would have
+  failed in the job). Results with `gtdb_release: r232` and `mag_catalog` taxonomy (still `gtdbtk`)
+  do not change. Tests: `tests/test_gtdbtk_release_env.py::test_tree_rule_uses_the_gtdbtk_of_the_release[r226-gtdbtk_r226-gtdbtk]`
+  and `test_release_without_a_gtdbtk_environment_is_refused` fail without the change;
+  `tests/test_shell_arguments.py::test_host_tree_build_with_one_outgroup_parses` now plans with r226.
+
+- **A job that sacct does not list yet no longer stops the Slurm controller.** The cluster-generic
+  status command `profiles/slurm-generic/status-sacct.sh` exited with an error when sacct had no row
+  for a job, and Snakemake then shut the controller down. A job submitted seconds earlier can be
+  missing from sacct until slurmdbd records it: the route-2 formal run (2026-11-24) stopped this way
+  12 minutes after start, on its first status checks, while its four jobs ran on normally. Now a job
+  missing from sacct but listed by `squeue` is reported as running, and a job neither knows is looked
+  up in sacct again (6 more times, 10 s apart, by default) before the error. Scheduling only; no result
+  changes. Tests: `tests/profile/test_slurm_generic.py::test_job_not_yet_in_sacct_but_queued_is_running`,
+  `test_job_appearing_in_sacct_after_a_retry_is_read` and
+  `test_job_unknown_to_sacct_and_squeue_after_retries_is_an_error` fail without the fix.
+
+- **Result tables are readable by the project group again.** `lib/tables.py` wrote every table
+  through `tempfile.mkstemp`, which creates files with mode 0600, so on the route-2 pilot (2026-11-24)
+  group members could not read tables such as `dramv/annotations.tsv` or `viral_diversity/*.tsv`.
+  Tables now get the mode an ordinary `open()` gives under the process umask. Contents are unchanged.
+  Test: `tests/test_lib.py::test_tsv_gets_the_mode_of_an_ordinary_file` fails without the fix.
+
+- **CoverM environment pins strobealign 0.18.0 (METHOD CHANGE: environment of `mag_abundance`).**
+  Found on the route-2 pilot's part B check (`pilot.sh B2-compare`, 2026-11-24): CoverM 0.8.0
+  `genome` on the 228 old mp75 MAGs and the same reads (the old `analysis_*.fq.gz` are links to the
+  `01_qc/clean_*.fq.gz` files ViroStack read), with the same methods, gave values different from the
+  source study's in almost every cell (median relative difference about 1 %, at most 3.4 %, Pearson
+  r > 0.9999; unmapped 36.09 % against 35.46 % for CK0_1). CoverM maps these reads with strobealign;
+  the source environment `microplastic-abundance` had strobealign 0.18.0 and the locked `coverm`
+  environment 0.20.0, which CoverM 0.8.0 accepts. `workflow/envs/coverm.yaml` now pins
+  `strobealign=0.18.0`, and `workflow/envs/coverm.linux-64.pin.txt` swaps the 0.20.0 package for
+  `strobealign-0.18.0-hab7d0fd_0` (the build of the source environment, which depends only on glibc);
+  the other packages are unchanged. The viral matrices of the same check were equal cell by cell: their
+  CoverM runs read BWA alignments (`coverm contig --bam-files`) and do not call strobealign, so the
+  `abundance` environment is not changed. Run with the new environment on the same two samples
+  (part B run-002, release 0e7eb1bd1887, 2026-11-24): unmapped 35.455723 % against 35.455738 % for
+  CK0_1, median relative difference about 0.04 %. The rest comes from the order of the genomes: the
+  source run gave CoverM the MAG folder, which it concatenates in directory-listing order, and
+  ViroStack passes the files sorted by name, so reads that align equally well to two MAGs are placed
+  differently. One CK0_1 job outside the workflow with the same command, environment and reads, but
+  the genomes in the source run's order, reproduced the source table in all 687 cells. ViroStack keeps
+  the sorted order, which does not depend on the file system. Test:
+  `tests/test_envlock.py::test_every_checked_in_pin_file_satisfies_its_yaml` fails on the old pin
+  ("strobealign 0.20.0 does not satisfy =0.18.0").
+
+- **PhaBOX environment pins pandas below 3 (METHOD CHANGE: environment of `viral_annotation`
+  tool=phabox).** Found on the route-2 pilot (run `from-mp75-pilot-002`): PhaBOX 2.1.13 stopped in PhaGCN
+  at "generating genus level clusters" with `TypeError: Invalid value 'known_genus' for dtype 'int64'`,
+  because it writes a string into an integer column and pandas 3 refuses that (pandas 2 cast the column
+  instead). The locked `phabox` environment had pandas 3.0.6; its smoke command (`phabox2 --help`) never
+  reached that code. `workflow/envs/phabox.yaml` now pins `pandas<3`, and
+  `workflow/envs/phabox.linux-64.pin.txt` swaps pandas 3.0.6 for pandas 2.3.3
+  (`py312hf79963d_1`) and adds its dependency pytz 2026.6; the other 221 packages, PhaBOX 2.1.13 and the
+  CPU-generic PyTorch 2.4.1 build included, are unchanged. The environment was installed on the cluster
+  from exactly this package set (smoke and module imports pass), and PhaBOX `end_to_end` on the pilot's
+  527 query sequences, run in an environment solved from the new YAML (same PhaBOX and pandas 2.3.3, a
+  different PyTorch build), completed all tasks (PhaGCN, PhaMer/PhaVIP, PhaTYP, CHERRY). PhaBOX outputs
+  of runs made with the previous environment do not exist: that environment failed before writing them.
+  Test: `tests/test_envlock.py::test_every_checked_in_pin_file_satisfies_its_yaml` fails on the old pin
+  ("pandas 3.0.6 does not satisfy <3"). Snakemake hashes the pin file into the environment directory, so
+  runs build a new environment rather than reusing the pandas 3 one.
+
+- **CrisprOpenDB runs from a workspace copy of the checkout and never writes into it (bug fix; no method
+  change: same tool code, database and parameters).** Found on the cluster: the user's CrisprOpenDB
+  checkout carries a local patch in `CrisprOpenDB/CrisprOpenDB_HostID.py` that opens the SQLite next to
+  that file (`os.path.dirname(os.path.abspath(__file__))`) instead of relative to the working directory,
+  as upstream does. The wrapper ran the checkout's own `CL_Interface.py` with the private work directory
+  as its working directory, so the patched lookup missed the work directory's database link, SQLite
+  created an empty `CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite` inside the checkout, and the tool failed
+  with `no such table: ORGANISM` although the pre-flight check of the registered database passed.
+  `crispr_host_run` now copies the checkout's Python files (relative paths kept) into
+  `work/crispr_host_prediction/` and runs the copied `CL_Interface.py` there, so both lookups reach the
+  link. A rerun keeps identical copies, replaces changed ones and removes Python files that are no longer
+  in the checkout; a link or directory where a copy belongs is refused. After the native run the wrapper
+  compares every checkout file (`.git` and Python caches excepted, as in the source identity) with its
+  state before the run and fails, naming the created, changed or removed files, if anything differs.
+  `inputs.json` records the original checkout files and hashes as before, plus `workspace_copy` (the copy's
+  root and files). A checkout that already holds an empty `CrisprOpenDB/SpacersDB/CrisprOpenDB.sqlite`
+  from such a failed run should have that file removed: it is part of the checkout's source identity,
+  although the run never reads it. Tests: `tests/test_crispr_host.py` (fake checkouts that open the
+  database relative to the working directory and relative to their own files; a run that creates, changes
+  or removes a checkout file; reruns with stale copies; a link in place of a copy; all 7 new cases failed
+  before the fix, the cwd-relative one only on the new `workspace_copy` record). Plan fingerprints:
+  `alone/crispr_host_prediction` and `combo/all_modules` record the new content hash of
+  `workflow/scripts/host/crispropendb.py`; no job, command or output path changed.
+
+- **Post-run tools read a `viral_abundance` that `extend` reused (bug fix; report and methods text only,
+  no method or result change).** Found on the route-2 pilot after the KEGG fix above: a run made by
+  `extend --from-run` that reused `viral_abundance` has the module off and no `results/viral_abundance`
+  of its own, and the post-run tools read only the run's own folder and settings, so on such a run
+  `audit` reported read proportions as `not_assessed` ("viral_abundance did not run") and computed no
+  TPM shares, `compare` refused the run (`SEN003`), `scripts/acceptance.py` skipped its abundance checks
+  (`Run.abundance` raised), `export` copied no abundance table, and the methods draft had no
+  `viral_abundance` paragraph while the bound consumers said "the supplied abundance table". New
+  `control.config.abundance_producer` follows the run's reuse record to the source run and reads the
+  configuration of the attempt it names, so every tool takes the source run's recorded `default_policy`
+  set, the matrices `config/reuse.yaml` bound to the consumers; `run_abundance` replaces
+  `recorded_abundance` in `audit`, `compare` and `acceptance`. `audit` takes the mapping summary and the
+  QC read totals from the source run (the run that mapped the reads) and names it in `reused_from` and
+  `tpm_reused_from`; `compare.json` has a new key `abundance_reused_from` (null for a run's own set) and
+  checks the reused tables against the source run's receipt; `export` copies the source run's abundance
+  tables under the usual names, verified against that run's receipt, with their path relative to the run
+  (`../SOURCE/results/viral_abundance/...`) in `supplementary/manifest.tsv`, and refuses a reused set whose
+  source run cannot be read (`EXP002`); the methods draft gets a `viral_abundance` paragraph saying the
+  matrices were reused and naming the source run by directory name, identity and attempt, followed by
+  that run's own method (its settings, tool versions and `breadth_filtered` record set), its settings
+  table and its tool versions in the software list, and the bound consumers name "the vOTU TPM matrix of
+  viral_abundance (POLICY policy), reused from run `SOURCE`". The KEGG paragraph names its TPM and count
+  source whenever `functional_summary.kegg.tpm` is set. Runs that computed `viral_abundance` themselves
+  read exactly as before. Tests: `tests/test_extend_reused_abundance_tools.py` (7, all failing before the
+  fix) builds a real extension with `extend_run` over a finished source run and runs each tool on it. Plan
+  fingerprints: six scenarios record the new content hashes of `control/config.py` and
+  `control/errors.py` (`SEN003` text); no job, command or output path changed.
+
+- **`extend` connects the KEGG summary to a reused `viral_abundance` (bug fix; interface addition, no
+  method change).** Found on the route-2 pilot: `extend --from-run` reused `viral_abundance` (bound its
+  matrices, switched the module off), but the KEGG summary read its abundance only through the in-run
+  rule `evidence_kegg_abundance_adapter` on the enabled module's matrices, so `check` of the extended
+  configuration failed with `CFG006` ("KEGG summary requires viral abundance or explicit abundance and
+  metadata"); `config/reuse.yaml` listed `functional_summary.kegg` as an omitted consumer. New settings
+  `functional_summary.kegg.tpm` and `kegg.counts` (null by default; both or neither) name the TPM and
+  counts matrices of one abundance set; the adapter converts them in the run, so the long tables stay
+  under that run's records (`work/functional_summary/kegg/`). `extend` binds the source run's
+  `default_policy` TPM and counts there (`coverm_primary/`, `coverm_strict/` or `breadth_filtered/`), the
+  set `result_summary` gets too. `check` refuses `kegg.tpm` without `kegg.counts` (or the reverse), both
+  pairs (`abundance`/`metadata` and `tpm`/`counts`) at once, matrices of two policies, and matrices other
+  than the TPM and counts `result_summary` reads (all `CFG006`). With both null the adapter reads
+  `viral_abundance`'s default policy as before, so plans and results of runs without these settings are
+  unchanged. Reuse checks a product group's completeness per consumer and `when` condition, so the MGE
+  part of `functional_summary` (TPM only) and its KEGG part (TPM and counts) are checked separately.
+  Other abundance consumers (`result_summary`, `amg_evidence`, `functional_summary.mge`,
+  `viral_diversity`) were already bound. `tests/test_extend_kegg_abundance.py` (extend, `check` and `plan`
+  of an extended run; group completeness; refusals); `tests/test_abundance_default_policy.py` (KEGG
+  bindings for each source default policy).
 - **Method change: VirSorter2's internal tools come from ViroStack's pinned environment.** VirSorter2
   now always runs with `--use-conda-off` (`run_virsorter_checked.py`, used by `viral_detection` and the
   DRAM-v context step). Before, its rules ran in an unpinned environment that VirSorter2 solved from its
@@ -40,6 +184,26 @@
   absent ones and the KO source, for the methods text.
   No result changes for databases that were already accepted; a CONFIG without any KO source, which
   passed before, is now refused.
+- **Optional command options with an empty value.** Snakemake renders an empty `{x:q}` as nothing,
+  not as `''`, so a rule line `--flag {params.x:q}` with an empty value left the option without its
+  argument and the script stopped at argument parsing ("expected one argument") as soon as the job
+  started. Affected: `viral_annotation` for PhaBOX, IMG/VR and DRAM-v (`--proteins`, which only eggNOG
+  uses; the route-2 pilot stopped here), `viral_detection` for VIBRANT and VirSorter2 (`--script`, and
+  `--models` for VirSorter2), `sample_summary` without the catalog table (`--catalog`),
+  `host_prediction` tree building with an outgroup for only one domain (`--bacteria-outgroup`,
+  `--archaea-outgroup`) and `reference_annotation` PHROG metadata without `hhm_dir` (`--hhm-dir`).
+  These options are now passed whole or not at all. Commands that already ran (eggNOG, geNomAD,
+  DeepVirFinder) are unchanged, and no result changes. `tests/test_shell_arguments.py` parses every
+  script command of the plan-fingerprint scenarios, and the commands of these branches, with the
+  script's own argument parser.
+- **CrisprOpenDB database check accepts the upstream views.** `crispr_host_prediction` refused the
+  upstream `CrisprOpenDB.sqlite` (release of 2020-05-29) with "schema is missing required tables",
+  because it looked only for tables and that release defines `SPACER_ARRAY_LENGTH` as a view over
+  `SPACER_TABLE`. The check now accepts a table or a view for `ORGANISM`, `SPACER_TABLE` and
+  `SPACER_ARRAY_LENGTH`, and requires the columns the upstream host query in
+  `CrisprOpenDB_HostID.py` selects and joins on. The native tool and its parameters are unchanged, and
+  no result changes. The database registry check (presence of the listed files) did not read the
+  schema and is unchanged.
 
 - **iPHoP custom-database base hosts.** `custom_database.json` now has a `base_hosts` object. It counts the base `Host_Genomes.tsv` rows that `iphop add_to_db` kept and dropped, split into GTDB-accession rows and other rows, how many GTDB rows were absent from the supplied trees, and up to 20 dropped GTDB IDs. iPHoP drops these rows without an error, for example when the trees come from a different GTDB release than the base database's. Non-GTDB base genomes are expected to drop. The step also prints a one-line summary to its log, and it stops with an error if the base host table is missing or unreadable. A run is never stopped because rows were dropped. Predictions and all other numbers are unchanged.
 
@@ -88,6 +252,21 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 - **Input-acceptance change (no result change on valid input): the default configuration now reads complete inputs through the typed readers.** On b0d1969 the stricter named readers for geNomad, PhaBOX, iPHoP, IMG/VR, DRAM-v and the abundance set ran only when switched on (`result_summary.table_adapters`); the default (`table_adapters: []`) read every table directly. Since the option was removed in the decoupling, `result_summary` binds a reader for every source whose reader inputs are complete. Valid inputs give byte-identical outputs on both routes (`test_complete_source_groups_preserve_every_summary_product`, `test_named_result_table_adapters_match_legacy_outputs`). Some edge inputs the direct route accepted now stop the summary with a message naming the problem, among them a geNomad row with an empty `seq_name`, a DRAM-v row with an empty `scaffold`, and an iPHoP prediction record whose checksums no longer match its `native/` folder (the direct route checked only the genus table) or whose `query_sha256` is not the selected catalog's. IMG/VR hits without `imports.imgvr_metadata` still take the direct route, since that reader needs both. The summary unit tests now bind readers as the rule does; tests that compare the two routes name the direct route explicitly. New `tests/test_summary_reader_defaults.py`.
 
 ### Refactor: decoupling (no method change)
+
+- **Main up to `62be708` merged (no method change of its own).** The entries above from main that name
+  moved files landed in their owners on this branch: `config/reuse.yaml` → `modules/viral_abundance/module.yaml`
+  (`reuse`, now with the KEGG `tpm`/`counts` binds); `workflow/scripts/host/crispropendb.py` →
+  `modules/crispr_host_prediction/scripts/crispropendb.py`; the reused-abundance readers of `control/config.py`
+  (`abundance_producer`, `run_abundance`, `reuses_abundance`) → `modules/viral_abundance/policies.py`; compare →
+  `modules/viral_abundance/scripts/sensitivity.py`; audit and acceptance checks → `modules/viral_abundance/audit.py`
+  and `acceptance.py`; SEN003 → the module's `errors`; the KEGG matrix check → `functional_summary`'s
+  `kegg_abundance_matrices` hook. The methods draft asks each built-in module that is off whether it was reused
+  (`reused` and `reused_paragraph` in its `methods.py`) instead of naming viral_abundance in the core.
+  `export` keeps this branch's receipt check and takes the declared tables of every module the run
+  reused from the source run named in its reuse record (main does this for viral_abundance only); a
+  source run without `provenance/products.json` is EXP002. Six evidence rows got the digests of this
+  layout: five changed only by main's `lib/tables.py` file-mode fix, and `mag_abundance` carries
+  main's pilot record as watched from this merge (this branch has not run it).
 
 - Resolve workflow helpers and product declarations through their owner modules. The plan fingerprints record relocated entry points, their current dependencies and the declared product jobs. The retained CRISPR native level is read as a string to preserve both historical tokens such as genus and numeric labels verbatim. Historical evidence rows identify the revision measured and retain the execution-content change note.
 - Use one retained-input binding for the representative feature table and compatibility annotation view. Remove the old result-summary adapter option and command interface. Legacy commands outside result summary keep their own arguments.

@@ -25,6 +25,12 @@ A product table is copied only when it matches the run's own completed-product r
 (``provenance/products.json``, checked by ``control.products.verify_import``, as imports are): a table
 changed after the run, one without a receipt, or a run whose writer is still active is refused (EXP002)
 before anything is written.
+
+A run made by ``extend --from-run`` has no results of its own for the modules it reused (they are off
+in its configuration): their declared tables are the source run's (the run's reuse record), copied under
+the same names, checked against the source run's receipt, and listed in ``manifest.tsv`` with their path
+relative to this run (``../SOURCE/results/MODULE/...``). A reuse whose source run has no readable
+records is refused (EXP002).
 """
 
 from __future__ import annotations
@@ -32,6 +38,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -44,6 +51,7 @@ from control.delivery_registry import REPO, delivery_name, delivery_source, supp
 from control.identity import IdentityError
 from control.methods import load_run, verified_recorded_release, write_methods
 from control.products import verify_import
+from control.status import latest_effective_config
 
 EXPORT_MANIFEST = "export_manifest.tsv"
 EXPORT_FIELDS = ["file", "bytes", "sha256"]
@@ -58,6 +66,37 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def reused_sources(run: Path) -> dict[str, Path]:
+    """Module -> source run, for the modules this run reused through ``extend --from-run`` (its reuse
+    record) and does not compute itself; EXP002 when that source run's records cannot be read."""
+    effective = latest_effective_config(run)
+    record = effective.get("reuse") if isinstance(effective, dict) else None
+    if not isinstance(record, dict):
+        return {}
+    modules = effective.get("modules") or {}
+    reused = {
+        entry.get("module")
+        for entry in record.get("entries") or ()
+        if isinstance(entry, dict) and not (modules.get(entry.get("module")) or {}).get("enabled")
+    }
+    reused.discard(None)
+    if not reused:
+        return {}
+    source = Path(str(record.get("source_run"))).resolve()
+    if not (source / "provenance/products.json").is_file():
+        raise ConfigError(
+            f"{run}: reuses {', '.join(sorted(reused))} from run {source}, which has no readable "
+            "completed-product record (provenance/products.json)",
+            code="EXP002",
+        )
+    return {name: source for name in reused}
+
+
+def table_owner(run: Path, relative: str, sources: dict[str, Path]) -> Path:
+    """The run that holds the declared table ``relative`` (results/MODULE/...): a reused module's source."""
+    return sources.get(relative.split("/")[1], run)
 
 
 def write_databases(identity: dict, path: Path) -> Path:
@@ -76,23 +115,26 @@ def verified_tables(run: Path, repo: Path | None = None) -> dict[str, str]:
     except ValueError as exc:
         raise ConfigError(f"Invalid supplementary deliveries: {exc}", code="EXP002") from exc
     run = Path(run).resolve()
+    sources = reused_sources(run)
     present, problems = {}, []
-    recorded = None
+    recorded = {}
     for relative in selected:
-        if not (run / relative).is_file():
+        owner = table_owner(run, relative, sources)
+        if not (owner / relative).is_file():
             continue
         try:
-            source = delivery_source(run, relative)
+            source = delivery_source(owner, relative)
             receipt = verify_import(source)
-            if not receipt or Path(receipt["run"]) != run or Path(receipt["path"]) != source:
+            if not receipt or Path(receipt["run"]) != owner or Path(receipt["path"]) != source:
                 raise ValueError("No completed-product receipt matches the declared path")
-            if recorded is None:
-                recorded = json.loads((run / "provenance/products.json").read_text())["files"]
-            checksum = recorded.get(relative, {}).get("sha256")
+            if owner not in recorded:
+                recorded[owner] = json.loads((owner / "provenance/products.json").read_text())["files"]
+            checksum = recorded[owner].get(relative, {}).get("sha256")
             if not isinstance(checksum, str):
                 raise ValueError("Completed-product receipt is missing the declared file checksum")
         except (IdentityError, OSError, KeyError, ValueError) as exc:
-            problems.append(f"{relative} ({exc})")
+            shown = relative if owner == run else os.path.relpath(owner / relative, run)
+            problems.append(f"{shown} ({exc})")
         else:
             present[relative] = checksum
     if problems:
@@ -177,10 +219,19 @@ def write_export_manifest(folder: Path) -> Path:
 
 
 def write_supplementary(run: Path, out: Path, tables, *, expected_hashes=None) -> list[Path]:
-    """Copies of ``tables`` (verified_tables) with ``manifest.tsv`` (source path, size, SHA-256)."""
+    """Copies of ``tables`` (verified_tables) with ``manifest.tsv`` (source path, size, SHA-256).
+
+    The source column is the path relative to the run, also for a reused table of another run."""
+    run = Path(run).resolve()
+    sources = reused_sources(run)
     try:
         copies = [
-            (relative, delivery_source(run, relative), out / delivery_name(relative)) for relative in tables
+            (
+                relative,
+                delivery_source(table_owner(run, relative, sources), relative),
+                out / delivery_name(relative),
+            )
+            for relative in tables
         ]
         targets = [target for _, _, target in copies]
         if len(set(targets)) != len(targets):
@@ -198,7 +249,8 @@ def write_supplementary(run: Path, out: Path, tables, *, expected_hashes=None) -
             raise ConfigError(
                 f"{relative}: copied data differs from its completed-product receipt", code="EXP002"
             )
-        rows.append([target.name, relative, target.stat().st_size, checksum])
+        shown = os.path.relpath(source, run) if not source.is_relative_to(run) else relative
+        rows.append([target.name, shown, target.stat().st_size, checksum])
     manifest = out / "manifest.tsv"
     with manifest.open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t")

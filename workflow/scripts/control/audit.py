@@ -50,7 +50,11 @@ def read_tsv(path: Path) -> list[dict[str, str]] | None:
 
 
 def relative(run: Path, path: Path) -> str:
-    return str(path.relative_to(run))
+    """A path inside the run relative to it; one outside it (a reused product of another run) as it is."""
+    try:
+        return str(path.relative_to(run))
+    except ValueError:
+        return str(path)
 
 
 def replicate_count(run: Path, context: dict) -> Finding:
