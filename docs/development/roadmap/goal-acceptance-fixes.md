@@ -33,6 +33,16 @@ owner 2026-11-21 说「直接帮我把这些问题修了」。问题清单和位
   `1_000` 和 `" 90 "`。每条带测试。提交 a11afd4（方法行）、0f8f1c7（状态计数）、657408e（数字检查；整数本来就用正则，只有 number 放过）。
 - [x] F6 全量 `python scripts/check.py` 通过。在合并提交 `a8c79dc` 上：2536 passed，11 skipped，全部检查通过。
   同一提交上六组回放重跑：875 份里 836 份逐字节一致，31 份已登记新产物，8 份方法草稿只少 `table_adapters` 一行。
+- [x] F7 再并入 main（到 `62be708`，标签 `paper-route2-v8`，11 个提交）。做法同 F0：main 的改动搬进现在管这段代码的模块
+  （CrisprOpenDB 改进 `modules/crispr_host_prediction/scripts/crispropendb.py`；KEGG 复用绑定进 `modules/viral_abundance/module.yaml`
+  的 reuse；复用丰度的读取（`abundance_producer` 等）、compare、audit、acceptance、SEN003 进 `modules/viral_abundance/`；KEGG 矩阵检查成为
+  functional_summary 的 `kegg_abundance_matrices` 钩子；方法草稿里复用模块的段落由模块的 `reused`/`reused_paragraph` 钩子给出；
+  export 按复用记录从来源运行取被复用模块的表，核心代码里不写模块名）；CHANGELOG 和 evidence 两边都保留；重新生成规划指纹（54/54）和
+  module-map；六行 evidence 换成这个布局的摘要并写明原因（五行只因 main 的 `lib/tables.py` 文件权限修复，`mag_abundance` 记为从这次合并起观察）。
+  一个测试夹具改为记录冻结版本的真实代码摘要（这个分支的 export 会核对它）。
+  验收：合并提交 `664e8ca` 上 main 新增和改过的测试（`test_extend_reused_abundance_tools`、`test_extend_kegg_abundance`、
+  `test_gtdbtk_release_env`、`test_shell_arguments`、`profile/test_slurm_generic`、`test_lib`、`test_abundance_default_policy`、
+  `modules/crispr/tests/test_crispr_host`）都在并且通过；全量 `scripts/check.py` 通过（2581 passed，11 skipped，指纹 54/54，evidence 10/10）。
 
 ## 不在这一轮
 
