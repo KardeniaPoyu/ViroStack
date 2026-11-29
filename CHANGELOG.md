@@ -2,6 +2,39 @@
 
 ## 0.1.0-dev — development candidate
 
+- **iPHoP runs in batches side by side, and a failed job keeps its working files (METHOD CHANGE:
+  how `host_prediction` runs iPHoP).** Two defects cost the route-2 run 002 more than three days:
+  - The rules declared iPHoP's own output folder (`results/host_prediction/*/native`, which holds
+    its BLAST, WIsH and other intermediate files) as a rule output. Snakemake deletes the outputs of
+    a failed job, so the 56-hour attempt killed on 2026-11-28 lost every finished step, and the
+    retry started from the beginning.
+  - One iPHoP process with 56 threads started 56 WIsH workers. Each worker holds a host-model batch
+    of 2 to 6 GB. That attempt peaked at 210 GB on a 251 GB node, and after 37 of 193 model batches
+    all workers waited on a lock and nothing was written for 5 hours (job 88491, cancelled). The
+    kernel recorded no OOM kill or crash. Earlier, MP75 ran WIsH with 16 workers to the end.
+
+  Now `iphop.py predict` cuts the query with `iphop split` (1000 sequences per batch, the tool's
+  default; its help suggests splitting above about 10k sequences) and runs the batches at the same
+  time inside the job's allocation. Each batch gets 16 threads, and any remainder becomes one
+  smaller batch (56 threads: 16, 16, 16 and 8). Each batch's WIsH is limited to 8 workers
+  (`--max_thread_wish`; iPHoP's default is all threads). iPHoP's working files sit in
+  `work/host_prediction/<prediction>`, which is not an output, so a failed job keeps them. iPHoP
+  skips the steps it finds finished, and the wrapper skips finished batches. A work directory
+  split from another query or database is refused, not reused. `native/` now holds the merged
+  genus and genome tables and, when every batch has them, `Wdir/wishparsed.csv` and
+  `Wdir/rafahparsed.csv`: the only files that `host_tool_evidence`, `host_evidence_long` and the
+  summary readers use. `predictions.json` records the batch count, the thread groups and the WIsH
+  limits.
+
+  Batching should not change any prediction, because iPHoP scores each query on its own. This is
+  not yet shown on real data: a pilot compares the same viruses predicted in different batches.
+  The method text should say that iPHoP ran in batches of 1000 sequences.
+
+  Tests: every test in `tests/test_iphop_batches.py` and
+  `tests/test_shell_arguments.py::test_iphop_work_directory_is_not_a_rule_output` fails without the
+  change. `tests/test_extensions_helpers.py::test_gzip_host_query_preserves_original_identity_and_stages_plain_text`
+  now checks the plain-text query that is passed to `iphop split`.
+
 - **Host trees for GTDB r226 are built with GTDB-Tk 2.6.1 (METHOD CHANGE: environment of
   `host_build_trees`).** A GTDB-Tk version reads only the reference data releases upstream lists for
   it ([compatibility table](https://ecogenomics.github.io/GTDBTk/installing/index.html#gtdb-tk-reference-data)):
