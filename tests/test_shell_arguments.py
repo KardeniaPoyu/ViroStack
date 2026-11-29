@@ -229,6 +229,15 @@ def test_host_tree_build_with_one_outgroup_parses(tmp_path):
     assert options["archaea_outgroup"] == ""
 
 
+def test_iphop_work_directory_is_not_a_rule_output(tmp_path):
+    """Snakemake deletes a failed job's outputs; iPHoP's finished steps must survive for the retry."""
+    jobs = plan(tmp_path, {"host_prediction": {"enabled": True, "parameters": {"mode": "default"}}})
+    (options,) = parsed_options(rule_calls(jobs, {"host_prediction"}))
+    work, out = Path(options["work"]), Path(options["out"])
+    assert work.parts[-3:] == ("work", "host_prediction", "prediction")
+    assert out not in work.parents and work != out
+
+
 def test_phrog_metadata_without_hhm_profiles_parses(tmp_path):
     parameters = {"phrog_metadata": {"enabled": True, "annotation_table": "table.tsv"}}
     jobs = plan(tmp_path, {"reference_annotation": {"enabled": True, "parameters": parameters}})

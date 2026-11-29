@@ -69,7 +69,7 @@
   "workflow/scripts/extensions/run_hmm_profile.py": "cf3a42388017bc03b4b89227b0d447606981ba3d507baa34885f3c21ed622bee",
   "workflow/scripts/functional_summary/summarize.py": "4f61eb0e12ec4f77179d38e63ce4bca23d34373e4612df9aa33b3db2afc6f775",
   "workflow/scripts/host/crispropendb.py": "8e8e0908c6df4cba2dfedbb7bb78ecb06fa7566520e8e5b04c9f3a2a75d0ae31",
-  "workflow/scripts/host/iphop.py": "5ca30857a64a3f63d2876f06797b78bc66311fbb486b666e1b75482650ec9ea9",
+  "workflow/scripts/host/iphop.py": "30100d520597419b5f41868781eb4389bfd012f6ef98d4fd254d38c3de0b3cf2",
   "workflow/scripts/integration/integrate_mag_virome.py": "8cbe15479960d0c0c776066ffec6d25baf5acd8a66eeba199eee153d39bd470c",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
@@ -1891,7 +1891,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/host_prediction/shared/iphop.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/host/iphop.py predict --query <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/host/iphop.py predict --query <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --work <PROJECT>/runs/a/work/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
    "environments": [
     "iphop"
    ],

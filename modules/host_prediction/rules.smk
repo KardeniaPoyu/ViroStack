@@ -129,9 +129,11 @@ if CTX.enabled("host_prediction"):
             script=HOST_SCRIPT,
             database=HOST_DATABASE,
             out=CTX.result("host_prediction", "prediction"),
+            # iPHoP's working files, outside the outputs so a failed job keeps them for the next attempt
+            work=CTX.work("host_prediction", "prediction"),
             custom=f"--custom-record {shlex.quote(HOST_CUSTOM_RECORD)}" if HOST_MODE == "custom" else "",
         shell:
-            "python {params.script:q} predict --query {input.query:q} --database {params.database:q} --out {params.out:q} --threads {threads} {params.custom} > {log:q} 2>&1"
+            "python {params.script:q} predict --query {input.query:q} --database {params.database:q} --out {params.out:q} --work {params.work:q} --threads {threads} {params.custom} > {log:q} 2>&1"
 
     CTX.targets.extend(list(rules.host_prediction.output))
     if HOST_MODE == "both":
@@ -159,8 +161,9 @@ if CTX.enabled("host_prediction"):
                 script=HOST_SCRIPT,
                 database=HOST_DATABASE,
                 out=CTX.result("host_prediction", "custom_prediction"),
+                work=CTX.work("host_prediction", "custom_prediction"),
             shell:
-                "python {params.script:q} predict --query {input.query:q} --database {params.database:q} --out {params.out:q} --threads {threads} --custom-record {input.record:q} > {log:q} 2>&1"
+                "python {params.script:q} predict --query {input.query:q} --database {params.database:q} --out {params.out:q} --work {params.work:q} --threads {threads} --custom-record {input.record:q} > {log:q} 2>&1"
 
     CTX.targets.extend(selected_outputs({"host_prediction_custom": HOST_MODE == "both"}))
     if HOST_SETTINGS["tool_evidence"]:
