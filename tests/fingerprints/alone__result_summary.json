@@ -13,7 +13,7 @@
   "workflow/scripts/control/monitor.py": "1869cc9b53e103bd51f58fd16c2579a494f6fb8d21a761fe578c6cc60a49ebcb",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
   "workflow/scripts/control/progress.py": "a84d72a31d4ba25297b52527f1674ab82bb5cb12112984aa4a64f937ee9b05d3",
-  "workflow/scripts/control/release.py": "4cafbf2bf3a14c33aa3ed7857fd59c9384c7f909850d521b7ae8b1e2249aa74d",
+  "workflow/scripts/control/release.py": "c66710aad76fbf27262b52f65ddb4e52f1f4243f2cb4c37dc54663d023db4982",
   "workflow/scripts/control/reuse_source.py": "eb4bcf3b194139a00f5824e57f74bc76f89f13868c33054a041937a52ec8d460",
   "workflow/scripts/control/reuse_table.py": "199d577fe366ed91bc500ae6e06c1c7ecccb87aba6dce14e984dbf9433c9578e",
   "workflow/scripts/control/snapshot.py": "1899a4dfc6858adc1761a34e9eaca09b5c00c74ff4e6d5c46764926414fd4bac",
