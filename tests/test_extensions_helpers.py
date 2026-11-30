@@ -372,6 +372,11 @@ def test_gzip_host_query_preserves_original_identity_and_stages_plain_text(tmp_p
 
     monkeypatch.setattr(host.subprocess, "run", fake_split)
     monkeypatch.setattr(host, "run_batches", fake_batches)
+    monkeypatch.setattr(
+        host,
+        "shared_removal_database",
+        lambda batches, database, work, groups: {"database": database, "record": {}},
+    )
     host.predict(
         SimpleNamespace(
             query=str(query),

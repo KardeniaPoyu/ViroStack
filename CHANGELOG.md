@@ -2,6 +2,29 @@
 
 ## 0.1.0-dev — development candidate
 
+- **iPHoP batches share one BLAST removal list, so batching no longer changes predictions (METHOD
+  CHANGE: how `host_prediction` runs iPHoP).** iPHoP drops a host contig for every query when any
+  query of its input covers 50 % or more of that contig, because the contig is probably viral
+  (`add_local_viral` in iPHoP 1.4.2 `blast_genomes.py`). The list therefore depends on the whole
+  input, and each batch built its own list. In the route-2 pilot (job 88791, 200 viruses, iPHoP
+  1.4.2, Jun_2025_pub_rw), 199 viruses got the same predictions batched as unbatched. The other
+  virus kept contig `GCA_035711805.1|DASTBV010000060.1`, which two viruses of the other batch
+  cover by 50 % or more. Its genus and host stayed the same, its genus score changed from 91.6 to 91.4,
+  and its genome table had 510 rows instead of 538. The raw BLAST output was the same line for line.
+
+  Now `iphop.py predict` first runs iPHoP's genome BLAST for every batch, with iPHoP's own blastn
+  command, into each batch's `Wdir/blastgenomes.tsv`. iPHoP then skips its own BLAST. The wrapper
+  collects the contigs that any query of any batch covers by 50 % or more, using iPHoP's own parser
+  and cover computation. It writes them with the database's `List_contigs_removed_blast.tsv` into
+  `work/host_prediction/<prediction>/database`, a view in which every other file links to the
+  database. Every batch predicts against this view. `predictions.json` records the number of base
+  and added contigs and the list's checksum. iPHoP renames query ids that contain a slash, and
+  BLAST runs on the batch file before that renaming, so such ids are refused.
+
+  Tests: `tests/test_iphop_batches.py::test_batches_share_one_blast_removal_list` fails without the
+  shared list and checks that batched and unbatched genome tables are equal.
+  `test_query_ids_iphop_would_rename_are_refused` covers the id check.
+
 - **iPHoP runs in batches side by side, and a failed job keeps its working files (METHOD CHANGE:
   how `host_prediction` runs iPHoP).** Two defects cost the route-2 run 002 more than three days:
   - The rules declared iPHoP's own output folder (`results/host_prediction/*/native`, which holds
@@ -26,9 +49,10 @@
   summary readers use. `predictions.json` records the batch count, the thread groups and the WIsH
   limits.
 
-  Batching should not change any prediction, because iPHoP scores each query on its own. This is
-  not yet shown on real data: a pilot compares the same viruses predicted in different batches.
-  The method text should say that iPHoP ran in batches of 1000 sequences.
+  The expectation was that batching would not change any prediction, because iPHoP scores each
+  query on its own. The pilot found one input-wide step, the BLAST removal list; the entry above
+  makes batches share it. The method text should say that iPHoP ran in batches of 1000 sequences
+  with one removal list for the whole input.
 
   Tests: every test in `tests/test_iphop_batches.py` and
   `tests/test_shell_arguments.py::test_iphop_work_directory_is_not_a_rule_output` fails without the
