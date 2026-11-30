@@ -116,6 +116,8 @@ def fake_iphop(tmp_path, monkeypatch):
     for name in ("iphop", "iphop.modules", "iphop.modules.utility"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     monkeypatch.syspath_prepend(str(tmp_path / "pylib"))
+    # Run as a script, the wrapper's own folder (which holds iphop.py) comes first on the path.
+    monkeypatch.syspath_prepend(str(Path(host.__file__).resolve().parent))
     database = tmp_path / "iphop_db"
     (database / "db" / "Host_Genomes").mkdir(parents=True)
     (database / "db_infos").mkdir()

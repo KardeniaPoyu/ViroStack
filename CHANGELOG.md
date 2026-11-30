@@ -24,6 +24,9 @@
   Tests: `tests/test_iphop_batches.py::test_batches_share_one_blast_removal_list` fails without the
   shared list and checks that batched and unbatched genome tables are equal.
   `test_query_ids_iphop_would_rename_are_refused` covers the id check.
+  The first cluster pilot of this change (job 88985) stopped after BLAST: the wrapper is itself
+  named `iphop.py`, and Python found it instead of iPHoP's package. The wrapper now searches for
+  iPHoP without its own folder, and the tests put that folder first on the path, as a script run does.
 
 - **iPHoP runs in batches side by side, and a failed job keeps its working files (METHOD CHANGE:
   how `host_prediction` runs iPHoP).** Two defects cost the route-2 run 002 more than three days:

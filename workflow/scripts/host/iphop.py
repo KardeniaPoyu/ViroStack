@@ -399,12 +399,28 @@ def run_blasts(batches, database, work, groups):
     run_in_groups(pending, groups, work, "blastn", start, finish)
 
 
+def iphop_utility():
+    """iPHoP's own utility module. This script is named iphop.py too, and Python puts the script's
+    folder first on the import path, so the search skips that folder."""
+    import importlib
+
+    here = Path(__file__).resolve().parent
+    saved = list(sys.path)
+    sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != here]
+    try:
+        if not hasattr(sys.modules.get("iphop"), "__path__"):
+            sys.modules.pop("iphop", None)  # this script, if it was imported under that name
+        return importlib.import_module("iphop.modules.utility")
+    finally:
+        sys.path[:] = saved
+
+
 def viral_contigs(path):
     """Host contigs that one query covers by 50 % or more, by iPHoP's own add_local_viral rule and
     parser: iPHoP drops such a contig for every query, as probably viral."""
     import logging
-    from iphop.modules import utility
 
+    utility = iphop_utility()
     found = set()
     if not path.stat().st_size:
         return found
