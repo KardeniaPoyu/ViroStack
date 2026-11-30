@@ -167,3 +167,26 @@ def accept_any(run: Path, record: dict, identity: dict) -> dict | None:
 
 def is_adoption(run: Path, attempt: str) -> bool:
     return (Path(run) / "provenance/attempts" / attempt / ADOPT_RECORD).is_file()
+
+
+# Snakemake's rerun triggers for a run that adopted a release. The adopted release lives at another path,
+# so every rule whose params or inputs name a release file (scripts, tables) shows changed params and a
+# changed input set, and Snakemake would rerun every finished product. Adoption already proved that only
+# modules without products changed and that configuration, inputs, databases and environments did not
+# (identity checks refuse the rest), so those two triggers add nothing; modification times,
+# environments and rule code still count.
+ADOPTED_RERUN_TRIGGERS = ("mtime", "software-env", "code")
+
+
+def adopted(run: Path) -> bool:
+    """Whether the run adopted a release, or this resume is about to."""
+    record = read_json(Path(run) / "provenance/run.json") or {}
+    history = record.get("identity_history") or []
+    return (Path(run) / ADOPT_REQUEST).is_file() or any(item.get("adopted_release") for item in history)
+
+
+def adopted_rerun_arguments(run: Path, native: list[str]) -> list[str]:
+    """--rerun-triggers for an adopted run, unless the user passed their own after --."""
+    if not adopted(run) or any(word.split("=")[0] == "--rerun-triggers" for word in native):
+        return []
+    return ["--rerun-triggers", *ADOPTED_RERUN_TRIGGERS]

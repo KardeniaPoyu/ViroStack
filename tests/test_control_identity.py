@@ -7,7 +7,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.identity import IdentityError, identify_path, begin_attempt, finish_attempt
-from control.release import create_release, verify_release
+from control.release import RELEASE_MTIME, create_release, verify_release
 
 
 def test_release_is_byte_verified_and_independent(tmp_path):
@@ -19,6 +19,9 @@ def test_release_is_byte_verified_and_independent(tmp_path):
     source = repo / "workflow/scripts/run.py"
     source.write_text("print('one')\n")
     release = create_release(repo, tmp_path / "releases")
+    # Every release file has the same fixed time, so a release unpacked later never looks newer than
+    # the products made from its files.
+    assert {p.stat().st_mtime for p in release.rglob("*") if p.is_file()} == {RELEASE_MTIME}
     source.write_text("print('two')\n")
     assert (release / "workflow/scripts/run.py").read_text() == "print('one')\n"
     verify_release(release)

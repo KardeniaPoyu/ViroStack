@@ -2,6 +2,23 @@
 
 ## 0.1.0-dev — development candidate
 
+- **`resume --adopt-release` no longer reruns every finished product.** Run 002 adopted release v11
+  (only `host_prediction` changed, and it had no products), and Snakemake planned 298 jobs instead of
+  the iPHoP step and what reads it. The workflow's own guard refused to rewrite existing products, so
+  nothing ran. Two things made finished jobs look outdated: params and inputs that name a release file
+  now pointed to the new release path, and the new release's files were newer than the products
+  (`workflow/scripts/vendor/checkv/aniclust.py` feeds `build_viral_catalog`). An adopted run now runs
+  with `--rerun-triggers mtime software-env code`. Adoption already refuses changed configuration,
+  inputs, databases, environments and changed code of modules with products. Every release file now
+  carries the fixed modification time 1980-01-01. Release ids depend only on content and do not change.
+  Not a method change.
+
+  Tests: `tests/test_adopt.py::test_adopted_release_does_not_rerun_finished_products` runs Snakemake
+  on a product made from a release file and fails without either part.
+  `test_adopted_runs_resume_without_the_params_trigger` covers when the triggers apply, and
+  `tests/test_control_identity.py::test_release_is_byte_verified_and_independent` checks the release
+  file times.
+
 - **iPHoP batches share one BLAST removal list, so batching no longer changes predictions (METHOD
   CHANGE: how `host_prediction` runs iPHoP).** iPHoP drops a host contig for every query when any
   query of its input covers 50 % or more of that contig, because the contig is probably viral
