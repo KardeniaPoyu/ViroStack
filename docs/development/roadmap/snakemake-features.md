@@ -10,11 +10,12 @@ because it is new is not a goal.
 ## Current use
 
 Static text search over `workflow/Snakefile`, `workflow/rules`, `workflow/DatabaseSnakefile`,
-`scripts` and `profiles` on 2026-11-15:
+`scripts` and `profiles` on 2026-11-15 (since then `benchmark:` was added: every rule in `modules/` and
+`workflow/rules/` has one, 128 of 128 on 2026-12-01):
 
 | Used | Not present |
 |---|---|
-| `conda:` (122 matches), `resources:` (89), pin files | `wrapper:`, `use rule`, `cache:`, `checkpoint`, `benchmark:`, `localrules`, `group`, `storage`, `pathvars`, `report()` |
+| `conda:` (122 matches), `resources:` (89), pin files | `wrapper:`, `use rule`, `cache:`, `checkpoint`, `localrules`, `group`, `storage`, `pathvars`, `report()` |
 
 Features reached only through the command line (for example `--retries`, `--list-changes`) are
 documented in `skills/virome-use/references/snakemake-native.md`.
@@ -31,7 +32,7 @@ Class: **A** adopt first, **B** adopt for new modules or after an experiment, **
 | `--list-changes code/params/input`, `--rerun-triggers` | Snakemake records code, parameters and inputs per output and can list outdated outputs | Basis of "which products does this code change affect" for the release adoption flow, replacing a hand-written comparison | A, with limits ([results](#experiment-results-2026-11-15)) |
 | `ensure()` | Declares output properties: non-empty, md5/sha1/sha256 (checksums from 9.4) | Enforces the rule that outputs come from running the tool, in the engine. Required for modules added as directories since S1; built-in modules get it at their next real run (S3) | A |
 | `--generate-unit-tests` | One representative job per rule becomes a pytest in `.tests/unit` (per-test compare command 9.17, diffs 9.27) | Regression tests built from real runs; see [risk record](#risk-record) | A |
-| `benchmark:` | Runtime and memory per job | Feeds the open "memory sizing" gates in the evidence table; default in new modules | B |
+| `benchmark:` | Runtime and memory per job | Feeds the open "memory sizing" gates in the evidence table; on every rule since 2026-12-01 | in use |
 | `localrules`, `group`, `retries` | Run tiny jobs on the controller; bundle small jobs; retry failures | Fewer queue submissions on Slurm; `retries` already works through the command line | B |
 | Dynamic `module` (9.0), `pathvars` (9.12), remote Snakefile shorthand (9.23) | Load modules in a Python loop; configure path parts per workflow, module or rule; pull a module by tag or commit | `module` for isolated third-party code; new in-repository modules use `include` (they need `CTX`); see the two cautions below | B, third-party code only |
 | `snakedeploy update-conda-envs --pin-envs` | Updates environment files and regenerates pin files | Maintenance helper; every bump is a method change and goes in the changelog | B |

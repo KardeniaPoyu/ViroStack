@@ -2,6 +2,13 @@
 
 ## 0.1.0-dev — development candidate
 
+- **`microdiversity_reference` now records a benchmark; every rule has one.** It was the only one of the 128 rules
+  in `modules/` and `workflow/rules/` without `benchmark:`; `tests/test_rule_benchmarks.py`
+  keeps it that way. Commands, inputs and outputs are unchanged (the plan fingerprints of
+  `alone/microdiversity` and `combo/all_modules` changed by that one line). Not a method change.
+  Documentation: `docs/usage/import-layouts.md` lists the settings that make a continued run match the
+  source study (the defaults do not) and how the taxonomy family fill differs from the source workflow;
+  the risk record R17 and the Snakemake feature page no longer list fixed items as open.
 - **`resume --adopt-release` no longer reruns every finished product.** Run 002 adopted release v11
   (only `host_prediction` changed, and it had no products), and Snakemake planned 298 jobs instead of
   the iPHoP step and what reads it. The workflow's own guard refused to rewrite existing products, so
