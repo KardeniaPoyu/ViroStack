@@ -4,15 +4,27 @@ Slots for the designed figures. The project name is ViroStack. Deliver each figu
 
 | Slot | File | Status | Used in | Intended size |
 |---|---|---|---|---|
-| Logo (wordmark + mark) | `logo.svg` | Placeholder: [logo-placeholder.svg](logo-placeholder.svg) | README hero, docs site header | 480 x 128 viewBox, shown at 440 px wide |
-| Logo mark only (square) | `logo-mark.svg` | To design | Favicon, social preview, slides | 512 x 512; favicon export 64 x 64 |
-| Social preview | `social-preview.png` | To design | GitHub repository settings | 1280 x 640 PNG |
+| Logo (wordmark + mark) | [`logo.svg`](logo.svg) + `logo.png` | Done (generated): seven gradient layers (modules) shifted left and right like a glitch, a tailed phage cut through them that slips a little with each layer, an icosahedral capsid wireframe behind torn along the same rows; "Stack" takes the layer gradient, the wordmark is never glitched. The old placeholder is `logo-placeholder.svg` | README hero | 600 x 190 viewBox, shown at 460 px wide |
+| Logo mark only (square) | [`logo-mark.svg`](logo-mark.svg) + `logo-mark.png`, `favicon-64.png` | Done (generated) | Docs site header and favicon, slides | 512 x 512; favicon 64 x 64 |
+| Social preview | `social-preview.png` (from `social-preview.svg`) | Done (generated); upload it in the GitHub repository settings by hand | GitHub repository settings | 1280 x 640 PNG |
 | Workflow overview | [`overview.svg`](overview.svg) + `overview.png` | Done (generated) | README "Overview", paper Figure 1 | 1640 x 1150 viewBox, shown at 900 px wide |
 | Module detail figures | [`viral-discovery.svg`](viral-discovery.svg), [`annotation-host.svg`](annotation-host.svg), [`mag-track.svg`](mag-track.svg) (+ `.png`) | Done (generated) | README "Modules" (collapsible) | 1640 x 762, 1640 x 848, 1640 x 762 viewBox, shown at 900 px wide |
 | Run lifecycle | [`lifecycle.svg`](lifecycle.svg) + `lifecycle.png` | Done (generated) | README "Highlights": `init --recipe` -> `check`/`plan` -> `prepare`/`run` -> `status` -> `resume` or `extend --from-run`, with the safety checks of each stage | 1640 x 392 viewBox, shown at 900 px wide |
 | Lab logo | `lab-logo.svg` | Optional | README "Developed by" | Height 64 px |
 
-Keep the palette of the placeholder (deep teal `#0f2a33`, mint `#3fd0b0`, amber `#f4b740` for inputs or highlights) unless the final branding replaces it.
+Brand palette (from the logo): night plate `#0d1424` to `#070a12`; layer gradient teal `#5eead4`, sky `#60a5fa`, violet `#a78bfa`; amber `#ffc14d` for the one highlight; glitch split pink `#ff4f9a` and ice `#3fe6ff`. The workflow figures keep their own white plates and node colours.
+
+## Logo
+
+`src/make_logo.py` draws `logo.svg`, `logo-mark.svg` and `social-preview.svg` (standard library only); do not edit those SVGs by hand. Text is kept as text in a system font stack (SF Pro Display, Inter, Segoe UI, Helvetica Neue, Arial), so glyph shapes vary slightly between machines. Regenerate and export from the repository root:
+
+```bash
+python docs/assets/src/make_logo.py
+rsvg-convert -z 2 docs/assets/logo.svg -o docs/assets/logo.png
+rsvg-convert docs/assets/logo-mark.svg -o docs/assets/logo-mark.png
+rsvg-convert -w 64 -h 64 docs/assets/logo-mark.svg -o docs/assets/favicon-64.png
+rsvg-convert docs/assets/social-preview.svg -o docs/assets/social-preview.png
+```
 
 ## Generated workflow figures
 
