@@ -22,7 +22,7 @@
   "workflow/scripts/control/reuse_source.py": "eb4bcf3b194139a00f5824e57f74bc76f89f13868c33054a041937a52ec8d460",
   "workflow/scripts/control/reuse_table.py": "199d577fe366ed91bc500ae6e06c1c7ecccb87aba6dce14e984dbf9433c9578e",
   "workflow/scripts/control/snapshot.py": "1899a4dfc6858adc1761a34e9eaca09b5c00c74ff4e6d5c46764926414fd4bac",
-  "workflow/scripts/control/stage_acceptance.py": "449fe91c76942c0d551429efb6df29bfc94ff48ce144f77eeb253af21a33d807",
+  "workflow/scripts/control/stage_acceptance.py": "c603b1ab106d0e7430d1e43940e8d6d6f966c4e6f635f27c50c18a3b84dda905",
   "workflow/scripts/control/stages.py": "069748965023f38c274971d5cb1eec52a6afee47402bb701007f47bc4bfa17ea",
   "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",
   "workflow/scripts/control/status.py": "839a45a2cec908c9e10176a35e73266c1e9bd537c336f774fd6437e3e41788ea",
@@ -48,7 +48,7 @@
   "workflow/scripts/summary/adapters_quant.py": "5d022008ac3b8c27a9b4cf6a3ac937dd3018815d6e9d8ef8cf840825f6537613",
   "workflow/scripts/summary/build.py": "c037ecec2ca539fddcabd010c407120b613bcf9bf22f296354b87ce901d25310",
   "workflow/scripts/summary/source_branches.py": "c9e9d250695cc0a709091f0a1a28066be7ed09333c799ad9ac89200d4af5d486",
-  "workflow/scripts/tables/source_functions.py": "c2620cf05ec0f19448e2ce8eb0f2b8fbaa9037bbab844a87c5f365bf9ad1e7c3"
+  "workflow/scripts/tables/source_functions.py": "e01567dcaeb2bf236c7f0fdd71d68ba84151130d4d1d995a55070684db474691"
  },
  "environments": {
   "workflow/envs/abundance.linux-64.pin.txt": "8310bbe4da41e1bc69ebf65e09fb8528088fabc7161975db5b27b11ebd5f3876",

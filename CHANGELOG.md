@@ -2,6 +2,28 @@
 
 ## 0.1.0-dev — development candidate
 
+- **CRISPR workspace no longer runs stale bytecode (fixes the CI failure of 4c378e1).** CrisprOpenDB runs
+  from a workspace copy of its checkout. Python's bytecode cache is valid for an equal size and the same
+  whole second of source mtime, so on a fast Linux runner a same-size edit made within a second of the
+  previous copy ran the old code (`test_rerun_refreshes_stale_workspace_copies` returned 2 instead of 3).
+  The wrapper now removes `__pycache__` in the workspace and runs with `PYTHONDONTWRITEBYTECODE=1`.
+  Predictions are unchanged; `test_a_run_leaves_no_bytecode_in_the_workspace` fails without the fix.
+- **geNomad lineages that dropped a middle rank are refused instead of misplaced.** `parse_genomad_lineage`
+  reads by position. geNomad keeps empty ranks (`Caudoviricetes;;Zobellviridae`: no order, a family), as
+  all 9,467 lineages of one real run did; a lineage that left one out would put a name under the wrong
+  rank. A name whose ICTV ending (-viridae, -virales, -viricetes, -viricota, -virae, -viria) belongs to
+  another rank, or more than 7 ranks, now raises. Lineages that stop early still parse. No change for
+  valid output; `tests/test_genomad_lineage_parse.py`.
+- **Stage acceptance says what it did not check.** A module without `status.json` and an empty delivered
+  file of such a module now put a `warnings` entry in the stage record and a `WARNING:` line in the
+  printout. Nothing is refused for it; acceptance still means workflow completeness only
+  (`tests/test_stage_acceptance.py`).
+- **Methods text states the iPHoP batching** (`host_prediction`): batches of up to 1000 sequences, groups
+  of up to 16 threads, WIsH at most 8 workers per group, one shared host-contig removal list. A test ties
+  the numbers to the wrapper's constants.
+- Documentation: R19 and R20 in the risk record say what is fixed and what is open; the empty-output
+  survey records a census of one real run (only tool-native tables, stderr and Snakemake timestamps were
+  0 bytes).
 - **`microdiversity_reference` now records a benchmark; every rule has one.** It was the only one of the 128 rules
   in `modules/` and `workflow/rules/` without `benchmark:`; `tests/test_rule_benchmarks.py`
   keeps it that way. Commands, inputs and outputs are unchanged (the plan fingerprints of

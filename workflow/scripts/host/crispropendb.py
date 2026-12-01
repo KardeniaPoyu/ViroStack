@@ -20,6 +20,7 @@ import ast
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -206,7 +207,12 @@ def run_native(args: argparse.Namespace, cli: Path, catalog: Path, blast_db: Pat
         str(blast_db),
     ]
     with open(args.stdout, "w", encoding="utf-8") as out, open(args.stderr, "w", encoding="utf-8") as err:
-        completed = subprocess.run(command, cwd=work, stdout=out, stderr=err, check=False)
+        # Bytecode checks only the source's size and whole-second mtime: a same-size edit within a second of
+        # the previous copy would run the old code, so no bytecode is written and none is kept.
+        for cache in work.rglob("__pycache__"):
+            shutil.rmtree(cache)
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        completed = subprocess.run(command, cwd=work, stdout=out, stderr=err, env=env, check=False)
     return completed.returncode
 
 

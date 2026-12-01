@@ -7,6 +7,16 @@ confirmed; **no check was added with this survey**.
 
 How the rows were classified (generated 2026-11-17 from the rules by a pattern over each output's path and its rule's command, not by running anything; 298 outputs: 56 no, 152 likely no, 23 yes, 46 unknown, 21 not applicable). The pattern is coarse: a row's verdict is a starting point to confirm, not a decision:
 
+### Real-run census (2026-12-02)
+
+One real 75-sample run of the built-in modules (read-only, `results/` to depth 4, 1,371 files) had only these
+0-byte files: Snakemake's `.snakemake_timestamp` markers, a tool's stderr (`crispr_host_prediction/native`),
+and one tool-native table, `functional_annotation/diamond/megares_v3.tsv` (DIAMOND without hits). Every
+status record and every table written by a ViroStack script was non-empty. This agrees with the verdicts:
+tool-native tables (`unknown`) can legitimately be empty and must not take the check; the `no` and `likely
+no` rows were never empty in this run. It does not confirm a row by itself: the rule for adding a check
+(a row confirmed in the script, or from a run with and without hits) still stands, and no check was added.
+
 | Verdict | Meaning | Next step |
 |---|---|---|
 | no | A JSON record (`status.json`, manifests, provenance) written by a ViroStack script with `write_status` or `json.dumps`; never 0 bytes | Can take the check once a real run has written it (confirms the path is reached) |

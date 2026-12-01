@@ -16,7 +16,7 @@ or one level below, as ``status`` reads them, with its ``state`` or ``status`` k
 ``control.status.recorded_state``) holds an accepted state and every declared target
 exists; a target under ``results/`` must also be a completed product in
 ``provenance/products.json`` with the same size and SHA-256. A module without status.json is reported as such
-(its state is not assumed). The check refuses while a controller holds the run or after an
+(its state is not assumed, and the record carries a warning, plus one per empty delivered file). The check refuses while a controller holds the run or after an
 interruption, and for a run whose attempts did not record their stage targets.
 """
 
@@ -212,7 +212,7 @@ def check_stage(run: Path, stage: str) -> dict:
             code="STG002",
         )
     receipt = read_json(run / "provenance/products.json") or {}
-    modules, files, problems = {}, [], []
+    modules, files, problems, warnings = {}, [], [], []
     for item in covered:
         for module in item["modules"]:
             found, notes = [], []
@@ -246,6 +246,14 @@ def check_stage(run: Path, stage: str) -> dict:
             }
             files += found
             problems += [f"{module}: {note}" for note in notes]
+            if not regular:
+                # Nothing but the files tells whether this module worked: say so, and name empty files.
+                warnings.append(f"{module}: no status.json, only its delivered files were checked")
+                warnings += [
+                    f"{module}: {entry['path']} is empty and the module records no state"
+                    for entry in found
+                    if entry.get("bytes") == 0
+                ]
     return {
         "run": str(run),
         "stage": stage,
@@ -254,6 +262,7 @@ def check_stage(run: Path, stage: str) -> dict:
         "modules": modules,
         "files": files,
         "problems": problems,
+        "warnings": warnings,
     }
 
 
@@ -284,6 +293,7 @@ def build_record(run: Path, evaluation: dict, note: str | None) -> dict:
             for name, item in evaluation["modules"].items()
         },
         "files": evaluation["files"],
+        "warnings": evaluation["warnings"],
         "scope": SCOPE,
     }
 
