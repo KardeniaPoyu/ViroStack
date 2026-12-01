@@ -59,6 +59,8 @@ Prepare these with the tool's own setup, using the matching environment in `work
 
 ### `vibrant` and `vibrant_models`
 
+If the HMM database and models already exist on the machine, for example from an earlier run, skip the setup and download: register the existing directories with `manage.py register` (the registration records their checksums; nothing is fetched).
+
 The [VIBRANT setup guide](https://github.com/AnantharamanLab/VIBRANT#installation) describes `download-db.sh` for its packaged installation and `VIBRANT_setup.py` for a source installation. Run the applicable setup only from an isolated, compatible installation, then bind its HMM database and model directory as separate resources with `manage.py register ... --write-config DB_YAML`; `tool-setup` does not support VIBRANT yet because its setup writes inside the installation. The current reference contract identifies the named uppercase HMMs and their `hmmpress` indexes. Confirm that a newly downloaded reference/model pair matches the VIBRANT 1.2.1 code before use.
 
 ### `eggnog`

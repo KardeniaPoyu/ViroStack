@@ -2,6 +2,9 @@
 
 ## 0.1.0-dev — development candidate
 
+- Documentation only: the release checklist records the decision to disclose AI-assisted code in the
+  methods (ICMJE wording, with a draft sentence); the acquisition guide says to register an existing VIBRANT
+  database instead of downloading it.
 - **CRISPR workspace no longer runs stale bytecode (fixes the CI failure of 4c378e1).** CrisprOpenDB runs
   from a workspace copy of its checkout. Python's bytecode cache is valid for an equal size and the same
   whole second of source mtime, so on a fast Linux runner a same-size edit made within a second of the
