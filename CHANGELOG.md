@@ -2,6 +2,9 @@
 
 ## 0.1.0-dev — development candidate
 
+- Documentation only: `THIRD_PARTY_NOTICES.md` now carries the full CheckV `LICENSE` text and the correct upstream
+  (Bitbucket; the GitHub address it gave returns 404); the work plan records that the RNA-virus module waits
+  and that no placeholder module is added.
 - Documentation only: the release checklist records the decision to disclose AI-assisted code in the
   methods (ICMJE wording, with a draft sentence); the acquisition guide says to register an existing VIBRANT
   database instead of downloading it.
