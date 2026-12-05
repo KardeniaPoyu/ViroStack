@@ -1,7 +1,7 @@
 {
  "code": {
   "modules/mag_annotation/scripts/publish_mag_features.py": "c71f3343c8b9962b5d4a7672b3055766e2974530c558676c30a37516d3f180b4",
-  "modules/mag_catalog/scripts/operations.py": "375502b9b3e178acaa1d4fda48fd95020ca3a5b666b9aa01e1dc4e1749d21db2",
+  "modules/mag_catalog/scripts/operations.py": "67e59a62903d23752cf8000a38b1f81610235af01391afd19ff63ec88d900c26",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
   "workflow/scripts/integration/mag_deliver.py": "1d60d1cee194d1924f7e30e7be008e0257bd1febe30e649fac67d84712f78d2f",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",

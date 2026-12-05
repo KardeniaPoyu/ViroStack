@@ -200,7 +200,7 @@ def aggregate(samples_file: str, catalog_file: str, mapping_dir: Path, output: P
     for key in KEYS:
         write_matrix(output / MATRIX_FILES[key], features, ids, matrices[key])
     write_summary(output / "sample_mapping_summary.tsv", summaries)
-    state = "succeeded" if catalog else "no_candidates"
+    state = "completed" if catalog else "empty_candidates"
     status(
         output / "status.json",
         state,

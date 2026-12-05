@@ -198,7 +198,7 @@ def main():
             table(out / "classification.tsv", list(GENOMAD_CLASSIFICATION), [])
         table(out / "evidence.tsv", EVIDENCE_FIELDS, [])
         table(out / "native.tsv", ["status"], [])
-        status(out / "status.json", "no_candidates", tool=a.tool, records=0)
+        status(out / "status.json", "empty_candidates", tool=a.tool, records=0)
         return
     work = attempt(a.work)
     query = work / "query.fna"
@@ -391,7 +391,7 @@ def main():
     table(out / "evidence.tsv", EVIDENCE_FIELDS, evidence)
     status(
         out / "status.json",
-        "succeeded" if rows else "no_hits",
+        "completed" if rows else "no_hits",
         tool=a.tool,
         records=len(rows),
         input_records=len(allowed),

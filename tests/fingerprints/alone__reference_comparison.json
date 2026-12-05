@@ -2,7 +2,7 @@
  "code": {
   "modules/reference_comparison/scripts/merge_receipts.py": "a03a6ee75f94927c32d3bbc759045faa001cb5ee8908dd4254e841538f369725",
   "workflow/scripts/comparison/comparison_io.py": "a6381cb0430c5724cef4b0bdd257df7ef911c4083624cc64537a0eb2e951a689",
-  "workflow/scripts/comparison/public_catalog.py": "abd257a9e23988a59bc50cf9325d745b61f6f9cce7a45cfc8ed32e16ed9dac0f",
+  "workflow/scripts/comparison/public_catalog.py": "eb23709120a8816621a9bebd05fbbbe2d65c68cca21dc69e1d974d99c4c3fbcd",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {

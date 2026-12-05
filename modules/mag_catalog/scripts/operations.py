@@ -434,7 +434,7 @@ class Pipeline:
             members.extend((cid, mag, genome.stem) for cid, _ in records)
         table(out / "contig_to_bin.tsv", ["contig_id", "mag_id", "dastool_bin"], members)
         write_status(
-            out, "completed" if members else "no_candidates", genomes=len(bins(target, allow_empty=True))
+            out, "completed" if members else "empty_candidates", genomes=len(bins(target, allow_empty=True))
         )
 
     def refinem(self, out):
@@ -478,7 +478,7 @@ class Pipeline:
     def checkm2(self, out):
         if not bins(self.genomes("candidates"), allow_empty=True):
             table(out / "quality_report.tsv", ["Name", "Completeness", "Contamination"], [])
-            write_status(out, "no_candidates", genomes=0)
+            write_status(out, "empty_candidates", genomes=0)
             return
         db = require(self.path("checkm2_database"))
         command = [
@@ -501,7 +501,7 @@ class Pipeline:
     def gunc(self, out):
         if not bins(self.genomes("candidates"), allow_empty=True):
             table(out / "gunc.tsv", ["genome", "pass.GUNC"], [])
-            write_status(out, "no_candidates", genomes=0)
+            write_status(out, "empty_candidates", genomes=0)
             return
         db = require(self.path("gunc_database"))
         self.run(

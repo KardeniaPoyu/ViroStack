@@ -124,7 +124,7 @@ def test_hand_computed_literals(tmp_path):
     assert summary[1].split("\t") == ["s1", "150", "150", "2", "2", "90.000000"]
     assert summary[2].split("\t") == ["s2", "50", "40", "2", "1", "90.000000"]
     record = json.loads((out / "status.json").read_text())
-    assert record["state"] == "succeeded" and record["policy"] == "breadth_filtered"
+    assert record["state"] == "completed" and record["policy"] == "breadth_filtered"
     assert record["min_reference_coverage_percent"] == 90.0 and record["breadth_filtered"] is True
 
 
@@ -199,9 +199,9 @@ def test_empty_catalog_is_its_own_state(tmp_path):
     folder.mkdir(parents=True)
     (folder / "status.json").write_text(json.dumps({"state": "no_candidates"}))
     state = bf.aggregate(str(samples), str(catalog), tmp_path / "mapping", tmp_path / "out", 90.0)
-    assert state == "no_candidates"
+    assert state == "empty_candidates"
     assert (tmp_path / "out/votu_tpm.tsv").read_text() == "vOTU\ts1\n"
-    assert json.loads((tmp_path / "out/status.json").read_text())["state"] == "no_candidates"
+    assert json.loads((tmp_path / "out/status.json").read_text())["state"] == "empty_candidates"
 
 
 def test_mapping_must_describe_the_catalog(tmp_path):

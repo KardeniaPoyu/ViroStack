@@ -106,7 +106,7 @@ def main():
         for name in ("quality_summary.tsv", "region_quality_summary.tsv"):
             table(out / name, ["contig_id", "checkv_quality", "completeness", "contamination"], [])
         table(out / "decisions.tsv", DECISION_FIELDS, [])
-        status(out / "status.json", "no_candidates", input_count=0, **evidence)
+        status(out / "status.json", "empty_candidates", input_count=0, **evidence)
         return
     work = attempt(a.work)
     native = work / "checkv"
@@ -197,7 +197,7 @@ def main():
     unknown = [row for row in audit if row["contamination_known"] == "false"]
     status(
         out / "status.json",
-        "succeeded" if tiers["community"] else "all_filtered",
+        "completed" if tiers["community"] else "filtered_all",
         policy="evidence_tiers",
         input_count=len(records),
         retained_count=len(tiers["community"]),

@@ -194,7 +194,7 @@ elif name=='coverm': pathlib.Path(args[args.index('--output-file')+1]).write_tex
     assert result.returncode == 0, result.stdout + result.stderr
     for name in ("reads.sorted.bam", "reads.sorted.bam.bai", "idxstats.tsv", "coverage.tsv", "flagstat.txt"):
         assert (mapping / name).stat().st_size > 0
-    assert json.loads((mapping / "status.json").read_text())["state"] == "succeeded"
+    assert json.loads((mapping / "status.json").read_text())["state"] == "completed"
     assert not list((tmp_path / "profiles").glob("*.coverm.tsv")), "CoverM is an optional separate task"
 
 
@@ -237,7 +237,7 @@ def test_quality_wrapper_applies_source_evidence_gate(tmp_path, monkeypatch):
     )
     wrapper.main()
     assert (out / "community.fna").read_text() == ""
-    assert json.loads((out / "status.json").read_text())["state"] == "all_filtered"
+    assert json.loads((out / "status.json").read_text())["state"] == "filtered_all"
     assert json.loads((out / "status.json").read_text())["policy"] == "evidence_tiers"
 
 

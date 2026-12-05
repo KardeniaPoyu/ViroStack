@@ -27,7 +27,7 @@ def main():
         )
         table(out / "complete_genomes.tsv", ["contig_id"], [])
         table(out / "contamination.tsv", ["contig_id"], [])
-        status(out / "status.json", "no_candidates", scope="catalog_representatives", input_count=0)
+        status(out / "status.json", "empty_candidates", scope="catalog_representatives", input_count=0)
         return
     work = attempt(a.work)
     native = work / "checkv"
@@ -42,7 +42,7 @@ def main():
         copy(native / name, out / name)
     status(
         out / "status.json",
-        "succeeded",
+        "completed",
         scope="catalog_representatives",
         input_count=len(records),
         native_output=str(native),

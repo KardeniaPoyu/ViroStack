@@ -29,7 +29,7 @@ def main():
     if not fasta(a.input):
         write_fasta(out / "context.fna", [])
         (out / "affi.tab").write_text("")
-        status(out / "status.json", "no_candidates")
+        status(out / "status.json", "empty_candidates")
         return
     work = attempt(a.work)
     query = work / "query.fna"

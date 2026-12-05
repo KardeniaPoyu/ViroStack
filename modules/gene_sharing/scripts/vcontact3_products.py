@@ -241,7 +241,7 @@ def summarize(catalog, native, reference_ids_file, manifest, output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     record = json.loads(Path(manifest).read_text())
-    if record.get("status") == "no_candidates":
+    if record.get("status") in ("empty_candidates", "no_candidates"):
         summarize_empty(catalog, record, manifest, output)
         return
     fields, queries, references = assignments(

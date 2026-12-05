@@ -53,7 +53,7 @@ def main():
     )
     status(
         Path(a.output) / "status.json",
-        "succeeded" if expected else "no_candidates",
+        "completed" if expected else "empty_candidates",
         samples=ids,
         reference_sequences=len(expected),
         protocol="bwa_coverm_" + a.policy,

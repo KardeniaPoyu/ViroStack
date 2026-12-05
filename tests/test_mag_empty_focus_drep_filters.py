@@ -85,7 +85,7 @@ def empty_focus_run(root):
     out = root / "dastool"
     out.mkdir()
     run.dastool(out)
-    assert json.loads((out / "status.json").read_text())["status"] == "no_candidates"
+    assert json.loads((out / "status.json").read_text())["status"] == "empty_candidates"
     return out / "bins", out / "contig_to_bin.tsv"
 
 

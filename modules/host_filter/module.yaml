@@ -13,10 +13,10 @@ evidence:
     a Slurm allocation, environments built from pin files): synthetic host pairs removed, non-host pairs kept; the
     fixture''s independent checker passed'
   next_gate: Real host genome, representative data
-  execution_content: '`verified/e2e_86599` `0f48f6692ec2` verified at `f01a6ed` (run 86599; equal digest at that
+  execution_content: '`verified/e2e_86599` `2ae2f659c45f` verified at `f01a6ed` (run 86599; equal digest at that
     commit; module selection and settings from that run''s recorded methods); execution content changed since (2026-11-20,
     audit V37: the shared helper `catalogs/common.py` changed (its FASTA reader also reads gzip); this module reads
-    no FASTA through it, so commands and outputs are unchanged)'
+    no FASTA through it, so commands and outputs are unchanged) 2026-12-05, R28 (owner decision B): the producer scripts write the public state word in status.json (completed, empty_candidates, filtered_all) instead of the older succeeded, no_candidates, all_filtered; only that word changes, no command, table or scientific output.'
 method_tools:
   bwa:
     order: 3

@@ -326,7 +326,7 @@ def test_dastool_success_with_empty_bin_directory(tmp_path):
     pipeline.run = lambda *args, **kwargs: (out / "ensemble_DASTool_bins").mkdir()
     pipeline.dastool(out)
     assert mag.rows(out / "contig_to_bin.tsv") == []
-    assert __import__("json").loads((out / "status.json").read_text())["status"] == "no_candidates"
+    assert __import__("json").loads((out / "status.json").read_text())["status"] == "empty_candidates"
 
 
 def test_samplewise_reference_and_coverage_are_explicit(tmp_path):

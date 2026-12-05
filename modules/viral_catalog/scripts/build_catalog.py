@@ -107,7 +107,7 @@ def database_stage(allseq, directory, log):
     result = work / "status.json"
     status(
         result,
-        "succeeded" if count else "no_candidates",
+        "completed" if count else "empty_candidates",
         candidate_count=count,
         candidates_sha256=candidates_sha256,
         database_prefix=str(prefix.relative_to(directory)) if prefix else None,
@@ -305,7 +305,11 @@ def main():
         if method == "unique_columns":
             table(audit, pair_ani.AUDIT_FIELDS, [])
         status(
-            out / "status.json", "no_candidates", candidate_count=0, representative_count=0, ani_method=method
+            out / "status.json",
+            "empty_candidates",
+            candidate_count=0,
+            representative_count=0,
+            ani_method=method,
         )
         return
     names = ("anicalc_script", "aniclust_script") if method == "checkv_anicalc" else ("aniclust_script",)
@@ -389,7 +393,7 @@ def main():
     )
     status(
         out / "status.json",
-        "succeeded",
+        "completed",
         candidate_count=len(by_id),
         representative_count=len(partition),
         method="blast_megablast_checkv_ani"

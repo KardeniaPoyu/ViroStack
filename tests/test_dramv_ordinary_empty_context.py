@@ -277,7 +277,7 @@ def test_empty_catalog_ends_in_stated_empty_results(tmp_path):
     catalog.write_text("")
     env = tools_env(tmp_path, {})
     out, flags = annotate(tmp_path, env, catalog)
-    assert json.loads((out / "status.json").read_text())["state"] == "no_candidates"
+    assert json.loads((out / "status.json").read_text())["state"] == "empty_candidates"
     assert flags["state"] == "empty_candidates" and flags["genes"] == 0
     assert "DRAM-v was not run" in flags["reason"]
     assert read(out / "annotations.tsv") == []
@@ -432,7 +432,7 @@ def test_context_sequence_below_the_dramv_length_threshold_is_not_annotated_and_
     assert receipt["context_replaced_scaffolds"] == 1
     assert receipt["context_below_min_length_scaffolds"] == ["v1"]
     assert receipt["min_length_bp"] == 2500
-    assert json.loads((out / "status.json").read_text())["state"] == "succeeded"
+    assert json.loads((out / "status.json").read_text())["state"] == "completed"
 
 
 def test_context_with_every_sequence_below_the_threshold_completes_without_context_rows(tmp_path):

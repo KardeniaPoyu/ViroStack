@@ -44,7 +44,9 @@ def main():
         if records:
             run(["bwa", "index", reference], a.log)
         status(
-            out / "status.json", "succeeded" if records else "no_candidates", reference_records=len(records)
+            out / "status.json",
+            "completed" if records else "empty_candidates",
+            reference_records=len(records),
         )
         return
     if a.task == "coverm":
@@ -57,7 +59,7 @@ def main():
     if settings["protocol"] != "bwa_samtools_breadth_filtered":
         raise ValueError("Unsupported abundance protocol")
     if not records:
-        status(mapping / "status.json", "no_candidates")
+        status(mapping / "status.json", "empty_candidates")
         return
     bam = mapping / "reads.sorted.bam"
     Path(a.log).parent.mkdir(parents=True, exist_ok=True)
@@ -89,7 +91,7 @@ def main():
             raise ValueError(f"Missing mapping output: {name}")
     status(
         mapping / "status.json",
-        "succeeded",
+        "completed",
         counted_records=COUNTED_RECORDS,
         excluded_flags=PRIMARY_EXCLUDED_FLAGS,
     )

@@ -2,7 +2,7 @@
  "code": {
   "modules/gene_sharing/scripts/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
   "modules/gene_sharing/scripts/run_vcontact3.py": "39d0386e8576cf678def1acf723aeb1170c4fa44bfc80eb010dd85aff57eef3e",
-  "modules/gene_sharing/scripts/vcontact3_products.py": "110d4c500e87b27a735dc377d5ea2fafd915192ea00b7958ed88ac9905eff8d9",
+  "modules/gene_sharing/scripts/vcontact3_products.py": "426bc9902c0bf2137b6745dc265f58677728e29cdfc83dd49b987853a40df6a9",
   "workflow/scripts/clusters/vcontact3_products.py": "e60a7d16806cc592425d09d251c3a4c9c83631fea848c622fe6ab499f7ce69de",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },

@@ -142,7 +142,7 @@ def test_parent_and_provirus_regions_keep_their_own_identity(tmp_path):
     assert [row["seq_name"] for row in read(out / "classification.tsv")] == ["v1", "v2"]
     assert len(read(out / "native.tsv")) == 3
     record = json.loads((out / "status.json").read_text())
-    assert record["state"] == "succeeded" and record["virus_records"] == {"sequence": 1, "provirus_region": 2}
+    assert record["state"] == "completed" and record["virus_records"] == {"sequence": 1, "provirus_region": 2}
 
     summary = subprocess.run(
         [sys.executable, str(SCRIPTS / "summarize.py"), "--root", str(root), "--selected", "genomad"],

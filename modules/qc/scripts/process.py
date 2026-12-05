@@ -130,7 +130,7 @@ def main():
     expected = ["contigs.fna"] if a.task == "assembly" else ["reads_1.fq.gz", "reads_2.fq.gz"]
     for name in expected:
         require(out / name)
-    status(out / "status.json", "succeeded", task=a.task, native_work=str(work))
+    status(out / "status.json", "completed", task=a.task, native_work=str(work))
 
 
 if __name__ == "__main__":

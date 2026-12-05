@@ -72,7 +72,7 @@ def run_native(a, settings, status_path=None):
     if not lengths:
         table(out / "evidence.tsv", EVIDENCE_FIELDS, [])
         table(out / "native.tsv", ["status"], [])
-        status(status_path, "no_candidates", tool="phabox", records=0)
+        status(status_path, "empty_candidates", tool="phabox", records=0)
         return
     work = attempt(a.work)
     query = work / "query.fna"
@@ -99,7 +99,7 @@ def run_native(a, settings, status_path=None):
     table(out / "evidence.tsv", EVIDENCE_FIELDS, evidence)
     status(
         status_path,
-        "succeeded" if rows else "no_hits",
+        "completed" if rows else "no_hits",
         tool="phabox",
         records=len(rows),
         input_records=len(lengths),

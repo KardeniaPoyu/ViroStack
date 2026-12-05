@@ -224,5 +224,5 @@ def test_mapping_written_before_the_fix_is_refused(tmp_path):
             tmp_path / "out",
             90.0,
         )
-        == "succeeded"
+        == "completed"
     )

@@ -140,8 +140,8 @@ def compare(a):
         ref = (base / r["reference_fasta"]).resolve()
         blast = (base / r["blast"]).resolve()
         if (
-            r["search_status"] not in ("completed", "no_candidates")
-            or (r["search_status"] == "no_candidates") != (not queries)
+            r["search_status"] not in ("completed", "empty_candidates", "no_candidates")
+            or (r["search_status"] in ("empty_candidates", "no_candidates")) != (not queries)
             or digest(a.query) != r["query_sha256"]
             or digest(ref) != r["reference_sha256"]
         ):

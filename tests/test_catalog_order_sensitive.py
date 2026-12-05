@@ -100,7 +100,7 @@ def test_empty_catalog_writes_a_header_only_audit(tmp_path, stub_path):
     import pair_ani
 
     groups, status = finish(tmp_path, "unique_columns", {}, [], "empty")
-    assert groups == {} and status["state"] == "no_candidates"
+    assert groups == {} and status["state"] == "empty_candidates"
     lines = (results(tmp_path, "empty") / "pair_ani_audit.tsv").read_text().splitlines()
     assert lines == ["\t".join(pair_ani.AUDIT_FIELDS)]
 

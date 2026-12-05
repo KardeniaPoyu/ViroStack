@@ -254,7 +254,7 @@ def main():
     table(a.provenance, PROVENANCE_FIELDS, rows)
     status(
         a.status,
-        "succeeded" if rows else "no_candidates",
+        "completed" if rows else "empty_candidates",
         candidate_count=len(rows),
         tools=[s[0] for s in sources],
         call_locations=outcomes,

@@ -1,7 +1,7 @@
 {
  "code": {
   "modules/assembly/scripts/project_sample_features.py": "37b582ff7e5215ae7d7b5cee0db87c45f168ea7be0944c670a501398baa56e29",
-  "modules/qc/scripts/process.py": "edc81cfb40fc69f0ae6983de122e39e1b66fc5360a8c161a76e14099cd5811dd",
+  "modules/qc/scripts/process.py": "d70b9ab8f27d4e08c3cdbdaea1c5eeafd538f0024410b7448353a47d1a37692c",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contig_measurements.py": "cc2e6b296231f91c2ba26421ada4985409308f5d287cae1285e00a2d6b47d4be",
   "workflow/scripts/lib/contracts.py": "1a789a9010ecf0c672c3c1c55df5955ee62a6411e5f732c24a061956a8beceb1",

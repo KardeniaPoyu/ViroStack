@@ -36,7 +36,7 @@ def main():
             table(a.output, ["name", "len", "score", "pvalue"], [])
         else:
             write_fasta(a.output, [])
-        status(a.status, "no_candidates", reason="empty_input", tool=a.tool)
+        status(a.status, "empty_candidates", reason="empty_input", tool=a.tool)
         return
     work = attempt(a.work)
     query = work / "query.fna"
@@ -105,7 +105,7 @@ def main():
             )
         if not any(len(r[2]) >= minimum for r in records):
             table(a.output, ["name", "len", "score", "pvalue"], [])
-            status(a.status, "no_candidates", reason="no_sequences_above_min_length", tool=a.tool)
+            status(a.status, "empty_candidates", reason="no_sequences_above_min_length", tool=a.tool)
             return
         native = work / "predictions"
         native.mkdir()
@@ -134,7 +134,11 @@ def main():
         count = validate_dvf(predictions[0], query, minimum)
         copy(predictions[0], a.output)
     status(
-        a.status, "succeeded" if count else "no_candidates", tool=a.tool, records=count, native_work=str(work)
+        a.status,
+        "completed" if count else "empty_candidates",
+        tool=a.tool,
+        records=count,
+        native_work=str(work),
     )
 
 

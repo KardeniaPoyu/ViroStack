@@ -26,7 +26,13 @@ def summarize(root, selected):
             rows.append(dict(tool=tool, state="not_run", records="", native_table=""))
             continue
         record = json.loads((root / tool / "status.json").read_text())
-        if record.get("state") not in ("succeeded", "no_hits", "no_candidates"):
+        if record.get("state") not in (
+            "completed",
+            "no_hits",
+            "empty_candidates",
+            "succeeded",
+            "no_candidates",
+        ):
             raise ValueError(f"Unsuccessful {tool} result")
         with (root / tool / "evidence.tsv").open() as h:
             evidence.extend(csv.DictReader(h, delimiter="\t"))
@@ -49,7 +55,7 @@ def main():
     rows, evidence = summarize(a.root, set(a.selected))
     table(a.root / "manifest.tsv", ["tool", "state", "records", "native_table"], rows)
     table(a.root / "evidence.tsv", EVIDENCE_FIELDS, evidence)
-    status(a.root / "status.json", "succeeded", selected_tools=a.selected, evidence_rows=len(evidence))
+    status(a.root / "status.json", "completed", selected_tools=a.selected, evidence_rows=len(evidence))
 
 
 if __name__ == "__main__":

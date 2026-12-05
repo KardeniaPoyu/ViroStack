@@ -98,7 +98,7 @@ def test_legacy_and_named_callers_write_the_same_bytes(tmp_path, shape):
         assert [r["exact_tool_count"] for r in rows] == ["1", "1", "1"]
         assert [r["overlap_tool_count"] for r in rows] == ["1", "2", "2"]
     else:
-        assert rows == [] and status["candidate_count"] == 0 and status["state"] == "no_candidates"
+        assert rows == [] and status["candidate_count"] == 0 and status["state"] == "empty_candidates"
 
 
 def test_an_explicit_genomad_fasta_adds_one_vote_to_the_same_sequence(tmp_path):

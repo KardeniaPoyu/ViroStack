@@ -1,9 +1,9 @@
 {
  "code": {
   "modules/viral_detection/python-apis.json": "1e70d9177a9ce50f3b106d422300a31646626826726b0c7247592bf1598c7115",
-  "modules/viral_detection/scripts/call_viruses.py": "4265b889399034a1f0c19cb595eb8a50d3991743181f7b78f657b28ce5577388",
+  "modules/viral_detection/scripts/call_viruses.py": "14370fb4d0975c8d30af324c6aa5e7fc68c7e0572ea2e6ff12e994694b539066",
   "modules/viral_detection/scripts/candidate_import.py": "e9c2a0cf9da695120d2617bfa1169eeebdcd0c1c12801feaab32747b6f1ae372",
-  "modules/viral_detection/scripts/merge_candidates.py": "441ff0cdde77c8f2955effe6b603c424c2834bfac777db80e1e235117b1e003b",
+  "modules/viral_detection/scripts/merge_candidates.py": "d0ebb031e5eb4584e6fd733415697e572b72ba11bb42cbd8dbf0f83349dbba3a",
   "modules/viral_detection/scripts/project_sample_features.py": "e246a179400bb19fb740be400cfe8f3abedf03b276c069091b70be8fac242360",
   "modules/viral_detection/scripts/publish_identity.py": "28a7daf43577de4ec0e48dcfb7174f5f325b01ecbbf7179af9cb8f6d031316cb",
   "workflow/scripts/catalogs/caller_adapters.py": "3eb4cba587a05e36d4debe3d7cf555c830c5d9ef5bdbe83ca2a85888ad51522e",

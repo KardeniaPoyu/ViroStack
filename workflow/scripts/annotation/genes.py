@@ -21,7 +21,7 @@ def main():
         write_fasta(out / "genes.fna", [])
         (out / "genes.gff").write_text("##gff-version 3\n")
         (out / "genes.stat").write_text("")
-        status(out / "status.json", "no_candidates")
+        status(out / "status.json", "empty_candidates")
         return
     run(
         [
@@ -46,7 +46,7 @@ def main():
     for name in ("proteins.faa", "genes.fna", "genes.gff", "genes.stat"):
         require(out / name)
     status(
-        out / "status.json", "succeeded", protein_count=len(fasta(out / "proteins.faa")), output_format="gff3"
+        out / "status.json", "completed", protein_count=len(fasta(out / "proteins.faa")), output_format="gff3"
     )
 
 
