@@ -168,7 +168,7 @@ if CTX.enabled("functional_summary"):
             log:
                 CTX.log("functional_summary", "shared", "validate_{branch}.log"),
             benchmark:
-                CTX.log("functional_summary", "shared", "validate_{branch}.benchmark.tsv"),
+                CTX.log("functional_summary", "shared", "validate_{branch}.benchmark.tsv")
             wildcard_constraints:
                 branch="mge|kegg",
             conda:

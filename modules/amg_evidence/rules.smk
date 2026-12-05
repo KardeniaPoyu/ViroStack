@@ -32,7 +32,7 @@ if CTX.enabled("amg_evidence"):
             log:
                 CTX.log("amg_evidence", "shared", "verify_quality_feature.log"),
             benchmark:
-                CTX.log("amg_evidence", "shared", "verify_quality_feature.benchmark.tsv"),
+                CTX.log("amg_evidence", "shared", "verify_quality_feature.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:

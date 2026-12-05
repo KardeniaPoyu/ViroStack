@@ -83,7 +83,7 @@ if CTX.enabled("microbial_profiles"):
             log:
                 CTX.log("microbial_profiles", "shared", "taxonomy_receipt.log"),
             benchmark:
-                CTX.log("microbial_profiles", "shared", "taxonomy_receipt.benchmark.tsv"),
+                CTX.log("microbial_profiles", "shared", "taxonomy_receipt.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:

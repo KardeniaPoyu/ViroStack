@@ -203,7 +203,7 @@ if CTX.enabled("reference_annotation"):
                 log:
                     CTX.log("reference_annotation", "verify_taxonomy_receipt.log"),
                 benchmark:
-                    CTX.log("reference_annotation", "verify_taxonomy_receipt.benchmark.tsv"),
+                    CTX.log("reference_annotation", "verify_taxonomy_receipt.benchmark.tsv")
                 conda:
                     CTX.env("core-python")
                 resources:

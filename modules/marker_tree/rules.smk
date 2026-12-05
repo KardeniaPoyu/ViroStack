@@ -50,7 +50,7 @@ if CTX.enabled("marker_tree"):
             log:
                 CTX.log("marker_tree", "shared", "verify_quality_feature.log"),
             benchmark:
-                CTX.log("marker_tree", "shared", "verify_quality_feature.benchmark.tsv"),
+                CTX.log("marker_tree", "shared", "verify_quality_feature.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             resources:
