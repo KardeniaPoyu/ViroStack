@@ -280,6 +280,21 @@ D10 冻结对照覆盖 1,196 份已有数据和收据，全部 SHA-256 相同，
 - [ ] 按 D0–D10 期间写好的脚本运行：两样本试跑（BWA + CoverM primary，和旧目录对照）、停一次控制器再 `resume`、路线二整套在集群上的真实工具运行。
 - [ ] 结果和金标准对照，差异写进交接。
 
+### 2026-12-05 对未勾选项的逐项核对（只读审查，未改代码，没有勾选任何一项）
+
+合并 `origin/main`（6240604）之后逐项读代码核对。结论：下面 13 项都不是"忘了打勾"，而是确有未做的部分。
+
+- **R28 旧状态词**：`workflow/scripts/annotation/genes.py`、`viral_quality/scripts/quality.py`、`catalog_quality/scripts/catalog_quality.py`、`viral_detection/scripts/{call_viruses,merge_candidates}.py`、`phabox/scripts/native_operation.py`、`gene_sharing/scripts/vcontact3_products.py`、`workflow/scripts/mag/collection.py`、`comparison/public_catalog.py` 仍经 `common.status()` 写旧词。改写会改变这些 `status.json` 的字节，与上面"做完后一起问 owner"里的选项 A 冲突。等 owner 选 A 或 B，不动。
+- **AMG 汇总**：已选单独模块 `amg_summary`，理由：它的输入是已保存的证据表、可以不开 `amg_evidence` 单独用，而且三个旧报表（context、tiers、host）要保持原字节。没做完的是 `legacy_reports.smk` 仍以 `result_summary` 的 `annotation.tsv`、`abundance.tsv` 为输入，也没有 `gene_annotations` 类型绑定。
+- **旧输出路径兼容副本**：现在是旧写入器重算，不是新产物的逐字节副本；`docs/usage/outputs.md` 和 CHANGELOG 已写明 0.2.0 移除，但没写"逐字节相同"。需要加复制规则和逐对字节测试。
+- **`build.py`**：通用合并 `merge_features.py` 已不 import 工具代码，但旧保留路径 `retained_build.py`（`policies`、`common`、`sys.path`）、`annotation_view.smk`（按工具名分支）、`acceptance.py` 的 iPHoP 检查仍点名工具。
+- **`annotation.tsv` 兼容视图**：映射文件 `legacy-columns.json` 已在模块目录，通用路径由 `features.tsv` 生成；旧保留路径 `build_retained_rows` 的行是否来自 `features.tsv` 还没追完。
+- **`functional_summary`**：`hooks.py` 已选 `gene_annotations@1`/`abundance_set@1`，但 `module.yaml` 没有 `requires:`，`rules.smk` 仍回落到 `result_summary` 的 `annotation.tsv`，`hooks.py` 还读 `result_summary` 的设置，并有重复的旧脚本留在 `workflow/scripts/{evidence,functional_summary}/`。
+- **内置模块搬家**：`config/modules/`、`RULE_FILES` 已去掉；仍在中央的有 `workflow/rules/{abundance_projection,common,databases}.smk`、`modules/mag_catalog/mag.smk` 与共享的 `CTX.work("mag")` 目录，以及 `workflow/scripts/` 下 `mag/ integration/ host/ extensions/ comparison/ annotation/ catalogs/ abundance/ …` 等按模块分的目录。
+- **PhaBOX 单目录证明**：`modules/phabox/tests/test_phabox_external_release.py` 已证明目录移出、`release --module-dir` 冻结后计划和产物与仓库内相同，移除后汇总表没有 PhaBOX 列（本次合并后重跑 2 项通过）。没证明的是"生活史模块报缺少需要的产品并给 NEXT"：`lifestyle_summary` 的 `requires` 全是可选的。
+- **`00_common.R` 读取函数**：在研究工作目录，不在仓库内，本次未动。
+- **`compare_baseline.py` 找回归、八组一体回放、1 样本实测推算、两样本试跑、停控制器再 `resume`、集群真实工具运行、金标准对照**：见本次交接。
+
 ## 完成的定义
 
 本轮交付基于现有实现和已通过的本机验收。各阶段仍开放的条目留作后续任务。
