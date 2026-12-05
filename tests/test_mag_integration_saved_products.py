@@ -297,10 +297,15 @@ def test_saved_report_dag_preserves_all_original_published_bytes(tmp_path, archi
         commands = [
             line.removeprefix("Shell command: ")
             for line in plan.stdout.splitlines()
-            if line.startswith("Shell command: ") and argument in line
+            # A path with non-ASCII characters is quoted, which splits "script.py subcommand".
+            if line.startswith("Shell command: ") and argument in line.replace("'", "")
         ]
         assert len(commands) == 1
-        subprocess.run(["bash", "-c", commands[0]], cwd=run, check=True)
+        # The planned command says `python`; the provenance records the interpreter version, so the
+        # baseline below and this command must run with the same interpreter, not whatever `python` is on PATH.
+        assert commands[0].startswith("python ")
+        planned = shlex.quote(sys.executable) + commands[0][len("python") :]
+        subprocess.run(["bash", "-c", planned], cwd=run, check=True)
 
     baseline = tmp_path / "historical"
     baseline.mkdir()
