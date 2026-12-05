@@ -298,6 +298,15 @@ D10 冻结对照覆盖 1,196 份已有数据和收据，全部 SHA-256 相同，
 
 R28 完成记录（2026-12-05）。生产者脚本的 `status.json` 改写公共状态词：`succeeded`→`completed`，`no_candidates`→`empty_candidates`，`all_filtered`→`filtered_all`。涉及 genes、viral_detection、viral_quality、viral_catalog、catalog_quality、phabox、viral_annotation、viral_abundance、qc、mag_catalog。`lib/states.py` 的翻译只留给读旧运行目录，直接比较词的读取方在同一处同时接受新旧词。不是 `status.json` 的文件（公共目录检索回执、vConTACT3 清单、MAG 池来源记录、defense `tables.json`、MAG 选择状态）保持原词，不改它们的字节。测试：`tests/test_public_status_words.py` 去掉改动就失败，另有 14 处原测试断言改为公共词。规划指纹 54 份只因被改脚本的内容哈希变化而更新，没有命令变化；9 条证据行换了新哈希并写明原因。基线对照：在 `d85e896` 与前一提交 `48f4259` 上用同一套适配器各回放 synthetic、solo、combined、methods 四组，两份差异表只有一项不同，即 `all_modules/results/result_summary/feature_status.json`（基线里没有的新产物），基线已有的任何 `status.json` 哈希都没有因此改变，所以没有加批准例外。archives、r、recipe-plan-gold 未重放（旧适配器清单摘要不符或耗时），不影响这个结论之外的范围。完整 `check.py`：2606 通过，11 跳过，54 份规划指纹、10 条绑定证据全部一致。
 
+### 2026-12-05 本地可做的几项：停下的理由
+
+下面四项没有动代码，各自要么超过几小时，要么需要 owner 先选口径。没有勾选。
+
+- **旧输出路径改成兼容副本**。旧表由 `publish_summary_legacy_reports` 在只开 `result_summary` 时就重算。要变成"新模块产物的逐字节副本"，旧路径就得依赖 `lifestyle_summary`、`host_summary`、`taxonomy_composition`、`reference_novelty` 已启用；这些模块没开时，旧路径是继续用旧写入器，还是报错，要 owner 选。无论怎么选，所有含 `result_summary` 的配方的 DAG 和 54 份规划指纹都会变，加逐对字节测试和证据行更新，估计一天以上。
+- **AMG 旧报表读类型化产物**。`modules/amg_summary/legacy_reports.smk` 的三条规则以 `result_summary` 的 `annotation.tsv`、`abundance.tsv`、`status.json`、`sources.tsv` 为输入，并写进 `result_summary/extensions/`。改读 `gene_annotations`、CheckV 特征和 `abundance_set`，需要 `amg_evidence` 先声明基因证据表的产品类型和字节对照夹具，再改三条规则；估计一天以上。
+- **`build.py` 保留路径、`annotation_view.smk`、`acceptance.py` 的工具名**。`retained_build.py`（`policies`、`common`、`sys.path`）、`annotation_view.smk`（按 genomad、dramv、iphop、crispropendb、checkv 分支）、`acceptance.py` 的 iPHoP 检查，都要换成各模块的声明，并让保留路径的行也由 `features.tsv` 生成；每一步都要旧表逐字节对照。估计一天以上。
+- **`functional_summary` 去掉 `result_summary` 回落**。`rules.smk` 在没有 `gene_annotations` 产品时用 `result_summary` 的 `annotation.tsv` 当 KEGG 主表；去掉它要决定"没有基因注释产品时是报错，还是自动要求 `viral_annotation` 先出这个产品"（owner 选）。另外，`workflow/scripts/evidence/` 和 `workflow/scripts/functional_summary/` 里的文件是有意保留的、可逐字节核对的历史入口（D10），不是重复脚本：`tests/test_evidence.py` 等十几处测试在用，不能删。上一份审查说它们是重复，这里更正。
+
 ## 完成的定义
 
 本轮交付基于现有实现和已通过的本机验收。各阶段仍开放的条目留作后续任务。
