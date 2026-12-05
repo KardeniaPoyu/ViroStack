@@ -4,6 +4,18 @@
 
 ### Method changes and fixes (route-2 paper release)
 
+- **Producers write the public result states (R28, owner decision B, 2026-12-05; not a method change).**
+  `status.json` written by the producer scripts now says `completed`, `empty_candidates` or `filtered_all`
+  where it said `succeeded`, `no_candidates` or `all_filtered` (genes, viral_detection, viral_quality,
+  viral_catalog, catalog_quality, phabox, viral_annotation, viral_abundance, qc, mag_catalog). Only that word
+  changes; no table, command or scientific value does. Runs made before this change stay readable:
+  `lib/states.py` still translates the older words when a run directory is read, and the readers that compared
+  words directly accept both. The `status.json` bytes of a new run differ from a run made before this change,
+  so a byte comparison of those files against an older run shows this word. Receipts, manifests and
+  provenance files that carry their own `status` field (public search receipts, vConTACT3 manifest, MAG pool
+  provenance, defense `tables.json`, MAG selection) are not `status.json` and keep their words.
+  `tests/test_public_status_words.py` fails without the change.
+
 - Documentation only: `THIRD_PARTY_NOTICES.md` now carries the full CheckV `LICENSE` text and the correct upstream
   (Bitbucket; the GitHub address it gave returns 404); the work plan records that the RNA-virus module waits
   and that no placeholder module is added.
