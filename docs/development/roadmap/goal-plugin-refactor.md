@@ -28,8 +28,16 @@ are outside this pilot.
 - [x] Exercise this fixture through the legacy entry and the named input entry.
 - [x] Add file adapters and a named input entry to the existing consumer.
 - [x] Run the relevant tests and the full repository check (1,835 passed, 9 skipped).
-- [ ] Review before any wider wiring. Leave result_summary, summary/, tables/,
+- [x] Review before any wider wiring. Leave result_summary, summary/, tables/,
   compare and export alone until Z5 is merged and main is merged into this branch.
+  Review 2026-12-05, after main (6240604) was merged into this branch: Z5 and main are both merged, so
+  the hold is over. Each row of the acceptance table has a test in `tests/test_candidate_adapters.py`
+  (13 pass): same, trimmed and empty shapes write byte-identical FASTA, sources.tsv and status.json through
+  the legacy CLI and through named inputs given in the opposite order (and the tool order in `status.json`
+  stays VIBRANT, VirSorter2, DeepVirFinder); one explicit geNomad FASTA adds exactly one supporting tool to
+  the same sequence; repeated, unknown, mixed or malformed inputs fail before anything is published. The
+  geNomad file input is opt-in and runs no tool. Not covered by this review: any caller beyond these four
+  and the reference tables, which the pilot excluded.
 
 ## Z5 synchronization
 

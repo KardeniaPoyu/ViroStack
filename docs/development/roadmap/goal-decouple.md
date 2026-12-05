@@ -231,7 +231,8 @@ D7 验证记录。53 份规划，2,403 项通过、11 项跳过。核心名允�
 
 ### D8 外部模块和"加一个工具"的证明
 
-- [ ] 把一个现有工具完整搬成"只有一个目录"的样子，作为证明。用 PhaBOX：从 viral_annotation 拆成独立模块 `phabox`，所有代码、方法、复用、导出、测试都在 `modules/phabox/`。把这个目录移出仓库、放进外部模块目录后，`release --module-dir` 冻结，规划和产物与在仓库内完全相同；目录拿掉后，核心不报错，PhaBOX 的列从汇总表消失，生活史模块报「缺少需要的产品」并给出 NEXT。
+- [x] 把一个现有工具完整搬成"只有一个目录"的样子，作为证明。用 PhaBOX：从 viral_annotation 拆成独立模块 `phabox`，所有代码、方法、复用、导出、测试都在 `modules/phabox/`。把这个目录移出仓库、放进外部模块目录后，`release --module-dir` 冻结，规划和产物与在仓库内完全相同；目录拿掉后，核心不报错，PhaBOX 的列从汇总表消失，生活史模块报「缺少需要的产品」并给出 NEXT。
+  核对 2026-12-05：三项各有测试。目录移出、`release --module-dir` 冻结后规划和产物与仓库内逐字节相同、拿掉后汇总表没有 PhaBOX 列：`modules/phabox/tests/test_phabox_external_release.py`（合并 main 后重跑通过）。生活史模块缺少产品时报 CFG015、点名 `votu_features@1` 并给 NEXT：`modules/lifestyle_summary/tests/test_lifestyle_summary_module.py` 末尾（删掉 lifestyle 产品后的计划）。生活史检查与 PhaBOX 外部发布没有放进同一个夹具，两条路径走同一个 `ConfigError`。
 - [x] 更新已有的 `skills/virome-maintain/references/adding-a-module.md`（不要另起一份）：内置模块和外来模块同一布局，从零加一个工具要放哪些文件、每个文件写什么、`provides`/`requires` 怎么写、方法钩子怎么写、怎么测。按这份文档新写一个玩具模块（读一个假工具的输出，出一个 `votu_features` 产品），放进测试。
 - [x] 文档按新结构改：`docs/development/module-map.md`、`architecture.md`；`docs/usage/` 里的 `outputs.md`、`results.md`、`data-dictionary.md`、`import-layouts.md`、`recovery.md`、`quickstart.zh.md`；`config/README.md`、`config/config.yaml`、`config/recipes/*.yaml`；`skills/virome-use/`、`skills/virome-maintain/` 里提到旧路径、旧选项（`table_adapters`、`result_summary.taxonomy_policy`、`config/modules/`）的地方。`skills status` 和 `skills install` 照常工作。
 
