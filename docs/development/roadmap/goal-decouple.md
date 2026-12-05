@@ -172,7 +172,7 @@ D5 验证记录。全量 2,327 项通过、11 项跳过。52 个规划保留原�
 
 - [x] `sample_summary`：各模块出 `sample_features`，它按样本 ID 合并，不点名模块。
 - [x] `mag_virus_integration`：读 `host_links`、`mag_set`、`mag_features`、MAG 丰度，不再读 result_summary。
-- [ ] `functional_summary`：读 `gene_annotations` 和 `abundance_set`。
+- [ ] `functional_summary`：读 `gene_annotations` 和 `abundance_set`。**有意保留的过渡（2026-12-05，owner："保留现状"），不算完成**：KEGG 主表是 `result_summary` 合并的每 vOTU 宽表 `annotation.tsv`，目前没有别的模块产出它，所以 `functional_summary` 对 `result_summary` 的回落要等条目 1–3（拆 `result_summary`）一起做完才能去掉。
 - [x] `amg_evidence`、`marker_tree`：读 CheckV 特征产品，不点名 catalog_quality。`reference_annotation` 读微生物谱产品，不点名 microbial_profiles。
 - [x] `viral_diversity`：读 `abundance_set`。
 
@@ -305,7 +305,7 @@ R28 完成记录（2026-12-05）。生产者脚本的 `status.json` 改写公共
 - **旧输出路径改成兼容副本**。旧表由 `publish_summary_legacy_reports` 在只开 `result_summary` 时就重算。要变成"新模块产物的逐字节副本"，旧路径就得依赖 `lifestyle_summary`、`host_summary`、`taxonomy_composition`、`reference_novelty` 已启用；这些模块没开时，旧路径是继续用旧写入器，还是报错，要 owner 选。无论怎么选，所有含 `result_summary` 的配方的 DAG 和 54 份规划指纹都会变，加逐对字节测试和证据行更新，估计一天以上。
 - **AMG 旧报表读类型化产物**。`modules/amg_summary/legacy_reports.smk` 的三条规则以 `result_summary` 的 `annotation.tsv`、`abundance.tsv`、`status.json`、`sources.tsv` 为输入，并写进 `result_summary/extensions/`。改读 `gene_annotations`、CheckV 特征和 `abundance_set`，需要 `amg_evidence` 先声明基因证据表的产品类型和字节对照夹具，再改三条规则；估计一天以上。
 - **`build.py` 保留路径、`annotation_view.smk`、`acceptance.py` 的工具名**。`retained_build.py`（`policies`、`common`、`sys.path`）、`annotation_view.smk`（按 genomad、dramv、iphop、crispropendb、checkv 分支）、`acceptance.py` 的 iPHoP 检查，都要换成各模块的声明，并让保留路径的行也由 `features.tsv` 生成；每一步都要旧表逐字节对照。估计一天以上。
-**2026-12-05 owner 选了 A（报错带 NEXT），实施时发现前提不成立，已停。** KEGG 的主表（`kegg_master`）是 `result_summary` 合并出的每 vOTU 宽表 `annotation.tsv`（含 ko 列和污染标记）。没有任何模块声明 `kegg_master` 这个保留输入，`viral_annotation` 只提供 DRAM-v 的基因表（`gene_annotations@1`，格式不同）。所以去掉回落后，一次新跑里 KEGG 汇总**只能**靠 `kegg.master` 指向外部表，"启用 viral_annotation"这条 NEXT 是错的。已受影响：11 个测试（`test_extend_kegg_abundance`、`test_functional_input_products`、`test_bacterial_carrier_selection`、`test_abundance_default_policy`、`test_evidence`、`test_dramv_disabled_feature_imports`），不在指纹场景里。草稿补丁存在共享笔记目录 `item4-option-a-draft.patch`，工作树已还原。需要 owner 重新选（见给上级会话的问题）。
+**2026-12-05 owner 先选 A（报错带 NEXT），实施时发现前提不成立：** KEGG 的主表（`kegg_master`）是 `result_summary` 合并出的每 vOTU 宽表 `annotation.tsv`，没有任何模块声明 `kegg_master` 保留输入，`viral_annotation` 只出 DRAM-v 基因表（格式不同），去掉回落会让新跑的 KEGG 汇总只能靠 `kegg.master`，11 个测试要改。**最终决定（owner，"保留现状"，2026-12-05）：保留回落，作为有意保留的过渡；它与条目 1–3 一起去掉。** 草稿补丁（未应用）在共享笔记目录 `item4-option-a-draft.patch`。
 
 - **`functional_summary` 去掉 `result_summary` 回落**。`rules.smk` 在没有 `gene_annotations` 产品时用 `result_summary` 的 `annotation.tsv` 当 KEGG 主表；去掉它要决定"没有基因注释产品时是报错，还是自动要求 `viral_annotation` 先出这个产品"（owner 选）。另外，`workflow/scripts/evidence/` 和 `workflow/scripts/functional_summary/` 里的文件是有意保留的、可逐字节核对的历史入口（D10），不是重复脚本：`tests/test_evidence.py` 等十几处测试在用，不能删。上一份审查说它们是重复，这里更正。
 
