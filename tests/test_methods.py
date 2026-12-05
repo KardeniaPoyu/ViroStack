@@ -344,6 +344,16 @@ def test_host_prediction_states_database_mode_and_stays_an_association():
     assert module_tools("host_prediction", custom) == ["iphop"]  # trees supplied: GTDB-Tk did not run
 
 
+def test_host_prediction_methods_state_the_batching_the_wrapper_uses():
+    from test_extensions_helpers import host  # the iPHoP wrapper (workflow/scripts/host/iphop.py)
+
+    rendered = text("host_prediction", settings("host_prediction"))
+    assert f"batches of up to {host.BATCH_SIZE} sequences" in rendered
+    assert f"groups of up to {host.GROUP_THREADS} threads" in rendered
+    assert f"at most {host.WISH_WORKERS} workers per group" in rendered
+    assert "does not change the predictions" in rendered
+
+
 def test_gene_sharing_names_the_reference_release_and_unresolved_predictions():
     rendered = text("gene_sharing", settings("gene_sharing"), versions={"vcontact3": {"3.2.4"}})
     assert "vConTACT3 3.2.4" in rendered and "RefSeq release 232" in rendered

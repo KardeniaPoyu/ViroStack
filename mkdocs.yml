@@ -14,7 +14,8 @@ validation:
     anchors: warn
 theme:
   name: material
-  logo: assets/logo-placeholder.svg
+  logo: assets/logo-mark.svg
+  favicon: assets/favicon-64.png
   palette:
     - scheme: default
       primary: teal

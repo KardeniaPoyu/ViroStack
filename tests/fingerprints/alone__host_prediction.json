@@ -1,6 +1,6 @@
 {
  "code": {
-  "modules/host_prediction/scripts/iphop.py": "69423b58ec878af6c945ceec243017387609974e5933eb6a19294047ab6e3465",
+  "modules/host_prediction/scripts/iphop.py": "a6e6e0e4a3b5a8faa4e2b562501c85deb48addc5d823e514d601165d5e67b161",
   "modules/host_prediction/scripts/prediction_record.py": "cfcaa6f95dde37ad18d7e691ac4c21ecd5b71084f26a46a5bac62bc5ee996e94",
   "modules/host_prediction/scripts/products.py": "38fed7518e2933f524e18f0093aebe428f1908cf0f81bf502bee072df2bc942f",
   "workflow/scripts/integration/integration_io.py": "28562a8c17d603fefa0d2787c84351282906dfeca91e4a7d332191fce7d92d76",
@@ -68,7 +68,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/host_prediction/shared/iphop.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/host_prediction/scripts/iphop.py predict --query <PROJECT>/catalog.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
+   "command": "python <REPO>/modules/host_prediction/scripts/iphop.py predict --query <PROJECT>/catalog.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --work <PROJECT>/runs/a/work/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
    "environments": [
     "iphop"
    ],

@@ -4,6 +4,122 @@
 
 ### Method changes and fixes (route-2 paper release)
 
+- Documentation only: `THIRD_PARTY_NOTICES.md` now carries the full CheckV `LICENSE` text and the correct upstream
+  (Bitbucket; the GitHub address it gave returns 404); the work plan records that the RNA-virus module waits
+  and that no placeholder module is added.
+- Documentation only: the release checklist records the decision to disclose AI-assisted code in the
+  methods (ICMJE wording, with a draft sentence); the acquisition guide says to register an existing VIBRANT
+  database instead of downloading it.
+- **CRISPR workspace no longer runs stale bytecode (fixes the CI failure of 4c378e1).** CrisprOpenDB runs
+  from a workspace copy of its checkout. Python's bytecode cache is valid for an equal size and the same
+  whole second of source mtime, so on a fast Linux runner a same-size edit made within a second of the
+  previous copy ran the old code (`test_rerun_refreshes_stale_workspace_copies` returned 2 instead of 3).
+  The wrapper now removes `__pycache__` in the workspace and runs with `PYTHONDONTWRITEBYTECODE=1`.
+  Predictions are unchanged; `test_a_run_leaves_no_bytecode_in_the_workspace` fails without the fix.
+- **geNomad lineages that dropped a middle rank are refused instead of misplaced.** `parse_genomad_lineage`
+  reads by position. geNomad keeps empty ranks (`Caudoviricetes;;Zobellviridae`: no order, a family), as
+  all 9,467 lineages of one real run did; a lineage that left one out would put a name under the wrong
+  rank. A name whose ICTV ending (-viridae, -virales, -viricetes, -viricota, -virae, -viria) belongs to
+  another rank, or more than 7 ranks, now raises. Lineages that stop early still parse. No change for
+  valid output; `tests/test_genomad_lineage_parse.py`.
+- **Stage acceptance says what it did not check.** A module without `status.json` and an empty delivered
+  file of such a module now put a `warnings` entry in the stage record and a `WARNING:` line in the
+  printout. Nothing is refused for it; acceptance still means workflow completeness only
+  (`tests/test_stage_acceptance.py`).
+- **Methods text states the iPHoP batching** (`host_prediction`): batches of up to 1000 sequences, groups
+  of up to 16 threads, WIsH at most 8 workers per group, one shared host-contig removal list. A test ties
+  the numbers to the wrapper's constants.
+- Documentation: R19 and R20 in the risk record say what is fixed and what is open; the empty-output
+  survey records a census of one real run (only tool-native tables, stderr and Snakemake timestamps were
+  0 bytes).
+- Six small validation rules that exist only in this layout (`verify_quality_feature_for_amg_evidence`,
+  `verify_quality_feature_for_marker_tree`, `functional_summary_validate_inputs`, `mag_virus_validate_saved_inputs`,
+  `publish_microbial_taxonomy_receipt`, `verify_reference_taxonomy_receipt`) now record a benchmark too, so
+  `tests/test_rule_benchmarks.py` from main holds here. Commands and outputs are unchanged. Not a method change.
+- **`microdiversity_reference` now records a benchmark; every rule has one.** It was the only one of the 128 rules
+  in `modules/` and `workflow/rules/` without `benchmark:`; `tests/test_rule_benchmarks.py`
+  keeps it that way. Commands, inputs and outputs are unchanged (the plan fingerprints of
+  `alone/microdiversity` and `combo/all_modules` changed by that one line). Not a method change.
+  Documentation: `docs/usage/import-layouts.md` lists the settings that make a continued run match the
+  source study (the defaults do not) and how the taxonomy family fill differs from the source workflow;
+  the risk record R17 and the Snakemake feature page no longer list fixed items as open.
+- **`resume --adopt-release` no longer reruns every finished product.** Run 002 adopted release v11
+  (only `host_prediction` changed, and it had no products), and Snakemake planned 298 jobs instead of
+  the iPHoP step and what reads it. The workflow's own guard refused to rewrite existing products, so
+  nothing ran. Two things made finished jobs look outdated: params and inputs that name a release file
+  now pointed to the new release path, and the new release's files were newer than the products
+  (`workflow/scripts/vendor/checkv/aniclust.py` feeds `build_viral_catalog`). An adopted run now runs
+  with `--rerun-triggers mtime software-env code`. Adoption already refuses changed configuration,
+  inputs, databases, environments and changed code of modules with products. Every release file now
+  carries the fixed modification time 1980-01-01. Release ids depend only on content and do not change.
+  Not a method change.
+
+  Tests: `tests/test_adopt.py::test_adopted_release_does_not_rerun_finished_products` runs Snakemake
+  on a product made from a release file and fails without either part.
+  `test_adopted_runs_resume_without_the_params_trigger` covers when the triggers apply, and
+  `tests/test_control_identity.py::test_release_is_byte_verified_and_independent` checks the release
+  file times.
+
+- **iPHoP batches share one BLAST removal list, so batching no longer changes predictions (METHOD
+  CHANGE: how `host_prediction` runs iPHoP).** iPHoP drops a host contig for every query when any
+  query of its input covers 50 % or more of that contig, because the contig is probably viral
+  (`add_local_viral` in iPHoP 1.4.2 `blast_genomes.py`). The list therefore depends on the whole
+  input, and each batch built its own list. In the route-2 pilot (job 88791, 200 viruses, iPHoP
+  1.4.2, Jun_2025_pub_rw), 199 viruses got the same predictions batched as unbatched. The other
+  virus kept contig `GCA_035711805.1|DASTBV010000060.1`, which two viruses of the other batch
+  cover by 50 % or more. Its genus and host stayed the same, its genus score changed from 91.6 to 91.4,
+  and its genome table had 510 rows instead of 538. The raw BLAST output was the same line for line.
+
+  Now `iphop.py predict` first runs iPHoP's genome BLAST for every batch, with iPHoP's own blastn
+  command, into each batch's `Wdir/blastgenomes.tsv`. iPHoP then skips its own BLAST. The wrapper
+  collects the contigs that any query of any batch covers by 50 % or more, using iPHoP's own parser
+  and cover computation. It writes them with the database's `List_contigs_removed_blast.tsv` into
+  `work/host_prediction/<prediction>/database`, a view in which every other file links to the
+  database. Every batch predicts against this view. `predictions.json` records the number of base
+  and added contigs and the list's checksum. iPHoP renames query ids that contain a slash, and
+  BLAST runs on the batch file before that renaming, so such ids are refused.
+
+  Tests: `tests/test_iphop_batches.py::test_batches_share_one_blast_removal_list` fails without the
+  shared list and checks that batched and unbatched genome tables are equal.
+  `test_query_ids_iphop_would_rename_are_refused` covers the id check.
+  The first cluster pilot of this change (job 88985) stopped after BLAST: the wrapper is itself
+  named `iphop.py`, and Python found it instead of iPHoP's package. The wrapper now searches for
+  iPHoP without its own folder, and the tests put that folder first on the path, as a script run does.
+
+- **iPHoP runs in batches side by side, and a failed job keeps its working files (METHOD CHANGE:
+  how `host_prediction` runs iPHoP).** Two defects cost the route-2 run 002 more than three days:
+  - The rules declared iPHoP's own output folder (`results/host_prediction/*/native`, which holds
+    its BLAST, WIsH and other intermediate files) as a rule output. Snakemake deletes the outputs of
+    a failed job, so the 56-hour attempt killed on 2026-11-28 lost every finished step, and the
+    retry started from the beginning.
+  - One iPHoP process with 56 threads started 56 WIsH workers. Each worker holds a host-model batch
+    of 2 to 6 GB. That attempt peaked at 210 GB on a 251 GB node, and after 37 of 193 model batches
+    all workers waited on a lock and nothing was written for 5 hours (job 88491, cancelled). The
+    kernel recorded no OOM kill or crash. Earlier, MP75 ran WIsH with 16 workers to the end.
+
+  Now `iphop.py predict` cuts the query with `iphop split` (1000 sequences per batch, the tool's
+  default; its help suggests splitting above about 10k sequences) and runs the batches at the same
+  time inside the job's allocation. Each batch gets 16 threads, and any remainder becomes one
+  smaller batch (56 threads: 16, 16, 16 and 8). Each batch's WIsH is limited to 8 workers
+  (`--max_thread_wish`; iPHoP's default is all threads). iPHoP's working files sit in
+  `work/host_prediction/<prediction>`, which is not an output, so a failed job keeps them. iPHoP
+  skips the steps it finds finished, and the wrapper skips finished batches. A work directory
+  split from another query or database is refused, not reused. `native/` now holds the merged
+  genus and genome tables and, when every batch has them, `Wdir/wishparsed.csv` and
+  `Wdir/rafahparsed.csv`: the only files that `host_tool_evidence`, `host_evidence_long` and the
+  summary readers use. `predictions.json` records the batch count, the thread groups and the WIsH
+  limits.
+
+  The expectation was that batching would not change any prediction, because iPHoP scores each
+  query on its own. The pilot found one input-wide step, the BLAST removal list; the entry above
+  makes batches share it. The method text should say that iPHoP ran in batches of 1000 sequences
+  with one removal list for the whole input.
+
+  Tests: every test in `tests/test_iphop_batches.py` and
+  `tests/test_shell_arguments.py::test_iphop_work_directory_is_not_a_rule_output` fails without the
+  change. `tests/test_extensions_helpers.py::test_gzip_host_query_preserves_original_identity_and_stages_plain_text`
+  now checks the plain-text query that is passed to `iphop split`.
+
 - **Host trees for GTDB r226 are built with GTDB-Tk 2.6.1 (METHOD CHANGE: environment of
   `host_build_trees`).** A GTDB-Tk version reads only the reference data releases upstream lists for
   it ([compatibility table](https://ecogenomics.github.io/GTDBTk/installing/index.html#gtdb-tk-reference-data)):

@@ -290,6 +290,7 @@ def test_a_module_without_status_json_is_reported_not_assumed(tmp_path, release)
     _, record = accept_stage(run, "viruses", write=False)
     assert record["modules"]["viral_catalog"]["status"] == "no status.json"
     assert record["modules"]["viral_catalog"]["status_files"] == []
+    assert "viral_catalog: no status.json, only its delivered files were checked" in record["warnings"]
 
 
 def test_a_failed_attempt_still_accepts_the_stages_it_finished(tmp_path, release):  # noqa: F811
@@ -438,3 +439,23 @@ def test_a_real_staged_run_records_its_targets_and_a_record_reruns_nothing(tmp_p
     assert record["release"]["id"] == frozen_release.name
     write(run / "stages/extra.accepted.json", "{}")
     assert "Nothing to be done" in snakemake()
+
+
+def test_an_empty_delivered_file_of_a_module_without_status_json_is_warned_about(tmp_path, release):  # noqa: F811
+    run = staged_run(tmp_path, release)
+    empty = run / "results/viral_catalog/representatives.fna"
+    empty.write_text("")
+    record_products(SimpleNamespace(run=run), [empty])  # the products receipt now records the empty file
+    receipt = run / "provenance/products.json"
+    data = json.loads(receipt.read_text())
+    del data["files"]["results/viral_catalog/status.json"]
+    receipt.write_text(json.dumps(data))
+    (run / "results/viral_catalog/status.json").unlink()
+    attempt = build_report(run)["attempts"]["latest"]["attempt"]
+    without = {**TARGETS, "viral_catalog": TARGETS["viral_catalog"][1:]}
+    record_targets(run, attempt, STAGES, [str(run / p) for m in ENABLED for p in without[m]], ENABLED)
+    _, record = accept_stage(run, "viruses", write=False)
+    assert (
+        "viral_catalog: results/viral_catalog/representatives.fna is empty and the module records no state"
+        in record["warnings"]
+    )

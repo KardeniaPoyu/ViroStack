@@ -22,7 +22,7 @@
   "modules/gene_sharing/scripts/run_vcontact3.py": "39d0386e8576cf678def1acf723aeb1170c4fa44bfc80eb010dd85aff57eef3e",
   "modules/gene_sharing/scripts/vcontact3_products.py": "110d4c500e87b27a735dc377d5ea2fafd915192ea00b7958ed88ac9905eff8d9",
   "modules/host_prediction/module.yaml": "0f7c7154846fb77e0ea3610b0ddd3165dc7f181936213120d17bbf65d6a81d43",
-  "modules/host_prediction/scripts/iphop.py": "69423b58ec878af6c945ceec243017387609974e5933eb6a19294047ab6e3465",
+  "modules/host_prediction/scripts/iphop.py": "a6e6e0e4a3b5a8faa4e2b562501c85deb48addc5d823e514d601165d5e67b161",
   "modules/host_prediction/scripts/prediction_record.py": "cfcaa6f95dde37ad18d7e691ac4c21ecd5b71084f26a46a5bac62bc5ee996e94",
   "modules/host_prediction/scripts/products.py": "38fed7518e2933f524e18f0093aebe428f1908cf0f81bf502bee072df2bc942f",
   "modules/host_prediction/scripts/read_retained_summary.py": "1ba3b8c57e20c665521fdf22d1b114d09ee3d4208d54a1a7f9d1cbd3751ef1fd",
@@ -65,7 +65,7 @@
   "modules/viral_abundance/scripts/summarize.py": "1847a4a34435648a7bd2dd802df8b9d1f989b32f1b298c6e8b6bea36c425df30",
   "modules/viral_annotation/module.yaml": "f67588a2ef7c3c47a70954536d11f6655cb3e999e8df1a05ff76a92b153ad6ca",
   "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",
-  "modules/viral_annotation/scripts/native_tables.py": "96549d780dc8d7500da6484a9b3fe5d6d35e53b3d50b9566035d6f885b768e3a",
+  "modules/viral_annotation/scripts/native_tables.py": "95494d46185d40e9c2abac2831f6bd7a0d257f2a2fc50d0d197b6aab730a1f2e",
   "modules/viral_annotation/scripts/publish.py": "927cd51e40df32d4994bcf8383313f269c480ef1eb83942c136ed8a374066b23",
   "modules/viral_annotation/scripts/publish_gene_annotations.py": "656503e4a139fa782549fa645efefa8350b23e159d39005706e80b93e8389e1f",
   "modules/viral_annotation/scripts/read_retained_summary.py": "b47f8fae492aa5d15172652dc0802e0836f5d9099e4f5ddbf1a975a0306a7061",
@@ -92,7 +92,7 @@
   "workflow/scripts/control/owner_declarations.py": "33f7534daa32932bdd56b3b65ab7a6a92d763507ae369a084a13297e956fe0cd",
   "workflow/scripts/control/product_bindings.py": "b0dc475126aec06a0495a271bdf57784bf6cc50db1d72f8290f2cd8b96a8a189",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
-  "workflow/scripts/control/release.py": "6b6d9feee4e483c68ed4fb7dedaf8de9106062db62c58c6f945169299a858c3c",
+  "workflow/scripts/control/release.py": "75a44214d734a2a49e35fb9ffaab0f37fc833d0455de08f832df266cdaef4a6c",
   "workflow/scripts/control/resource_metadata.py": "1a790e703d598d76ef78c1cad82fe38c45bc5f0e3ff11f6bfc87665e6ad94897",
   "workflow/scripts/control/run_layout.py": "2177ede8a485abcbabd4f7193c94f24ed4d7fe98d89b3f0e24a36693646c462a",
   "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",
@@ -585,7 +585,7 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/host_prediction/shared/iphop.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/host_prediction/scripts/iphop.py predict --query <PROJECT>/catalog.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
+   "command": "python <REPO>/modules/host_prediction/scripts/iphop.py predict --query <PROJECT>/catalog.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/prediction --work <PROJECT>/runs/a/work/host_prediction/prediction --threads 1  > <PROJECT>/runs/a/logs/host_prediction/shared/iphop.log 2>&1",
    "environments": [
     "iphop"
    ],
@@ -1448,6 +1448,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/amg_evidence/shared/verify_quality_feature.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/lib/retained_feature_receipt.py --binding '{\"files\": {\"quality\": \"<PROJECT>/runs/a/results/catalog_quality/quality_summary.tsv\", \"regions\": \"<PROJECT>/runs/a/results/catalog_quality/contamination.tsv\"}, \"status\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.status.json\", \"table\": \"<PROJECT>/runs/a/results/catalog_quality/products/quality.tsv\"}' --out <PROJECT>/runs/a/work/amg_evidence/quality_feature.verified.json > <PROJECT>/runs/a/logs/amg_evidence/shared/verify_quality_feature.log 2>&1",
    "environments": [
     "core-python"

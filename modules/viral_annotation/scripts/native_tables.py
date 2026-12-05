@@ -229,10 +229,34 @@ def read_eggnog(path, base_to_votu):
     return agg
 
 
+# geNomad keeps empty ranks in place (Caudoviricetes;;Zobellviridae: no order, a family), and a lineage may
+# stop early (Viruses;Duplodnaviria), so the parser reads by position. A lineage that dropped a middle rank
+# would put a name under the wrong rank. ICTV rank endings catch that: a name ending in -viridae (family),
+# -virales (order), -viricetes (class), -viricota (phylum), -virae (kingdom) or -viria (realm) belongs only
+# to its own rank. None of the 9,467 lineages of one real run broke this.
+RANK_ENDINGS = {
+    "realm": "viria",
+    "kingdom": "virae",
+    "phylum": "viricota",
+    "class": "viricetes",
+    "order": "virales",
+    "family": "viridae",
+}
+
+
 def parse_genomad_lineage(lineage):
     # geNomAD lineage: Viruses;Duplodnaviria;Heunggongvirae;Uroviricota;Caudoviricetes;;
     vals = [x.strip() for x in (lineage or "").split(";")]
     vals = vals[1:] if vals and vals[0] == "Viruses" else vals
+    if len(vals) > len(RANKS):
+        raise ValueError(f"geNomad lineage has more ranks than {len(RANKS)}: {lineage!r}")
+    for rank, value in zip(RANKS, vals):
+        for other, ending in RANK_ENDINGS.items():
+            if value and other != rank and value.endswith(ending):
+                raise ValueError(
+                    f"geNomad lineage puts {value!r} at rank {rank}, but its ending marks a {other}; "
+                    f"a rank may have been left out: {lineage!r}"
+                )
     out = {r: "Unclassified" for r in RANKS}
     for rank, value in zip(RANKS, vals):
         if value:

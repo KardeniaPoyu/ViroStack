@@ -192,6 +192,32 @@ A stage that imports `viral_candidates` needs a recipe that reads them (`viral_q
 | The generated configuration loads (for example no unknown module parameter in a recipe file) | [IMP006](errors.md#imp006) |
 | No file `init` would write exists | [PRJ001](errors.md#prj001) |
 
+## Settings that change what a continued run reports
+
+ViroStack's defaults are not the settings of the source study's production Stage 2. A run that should
+match the study sets these under `viral_quality.parameters` (the values of the mp75 route 2 run 002
+configuration); the defaults are in `config/modules/viral_quality.yaml`.
+
+| Setting | Default | Study |
+|---|---|---|
+| `community_min_length` | 1000 | 2000 |
+| `min_viral_genes` | 0 (every candidate of the minimum length passes the evidence step) | 1 |
+| `community_min_exact_callers` | 2 | 2 |
+| `use_imported_candidate_support` | false | true (needs the sidecar above) |
+| `community_max_contamination` | 100 | 100 |
+
+With the defaults, every candidate of at least 1000 bp is kept; with the study's values most candidates
+fail the evidence step. Compare the candidate and vOTU counts of `viral_quality` `decisions.tsv` with the
+source run before reading anything else.
+
+The taxonomy consensus differs from the source workflow in one place. The source takes geNomad's
+taxonomy whenever geNomad names a class, so a missing family stays `CLASS_Unclassified`. ViroStack takes
+PhaBOX's family when geNomad names none and PhaBOX names the same class (and the same order, if both
+name one); the genus is not filled. `annotation.tsv` says which tool a family came from
+(`consensus_family_source`) and why a PhaBOX family was not taken (`phabox_family_check`, for example
+`class_conflict` when PhaBOX names another class). Family-level counts therefore differ from the source
+workflow's by design.
+
 ## Testing a layout on a mock run
 
 Before using a new layout on real data, build a mock run with the same directory layout and tiny files,

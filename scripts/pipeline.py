@@ -1110,6 +1110,10 @@ def main(argv=None):
             print(KEEP_GOING_WARNING, file=sys.stderr)
         if args.keep_going:
             command += ["--keep-going"]
+        if args.command in ("run", "resume"):
+            from control.adopt import adopted_rerun_arguments
+
+            command += adopted_rerun_arguments(ctx.run, getattr(args, "native", []))
         # The attempt records these, so `status` can print a resume or add that runs the same way.
         env = execution_environment(execution_record(args.profile, args.cores, args.conda_prefix))
         if args.detach:

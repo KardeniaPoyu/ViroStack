@@ -353,6 +353,9 @@
    "wildcards": {}
   },
   {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/microbial_profiles/shared/taxonomy_receipt.benchmark.tsv"
+   ],
    "command": "python <REPO>/workflow/scripts/lib/saved_table_receipt.py publish --kind kraken2_taxonomy --table <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv --receipt <PROJECT>/runs/a/results/microbial_profiles/kraken2/kraken2_taxonomy_table.tsv.table.json > <PROJECT>/runs/a/logs/microbial_profiles/shared/taxonomy_receipt.log 2>&1",
    "environments": [
     "core-python"

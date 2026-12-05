@@ -15,7 +15,13 @@ nothing here has been done unless it is ticked.
 - [ ] Decide whether to ask USC about the DeepVirFinder patch format (it carries two upstream lines).
 - [ ] Ask upstream about databases whose terms are unconfirmed, as far as the paper needs them
       ([licence inventory](licensing.md), section 6).
-- [ ] Disclose AI-assisted code if the journal or institution asks.
+- [ ] Disclose the AI-assisted development of the code in the paper's methods (decided 2026-12-02): the ICMJE
+      recommendations ask authors not to list an AI tool as an author and to describe, in the methods, any AI
+      use for analysis or code, naming the tool and its purpose; writing help goes in the acknowledgements.
+      Check the target journal's own AI policy for the exact wording and where it goes. Draft, to be completed
+      with the tools and versions actually used: "The workflow code was developed with the assistance of
+      <tool, version> under the authors' direction; the authors reviewed and tested it and take responsibility
+      for it. The test suite and the plan-fingerprint checks in the repository record what was verified."
 
 ## Before tagging
 

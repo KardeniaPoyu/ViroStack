@@ -1,6 +1,9 @@
 """`resume --adopt-release`: an unfinished run continues with newer code only when nothing produced changes."""
 
 import json
+import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -124,3 +127,59 @@ def test_without_a_request_a_changed_identity_is_still_refused(tmp_path):
     with pytest.raises(IdentityError) as caught:
         begin_attempt(run, identity("new"), {}, tmp_path / "r2", accept_change=adopt.accept_any)
     assert caught.value.code == "IDN002"
+
+
+def test_adopted_runs_resume_without_the_params_trigger(tmp_path):
+    run = unfinished_run(tmp_path, tmp_path)
+    assert adopt.adopted_rerun_arguments(run, []) == []
+    (run / ADOPT_REQUEST).write_text("{}")
+    assert adopt.adopted_rerun_arguments(run, []) == ["--rerun-triggers", *adopt.ADOPTED_RERUN_TRIGGERS]
+    assert not {"params", "input"} & set(adopt.ADOPTED_RERUN_TRIGGERS)
+    assert adopt.adopted_rerun_arguments(run, ["--rerun-triggers=mtime"]) == []
+    (run / ADOPT_REQUEST).unlink()
+    record = json.loads((run / "provenance/run.json").read_text())
+    record["identity_history"] = [{"adopted_release": "/releases/new"}]
+    (run / "provenance/run.json").write_text(json.dumps(record))
+    assert adopt.adopted(run)
+
+
+# A finished product made from a file the release ships, by a rule whose params name that file. After
+# adoption the release sits at another path and was unpacked later: neither may rerun the product.
+SNAKEFILE = """
+rule make:
+    input: config["release"] + "/tool.txt"
+    output: "out.txt"
+    params: tool=config["release"] + "/tool.txt"
+    shell: "cat {input} > {output}"
+"""
+
+
+@pytest.mark.skipif(shutil.which("snakemake") is None, reason="Snakemake is not installed")
+def test_adopted_release_does_not_rerun_finished_products(tmp_path):
+    from control.release import set_release_times
+
+    snakefile = tmp_path / "Snakefile"
+    snakefile.write_text(SNAKEFILE)
+    work = tmp_path / "run"
+    work.mkdir()
+    for name in ("old", "new"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "tool.txt").write_text("same\n")
+        set_release_times(tmp_path / name)
+
+    def snakemake(release, *extra):
+        done = subprocess.run(
+            [shutil.which("snakemake"), "-s", str(snakefile), "-d", str(work), "--cores", "1",
+             "--config", f"release={tmp_path / release}", *extra],
+            capture_output=True, text=True, timeout=120,
+        )  # fmt: skip
+        assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
+        return done.stdout + done.stderr
+
+    snakemake("old")
+    triggers = ["--rerun-triggers", *adopt.ADOPTED_RERUN_TRIGGERS]
+    assert "Nothing to be done" in snakemake("new", "-n", *triggers)
+    assert "Params have changed" in snakemake("new", "-n")
+    assert "Set of input files has changed" in snakemake("new", "-n", "--rerun-triggers", "mtime", "input")
+    os.utime(tmp_path / "new" / "tool.txt")  # a release unpacked now, with build-time mtimes
+    assert "Updated input files" in snakemake("new", "-n", *triggers)

@@ -105,6 +105,8 @@ if CTX.enabled("mag_virus_integration"):
                 _mvi_marker,
             log:
                 CTX.log("mag_virus_integration", "shared", "validate.log"),
+            benchmark:
+                CTX.log("mag_virus_integration", "shared", "validate.benchmark.tsv"),
             conda:
                 CTX.env("core-python")
             params:

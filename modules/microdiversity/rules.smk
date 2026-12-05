@@ -22,6 +22,8 @@ if CTX.enabled("microdiversity"):
             CTX.work("microdiversity", "reference.fna"),
         log:
             CTX.log("microdiversity", "shared", "reference.log"),
+        benchmark:
+            CTX.log("microdiversity", "shared", "reference.benchmark.tsv")
         conda:
             CTX.env("core-python")
         params:

@@ -47,7 +47,7 @@
   "workflow/scripts/control/owner_declarations.py": "33f7534daa32932bdd56b3b65ab7a6a92d763507ae369a084a13297e956fe0cd",
   "workflow/scripts/control/product_bindings.py": "b0dc475126aec06a0495a271bdf57784bf6cc50db1d72f8290f2cd8b96a8a189",
   "workflow/scripts/control/products.py": "67b034dbd98ddceba75af6567317f007b86819f7e450238f3c1dbd22baae1a9e",
-  "workflow/scripts/control/release.py": "6b6d9feee4e483c68ed4fb7dedaf8de9106062db62c58c6f945169299a858c3c",
+  "workflow/scripts/control/release.py": "75a44214d734a2a49e35fb9ffaab0f37fc833d0455de08f832df266cdaef4a6c",
   "workflow/scripts/control/resource_metadata.py": "1a790e703d598d76ef78c1cad82fe38c45bc5f0e3ff11f6bfc87665e6ad94897",
   "workflow/scripts/control/run_layout.py": "2177ede8a485abcbabd4f7193c94f24ed4d7fe98d89b3f0e24a36693646c462a",
   "workflow/scripts/control/statcache.py": "696a902a011cb0186c95ba3ddcf6b42fac12a33221b56e54713fd73822667832",

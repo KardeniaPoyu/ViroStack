@@ -63,7 +63,7 @@ needs the owner in person:
 | B2 Mock15 run on the HPC | Real runs are excluded from the current goal; the download and the submission need the owner's go-ahead (B1 prepared everything) |
 | Z1 model runs and rule ablation | Decision D5: run by the owner at final acceptance, with the owner's accounts |
 | F4 owner steps (licence D8, CheckV licence text, tag, Zenodo) | Owner decisions and accounts; listed in the [release checklist](../release-checklist.md) |
-| E2 RNA-virus module | Its scientific scope, tools and databases are the owner's choice; once chosen it is one directory under `modules/` (E1) |
+| E2 RNA-virus module | Its scientific scope, tools and databases are the owner's choice; once chosen it is one directory under `modules/` (E1). Owner decision 2026-12-03: later. The framework is E1 itself (module discovery, [adding-a-module](../../../skills/virome-maintain/references/adding-a-module.md), the copied example module); no placeholder module is added, because a module without a tool would deliver nothing from running one |
 | E3 moving the 35 built-in modules into directories | Now planned: see the next phase for pillar 6 below (owner, 2026-11-16) |
 
 Owner decision, 2026-11-16: B2, Z1 model runs and the F4 owner steps are done later; E2 is considered

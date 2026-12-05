@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,17 @@ PUBLIC_FILES = (
 USER_ARTIFACT_DIRS = {"runs", "results", "support", ".workflow"}
 ROOT_ARTIFACT_DIRS = USER_ARTIFACT_DIRS | {"raw_data", "reads", "models", "work", "logs"}
 READ_EXTENSIONS = (".fastq", ".fq", ".fasta", ".fa", ".fna", ".bam", ".cram", ".sam", ".pod5")
+# Every release file carries this modification time (1980-01-01 UTC, the zip epoch). Snakemake reruns
+# a job whose input is newer than its output, and a run that adopts a newer release reads files the
+# release ships (vendored scripts, tables) as inputs: with build-time mtimes every product made from them
+# looked outdated. Content, not time, identifies a release.
+RELEASE_MTIME = 315532800
+
+
+def set_release_times(root):
+    for path in Path(root).rglob("*"):
+        if path.is_file() and not path.is_symlink():
+            os.utime(path, (RELEASE_MTIME, RELEASE_MTIME))
 
 
 def moved_files(old: dict[str, str], new: dict[str, str]) -> dict[str, str]:
@@ -234,6 +246,7 @@ def create_release(repo, destination):
                 raise
             verify_release(output)
             shutil.rmtree(staging)
+        set_release_times(output)
         for path in output.rglob("*"):
             if path.is_file():
                 path.chmod(0o444)

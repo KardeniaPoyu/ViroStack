@@ -82,6 +82,8 @@ if CTX.enabled("microbial_profiles"):
                 CTX.result("microbial_profiles", "kraken2", "kraken2_taxonomy_table.tsv.table.json"),
             log:
                 CTX.log("microbial_profiles", "shared", "taxonomy_receipt.log"),
+            benchmark:
+                CTX.log("microbial_profiles", "shared", "taxonomy_receipt.benchmark.tsv"),
             conda:
                 CTX.env("core-python")
             resources:

@@ -15,13 +15,15 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, str(_SOURCE_CONTEXT.resolve().parents[1] / "mag"))
 from fasta_qc import validate
-from lib.fasta import tool_input
+from lib.fasta import fasta_records, tool_input
 
 # Assumption (no iPHoP source was available to check): iPHoP's Host_Genomes.tsv names GTDB
 # genomes by the GTDB-prefixed accession that GTDB-Tk uses for tree leaves (GB_GCA_…, RS_GCF_…).
@@ -255,36 +257,317 @@ def predict(args):
         if record.get("status") != "completed":
             raise ValueError("Custom database has no successful construction record")
         database = record["database"]
-    subprocess.run(
-        [
-            "iphop",
-            "predict",
-            "--fa_file",
-            str(plain),
-            "--db_dir",
-            database,
-            "--out_dir",
-            str(out / "native"),
-            "--num_threads",
-            str(args.threads),
-            "--no_qc",
-            "--add_tsv_output",
-        ],
-        check=True,
-    )
+    # iPHoP's own working files live outside the rule's outputs: Snakemake deletes the outputs of a
+    # failed job, and that took a finished BLAST and WIsH with it. iPHoP skips the steps it finds done.
+    work = Path(args.work) if getattr(args, "work", None) else out.with_name(out.name + "-work")
+    batches = split_query(plain, query, database, work)
+    groups = thread_groups(args.threads)
+    shared = shared_removal_database(batches, database, work, groups)
+    run_batches(batches, shared["database"], work, groups)
+    native = out / "native"
     files = []
-    for name in ("Host_prediction_to_genus_m90.tsv", "Host_prediction_to_genome_m90.tsv"):
-        path = out / "native" / name
-        if not path.is_file() or not path.stat().st_size:
-            raise ValueError("iPHoP did not produce required prediction table: " + name)
+    for name in TABLES:
+        path = native / name
+        merge_tables([work / "native" / b / name for b in batches], path)
         files.append({"path": str(path), "sha256": digest(path)})
+    for name in EVIDENCE:
+        parts = [work / "native" / b / name for b in batches]
+        if all(p.is_file() for p in parts):
+            merge_tables(parts, native / name)
     write(
         out / "predictions.json",
         status="completed",
         query_sha256=digest(query),
         files=files,
+        batches={
+            "count": len(batches),
+            "sequences_per_batch": BATCH_SIZE,
+            "concurrent_iphop_threads": groups,
+            "wish_workers_per_iphop": [min(t, WISH_WORKERS) for t in groups],
+            "work": str(work),
+        },
+        blast_removal_list=shared["record"],
         evidence="computational_host_prediction;not_experimental_infection",
     )
+
+
+# The query is cut with `iphop split` (its default 1000 sequences per batch; iPHoP's help suggests
+# splitting inputs above about 10k sequences) and the batches run side by side on one allocation:
+# 16 threads each, the remainder as a last smaller one (56 threads: 16, 16, 16 and 8).
+BATCH_SIZE = 1000
+GROUP_THREADS = 16
+# WIsH workers per iPHoP (--max_thread_wish; iPHoP's default is all its threads). Each worker holds
+# one host-model batch of 2 to 6 GB. One iPHoP with 56 WIsH workers on a 251 GB node peaked at
+# 210 GB and stalled for good (run 002, 2026-11-29); MP75 earlier ran WIsH with 16 workers to the end.
+WISH_WORKERS = 8
+POLL_SECONDS = 10
+TABLES = ("Host_prediction_to_genus_m90.tsv", "Host_prediction_to_genome_m90.tsv")
+EVIDENCE = ("Wdir/wishparsed.csv", "Wdir/rafahparsed.csv")
+
+
+def thread_groups(threads, size=GROUP_THREADS):
+    if threads < 1:
+        raise ValueError("iPHoP needs at least one thread")
+    return [size] * (threads // size) + ([threads % size] if threads % size else [])
+
+
+def fasta_ids(path):
+    return [identifier for identifier, _, _ in fasta_records(path)]
+
+
+def split_query(plain, query, database, work):
+    """Batch FASTA names, split once per query and database; a later attempt reuses the batches."""
+    identity = {"query_sha256": digest(query), "database": str(database), "sequences_per_batch": BATCH_SIZE}
+    record = work / "split.json"
+    if record.is_file():
+        saved = json.loads(record.read_text())
+        if {k: saved.get(k) for k in identity} != identity:
+            raise ValueError(
+                f"iPHoP work directory {work} belongs to another query or database; "
+                "move it away to start over"
+            )
+        return saved["batches"]
+    work.mkdir(parents=True, exist_ok=True)
+    staged = work / "split.tmp"
+    for old in (staged, work / "batches"):
+        if old.exists():
+            shutil.rmtree(old)  # split output without split.json is incomplete
+    staged.mkdir()
+    subprocess.run(
+        [
+            "iphop",
+            "split",
+            "--input_file",
+            str(plain),
+            "--split_dir",
+            str(staged),
+            "--n_seq",
+            str(BATCH_SIZE),
+        ],
+        check=True,
+    )
+    names = sorted(p.stem for p in staged.glob("batch_*.fna"))
+    ids = [i for name in names for i in fasta_ids(staged / f"{name}.fna")]
+    expected = fasta_ids(plain)
+    if not names or sorted(ids) != sorted(expected) or len(set(ids)) != len(ids):
+        raise ValueError("iphop split batches do not hold each query sequence exactly once")
+    staged.rename(work / "batches")
+    write(record, **identity, batches=names, sequences=len(expected))
+    return names
+
+
+def check_ids_survive_cleaning(path):
+    """iPHoP renames duplicate ids and ids with a slash before it runs blastn on its cleaned copy;
+    the wrapper runs blastn on the batch file itself, so their names must already be final."""
+    for identifier, _, sequence in fasta_records(path):
+        if "/" in identifier or "\\" in identifier or not sequence:
+            raise ValueError(
+                f"iPHoP would rename or drop query {identifier!r} (slash in the id or empty sequence); "
+                "fix the catalog ids before host prediction"
+            )
+
+
+# iPHoP's genome BLAST, the exact command of iPHoP 1.4.2 blast_genomes.run_blast.
+BLAST_OPTIONS = (
+    "-task", "megablast", "-evalue", "1e-3", "-outfmt", "6 std qlen slen nident positive",
+    "-max_target_seqs", "25000", "-perc_identity", "80",
+)  # fmt: skip
+REMOVAL_LIST = "List_contigs_removed_blast.tsv"
+VIRAL_TARGET_COVER = 50
+
+
+def blast_file(work, batch):
+    return work / "native" / batch / "Wdir" / "blastgenomes.tsv"
+
+
+def run_blasts(batches, database, work, groups):
+    """iPHoP's genome BLAST for every batch, before any batch predicts. iPHoP skips its own BLAST
+    when Wdir/blastgenomes.tsv exists; the file appears only once blastn has finished."""
+    genomes = str(Path(database) / "db" / "Host_Genomes" / "Host_Genomes")
+
+    def start(batch, threads):
+        out = blast_file(work, batch)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        query = work / "batches" / f"{batch}.fna"
+        check_ids_survive_cleaning(query)
+        command = ["blastn", "-query", str(query), "-db", genomes, "-out", str(out) + ".tmp",
+                   "-num_threads", str(threads), *BLAST_OPTIONS]  # fmt: skip
+        out.with_name(out.name + ".cmd").write_text(shlex.join(command) + "\n")
+        return command
+
+    def finish(batch):
+        staged = Path(str(blast_file(work, batch)) + ".tmp")
+        if not staged.is_file():
+            return ["blastgenomes.tsv"]
+        staged.replace(blast_file(work, batch))
+        return []
+
+    pending = [b for b in batches if not blast_file(work, b).is_file()]
+    run_in_groups(pending, groups, work, "blastn", start, finish)
+
+
+def iphop_utility():
+    """iPHoP's own utility module. This script is named iphop.py too, and Python puts the script's
+    folder first on the import path, so the search skips that folder."""
+    import importlib
+
+    # This module is also reached through the compatibility entry of the same name, whose folder the
+    # header above puts on the path, so both folders are skipped.
+    here = {Path(__file__).resolve().parent, _SOURCE_CONTEXT.parent.resolve()}
+    saved = list(sys.path)
+    sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() not in here]
+    try:
+        if not hasattr(sys.modules.get("iphop"), "__path__"):
+            sys.modules.pop("iphop", None)  # this script, if it was imported under that name
+        return importlib.import_module("iphop.modules.utility")
+    finally:
+        sys.path[:] = saved
+
+
+def viral_contigs(path):
+    """Host contigs that one query covers by 50 % or more, by iPHoP's own add_local_viral rule and
+    parser: iPHoP drops such a contig for every query, as probably viral."""
+    import logging
+
+    utility = iphop_utility()
+    found = set()
+    if not path.stat().st_size:
+        return found
+    logger = logging.getLogger("iphop-shared-removal")
+    with open(path) as handle:
+        for alns in utility.yield_alignment_blocks(handle):
+            name = alns[0]["tname"]
+            if name in found or name.endswith("|keep"):
+                continue
+            if utility.compute_cov_and_ani(alns, logger)[1] >= VIRAL_TARGET_COVER:
+                found.add(name)
+    return found
+
+
+def shared_removal_database(batches, database, work, groups):
+    """A database view whose BLAST removal list also holds the contigs any query of any batch covers
+    by half or more. iPHoP builds that list from its whole input (add_local_viral), so without it a
+    batch would keep contigs another batch's queries mark as viral, and batching would change
+    predictions. Everything else in the view links to the database itself."""
+    run_blasts(batches, database, work, groups)
+    source = Path(database)
+    base = source / "db_infos" / REMOVAL_LIST
+    if not base.is_file():
+        raise ValueError(f"iPHoP database has no {REMOVAL_LIST}: {base}")
+    listed = set(base.read_text().split())
+    added = sorted(set().union(*(viral_contigs(blast_file(work, b)) for b in batches)) - listed)
+    view = work / "database"
+    staged = work / "database.tmp"
+    if staged.exists():
+        shutil.rmtree(staged)
+    (staged / "db_infos").mkdir(parents=True)
+    for entry in source.iterdir():
+        if entry.name != "db_infos":
+            (staged / entry.name).symlink_to(entry.resolve())
+    for entry in (source / "db_infos").iterdir():
+        if entry.name != REMOVAL_LIST:
+            (staged / "db_infos" / entry.name).symlink_to(entry.resolve())
+    removal = staged / "db_infos" / REMOVAL_LIST
+    with open(removal, "w") as handle:
+        handle.write(base.read_text().rstrip("\n") + "\n")
+        handle.writelines(name + "\n" for name in added)
+    if view.exists():
+        shutil.rmtree(view)
+    staged.rename(view)
+    print(f"Shared BLAST removal list: {len(added)} contigs added from the batches", file=sys.stderr)
+    return {
+        "database": view,
+        "record": {
+            "rule": f"host contigs covered >= {VIRAL_TARGET_COVER}% by any query of any batch",
+            "base_contigs": len(listed),
+            "added_contigs": len(added),
+            "sha256": digest(view / "db_infos" / REMOVAL_LIST),
+        },
+    }
+
+
+def batch_done(work, batch):
+    native = work / "native" / batch
+    return (native / ".done").is_file() and all((native / t).is_file() for t in TABLES)
+
+
+def run_in_groups(items, groups, work, label, start, finish):
+    """Run one command per item, at most one per thread group at a time. start(item, threads) gives
+    the command; finish(item) names missing outputs. A failure stops new launches."""
+    pending = list(items)
+    (work / "logs").mkdir(parents=True, exist_ok=True)
+    free, running, failed = list(groups), {}, []
+    while pending or running:
+        while pending and free and not failed:
+            threads, item = free.pop(0), pending.pop(0)
+            command = start(item, threads)
+            log = open(work / "logs" / f"{item}.{label}.log", "a")
+            print(f"{item}: {label}: {threads} threads: {shlex.join(command)}", file=sys.stderr, flush=True)
+            running[subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)] = (item, threads, log)
+        if not running:
+            break
+        time.sleep(POLL_SECONDS)
+        for process in [p for p in running if p.poll() is not None]:
+            item, threads, log = running.pop(process)
+            log.close()
+            free.append(threads)
+            missing = [] if process.returncode else finish(item)
+            if process.returncode or missing:
+                failed.append(f"{item} {label} (exit {process.returncode}, missing {', '.join(missing)})")
+            else:
+                print(f"{item}: {label}: done", file=sys.stderr, flush=True)
+    if failed:
+        raise ValueError(
+            "iPHoP failed for " + "; ".join(failed) + f". Logs: {work / 'logs'}. Finished batches and "
+            "iPHoP's finished steps stay in the work directory and are reused by the next attempt."
+        )
+
+
+def run_batches(batches, database, work, groups):
+    """iPHoP predict for the batches not yet done, at most one per thread group at a time."""
+
+    def start(batch, threads):
+        native = work / "native" / batch
+        native.parent.mkdir(parents=True, exist_ok=True)
+        return [
+            "iphop", "predict",
+            "--fa_file", str(work / "batches" / f"{batch}.fna"),
+            "--db_dir", str(database),
+            "--out_dir", str(native),
+            "--num_threads", str(threads),
+            "--max_thread_wish", str(min(threads, WISH_WORKERS)),
+            "--no_qc", "--add_tsv_output",
+        ]  # fmt: skip
+
+    def finish(batch):
+        native = work / "native" / batch
+        missing = [t for t in TABLES if not (native / t).is_file() or not (native / t).stat().st_size]
+        if not missing:
+            (native / ".done").touch()
+        return missing
+
+    run_in_groups([b for b in batches if not batch_done(work, b)], groups, work, "predict", start, finish)
+
+
+def merge_tables(parts, target):
+    """Concatenate batch tables that share one header line; each query sits in exactly one batch."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staged = target.with_name(target.name + ".tmp")
+    header = None
+    with open(staged, "w") as out:
+        for part in parts:
+            if not part.is_file() or not part.stat().st_size:
+                raise ValueError("iPHoP did not produce required prediction table: " + str(part))
+            with open(part) as handle:
+                first = handle.readline()
+                if header is None:
+                    header = first
+                    out.write(first)
+                elif first != header:
+                    raise ValueError(f"iPHoP batch tables have different columns: {part}")
+                for line in handle:
+                    out.write(line if line.endswith("\n") else line + "\n")
+    staged.replace(target)
 
 
 def main():
@@ -299,6 +582,7 @@ def main():
     p.add_argument("--tree-manifest")
     p.add_argument("--database-manifest")
     p.add_argument("--threads", type=int, default=1)
+    p.add_argument("--work", help="iPHoP working directory, kept when the job fails (predict)")
     args = p.parse_args()
     if args.action == "custom":
         if not all((args.genomes, args.trees, args.tree_manifest, args.database_manifest)):

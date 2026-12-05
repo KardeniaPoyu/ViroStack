@@ -24,6 +24,12 @@ def paragraph(p, n, run, source_run=None):
         )
         + "."
     )
+    text += (
+        " The representatives were predicted in batches of up to 1000 sequences, run side by side in groups of up "
+        "to 16 threads (WIsH with at most 8 workers per group); one list of host genome contigs covered by at "
+        "least half of any query sequence was built over all batches and used for every batch, so the batching "
+        "does not change the predictions."
+    )
     if mode == "both":
         text += " Predictions from the two databases were kept as separate evidence, not combined."
     if p["tool_evidence"]:

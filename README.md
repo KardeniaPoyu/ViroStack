@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/assets/logo-placeholder.svg" alt="ViroStack" width="440">
+  <img src="docs/assets/logo.svg" alt="ViroStack" width="460">
 </h1>
 
 <p align="center">

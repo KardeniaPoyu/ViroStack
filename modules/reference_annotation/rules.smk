@@ -202,6 +202,8 @@ if CTX.enabled("reference_annotation"):
                     CTX.work("reference_annotation", "faprotax_profile.verified.json"),
                 log:
                     CTX.log("reference_annotation", "verify_taxonomy_receipt.log"),
+                benchmark:
+                    CTX.log("reference_annotation", "verify_taxonomy_receipt.benchmark.tsv"),
                 conda:
                     CTX.env("core-python")
                 resources:

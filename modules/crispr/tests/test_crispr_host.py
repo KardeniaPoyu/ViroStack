@@ -539,6 +539,17 @@ def test_rerun_refreshes_stale_workspace_copies(tmp_path, package_setup):
         assert (tmp_path / "work" / name).read_bytes() == (src / name).read_bytes()
 
 
+def test_a_run_leaves_no_bytecode_in_the_workspace(tmp_path, package_setup):
+    catalog, sqlite_path = package_setup
+    src = tmp_path / "src"
+    cli = make_package_checkout(src, "file")
+    stale = tmp_path / "work/CrisprOpenDB/__pycache__"
+    stale.mkdir(parents=True)
+    (stale / "old.pyc").write_bytes(b"stale")
+    assert execute(*run_args(tmp_path, catalog, cli, sqlite_path)).returncode == 0
+    assert not list((tmp_path / "work").rglob("__pycache__"))
+
+
 def test_workspace_copy_refuses_a_link_in_place_of_a_source_file(tmp_path, package_setup):
     catalog, sqlite_path = package_setup
     src = tmp_path / "src"

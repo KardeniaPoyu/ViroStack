@@ -366,6 +366,7 @@ def render_stage(record, path, written):
         outputs = f"{item['declared_outputs']} declared output(s)"
         lines.append(f"  {name} [{item['stage']}]: status {item['status']}, {outputs}")
     lines.append(f"Files checked: {len(record['files'])}")
+    lines += [f"WARNING: {text}" for text in record.get("warnings", [])]
     if written:
         lines.append(f"Accepted: {path}")
     else:

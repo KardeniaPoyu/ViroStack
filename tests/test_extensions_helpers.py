@@ -358,18 +358,34 @@ def test_gzip_host_query_preserves_original_identity_and_stages_plain_text(tmp_p
     out = tmp_path / "out"
     calls = []
 
-    def fake_predict(command, check):
+    def fake_split(command, check):
         calls.append(command)
-        passed = Path(command[command.index("--fa_file") + 1])
+        passed = Path(command[command.index("--input_file") + 1])
         assert passed.read_bytes() == contents
-        native = out / "native"
-        native.mkdir()
-        for level in ("genus", "genome"):
-            (native / f"Host_prediction_to_{level}_m90.tsv").write_text("header\n")
+        Path(command[command.index("--split_dir") + 1], "batch_00000.fna").write_bytes(contents)
 
-    monkeypatch.setattr(host.subprocess, "run", fake_predict)
+    def fake_batches(batches, database, work, groups):
+        for name in host.TABLES:
+            table = work / "native" / batches[0] / name
+            table.parent.mkdir(parents=True, exist_ok=True)
+            table.write_text("header\n")
+
+    monkeypatch.setattr(host.subprocess, "run", fake_split)
+    monkeypatch.setattr(host, "run_batches", fake_batches)
+    monkeypatch.setattr(
+        host,
+        "shared_removal_database",
+        lambda batches, database, work, groups: {"database": database, "record": {}},
+    )
     host.predict(
-        SimpleNamespace(query=str(query), out=str(out), database="db", threads=1, custom_record=None)
+        SimpleNamespace(
+            query=str(query),
+            out=str(out),
+            work=str(tmp_path / "work"),
+            database="db",
+            threads=1,
+            custom_record=None,
+        )
     )
     record = json.loads((out / "predictions.json").read_text())
     assert record["query_sha256"] == hashlib.sha256(query.read_bytes()).hexdigest()
