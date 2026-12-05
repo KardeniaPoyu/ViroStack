@@ -2,6 +2,9 @@
 
 ## 0.1.0-dev — development candidate
 
+- Documentation only: the usage skill says that a pilot is real work and what to tell the user before submitting one;
+  `slurm-and-profiles` gains a check that connects the Slurm allocation, Snakemake's `cores` and a rule's threads
+  (issue 2); downloads on the cluster are offered as a choice of place; `environments` has a short proxy note.
 - Documentation only: `THIRD_PARTY_NOTICES.md` now carries the full CheckV `LICENSE` text and the correct upstream
   (Bitbucket; the GitHub address it gave returns 404); the work plan records that the RNA-virus module waits
   and that no placeholder module is added.

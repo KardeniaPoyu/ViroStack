@@ -59,7 +59,7 @@ pilot first, whichever profile you use.
    | `resources` | Global caps shared by all jobs, for example `sample_slots` (heavy per-sample jobs at once) or `mem_mb` (total MB of all running jobs) |
    | `default-resources` | Per-job values for rules that do not set their own: `mem_mb` in MB, `runtime` in minutes, account, partition |
    | `set-resources` | Per-rule override of `mem_mb` or `runtime`, keyed by rule name |
-   | `set-threads` | Per-rule thread override. Thread changes may change results; do not use them to retry the same run |
+   | `set-threads` | Per-rule thread override. Thread changes may change results; do not use them to retry the same run; idle cores: [cores-and-threads](cores-and-threads.md) |
    | `latency-wait` | Seconds to wait for files to appear on a shared filesystem |
 
    `pipeline.py` passes `--cores` only if you give `--cores N`; with a profile and no `--cores`,

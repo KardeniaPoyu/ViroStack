@@ -61,6 +61,15 @@ builds; the run record (`RUN/provenance/run.json`) lists the exact packages eith
 3. A machine with no internet: on a connected machine with the same OS and path layout, build the
    environments, then move them with `conda-pack` (unpack, then run `conda-unpack`). Ask the user first.
 
+## Behind a proxy or without direct access
+
+Not tested in this project; these are Conda's own settings. If the site reaches the internet only
+through a proxy, set `proxy_servers` in `~/.condarc` (see the Conda documentation) or the
+`http_proxy` and `https_proxy` environment variables for the shell that runs `prepare`. If the site
+has an internal package mirror, point `channels` or `custom_channels` at it as in the mirror example
+above. With no internet at all, use the `conda-pack` route above. Ask the user which applies; never
+guess a proxy address.
+
 ## Maintainers: locking environments
 
 After a verification run, write the pin files from the environments it used:

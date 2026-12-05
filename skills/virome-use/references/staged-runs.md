@@ -6,6 +6,16 @@ check results between phases, or a run should be submitted in several pieces.
 You need: a configuration `CONFIG` that passes `check`, and for Slurm a working profile
 ([slurm-and-profiles](slurm-and-profiles.md)).
 
+## A pilot is real work
+
+A pilot (a few samples, `--pilot-samples`) is not a light check. It still builds every tool environment
+the enabled modules need, registers databases, plans hundreds of jobs and runs the slow tools (host
+prediction, catalog BLAST, mapping) on real data. Before proposing or submitting one, tell the user in
+one message: which environments will be built and whether they already exist; which databases it needs;
+which steps are slow, with times from earlier runs' `*.benchmark.tsv` files when there are any
+(otherwise say there is no record and use `plan` for the job counts); how many cores and how much memory
+it asks for. Do not call it small or quick before that. Ask first, as for any submission.
+
 ## What a stage is
 
 A stage is a named stop. `config/stages.yaml` in the checkout lists them in order, each with its
