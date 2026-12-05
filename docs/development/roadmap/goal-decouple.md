@@ -123,7 +123,7 @@ D2 验收记录。内置模块由阶段与目录声明发现，保留 35 个原�
 - [x] `viral_catalog`：出 `votu_catalog` 和 `sequence_identity`。
 - [x] `viral_abundance`：出 `abundance_set`（每个策略一套），默认策略由设置决定。原来 `summary_abundance` 里的「一套丰度、不许混」规则（V48、V61）变成 `abundance_set` 的通用校验。
 - [x] `viral_detection`：候选和来源表符合 `sequence_identity`；识别工具适配器（已做）保持。
-- [ ] 把 R28 列出的仍写旧状态词的生产者（`docs/development/roadmap/risks.md` 的 R28）改为直接写公共状态词。`lib/states.py` 的翻译只留给读旧运行目录用，新运行不再经过它。
+- [x] 把 R28 列出的仍写旧状态词的生产者（`docs/development/roadmap/risks.md` 的 R28）改为直接写公共状态词。`lib/states.py` 的翻译只留给读旧运行目录用，新运行不再经过它。
 
 D3 验收记录。各生产模块从已有记录发布新类型产物，原有工具调用、阈值及结果路径保留。46 个规划原有科学任务保持一致，新增 76 个模块内投影任务。原报告的变化仅是新增产物依赖。844 项短分组旧产物对照零差异。核心名允许项已降到 1,482。全量检查 2,202 项通过、11 跳过。R28 原路径是否换公共状态留在文末，当前使用已验证的公共状态副本保护老产物的字节。
 
@@ -295,6 +295,8 @@ D10 冻结对照覆盖 1,196 份已有数据和收据，全部 SHA-256 相同，
 - **`00_common.R` 读取函数**：在研究工作目录，不在仓库内，本次未动。
 - **`compare_baseline.py` 找回归、八组一体回放、1 样本实测推算、两样本试跑、停控制器再 `resume`、集群真实工具运行、金标准对照**：见本次交接。
 
+R28 完成记录（2026-12-05）。生产者脚本的 `status.json` 改写公共状态词：`succeeded`→`completed`，`no_candidates`→`empty_candidates`，`all_filtered`→`filtered_all`。涉及 genes、viral_detection、viral_quality、viral_catalog、catalog_quality、phabox、viral_annotation、viral_abundance、qc、mag_catalog。`lib/states.py` 的翻译只留给读旧运行目录，直接比较词的读取方在同一处同时接受新旧词。不是 `status.json` 的文件（公共目录检索回执、vConTACT3 清单、MAG 池来源记录、defense `tables.json`、MAG 选择状态）保持原词，不改它们的字节。测试：`tests/test_public_status_words.py` 去掉改动就失败，另有 14 处原测试断言改为公共词。规划指纹 54 份只因被改脚本的内容哈希变化而更新，没有命令变化；9 条证据行换了新哈希并写明原因。基线对照：在 `d85e896` 与前一提交 `48f4259` 上用同一套适配器各回放 synthetic、solo、combined、methods 四组，两份差异表只有一项不同，即 `all_modules/results/result_summary/feature_status.json`（基线里没有的新产物），基线已有的任何 `status.json` 哈希都没有因此改变，所以没有加批准例外。archives、r、recipe-plan-gold 未重放（旧适配器清单摘要不符或耗时），不影响这个结论之外的范围。完整 `check.py`：2606 通过，11 跳过，54 份规划指纹、10 条绑定证据全部一致。
+
 ## 完成的定义
 
 本轮交付基于现有实现和已通过的本机验收。各阶段仍开放的条目留作后续任务。
@@ -324,4 +326,4 @@ D10 冻结对照覆盖 1,196 份已有数据和收据，全部 SHA-256 相同，
 
 （GPT 在这里追加，一条一行，每条写清两个选项各会带来什么影响。）
 
-- D3/R28。选 A 时旧状态路径保持字节一致，新类型产物使用公共状态及来源。选 B 时替换原路径状态词，需要允许旧状态 JSON 的哈希变化。当前按 A 保住基线。
+- **已决定（2026-12-05，owner：选 B，"换呗，反正不太影响了"）。** D3/R28。选 A 时旧状态路径保持字节一致，新类型产物使用公共状态及来源。选 B 时替换原路径状态词，需要允许旧状态 JSON 的哈希变化。当前按 A 保住基线。
