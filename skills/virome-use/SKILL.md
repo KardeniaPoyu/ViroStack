@@ -50,7 +50,7 @@ terminal or SSH access, give the user the exact commands and say you did not run
 | Choose modules, fill samples, use existing assemblies or a catalog, continue another workflow's run, old configuration | [configuring](references/configuring.md) |
 | `check` lists missing databases, or the user asks how to get a database | [databases](references/databases.md) |
 | First database install, an install that failed or looks wrong, slow database downloads | [database-install-guide](references/database-install-guide.md) |
-| Run on Slurm/HPC, edit a profile, memory/runtime/threads, keep the controller alive | [slurm-and-profiles](references/slurm-and-profiles.md), idle cores: [cores-and-threads](references/cores-and-threads.md) |
+| Configure Slurm/HPC, edit a profile, keep the controller alive, or diagnose idle CPUs | [slurm-and-profiles](references/slurm-and-profiles.md) · [allocation-threads](references/allocation-threads.md) |
 | Few jobs allowed per user, thousands of short jobs: one allocation, job groups, job arrays | [fewer-submissions](references/fewer-submissions.md) |
 | "How is my run going?", progress updates, is it finished, a problem report for help | [monitoring](references/monitoring.md) |
 | Starting a session on an existing project; before or after changing a run | [tracking-a-project](references/tracking-a-project.md) |

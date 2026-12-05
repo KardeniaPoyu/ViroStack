@@ -25,7 +25,7 @@ runs the slow tools on real data. Estimate first, from records, then say the est
    catalog BLAST, mapping, annotation) and scale by the number of samples or sequences. With no earlier
    run, say "no record" and give no number.
 5. **Limits.** From the site card: cores and memory per node, longest job time, most jobs at once. Compare
-   with the profile's `cores`, `jobs` and `sample_slots` ([cores-and-threads](cores-and-threads.md)).
+   with the profile's `cores`, `jobs` and `sample_slots` ([allocation-threads](allocation-threads.md)).
 6. **Say it in one message**, as a table, before asking to proceed:
 
    | Item | Amount | Basis |
