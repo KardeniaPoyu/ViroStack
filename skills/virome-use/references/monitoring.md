@@ -6,7 +6,7 @@ progress updates, or you are about to check on a run that was started earlier.
 You need:
 - The run directory `RUN` (the `run.directory` of the configuration, for example
   `/data/study-a/runs/run-001`).
-- A shell on the machine where `RUN` lives (for Slurm: the login node is fine).
+- A shell on the machine where `RUN` lives (wherever `RUN` and `sacct` are visible).
 - No permission: monitoring only reads. Anything that changes the run needs the user's go-ahead.
 
 ## The one command

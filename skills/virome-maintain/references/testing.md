@@ -5,7 +5,7 @@ Read this when: you write a test, run the suite, or must say what a change has b
 You need:
 - A Python with the packages in `requirements-dev.txt` (pytest, PyYAML, jsonschema, numpy), plus
   ruff and snakefmt at the versions `.github/workflows/ci.yml` installs.
-- A supported Snakemake on `PATH` ([environment specs](../../../workflow/envs/README.md) say which).
+- Python 3.11 or newer with the Snakemake version `.github/workflows/ci.yml` pins on `PATH` (older Pythons cannot install it) ([environment specs](../../../workflow/envs/README.md) say which).
   DAG tests find it with `shutil.which("snakemake")` and SKIP when it is missing, so check the
   skip reasons.
 
@@ -23,6 +23,8 @@ Verification levels and the per-module record: [evidence](../../../docs/developm
    (module map, error codes, status schema), documentation links, the test suite and the demo
    project. CI calls the same script on several Python and Snakemake versions, so a local pass is
    the CI result for your versions. Expected last line: `All checks passed.`
+   The full run takes about 12 minutes on a laptop. Stale `__pycache__` can serve old code on a fast
+   filesystem; delete it or set `PYTHONDONTWRITEBYTECODE=1` when a test seems to run old code.
 2. While working: `python scripts/check.py --quick`, or one test file:
    `python -m pytest -q -p no:cacheprovider tests/test_viral_diversity.py`.
 
@@ -41,7 +43,7 @@ Verification levels and the per-module record: [evidence](../../../docs/developm
 3. A generated file is stale: run the script the failure names (for example
    `python scripts/module_map.py`) and commit the result.
 4. Read the pytest summary line (`N passed, M skipped`). Compare with the count before your change.
-5. After pushing, look at the CI run (`gh run list --limit 1`); a red CI is unfinished work.
+5. If the owner approved a push, look at the CI run (`gh run list --limit 1`); a red CI is unfinished work.
    Read every `SKIPPED` reason (`-ra` is on by default). A new skip in your area means your test did
    not run; say so in the report.
 

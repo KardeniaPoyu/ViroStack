@@ -25,7 +25,7 @@ Every module is a directory `modules/NAME/` (rules of `workflow/scripts/control/
 | `smoke.yaml` | Smoke commands for its own environments | no |
 | `tests/test_NAME*.py` | Its tests, collected by `pytest` | no |
 
-The 35 built-in modules all live in `modules/` (moved in 2026-11); their parameter templates stay in
+The built-in modules all live in `modules/`; their parameter templates stay in
 `config/modules/`, their stage in `config/stages.yaml`, their methods sentence in
 `workflow/scripts/control/methods.py` and their level in the evidence table. That methods paragraph restates
 the thresholds and choices of the module's rules and scripts, so a method change updates it and its test in
@@ -52,6 +52,8 @@ the thresholds and choices of the module's rules and scripts, so a method change
 8. Tests in `modules/NAME/tests/test_NAME*.py`: script unit tests on hand-computed fixtures, a DAG dry-run
    with the module on and off, and `equal_when_split` for a chunked step.
 9. `python scripts/module_conformance.py`, `python scripts/module_map.py`, then `python scripts/check.py`.
+   A new module has no fingerprint baseline: record `python scripts/plan_fingerprint.py update --scenario alone/NAME`
+   and, for a level above L2, `python scripts/evidence_digest.py`.
 10. `CHANGELOG.md`: what was added, and any method difference from a source script.
 
 ## Move existing code into a module directory

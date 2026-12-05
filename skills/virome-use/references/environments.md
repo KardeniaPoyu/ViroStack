@@ -46,7 +46,7 @@ builds; the run record (`RUN/provenance/run.json`) lists the exact packages eith
 
 ## Slow downloads (mainland China)
 
-1. Use a mirror for the channels in `~/.condarc` (example: Tsinghua TUNA; BFSU and USTC work the same way):
+1. Use a mirror for the channels in `~/.condarc` (show the user the change and ask before editing their config files) (example: Tsinghua TUNA; BFSU and USTC work the same way):
 
    ```yaml
    channels: [conda-forge, bioconda]

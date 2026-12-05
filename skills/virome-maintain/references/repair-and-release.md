@@ -17,13 +17,14 @@ Background: [recovery](../../../docs/usage/recovery.md), [contributing](../../..
 1. Preserve evidence. Check whether the old run is still writing (`status`: `guard`, `phase`).
    Do not unlock, cancel, resubmit or delete anything.
 
-2. Find the facts: machine, frozen release (`identity.release` in status), the run's recorded
+2. Find the facts: machine, frozen release (`identity.release` in status; compare it with the checkout
+   you are about to edit), the run's recorded
    configuration (the frozen snapshot, not only the editable file), failed rule, wildcards and logs.
 
 3. Create the private support case in the user's project:
 
    ```bash
-   python scripts/pipeline.py diagnose --project /data/study-a --run RUN --case case-001
+   python scripts/pipeline.py diagnose --project PROJECT --run RUN --case case-001
    ```
 
    It writes the standard bundle (`summary.md`, `status.json`, `snakemake-log-tail.txt`,
@@ -43,7 +44,8 @@ Background: [recovery](../../../docs/usage/recovery.md), [contributing](../../..
    parser, ID or table change can affect many outputs. Follow
    [snakemake-rule-conventions](snakemake-rule-conventions.md) for rule changes.
 
-7. Add the reproducer as a regression test and run the suite ([testing](testing.md)).
+7. Add the reproducer as a regression test, run it against the unpatched code and confirm it fails, then
+   run the suite ([testing](testing.md)). A method change gets a `CHANGELOG.md` entry and its own commit.
    Name the tests run and the levels reached.
 
 8. Decide what may be reused, and write the reason down in the case:

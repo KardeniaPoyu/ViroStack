@@ -83,7 +83,7 @@ Rules to keep:
 3. `python scripts/plan_fingerprint.py check`: with the default of 1 every scenario is unchanged. A
    changed command or environment in any scenario means the unsplit path changed: fix that first.
 4. For a module above `<=L2`: before users raise the count, compare split and unsplit outputs from a real
-   run on the cluster and record it in the [evidence table](../../../docs/development/evidence.md)
+   run and record it in the [evidence table](../../../docs/development/evidence.md)
    (ask the owner before submitting jobs).
 
 ## If you see
