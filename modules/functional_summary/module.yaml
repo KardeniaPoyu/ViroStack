@@ -24,6 +24,9 @@ deliver:
 - path: kegg/kegg_layer_totals.tsv
   order: 50
 rule_order: 330
+requires:
+  - {optional: gene_annotations@1}
+  - {optional: abundance_set@1}
 stage: annotate
 stage_order: 4
 stage_member_order: 8
