@@ -2,6 +2,13 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Full-run acceptance reads native completion evidence (issue #4).** When a succeeded run has no
+  standard module status, the report checks the recorded functional delivery and configured panels,
+  iPHoP prediction receipts and tables, and the vConTACT3 receipt and summary products. The HTML
+  report is checked as a non-empty file and labelled as file-only evidence. Missing, inconsistent
+  or changed receipted products fail the check. This changes the acceptance report for these
+  modules. Workflow rules and their scientific outputs are unaffected.
+
 - Documentation only: both skills corrected after a read-only audit (46 findings). `virome-use`: a new
   `estimating-work` reference (how to size a pilot or run from `plan`, `prepare` without `--execute`,
   `manage.py plan` and earlier benchmark files, and say what each number rests on); the `rsync` resume example

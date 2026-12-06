@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT / "workflow/scripts"))
 from control.config import BREADTH_POLICY, MODULES, reuses_abundance, run_abundance  # noqa: E402
 from control.errors import render_error  # noqa: E402
 from control.identity import IdentityError, file_hash, identify_path  # noqa: E402
-from control.stage_acceptance import ACCEPTED_STATES, accept_stage  # noqa: E402
+from control.stage_acceptance import ACCEPTED_STATES, NO_STATUS, accept_stage, file_entry  # noqa: E402
 from control.stages import load_stages  # noqa: E402
 from control.status import (  # noqa: E402
     effective_config,
@@ -41,10 +41,12 @@ from control.status import (  # noqa: E402
     list_attempts,
     module_states,
     read_json,
+    recorded_state,
     recorded_samples,
     selected_modules,
 )
-from lib.states import COMPLETED  # noqa: E402
+from functional_summary.summarize import status_row  # noqa: E402
+from lib.states import COMPLETED, EMPTY_CANDIDATES  # noqa: E402
 from summary.source_branches import is_host_prediction  # noqa: E402
 
 SCHEMA = "virostack.acceptance/1"
@@ -140,6 +142,137 @@ class Run:
             return []
 
 
+def checked_output(run, path, entry=None):
+    """Verify a published file with its receipt, or an in-run file outside results/."""
+    relative = path.relative_to(run.run)
+    covered = relative.parts[0] == "results"
+    if covered and entry is None:
+        files = run.products.get("files") or {}
+        entry = files.get(relative.as_posix(), files.get(str(relative)))
+    if entry is not None and not isinstance(entry, dict):
+        raise ValueError(f"{relative}: malformed file receipt")
+    checked, problems = file_entry(run.run, relative.as_posix(), entry, covered)
+    if problems:
+        raise ValueError(problems[0])
+    return checked
+
+
+def functional_evidence(run):
+    root = run.results / "functional_annotation"
+    manifest = root / "files.json"
+    checked_output(run, manifest)
+    record = read_json(manifest)
+    if (
+        recorded_state(record) != COMPLETED
+        or not isinstance(record.get("files"), list)
+        or not record["files"]
+    ):
+        raise ValueError("functional delivery has no completed file list")
+    delivered = set()
+    for entry in record["files"]:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+            raise ValueError("functional delivery has a malformed file entry")
+        path = Path(entry["path"])
+        relative = path.relative_to(root)
+        if relative in delivered:
+            raise ValueError(f"duplicate functional output: {relative}")
+        checked_output(run, path, entry)
+        delivered.add(relative)
+    params = run.effective["modules"]["functional_annotation"]["parameters"]
+    states = []
+    required = set()
+    for kind, key, suffix in (("diamond", "diamond_databases", ".tsv"), ("hmm", "hmm_profiles", ".tbl")):
+        for panel in params.get(key, []):
+            status = Path(kind) / f"{panel}.status.tsv"
+            if status not in delivered:
+                raise ValueError(f"missing status for configured panel {panel}")
+            states.append(status_row(root / status, panel)["status"])
+            required.add(Path(kind) / f"{panel}{suffix}")
+    if params.get("amrfinder"):
+        required.update(Path("amrfinderplus") / name for name in ("hits.tsv", "summary.tsv"))
+    if params.get("resfinder"):
+        required.add(Path("resfinder/hits.tsv"))
+    missing = required - delivered
+    if missing:
+        raise ValueError(f"missing configured functional output: {min(missing)}")
+    only_empty_panels = states and set(states) == {"no_query_sequences"}
+    other_searches = params.get("amrfinder") or params.get("resfinder")
+    state = EMPTY_CANDIDATES if only_empty_panels and not other_searches else COMPLETED
+    return state, f"verified functional delivery and {len(states)} configured panel status record(s)"
+
+
+def host_evidence(run):
+    params = run.effective["modules"]["host_prediction"]["parameters"]
+    modes = ("prediction", "custom_prediction") if params.get("mode") == "both" else ("prediction",)
+    states = set()
+    tables = {f"Host_prediction_to_{rank}_m90.tsv" for rank in ("genus", "genome")}
+    for mode in modes:
+        root = run.results / "host_prediction" / mode
+        receipt = root / "predictions.json"
+        checked_output(run, receipt)
+        record = read_json(receipt) or {}
+        state = record.get("status")
+        files = record.get("files")
+        if state == "no_viral_sequences" and files == []:
+            states.add(EMPTY_CANDIDATES)
+            continue
+        if state != COMPLETED or not isinstance(files, list) or len(files) != len(tables):
+            raise ValueError(f"{mode}: invalid iPHoP prediction receipt")
+        found = set()
+        for entry in files:
+            if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+                raise ValueError(f"{mode}: malformed iPHoP table receipt")
+            path = Path(entry["path"])
+            if path.parent != root / "native" or path.name not in tables or path.name in found:
+                raise ValueError(f"{mode}: unexpected iPHoP prediction table")
+            checked = checked_output(run, path)
+            if not checked["bytes"] or checked["receipt_sha256"] != entry.get("sha256"):
+                raise ValueError(f"{mode}: {path.name} differs from the iPHoP prediction receipt")
+            found.add(path.name)
+        states.add(COMPLETED)
+    state = COMPLETED if COMPLETED in states else EMPTY_CANDIDATES
+    return state, f"verified iPHoP evidence for {', '.join(modes)} ({', '.join(sorted(states))})"
+
+
+def gene_sharing_evidence(run):
+    root = run.results / "gene_sharing/summary"
+    for name in (
+        "query_assignments.tsv",
+        "reference_assignments.tsv",
+        "prediction_evidence.tsv",
+        "summary.json",
+    ):
+        if not checked_output(run, root / name)["bytes"]:
+            raise ValueError(f"empty vConTACT3 summary product: {name}")
+    summary = read_json(root / "summary.json") or {}
+    receipt = run.run / "work/gene_sharing/accepted/vcontact3_accepted.json"
+    checked_output(run, receipt)
+    record = read_json(receipt) or {}
+    state = record.get("status")
+    if state not in ("computed", "no_candidates") or summary.get("status") != state:
+        raise ValueError("vConTACT3 completion receipt and summary have inconsistent or missing states")
+    if summary.get("manifest_sha256") != file_hash(receipt):
+        raise ValueError("vConTACT3 summary does not match its completion receipt")
+    return (
+        COMPLETED if state == "computed" else EMPTY_CANDIDATES,
+        f"verified vConTACT3 receipt and summary ({state})",
+    )
+
+
+def report_evidence(run):
+    if not checked_output(run, run.run / "report/index.html")["bytes"]:
+        raise ValueError("report/index.html is empty")
+    return NO_STATUS, "verified non-empty report/index.html (file only, no producer status)"
+
+
+NATIVE_EVIDENCE = {
+    "functional_annotation": functional_evidence,
+    "gene_sharing": gene_sharing_evidence,
+    "host_prediction": host_evidence,
+    "report": report_evidence,
+}
+
+
 def check_module_states(run):
     if not run.modules:
         return [result("module_status", "run", SKIP, "no enabled modules recorded for this run")]
@@ -148,6 +281,15 @@ def check_module_states(run):
     out = [result("attempt_succeeded", "run", PASS if ok else FAIL, f"latest attempt is {state}")]
     for name in run.modules:
         state = run.states.get(name, "unknown")
+        if ok and state == "unknown" and name in NATIVE_EVIDENCE:
+            try:
+                recorded, detail = NATIVE_EVIDENCE[name](run)
+            except (OSError, ValueError, KeyError, TypeError, csv.Error) as exc:
+                out.append(result("module_status", name, FAIL, str(exc)))
+            else:
+                run.states[name] = recorded
+                out.append(result("module_status", name, PASS, detail))
+            continue
         # status.json uses the public result states (workflow/scripts/lib/states.py); a per-sample
         # module reports "mixed: a=1, b=2". Valid empty results pass and are named for the reader.
         words = set(re.findall(r"[a-z_]+(?==)", state)) if state.startswith("mixed:") else {state}

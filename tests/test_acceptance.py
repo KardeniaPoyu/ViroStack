@@ -5,11 +5,16 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("acceptance", ROOT / "scripts/acceptance.py")
 acceptance = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(acceptance)
+
+from control.products import record_products  # noqa: E402
 
 MODULES = ("result_summary", "viral_abundance", "viral_catalog")
 BREADTH_FILTERED = {"default_policy": "breadth_filtered", "coverm_policies": []}
@@ -271,3 +276,154 @@ def test_evidence_row_prints_one_draft_row_and_refuses_an_unknown_module(tmp_pat
     assert "DRAFT from run `run-001`" in cells[2] and "2 samples, 3 catalog vOTUs" in cells[2]
     assert acceptance.main(["--run", str(run), "--evidence-row", "no_such_module"]) == 2
     assert "not an enabled module" in capsys.readouterr().err
+
+
+NATIVE_MODULES = {
+    "functional_annotation": {"diamond_databases": ["card", "sarg"]},
+    "gene_sharing": {},
+    "host_prediction": {"mode": "default"},
+    "report": {},
+}
+
+
+def native_run(tmp_path, empty=False):
+    run = fake_run(tmp_path)
+    effective = run / "provenance/attempts/a1/effective-config.json"
+    config = json.loads(effective.read_text())
+    config["modules"].update(
+        {name: {"enabled": True, "parameters": params} for name, params in NATIVE_MODULES.items()}
+    )
+    effective.write_text(json.dumps(config))
+
+    functional = run / "results/functional_annotation"
+    outputs = []
+    for panel in ("card", "sarg"):
+        status = functional / f"diamond/{panel}.status.tsv"
+        table(status, ["database", "status"], [[panel, "no_query_sequences" if empty else "completed"]])
+        hits = functional / f"diamond/{panel}.tsv"
+        hits.write_text("")  # A search with no hits can deliver an empty raw table.
+        outputs += [hits, status]
+    (functional / "files.json").write_text(
+        json.dumps({"state": "completed", "files": [product_info(path) for path in outputs]})
+    )
+    products = [functional / "files.json", *outputs]
+
+    prediction = run / "results/host_prediction/prediction"
+    (prediction / "native").mkdir(parents=True)
+    outputs = []
+    if not empty:
+        for rank in ("genus", "genome"):
+            output = prediction / f"native/Host_prediction_to_{rank}_m90.tsv"
+            table(output, ["virus", "host"], [["v1", "h1"]])
+            outputs.append(output)
+    (prediction / "predictions.json").write_text(
+        json.dumps(
+            {
+                "status": "no_viral_sequences" if empty else "completed",
+                "files": [product_info(path) for path in outputs],
+            }
+        )
+    )
+    products += [prediction / "predictions.json", *outputs]
+
+    receipt = run / "work/gene_sharing/accepted/vcontact3_accepted.json"
+    receipt.parent.mkdir(parents=True)
+    sharing_status = "no_candidates" if empty else "computed"
+    receipt.write_text(json.dumps({"status": sharing_status}))
+    sharing = run / "results/gene_sharing/summary"
+    for name in ("query_assignments.tsv", "reference_assignments.tsv", "prediction_evidence.tsv"):
+        table(sharing / name, ["votu"], [] if empty else [["v1"]])
+    (sharing / "summary.json").write_text(
+        json.dumps({"status": sharing_status, "manifest_sha256": acceptance.file_hash(receipt)})
+    )
+    products += list(sharing.iterdir())
+
+    report = run / "report/index.html"
+    report.parent.mkdir()
+    report.write_text("<html>Report</html>")
+    record_products(SimpleNamespace(run=run), products)
+    return run
+
+
+def product_info(path):
+    return {"path": str(path), "size": path.stat().st_size, "sha256": acceptance.file_hash(path)}
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_native_completion_evidence_passes_without_writing_into_the_run(tmp_path, empty):
+    run = native_run(tmp_path, empty)
+    before = snapshot(run)
+    report = tmp_path / "acceptance.json"
+    assert acceptance.main(["--run", str(run), "--json", str(report)]) == 0
+    assert snapshot(run) == before
+    actual = json.loads(report.read_text())
+    assert failed(actual) == set()
+    for name in NATIVE_MODULES.keys() - {"report"}:
+        assert actual["modules"][name] == ("empty_candidates" if empty else "completed")
+    assert actual["modules"]["report"] == "no status.json"
+    assert any(item["module"] == "report" and "file only" in item["detail"] for item in actual["checks"])
+
+
+def test_missing_configured_panel_fails_even_with_a_valid_delivery_receipt(tmp_path):
+    run = native_run(tmp_path)
+    manifest = run / "results/functional_annotation/files.json"
+    data = json.loads(manifest.read_text())
+    data["files"] = [item for item in data["files"] if not Path(item["path"]).name.startswith("sarg.")]
+    manifest.write_text(json.dumps(data))
+    record_products(SimpleNamespace(run=run), [manifest])
+    assert failed(acceptance.build_report(run)) == {("module_status", "functional_annotation")}
+
+
+@pytest.mark.parametrize(
+    "relative, replacement, module",
+    [
+        ("results/host_prediction/prediction/predictions.json", "{", "host_prediction"),
+        (
+            "results/host_prediction/prediction/native/Host_prediction_to_genus_m90.tsv",
+            None,
+            "host_prediction",
+        ),
+        ("results/gene_sharing/summary/query_assignments.tsv", "votu\nv2\n", "gene_sharing"),
+        ("work/gene_sharing/accepted/vcontact3_accepted.json", None, "gene_sharing"),
+        ("report/index.html", "", "report"),
+    ],
+)
+def test_incomplete_or_invalid_native_output_fails(tmp_path, relative, replacement, module):
+    run = native_run(tmp_path)
+    path = run / relative
+    if replacement is None:
+        path.unlink()
+    else:
+        path.write_text(replacement)
+        if path.name == "predictions.json":
+            record_products(
+                SimpleNamespace(run=run), [path]
+            )  # A matching checksum cannot fix malformed JSON.
+    assert failed(acceptance.build_report(run)) == {("module_status", module)}
+
+
+def test_both_host_modes_require_the_custom_prediction_receipt(tmp_path):
+    run = native_run(tmp_path)
+    path = run / "provenance/attempts/a1/effective-config.json"
+    data = json.loads(path.read_text())
+    data["modules"]["host_prediction"]["parameters"]["mode"] = "both"
+    path.write_text(json.dumps(data))
+    assert failed(acceptance.build_report(run)) == {("module_status", "host_prediction")}
+
+
+def test_native_completion_evidence_does_not_override_a_failed_module_status(tmp_path):
+    run = native_run(tmp_path)
+    status = run / "results/host_prediction/status.json"
+    status.write_text(json.dumps({"state": "failed"}))
+    assert failed(acceptance.build_report(run)) == {("module_status", "host_prediction")}
+
+
+def test_native_completion_evidence_requires_a_succeeded_attempt(tmp_path):
+    run = native_run(tmp_path)
+    attempt = run / "provenance/attempts/a1/record.json"
+    data = json.loads(attempt.read_text())
+    data["state"] = "failed"
+    attempt.write_text(json.dumps(data))
+    failures = failed(acceptance.build_report(run))
+    assert ("attempt_succeeded", "run") in failures
+    assert {("module_status", name) for name in NATIVE_MODULES} <= failures
