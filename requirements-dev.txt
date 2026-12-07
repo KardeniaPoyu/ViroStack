@@ -2,3 +2,6 @@ pytest>=8,<10
 PyYAML>=6,<7
 jsonschema>=4.20,<5
 numpy>=1.26.4,<3
+
+# snakefmt 2.1.0 fails to parse existing rules with Black 26.12.0.
+black==26.10.1
