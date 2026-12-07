@@ -9,7 +9,7 @@ from control.modules import module_dirs
 def load_checks(repo, core, *, required_positions=()):
     """Return checks in their declared order and the names exposed by the historical script."""
     root = Path(repo).resolve() / "modules"
-    ordered, exports = {}, {}
+    ordered, exports, native = {}, {}, {}
 
     def expose(name, value):
         if not isinstance(name, str) or not name.isidentifier() or name.startswith("_") or name in exports:
@@ -38,6 +38,12 @@ def load_checks(repo, core, *, required_positions=()):
         register(getattr(owner, "CHECKS", ()))
         for name, value in getattr(owner, "LEGACY_EXPORTS", {}).items():
             expose(name, value)
+        for name, value in getattr(owner, "NATIVE_EVIDENCE", {}).items():
+            # A module supplies completion evidence only for itself.
+            if name != directory.name or not callable(value):
+                raise ValueError(f"Invalid native completion evidence {name!r} in {path}")
+            native[name] = value
     if missing := sorted(set(required_positions) - ordered.keys()):
         raise ValueError(f"Acceptance is missing required check positions {missing}")
+    exports["NATIVE_EVIDENCE"] = native
     return [ordered[position] for position in sorted(ordered)], exports

@@ -3,6 +3,8 @@
 import csv
 from pathlib import Path
 
+from control.stage_acceptance import file_entry
+
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
 EXAMPLES = 5
 
@@ -38,3 +40,18 @@ def module_table(run, module, relative):
         return None, None, (FAIL, f"missing {path.relative_to(run.run)}")
     rows, fields = rows_of(path)
     return rows, fields, None
+
+
+def checked_output(run, path, entry=None):
+    """Verify a published file with its receipt, or an in-run file outside results/."""
+    relative = path.relative_to(run.run)
+    covered = relative.parts[0] == "results"
+    if covered and entry is None:
+        files = run.products.get("files") or {}
+        entry = files.get(relative.as_posix(), files.get(str(relative)))
+    if entry is not None and not isinstance(entry, dict):
+        raise ValueError(f"{relative}: malformed file receipt")
+    checked, problems = file_entry(run.run, relative.as_posix(), entry, covered)
+    if problems:
+        raise ValueError(problems[0])
+    return checked

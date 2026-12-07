@@ -18,8 +18,8 @@ user the result; do not call it small or quick first. Ask before submitting, as 
 A stage is a named stop. the stage declarations in module manifests in the checkout lists them in order, each with its
 modules:
 
-`reads`, `viruses`, `quantify`, `annotate`, `mags`, `report`, in that order. Which modules each holds is in
-`config/stages.yaml`.
+`reads`, `viruses`, `quantify`, `annotate`, `mags`, `report`, in that order. Which modules each holds is declared by the
+`stage:` entry in each module's `module.yaml`.
 
 `--stage NAME` runs everything enabled in `NAME` and in every stage before it, plus anything those
 need from later stages, then stops. Disabled modules are ignored, so a stage with nothing enabled
