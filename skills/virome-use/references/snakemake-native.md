@@ -31,7 +31,7 @@ recording it; the error names what to use instead (table at the end). Flags that
 | Print the tool log of a failed job on screen | `-- --show-failed-logs` | Prints the job's log file when it fails |
 | See which outputs of an existing run are outdated, or every output with its state | The native command in [running](../../../docs/usage/running.md#native-snakemake) on the run's release, plus `--list-changes code` (or `params`, `input`) or `--summary` | Reads Snakemake's records in `RUN` and exits; nothing runs |
 | Draw the workflow | `plan --config CONFIG -- --rulegraph` (Graphviz text) | Prints the graph; nothing runs |
-| Rerun only on file dates, not on code/parameter changes | `-- --rerun-triggers mtime` | Changes what counts as outdated. Science changes still need a new run (`IDN002` guards that) |
+| Rerun only on file dates, not on code/parameter changes | `-- --rerun-triggers mtime` | Changes what counts as outdated; use it only for an adopted release (`resume --adopt-release`), never to skip a rerun. Science changes still need a new run (`IDN002` guards that) |
 | Remove a leftover Snakemake lock | `resume --config CONFIG --unlock` | `--unlock`, but only after the writer guard is gone and no Slurm job of the old attempt is alive |
 | Limit how fast jobs are submitted | `max-jobs-per-timespan: 10/1s` in the profile | Throttles submission |
 | Change memory or runtime of one rule | `set-resources:` in the profile ([slurm-and-profiles](slurm-and-profiles.md)) | `--set-resources RULE:mem_mb=...` |

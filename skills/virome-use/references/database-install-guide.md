@@ -78,11 +78,11 @@ non-commercial use only).
    DRAM setup log ended without errors.
 4. **Indexes are part of the database.** HMM files need `hmmpress` (`.h3f .h3i .h3m .h3p`); BLAST and
    DIAMOND databases are registered by the prefix the tool expects. Keep one naming per index.
-5. **Compute nodes often have no internet.** Download on the login node or a data-transfer node,
+5. **Compute nodes often have no internet** (seen on one site; check yours). Download where the site allows it (the choices are in [transferring-data](transferring-data.md)),
    inside `tmux`, with resume (`wget -c`, see [transferring-data](transferring-data.md)). Unpacking,
    indexing and building belong on a compute node (`manage.py` scheduled preparation).
 6. **Node-local `/tmp` is small.** Point `TMPDIR` at scratch space for builds; a full `/tmp` broke
-   a multi-day run before.
+   a multi-day run on one site.
 7. **Versions that must agree.** GTDB release with the GTDB-Tk version; the iPHoP bundle with the
    GTDB release used for custom host trees; the PhaBOX bundle with PhaBOX. Record the version you
    really have (`--version LABEL`); never round it.
@@ -95,5 +95,5 @@ non-commercial use only).
 All of these are hosted abroad; expect slow or interrupted transfers.
 - Resume instead of restart: `wget -c URL`, or `aria2c -c -x 4 URL` when installed.
 - If the cluster cannot reach a host, download on a machine that can, verify the checksum there,
-  move it with `rsync -avP --append-verify` in `tmux`, then `register` the copy on the cluster.
+  move it with `rsync -avP` in `tmux`, then `register` the copy on the cluster.
 - Ask whether the site provides a proxy or a data-transfer node before trying workarounds.

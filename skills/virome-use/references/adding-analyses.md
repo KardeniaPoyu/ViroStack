@@ -14,12 +14,11 @@ what is already done.
    ```bash
    python scripts/pipeline.py check --config CONFIG
    python scripts/pipeline.py plan --config CONFIG
-   python scripts/pipeline.py add --config CONFIG
+   python scripts/pipeline.py add --config CONFIG --profile PROFILE
    ```
 
-   The plan must show jobs only for the new module (and anything it needs that the run never
-   produced). `add` runs them in `RUN` as a new attempt. Add `--profile` / `--cores` /
-   `--detach` as for `run`.
+   `plan` shows the whole configuration; the jobs the run never did are what `add` runs in `RUN` as a
+   new attempt. Pass the run's `--profile` (from `status`); without it `add` uses one core here.
 4. `status --run RUN` lists the attempt with `appended: MODULE`.
 
 If you see:

@@ -46,7 +46,7 @@ builds; the run record (`RUN/provenance/run.json`) lists the exact packages eith
 
 ## Slow downloads (mainland China)
 
-1. Use a mirror for the channels in `~/.condarc` (example: Tsinghua TUNA; BFSU and USTC work the same way):
+1. Use a mirror for the channels in `~/.condarc` (show the user the change and ask before editing their config files) (example: Tsinghua TUNA; BFSU and USTC work the same way):
 
    ```yaml
    channels: [conda-forge, bioconda]
@@ -60,6 +60,15 @@ builds; the run record (`RUN/provenance/run.json`) lists the exact packages eith
    not verified here. If they are slow, build once where the network is good and share the prefix.
 3. A machine with no internet: on a connected machine with the same OS and path layout, build the
    environments, then move them with `conda-pack` (unpack, then run `conda-unpack`). Ask the user first.
+
+## Behind a proxy or without direct access
+
+Not tested in this project; these are Conda's own settings. If the site reaches the internet only
+through a proxy, set `proxy_servers` in `~/.condarc` (see the Conda documentation) or the
+`http_proxy` and `https_proxy` environment variables for the shell that runs `prepare`. If the site
+has an internal package mirror, point `channels` or `custom_channels` at it as in the mirror example
+above. With no internet at all, use the `conda-pack` route above. Ask the user which applies; never
+guess a proxy address.
 
 ## Maintainers: locking environments
 

@@ -16,6 +16,24 @@
   provenance, defense `tables.json`, MAG selection) are not `status.json` and keep their words.
   `tests/test_public_status_words.py` fails without the change.
 
+- **Full-run acceptance reads native completion evidence (issue #4).** When a succeeded run has no
+  standard module status, the report checks the recorded functional delivery and configured panels,
+  iPHoP prediction receipts and tables, and the vConTACT3 receipt and summary products. The HTML
+  report is checked as a non-empty file and labelled as file-only evidence. Missing, inconsistent
+  or changed receipted products fail the check. This changes the acceptance report for these
+  modules. Workflow rules and their scientific outputs are unaffected.
+
+- Documentation only: both skills corrected after a read-only audit (46 findings). `virome-use`: a new
+  `estimating-work` reference (how to size a pilot or run from `plan`, `prepare` without `--execute`,
+  `manage.py plan` and earlier benchmark files, and say what each number rests on); the `rsync` resume example
+  no longer uses `--append-verify` (not accepted by macOS rsync); `add` is shown with the run's `--profile`;
+  rehearsal and pilot are described as real work; claims that held only for one site are labelled.
+  `virome-maintain`: failing test first for a defect fix, `CHANGELOG.md` entry and separate commit for a method
+  change, read the fingerprint difference before `update`, adopted releases need
+  `--rerun-triggers mtime software-env code`, Python 3.11 for the dev environment, stale bytecode.
+- Documentation only: the usage skill says that a pilot is real work and what to tell the user before submitting one;
+  `slurm-and-profiles` gains a check that connects the Slurm allocation, Snakemake's `cores` and a rule's threads
+  (issue 2); downloads on the cluster are offered as a choice of place; `environments` has a short proxy note.
 - Documentation only: `THIRD_PARTY_NOTICES.md` now carries the full CheckV `LICENSE` text and the correct upstream
   (Bitbucket; the GitHub address it gave returns 404); the work plan records that the RNA-virus module waits
   and that no placeholder module is added.

@@ -40,8 +40,9 @@ scheduled preparation) and [resource acquisition](../../../docs/usage/resource-a
       python workflow/scripts/databases/manage.py build --resource checkv --root REF_ROOT --threads 1 --write-config DATABASES_YAML
       ```
 
-      `plan` shows version, source, destination and space estimate. `build` downloads if needed,
-      unpacks, checks and writes a manifest. Large builds belong on an allowed compute node.
+      `plan` shows version, source, destination and space estimate: tell the user these before `build`.
+      `build` downloads if needed, unpacks, checks and writes a manifest. A build of a large archive
+      belongs on a node where the site allows it.
 
    b. `tool setup` (for example `virsorter2`): always dry-run first. Needs Linux x86_64 and conda.
 

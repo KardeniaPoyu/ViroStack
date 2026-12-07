@@ -8,7 +8,7 @@ You need:
 - The controller environment active: `snakemake --version` must print the version pinned in
   [environment specs](../../../workflow/envs/README.md). Otherwise you get `CFG003`.
 - `conda` (or mamba) on `PATH` for `prepare --execute` and `run`.
-- Linux x86_64 for `prepare --execute`, `run` and `resume`. `init`, `check` and `plan` work anywhere.
+- Linux x86_64 for `prepare --execute`, `run` and `resume`. `init`, `check` and `plan` work wherever the controller environment and conda are installed.
 - A project directory OUTSIDE the checkout, for example `/data/study-a`.
 - The user's permission before downloads and before `run`.
 
@@ -24,7 +24,7 @@ In the commands, replace `/data/study-a` with the user's project directory and `
    ```
 
    Expected: one line telling you to read `/data/study-a/NEXT-STEPS.md`. It writes
-   `samples.tsv`, `NEXT-STEPS.md`, `configs/reads-to-votu-abundance/config.yaml` and
+   `samples.tsv`, `NEXT-STEPS.md`, `site.yaml`, `PLAN.md`, `configs/reads-to-votu-abundance/config.yaml` and
    `configs/reads-to-votu-abundance/databases.yaml`. Nothing is run.
    - If you see `PRJ001` (refusing to overwrite): the project already exists. Do not delete it.
      Use the existing files or ask for a new directory.
@@ -91,7 +91,8 @@ In the commands, replace `/data/study-a` with the user's project directory and `
 8. Optional rehearsal, before a long run: `run --rehearse` runs the whole selected DAG on the
    first `--rehearse-pairs` read pairs of each sample (default 20000) in a separate area
    `/data/study-a/.workflow/rehearsal/`; the real run directory is not touched. It surfaces
-   summary, gate and wiring errors in minutes instead of at the end. Limits: only the read columns
+   summary, gate and wiring errors before the long run, but it still runs the whole selected DAG, so it
+   needs the environments and databases and is real work: estimate it first ([estimating-work](estimating-work.md)). Limits: only the read columns
    are subsampled, databases and contigs are used as given, and a pass checks wiring, not
    science.
 

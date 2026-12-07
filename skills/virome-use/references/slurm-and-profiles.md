@@ -19,13 +19,13 @@ Owner documents: [profiles](../../../profiles/README.md), [running](../../../doc
 |---|---|---|
 | `local/` | One machine, no scheduler | The local executor ran the end-to-end HPC test inside a Slurm allocation |
 | `slurm/` | Normal Slurm site; uses the official Slurm executor plugin | No recorded run yet |
-| `slurm-generic/` | The site rejects the official plugin's submissions; needs `configure.py` (step 7) | Two synthetic QC pilots on one site; the only recorded Slurm submissions |
+| `slurm-generic/` | The site rejects the official plugin's submissions; needs `configure.py` (step 7) | Two synthetic QC pilots on one site |
 | `site.example/` | A template showing every field to replace; never submit it unchanged | Template only |
 
 The third column comes from [evidence](../../../docs/development/evidence.md#workflow-wide-records).
 It is not a reason to pick a different profile: start with `slurm/` and fall back to
 `slurm-generic/` if the site rejects its submissions. On a new site, run a one- or two-sample
-pilot first, whichever profile you use.
+pilot first ([estimating-work](estimating-work.md)), whichever profile you use.
 
 ## Steps
 
@@ -59,7 +59,7 @@ pilot first, whichever profile you use.
    | `resources` | Global caps shared by all jobs, for example `sample_slots` (heavy per-sample jobs at once) or `mem_mb` (total MB of all running jobs) |
    | `default-resources` | Per-job values for rules that do not set their own: `mem_mb` in MB, `runtime` in minutes, account, partition |
    | `set-resources` | Per-rule override of `mem_mb` or `runtime`, keyed by rule name |
-   | `set-threads` | Per-rule thread override. Thread changes may change results; do not use them to retry the same run |
+   | `set-threads` | Per-rule thread override. Thread changes may change results; do not use them to retry the same run; idle cores: [allocation-threads](allocation-threads.md) |
    | `latency-wait` | Seconds to wait for files to appear on a shared filesystem |
 
    `pipeline.py` passes `--cores` only if you give `--cores N`; with a profile and no `--cores`,
@@ -106,7 +106,7 @@ pilot first, whichever profile you use.
 `pipeline.py run` is the controller. It must keep running until all jobs finish, which can take
 days. If it dies, no new jobs are submitted and the run stops in an unclear state.
 
-- Option A, `login-controller` (standard, the model the Slurm plugin documents; use it when the site allows long
+- Option A, `login-controller` (the model the Slurm plugin documents; use it when the site allows long
   processes on login nodes): add `--detach` to `run` or `resume`. It is like `nohup`, plus run
   bookkeeping. The controller runs in its own session, so closing the terminal or losing the
   SSH connection does not stop it. Its log is
@@ -157,4 +157,4 @@ Slurm job ids from Snakemake's log and asks `sacct`, including for a controller 
   after the controller exits depends on the site; ask the user or administrator.
 
 For few allowed jobs, job groups or arrays: [fewer-submissions](fewer-submissions.md).
-The QC pilot is the only Slurm run so far ([evidence](../../../docs/development/evidence.md)).
+What has actually run on Slurm is in [evidence](../../../docs/development/evidence.md#workflow-wide-records).

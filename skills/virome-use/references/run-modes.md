@@ -25,7 +25,7 @@ Never pick the mode for the user, and never carry a site rule over from another 
 
    | `run_mode` | What runs where | Needs | Good for |
    |---|---|---|---|
-   | `login-controller` | The controller runs on the login node (`run --detach`, like `nohup`) and submits each job to Slurm as soon as its inputs exist | long login processes allowed | The usual choice: many samples, jobs spread over nodes |
+   | `login-controller` | The controller runs on the login node (`run --detach`, like `nohup`) and submits each job to Slurm as soon as its inputs exist | long login processes allowed | many samples, jobs spread over nodes |
    | `controller-job` | The controller is itself a small, long Slurm job that submits the others | a job may call `sbatch` | Sites that stop long login processes but let jobs submit jobs |
    | `one-allocation` | One large allocation; the controller runs inside it with the local profile and submits nothing | nothing special | A small per-user job limit, thousands of short jobs, or a stage that fits one node |
    | `mixed` | A mode per stage, for example one allocation for `viruses` and the login controller for annotation (`run --stage`, `resume --stage`; [staged-runs](staged-runs.md)) | what each part needs | Stages of very different shape |

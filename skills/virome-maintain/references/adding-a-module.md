@@ -36,7 +36,8 @@ and citations remain available when rendering a run from another release. For cu
 invoke the workflow from the run's installed frozen release.
 For a fixed methods sentence, `manifest_paragraph(__file__)` from
 `control.method_registry` uses the manifest text as the installed paragraph hook.
-A method change updates its paragraph and its test in the same change. `workflow/rules/` keeps only shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
+That methods paragraph restates the thresholds and choices of the module's rules and scripts, so a method
+change updates it and its test in `tests/test_methods.py` in the same change. `workflow/rules/` keeps only shared code. Two worked examples: `examples/modules/contig_stats/` (claims, tests) and
 `examples/modules/contig_gc/` (a step that may run in chunks).
 
 ## Add a new module
@@ -59,6 +60,8 @@ A method change updates its paragraph and its test in the same change. `workflow
 8. Tests in `modules/NAME/tests/test_NAME*.py`: script unit tests on hand-computed fixtures, a DAG dry-run
    with the module on and off, and `equal_when_split` for a chunked step.
 9. `python scripts/module_conformance.py`, `python scripts/module_map.py`, then `python scripts/check.py`.
+   A new module has no fingerprint baseline: record `python scripts/plan_fingerprint.py update --scenario alone/NAME`
+   and, for a level above L2, `python scripts/evidence_digest.py`.
 10. `CHANGELOG.md`: what was added, and any method difference from a source script.
 
 ## Registering a module error

@@ -6,15 +6,20 @@ check results between phases, or a run should be submitted in several pieces.
 You need: a configuration `CONFIG` that passes `check`, and for Slurm a working profile
 ([slurm-and-profiles](slurm-and-profiles.md)).
 
+## A pilot is real work
+
+A pilot (for an imported layout `init --import-layout ... --pilot-samples K`, otherwise a short `samples.tsv`)
+is not a light check: it still builds every environment the enabled modules need, registers databases and runs
+the slow tools on real data. Before proposing it, size it with [estimating-work](estimating-work.md) and tell the
+user the result; do not call it small or quick first. Ask before submitting, as for any submission.
+
 ## What a stage is
 
 A stage is a named stop. the stage declarations in module manifests in the checkout lists them in order, each with its
 modules:
 
-`reads` (qc, host_filter, assembly) -> `viruses` (detection, quality, catalog, catalog checks) ->
-`quantify` (abundance, diversity, per-sample summaries, profiles) -> `annotate` (annotation,
-contamination flags, hosts, gene sharing, AMGs, functions, references) -> `mags` (MAG track) ->
-`report` (summary, report).
+`reads`, `viruses`, `quantify`, `annotate`, `mags`, `report`, in that order. Which modules each holds is in
+`config/stages.yaml`.
 
 `--stage NAME` runs everything enabled in `NAME` and in every stage before it, plus anything those
 need from later stages, then stops. Disabled modules are ignored, so a stage with nothing enabled
@@ -93,7 +98,8 @@ Editing code does not rerun finished work. Each run starts from a frozen copy of
 release, and keeps it. An edit to the checkout does not change that copy. `resume` from the edited
 checkout refuses (`IDN002`) instead of rerunning anything; resuming with the run's own release goes
 on unchanged. To use new code, start a new run with `extend --from-run RUN`, which reuses the finished
-products the change does not affect.
+products the change does not affect, or continue the same run on the new code with
+`resume --adopt-release` ([failures-and-recovery](failures-and-recovery.md)).
 
 Between pieces, in this order: `status --run RUN` (wait for `stage_complete`), look at the results,
 accept the stage if the user wants a record, then `resume --config CONFIG --profile PROFILE --stage NEXT`

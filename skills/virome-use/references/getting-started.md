@@ -29,7 +29,7 @@ Do these in order; each step names the reference that holds the details.
    ```
 
    `ControlPersist` lets one login (with a one-time code, if the site uses one) serve later commands
-   for 8 hours. The private key never leaves the user's computer and is never shown to an assistant.
+   for 8 hours (OpenSSH on macOS, Linux or WSL). The private key never leaves the user's computer and is never shown to an assistant.
 2. **Checkout and project.** On the cluster: clone the ViroStack checkout, then create the project
    (`init --recipe`, see [first-run-local](first-run-local.md)). This writes `site.yaml` and `PLAN.md`
    in the project.

@@ -34,6 +34,9 @@ limits execution to one rule at a time will leave spare CPUs idle until that rul
      host_prediction: 16
    ```
 
+   Thread changes may change results (for iPHoP, the batch groups and WIsH workers follow the thread count), so
+   use `set-threads` only for a new pilot or run and record it with the run; never on a run that already has
+   results.
    Preview again, then compare elapsed time, peak memory and outputs in a small pilot.
    Check the tool's own worker limits. For iPHoP, the number of WIsH workers matters
    alongside the BLAST thread count.

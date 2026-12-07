@@ -1,13 +1,13 @@
 # Fewer, bigger submissions
 
-Read this when: the site limits how many jobs one user may have at once (a lab cluster with
-about 3 is typical), the run has thousands of short jobs, or the user asks about "one big
+Read this when: the site limits how many jobs one user may have at once (some sites
+allow only a few), the run has thousands of short jobs, or the user asks about "one big
 allocation", job groups or job arrays.
 
 You need:
 - The Slurm basics from [slurm-and-profiles](slurm-and-profiles.md) (a profile copy, account and partition).
 - The user's permission before anything is submitted. Every example here submits jobs.
-- A one- or two-sample pilot first. Nothing below has a recorded run in this project.
+- A one- or two-sample pilot first ([estimating-work](estimating-work.md)). Groups and arrays have no recorded run; option C is recorded in [evidence](../../../docs/development/evidence.md#workflow-wide-records).
 
 Owner documents: [profiles](../../../profiles/README.md), [running](../../../docs/usage/running.md).
 

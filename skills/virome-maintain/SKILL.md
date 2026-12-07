@@ -17,9 +17,11 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
    listed for it; a module's own files are in `modules/NAME/`, shared code in `workflow/rules/`.
 3. Classify the change before editing:
    - Refactor: same computation, same identifiers, same outputs.
-   - Defect fix: needs a reproducer and a stated expected behaviour.
+   - Defect fix: needs a stated expected behaviour and a test that fails without the fix
+     ([testing](references/testing.md#regression-tests-for-fixes)).
    - Method or interface change: tool/database/model version, threshold, candidate merging,
-     sequence IDs, field meaning, evidence state, config key or default. Report it separately.
+     sequence IDs, field meaning, evidence state, config key or default. Give it a `CHANGELOG.md` entry
+     and its own commit, apart from refactoring.
 4. Open the one reference from the table below. Follow its steps in order.
 5. Run the checks the [verification toolbox](references/verification-toolbox.md) names for the change,
    then [testing](references/testing.md); report exactly what was verified.
@@ -41,7 +43,8 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
   ([adding-a-module](references/adding-a-module.md)).
 - Tool versions, thresholds and parameters have one owner file each (table in
   [architecture](../../docs/development/architecture.md)); skills and docs link to it.
-- Pushing, publishing, opening a PR, cancelling jobs and remote actions need explicit permission.
+- Pushing, publishing, opening a PR, downloading, submitting or cancelling jobs, deleting results and
+  remote actions need explicit permission.
   Private research data, credentials, environment dumps and private paths stay out of git and issues.
 
 ## Read next
@@ -55,6 +58,7 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 | Write tests, run the suite, DAG dry-run tests, style ratchet | [testing](references/testing.md) |
 | Split a slow step into chunks run on many nodes (new or old module) | [chunking](references/chunking.md) |
 | Repair a user's failed run, build a patch release, contribute upstream | [repair-and-release](references/repair-and-release.md) |
+| Fix a defect you found yourself (the failing test comes first) | [testing](references/testing.md#regression-tests-for-fixes) |
 | Where does information belong | [architecture](../../docs/development/architecture.md) |
 | How far is each module verified | [evidence](../../docs/development/evidence.md) |
 | Open risks and owner decisions; the open goal | [risks](../../docs/development/roadmap/risks.md), `docs/development/roadmap/goal-*.md` |
@@ -66,10 +70,12 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
   additional rule file's `*.rules.yaml` sidecar. Unranked contributed modules follow in name order.
   The Snakefile sets `shell.prefix` (strict bash, thread caps, `TMPDIR`, release and snapshot checks).
 - `CTX` (from `workflow/scripts/control/config.py`) is the only way to build paths and read settings.
-- Register module-specific errors under `errors:` in their `module.yaml`. Register controller-wide
-  errors in `workflow/scripts/control/errors.py`. Regenerate `docs/usage/errors.md` with
-  `python scripts/generate_error_docs.py`.
-- `docs/development/module-map.md` and `docs/usage/errors.md` are generated. Never edit them by hand.
+- Control-plane errors (`workflow/scripts/control/*.py`, `scripts/pipeline.py`) need a registered
+  code in `workflow/scripts/control/errors.py`; then regenerate `docs/usage/errors.md`.
+- `docs/development/module-map.md`, `docs/usage/errors.md`, `docs/usage/status-schema.md` and
+  `tests/fingerprints/` are generated. Never edit them by hand.
+- Register module-specific errors under `errors:` in their `module.yaml`; `python scripts/generate_error_docs.py`
+  regenerates `docs/usage/errors.md`.
 
 ## Report precisely
 

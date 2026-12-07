@@ -38,7 +38,7 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
    failure writes nothing and prints `IMP001` (stage not finished), `IMP002` (file missing or empty),
    `IMP003` (samples or tables disagree), `IMP004` (options), `IMP005` (layout file), `IMP006` (the
    configuration would not load) or `PRJ001` (file exists). Do what its `NEXT:` says; never create,
-   touch or edit a file in the earlier run to get past a check. Pilot first: add `--pilot-samples 3`
+   touch or edit a file in the earlier run to get past a check. Pilot first (size it with [estimating-work](estimating-work.md)): add `--pilot-samples 3`
    (and `--pilot-votus 200` for a stage that imports the catalog); it writes
    `DIR/configs/from-NAME-pilot/config.yaml` with its own samples table and run directory.
 

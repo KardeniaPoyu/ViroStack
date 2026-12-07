@@ -19,11 +19,11 @@ directory `PROJECT/raw/BATCH/`. Moving data needs the user's go-ahead.
 
 1. The user downloads the folder with the Baidu Netdisk client to their computer (the client
    resumes by itself). Keep the folder as it is.
-2. Upload from that computer (macOS or Linux; on Windows use WSL):
+2. Upload from that computer (macOS, Linux, or WSL on Windows; `tmux` installed):
 
    ```bash
    tmux new -s upload
-   rsync -avP --append-verify /path/to/delivery/ hpc:/data/study-a/raw/2026-11-majorbio/
+   rsync -avP /path/to/delivery/ hpc:/data/study-a/raw/2026-11-majorbio/
    ```
 
    Leave with `Ctrl-b` then `d`; come back with `tmux attach -t upload`. If it stops, run the same
@@ -31,8 +31,16 @@ directory `PROJECT/raw/BATCH/`. Moving data needs the user's go-ahead.
 
 ## Links, FTP or provider tools on the cluster
 
-Download directly on the cluster, inside `tmux` on the login node (or a data-transfer node if the
-site has one):
+Download directly on the cluster. Where to download is the user's choice and depends on the site, so
+offer the options and let them pick; do not decide for them:
+
+1. The login node, inside `tmux`. Simple, but some sites forbid or kill long downloads there.
+2. A data-transfer node, if the site has one. Often the intended place for large downloads.
+3. A submitted download job, if the site's compute nodes have internet (many do not; check first).
+4. Your own machine, then `rsync` to the cluster (above), for small files or when the cluster
+   cannot reach the provider.
+
+Ask which the site allows. Example for options 1 and 2:
 
 ```bash
 tmux new -s download
