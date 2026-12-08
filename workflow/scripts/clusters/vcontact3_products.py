@@ -92,7 +92,7 @@ def accept_empty(catalog, reference_ids_file, input_receipt, output):
     return manifest
 
 
-def assignments(path, inputs, reference_ids):
+def assignments(path, inputs, reference_ids, *, require_all=True):
     with Path(path).open(newline="") as f:
         reader = csv.DictReader(f)
         required = {"Genome", "Reference", *[rank + "_prediction" for rank in RANKS]}
@@ -103,9 +103,10 @@ def assignments(path, inputs, reference_ids):
     ids = [row["Genome"] for row in rows]
     if len(ids) != len(set(ids)) or "" in ids:
         raise ValueError("Blank/duplicate v3 output IDs")
-    if inputs - set(ids):
+    observed = set(ids)
+    if require_all and inputs - observed:
         raise ValueError("Missing input catalog IDs")
-    extras = set(ids) - inputs
+    extras = observed - inputs
     if not extras <= reference_ids:
         raise ValueError("Unknown non-input/non-reference v3 IDs")
     for row in rows:
@@ -121,6 +122,77 @@ def assignments(path, inputs, reference_ids):
         [row for row in rows if row["Genome"] in inputs],
         [row for row in rows if row["Genome"] in extras],
     )
+
+
+def native_genome_ids(path):
+    # Only accept reads Parquet. The summary and import can verify the two files by hash.
+    from pyarrow.parquet import read_table
+
+    ids = read_table(path, columns=["genome_id"])["genome_id"].to_pylist()
+    if any(not isinstance(item, str) or not item.strip() for item in ids):
+        raise ValueError(f"Invalid genome IDs in {path.name}")
+    return ids
+
+
+def explain_missing_queries(catalog, source, inputs, reference_ids, missing):
+    """Bind omitted queries to the nucleotide list and native gene-to-genome table."""
+    stem = Path(Path(catalog).name.removesuffix(".gz")).stem
+    nucleotides = source / f"{stem}.nucl.parquet"
+    genes = source / f"{stem}.g2g.parquet"
+    if not all(path.is_file() and not path.is_symlink() for path in (nucleotides, genes)):
+        raise ValueError("Missing input catalog IDs: native nucleotide or gene-to-genome table unavailable")
+    nucleotide_ids = native_genome_ids(nucleotides)
+    protein_genome_ids = set(native_genome_ids(genes))
+    if len(nucleotide_ids) != len(inputs) or set(nucleotide_ids) != inputs:
+        raise ValueError(
+            "Missing input catalog IDs: native nucleotide table does not match the input catalog"
+        )
+    if not protein_genome_ids <= inputs:
+        raise ValueError("Missing input catalog IDs: native gene-to-genome table contains unknown IDs")
+    if missing & (protein_genome_ids | reference_ids):
+        raise ValueError(
+            "Missing input catalog IDs: omitted query has predicted proteins or a reference ID collision"
+        )
+    return {
+        "ids": sorted(missing),
+        "reason": "no_predicted_protein",
+        "nucleotide_table": nucleotides.name,
+        "gene_to_genome_table": genes.name,
+    }, [nucleotides, genes]
+
+
+def checked_native_file(source, rel, record):
+    rel = Path(rel)
+    if rel.is_absolute() or ".." in rel.parts:
+        raise ValueError("Unsafe native path")
+    path = source / rel
+    if (
+        not isinstance(record, dict)
+        or path.is_symlink()
+        or not path.is_file()
+        or path.stat().st_size != record.get("bytes")
+        or digest(path) != record.get("sha256")
+    ):
+        raise ValueError("Native v3 file changed: " + str(rel))
+    return path
+
+
+def verify_omissions(source, record, missing):
+    omission = record.get("omitted_queries")
+    if omission is None and not missing:
+        return
+    if (
+        not isinstance(omission, dict)
+        or not missing
+        or omission.get("reason") != "no_predicted_protein"
+        or omission.get("ids") != sorted(missing)
+    ):
+        raise ValueError("Missing input catalog IDs: omissions do not match the accepted receipt")
+    for key, suffix in (("nucleotide_table", ".nucl.parquet"), ("gene_to_genome_table", ".g2g.parquet")):
+        rel = omission.get(key)
+        if not isinstance(rel, str) or Path(rel).name != rel or not rel.endswith(suffix):
+            raise ValueError("Invalid v3 omission evidence path")
+        checked_native_file(source, rel, record["files"].get(rel))
 
 
 def write(path, fields, records):
@@ -144,7 +216,8 @@ def accept(catalog, source, reference_ids_file, tool_log, input_receipt, output)
         raise ValueError("No native tool successful exit evidence")
     reference_ids = set(Path(reference_ids_file).read_text().splitlines())
     native = source / "exports/final_assignments.csv"
-    fields, queries, references = assignments(native, inputs, reference_ids)
+    _, queries, references = assignments(native, inputs, reference_ids, require_all=False)
+    missing = inputs - {row["Genome"] for row in queries}
     paths = [
         native,
         source / "exports/performance_metrics.csv",
@@ -152,6 +225,10 @@ def accept(catalog, source, reference_ids_file, tool_log, input_receipt, output)
     ]
     if len(paths) < 3:
         raise ValueError("Missing native graph exports")
+    omission = None
+    if missing:
+        omission, omission_paths = explain_missing_queries(catalog, source, inputs, reference_ids, missing)
+        paths.extend(omission_paths)
     manifest = {
         "schema_version": 1,
         "status": "computed",
@@ -166,11 +243,13 @@ def accept(catalog, source, reference_ids_file, tool_log, input_receipt, output)
         "reference_ids_sha256": digest(reference_ids_file),
         "tool_log_sha256": digest(tool_log),
         "files": {
-            str(p.relative_to(source)): {"sha256": digest(p), "bytes": p.stat().st_size} for p in paths
+            p.relative_to(source).as_posix(): {"sha256": digest(p), "bytes": p.stat().st_size} for p in paths
         },
         "source": str(source),
         "interpretation": "version-labelled viral gene-sharing/taxonomy predictions; not infection or primary abundance taxonomy",
     }
+    if omission is not None:
+        manifest["omitted_queries"] = omission
     if Path(reference_ids_file).resolve() != (output / "reference_ids.txt").resolve():
         shutil.copyfile(reference_ids_file, output / "reference_ids.txt")
     (output / "vcontact3_accepted.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -193,26 +272,21 @@ def import_native(catalog, source, receipt, reference_ids_file, output):
         raise ValueError("v3 source/input mismatch")
     if r["reference_ids_sha256"] != digest(reference_ids_file):
         raise ValueError("Reference identity changed")
+    assignments_rel = "exports/final_assignments.csv"
+    assignments_path = checked_native_file(source, assignments_rel, r["files"].get(assignments_rel))
+    inputs = catalog_ids(catalog)
+    _, queries, _ = assignments(
+        assignments_path,
+        inputs,
+        set(Path(reference_ids_file).read_text().splitlines()),
+        require_all=False,
+    )
+    verify_omissions(source, r, inputs - {row["Genome"] for row in queries})
     for rel, record in r["files"].items():
-        rel = Path(rel)
-        if rel.is_absolute() or ".." in rel.parts:
-            raise ValueError("Unsafe native path")
-        p = source / rel
-        if (
-            p.is_symlink()
-            or not p.is_file()
-            or p.stat().st_size != record["bytes"]
-            or digest(p) != record["sha256"]
-        ):
-            raise ValueError("Native v3 file changed: " + str(rel))
+        path = checked_native_file(source, rel, record)
         target = output / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(p, target)
-    assignments(
-        output / "exports/final_assignments.csv",
-        catalog_ids(catalog),
-        set(Path(reference_ids_file).read_text().splitlines()),
-    )
+        shutil.copy2(path, target)
     result = dict(r, native_output=str(output), source_receipt_sha256=digest(receipt))
     (output.parent / "vcontact3_manifest.json").write_text(json.dumps(result, indent=2) + "\n")
 
@@ -244,18 +318,22 @@ def summarize(catalog, native, reference_ids_file, manifest, output):
     if record.get("status") == "no_candidates":
         summarize_empty(catalog, record, manifest, output)
         return
-    fields, queries, references = assignments(
-        native / "exports/final_assignments.csv",
-        catalog_ids(catalog),
-        set(Path(reference_ids_file).read_text().splitlines()),
-    )
-    r = json.loads(Path(manifest).read_text())
+    assignments_path = native / "exports/final_assignments.csv"
     if (
-        digest(catalog) != r["catalog_sha256"]
-        or digest(native / "exports/final_assignments.csv")
-        != r["files"]["exports/final_assignments.csv"]["sha256"]
+        digest(catalog) != record["catalog_sha256"]
+        or digest(reference_ids_file) != record["reference_ids_sha256"]
+        or digest(assignments_path) != record["files"]["exports/final_assignments.csv"]["sha256"]
     ):
         raise ValueError("Summary input changed")
+    inputs = catalog_ids(catalog)
+    fields, queries, references = assignments(
+        assignments_path,
+        inputs,
+        set(Path(reference_ids_file).read_text().splitlines()),
+        require_all=False,
+    )
+    missing = inputs - {row["Genome"] for row in queries}
+    verify_omissions(native, record, missing)
     write(output / "query_assignments.tsv", fields, queries)
     write(output / "reference_assignments.tsv", fields, references)
     evidence = []
@@ -276,21 +354,18 @@ def summarize(catalog, native, reference_ids_file, manifest, output):
                 }
             )
     write(output / "prediction_evidence.tsv", EVIDENCE_FIELDS, evidence)
-    (output / "summary.json").write_text(
-        json.dumps(
-            {
-                "status": "computed",
-                "method": "vConTACT3",
-                "query_count": len(queries),
-                "reference_count": len(references),
-                "native_graphs": sorted(str(p) for p in (native / "exports/networks").glob("*.graphml")),
-                "manifest_sha256": digest(manifest),
-                "meaning": "v3 prediction evidence, not v2 VC IDs; no annotation-free-to-zero or ambiguity collapse",
-            },
-            indent=2,
-        )
-        + "\n"
-    )
+    summary = {
+        "status": "computed",
+        "method": "vConTACT3",
+        "query_count": len(queries),
+        "reference_count": len(references),
+        "native_graphs": sorted(str(p) for p in (native / "exports/networks").glob("*.graphml")),
+        "manifest_sha256": digest(manifest),
+        "meaning": "v3 prediction evidence, not v2 VC IDs; no annotation-free-to-zero or ambiguity collapse",
+    }
+    if missing:
+        summary["omitted_query_ids"] = sorted(missing)
+    (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
 def main():

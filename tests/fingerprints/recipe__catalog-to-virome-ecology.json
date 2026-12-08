@@ -15,7 +15,7 @@
   "workflow/scripts/catalogs/pair_ani.py": "84a70fb0215d3d044d0bd1cb7136c9a495dfa2d4b22420e749d9f5563f7a3fbd",
   "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
   "workflow/scripts/clusters/run_vcontact3.py": "f6bf438d5e6cd445b96cf94c31da25c6d139c14775b80719468c64f1673b0e77",
-  "workflow/scripts/clusters/vcontact3_products.py": "8c6906fc84d0648f43a8ed47b3d786c14d247d6854a12049c9fe4d8b9ddc891c",
+  "workflow/scripts/clusters/vcontact3_products.py": "00e13df2c6d4f3ce1c1f173a532cceaea4c4181c1937b2374836b4c4c55ca891",
   "workflow/scripts/contamination/flags.py": "1c21e62acdb98c8ec18f928d69a0325d5cb4887c25962fab09d804eeda71a9ef",
   "workflow/scripts/control/append.py": "b3fca7258313c17ee400b398c868eb493598fdbf97137e830026b1090bf8ac8e",
   "workflow/scripts/control/config.py": "a57041b6cc5299c43c643d46c509315565991410334fcf7706d6fd69293ed988",

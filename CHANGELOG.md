@@ -2,6 +2,12 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Gene sharing accepts documented omissions from the vConTACT3 export.** The
+  native nucleotide and gene-to-genome tables must show that an omitted sequence
+  was read and had no predicted proteins. The acceptance manifest binds both
+  tables by SHA-256 and records the omitted IDs. The gene-sharing summary lists
+  them under `omitted_query_ids`. An unexplained missing result still fails.
+
 - **Full-run acceptance reads native completion evidence (issue #4).** When a succeeded run has no
   standard module status, the report checks the recorded functional delivery and configured panels,
   iPHoP prediction receipts and tables, and the vConTACT3 receipt and summary products. The HTML
