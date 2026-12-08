@@ -2,7 +2,7 @@
  "code": {
   "workflow/scripts/clusters/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
   "workflow/scripts/clusters/run_vcontact3.py": "f6bf438d5e6cd445b96cf94c31da25c6d139c14775b80719468c64f1673b0e77",
-  "workflow/scripts/clusters/vcontact3_products.py": "8c6906fc84d0648f43a8ed47b3d786c14d247d6854a12049c9fe4d8b9ddc891c",
+  "workflow/scripts/clusters/vcontact3_products.py": "00e13df2c6d4f3ce1c1f173a532cceaea4c4181c1937b2374836b4c4c55ca891",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
