@@ -12,6 +12,7 @@ from control.config import MODULES, load_module_defaults  # noqa: E402
 from control.methods import (  # noqa: E402
     EXTRA_CITATIONS,
     NO_PARAGRAPH,
+    TOOL_ENVIRONMENT,
     TOOLS,
     module_tools,
     paragraph,
@@ -467,6 +468,50 @@ def test_crispr_host_prediction_states_mismatches_and_its_limits():
     assert "at most 1 spacer" in text(
         "crispr_host_prediction", settings("crispr_host_prediction", mismatches=1)
     )
+
+
+def test_a_paragraph_names_the_tool_version_of_its_own_environment(tmp_path):
+    # Run 002 of the paper: BLAST+ came in three environments, and the CrisprOpenDB paragraph named all
+    # three although its own environment has only 2.17.0. The software table still lists every version.
+    run = fake_run(tmp_path)
+    record = json.loads((run / "provenance/run.json").read_text())
+    record["scientific_identity"]["environments"].update(
+        {
+            "crispropendb": {"conda": [{"name": "blast", "version": "2.17.0"}], "python_distributions": []},
+            "iphop": {"conda": [{"name": "blast", "version": "2.12.0"}], "python_distributions": []},
+            "phabox": {"conda": [{"name": "blast", "version": "2.16.0"}], "python_distributions": []},
+        }
+    )
+    (run / "provenance/run.json").write_text(json.dumps(record))
+    methods, software, _ = write_methods(run, tmp_path / "out", ROOT)
+    crispr = next(
+        line for line in methods.read_text().splitlines() if line.startswith("**crispr_host_prediction.**")
+    )
+    assert "BLAST+ 2.17.0 alignment mode" in crispr
+    # A tool the module's environments do not carry keeps the run-wide versions.
+    sharing = next(line for line in methods.read_text().splitlines() if line.startswith("**gene_sharing.**"))
+    assert "vConTACT3 3.2.4" in sharing
+    rows = {row["tool"]: row["version"] for row in csv.DictReader(software.open(), delimiter="\t")}
+    assert rows["BLAST+"] == "2.12.0, 2.16.0, 2.17.0"
+
+
+def test_imgvr_blast_version_comes_from_the_environment_its_rule_uses(tmp_path):
+    rules = (ROOT / "modules/viral_annotation/rules.smk").read_text()
+    assert f'"imgvr": "{TOOL_ENVIRONMENT["viral_annotation"]["blast"]}"' in rules
+    run = fake_run(tmp_path)
+    record = json.loads((run / "provenance/run.json").read_text())
+    record["scientific_identity"]["environments"].update(
+        {
+            "catalog": {"conda": [{"name": "blast", "version": "2.17.0"}], "python_distributions": []},
+            "phabox": {"conda": [{"name": "blast", "version": "2.16.0"}], "python_distributions": []},
+        }
+    )
+    (run / "provenance/run.json").write_text(json.dumps(record))
+    methods, _, _ = write_methods(run, tmp_path / "out", ROOT)
+    annotation = next(
+        line for line in methods.read_text().splitlines() if line.startswith("**viral_annotation.**")
+    )
+    assert "BLAST+ 2.17.0 blastn against IMG/VR" in annotation
 
 
 def test_crispr_methods_report_archived_inputs_and_current_matching():

@@ -253,6 +253,40 @@ def installed_versions(environments: dict) -> dict[str, set[str]]:
     return versions
 
 
+def module_versions(
+    module: str, environments: dict, versions: dict[str, set[str]], repo: Path
+) -> dict[str, set[str]]:
+    """Versions for one module's paragraph.
+
+    A package installed in the module's own environments (the ``CTX.env`` names of its rules) takes the
+    versions found there, so a tool installed in several environments shows the one this module ran; any
+    other package keeps the run-wide versions (tools of shared steps such as gene prediction, or a
+    module whose environments cannot be read)."""
+    from control.reuse_equiv import module_entries
+
+    entry = module_entries(str(Path(repo).resolve())).get(module)
+    if entry is None:
+        return versions
+    own = installed_versions({name: environments[name] for name in entry.envs if name in environments})
+    for tool, environment in TOOL_ENVIRONMENT.get(module, {}).items():
+        if environment in environments:
+            exact = installed_versions({environment: environments[environment]})
+            own.update(
+                {
+                    package.lower(): exact[package.lower()]
+                    for package in TOOLS[tool][1]
+                    if package.lower() in exact
+                }
+            )
+    return {**versions, **own}
+
+
+# A tool whose package is also a dependency in another environment of the same module: the environment its
+# rule runs in. IMG/VR blastn runs in `catalog` (modules/viral_annotation/rules.smk, _annotation_envs);
+# PhaBOX's environment carries another BLAST+.
+TOOL_ENVIRONMENT = {"viral_annotation": {"blast": "catalog"}}
+
+
 VERSION_PREFIX = {"deepvirfinder": "PyTorch "}  # the protocol has no version of its own
 # Further citations for a tool: DeepVirFinder is cited for the method and for the protocol it runs.
 EXTRA_CITATIONS = {"deepvirfinder": ["deepvirfinder_protocol"]}
@@ -1441,7 +1475,8 @@ def contributed_methods(data, enabled):
 def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
     data = load_run(run)
     identity = data["record"].get("scientific_identity", {})
-    versions = installed_versions(identity.get("environments", {}))
+    environments = identity.get("environments", {})
+    versions = installed_versions(environments)
     if data["snakemake"]:
         versions["snakemake"] = {data["snakemake"]}
     modules = data["effective"]["modules"]
@@ -1495,7 +1530,13 @@ def write_methods(run: Path, out: Path, repo: Path) -> list[Path]:
             text = (
                 statements.get(name)
                 if name in statements
-                else paragraph(name, modules[name]["parameters"], versions, data["effective"], run)
+                else paragraph(
+                    name,
+                    modules[name]["parameters"],
+                    module_versions(name, environments, versions, repo),
+                    data["effective"],
+                    run,
+                )
             )
         if text is not None:
             if name in RESULT_SENTENCES:

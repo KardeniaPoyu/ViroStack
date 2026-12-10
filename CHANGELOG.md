@@ -2,6 +2,16 @@
 
 ## 0.1.0-dev — development candidate
 
+- **The methods draft names the tool version a step ran with (fix; no result changes).** `pipeline.py
+  methods` merged package versions over every environment of the run, so a step paragraph named all of
+  them: in the paper's route-2 run 002 the CrisprOpenDB and IMG/VR sentences said "BLAST+ 2.12.0, 2.16.0,
+  2.17.0" (iPHoP, PhaBOX and the catalog/CrisprOpenDB environments), while both ran BLAST+ 2.17.0, and the
+  functional-annotation sentence listed five DIAMOND and two HMMER versions instead of DIAMOND 2.0.4 and
+  HMMER 3.4. A paragraph now takes a package's versions from its module's own environments (and IMG/VR
+  blastn from `catalog`, the environment its rule uses); tools of shared steps keep the run-wide versions.
+  The software table still lists every version the run installed. Drafts written earlier should be
+  regenerated with `methods --run RUN`; the run's records are unchanged.
+
 - **Gene sharing accepts documented omissions from the vConTACT3 export.** The
   native nucleotide and gene-to-genome tables must show that an omitted sequence
   was read and had no predicted proteins. The acceptance manifest binds both
