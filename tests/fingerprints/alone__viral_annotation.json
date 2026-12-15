@@ -15,6 +15,7 @@
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
   "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
   "workflow/envs/dramv.linux-64.pin.txt": "3d5d2dd28ed4dfccdcdf770aae7db1092a0f1ba18e3710f87232357019f385a8",
+  "workflow/envs/dramv.post-deploy.sh": "e8b00a2b3b7af550d11f2cca0fb66cf1977668c582f2de099c592d008deb5de2",
   "workflow/envs/dramv.yaml": "b6a8a310ccfa5957d894472eac2feae45445d76683574b5c128481c6b5572850",
   "workflow/envs/eggnog.linux-64.pin.txt": "eef7478f1b4f5e57e81786f9b34a43d0dde5564e8d47d9dec3df398bc295adcf",
   "workflow/envs/eggnog.yaml": "cd1667659e254bdc1778f4133d681ca90f7985c05daffeae008e9cae3156e612",

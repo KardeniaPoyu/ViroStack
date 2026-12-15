@@ -48,6 +48,8 @@ diamond:
 dramv:
   - python -c "import pkg_resources"
   - DRAM-v.py --help
+  - python -c "from importlib.metadata import version; assert version('DRAM-bio') == '1.4.6+virostack.1'"
+  - python -c "import inspect, mag_annotator.annotate_bins as a; assert 'seq_num=1' in inspect.getsource(a.make_gbk_from_gff_and_fasta)"
   - hmmsearch -h
   - mmseqs version
 drep:

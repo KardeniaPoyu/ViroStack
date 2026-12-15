@@ -78,6 +78,18 @@ guarantee identical Conda builds.
   with pip `--no-deps`, then checks dependencies and the CLI version. Snakemake hashes this script
   with the YAML, and so do the plan fingerprint, the reuse comparison and the smoke-test record. The pip build dependencies are not fully locked; inspect Conda and pip metadata
   separately, because a Conda record can name a package version that pip has since replaced.
+- **DRAM 1.4.6 GenBank export patch** (`dramv`): Conda installs bioconda's DRAM 1.4.6 from the pin
+  file; `dramv.post-deploy.sh` then installs the ViroStack patch release
+  [`v1.4.6-virostack.1`](https://github.com/skitse/DRAM/releases/tag/v1.4.6-virostack.1) over it
+  with pip `--no-deps`, after checking the file's SHA-256, and checks the result. Only
+  `make_gbk_from_gff_and_fasta` changes: 1.4.6 rescanned the whole input for every scaffold, so the
+  GenBank export of a large catalogue ran for days ([#9](https://github.com/skitse/ViroStack/issues/9);
+  what changes and the evidence: `VIROSTACK.md` in that release). The package still reports
+  `__version__` 1.4.6, which DRAM writes into database configs; the distribution reads
+  `1.4.6+virostack.1`. The script downloads the release from GitHub. To build without GitHub
+  access, download the release file on another machine, copy it to the build host and set
+  `VIROSTACK_DRAM_SDIST=/path/to/dram_bio-1.4.6+virostack.1.tar.gz` in the shell that runs
+  `pipeline.py`; the hash is checked either way.
 - **Dependency fixes without version changes:** DRAM 1.4.6 and CONCOCT 1.1.0 import
   `pkg_resources`, which setuptools 81+ no longer ships, so `dramv` and `mag-binning` pin
   `setuptools<81`. Bioconda ships HUMAnN 3.9 only for Python 3.12, so `humann` uses Python 3.12

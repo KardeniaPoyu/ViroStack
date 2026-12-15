@@ -2,6 +2,23 @@
 
 ## 0.1.0-dev — development candidate
 
+- **DRAM-v's GenBank export no longer rescans its input for every scaffold (method change: patched
+  tool; no result changes expected).** DRAM 1.4.6's `make_gbk_from_gff_and_fasta` rebuilt the whole
+  GFF and FASTA stream for each scaffold, so its time grew with the square of the scaffold count; in
+  the paper route-2 v8 run `viral_annotation` sat on one of 96 cores after "Merging ORF annotations"
+  ([#9](https://github.com/skitse/ViroStack/issues/9); upstream DRAM #232 and #438, unfixed in 1.5.0
+  and `master`). The `dramv` environment now installs the patch release
+  [`v1.4.6-virostack.1`](https://github.com/skitse/DRAM/releases/tag/v1.4.6-virostack.1)
+  (`dram_bio-1.4.6+virostack.1.tar.gz`, SHA-256
+  `295bc9bdd27f6ac9b5055d7db9969be348b7b32b48ecb40bafae785bf49a09e1`) through
+  `workflow/envs/dramv.post-deploy.sh`, over bioconda's 1.4.6; nothing else in DRAM changes. Output
+  is byte-identical to 1.4.6 when GFF and FASTA IDs match one to one (synthetic comparison: 1,000
+  scaffolds 31.2 s -> 2.04 s); a GFF scaffold without a FASTA record or a duplicated FASTA ID now
+  stops the rule instead of being skipped or mispaired. The new environment has a new Snakemake
+  hash, so existing runs keep their environment and resumes are unaffected; `extend` and new runs
+  build the patched one. Verified at L1 (DRAM's exporter tests plus five new ones, the install
+  script against original 1.4.6 in a local Python 3.10 environment); not yet run through DRAM-v on
+  Linux. The rewrite is option A from [#10](https://github.com/skitse/ViroStack/pull/10).
 - **Post-deployment scripts count as part of their environment (fix).** The plan fingerprint, the
   reuse comparison for `extend` and the smoke-test record identified an environment by its YAML and
   pin files only, so a changed `NAME.post-deploy.sh` (it can install software, as `vcontact3`'s

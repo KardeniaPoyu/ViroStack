@@ -128,6 +128,7 @@
   "workflow/envs/diamond.linux-64.pin.txt": "b575b3847a897a84f807225f6c784c1b8d4d11fdea4e1d48487903d5f29eb643",
   "workflow/envs/diamond.yaml": "0254a5444a5daa42a50b5263133ae5a96898a8ed301369b94e221aab58f666b7",
   "workflow/envs/dramv.linux-64.pin.txt": "3d5d2dd28ed4dfccdcdf770aae7db1092a0f1ba18e3710f87232357019f385a8",
+  "workflow/envs/dramv.post-deploy.sh": "e8b00a2b3b7af550d11f2cca0fb66cf1977668c582f2de099c592d008deb5de2",
   "workflow/envs/dramv.yaml": "b6a8a310ccfa5957d894472eac2feae45445d76683574b5c128481c6b5572850",
   "workflow/envs/drep.linux-64.pin.txt": "57bb6107824e91158116c18a505840afa4c0663578d0fc9d9f8cefe6d30414be",
   "workflow/envs/drep.yaml": "f56a904dfff329e5ae6f4b1fe7ffd72c1854870552a9e611214dda09daa7ce62",
