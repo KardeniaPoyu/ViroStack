@@ -131,6 +131,7 @@
   "workflow/envs/prodigal.linux-64.pin.txt": "462074e01b857fadd450c77ad53c3b1350cca9063f80d1523e70afa2d15e000a",
   "workflow/envs/prodigal.yaml": "9ddcf1bca0da6c1f993558985d555f1d4f75fbddaed903a3e7fbf94801817827",
   "workflow/envs/vcontact3.linux-64.pin.txt": "1869fe79af567084848262e33dbb97cdf107848fafcabc61e25e948e8e5fd662",
+  "workflow/envs/vcontact3.post-deploy.sh": "452b39f538fa83adf6130d63944c60196b6b7d7da5e38f117d80c5bc34c374d1",
   "workflow/envs/vcontact3.yaml": "94035a1c734777fbced70e6228c288da4b89549f79ec8f2531917738404496bc",
   "workflow/envs/vibrant.linux-64.pin.txt": "57fe9d4f5451c927334eafc28a3cba29d9a8cce40566a1836000e3fae9b25336",
   "workflow/envs/vibrant.yaml": "fcc676258d93d37ef89d4518a771c1151a09a3294250ed2fabc1af58bc714129",

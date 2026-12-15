@@ -2,6 +2,14 @@
 
 ## 0.1.0-dev — development candidate
 
+- **Post-deployment scripts count as part of their environment (fix).** The plan fingerprint, the
+  reuse comparison for `extend` and the smoke-test record identified an environment by its YAML and
+  pin files only, so a changed `NAME.post-deploy.sh` (it can install software, as `vcontact3`'s
+  does) looked unchanged. All three now include the script. Fingerprints of scenarios that use
+  `vcontact3` gain one entry; no command changes (`plan_fingerprint.py check`: 46 of 46 identical
+  after the baseline update). The `vcontact3` smoke test runs once more, and the `gene_sharing`
+  evidence row records the new digest (its script and installation are unchanged).
+
 - **The methods draft names the tool version a step ran with (fix; no result changes).** `pipeline.py
   methods` merged package versions over every environment of the run, so a step paragraph named all of
   them: in the paper's route-2 run 002 the CrisprOpenDB and IMG/VR sentences said "BLAST+ 2.12.0, 2.16.0,

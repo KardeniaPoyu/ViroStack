@@ -76,7 +76,7 @@ guarantee identical Conda builds.
   (`diamond makedb --threads 1`).
 - **vConTACT3 3.2.4** (Python 3.10): the post-deployment script installs the fixed source commit
   with pip `--no-deps`, then checks dependencies and the CLI version. Snakemake hashes this script
-  with the YAML. The pip build dependencies are not fully locked; inspect Conda and pip metadata
+  with the YAML, and so do the plan fingerprint, the reuse comparison and the smoke-test record. The pip build dependencies are not fully locked; inspect Conda and pip metadata
   separately, because a Conda record can name a package version that pip has since replaced.
 - **Dependency fixes without version changes:** DRAM 1.4.6 and CONCOCT 1.1.0 import
   `pkg_resources`, which setuptools 81+ no longer ships, so `dramv` and `mag-binning` pin

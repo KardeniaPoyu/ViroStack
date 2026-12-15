@@ -265,8 +265,9 @@ def database_reasons(source: Source, ctx: Context, names: set[str]) -> list[str]
 
 
 def environment_files(repo: Path, names: set[str]) -> set[str]:
-    """Environment files and their pin files (the pins decide the installed packages), in
-    ``workflow/envs`` or a module directory's ``envs/``."""
+    """Environment files, their pin files (the pins decide the installed packages) and
+    post-deployment scripts (run after creation, can install more), in ``workflow/envs`` or a
+    module directory's ``envs/``."""
     repo = Path(repo)
     index = environment_index(repo)
     files = set()
@@ -274,6 +275,9 @@ def environment_files(repo: Path, names: set[str]) -> set[str]:
         path = environment_path(repo, name, index)
         files.add(str(path.relative_to(repo)))
         files.update(str(pin.relative_to(repo)) for pin in path.parent.glob(f"{name}.*.pin.txt"))
+        deploy = path.with_name(f"{name}.post-deploy.sh")
+        if deploy.is_file():
+            files.add(str(deploy.relative_to(repo)))
     return files
 
 
@@ -396,12 +400,13 @@ def code_reasons(source: Source, repo: Path, files: set[str], moved: list | None
     for relative, sha in sorted(recorded.items()):
         if not (Path(repo) / relative).exists():
             gone[sha] = [*gone.get(sha, []), relative]
-    # A pin file the source release had for one of these environments but this release lacks.
+    # A pin file or post-deployment script the source release had for one of these environments
+    # but this release lacks.
     envs = {environment_parts(item) for item in files if item.endswith(".yaml")} - {None}
     files = set(files) | {
         relative
         for relative in recorded
-        if relative.endswith(".pin.txt") and environment_parts(relative) in envs
+        if relative.endswith((".pin.txt", ".post-deploy.sh")) and environment_parts(relative) in envs
     }
     changed = []
     for relative in sorted(files):
