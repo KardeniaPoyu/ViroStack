@@ -1,7 +1,7 @@
 # Goal: audit batch 5, V33-V55 before the paper's full ViroStack rerun (drafted 2026-11-19)
 
 Follows `goal-audit-batch4.md`. The audit rows V33-V55 live in the owner's private notes
-(`毕设/风险项/10a_ViroStack流程代码审计.md`); progress and the hand-over to the independent re-test go to
+(the private audit notes); progress and the hand-over to the independent re-test go to
 `10_ViroStack审计进度.md` in the same folder. On 2026-11-19 the owner chose paper route 2 (everything
 after Stage 1 is rerun with ViroStack; Stage 1 and the MAG track are reused), and agreed with Fable,
 Codex and Astra on the order: fix what the paper route passes through, accept it with the paper

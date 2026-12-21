@@ -1,7 +1,7 @@
 # Goal: audit batch 3, owner decisions on catalog, abundance and candidates, and the rest of the audit (approved 2026-11-19)
 
 Follows `goal-audit-batch2.md`. The audit list lives in the owner's private notes
-(`毕设/风险项/10a_ViroStack流程代码审计.md`); progress and the hand-over to the independent re-test go
+(the private audit notes); progress and the hand-over to the independent re-test go
 to `10_ViroStack审计进度.md` in the same folder. On 2026-11-19 the owner chose, item by item, the
 decisions below (risks R21-R23) and asked for the remaining audit items to be fixed the same way as
 batch 2. An agent works through this goal without asking again inside the limits below, ticks the

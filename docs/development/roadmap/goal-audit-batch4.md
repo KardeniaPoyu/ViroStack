@@ -1,7 +1,7 @@
 # Goal: audit batch 4, owner decisions on R24-R27 and the re-test findings V30-V32 (decided 2026-11-19)
 
 Follows `goal-audit-batch3.md`. The audit list lives in the owner's private notes
-(`毕设/风险项/10a_ViroStack流程代码审计.md`, rows V30-V32 added by the independent re-test of batch 2);
+(the private audit notes, rows V30-V32 added by the independent re-test of batch 2);
 progress and the hand-over to the re-test go to `10_ViroStack审计进度.md` in the same folder. On
 2026-11-19 the owner chose, item by item in four question dialogs, how each open point of risks R24-R27
 and each of V30-V32 is handled (decisions below). Work starts when the owner says so; then an agent

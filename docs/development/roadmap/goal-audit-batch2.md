@@ -1,7 +1,7 @@
 # Goal: audit batch 2, defects with a settled fix (approved 2026-11-18)
 
 Follows the first audit batch (V01, V02, commit `b614e57`). The audit list and its acceptance cases
-live in the owner's private notes (`毕设/风险项/10a_ViroStack流程代码审计.md`); progress and hand-over
+live in the owner's private audit notes; progress and hand-over
 to the independent re-test go to `10_ViroStack审计进度.md` in the same folder. This goal takes the
 items whose fix the audit already states and that need no new method choice from the owner. The owner
 approved it ("开工"); an agent works through it without asking again inside the limits below, ticks

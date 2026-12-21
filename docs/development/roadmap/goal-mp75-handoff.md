@@ -2,7 +2,7 @@
 
 A groupmate finished mp75 Stage 1 (reads, assembly, per-sample viral detection) on 2026-11-11 and
 will run everything from Stage 2 on in ViroStack. Today the migration kit
-(`毕设/风险项/07_mp75迁移到ViroStack/prepare_from_mp75.py`, outside this repository) only accepts a
+(a private script outside this repository) only accepts a
 run whose Stage 2 has finished. This goal makes the hand-over a supported feature of the main
 program and gives runs mp75-style checkpoints without mp75's global gate.
 
@@ -32,7 +32,7 @@ ticks the boxes in the same commit as the work, and reports once at the end or a
 ## Decisions proposed (owner confirms by approving this goal)
 
 - D1 The import is a main-program feature (`init` option), not a side script; the side script in
-  `毕设/` becomes a thin pointer to it. Imported files are read in place, never copied or modified.
+  the private folder becomes a thin pointer to it. Imported files are read in place, never copied or modified.
 - D2 Imported Stage 1 candidates enter as given (`viral_candidates` column); ViroStack runs its own
   CheckV (`viral_quality`) and clustering. The methods text says the candidates came from mp75 Stage 1.
 - D3 A recipe `mp75-continuation` copies mp75's frozen 2026-09-08 settings where ViroStack has the
@@ -73,7 +73,7 @@ is in `skills/virome-use/references/fewer-submissions.md`. Open points: risks R1
       `groups`/`group-components` or `--slurm-array-jobs` (per-user job limits); check that the pinned
       plugin version supports array jobs before naming the flag. Commented examples in
       `profiles/site.example/config.yaml`. Accept: fingerprints unchanged; skill reference test passes.
-- [x] T6 Update the migration guide in `毕设/风险项/07_mp75迁移到ViroStack/README.md` to the new
+- [x] T6 Update the migration guide in the private migration notes to the new
       entry (stage1 and stage2 cases); mock-run `check`/`plan` once more.
 - [x] T7 Full `scripts/check.py`, work plan, CHANGELOG, evidence rows (all L1/L2: no real data); one
       report to the owner.

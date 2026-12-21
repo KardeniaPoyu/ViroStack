@@ -35,7 +35,7 @@ Choose the analyses in a project configuration, then add to the study as your qu
 - **Inspect the evidence.** See which samples contributed catalog members. A global candidate file carries no sample attribution.
 - **Extend a finished study.** Preview which results a new run can reuse and why others need to be recomputed.
 
-**Development version.** Verification varies by module. See the [test records](docs/development/evidence.md) before planning a full study.
+**Alpha release.** Commands, configuration and output columns may still change, and verification varies by module. See the [test records](docs/development/evidence.md) before planning a full study.
 
 ## Quick start
 

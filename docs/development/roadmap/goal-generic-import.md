@@ -23,7 +23,7 @@ it without asking again inside the limits below and reports once at the end.
   quick start, config README, skills, llms.txt, mkdocs). The unreleased CHANGELOG entries are
   rewritten to describe what remains. Development notes (`docs/development/`) may keep history.
 - G-D5 The mp75 layout file, the mp75 recipe, its comparison table and a mock-run self-test live in
-  `毕设/风险项/07_mp75迁移到ViroStack/` (private, outside this repository).
+  the private migration folder (outside this repository).
 
 ## Tasks
 
