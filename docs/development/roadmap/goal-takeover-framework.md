@@ -51,7 +51,7 @@ and recorded here as approved. The work goes through without per-step asks insid
 - [x] K5 Converters (T-D4) with tests: rename, regex rewrite, refusal of collisions and unmatched ids,
       record hashes; source files unchanged (checked by hash before and after).
 - [x] K6 Completeness check (T-D5) with a test that leaves a needed product unbound.
-- [ ] K7 Error codes in the existing families with `NEXT:` lines and generated docs; `import-layouts.md`
+- [x] K7 Error codes in the existing families with `NEXT:` lines and generated docs; `import-layouts.md`
       schema-2 section; skill reference update; CHANGELOG under Unreleased (not a method change: no rule
       or tool behaviour changes).
 - [ ] K8 Full `python scripts/check.py` passes; one report: what landed, test counts, what is not done.

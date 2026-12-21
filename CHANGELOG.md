@@ -2,6 +2,21 @@
 
 ## 0.1.0-dev — development candidate
 
+- **An import layout can hand over any product a module accepts (interface addition; not a method
+  change: no rule, tool, parameter or output changes).** Every place where ViroStack reads a file
+  produced outside the run is now a declared *import point*: 69 module parameters in their
+  `module.yaml` under `imports:` and 10 shared fields (samples columns, `inputs.*`) in
+  `config/import-points.yaml`, listed in `docs/development/import-points.md`;
+  `tests/test_import_points.py` fails when a field that names a path is not declared, and
+  `module_conformance.py` checks the declarations. Layout `schema_version: 2` binds products to import
+  points by name (`products:`), takes several completion markers per stage (`table_row`, `files_exist`,
+  `nextflow_trace`) and declarative converters (`delimiter`, `rename_columns`, `select_columns`,
+  `rewrite_ids`) whose output is written under `PROJECT/inputs/` with source and output SHA-256 in the
+  import record; identifiers left unmatched or rewritten to one are refused (`IMP007`). For both
+  schemas, `init` now refuses a stage that leaves a product unbound which an enabled module downstream
+  of a replaced one needs, and names the import point (`IMP008`); such an import failed before as
+  `IMP006` or at `check`. Schema-1 layouts are read as before.
+
 - **DRAM-v's GenBank export no longer rescans its input for every scaffold (method change: patched
   tool; no result changes expected).** DRAM 1.4.6's `make_gbk_from_gff_and_fasta` rebuilt the whole
   GFF and FASTA stream for each scaffold, so its time grew with the square of the scaffold count; in
