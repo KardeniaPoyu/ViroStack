@@ -143,6 +143,7 @@ WIRING_PARAMETERS = {
     "lifestyle_summary": None,
     "host_summary": None,
     "marker_tree": {"families": ALONE_PARAMETERS["marker_tree"]["families"]},
+    "host_prediction": {"mode": "both", "gtdb_trees": "mags", "tree_manifest": "table.tsv"},
     "mag_virus_integration": {"metadata": "table.tsv"},
     "amg_summary": {"amg": "saved_gene_evidence.tsv"},
     "result_summary": {
@@ -398,6 +399,7 @@ def make_project(root: Path, modules: dict, without_inputs: tuple[str, ...] = ()
                 name: {
                     "path": "db",
                     "version": fixture["fixture_versions"].get(name, "fixture-not-a-real-db"),
+                    **({"manifest": "table.tsv"} if name in fixture["with_manifest"] else {}),
                 }
                 for name in names
             }

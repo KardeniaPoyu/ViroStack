@@ -305,9 +305,11 @@
   "gene_sharing_references": 1,
   "gene_sharing_run": 1,
   "gene_sharing_summary": 1,
+  "host_custom_database": 1,
   "host_evidence_long": 1,
   "host_filter_reads": 2,
   "host_prediction": 1,
+  "host_prediction_custom": 1,
   "infer_marker_tree": 1,
   "mag_abundance_long": 1,
   "mag_abundance_sample": 2,
@@ -464,6 +466,8 @@
     "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json",
     "<PROJECT>/runs/a/results/host_filter/S1/status.json",
     "<PROJECT>/runs/a/results/host_filter/S2/status.json",
+    "<PROJECT>/runs/a/results/host_prediction/custom_prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/custom_prediction/predictions.json",
     "<PROJECT>/runs/a/results/host_prediction/prediction/native",
     "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
     "<PROJECT>/runs/a/results/host_prediction/products/features.status.json",
@@ -2144,13 +2148,46 @@
   },
   {
    "benchmark": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/custom-database.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/host_prediction/scripts/iphop.py custom --genomes <PROJECT>/runs/a/results/mag_catalog/genomes --trees <PROJECT>/mags --tree-manifest <PROJECT>/table.tsv --database-manifest <PROJECT>/table.tsv --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/custom --threads 1 > <PROJECT>/runs/a/logs/host_prediction/shared/custom-database.log 2>&1",
+   "environments": [
+    "iphop"
+   ],
+   "input": [
+    "<PROJECT>/mags",
+    "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/table.tsv",
+    "<PROJECT>/table.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/custom-database.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_prediction/custom/custom_database.json",
+    "<PROJECT>/runs/a/results/host_prediction/custom/database"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "host_custom_database",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
     "<PROJECT>/runs/a/logs/host_prediction/shared/host-long.benchmark.tsv"
    ],
-   "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py hosts --inputs '{\"records\": [[\"default\", \"<PROJECT>/runs/a/results/host_prediction/prediction/native\", \"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\"]]}' --output <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv --provenance <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json > <PROJECT>/runs/a/logs/host_prediction/shared/host-long.log 2>&1",
+   "command": "python <REPO>/workflow/scripts/integration/mag_deliver.py hosts --inputs '{\"records\": [[\"default\", \"<PROJECT>/runs/a/results/host_prediction/prediction/native\", \"<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json\"], [\"custom\", \"<PROJECT>/runs/a/results/host_prediction/custom_prediction/native\", \"<PROJECT>/runs/a/results/host_prediction/custom_prediction/predictions.json\"]]}' --output <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv --provenance <PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json > <PROJECT>/runs/a/logs/host_prediction/shared/host-long.log 2>&1",
    "environments": [
     "core-python"
    ],
    "input": [
+    "<PROJECT>/runs/a/results/host_prediction/custom_prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/custom_prediction/predictions.json",
     "<PROJECT>/runs/a/results/host_prediction/prediction/native",
     "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json"
    ],
@@ -2255,6 +2292,36 @@
     "sample_slots": "1"
    },
    "rule": "host_prediction",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/iphop-custom.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/host_prediction/scripts/iphop.py predict --query <PROJECT>/runs/a/results/viral_catalog/representatives.fna --database <PROJECT>/db --out <PROJECT>/runs/a/results/host_prediction/custom_prediction --work <PROJECT>/runs/a/work/host_prediction/custom_prediction --threads 1 --custom-record <PROJECT>/runs/a/results/host_prediction/custom/custom_database.json > <PROJECT>/runs/a/logs/host_prediction/shared/iphop-custom.log 2>&1",
+   "environments": [
+    "iphop"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/host_prediction/custom/custom_database.json",
+    "<PROJECT>/runs/a/results/host_prediction/custom/database",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_prediction/shared/iphop-custom.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_prediction/custom_prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/custom_prediction/predictions.json"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "host_prediction_custom",
    "wildcards": {}
   },
   {
@@ -4913,6 +4980,8 @@
     "<PROJECT>/runs/a/results/gene_sharing/summary/summary.json",
     "<PROJECT>/runs/a/results/host_filter/S1/status.json",
     "<PROJECT>/runs/a/results/host_filter/S2/status.json",
+    "<PROJECT>/runs/a/results/host_prediction/custom_prediction/native",
+    "<PROJECT>/runs/a/results/host_prediction/custom_prediction/predictions.json",
     "<PROJECT>/runs/a/results/host_prediction/prediction/native",
     "<PROJECT>/runs/a/results/host_prediction/prediction/predictions.json",
     "<PROJECT>/runs/a/results/host_prediction/products/features.status.json",

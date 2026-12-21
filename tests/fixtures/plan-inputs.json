@@ -11,6 +11,9 @@
     "vcontact3",
     "kegg_mapping"
   ],
+  "with_manifest": [
+    "iphop"
+  ],
   "fixture_versions": {
     "vcontact3": "232"
   },

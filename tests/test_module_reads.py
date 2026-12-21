@@ -130,6 +130,13 @@ def test_a_requirement_nothing_reads_fails(graph, recorded, monkeypatch):
     ]
 
 
+def test_a_read_that_no_scenario_plans_is_reported(graph, recorded, monkeypatch):
+    # host_prediction takes the MAGs only in its custom mode; without that plan the read would be missed.
+    monkeypatch.delitem(graph.reads["host_prediction"], "mag_catalog")
+    problems = mr.declaration_problems(graph, recorded)
+    assert any("host_prediction: its rules can read mag_catalog" in p for p in problems)
+
+
 def test_the_open_list_is_exact_in_both_directions(graph, recorded):
     listed = recorded["no_product_type"]["viral_quality"]["viral_detection"]
     gone = listed.pop()

@@ -13,6 +13,7 @@ plan: the ``wiring/`` scenarios turn the modules on together so that they read e
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import sys
@@ -36,6 +37,7 @@ from lib.legacy_routing import legacy_routes  # noqa: E402
 RUN = "<PROJECT>/runs/a/"
 RUN_PATH = re.compile(re.escape(RUN) + r"(?:results|work)/[^\s'\",:;)}\]]+")
 SAMPLE = re.compile(r"(?<=/)(?:%s)(?=[/.])" % "|".join(pf.SAMPLES))
+RESULT = re.compile(r"\.result\(\s*['\"](\w+)['\"]")
 SETTINGS = re.compile(r"\.module\(\s*['\"](\w+)['\"]")
 # Any use of the target list except adding to it.
 TARGET_LIST = re.compile(r"CTX\.targets\b(?!\.append|\.extend|\s*\+=)")
@@ -209,6 +211,28 @@ def fewest_kinds(files: dict[str, set[str]]) -> set[str]:
     return chosen
 
 
+def input_routes() -> dict[str, set[str]]:
+    """``CTX`` function of a module's ``hooks.py`` -> the modules whose result paths it can return."""
+    routes = {}
+    for path in sorted((REPO / "modules").glob("*/hooks.py")):
+        for function in ast.parse(path.read_text()).body:
+            if isinstance(function, ast.FunctionDef):
+                named = set(RESULT.findall(ast.unparse(function)))
+                if named:
+                    routes[function.name] = named
+    return routes
+
+
+def unplanned_reads(graph: Graph) -> list[tuple[str, str]]:
+    """(module, other) where the rules can read the other module but no scenario plans it."""
+    routes, found = input_routes(), []
+    for module, entry in module_map.analyse()[0].items():
+        named = {path.split("/")[0] for path in entry.foreign}
+        named |= {other for helper in entry.ctx_helpers for other in routes.get(helper, ())}
+        found += [(module, other) for other in sorted(named - {module} - set(graph.reads.get(module, {})))]
+    return found
+
+
 def undeclared_reads(graph: Graph) -> dict[str, dict]:
     """Reads that no ``requires`` entry of the reading module covers, in the form of ``OPEN_READS``.
 
@@ -286,6 +310,12 @@ def declaration_problems(graph: Graph, recorded: dict) -> list[str]:
     problems += [
         f"{module}: requires {' or '.join(choices)}, which no planned job of the module reads"
         for module, choices in unread_requirements(graph)
+        if module in graph.planned
+    ]
+    problems += [
+        f"{module}: its rules can read {other}, but no plan scenario does; add that configuration to "
+        "wiring_scenarios() in scripts/plan_fingerprint.py"
+        for module, other in unplanned_reads(graph)
         if module in graph.planned
     ]
     problems += [

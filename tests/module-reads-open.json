@@ -43,6 +43,11 @@
     "results/qc/{sample}/reads_2.fq.gz"
    ]
   },
+  "host_prediction": {
+   "mag_catalog": [
+    "results/mag_catalog/genomes"
+   ]
+  },
   "mag_abundance": {
    "host_filter": [
     "results/host_filter/{sample}/reads_1.fq.gz",

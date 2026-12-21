@@ -459,7 +459,8 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
   `scripts/module_reads.py` takes every input that a job of another module writes, from the plan
   fingerprints. `scripts/module_conformance.py` (run by `scripts/check.py`) fails when a module reads
   another one without naming a fitting type under `requires`, when nothing reads a declared requirement,
-  or when a command names a file of another module that is not an input. Sixteen built-in modules gained
+  when a command names a file of another module that is not an input, or when a module's rules can read
+  another module that no plan scenario covers. Sixteen built-in modules gained
   `requires` entries, all `optional`: they change no plan and no configuration check. Reads that cannot be
   declared yet are listed in `tests/module-reads-open.json`. Four `wiring/` plan scenarios turn the
   modules on together so that they read each other instead of saved files; the 54 earlier fingerprints are
