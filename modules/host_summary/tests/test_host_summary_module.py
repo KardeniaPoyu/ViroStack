@@ -136,3 +136,65 @@ def test_project_plan_reads_only_saved_products(tmp_path):
     job = next(job for job in jobs if job["rule"] == "summarize_reported_hosts")
     assert set(job["input"]) == {str(links), *files.values()}
     assert {Path(path).name for path in job["output"]} == set(NAMES)
+
+
+def axis_bundle(root, axis=("v1", "v2")):
+    root.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for role in ("counts", "tpm", "rpkm", "mean_depth"):
+        path = root / f"{role}.tsv"
+        path.write_text("vOTU\tS1\n" + "".join(f"{votu}\t{index + 1}\n" for index, votu in enumerate(axis)))
+        files[role] = str(path)
+    return files
+
+
+def test_host_summary_keeps_phabox_host_rows_from_a_feature_product(tmp_path):
+    """PhaBOX publishes no host_links@1; its host columns still reach the report as `phabox2` rows."""
+    catalog = tmp_path / "catalog.fna"
+    catalog.write_text(">v1\nACGT\n>v2\nAAAA\n")
+    table = tmp_path / "phabox.tsv"
+    table.write_text("votu\thost\thost_score\thost_method\nv1\tHostA\t80\tCHERRY\n")
+    status = tmp_path / "phabox.json"
+    status.write_text(
+        json.dumps(
+            {
+                "output_schema_version": 1,
+                "state": "completed",
+                "catalog_sha256": file_sha256(catalog),
+                "table_sha256": file_sha256(table),
+            }
+        )
+    )
+    features = {
+        "phabox.phabox": {
+            "type": "votu_features@1",
+            "table": str(table),
+            "status": str(status),
+            "fields": {
+                "host": {"type": "string", "unit": "label", "compatibility_name": "phabox_host"},
+                "host_score": {
+                    "type": "string",
+                    "unit": "source_value",
+                    "compatibility_name": "phabox_host_score",
+                },
+                "host_method": {
+                    "type": "string",
+                    "unit": "label",
+                    "compatibility_name": "phabox_host_method",
+                },
+            },
+        }
+    }
+    links = tmp_path / "links.tsv"
+    links.write_text(
+        "votu\thost_id\thost_rank\tsource\tmethod\tscore\nv1\tg__X\tgenus\tiphop:default\tblast\t90\n"
+    )
+    api = runpy.run_path(str(MODULE))
+    api["summarize_products"](
+        [links], axis_bundle(tmp_path / "set"), tmp_path / "out", features=features, catalog=catalog
+    )
+    _, rows = read_tsv(tmp_path / "out/host_coupling.tsv")
+    assert [(row["source"], row["host"], row["votu"], row["score"], row["method"]) for row in rows] == [
+        ("iphop:default", "g__X", "v1", "90", "blast"),
+        ("phabox2", "HostA", "v1", "80", "CHERRY"),
+    ]

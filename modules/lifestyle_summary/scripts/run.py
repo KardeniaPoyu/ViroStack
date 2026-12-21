@@ -12,6 +12,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "workflow/scripts"))
 
 from lib.contracts import inside, read_json, read_product, schema_registry, validate_product  # noqa: E402
+from lib.fasta import read_fasta  # noqa: E402
 from lib.feature_products import load_features  # noqa: E402
 from lib.states import COMPLETED, DISABLED, EMPTY_CANDIDATES, public_state, read_state, write_status  # noqa: E402
 from lib.tables import read_tsv  # noqa: E402
@@ -36,8 +37,13 @@ def typed_inputs(catalog, feature_spec, abundance_set):
     if not isinstance(feature_spec, dict) or len(feature_spec) != 1:
         raise ValueError("Select exactly one declared lifestyle feature product")
     schemas = schema_registry(REPO / "schemas")
-    catalog_rows, _ = read_product(catalog, schemas["votu_catalog@1"])
-    sequence_file = inside(catalog.parent, read_json(catalog)["files"]["sequence_file"])
+    if catalog.suffix == ".json":
+        catalog_rows, _ = read_product(catalog, schemas["votu_catalog@1"])
+        sequence_file = inside(catalog.parent, read_json(catalog)["files"]["sequence_file"])
+    else:
+        # A run whose catalog is an input FASTA has no catalog product: its records are the axis.
+        sequence_file = catalog
+        catalog_rows = {"representatives": [{"votu": name} for name, _ in read_fasta(catalog)]}
     ids = {row["votu"] for row in catalog_rows["representatives"]}
     matrix_rows = validate_product(
         abundance_set, schemas["abundance_set@1"], references={"votu_catalog@1": catalog_rows}

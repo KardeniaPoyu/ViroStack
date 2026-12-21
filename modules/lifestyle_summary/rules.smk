@@ -31,7 +31,12 @@ if CTX.enabled("lifestyle_summary"):
     else:
         if _lifestyle_legacy_status:
             raise ValueError("lifestyle_summary.source_status requires the legacy tables")
-        _lifestyle_catalog = CTX.product("votu_catalog@1", name=_lifestyle_settings["catalog_product"])
+        # Without a catalog product (a catalog given as inputs.viral_catalog) the FASTA is the axis.
+        _lifestyle_catalog = (
+            CTX.product("votu_catalog@1", name=_lifestyle_settings["catalog_product"])
+            if _lifestyle_settings["catalog_product"] or CTX.products("votu_catalog@1")
+            else None
+        )
         _lifestyle_set = CTX.product("abundance_set@1", name=_lifestyle_settings["abundance_product"])
         _lifestyle_selected = _lifestyle_settings["feature_product"]
         _lifestyle_candidates = [
@@ -53,7 +58,12 @@ if CTX.enabled("lifestyle_summary"):
         if _lifestyle_features not in _lifestyle_candidates:
             raise ValueError("Selected feature must declare one string compatibility field phabox_lifestyle")
         _lifestyle_input_files = list(_lifestyle_features.files.values())
-        for _lifestyle_bundle in (_lifestyle_catalog, _lifestyle_set):
+        if _lifestyle_catalog is None:
+            _lifestyle_catalog_file = CTX.catalog()
+            _lifestyle_input_files.append(_lifestyle_catalog_file)
+        else:
+            _lifestyle_catalog_file = _lifestyle_catalog.files["manifest"]
+        for _lifestyle_bundle in (item for item in (_lifestyle_catalog, _lifestyle_set) if item):
             if "manifest" not in _lifestyle_bundle.files:
                 raise ValueError(f"{_lifestyle_bundle.name} needs a file manifest for lifestyle_summary")
             _lifestyle_input_files.extend(_lifestyle_bundle.files.values())
@@ -76,7 +86,7 @@ if CTX.enabled("lifestyle_summary"):
         _lifestyle_arguments = shlex.join(
             [
                 "--catalog",
-                _lifestyle_catalog.files["manifest"],
+                _lifestyle_catalog_file,
                 "--abundance-set",
                 _lifestyle_set.files["manifest"],
                 "--features",

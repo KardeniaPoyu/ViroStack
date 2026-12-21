@@ -9,7 +9,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "workflow/scripts"))
+from lib.catalog_input import verified_catalog  # noqa: E402
 from lib.contracts import read_json, read_product, read_table, schema_registry, validate_product  # noqa: E402
+from lib.feature_products import load_features  # noqa: E402
 from lib.tables import read_tsv  # noqa: E402
 from summary.source_branches import (  # noqa: E402
     check_votu_alignment,
@@ -21,6 +23,13 @@ from summary.source_branches import (  # noqa: E402
 
 HOST_FIELDS = ["source", "host", "votu", "score", "method", "max_tpm"]
 HOST_SUMMARY_FIELDS = ["source", "host", "votu_count", "positive_sample_count", "max_tpm", "evidence"]
+# Host columns of votu_features@1 products for the sources that publish no host_links@1 product:
+# report label, then the compatibility names of the host, score and method cells.
+FEATURE_HOSTS = (
+    ("phabox2", "phabox_host", "phabox_host_score", "phabox_host_method"),
+    ("imgvr", "imgvr_host", None, "imgvr_host_method"),
+)
+FEATURE_COLUMNS = {column for entry in FEATURE_HOSTS for column in entry[1:] if column}
 
 
 def compatibility_rows(row):
@@ -144,7 +153,34 @@ def load_tpm(files, schema):
     return tpm, axis
 
 
-def summarize_products(link_paths, files, outdir):
+def feature_hosts(features, catalog, ids):
+    """Host rows of the sources without a host_links@1 product, read from their declared columns."""
+    records, columns, _ = load_features(features, catalog, ids)
+    names = {}
+    for column in columns:
+        alias = column.get("compatibility_name")
+        if alias in FEATURE_COLUMNS:
+            if alias in names:
+                raise ValueError(f"More than one selected feature product declares {alias}")
+            names[alias] = column["column"]
+    rows = {}
+    for votu in ids:
+        cells = records.get(votu, {})
+        for source, host, score, method in FEATURE_HOSTS:
+            value = (cells.get(names.get(host), "") or "").strip()
+            if is_host_prediction(value):
+                rows.setdefault(votu, []).append(
+                    (
+                        source,
+                        value,
+                        (cells.get(names.get(score), "") or "").strip() if score else "",
+                        (cells.get(names.get(method), "") or "").strip(),
+                    )
+                )
+    return rows
+
+
+def summarize_products(link_paths, files, outdir, *, features=None, catalog=None):
     """Keep existing link rows from each source. No host selection or ranking is performed."""
     schemas = schema_registry(ROOT / "schemas")
     tpm, sample_ids = load_tpm(files, schemas["abundance_set@1"])
@@ -157,6 +193,9 @@ def summarize_products(link_paths, files, outdir):
         _, reported = read_tsv(path)
         for row in reported:
             rows[row["votu"]].append((row["source"], row["host_id"], row["score"], row["method"]))
+    if features:
+        for votu, candidates in feature_hosts(features, Path(catalog), set(rows)).items():
+            rows[votu].extend(candidates)
     write_coupling(rows.items(), by_sample, sample_ids, Path(outdir))
 
 
@@ -167,16 +206,30 @@ def main():
     mode.add_argument("--abundance-set", type=json.loads)
     parser.add_argument("--abundance", type=Path)
     parser.add_argument("--links", type=Path, nargs="+")
+    parser.add_argument("--features", type=json.loads)
+    parser.add_argument("--catalog", type=Path)
+    parser.add_argument("--catalog-manifest", type=Path)
     parser.add_argument("--outdir", required=True, type=Path)
     args = parser.parse_args()
     if args.annotation is not None:
-        if args.abundance is None or args.links is not None:
-            parser.error("Compatibility mode requires a saved long abundance table and no --links")
+        if args.abundance is None or args.links is not None or args.features or args.catalog:
+            parser.error("Compatibility mode requires a saved long abundance table and no products")
         summarize_host(read_tsv(args.annotation)[1], read_tsv(args.abundance)[1], args.outdir)
     else:
-        if args.abundance is not None or not args.links or not isinstance(args.abundance_set, dict):
-            parser.error("Typed mode requires abundance file bindings and one or more --links tables")
-        summarize_products(args.links, args.abundance_set, args.outdir)
+        if (
+            args.abundance is not None
+            or not (args.links or args.features)
+            or not isinstance(args.abundance_set, dict)
+            or bool(args.features) != bool(args.catalog)
+        ):
+            parser.error(
+                "Typed mode requires abundance file bindings and host_links tables or host feature "
+                "products with their catalog"
+            )
+        catalog = verified_catalog(args.catalog, manifest=args.catalog_manifest) if args.catalog else None
+        summarize_products(
+            args.links or [], args.abundance_set, args.outdir, features=args.features, catalog=catalog
+        )
 
 
 if __name__ == "__main__":
