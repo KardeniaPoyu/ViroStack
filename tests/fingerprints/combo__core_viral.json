@@ -13,7 +13,7 @@
   "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
   "modules/viral_abundance/scripts/summarize.py": "3e04998b6d4b0708260851b23a012147eca1028dacb28d6d625bca85b2bd3841",
-  "modules/viral_annotation/module.yaml": "d71f13c9936a590ecf18c21eb386398c79f7272c271e993c9887fca54575ce04",
+  "modules/viral_annotation/module.yaml": "071b5d2b532cb2dd8135229e8f6743c95cf652d3a2758cc3f95423ecabf50a19",
   "modules/viral_annotation/scripts/context.py": "3f72aa992b0a20323713b8405e4ccf41df898db791cfc9b6bd67662bfa852bfc",
   "modules/viral_annotation/scripts/dramv_flags.py": "e6275e720b04833d6914b056b92d341c0f9db6b7610239c823c7dae87228e092",
   "modules/viral_annotation/scripts/native_tables.py": "95494d46185d40e9c2abac2831f6bd7a0d257f2a2fc50d0d197b6aab730a1f2e",
