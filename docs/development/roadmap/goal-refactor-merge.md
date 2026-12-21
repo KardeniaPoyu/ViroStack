@@ -16,21 +16,21 @@ post-merge cluster checklist below.
 
 Merge first:
 
-- [ ] Merge `origin/main` into the branch, keeping main's fixes (DRAM GenBank patch environment,
+- [x] Merge `origin/main` into the branch, keeping main's fixes (DRAM GenBank patch environment,
       vConTACT3 queries without proteins, methods tool versions), moved into the module layout
       where the refactor relocated files. Re-run `plan_fingerprint.py check` and evidence digests.
 
 Code and compatibility items (from goal-decouple.md):
 
-- [ ] AMG summary placement: `amg_summary` or fold into `amg_evidence`; record why.
+- [x] AMG summary placement: `amg_summary` or fold into `amg_evidence`; record why.
 - [ ] `result_summary` names no module; `build.py` reads only the catalogue plus every
-      `votu_features` product (built-in, external, imported) merged by `votu`.
+      `votu_features` product (built-in, external, imported) merged by `votu`. (First half done, see below.)
 - [ ] `annotation.tsv` is a compatibility view defined by a mapping file in the module directory.
 - [ ] Old output paths (e.g. `results/result_summary/lifestyle_by_sample.tsv`) kept one release as
       compatibility copies byte-identical to the new products.
 - [ ] Built-in modules use the external-module layout (`skills/virome-maintain/references/adding-a-module.md`).
 - [ ] `00_common.R` reader by `product.column` with type checks from `features.columns.tsv`.
-- [ ] Regression hunt with `scripts/compare_baseline.py`; every difference explained.
+- [x] Regression hunt with `scripts/compare_baseline.py`; every difference explained (replayable groups; see below).
 - Accepted open item: the `functional_summary` fallback to `result_summary` stays as a bridge
   (owner decision 2026-12-05). Not removed in this round.
 
@@ -58,6 +58,73 @@ Owner or groupmates run these on the cluster after the merge:
 5. Route-two recipe with the real tools on the cluster.
 6. Compare the results with the gold standard; write the differences into the handoff.
 
+## Record (2026-12-21)
+
+**Merge.** `origin/main` 6429515 merged. vConTACT3 omissions went into
+`modules/gene_sharing/scripts/vcontact3_products.py` (the `workflow/scripts/clusters` file stays the
+compatibility wrapper; the tests now load the module file, because a monkeypatch on the wrapper does
+not reach the functions it re-exports). The methods per-module tool versions keep `module_versions`;
+the IMG/VR blast environment is declared as `tool_environments` in `modules/viral_annotation/module.yaml`,
+so `control/methods.py` names no module. Post-deploy identity tests point at
+`modules/gene_sharing/envs/vcontact3.post-deploy.sh`; the DRAM-v script stays beside `workflow/envs/dramv.yaml`.
+Eight fingerprints gained post-deploy files and new content hashes, no command changed; the gene_sharing
+evidence row was rebound with main's reasons plus R28.
+
+**AMG summary placement: a separate `amg_summary` module.** Its input is the saved evidence table, so it
+can run without `amg_evidence`; the three old reports (context, tiers, host) keep their bytes; folding it
+into `amg_evidence` would make the evidence module carry abundance and host inputs it does not otherwise
+need. Still open inside it: `legacy_reports.smk` reads `result_summary`'s `annotation.tsv` and
+`abundance.tsv` (see the compatibility-copy item below).
+
+**`result_summary` names no module (first half of the item).** The annotation view reads producer tables
+from `legacy_summary_sources` declarations in each producer's `module.yaml` (viral_annotation through a
+hook, host_prediction, crispr_host_prediction, contamination_flags, catalog_quality, viral_catalog):
+table, status, the role an import replaces, the typed product that can stand in, the iPHoP native
+companion. All 54 planned commands are unchanged (`plan_fingerprint.py check`: only module.yaml content
+hashes differ). `tests/test_result_summary_reads_declared_sources.py` fails on the earlier view. Left:
+`modules/result_summary/hooks.py` still asks for `viral_abundance` by name (abundance default), and the
+retained route (`retained_build.py`, `legacy-columns.json` adapters) still exists next to the typed
+route; `build.py` reading only typed products needs that route gone, which is the next item.
+
+**Regression hunt.** `compare_baseline.py` at a376ac9 (merge plus module map) against the D0 baseline,
+groups synthetic, methods, combined, recipe-plan-gold with the F4 adapters, solo with a private M1
+driver revision (the F4 capture driver refused `sample_summary_tables` without the empty `--catalog=`
+that main 17f9ad7 stopped rendering; M1 reads an absent empty input as that empty value). Result:
+every compared product equal or a declared new product, except these, all explained:
+- methods drafts (7 scenario exports, 3 synthetic drafts): the iPHoP batching sentence (main, merged
+  2026-12-05), the removed `table_adapters` row (D5), new `kegg.tpm`/`kegg.counts` rows (functional_summary,
+  `extend` connection, in CHANGELOG); export manifests change with the drafts' hashes.
+- `combo/all_modules` `feature_status.json`: a declared new product whose digest moved with its inputs.
+Not replayed: `archives` (its archived inputs are no longer at the recorded path in the research
+workspace), `r` and `plan-comparison` (the plan side is covered by the 54 fingerprints). Records are in
+the research workspace, `work/decouple-20261120/merge-f4-replay-a376ac9/` and `merge-m1-solo-a376ac9/`.
+
+**Still open, and why.**
+- `build.py` only reads typed products / `annotation.tsv` only from the mapping: the retained route still
+  builds `annotation.tsv` for imports and older inputs. Removing it needs each retained input to have a
+  typed equivalent with a byte comparison per table; the 2026-12-05 estimate (a day or more) holds.
+- Old paths as byte copies of the new products: `results/result_summary/lifestyle_*.tsv` and
+  `host_coupling*.tsv` are still written by the old writer from `annotation.tsv`. The typed
+  `host_summary` reads `host_links@1` products and the old writer reads the annotation columns; whether
+  the two give the same bytes on a full fixture has not been shown. See owner question 1.
+- Built-in modules in the external layout: `workflow/rules/{abundance_projection,common,databases}.smk`,
+  `modules/mag_catalog/mag.smk` with the shared MAG work directory, and per-module directories under
+  `workflow/scripts/` remain. Mechanical but wide; each move changes fingerprints and needs the replay.
+- `00_common.R` reader: the reader exists in the research workspace (`read_votu_features` in
+  `annotation_inputs.R`, sourced through `analysis_inputs.R`; type checks from `features.columns.tsv`).
+  The paper scripts still read the archived `votu_annotation.tsv`, which has no field dictionary; moving
+  them needs a `features.tsv` from a run on this code, i.e. the cluster run below.
+- Accepted bridge: `functional_summary` falls back to `result_summary` (owner, 2026-12-05).
+
 ## Owner questions
 
 (Added while working; one per line, each with what each option would change.)
+
+1. **Old report paths when the new module is off.** When `lifestyle_summary`/`host_summary` run in the
+   same run, the old `results/result_summary/` reports can become copies of their products. When they do
+   not run: (A) keep the old writer for one release, so existing configurations give the same files, or
+   (B) make the old path require the new module (CFG error with NEXT), so every old path is a true copy.
+   A changes nothing for existing projects but keeps two writers for a release; B removes the second
+   writer now but changes the DAG of every recipe with `result_summary` and asks users to enable the
+   modules. Either way, the host copy can differ from today's file if `host_links@1` and the annotation
+   columns disagree; that comparison has to come first.
