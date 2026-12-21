@@ -112,15 +112,6 @@ _CORE_REGISTRY: dict[str, ErrorInfo] = {
         "producing modules. A module setting that names an abundance set must name one of the chosen",
         f"source. Then rerun `{CHECK}`.",
     ),
-    "CFG025": _info(
-        "An old result_summary report is now a copy of a module's products, and that module is off",
-        "From this release the old report paths under results/result_summary/ (lifestyle_*.tsv,",
-        "host_coupling*.tsv) are byte copies of the products of the module named in the message, kept",
-        "for one release. Edit CONFIG: enable that module (modules.NAME.enabled: true); it reads the",
-        "products of the modules that produce the report's sources in this run. If the message says no",
-        "installed module produces the report, restore that module directory (or add it as an external",
-        f"module). Then rerun `{CHECK}`.",
-    ),
     # Resources, databases and external inputs
     "RES001": _info(
         "Database path or version is not configured",
