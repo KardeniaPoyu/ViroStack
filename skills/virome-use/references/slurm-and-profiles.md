@@ -124,11 +124,11 @@ days. If it dies, no new jobs are submitted and the run stops in an unclear stat
   #SBATCH --time=CONTROLLER_TIME_LIMIT
   #SBATCH --account=THE_USERS_ACCOUNT
   #SBATCH --partition=THE_USERS_PARTITION
+  eval "$(/path/to/controller/bin/conda shell.bash hook)" && conda activate /path/to/controller
   cd /path/to/workflow-checkout
   python scripts/pipeline.py run --config CONFIG --profile /data/study-a/profiles/slurm
   ```
-
-  Activate the controller environment inside the script the way the site requires.
+  Adding its `bin` to `PATH` is not enough ([why](environments.md#steps-for-one-lab-on-one-cluster)).
 
 - Option C, `one-allocation`: one allocation with a local profile, for sites with small per-user job limits.
   See [fewer-submissions](fewer-submissions.md). Ask the user first.

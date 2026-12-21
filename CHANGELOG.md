@@ -455,6 +455,12 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 
 ### Features (no method change)
 
+- **The catalog example's checker accepts the current result state.** `examples/catalog-smoke/check_expected.py`
+  still asked for `succeeded` after producers began to write `completed`, so it refused a correct run. Found by
+  running the example on a Linux cluster; `tests/test_catalog_smoke_example.py` now runs the checker.
+- **How to activate the controller in scripts and Slurm jobs.** The skill gives the exact lines, and `ENV001`
+  names a controller that was only put on `PATH` as the first thing to check.
+
 - **Defect fix, `extend --from-run`: a contributed module that reads typed products is compared together with
   the modules that provide them; reuse decisions change, no command, threshold or output of a module does.**
   The upstream of `taxonomy_consensus` was empty, because only the older untyped `requires` entries were

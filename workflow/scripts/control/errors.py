@@ -646,8 +646,10 @@ _CORE_REGISTRY: dict[str, ErrorInfo] = {
     # Environment smoke test
     "ENV001": _info(
         "An environment was created but a tool in it does not start",
-        "The message names the environment and the command. Fix the environment YAML (pin the",
-        "failing dependency; see workflow/envs/README.md) or the command in workflow/envs/smoke.yaml,",
+        "If a package is reported missing, first activate the controller environment with",
+        "`conda activate` (a changed PATH is not enough) and rerun `prepare --execute`. Otherwise the",
+        "message names the environment and the command: fix the environment YAML (pin the failing",
+        "dependency; see workflow/envs/README.md) or the command in workflow/envs/smoke.yaml,",
         "recreate with a fresh `--conda-prefix NEW_DIR` and rerun `prepare --execute`.",
     ),
     "ENV003": _info(

@@ -8,6 +8,9 @@ import json
 import re
 from pathlib import Path
 
+# The state a finished catalog reports; runs made before 2026-12-05 say "succeeded".
+FINISHED = ("completed", "succeeded")
+
 
 def require(value, message):
     if not value:
@@ -94,7 +97,7 @@ def check(project, run):
         require(digest(project / "inputs" / name) == sha, f"Synthetic input changed: {name}")
     out = run / "results" / "viral_catalog"
     status = json.loads((out / "status.json").read_text())
-    require(status.get("state") == "succeeded", "Catalog did not report successful completion")
+    require(status.get("state") in FINISHED, "Catalog did not report successful completion")
     require(
         status.get("candidate_count") == expected["candidate_count"]
         and status.get("representative_count") == expected["expected_clusters"],

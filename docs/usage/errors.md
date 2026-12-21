@@ -603,7 +603,7 @@ NEXT: Read the message: a rehearsal subsamples the read columns of the samples t
 <a id="env001"></a>
 ## ENV001: An environment was created but a tool in it does not start
 
-NEXT: The message names the environment and the command. Fix the environment YAML (pin the failing dependency; see workflow/envs/README.md) or the command in workflow/envs/smoke.yaml, recreate with a fresh `--conda-prefix NEW_DIR` and rerun `prepare --execute`.
+NEXT: If a package is reported missing, first activate the controller environment with `conda activate` (a changed PATH is not enough) and rerun `prepare --execute`. Otherwise the message names the environment and the command: fix the environment YAML (pin the failing dependency; see workflow/envs/README.md) or the command in workflow/envs/smoke.yaml, recreate with a fresh `--conda-prefix NEW_DIR` and rerun `prepare --execute`.
 
 <a id="env003"></a>
 ## ENV003: An environment cannot be pinned exactly

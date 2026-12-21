@@ -23,7 +23,18 @@ environments by hand. Each run records the packages it actually used.
 ## Steps for one lab on one cluster
 
 1. Create the controller once, in a shared, read-only place (commands: [environment specs](../../../workflow/envs/README.md)).
-   Everyone runs `pipeline.py` with that Python, for example `/share/virostack/controller/bin/python`.
+   Everyone activates it before running `pipeline.py`. In a script or over SSH, where `conda activate` is
+   not set up, use these lines:
+
+   ```bash
+   eval "$(/share/virostack/controller/bin/conda shell.bash hook)"
+   conda activate /share/virostack/controller
+   which python    # must print /share/virostack/controller/bin/python
+   ```
+
+   Do not put `controller/bin` in front of `PATH` instead. With another Conda environment active, as many
+   clusters do at login, the tool environments then start the controller's Python, and packages that are
+   installed look missing (`ENV001`).
 2. Build the tool environments once into a shared prefix:
 
    ```bash
