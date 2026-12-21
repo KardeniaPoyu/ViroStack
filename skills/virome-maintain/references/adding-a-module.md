@@ -65,6 +65,16 @@ change updates it and its test in `tests/test_methods.py` in the same change. `w
    check then compares `requires` with what the planned jobs read.
 10. `CHANGELOG.md`: what was added, and any method difference from a source script.
 
+## Replace a module with an external one
+
+1. `python scripts/module_conformance.py --impact OLD`: the modules a replacement reaches, and the
+   untouched ones. A module that reads files of `OLD` listed under `no_product_type` in
+   `tests/module-reads-open.json` needs those files by name; a product type alone does not replace them.
+2. Write the new module in its own directory with a `provides` of the same product type.
+3. `python scripts/pipeline.py release --output DIR --module-dir PATH`, then in the project turn `OLD` off and
+   the new module on.
+4. Compare the plans before and after, as `tests/test_module_swap.py` does: only the modules of step 1 may differ.
+
 ## Registering a module error
 
 Declare module-specific errors in `module.yaml`. Each entry has a globally unique `code` of three
