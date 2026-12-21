@@ -1,16 +1,46 @@
 # Goal: bring the plugin refactor to its merge bar (2026-12-21)
 
-## The bar (owner decision 2026-12-21, "方案一")
+## The bar (revised by the owner 2026-12-21)
 
-The plugin refactor merges into `main` when:
+The owner wants no further refactor after the merge: anything in core that still knows a specific
+tool or module goes before the merge; pure file moves can wait.
 
-1. the remaining decoupling **code** and **compatibility** items of
-   [goal-decouple.md](goal-decouple.md) are done (or recorded as an owner question / accepted open item);
-2. the full local `python scripts/check.py` passes (not `--quick`);
-3. the small-data (toy and fixture) acceptance the repository provides passes.
+Before the merge:
 
-Cluster acceptance is **not** part of this bar. Those items stay open and move to the
-post-merge cluster checklist below.
+1. (a) The summary build reads only the catalogue plus the declared typed products (`votu_features@1`
+   and the other declared kinds) merged by `votu`. No hard-coded tool list, no tool-prefixed field
+   list and no fixed adapter table is left in core; the retained route (`retained_build.py` and the
+   native-table readers it dispatches) goes.
+2. (b) `annotation.tsv` is generated only from the mapping file in the `result_summary` module
+   directory (`legacy-columns.json`).
+3. (c) Owner decisions 1 and 2 below, with their compatibility copies.
+4. Each change comes with a test that fails on the old code. The full local `python scripts/check.py`
+   (not `--quick`), `plan_fingerprint.py check`, `evidence_digest.py check` and the catalog-smoke
+   example pass.
+5. The baseline regression replay of the previous session (`scripts/compare_baseline.py`, the five
+   groups recorded below) is re-run and every difference explained; outputs that change only because
+   of decision 2 are expected.
+
+Owner decisions (2026-12-21), answering the two questions at the end of this file:
+
+1. Old report paths when `lifestyle_summary` / `host_summary` are not running: the old writer is not
+   kept. The run stops with a new error code whose NEXT line tells the user to enable the new module.
+   When the new modules run, the old paths are byte copies of the new products, kept for one release.
+2. Host report values: the old path takes the new values (`iphop:default`, the new CrisprOpenDB
+   `method` text). CHANGELOG records this as a method change (column value meaning), separate from
+   refactoring.
+
+Cluster acceptance is not part of this bar.
+
+## Post-merge checklist (left open on purpose)
+
+- Built-in modules move to the external-module layout (pure file moves; the loader accepts both):
+  `workflow/rules/{abundance_projection,common,databases}.smk`, `modules/mag_catalog/mag.smk` with the
+  shared MAG work directory, per-module directories under `workflow/scripts/`.
+- The R reader in the paper scripts (`read_votu_features` by `product.column` with type checks from
+  `features.columns.tsv`); needs a `features.tsv` from a run on this code.
+- The `functional_summary` fallback to `result_summary` (accepted bridge, owner decision 2026-12-05).
+- All cluster acceptance (list below).
 
 ## Items
 
@@ -28,8 +58,7 @@ Code and compatibility items (from goal-decouple.md):
 - [ ] `annotation.tsv` is a compatibility view defined by a mapping file in the module directory.
 - [ ] Old output paths (e.g. `results/result_summary/lifestyle_by_sample.tsv`) kept one release as
       compatibility copies byte-identical to the new products.
-- [ ] Built-in modules use the external-module layout (`skills/virome-maintain/references/adding-a-module.md`).
-- [ ] `00_common.R` reader by `product.column` with type checks from `features.columns.tsv`.
+- Post-merge (revised bar): built-in modules in the external-module layout; the `00_common.R` reader.
 - [x] Regression hunt with `scripts/compare_baseline.py`; every difference explained (replayable groups; see below).
 - Accepted open item: the `functional_summary` fallback to `result_summary` stays as a bridge
   (owner decision 2026-12-05). Not removed in this round.
@@ -46,7 +75,7 @@ meaning, threshold) stops and its question goes to the end of this file.
 - Plan fingerprints and evidence digests are current, with the reason for each change in the commit.
 - No push, no merge into `main`; the owner merges.
 
-## Post-merge cluster checklist (not part of the merge bar)
+## Post-merge cluster checklist
 
 Owner or groupmates run these on the cluster after the merge:
 
