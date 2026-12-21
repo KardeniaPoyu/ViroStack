@@ -455,6 +455,12 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 
 ### Refactor: decoupling (no method change)
 
+- **`annotation.tsv` takes its columns only from `modules/result_summary/legacy-columns.json`.** The
+  fixed columns were already there; the sparse columns (CheckV detail, iPHoP ranks, eggNOG, DRAM-v) are
+  now listed in `sparse_columns` too, and a declared `compatibility_name` outside the file no longer adds
+  a column to the old view. Such a field stays in `features.tsv` under its product name. Every column the
+  built-in modules declare is in the file, so their `annotation.tsv` is unchanged.
+
 - **The old lifestyle and host report paths of `result_summary` are copies of `lifestyle_summary` and
   `host_summary` (owner decision 2026-12-21; interface change).** When `result_summary` has the sources
   of one of these reports, the module that now writes it must be enabled, otherwise `check` stops with

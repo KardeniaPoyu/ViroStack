@@ -100,12 +100,12 @@ def test_summary_reconstructs_sparse_legacy_header_from_the_merged_receipt(tmp_p
                         "first": {
                             "type": "number",
                             "unit": "records",
-                            "compatibility_name": "first",
+                            "compatibility_name": "eggnog_ko",
                         },
                         "second": {
                             "type": "number",
                             "unit": "records",
-                            "compatibility_name": "second",
+                            "compatibility_name": "dramv_ko_ids",
                         },
                     },
                 }
@@ -132,6 +132,56 @@ def test_summary_reconstructs_sparse_legacy_header_from_the_merged_receipt(tmp_p
         text=True,
     )
     rows = (out / "annotation.tsv").read_bytes().split(b"\r\n")
-    assert rows[0].split(b"\t")[-2:] == [b"second", b"first"]
+    assert rows[0].split(b"\t")[-2:] == [b"dramv_ko_ids", b"eggnog_ko"]
     assert rows[1].split(b"\t")[-2:] == [b"0", b"NA"]
     assert rows[2].split(b"\t")[-2:] == [b"", b"2"]
+
+
+def test_a_column_outside_the_mapping_file_stays_out_of_the_annotation_view(tmp_path):
+    """annotation.tsv takes its columns only from legacy-columns.json; others stay in features.tsv."""
+    import hashlib
+
+    catalog = tmp_path / "catalog.fna"
+    catalog.write_text(">a\nACGT\n")
+    table = tmp_path / "table.tsv"
+    table.write_text("votu\tscore\na\t2\n")
+    receipt = tmp_path / "table.status.json"
+    receipt.write_text(
+        json.dumps(
+            {
+                "output_schema_version": 1,
+                "state": "completed",
+                "catalog_sha256": hashlib.sha256(catalog.read_bytes()).hexdigest(),
+                "table_sha256": hashlib.sha256(table.read_bytes()).hexdigest(),
+                "observed_fields": {"a": ["score"]},
+            }
+        )
+    )
+    products = {
+        "import.saved": {
+            "type": "votu_features@1",
+            "table": str(table),
+            "status": str(receipt),
+            "fields": {"score": {"type": "number", "unit": "records", "compatibility_name": "toy_score"}},
+        }
+    }
+    out = tmp_path / "output"
+    subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            str(SCRIPT),
+            "--catalog",
+            str(catalog),
+            "--products-json",
+            json.dumps(products),
+            "--outdir",
+            str(out),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    header = (out / "annotation.tsv").read_bytes().split(b"\r\n")[0].split(b"\t")
+    assert b"toy_score" not in header
+    assert "import.saved.score" in (out / "features.tsv").read_text().splitlines()[0].split("\t")

@@ -91,6 +91,13 @@
     "contamination_flag_reason",
     "contamination_flags_state"
   ],
+  "sparse_columns_comment": "Columns written after the fixed ones only when a vOTU has a value, in the order they are first met (vOTUs in catalog order, then producers in order). No other column enters annotation.tsv.",
+  "sparse_columns": [
+    "checkv_contig_length", "checkv_provirus", "checkv_proviral_length", "checkv_gene_count", "checkv_viral_genes", "checkv_host_genes", "checkv_miuvig_quality", "checkv_completeness_method", "checkv_kmer_freq", "checkv_warnings",
+    "iphop_host_domain", "iphop_host_phylum", "iphop_host_class", "iphop_host_order", "iphop_host_family", "iphop_host_genus",
+    "eggnog_gene_count", "eggnog_cog_category_count", "eggnog_ko_count", "eggnog_ec_count", "eggnog_pfam_count", "eggnog_cazy_count", "eggnog_cog_categories", "eggnog_preferred_names", "eggnog_go_terms", "eggnog_ec", "eggnog_ko", "eggnog_pathways", "eggnog_modules", "eggnog_reactions", "eggnog_cazy", "eggnog_pfam",
+    "dramv_gene_count", "dramv_ko_count", "dramv_pfam_count", "dramv_cazy_count", "dramv_flagged_gene_count", "dramv_metabolic_gene_count", "dramv_amg_gene_count", "dramv_transposon_count", "dramv_ko_ids", "dramv_kegg_hits", "dramv_pfam_hits", "dramv_cazy_ids", "dramv_amg_flags", "dramv_rank_summary"
+  ],
   "required_cells": [
     "length"
   ],

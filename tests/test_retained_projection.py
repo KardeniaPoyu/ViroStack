@@ -20,12 +20,17 @@ def test_inert_observations_round_trip_through_common_compatibility_writer(tmp_p
     catalog.write_text(">z\nAA\n>a\nAAAA\n")
     groups = {
         "retained.alpha": {
-            "z": {"Boolean?": False, "Only last": 7},
-            "a": {"Explicit blank": None, "Numeric Zero": 0, "Saved NA": "NA", "Boolean?": True},
+            "z": {"checkv_provirus": False, "checkv_warnings": 7},
+            "a": {
+                "checkv_viral_genes": None,
+                "checkv_gene_count": 0,
+                "checkv_kmer_freq": "NA",
+                "checkv_provirus": True,
+            },
         },
         "retained.beta": {
-            "a": {"Quoted label!": 'a "quotation"', "Spelling": "000.00"},
-            "z": {"Spelling": "1e+3"},
+            "a": {"eggnog_preferred_names": 'a "quotation"', "eggnog_ko": "000.00"},
+            "z": {"eggnog_ko": "1e+3"},
         },
     }
     states = {"retained.alpha": "succeeded", "retained.beta": "no_hits"}
@@ -35,7 +40,8 @@ def test_inert_observations_round_trip_through_common_compatibility_writer(tmp_p
     write_summary(catalog, products, {"emitter_order": list(groups)}, output)
 
     # Old code added previously unseen column labels in sorted-ID row order and
-    # wrote the original scalar values with csv.DictWriter.
+    # wrote the original scalar values with csv.DictWriter. The labels are sparse columns of the
+    # mapping file, the only extra columns annotation.tsv takes.
     layout = json.loads((SCRIPTS.parent / "legacy-columns.json").read_text())
     original = [
         {"votu": ident, "length": length, **{key: "disabled" for key in layout["source_states"]}}

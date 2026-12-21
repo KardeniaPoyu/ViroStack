@@ -116,6 +116,8 @@ def write_annotation(output, rows, columns, *, states, extras, aliases=None, pas
     if isinstance(extras, str):
         raise ValueError("Legacy extras must be an ordered list of column names")
     extras = [_text(name, "legacy extra column") for name in extras]
+    if unmapped := sorted(set(extras) - set(layout["sparse_columns"])):
+        raise ValueError(f"Columns outside the annotation mapping file: {unmapped}")
     header = [*layout["columns"], *passthrough.values(), *extras]
     if len(header) != len(set(header)):
         raise ValueError("Duplicate column in the legacy annotation layout")
