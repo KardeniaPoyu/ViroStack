@@ -162,6 +162,8 @@ def test_plan_binds_native_iphop_directory_and_abundance_status(tmp_path, blank_
                 "modules": {
                     "host_prediction": {"enabled": True},
                     "viral_abundance": {"enabled": True},
+                    # The old host report is a copy of host_summary's products (CFG025).
+                    "host_summary": {"enabled": True},
                     "result_summary": {
                         "enabled": True,
                         "parameters": {

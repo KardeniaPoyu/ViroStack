@@ -14,11 +14,9 @@ sys.path.insert(0, str(ROOT))
 from modules.result_summary.scripts.compatibility_view import write_annotation  # noqa: E402
 
 SCRIPT = ROOT / "modules/result_summary/scripts/compatibility_view.py"
-# SHA-256 of the earlier annotation.tsv on these synthetic inputs: "empty" from b0d1969; "saved" from the
-# writer before sparse columns had to be in the mapping file (90e0c94), since its two native extra headers
-# are now real sparse columns of legacy-columns.json (b0d1969 gave 2886011... with unmapped names).
+# SHA-256 of the b0d1969 annotation.tsv on these synthetic inputs.
 GOLD = {
-    "saved": "2d4dd7e9b24881f936d6171d11e40cbeeca2afeaa46fd485f2f1e156df6cec6b",
+    "saved": "288601138319cceb818b9e95e9cdf7224d6272d3fb78dbf8e79edc5ea6aa8c7c",
     "empty": "b7d193497035fc391e3478011876861f3053e7a82baf576879494712fa4545a4",
 }
 
@@ -37,7 +35,7 @@ def saved_fixture(tmp_path):
     catalog.write_text(">z9\nACGTAC\n>a1\nAC\n")
     quality = tmp_path / "quality.tsv"
     quality.write_text(
-        "contig_id\tcheckv_quality\tmystery_z\tcheckv_kmer_freq\n"
+        "contig_id\tcheckv_quality\tmystery_z\tcheckv_mystery_a\n"
         "z9\tLow-quality\tNA\t\n"
         "a1\tHigh-quality\tqué\t0\n"
     )
@@ -92,7 +90,7 @@ def test_compatibility_cli_matches_legacy_saved_comparison(tmp_path):
         [
             {"column": "catalog.identity.length", "compatibility_name": "length"},
             {"column": "quality.report.quality", "compatibility_name": "checkv_quality"},
-            {"column": "quality.report.a", "compatibility_name": "checkv_kmer_freq"},
+            {"column": "quality.report.a", "compatibility_name": "checkv_mystery_a"},
             {"column": "quality.report.z"},
             {"column": "demo.composition.a"},
             {"column": "demo.composition.b"},
@@ -103,12 +101,12 @@ def test_compatibility_cli_matches_legacy_saved_comparison(tmp_path):
         json.dumps(
             {
                 "states": {"checkv": {"state": "completed"}},
-                "aliases": {"quality.report.z": "checkv_warnings"},
+                "aliases": {"quality.report.z": "checkv_mystery_z"},
                 "passthrough": {
                     "demo.composition.b": "demo__composition__b",
                     "demo.composition.a": "demo__composition__a",
                 },
-                "extras": ["checkv_warnings", "checkv_kmer_freq"],
+                "extras": ["checkv_mystery_z", "checkv_mystery_a"],
             }
         )
     )

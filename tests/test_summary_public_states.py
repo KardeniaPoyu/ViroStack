@@ -80,7 +80,9 @@ def test_every_state_word_is_public_and_the_origin_is_apart(tmp_path):
     assert rows[0]["dramv_state"] == "completed" and rows[0]["phabox_state"] == "completed"
     status = json.loads((out / "status.json").read_text())
     assert {status[key] for key in ("state", "abundance", "lifestyle", "host")} <= PUBLIC
-    assert (status["lifestyle"], status["host"]) == ("completed", "completed")
+    # A standalone build writes no old report: they are copies of lifestyle_summary and host_summary,
+    # published by the plan's publish step (owner decision 2026-12-21).
+    assert (status["lifestyle"], status["host"]) == ("disabled", "disabled")
 
 
 def test_an_extension_reads_the_words_and_writes_public_states(tmp_path):

@@ -92,6 +92,8 @@
     "contamination_flags_state"
   ],
   "sparse_columns_comment": "Columns written after the fixed ones only when a vOTU has a value, in the order they are first met (vOTUs in catalog order, then producers in order). No other column enters annotation.tsv.",
+  "sparse_column_prefixes_comment": "Also sparse: a column a source keeps under this prefix that the list does not name (an earlier view wrote every native CheckV column as checkv_<column>).",
+  "sparse_column_prefixes": ["checkv_"],
   "sparse_columns": [
     "checkv_contig_length", "checkv_provirus", "checkv_proviral_length", "checkv_gene_count", "checkv_viral_genes", "checkv_host_genes", "checkv_miuvig_quality", "checkv_completeness_method", "checkv_kmer_freq", "checkv_warnings",
     "iphop_host_domain", "iphop_host_phylum", "iphop_host_class", "iphop_host_order", "iphop_host_family", "iphop_host_genus",

@@ -51,6 +51,18 @@ def _observed(product, receipt, fields, identifiers):
     return history
 
 
+def in_mapping(name, layout):
+    """Whether the mapping file admits ``name`` as a sparse column (listed, or under a listed prefix)."""
+    return (
+        isinstance(name, str)
+        and name not in layout["columns"]
+        and (
+            name in layout["sparse_columns"]
+            or any(name.startswith(prefix) for prefix in layout["sparse_column_prefixes"])
+        )
+    )
+
+
 def _extra_columns(rows, products, receipts, emitter_order, aliases, sparse, identifier):
     """Sparse columns in first-met order; only the mapping file's sparse columns enter the view."""
     identifiers = {row[identifier] for row in rows}
@@ -60,7 +72,7 @@ def _extra_columns(rows, products, receipts, emitter_order, aliases, sparse, ide
         dynamic = {
             field: aliases[f"{product}.{field}"]
             for field in fields
-            if aliases.get(f"{product}.{field}") in sparse
+            if in_mapping(aliases.get(f"{product}.{field}"), sparse)
         }
         if dynamic:
             history = _observed(product, receipts[product], fields, identifiers)
@@ -138,7 +150,5 @@ def build_history(
         ),
         "aliases": alias_map,
         "passthrough": dict(passthrough),
-        "extras": _extra_columns(
-            rows, products, receipts, emitter_order, alias_map, set(layout["sparse_columns"]), identifier
-        ),
+        "extras": _extra_columns(rows, products, receipts, emitter_order, alias_map, layout, identifier),
     }
