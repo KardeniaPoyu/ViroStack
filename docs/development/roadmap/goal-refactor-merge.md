@@ -223,6 +223,12 @@ stops are the same, except that recipe-plan-gold now stops one rule earlier, at 
 `taxonomy_consensus` input of `build_result_summary` (decision 4). Same next step, plus the harness must
 supply the `taxonomy_consensus` products.
 
+**Catalog-smoke with Conda (2026-12-22, at 990654f).** With a local Miniforge Conda, the README steps
+`create_project.py`, `pipeline.py check` and `pipeline.py plan --profile` passed (8 planned jobs,
+`build_viral_catalog` through `publish_catalog_membership_features`). `prepare` and `run` were not run
+on this machine: the pinned environments are linux-64 and this machine is macOS arm64 (needs Linux
+x86_64).
+
 ## Owner questions
 
 (Added while working; one per line, each with what each option would change.)
