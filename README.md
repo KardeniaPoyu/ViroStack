@@ -13,11 +13,11 @@
   <a href="profiles/README.md"><img alt="Executor: local or Slurm" src="https://img.shields.io/badge/executor-local%20%7C%20Slurm-1f6feb"></a>
   <a href="docs/modules/README.md"><img alt="35 modules" src="https://img.shields.io/badge/modules-35-7c3aed"></a>
   <a href="skills/virome-use/SKILL.md"><img alt="AI-assisted use and repair" src="https://img.shields.io/badge/AI--assisted-use%20%26%20repair-f4b740"></a>
+  <a href="https://github.com/skitse/ViroStack/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/skitse/ViroStack/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <!--
-    Add these once they exist (replace ORG/REPO, the workflow file, licence and DOI):
-    <a href="https://github.com/ORG/REPO/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/ORG/REPO/actions/workflows/tests.yml/badge.svg"></a>
-    <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-LICENSE_ID-blue"></a>
-    <a href="https://github.com/ORG/REPO/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ORG/REPO"></a>
+    Add these once they exist (replace the DOI and journal):
+    <a href="https://github.com/skitse/ViroStack/releases"><img alt="Release" src="https://img.shields.io/github/v/release/skitse/ViroStack"></a>
     <a href="https://doi.org/ZENODO_DOI"><img alt="DOI" src="https://zenodo.org/badge/DOI/ZENODO_DOI.svg"></a>
     <a href="https://doi.org/PAPER_DOI"><img alt="Cite the paper" src="https://img.shields.io/badge/cite-JOURNAL-orange"></a>
   -->
@@ -279,7 +279,7 @@ ViroStack orchestrates published tools and databases. Please also cite the tools
 
 ## Developed by
 
-ViroStack is developed and maintained by **LAB_NAME** at **INSTITUTION** ([LAB_URL](https://LAB_URL)).
+ViroStack is developed and maintained by **Shiqing Wang** and the **Boa Yang Lab** at **Minzu University of China**.
 
 <!-- Optional: lab logo at docs/assets/lab-logo.svg, contributor list, funding acknowledgements (FUNDER, GRANT_ID). -->
 
@@ -287,8 +287,8 @@ Contributions are welcome: see [Contributing](CONTRIBUTING.md).
 
 ## License
 
-LICENSE_NAME. See [LICENSE](LICENSE). Third-party programs, databases and model weights keep their own licenses and access conditions.
+MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). Third-party programs, databases and model weights keep their own licenses and access conditions.
 
 ## Contact
 
-Questions and bug reports: GitHub issues at ISSUES_URL. Scientific correspondence: CONTACT_NAME (CONTACT_EMAIL).
+Questions and bug reports: [GitHub issues](https://github.com/skitse/ViroStack/issues). Scientific correspondence: Shiqing Wang (sonnet@muc.edu.cn).

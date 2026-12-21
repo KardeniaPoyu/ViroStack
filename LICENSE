@@ -1,12 +1,25 @@
-PUBLIC RELEASE CLEARANCE PENDING
+MIT License
 
-This development checkout is not yet offered under a blanket public redistribution
-license. Copyright ownership and compatibility of migrated code and external
-components must be confirmed before publishing a release.
+Copyright (c) 2026 Shiqing Wang and the Boa Yang Lab
 
-The intended distribution is open source. Do not infer an MIT, BSD, GPL or other
-license from this statement. A confirmed license must replace this notice before
-public release, with the required third-party notices preserved.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Referenced third-party programs, databases and model weights retain their own
-licenses and access conditions. They are not relicensed by this repository.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Files listed in THIRD_PARTY_NOTICES.md keep their own licences. Tools, models
+and databases that the workflow installs or that users obtain are not part of
+the Software and keep their own terms.

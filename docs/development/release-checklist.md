@@ -5,10 +5,11 @@ nothing here has been done unless it is ticked.
 
 ## Owner decisions and steps
 
-- [ ] Repository licence (D8, leaning MIT): confirm the journal's software policy, who owns the code
+- [x] Repository licence (D8): MIT, "Copyright (c) 2026 Shiqing Wang and the Boa Yang Lab" (owner, 2026-12-21; branch `release-prep`). Earlier text:
+      Repository licence (D8, leaning MIT): confirm the journal's software policy, who owns the code
       migrated from the earlier workflows, and the copyright holder name; then replace `LICENSE` and fill
       `CITATION.cff` (authors, repository URL).
-- [ ] Paste the full CheckV `LICENSE` text into `THIRD_PARTY_NOTICES.md` (verbatim from the upstream
+- [x] Paste the full CheckV `LICENSE` text into `THIRD_PARTY_NOTICES.md` (verbatim from the upstream
       repository).
 - [ ] Optional: compare `workflow/scripts/vendor/faprotax/collapse_table.py` with the official FAPROTAX
       download (needs a small download).
