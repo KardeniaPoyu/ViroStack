@@ -183,8 +183,9 @@ each fails on 13333b3. A report with an imported input keeps the old calculation
 
 **Done (b) for the typed route.** `legacy-columns.json` lists `sparse_columns`; the view admits no
 other extra column (`tests/test_assemble_summary.py::test_a_column_outside_the_mapping_file_stays_out_of_the_annotation_view`
-fails on 90e0c94). The saved-comparison fixture of `tests/test_compatibility_view.py` used two
-invented header names; they became real sparse columns and its gold hash was re-taken on 90e0c94.
+fails on 90e0c94). Native CheckV columns the list does not name enter under the declared `checkv_`
+prefix, as in D0, so the D0 gold hashes of `tests/test_compatibility_view.py` and the catalog_quality
+retained-header test still hold.
 
 **Decisions 3 and 4 (answered the same day).** Thresholds: `taxonomy_consensus` hook
 `taxonomy_thresholds` is the only reader; `result_summary.extensions.imgvr_*` are declared moved
