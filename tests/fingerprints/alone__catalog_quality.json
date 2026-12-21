@@ -4,7 +4,7 @@
   "modules/catalog_quality/scripts/products.py": "2826c4b49e6e4bec26d61104f6b7c27c512a5e84be8a0e267ad4f53ee92439e8",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
   "modules/viral_abundance/scripts/abundance_bundle.py": "138ec706398ab4a335dd134675da37dcb896bc6d92483e8343b100e4befe0e8b",
-  "workflow/scripts/control/config.py": "7bfd999aea4d7ae10efc3c4522f68c21000e278bf862914dbe1d4904bce8f57a",
+  "workflow/scripts/control/config.py": "a4a73a80e20ec72d389c43abc48cfec41a3eaf38f3b5edfde99d83a3fb951ef6",
   "workflow/scripts/control/errors.py": "b820d4574904ff76edb48844fe45bf57b847c5c81f1b34c2610bea23341d3ad5",
   "workflow/scripts/control/identity.py": "87b552b87ec68e24fbf78f7c8d4970275cbd0e48564ed794890675d3fb67f5aa",
   "workflow/scripts/control/module_hooks.py": "3a24ffa0c525e9f235257feae210369b58c8b9d082750138b13df9cc0a131863",

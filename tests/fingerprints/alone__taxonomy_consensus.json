@@ -1,6 +1,6 @@
 {
  "code": {
-  "modules/taxonomy_consensus/module.yaml": "6939aebd1c6ab5199ef323f6a3e53f7f663fe6f33d0387cfcc9ecfa88ba52e8c",
+  "modules/taxonomy_consensus/module.yaml": "609ba677db4f23f98da16e50b70bcd9dfcc7cc31009a1f5d96dbd7d432d5a176",
   "modules/taxonomy_consensus/scripts/consensus.py": "f1360150c311bbd408a97c9991a029916f1cf72c7fae9222745b1c009bb147c9",
   "modules/taxonomy_consensus/scripts/policies.py": "0b7915f515295f7384708242cdeb334217f9a75f65ab226af4217324d32383db",
   "modules/taxonomy_consensus/scripts/project.py": "eee878702df55155988f1b8effbdf3f2bd6286f1c460370ead9a167103071739",
