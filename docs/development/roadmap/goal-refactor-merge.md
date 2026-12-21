@@ -29,6 +29,15 @@ Owner decisions (2026-12-21), answering the two questions at the end of this fil
 2. Host report values: the old path takes the new values (`iphop:default`, the new CrisprOpenDB
    `method` text). CHANGELOG records this as a method change (column value meaning), separate from
    refactoring.
+3. Imported tables and matrices (question 3): option (C) for this merge. Imports keep the old
+   calculation for one release, strictly in the import case. Option (A), imports as typed products of
+   their owner modules and the four matrices as an imported `abundance_set@1`, is delivered by the
+   takeover redo on the merged main, which then removes the old calculation.
+4. Consensus taxonomy (question 4): `taxonomy_consensus` alone owns the IMG/VR thresholds; the
+   duplicate `result_summary.extensions.imgvr_identity_percent`/`imgvr_query_coverage_percent` go (a
+   default that differed would be a CHANGELOG method change). When the summary has taxonomy sources and
+   `taxonomy_consensus` is off, the run stops with an error code whose NEXT line says to enable it;
+   the consensus columns are never left silently empty.
 
 Cluster acceptance is not part of this bar.
 
@@ -41,6 +50,11 @@ Cluster acceptance is not part of this bar.
   `features.columns.tsv`); needs a `features.tsv` from a run on this code.
 - The `functional_summary` fallback to `result_summary` (accepted bridge, owner decision 2026-12-05).
 - All cluster acceptance (list below).
+- Imports as typed products (decision 3, option A), delivered by the takeover redo on the merged main:
+  each `result_summary.imports` table becomes a typed product of its owner module, the four abundance
+  matrices an imported `abundance_set@1`; then the old calculation kept for imports goes (the
+  `recomputed` branch of `publish_summary_reports.py`, the import-only consensus derivation and the
+  retained readers).
 
 ## Items
 
@@ -172,9 +186,21 @@ other extra column (`tests/test_assemble_summary.py::test_a_column_outside_the_m
 fails on 90e0c94). The saved-comparison fixture of `tests/test_compatibility_view.py` used two
 invented header names; they became real sparse columns and its gold hash was re-taken on 90e0c94.
 
-**Open (a).** The retained route stays: removing it needs answers to questions 3 and 4, a typed
-product for the IMG/VR metadata columns (`imgvr_lineage`, `imgvr_host`, ...) and a byte comparison
-per retained table. Estimate unchanged (a day or more after the answers).
+**Decisions 3 and 4 (answered the same day).** Thresholds: `taxonomy_consensus` hook
+`taxonomy_thresholds` is the only reader; `result_summary.extensions.imgvr_*` are declared moved
+(`moved_parameters` now accepts a dotted name), so `check` names their new place and methods drafts keep
+the two rows. Defaults were equal (95, 85): no value changes. CFG026 (declared by `result_summary`):
+the summary has geNomad, PhaBOX or IMG/VR from this run and `taxonomy_consensus` is off; the source
+roles are declared by `taxonomy_consensus` (`legacy_summary_derivations.consensus.sources`). Both
+ecology recipes enable it. `tests/test_taxonomy_ownership.py` (5 tests) fails on f956c01.
+
+**Open (a).** With decision 3 the retained route may stay only for imports; today it still builds
+`annotation.tsv` whenever a this-run producer has no typed stand-in (`legacy_summary_sources` without
+`typed_product`: the viral_annotation tools, iPHoP, CrisprOpenDB, contamination flags), whenever
+`feature_products` are listed, or with a non-legacy taxonomy policy. Left for (a): route those roles
+through their typed products, give the IMG/VR metadata columns (`imgvr_lineage`, `imgvr_host`, ...) a
+typed product, compare `annotation.tsv` byte for byte per role, then restrict `_needs_legacy` to
+imports. Not started in this session; estimate unchanged (a day or more).
 
 **Replay at d3dfd00** (same groups, adapters and controller as a376ac9; records in the research
 workspace, `merge-f4-replay-d3dfd00/`, `merge-m1-solo-d3dfd00/`). Not a pass: every group stopped in
@@ -211,7 +237,7 @@ modules' products and freezes a release; then re-run and compare product by prod
    lifestyle reports showed no such difference in the module's own fixture test, but have not been
    compared on a full fixture either.
 
-Answered 2026-12-21: questions 1 and 2 (decisions 1 and 2 at the top of this file).
+Answered 2026-12-21: questions 1 to 4 (decisions 1 to 4 at the top of this file).
 
 3. **Imported tables and matrices in the typed-only world (interface).** `result_summary.imports`
    (written by `init --abundance-dir`, layout import and `extend`) names native tool tables and the four
