@@ -70,3 +70,8 @@ snapshot_assets:
 
 legacy_summary_readers:
   crispropendb: {order: 60, sources: [crispropendb], reader: crispropendb}
+# Tables result_summary's annotation view reads from this module unless the summary imports the role
+# (modules/result_summary/annotation_view.smk; paths relative to this module's result directory).
+legacy_summary_sources:
+  # CrisprOpenDB is parallel host evidence. An explicit import replaces this module's features product.
+  crispropendb: {order: 30, table: host_evidence.tsv, status: status.json, replaced_product: features}

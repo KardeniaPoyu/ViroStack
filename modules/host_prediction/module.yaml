@@ -93,3 +93,12 @@ legacy_summary_adapters:
     files: [iphop, iphop_record, iphop_native]
     alternatives: [[iphop], [iphop_record], [iphop_record, iphop_native]]
     error: iPHoP adapter requires one genus TSV or one prediction record, with its optional native directory.
+# Tables result_summary's annotation view reads from this module unless the summary imports the role
+# (modules/result_summary/annotation_view.smk; paths relative to this module's result directory).
+legacy_summary_sources:
+  iphop_record:
+    order: 20
+    table: prediction/predictions.json
+    unless: iphop
+    # The native directory goes with the record when the summary reads iPHoP through its adapter.
+    companion: {adapter: iphop, role: iphop_native, table: prediction/native}

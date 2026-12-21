@@ -57,5 +57,5 @@
   "verified/e2e_86599",
   "verified/viral_detection_dvf"
  ],
- "snakemake": "9.27.1"
+ "snakemake": "9.27.2"
 }

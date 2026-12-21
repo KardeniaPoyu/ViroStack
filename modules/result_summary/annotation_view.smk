@@ -3,6 +3,7 @@
 import json
 import shlex
 from control.module_hooks import load_hooks
+from control.owner_declarations import ordered_owner_data
 from control.product_bindings import select_bundle_for_member
 from lib.feature_products import FEATURE_TYPE
 from lib.abundance_bundle import ABUNDANCE_METRICS
@@ -16,39 +17,17 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
         # Imported clusters and members meet the catalog's membership rules (CFG021, audit V54).
         CTX.imported_membership(_summary_sources["members"], _summary_sources["clusters"])
     _summary_statuses = {}
-    if CTX.enabled("viral_annotation"):
-        for _tool, _selected in CTX.module("viral_annotation")["tools"].items():
-            if _selected and _tool not in _summary_sources:
-                _summary_sources[_tool] = CTX.result(
-                    "viral_annotation",
-                    _tool,
-                    "taxonomy.tsv" if _tool == "genomad" else "native.tsv",
-                )
-                _summary_statuses[_tool] = CTX.result("viral_annotation", _tool, "status.json")
-    if "dramv" in _summary_sources:
-        _summary_sources["dramv"] = CTX.dramv_annotations()
-        # The state comes from the table read: the producer's status only with its own table; an
-        # imported DRAM-v table (another module's import wins over the producer) has none (audit V49).
-        if _summary_sources["dramv"] != CTX.result("viral_annotation", "dramv", "annotations.tsv"):
-            _summary_statuses.pop("dramv", None)
-    if CTX.enabled("host_prediction") and "iphop" not in _summary_sources:
-        _summary_sources["iphop_record"] = CTX.result("host_prediction", "prediction", "predictions.json")
-    # CrisprOpenDB is parallel host evidence: imports.crispropendb, else the same run's module.
-    # An import has no status.json: its state is `completed`, origin `imported` (as every import).
-    if CTX.enabled("crispr_host_prediction") and "crispropendb" not in _summary_sources:
-        _summary_sources["crispropendb"] = CTX.result("crispr_host_prediction", "host_evidence.tsv")
-        _summary_statuses["crispropendb"] = CTX.result("crispr_host_prediction", "status.json")
-    # Likely-bacterial / plasmid-like flags are appended as columns; nothing is filtered.
-    if CTX.enabled("contamination_flags") and "contamination_flags" not in _summary_sources:
-        _summary_sources["contamination_flags"] = CTX.result("contamination_flags", "votu_flags.tsv")
-        _summary_statuses["contamination_flags"] = CTX.result("contamination_flags", "status.json")
-    if CTX.enabled("catalog_quality") and "checkv" not in _summary_sources:
-        _summary_sources["checkv"] = CTX.result("catalog_quality", "quality_summary.tsv")
-        _summary_statuses["checkv"] = CTX.result("catalog_quality", "status.json")
-    if CTX.enabled("viral_catalog"):
-        for _name, _file in (("members", "members.tsv"), ("clusters", "clusters.tsv")):
-            if _name not in _summary_sources:
-                _summary_sources[_name] = CTX.result("viral_catalog", _file)
+    # Producers declare the tables this view reads (legacy_summary_sources in their module.yaml), in
+    # declaration order: a table entry is read when its module is enabled and the summary imports no
+    # source of that role; a hook entry adds its module's tables itself.
+    _summary_declared = ordered_owner_data(CTX.repo, "legacy_summary_sources")
+    for _role, (_owner, _spec) in _summary_declared.items():
+        if "hook" in _spec:
+            getattr(CTX, _spec["hook"])(_summary_sources, _summary_statuses)
+        elif CTX.enabled(_owner) and _spec.get("unless", _role) not in _summary_sources:
+            _summary_sources[_role] = CTX.result(_owner, *_spec["table"].split("/"))
+            if "status" in _spec:
+                _summary_statuses[_role] = CTX.result(_owner, *_spec["status"].split("/"))
     # One long table, one abundance set: the four imported matrices, else the four of viral_abundance's
     # default policy; importing some of them is CFG022 (audit V48).
     _summary_sources.update(CTX.summary_abundance(_summary_imports))
@@ -90,8 +69,10 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
     _summary_abundance = CTX.result("result_summary", "abundance.tsv")
     _summary_adapters = CTX.summary_adapters(_legacy_sources)
     _summary_arguments = []
-    if "iphop" in _summary_adapters and "iphop_record" in _summary_sources:
-        _legacy_sources["iphop_native"] = CTX.result("host_prediction", "prediction", "native")
+    for _role, (_owner, _spec) in _summary_declared.items():
+        _companion = _spec.get("companion")
+        if _companion and _companion["adapter"] in _summary_adapters and _role in _summary_sources:
+            _legacy_sources[_companion["role"]] = CTX.result(_owner, *_companion["table"].split("/"))
     _own_marker, _external_markers = None, {}
     if "abundance" in _summary_adapters:
         _own_marker, _external_markers = CTX.summary_abundance_markers(
@@ -125,28 +106,34 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
     _typed_history = {}
     _available_feature_names = {item.name for item in CTX.products(FEATURE_TYPE)}
     _compatibility_paths = set()
-    if (
-        {"members", "clusters"} <= _legacy_sources.keys()
-        and not (_summary_imports["members"] or _summary_imports["clusters"])
-        and "viral_catalog.membership" in _available_feature_names
-    ):
-        _compatibility_paths.update(("members", "clusters"))
-    if (
-        "checkv" in _legacy_sources
-        and not _summary_imports["checkv"]
-        and "catalog_quality.quality" in _available_feature_names
-    ):
-        _compatibility_paths.add("checkv")
+    # A role whose producer also publishes a typed product is read from that product when the
+    # retained route is otherwise unneeded (every role of the product present, none imported).
+    _typed_roles, _replaced_products = {}, {}
+    for _role, (_owner, _spec) in _summary_declared.items():
+        if "typed_product" in _spec:
+            _typed_roles.setdefault(f"{_owner}.{_spec['typed_product']}", []).append((_role, _spec))
+        if "replaced_product" in _spec:
+            _replaced_products[f"{_owner}.{_spec['replaced_product']}"] = _role
+    for _product, _entries in _typed_roles.items():
+        _roles = [_role for _role, _ in _entries]
+        if (
+            set(_roles) <= _legacy_sources.keys()
+            and not any(_summary_imports[_role] for _role in _roles)
+            and _product in _available_feature_names
+        ):
+            _compatibility_paths.update(_roles)
     if (
         _legacy_sources.keys() <= _compatibility_paths
         and not _feature_products
         and _summary_policy == "legacy"
     ):
-        if "checkv" in _compatibility_paths:
-            _typed_history = {
-                "source_roles": {"catalog_quality.quality": "checkv"},
-                "native_source_paths": {"checkv": _legacy_sources["checkv"]},
-            }
+        for _product, _entries in _typed_roles.items():
+            for _role, _spec in _entries:
+                if _spec.get("typed_history") and _role in _compatibility_paths:
+                    _typed_history = {
+                        "source_roles": {_product: _role},
+                        "native_source_paths": {_role: _legacy_sources[_role]},
+                    }
         for _source in _compatibility_paths:
             _legacy_sources.pop(_source)
     # Every available product of this type is handled by the same rule. Explicit older
@@ -155,8 +142,8 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
     for _binding in CTX.products(FEATURE_TYPE):
         # An explicit retained host table replaces the automatic projection of that same source.
         if (
-            _binding.name == "crispr_host_prediction.features"
-            and _summary_imports["crispropendb"]
+            _binding.name in _replaced_products
+            and _summary_imports[_replaced_products[_binding.name]]
             and _binding.name not in _feature_products
         ):
             continue

@@ -61,3 +61,8 @@ legacy_verification:
 
 legacy_summary_readers:
   flags: {order: 90, sources: [contamination_flags], reader: flags}
+# Tables result_summary's annotation view reads from this module unless the summary imports the role
+# (modules/result_summary/annotation_view.smk; paths relative to this module's result directory).
+legacy_summary_sources:
+  # Likely-bacterial / plasmid-like flags are appended as columns; nothing is filtered.
+  contamination_flags: {order: 40, table: votu_flags.tsv, status: status.json}

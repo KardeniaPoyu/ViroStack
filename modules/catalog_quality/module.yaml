@@ -93,3 +93,8 @@ contract_checks:
 
 legacy_summary_readers:
   quality: {order: 100, sources: [checkv], reader: quality}
+# Tables result_summary's annotation view reads from this module unless the summary imports the role
+# (modules/result_summary/annotation_view.smk; paths relative to this module's result directory).
+legacy_summary_sources:
+  # Read from the typed quality product instead when nothing else needs the retained route.
+  checkv: {order: 50, table: quality_summary.tsv, status: status.json, typed_product: quality, typed_history: true}

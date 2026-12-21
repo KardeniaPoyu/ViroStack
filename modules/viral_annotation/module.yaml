@@ -283,3 +283,7 @@ legacy_summary_adapters:
   genomad: {order: 10, columns: [seq_name, lineage]}
   imgvr: {order: 40, files: [imgvr, imgvr_metadata]}
   dramv: {order: 50, files: [dramv]}
+# Tables result_summary's annotation view reads from this module unless the summary imports the role
+# (modules/result_summary/annotation_view.smk; paths relative to this module's result directory).
+legacy_summary_sources:
+  annotation_tools: {order: 10, hook: annotation_summary_sources}

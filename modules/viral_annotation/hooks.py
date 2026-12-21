@@ -52,6 +52,25 @@ def dramv_annotations(self):
     return self.work("dramv_import", "annotations.tsv")
 
 
+def annotation_summary_sources(self, sources, statuses):
+    """Add this module's tables to result_summary's source map, in place (legacy_summary_sources).
+
+    Each selected tool's table, unless the summary imports that source. DRAM-v, imported or produced, is
+    read flag-corrected; the producer's status goes with the producer's own table only: an imported
+    DRAM-v table (another module's import wins over the producer) has none (audit V49)."""
+    if self.enabled("viral_annotation"):
+        for tool, selected in self.module("viral_annotation")["tools"].items():
+            if selected and tool not in sources:
+                sources[tool] = self.result(
+                    "viral_annotation", tool, "taxonomy.tsv" if tool == "genomad" else "native.tsv"
+                )
+                statuses[tool] = self.result("viral_annotation", tool, "status.json")
+    if "dramv" in sources:
+        sources["dramv"] = self.dramv_annotations()
+        if sources["dramv"] != self.result("viral_annotation", "dramv", "annotations.tsv"):
+            statuses.pop("dramv", None)
+
+
 def annotation_projection_input(self, tool):
     """Select the same table an existing summary would read from this producer."""
     if tool == "dramv":
