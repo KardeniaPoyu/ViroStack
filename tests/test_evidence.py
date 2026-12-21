@@ -394,7 +394,7 @@ def test_native_dag_connects_enabled_producers(tmp_path):
         "assess_catalog_quality",
         "viral_annotation_tool",
         "summarize_viral_abundance",
-        "build_result_summary",
+        "publish_typed_summary",
         "evidence_amg",
         "evidence_mge",
         "evidence_kegg_abundance_adapter",

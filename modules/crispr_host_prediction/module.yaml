@@ -74,4 +74,4 @@ legacy_summary_readers:
 # (modules/result_summary/annotation_view.smk; paths relative to this module's result directory).
 legacy_summary_sources:
   # CrisprOpenDB is parallel host evidence. An explicit import replaces this module's features product.
-  crispropendb: {order: 30, table: host_evidence.tsv, status: status.json, replaced_product: features}
+  crispropendb: {order: 30, table: host_evidence.tsv, status: status.json, replaced_product: features, typed_product: features}

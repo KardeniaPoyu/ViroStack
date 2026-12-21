@@ -14,7 +14,7 @@ from compatibility_view import (
     write_compatibility_tsv,
 )
 from merge_features import catalog_sizes
-from merged_annotation import merge_declared_features, write_merged_annotation
+from merged_annotation import legacy_feature_metadata, merge_declared_features, write_merged_annotation
 from publish_summary_reports import publish_handoff, validate_handoff
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "workflow/scripts"))
@@ -32,14 +32,18 @@ def summary_source_rows(history, bound, states):
     if "sources" in history:
         return history["sources"]
     native = history.get("native_source_paths", {})
+    references = history.get("imported_source_paths", {})
     matrices = bound.paths if bound else {}
     if native.keys() & matrices.keys() or not native.keys() <= states.keys():
         raise ValueError("Retained source paths must match distinct recorded source states")
+    layout = read_json(LAYOUT)
+    if not references.keys() <= set(layout["source_imports"]) or references.keys() & native.keys():
+        raise ValueError("Only reference tables can be imported next to this run's typed sources")
     return legacy_source_rows(
-        read_json(LAYOUT),
-        native,
+        layout,
+        {**native, **references},
         {name: states[name] for name in native},
-        dict.fromkeys(native, "this_run"),
+        {name: "imported" if name in history.get("imported_origins", ()) else "this_run" for name in native},
         matrices,
         bound.origin if bound else "",
     )
@@ -78,6 +82,17 @@ def write_summary(
     with tempfile.TemporaryDirectory(prefix=".typed-summary-", dir=outdir) as temporary:
         stage = Path(temporary)
         provenance = merge_declared_features(catalog, products, stage, results)
+        explicit = {name: products[name] for name in history.get("explicit_products", ())}
+        feature_columns, feature_sources = legacy_feature_metadata(explicit, provenance)
+        if explicit:
+            # Explicitly selected products keep their columns in the view, named module__product__field.
+            history = {
+                **history,
+                "passthrough": {
+                    item["column"].replace("__", "."): item["column"] for item in feature_columns
+                },
+                "status": {**history.get("status", {}), "feature_columns": feature_columns},
+            }
         states = write_merged_annotation(
             catalog, products, stage, provenance, history, stage / "annotation.tsv", sizes=sizes
         )
@@ -107,7 +122,9 @@ def write_summary(
                 bound_files=abundance.get("files"),
             )
         write_compatibility_tsv(
-            stage / "sources.tsv", summary_source_rows(history, bound, states), SOURCE_FIELDS
+            stage / "sources.tsv",
+            [*summary_source_rows(history, bound, states), *feature_sources],
+            SOURCE_FIELDS,
         )
         receipt = legacy_status(
             read_json(LAYOUT),

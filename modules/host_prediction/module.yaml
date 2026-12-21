@@ -100,5 +100,6 @@ legacy_summary_sources:
     order: 20
     table: prediction/predictions.json
     unless: iphop
+    typed_product: features
     # The native directory goes with the record when the summary reads iPHoP through its adapter.
     companion: {adapter: iphop, role: iphop_native, table: prediction/native}

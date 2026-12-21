@@ -222,10 +222,10 @@ def test_extend_reuses_a_real_contributed_feature_pair_without_changing_its_colu
     assert {entry["product"] for entry in recorded["entries"]} == {"composition.table", "composition.status"}
     plan = cli(ROOT, "plan", "--config", out)
     assert_ok(plan)
-    assert "rule catalog_stats:" not in plan.stdout and "rule build_result_summary:" in plan.stdout
+    assert "rule catalog_stats:" not in plan.stdout and "rule publish_typed_summary:" in plan.stdout
     assert str(run / "results/catalog_stats/composition.tsv") in plan.stdout
     execute(plan.stdout, "publish_abundance_projection", project)
-    execute(plan.stdout, "build_result_summary", project)
+    execute(plan.stdout, "publish_typed_summary", project)
     summary = project / "runs/new/results/result_summary"
     with (summary / "annotation.tsv").open(newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))

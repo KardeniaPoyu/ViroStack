@@ -455,6 +455,22 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 
 ### Refactor: decoupling (no method change)
 
+- **The summary reads every source this run produces through the producer's typed product (merge bar
+  item a, 2026-12-22).** `annotation.tsv`, `sources.tsv` and `status.json` are built by
+  `publish_typed_summary` from the `votu_features@1` products the producers declare
+  (`legacy_summary_sources`: `typed_product`, or `typed_products` for viral_annotation's tools): the
+  five annotation tools, iPHoP, CrisprOpenDB, contamination flags, CheckV quality and membership, with
+  the consensus columns from `taxonomy_consensus`. Explicit `feature_products` keep their
+  `module__product__field` columns and `status.json` `feature_columns`; a non-legacy taxonomy policy is
+  applied by `taxonomy_consensus` and still recorded in `status.json`. The imported IMG/VR metadata, a
+  reference table, is projected for this run's designated IMG/VR targets
+  (`project_summary_imgvr_metadata`). The native-table route (`build_result_summary`) runs only when
+  `result_summary.imports` names a source table or the four abundance matrices: those keep the old
+  calculation for one release (owner decision 3). `sources.tsv` keeps the native paths and origins.
+  The baseline replay found `annotation.tsv`, `sources.tsv` and `status.json` byte-identical to D0 on
+  both ecology recipes and `combo/all_modules`. A run without imports no longer writes
+  `results/result_summary/retained_inputs/`.
+
 - **`taxonomy_consensus` owns the consensus taxonomy and its IMG/VR thresholds (owner decision
   2026-12-21; interface change, no value change).** `result_summary.extensions.imgvr_identity_percent`
   and `imgvr_query_coverage_percent` are removed; `check` names their new place

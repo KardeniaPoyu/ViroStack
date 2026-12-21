@@ -286,4 +286,8 @@ legacy_summary_adapters:
 # Tables result_summary's annotation view reads from this module unless the summary imports the role
 # (modules/result_summary/annotation_view.smk; paths relative to this module's result directory).
 legacy_summary_sources:
-  annotation_tools: {order: 10, hook: annotation_summary_sources}
+  # Each tool's table is read through its typed product (role: product) unless the summary imports it.
+  annotation_tools:
+    order: 10
+    hook: annotation_summary_sources
+    typed_products: {genomad: genomad, phabox: phabox, dramv: dramv, eggnog: eggnog, imgvr: imgvr}

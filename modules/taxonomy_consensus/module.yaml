@@ -32,4 +32,4 @@ evidence:
 
 legacy_summary_derivations:
   # Summary source roles whose presence (from this run) needs this module (CFG026).
-  consensus: {order: 10, reader: derive, sources: [genomad, phabox, imgvr]}
+  consensus: {order: 10, reader: derive, sources: [genomad, phabox, imgvr], typed_product: taxonomy}

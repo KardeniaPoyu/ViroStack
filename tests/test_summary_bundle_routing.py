@@ -188,17 +188,28 @@ def test_plan_binds_native_iphop_directory_and_abundance_status(tmp_path, blank_
         text=True,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    block = result.stdout.split("rule build_result_summary:", 1)[1]
-    inputs = next(line for line in block.splitlines() if line.startswith("    input: "))
+
+    # The summary reads iPHoP through host_prediction's product, which binds the native directory and
+    # the prediction record; the abundance set comes with its product record.
+    def planned(rule):
+        block = result.stdout.split(f"rule {rule}:", 1)[1].split("\n\n", 1)[0]
+        return block, next(line for line in block.splitlines() if line.startswith("    input: "))
+
+    _, products = planned("publish_host_prediction_products")
+    for key in ("host_prediction/prediction/native", "host_prediction/prediction/predictions.json"):
+        assert key in products
+    block, inputs = planned("publish_typed_summary")
     for key in (
-        "host_prediction/prediction/native",
-        "host_prediction/prediction/predictions.json",
+        "host_prediction/products/features.tsv",
         "viral_abundance/coverm_primary/abundance-set.product.json",
     ):
         assert key in inputs
-    binding, argv = planned_retained_binding(block)
-    assert "iphop" in binding["bundles"] and "--abundance-json" in argv
-    assert {"--sources", "--table", "--adapter"}.isdisjoint(argv)
+    argv = shlex.split(
+        next(line for line in block.splitlines() if "Shell command:" in line).split(": ", 1)[1]
+    )
+    history = json.loads(argv[argv.index("--history-json") + 1])
+    assert history["native_source_paths"]["iphop"].endswith("host_prediction/prediction/predictions.json")
+    assert "--abundance-json" in argv and "--retained-inputs" not in argv
 
 
 def test_no_source_stays_disabled_with_bundle_adapter_selected(tmp_path):

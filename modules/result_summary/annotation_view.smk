@@ -104,39 +104,71 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
     if _summary_reports_enabled:
         CTX.targets.append(CTX.result("result_summary", "status.json"))
 
-    _typed_history = {}
+    # Every source this run produces is read through the typed product its producer declares
+    # (legacy_summary_sources: typed_product, or typed_products for a hook's roles). The retained route,
+    # which reads native tables, runs only when the summary imports a source: imports keep that
+    # calculation for one release (owner decision 3, 2026-12-21).
+    _layout = json.loads((CTX.repo / "modules/result_summary/legacy-columns.json").read_text())
     _available_feature_names = {item.name for item in CTX.products(FEATURE_TYPE)}
-    _compatibility_paths = set()
-    # A role whose producer also publishes a typed product is read from that product when the
-    # retained route is otherwise unneeded (every role of the product present, none imported).
-    _typed_roles, _replaced_products = {}, {}
+    _role_products, _replaced_products = {}, {}
     for _role, (_owner, _spec) in _summary_declared.items():
+        for _name, _product in _spec.get("typed_products", {}).items():
+            _role_products[_name] = f"{_owner}.{_product}"
         if "typed_product" in _spec:
-            _typed_roles.setdefault(f"{_owner}.{_spec['typed_product']}", []).append((_role, _spec))
+            _role_products[_role] = f"{_owner}.{_spec['typed_product']}"
         if "replaced_product" in _spec:
             _replaced_products[f"{_owner}.{_spec['replaced_product']}"] = _role
-    for _product, _entries in _typed_roles.items():
-        _roles = [_role for _role, _ in _entries]
-        if (
-            set(_roles) <= _legacy_sources.keys()
-            and not any(_summary_imports[_role] for _role in _roles)
-            and _product in _available_feature_names
-        ):
-            _compatibility_paths.update(_roles)
-    if (
-        _legacy_sources.keys() <= _compatibility_paths
-        and not _feature_products
-        and _summary_policy == "legacy"
-    ):
-        for _product, _entries in _typed_roles.items():
-            for _role, _spec in _entries:
-                if _spec.get("typed_history") and _role in _compatibility_paths:
-                    _typed_history = {
-                        "source_roles": {_product: _role},
-                        "native_source_paths": {_role: _legacy_sources[_role]},
-                    }
-        for _source in _compatibility_paths:
-            _legacy_sources.pop(_source)
+    _matrix_roles = set(ABUNDANCE_METRICS)
+    _reference_imports = set(_layout["source_imports"])
+    _imported_roles = {
+        _role for _role in _summary_sources if _summary_imports.get(_role) and _role not in _reference_imports
+    }
+    _imported_roles |= {
+        _role for _role in _summary_imports if _summary_imports[_role] and _role in _matrix_roles
+    }
+    _typed_route = not _imported_roles
+    _typed_history = {}
+    if _typed_route:
+        _state_role = {alias: name for name, alias in _layout["source_path_aliases"].items()}
+        _source_roles, _native_paths, _role_order, _imported_origins = {}, {}, {}, []
+        _status_roles = {
+            _name
+            for _role, (_owner, _spec) in _summary_declared.items()
+            for _name in (_spec.get("typed_products") or ({_role: None} if "status" in _spec else {}))
+        }
+        for _role, _path in _summary_sources.items():
+            if _role in _matrix_roles or _role in _reference_imports:
+                continue
+            _product = _role_products.get(_role)
+            if _product is None or _product not in _available_feature_names:
+                raise ConfigError(
+                    f"result_summary reads {_role} from this run but its producer publishes no typed product",
+                    code="CFG024",
+                )
+            _name = _state_role.get(_role, _role)
+            _role_order[_product] = _name
+            if _name in _layout["source_states"].values():
+                if _product in _source_roles and _source_roles[_product] != _name:
+                    raise ValueError(f"{_product} stands in for more than one summary source")
+                _source_roles[_product] = _name
+                _native_paths[_name] = _path
+                # A table the producer did not write itself (its status was not bound, e.g. DRAM-v
+                # annotations supplied to another module) keeps the origin `imported`, as before.
+                if _role not in _summary_statuses and _role in _status_roles:
+                    _imported_origins.append(_name)
+        _typed_history = {
+            "source_roles": _source_roles,
+            "native_source_paths": _native_paths,
+            "role_products": _role_order,
+        }
+        if _imported_origins:
+            _typed_history["imported_origins"] = _imported_origins
+        _references = {
+            name: _summary_sources[name] for name in _reference_imports if name in _summary_sources
+        }
+        if _references:
+            _typed_history["imported_source_paths"] = _references
+        _legacy_sources = {}
     # Every available product of this type is handled by the same rule. Explicit older
     # feature imports are still accepted through the existing settings.
     _all_feature_products = dict(_feature_products)
@@ -153,6 +185,69 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
             raise ConfigError(f"Conflicting sources for {_binding.name}", code="CFG006")
         CTX.product(FEATURE_TYPE, name=_binding.name)
         _all_feature_products[_binding.name] = _spec
+    if _typed_route and "imgvr_metadata" in _summary_sources and "imgvr" in _summary_sources:
+        # The imported IMG/VR metadata table is read for the designated targets of this run's IMG/VR
+        # feature product, the cells the earlier summary wrote (imgvr_lineage, imgvr_host, ...).
+        _imgvr_product = _all_feature_products[_role_products["imgvr"]]
+        _imgvr_metadata_spec = {
+            "type": FEATURE_TYPE,
+            "table": CTX.work("result_summary", "imgvr_metadata", "features.tsv"),
+            "status": CTX.work("result_summary", "imgvr_metadata", "features.status.json"),
+            "fields": load_hooks(
+                CTX.repo / "modules/result_summary/scripts/imgvr_metadata_product.py"
+            ).FIELDS,
+        }
+
+        _all_feature_products["result_summary.imgvr_metadata"] = _imgvr_metadata_spec
+        _typed_history["role_products"]["result_summary.imgvr_metadata"] = "imgvr_metadata"
+
+        rule project_summary_imgvr_metadata:
+            input:
+                catalog=_summary_catalog.sequence_file,
+                imgvr_table=_imgvr_product["table"],
+                imgvr_status=_imgvr_product["status"],
+                metadata=_summary_sources["imgvr_metadata"],
+            output:
+                table=_imgvr_metadata_spec["table"],
+                status=_imgvr_metadata_spec["status"],
+            log:
+                CTX.log("result_summary", "shared", "imgvr_metadata.log"),
+            conda:
+                CTX.env("core-python")
+            params:
+                script=str(CTX.repo / "modules/result_summary/scripts/imgvr_metadata_product.py"),
+            shell:
+                "python {params.script:q} --catalog {input.catalog:q} --imgvr-table {input.imgvr_table:q} "
+                "--imgvr-status {input.imgvr_status:q} --metadata {input.metadata:q} "
+                "--table {output.table:q} --status {output.status:q} > {log:q} 2>&1"
+
+    if _typed_route:
+        # Products are read in the order of the earlier view's observation groups (that order decides
+        # the sparse header); a derived group is read from the product its owner declares.
+        for _name, (_owner, _spec) in ordered_owner_data(CTX.repo, "legacy_summary_derivations").items():
+            if "typed_product" in _spec:
+                _typed_history["role_products"].setdefault(f"{_owner}.{_spec['typed_product']}", _name)
+        _groups = [
+            *_layout["observations_before_derivations"],
+            *_layout["derived_observations"],
+            *_layout["observations_after_derivations"],
+        ]
+        _group_of = {"members": "membership", "clusters": "membership"}
+        _position = {
+            _product: _groups.index(_group_of.get(_role, _role))
+            for _product, _role in _typed_history.pop("role_products").items()
+            if _group_of.get(_role, _role) in _groups
+        }
+        # Only the stand-ins of the view's sources fill its columns; an explicitly selected product
+        # keeps its own columns (module__product__field), as before.
+        _typed_history["emitter_order"] = sorted(
+            (_product for _product in _all_feature_products if _product in _position),
+            key=_position.get,
+        )
+        if _feature_products:
+            _typed_history["explicit_products"] = list(_feature_products)
+        if _summary_policy != "legacy":
+            _typed_history["status"] = {"taxonomy_policy": _summary_policy}
     _feature_paths = sorted(
         {
             *_feature_manifests,
@@ -161,7 +256,6 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
     )
     if _summary_reports_enabled:
         CTX.targets.append(CTX.result("result_summary", "feature_status.json"))
-
     _summary_handoff = CTX.work("result_summary", "report_handoff.json")
     _summary_view_args = (
         f"--report-handoff {shlex.quote(_summary_handoff)}"
@@ -173,10 +267,11 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
         "table": _summary_annotation,
         "contamination_flags": "contamination_flags" in _summary_sources,
     }
-
-    _needs_legacy = bool(_legacy_sources or _feature_products or _summary_policy != "legacy")
+    _needs_legacy = not _typed_route
     if _needs_legacy:
-        _retained_input_module = load_hooks(CTX.repo / "modules/result_summary/scripts/retained_inputs.py")
+        _retained_input_module = load_hooks(
+            CTX.repo / "modules/result_summary/scripts/retained_inputs.py"
+        )
         try:
             _summary_binding = _retained_input_module.encode_retained_inputs(
                 _legacy_sources,
@@ -230,8 +325,7 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
 
     if not _needs_legacy:
         _typed_summary_history = {
-            "emitter_order": list(_all_feature_products),
-            **_typed_history,
+            _key: _value for _key, _value in _typed_history.items() if _value or _key == "emitter_order"
         }
 
         rule publish_typed_summary:

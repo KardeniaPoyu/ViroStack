@@ -39,7 +39,9 @@ def test_taxonomy_consensus_thresholds_reach_every_imgvr_rule(tmp_path):
     thresholds = {"imgvr_identity_percent": 90.0, "imgvr_query_coverage_percent": 80.0}
     result, output = recipe(tmp_path, taxonomy_consensus={"enabled": True, "parameters": thresholds})
     assert result.returncode == 0, output
-    assert "--imgvr-identity 90.0 --imgvr-coverage 80.0" in job(output, "build_result_summary")
+    # The summary takes the consensus columns from taxonomy_consensus's product and has no thresholds.
+    summary = job(output, "publish_typed_summary")
+    assert "taxonomy_consensus/" in summary and "--imgvr-identity" not in summary
     assert "--identity 90.0 --coverage 80.0" in job(output, "summary_imgvr_comparison")
     imgvr_projection = [
         block for block in output.split("rule publish_annotation_features:")[1:] if "--tool imgvr" in block

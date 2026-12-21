@@ -612,8 +612,9 @@ def test_dag_declares_genomad_taxonomy_and_breadth_filtered_counts(tmp_path):
     assert "viral_annotation/genomad/taxonomy.tsv" in result.stdout
     for tool in ("phabox", "imgvr", "dramv", "eggnog"):
         assert f"wildcards: tool={tool}" not in result.stdout
-    start = result.stdout.index("rule build_result_summary:")
+    start = result.stdout.index("rule publish_typed_summary:")
     job = result.stdout[start : result.stdout.index("\n\n", start)]
+    assert "viral_annotation/genomad/features.tsv" in job
     assert "votu_counts_breadth_filtered.tsv" in job
     assert "votu_read_filtered_counts.tsv" not in job
 
@@ -863,10 +864,14 @@ def test_summary_dag_takes_crispr_evidence_as_input(tmp_path):
         text=True,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    block = result.stdout.split("rule build_result_summary:")[1].split("\n\n")[0]
+    block = result.stdout.split("rule publish_typed_summary:")[1].split("\n\n")[0]
+    inputs = next(line for line in block.splitlines() if line.strip().startswith("input:"))
     assert (
-        "crispr_host_prediction/host_evidence.tsv" in block and "crispr_host_prediction/status.json" in block
+        "crispr_host_prediction/products/features.tsv" in inputs
+        and "crispr_host_prediction/products/features.status.json" in inputs
     )
+    # sources.tsv still names the native evidence table the product was made from.
+    assert "crispr_host_prediction/host_evidence.tsv" in block
     assert "rule crispr_host_evidence:" in result.stdout
 
 

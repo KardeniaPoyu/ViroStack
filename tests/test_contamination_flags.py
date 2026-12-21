@@ -579,7 +579,9 @@ def test_dag_enabled_feeds_summary_and_amg_evidence(tmp_path):
     flags_job = job(result.stdout, "contamination_flags")
     assert "classification.tsv" in flags_job and "dramv_import/annotations.tsv" in flags_job
     assert "--min-ribosomal-genes 3" in flags_job
-    assert "contamination_flags/votu_flags.tsv" in job(result.stdout, "build_result_summary")
+    summary = job(result.stdout, "publish_typed_summary")
+    assert "contamination_flags/products/flags.tsv" in summary.split("output:")[0]
+    assert "contamination_flags/votu_flags.tsv" in summary
     amg_job = job(result.stdout, "evidence_amg")
     assert re.search(r"--flags=\S*contamination_flags/votu_flags\.tsv", amg_job)
     assert "catalog.fna" in amg_job and "--end-window 5000 --mobile-window 2" in amg_job

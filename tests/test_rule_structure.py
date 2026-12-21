@@ -48,14 +48,6 @@ NOT_YET_EXERCISED = {
     "reference_envhog",
     "reference_ictv_join",
     "reference_phrog_metadata",
-    "summary_amg_context",
-    "summary_amg_host",
-    "summary_amg_tiers",
-    "summary_host_evidence",
-    "summary_imgvr_comparison",
-    "summary_lifestyle_evidence",
-    "summary_taxonomy_composition",
-    "viral_annotation_genomad",
 }
 
 # contamination_flags needs one score source; any existing fixture file satisfies the dry run.
@@ -255,6 +247,15 @@ def reached(tmp_path_factory) -> set[str]:
         {"result_summary": {"enabled": True, "parameters": {"imports": {"checkv": "saved_quality.tsv"}}}},
     )
     (directory / "saved_quality.tsv").write_text("contig_id\tcheckv_quality\n")
+    found |= dry_run_rules(directory, config)
+    # The IMG/VR reference table, projected for this run's IMG/VR targets.
+    directory = tmp_path_factory.mktemp("summary_imgvr_metadata")
+    modules = dict(scenarios["recipe/reads-to-virome-ecology"])
+    summary = dict(modules["result_summary"])
+    summary["parameters"] = {**summary.get("parameters", {}), "imports": {"imgvr_metadata": "imgvr.tsv"}}
+    modules["result_summary"] = summary
+    config = inventory["make_project"](directory, modules)
+    (directory / "imgvr.tsv").write_text("UVIG\tTaxonomic classification\n")
     found |= dry_run_rules(directory, config)
     directory = tmp_path_factory.mktemp("amg_summary_optional")
     settings = {

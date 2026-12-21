@@ -117,13 +117,11 @@ def publish_summary_inputs(stdout, table, *, native):
     run(command(stdout, "publish_abundance_projection", "project_abundance_set.py"))
 
 
-def retained_summary_paths(command):
+def summary_paths(command):
+    """The native table each summary source was made from, and the sources not written by their producer."""
     argv = shlex.split(command)
-    binding = json.loads(argv[argv.index("--retained-inputs") + 1])
-    sources = {name: table["path"] for name, table in binding["tables"].items()}
-    for bundle in binding["bundles"].values():
-        sources.update(bundle["files"])
-    return sources, binding["statuses"]
+    history = json.loads(argv[argv.index("--history-json") + 1])
+    return history["native_source_paths"], set(history.get("imported_origins", ()))
 
 
 def read(path: Path) -> list[dict]:
@@ -146,10 +144,10 @@ def test_a_path_under_a_disabled_feature_does_not_replace_the_runs_dramv(tmp_pat
     stdout = plan(config)
     flags = command(stdout, "dramv_flag_correction", "dramv_flags.py")
     assert str(run_dir / RUN_NATIVE) in flags and "old_dramv.tsv" not in flags
-    summary = command(stdout, "build_result_summary", "result_summary/scripts/publish_summary.py")
-    sources, statuses = retained_summary_paths(summary)
+    summary = command(stdout, "publish_typed_summary", "result_summary/scripts/publish_summary.py")
+    sources, imported = summary_paths(summary)
     assert sources["dramv"] == str(run_dir / RUN_TABLE)
-    assert statuses["dramv"] == str(run_dir / RUN_STATUS)
+    assert "dramv" not in imported
     assert IMPORT_TABLE not in stdout
 
     # The planned summary and KEGG commands on the run's own flag-corrected DRAM-v table (K00002).
@@ -177,11 +175,11 @@ def test_an_active_feature_keeps_its_import_and_the_state_follows_the_table(tmp_
     stdout = plan(config)
     flags = command(stdout, "dramv_flag_correction", "dramv_flags.py")
     assert str(tmp_path / "old_dramv.tsv") in flags and "--producer-status" not in flags
-    summary = command(stdout, "build_result_summary", "result_summary/scripts/publish_summary.py")
-    sources, statuses = retained_summary_paths(summary)
+    summary = command(stdout, "publish_typed_summary", "result_summary/scripts/publish_summary.py")
+    sources, imported = summary_paths(summary)
     assert sources["dramv"] == str(run_dir / IMPORT_TABLE)
     # Before the fix the summary paired this imported table with the run's own DRAM-v status.
-    assert "dramv" not in statuses
+    assert "dramv" in imported
     table = run_dir / IMPORT_TABLE
     table.parent.mkdir(parents=True)
     table.write_text(DRAMV_HEADER + "v1\t1\t1\t300\tM\tK00001\told\n")
