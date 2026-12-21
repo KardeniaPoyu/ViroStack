@@ -132,6 +132,14 @@
     "lifestyle": ["phabox"],
     "host": ["iphop", "phabox", "imgvr", "crispropendb"]
   },
+  "report_files": {
+    "lifestyle": ["lifestyle_by_sample.tsv", "lifestyle_summary.tsv"],
+    "host": ["host_coupling.tsv", "host_coupling_aggregates.tsv"]
+  },
+  "report_import_inputs": {
+    "lifestyle": {},
+    "host": {"imgvr_metadata": "imgvr"}
+  },
   "empty_tables": {
     "lifestyle_by_sample.tsv": [
       "sample_id",

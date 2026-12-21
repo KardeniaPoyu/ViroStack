@@ -5,8 +5,20 @@ methods: Reported host links were grouped by source and saved host label. Sample
 requires:
   - {optional: host_links@1}
   - {optional: abundance_set@1}
+  - {optional: votu_features@1}
+  - {optional: votu_catalog@1}
+legacy_import_target:
+  disable_comment: |-
+    Off: the abundance matrices were imported by `init` (see result_summary.imports). This module reads
+    only typed products, so result_summary still writes its old host report from the imports.
 controller_apis:
   legacy_host_report: scripts/summarize.py
+# result_summary's old report paths of this branch are byte copies of these products for one
+# release (owner decision 2026-12-21); keys are the old file names, values paths in this module's results.
+compatibility_reports:
+  host:
+    order: 20
+    files: {host_coupling.tsv: host_coupling.tsv, host_coupling_aggregates.tsv: host_coupling_aggregates.tsv}
 evidence:
   level: <=L2
   record: Synthetic table fixtures compare the compatibility projection with the previous writer.

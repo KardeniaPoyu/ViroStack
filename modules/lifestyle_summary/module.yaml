@@ -7,12 +7,22 @@ requires:
   - {optional: votu_catalog@1}
   - {optional: votu_features@1}
   - {optional: abundance_set@1}
+legacy_import_target:
+  disable_comment: |-
+    Off: the abundance matrices were imported by `init` (see result_summary.imports). This module reads
+    only typed products, so result_summary still writes its old lifestyle report from the imports.
 controller_apis:
   legacy_lifestyle_report: scripts/build.py
 provides:
   summary_status:
     type: status@1
     files: {record: status.json}
+# result_summary's old report paths of this branch are byte copies of these products for one
+# release (owner decision 2026-12-21); keys are the old file names, values paths in this module's results.
+compatibility_reports:
+  lifestyle:
+    order: 10
+    files: {lifestyle_by_sample.tsv: lifestyle_by_sample.tsv, lifestyle_summary.tsv: lifestyle_summary.tsv}
 evidence:
   level: <=L2
   record: Synthetic parity compares both output tables against the legacy calculation.

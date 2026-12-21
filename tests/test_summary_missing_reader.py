@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from retained_summary_test_support import module_reports
+
 ROOT = Path(__file__).resolve().parents[1]
 SUMMARY = Path("modules/result_summary/scripts/retained_build.py")
 IGNORED = shutil.ignore_patterns(".git", ".ruff_cache", ".pytest_cache", ".snakemake", "__pycache__")
@@ -124,7 +126,8 @@ def test_summary_with_the_phabox_reader_still_reads_phabox(tmp_path):
     header, first, _ = (out / "annotation.tsv").read_text().splitlines()
     row = dict(zip(header.split("\t"), first.split("\t")))
     assert row["phabox_lifestyle"] == "temperate" and row["phabox_family"] == "Fam"
-    assert "temperate\t1\t" in (out / "lifestyle_summary.tsv").read_text()
+    copies = module_reports(out, tmp_path / "modules")
+    assert "temperate\t1\t" in Path(copies["lifestyle"]["lifestyle_summary.tsv"]).read_text()
 
 
 @pytest.mark.skipif(not shutil.which("snakemake"), reason="Snakemake unavailable")

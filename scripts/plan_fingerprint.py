@@ -157,6 +157,8 @@ def scenarios() -> dict[str, dict]:
     }
     # mag_collection and externally supplied MAG genomes are alternative sources of mag_catalog.
     del everything["mag_collection"]
+    # result_summary's old host report is a copy of host_summary's products (CFG025); it reads them typed.
+    everything["host_summary"] = {"enabled": True}
     result["combo/all_modules"] = everything
     result["combo/abundance_coverm"] = {
         "viral_abundance": {"enabled": True, "parameters": {"coverm_policies": ["primary", "strict"]}}

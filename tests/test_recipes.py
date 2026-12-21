@@ -337,6 +337,8 @@ def test_catalog_recipe_asks_for_the_catalog_and_check_stops_until_it_is_set(tmp
         "gene_sharing",
         "amg_evidence",
         "result_summary",
+        "lifestyle_summary",
+        "host_summary",
         "report",
     }
     steps = (project / "NEXT-STEPS.md").read_text()

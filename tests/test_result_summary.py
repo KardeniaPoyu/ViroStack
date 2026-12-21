@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from retained_summary_test_support import retained_input_args
+from retained_summary_test_support import module_reports, retained_input_args
 
 ROOT = Path(__file__).resolve().parents[1]
 SUMMARY = ROOT / "modules/result_summary/scripts/retained_build.py"
@@ -127,14 +127,20 @@ def test_source_priority_and_host_lifestyle_summaries(tmp_path):
         ("S1", "v1", "2"),
         ("S1", "v2", "0"),
     ]
-    host = read(out / "host_coupling.tsv")
+    # The summary itself writes the old report paths as empty headers; the modules write the reports.
+    assert read(out / "host_coupling.tsv") == [] and read(out / "lifestyle_by_sample.tsv") == []
+    copies = module_reports(out, tmp_path / "modules")
+    host = read(Path(copies["host"]["host_coupling.tsv"]))
     assert {(x["source"], x["host"]) for x in host} == {
         ("phabox2", "HostA"),
         ("imgvr", "HostB"),
     }
-    lifestyle = read(out / "lifestyle_by_sample.tsv")
+    lifestyle = read(Path(copies["lifestyle"]["lifestyle_by_sample.tsv"]))
     assert {x["lifestyle"] for x in lifestyle} == {"temperate", "Unresolved"}
-    assert all("not confirmed infection" in x["evidence"] for x in read(out / "host_coupling_aggregates.tsv"))
+    assert all(
+        "not confirmed infection" in x["evidence"]
+        for x in read(Path(copies["host"]["host_coupling_aggregates.tsv"]))
+    )
 
     view = tmp_path / "split-output"
     handoff = tmp_path / "report-input.json"
@@ -144,17 +150,54 @@ def test_source_priority_and_host_lifestyle_summaries(tmp_path):
     assert not (view / "status.json").exists()
     command = ROOT / "modules/result_summary/scripts/publish_summary_reports.py"
     subprocess.run(
-        [sys.executable, str(command), "--handoff", str(handoff), "--outdir", str(view)], check=True
+        [
+            sys.executable,
+            str(command),
+            "--handoff",
+            str(handoff),
+            "--outdir",
+            str(view),
+            "--copies",
+            json.dumps(copies),
+        ],
+        check=True,
     )
-    for name in (
-        "status.json",
-        "lifestyle_by_sample.tsv",
-        "lifestyle_summary.tsv",
-        "host_coupling.tsv",
-        "host_coupling_aggregates.tsv",
-        "sources.tsv",
-    ):
-        assert (view / name).read_bytes() == (out / name).read_bytes(), name
+    # The old report paths are byte copies of the modules' products (owner decision 2026-12-21).
+    for files_of_branch in copies.values():
+        for name, path in files_of_branch.items():
+            assert (view / name).read_bytes() == Path(path).read_bytes(), name
+    assert (view / "sources.tsv").read_bytes() == (out / "sources.tsv").read_bytes()
+    # A branch with an imported input keeps the old calculation (owner question 3), from the same view.
+    recomputed = tmp_path / "recomputed"
+    again = tmp_path / "report-input-2.json"
+    projected, _ = run_summary(
+        tmp_path, files, extra=("--out", str(recomputed), "--report-handoff", str(again))
+    )
+    assert projected.returncode == 0, projected.stdout + projected.stderr
+    subprocess.run(
+        [
+            sys.executable,
+            str(command),
+            "--handoff",
+            str(again),
+            "--outdir",
+            str(recomputed),
+            "--recompute",
+            "lifestyle",
+            "--recompute",
+            "host",
+        ],
+        check=True,
+    )
+    for files_of_branch in copies.values():
+        for name, path in files_of_branch.items():
+            assert (recomputed / name).read_bytes() == Path(path).read_bytes(), name
+    assert (recomputed / "status.json").read_bytes() == (view / "status.json").read_bytes()
+    status = json.loads((view / "status.json").read_text())
+    assert (status["lifestyle"], status["host"]) == ("completed", "completed")
+    assert {**status, "lifestyle": "disabled", "host": "disabled"} == json.loads(
+        (out / "status.json").read_text()
+    )
     original = phabox.read_bytes()
     rejected, _ = run_summary(tmp_path, files, extra=("--out", str(view), "--report-handoff", str(phabox)))
     assert rejected.returncode != 0 and "Report handoff must be separate" in rejected.stderr
@@ -176,6 +219,7 @@ def test_lifestyle_detection_counts_only_positive_tpm(tmp_path):
 
     result, out = run_summary(tmp_path, files)
     assert result.returncode == 0, result.stderr
+    copies = module_reports(out, tmp_path / "modules")
     observed = {
         (row["sample_id"], row["lifestyle"]): (
             row["votu_count"],
@@ -183,7 +227,7 @@ def test_lifestyle_detection_counts_only_positive_tpm(tmp_path):
             row["tpm_sum"],
             row["unresolved_denominator"],
         )
-        for row in read(out / "lifestyle_by_sample.tsv")
+        for row in read(Path(copies["lifestyle"]["lifestyle_by_sample.tsv"]))
     }
     assert observed == {
         ("S1", "temperate"): ("1", "1", "3", "no"),
@@ -645,13 +689,16 @@ def test_crispropendb_columns_state_and_parallel_host_edges(tmp_path):
         "disabled",
         "",
     )
-    edges = read(out / "host_coupling.tsv")
+    copies = module_reports(out, tmp_path / "modules")
+    edges = read(Path(copies["host"]["host_coupling.tsv"]))
     assert {(e["source"], e["host"], e["votu"]) for e in edges} == {
         ("crispropendb", "Escherichia", "v1"),
         ("crispropendb", "Bacillaceae", "v2"),
     }
     assert "native_level=2;host_rank=genus" in [e for e in edges if e["votu"] == "v1"][0]["method"]
-    assert {e["source"] for e in read(out / "host_coupling_aggregates.tsv")} == {"crispropendb"}
+    assert {e["source"] for e in read(Path(copies["host"]["host_coupling_aggregates.tsv"]))} == {
+        "crispropendb"
+    }
 
 
 def test_crispropendb_unresolved_host_keeps_method_status_without_edge(tmp_path):

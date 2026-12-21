@@ -1,9 +1,11 @@
 """Configuration hooks owned by the result_summary module."""
 
 from control.config import SUMMARY_MATRICES, ConfigError
+from control.owner_declarations import ordered_owner_data
 from control.module_hooks import load_hooks
 from control.product_bindings import BindingError
-from lib.abundance_bundle import check_external_policies
+from lib.abundance_bundle import ABUNDANCE_METRICS, check_external_policies
+from lib.contracts import read_json
 from lib.feature_products import declared_products, external_product, name_ok
 
 
@@ -116,6 +118,58 @@ def collect_summary_feature_inputs(self):
     except (OSError, ValueError) as exc:
         raise ConfigError(str(exc), code="CFG006") from exc
     return selected, manifests
+
+
+def summary_report_copies(self, sources, imports):
+    """Old report files that are byte copies of another module's products, by report branch.
+
+    A branch is selected as the old writer selected it: an abundance set and one of its sources. Its
+    files then come from the module that declares the branch under compatibility_reports; that
+    module must be enabled (CFG025; owner decision 2026-12-21). The second value lists the selected
+    branches with an imported input, which those modules cannot read: they keep the old calculation
+    until the owner decides how imports reach the modules (goal-refactor-merge.md, question 3).
+    """
+    layout = read_json(self.repo / "modules/result_summary/legacy-columns.json")
+    owners = ordered_owner_data(self.repo, "compatibility_reports")
+    aliases = layout["source_path_aliases"]
+
+    def present(role):
+        return role in sources or aliases.get(role) in sources
+
+    copies, recomputed = {}, []
+    if not all(metric in sources for metric in ABUNDANCE_METRICS):
+        return copies, recomputed
+    for branch, roles in layout["report_requirements"].items():
+        if not any(present(role) for role in roles):
+            continue
+        imported = [role for role in roles if present(role) and imports.get(role)]
+        imported += [
+            role
+            for role, needs in layout["report_import_inputs"][branch].items()
+            if present(needs) and imports.get(role)
+        ]
+        imported += [metric for metric in ABUNDANCE_METRICS if imports.get(metric)]
+        if imported:
+            recomputed.append(branch)
+            continue
+        files = layout["report_files"][branch]
+        if branch not in owners:
+            raise ConfigError(
+                f"result_summary's {branch} report ({', '.join(files)}) has no installed module that "
+                "produces it",
+                code="CFG025",
+            )
+        owner, spec = owners[branch]
+        if sorted(spec["files"]) != sorted(files):
+            raise ValueError(f"{owner}: compatibility_reports.{branch} must name {', '.join(files)}")
+        if not self.enabled(owner):
+            raise ConfigError(
+                f"result_summary's {branch} report ({', '.join(files)}) is now a copy of the {owner} "
+                f"products; enable modules.{owner}",
+                code="CFG025",
+            )
+        copies[branch] = {name: self.result(owner, *path.split("/")) for name, path in spec["files"].items()}
+    return copies, recomputed
 
 
 def summary_catalog_binding(self):

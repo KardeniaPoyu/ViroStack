@@ -82,9 +82,15 @@ When configured separately, the summary modules write into their own folders und
 | Reference novelty by representative and sample | `reference_novelty/` | `result_summary/extensions/novelty_by_votu.tsv`, `result_summary/extensions/novelty_by_sample.tsv` |
 | Saved AMG evidence tables | `amg_summary/` | `result_summary/extensions/` |
 
-The historical paths remain available through 0.1.0. Removal is planned for 0.2.0 after the
-standalone reports are checked with the same selected inputs. For example, a standalone host
-report can read several explicitly selected source products, so its bytes depend on that selection.
+The historical paths remain available through 0.1.0; removal is planned for 0.2.0. The lifestyle
+and host files under `result_summary/` are byte copies of the `lifestyle_summary/` and
+`host_summary/` products of the same run. When `result_summary` has sources for one of them, its
+module must be enabled; otherwise `check` stops with
+[CFG025](errors.md#cfg025-an-old-result_summary-report-is-now-a-copy-of-a-modules-products-and-that-module-is-off).
+Without sources for a report, its historical files hold only the header and `status.json` records it
+as `disabled`. Until the owner decides how imported tables reach those modules, a report with an
+imported input (`result_summary.imports`, for example the matrices of `init --abundance-dir`) is
+still calculated from `annotation.tsv` and `abundance.tsv`, with the earlier values.
 
 ## Report and run state
 

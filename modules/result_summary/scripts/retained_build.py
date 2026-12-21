@@ -212,12 +212,8 @@ def main(argv=None):
     if a.annotation_only:
         return
 
-    report_states = {}
-    for branch, sources in RETAINED_LAYOUT["report_requirements"].items():
-        selected = has_abundance and any(states[source] != DISABLED for source in sources)
-        ready = selected and bool(annotation) and bool(abundance)
-        report_states[branch] = COMPLETED if ready else EMPTY_CANDIDATES if selected else DISABLED
-    metadata = dict(report_states)
+    # The report branches' states are set when their files are published (publish_summary_reports.py).
+    metadata = {}
     if a.taxonomy_policy != LEGACY_TAXONOMY:
         metadata["taxonomy_policy"] = a.taxonomy_policy
     if feature_columns:
@@ -230,11 +226,10 @@ def main(argv=None):
         policy=abundance_policy,
         metadata=metadata,
     )
-    reports = {name: state == COMPLETED for name, state in report_states.items()}
     if a.report_handoff:
-        publish_handoff(a.report_handoff, out, receipt, annotation, **reports)
+        publish_handoff(a.report_handoff, out, receipt)
     else:
-        write_reports(out, receipt, annotation, abundance, **reports)
+        write_reports(out, receipt)
 
 
 if __name__ == "__main__":

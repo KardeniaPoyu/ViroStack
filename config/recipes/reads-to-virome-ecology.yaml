@@ -78,6 +78,14 @@ modules:
         amg_context: true
         amg_summary: true
         amg_host: true
+  - name: lifestyle_summary
+    enabled: true
+    comment: |
+      Lifestyle tables by sample; result_summary's old lifestyle_*.tsv are copies of them.
+  - name: host_summary
+    enabled: true
+    comment: |
+      Reported host links with abundance; result_summary's old host_coupling*.tsv are copies of them.
   - name: mag_binning
     enabled: true
   - name: mag_quality

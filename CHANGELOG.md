@@ -4,6 +4,21 @@
 
 ### Method changes and fixes (route-2 paper release)
 
+- **Method change (column value meaning): the old `result_summary` host report takes the values of
+  `host_summary` (owner decision 2026-12-21).** `results/result_summary/host_coupling.tsv` and
+  `host_coupling_aggregates.tsv` are now byte copies of `results/host_summary/`, which reads the
+  `host_links@1` products. Their `source` column says `iphop:default` (`iphop:custom_MAG`,
+  `iphop:custom_MAG_genome` for those database modes) where it said `iphop`; for CrisprOpenDB the
+  `method` column carries the `method` value of the module's host evidence table where it said
+  `CrisprOpenDB;native_level=LEVEL;host_rank=RANK` (the level and rank stay in `annotation.tsv`).
+  iPHoP rows of a custom-MAG genome mode are reported as such rather than only the genus row. PhaBOX
+  (`phabox2`) and IMG/VR (`imgvr`) rows keep their values: `host_summary` reads them from the feature
+  product that declares the host columns. Edge rows follow the abundance set's vOTU order, and within a
+  vOTU the `host_links@1` rows come before the PhaBOX and IMG/VR rows. The values in `annotation.tsv`
+  do not change. A report with an imported input (`result_summary.imports`) is still calculated from
+  `annotation.tsv` with the earlier values until the owner decides how imports reach `host_summary`.
+  `tests/test_summary_report_copies.py` fails without the change.
+
 - **Producers write the public result states (R28, owner decision B, 2026-12-05; not a method change).**
   `status.json` written by the producer scripts now says `completed`, `empty_candidates` or `filtered_all`
   where it said `succeeded`, `no_candidates` or `all_filtered` (genes, viral_detection, viral_quality,
@@ -439,6 +454,15 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 - **Input-acceptance change (no result change on valid input): the default configuration now reads complete inputs through the typed readers.** On b0d1969 the stricter named readers for geNomad, PhaBOX, iPHoP, IMG/VR, DRAM-v and the abundance set ran only when switched on (`result_summary.table_adapters`); the default (`table_adapters: []`) read every table directly. Since the option was removed in the decoupling, `result_summary` binds a reader for every source whose reader inputs are complete. Valid inputs give byte-identical outputs on both routes (`test_complete_source_groups_preserve_every_summary_product`, `test_named_result_table_adapters_match_legacy_outputs`). Some edge inputs the direct route accepted now stop the summary with a message naming the problem, among them a geNomad row with an empty `seq_name`, a DRAM-v row with an empty `scaffold`, and an iPHoP prediction record whose checksums no longer match its `native/` folder (the direct route checked only the genus table) or whose `query_sha256` is not the selected catalog's. IMG/VR hits without `imports.imgvr_metadata` still take the direct route, since that reader needs both. The summary unit tests now bind readers as the rule does; tests that compare the two routes name the direct route explicitly. New `tests/test_summary_reader_defaults.py`.
 
 ### Refactor: decoupling (no method change)
+
+- **The old lifestyle and host report paths of `result_summary` are copies of `lifestyle_summary` and
+  `host_summary` (owner decision 2026-12-21; interface change).** When `result_summary` has the sources
+  of one of these reports, the module that now writes it must be enabled, otherwise `check` stops with
+  the new error CFG025; `results/result_summary/lifestyle_*.tsv` and `host_coupling*.tsv` are then byte
+  copies of that module's products, kept for one release. The two recipes with `result_summary`
+  enable both modules. `host_summary` also reads PhaBOX and IMG/VR host columns from feature products,
+  and both modules accept a catalog given as `inputs.viral_catalog`. The lifestyle values are unchanged;
+  the host value change is listed under method changes above.
 
 - **Main up to `6429515` merged (no method change of its own).** The vConTACT3 omission check from main
   landed in `modules/gene_sharing/scripts/vcontact3_products.py`; the per-module tool versions of the

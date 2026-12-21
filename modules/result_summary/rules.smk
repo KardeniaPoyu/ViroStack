@@ -4,12 +4,14 @@ import json
 import shlex
 
 if CTX.enabled("result_summary"):
+    _summary_copies, _summary_recomputed = CTX.summary_report_copies(_summary_sources, _summary_imports)
 
     rule publish_summary_legacy_reports:
         input:
             handoff=_summary_handoff,
             annotation=_summary_annotation,
             abundance=_summary_abundance,
+            copies=[path for files in _summary_copies.values() for path in files.values()],
         output:
             status=CTX.result("result_summary", "status.json"),
             lifestyle=CTX.result("result_summary", "lifestyle_by_sample.tsv"),
@@ -25,8 +27,11 @@ if CTX.enabled("result_summary"):
         params:
             script=str(CTX.repo / "modules/result_summary/scripts/publish_summary_reports.py"),
             outdir=CTX.result("result_summary"),
+            copies=json.dumps(_summary_copies, sort_keys=True),
+            recomputed="".join(f" --recompute {branch}" for branch in _summary_recomputed),
         shell:
-            "python {params.script:q} --handoff {input.handoff:q} --outdir {params.outdir:q} > {log:q} 2>&1"
+            "python {params.script:q} --handoff {input.handoff:q} --outdir {params.outdir:q} "
+            "--copies {params.copies:q}{params.recomputed} > {log:q} 2>&1"
 
     _virome_ext = _summary_options["extensions"]
     _summary_state = CTX.result("result_summary", "status.json")

@@ -34,3 +34,30 @@ def retained_input_args(sources, statuses=None, *, readers=None, abundance_statu
             abundance_markers=markers or None,
         ),
     )
+
+
+def module_reports(summary, outdir):
+    """Write the lifestyle and host reports from a summary's annotation and abundance tables.
+
+    The old report paths are copies of these modules' products (owner decision 2026-12-21); the
+    modules' compatibility functions are the calculation the old summary writer called.
+    """
+    import runpy
+
+    from lib.tables import read_tsv
+
+    annotation = read_tsv(Path(summary) / "annotation.tsv")[1]
+    abundance = read_tsv(Path(summary) / "abundance.tsv")[1]
+    Path(outdir).mkdir(parents=True, exist_ok=True)
+    lifestyle = runpy.run_path(str(ROOT / "modules/lifestyle_summary/scripts/build.py"))
+    lifestyle["summarize_lifestyle"](annotation, abundance, Path(outdir))
+    host = runpy.run_path(str(ROOT / "modules/host_summary/scripts/summarize.py"))
+    host["summarize_host"](annotation, abundance, Path(outdir))
+    return {
+        "lifestyle": {
+            name: str(Path(outdir) / name) for name in ("lifestyle_by_sample.tsv", "lifestyle_summary.tsv")
+        },
+        "host": {
+            name: str(Path(outdir) / name) for name in ("host_coupling.tsv", "host_coupling_aggregates.tsv")
+        },
+    }
