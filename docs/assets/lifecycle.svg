@@ -56,7 +56,7 @@
 <rect x="1014.4" y="188.0" width="264.8" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
 <text x="1146.8" y="214.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">log tails</text>
 <rect x="1014.4" y="248.0" width="264.8" height="38.0" rx="8" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="1146.8" y="274.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">NEXT: safe command</text>
+<text x="1146.8" y="274.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="middle">NEXT: suggested step</text>
 <rect x="1327.2" y="18.0" width="292.8" height="282.0" rx="14" fill="#0f2a33" fill-opacity="0.06" stroke="#0f2a33" stroke-width="1.4"/>
 <rect x="1327.2" y="18.0" width="292.8" height="282.0" rx="14" fill="none" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
 <circle cx="1356.2" cy="44.0" r="15" fill="#0f2a33"/>
@@ -75,10 +75,10 @@
 <path d="M970.4,44.0 L996.4,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
 <path d="M1297.2,44.0 L1323.2,44.0" fill="none" stroke="#0f2a33" stroke-width="3" stroke-linejoin="round" marker-end="url(#head-dark)"/>
 <rect x="20.0" y="318.0" width="1600.0" height="56.0" rx="14" fill="#f1f4f5" fill-opacity="1.0" stroke="#c5d0d5" stroke-width="1.6"/>
-<text x="40.0" y="353.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Every error prints a code, a NEXT: action and a doc link</text>
-<rect x="821.3" y="333.0" width="40.0" height="26.0" rx="12" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
-<text x="871.3" y="353.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Command</text>
-<rect x="1010.8" y="333.0" width="40.0" height="26.0" rx="6" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
-<text x="1060.8" y="353.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Written for you</text>
-<rect x="1243.6" y="333.0" width="40.0" height="26.0" rx="6" fill="#fde9e2" fill-opacity="1.0" stroke="#c2502a" stroke-width="1.6"/>
-<text x="1293.6" y="353.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Safety check</text></g></svg>
+<text x="40.0" y="353.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Controller errors include a code and a suggested next step</text>
+<rect x="834.2" y="333.0" width="40.0" height="26.0" rx="12" fill="#ffffff" fill-opacity="1.0" stroke="#0f2a33" stroke-width="1.6"/>
+<text x="884.2" y="353.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Command</text>
+<rect x="1023.7" y="333.0" width="40.0" height="26.0" rx="6" fill="#ddf4ec" fill-opacity="1.0" stroke="#25977c" stroke-width="1.6"/>
+<text x="1073.7" y="353.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Written for you</text>
+<rect x="1256.5" y="333.0" width="40.0" height="26.0" rx="6" fill="#fde9e2" fill-opacity="1.0" stroke="#c2502a" stroke-width="1.6"/>
+<text x="1306.5" y="353.7" font-size="22" font-weight="normal" fill="#0f2a33" text-anchor="start">Safety check</text></g></svg>

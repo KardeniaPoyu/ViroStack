@@ -67,8 +67,7 @@ need the survey's support and a re-check on the release date.
   anything that changes state is offered as a question first.
 - Unit-test generation (`snakemake --generate-unit-tests`) is allowed; its risks go in a risk record
   ([snakemake-features](snakemake-features.md#risk-record)).
-- **When an advanced Snakemake feature is adopted and verified, add it to the README Highlights in the
-  same change.** Do not list features that are not yet used; the README must stay truthful.
+- Document verified upstream features in the relevant usage guide with a link to verification. Reserve README Highlights for a few study-level decisions.
 
 ### Open
 

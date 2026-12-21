@@ -5,10 +5,11 @@ nothing here has been done unless it is ticked.
 
 ## Owner decisions and steps
 
-- [ ] Repository licence (D8, leaning MIT): confirm the journal's software policy, who owns the code
+- [x] Repository licence (D8): MIT, "Copyright (c) 2026 Shiqing Wang and the Boa Yang Lab" (owner, 2026-12-21; branch `release-prep`). Earlier text:
+      Repository licence (D8, leaning MIT): confirm the journal's software policy, who owns the code
       migrated from the earlier workflows, and the copyright holder name; then replace `LICENSE` and fill
       `CITATION.cff` (authors, repository URL).
-- [ ] Paste the full CheckV `LICENSE` text into `THIRD_PARTY_NOTICES.md` (verbatim from the upstream
+- [x] Paste the full CheckV `LICENSE` text into `THIRD_PARTY_NOTICES.md` (verbatim from the upstream
       repository).
 - [ ] Optional: compare `workflow/scripts/vendor/faprotax/collapse_table.py` with the official FAPROTAX
       download (needs a small download).
@@ -41,3 +42,31 @@ nothing here has been done unless it is ticked.
 - [ ] Plugins: add author and icon to `plugins/virostack/.claude-plugin/plugin.json`, pin marketplace
       entries to the tag, add a Codex marketplace file once its `policy` fields are confirmed, and decide
       whether README mentions the plugin.
+
+## Being found by people and AI search (after the repository is public)
+
+Owner decision (2026-12-21): do not pile up text for search engines or per-agent instructions; it
+does not help and makes the agent-facing files worse. What does help:
+
+- [ ] Register where AI search and people look: bioconda, bio.tools, WorkflowHub (Workflow RO-Crate),
+      the Snakemake workflow catalog.
+- [ ] README's first paragraph says what ViroStack is and when to use it, in plain words.
+- [ ] A citable DOI (Zenodo) and `CITATION.cff` kept current.
+- [ ] Evidence over adjectives: numbers, sources and quotations that can be checked (the KDD 2024 GEO
+      study found these raise visibility; keyword density does little). An `llms.txt` is cheap but has
+      no shown effect; add it only as a short index.
+- [ ] Agent harnesses: one source of truth (AGENTS.md and SKILL.md, both open standards). Install
+      lines for other harnesses are fine; a harness is called tested only after the agent tasks ran
+      on it.
+
+## Supply chain (owner: treat as a strength)
+
+Already in place: pinned conda environments (`workflow/envs/*.pin.txt`), sha256 database receipts,
+frozen releases per run, evidence digests, `THIRD_PARTY_NOTICES.md`, CI.
+
+- [ ] `SECURITY.md` with how to report a problem.
+- [ ] Release provenance: GitHub artifact attestations for the release archive.
+- [ ] A bill of materials for each frozen release (environments, databases, models, patched forks),
+      generated from the pins and receipts in a standard format.
+- [ ] Skills stay text plus calls to `scripts/pipeline.py`; no downloaded scripts; installed copies
+      carry a version that `doctor` checks against the repository.

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from figlib import ACCENTS, GAP, HEADER, INK, MUTED, NODE_H, ROW_GAP, SIZE, TITLE_SIZE
+from figlib import ACCENTS, HEADER, INK, MUTED, NODE_H, ROW_GAP, SIZE, TITLE_SIZE
 from detail_figures import FIGURES as DETAIL_FIGURES
 from figlib import (
     Box,
@@ -27,7 +27,6 @@ from figlib import (
     out,
     panel_height,
     rows_y,
-    stacked,
     text_width,
     tool,
 )
@@ -350,7 +349,11 @@ def lifecycle() -> Path:
         (
             "Inspect",
             ["status"],
-            [("output", "attempts, failed rules"), ("output", "log tails"), ("output", "NEXT: safe command")],
+            [
+                ("output", "attempts, failed rules"),
+                ("output", "log tails"),
+                ("output", "NEXT: suggested step"),
+            ],
         ),
         (
             "Continue",
@@ -366,7 +369,7 @@ def lifecycle() -> Path:
         fig.arrow([(a.right + 4, y), (b.x - 4, y)], colour=INK, width=3)
     strip = Box(left, cards[0].bottom + 18, width - 2 * left, 56)
     fig.rect(strip, "#f1f4f5", "#c5d0d5", radius=14)
-    message = "Every error prints a code, a NEXT: action and a doc link"
+    message = "Controller errors include a code and a suggested next step"
     message_w = text_width(message, SIZE)
     fig.text(strip.x + 20, strip.cy + SIZE * 0.35, message, fill=INK)
     legend_x = strip.x + 20 + message_w + 20

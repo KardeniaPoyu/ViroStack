@@ -178,7 +178,8 @@ Unit-test generation, recorded rather than blocked:
 - `--list-conda-envs` and the report plugin interface were seen only in the command synopsis.
 - Whether directory scanning, or `module` under an `if`, is supported (inferred from the loop example).
 
-## README Highlights requirement
+## Where to document adopted features
 
-Each feature above that is adopted **and verified** must appear in the README Highlights in the same
-change, with a link to where it is verified. Do not add a feature to Highlights before that.
+Update the relevant usage guide and link to the verification record in the same change.
+Keep README Highlights short. Include an upstream feature there only if it changes how
+a researcher chooses a starting point, interprets results or continues a study.

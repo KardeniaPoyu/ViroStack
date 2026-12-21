@@ -1,6 +1,6 @@
 # Build the site with: pip install -r requirements-docs.txt && mkdocs build --strict -d /tmp/virostack-site
 site_name: ViroStack
-site_description: Modular virome analysis, from reads to report.
+site_description: Modular virome analysis from reads, assemblies, viral sequences or an existing vOTU catalog.
 docs_dir: docs
 # Pages link to repository files outside docs/ (config/, skills/, profiles/, workflow/, README).
 # Those links work on GitHub but are not part of the site, so they are reported as info,

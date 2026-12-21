@@ -43,6 +43,5 @@
 </g>
 <text x="610" y="318" font-family="'SF Pro Display', Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="124" font-weight="700" letter-spacing="-3.4"><tspan fill="#f8fafc">Viro</tspan><tspan fill="url(#word)">Stack</tspan></text>
 <rect x="614" y="362" width="540" height="2.4" fill="url(#rule)"/>
-<text x="614" y="414" fill="#cbd5e1" fill-opacity="0.85" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="24" font-weight="500" letter-spacing="5.4">VIRAL &amp; MICROBIAL METAGENOMICS</text>
-<text x="614" y="456" fill="#94a3b8" fill-opacity="0.7" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="22" letter-spacing="2.4">reads → modules → report</text>
+<text x="614" y="430" fill="#cbd5e1" fill-opacity="0.85" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="24" font-weight="500" letter-spacing="9">VIROME ANALYSIS</text>
 </g></svg>

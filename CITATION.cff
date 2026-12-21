@@ -1,7 +1,15 @@
 cff-version: 1.2.0
-message: "Development citation metadata; confirm contributors and public release details before citation."
+message: "If you use ViroStack, please cite it using the metadata below."
 title: "ViroStack"
+abstract: "A modular Snakemake workflow for virome analysis from reads, assemblies, viral sequences or an existing vOTU catalog."
 type: software
 version: "0.1.0-dev"
-# Authors, repository URL and identifier require copyright-holder confirmation.
-# This file is deliberately not presented as publication-ready citation metadata.
+license: MIT
+repository-code: "https://github.com/skitse/ViroStack"
+authors:
+  - given-names: Shiqing
+    family-names: Wang
+    email: sonnet@muc.edu.cn
+    affiliation: "Minzu University of China; University College Cork"
+  - name: "Boa Yang Lab"
+# Add the Zenodo DOI (identifiers) and date-released when v0.1.0 is tagged.
