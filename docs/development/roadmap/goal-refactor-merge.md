@@ -106,7 +106,7 @@ the research workspace, `work/decouple-20261120/merge-f4-replay-a376ac9/` and `m
 - Old paths as byte copies of the new products: `results/result_summary/lifestyle_*.tsv` and
   `host_coupling*.tsv` are still written by the old writer from `annotation.tsv`. The typed
   `host_summary` reads `host_links@1` products and the old writer reads the annotation columns; whether
-  the two give the same bytes on a full fixture has not been shown. See owner question 1.
+  the two give the same bytes has not been shown; on the replayed fixture they do not (owner questions 1, 2).
 - Built-in modules in the external layout: `workflow/rules/{abundance_projection,common,databases}.smk`,
   `modules/mag_catalog/mag.smk` with the shared MAG work directory, and per-module directories under
   `workflow/scripts/` remain. Mechanical but wide; each move changes fingerprints and needs the replay.
@@ -115,6 +115,11 @@ the research workspace, `work/decouple-20261120/merge-f4-replay-a376ac9/` and `m
   The paper scripts still read the archived `votu_annotation.tsv`, which has no field dictionary; moving
   them needs a `features.tsv` from a run on this code, i.e. the cluster run below.
 - Accepted bridge: `functional_summary` falls back to `result_summary` (owner, 2026-12-05).
+
+**Checks on f5d41ed.** `python scripts/check.py` (full): 2,634 passed, 11 skipped; 54 of 54 plan
+scenarios identical; 10 of 10 bound evidence rows match; demo create/check/plan passed. Catalog-smoke
+toy: `create_project.py` and `pipeline.py check` passed; `plan` with its profile needs Conda, which this
+machine does not have, so it was not run here.
 
 ## Owner questions
 
@@ -126,5 +131,13 @@ the research workspace, `work/decouple-20261120/merge-f4-replay-a376ac9/` and `m
    (B) make the old path require the new module (CFG error with NEXT), so every old path is a true copy.
    A changes nothing for existing projects but keeps two writers for a release; B removes the second
    writer now but changes the DAG of every recipe with `result_summary` and asks users to enable the
-   modules. Either way, the host copy can differ from today's file if `host_links@1` and the annotation
-   columns disagree; that comparison has to come first.
+   modules.
+2. **What the host columns of the old report mean (column meaning).** In the replayed `combo/all_modules`
+   fixture the old `host_coupling.tsv` says `source=iphop` and, for CrisprOpenDB,
+   `method=CrisprOpenDB;native_level=genus;host_rank=genus`; the `host_links@1` products that
+   `host_summary` reads say `source=iphop:default` and `method=fixture`. A byte copy of the new product at
+   the old path therefore changes the old file's `source` and `method` values. Options: (A) the old path
+   keeps the old values for its compatibility release (so it is not a copy of the new product), or
+   (B) the old path takes the product's values and CHANGELOG records the changed columns. The
+   lifestyle reports showed no such difference in the module's own fixture test, but have not been
+   compared on a full fixture either.
