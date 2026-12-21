@@ -124,6 +124,82 @@ ALONE_PARAMETERS = {
 }
 
 
+# Scenarios in which modules read each other instead of saved files, so that every module-to-module read
+# appears in some plan (scripts/module_reads.py). They leave out the project inputs that stand in for a
+# module (inputs.proteins, mags, viral_catalog).
+WIRING_WITHOUT_INPUTS = ("mags", "proteins", "viral_catalog")
+WIRING_PARAMETERS = {
+    "viral_annotation": {
+        "tools": {name: True for name in ("genomad", "phabox", "imgvr", "eggnog", "dramv")},
+        "dramv_context": True,
+    },
+    "functional_summary": {"mge": {"enabled": True}, "kegg": {"enabled": True}},
+    "amg_evidence": None,
+    "contamination_flags": None,
+    "mag_catalog": None,
+    "mag_annotation": None,
+    "viral_diversity": None,
+    "taxonomy_consensus": None,
+    "lifestyle_summary": None,
+    "host_summary": None,
+    "marker_tree": {"families": ALONE_PARAMETERS["marker_tree"]["families"]},
+    "mag_virus_integration": {"metadata": "table.tsv"},
+    "amg_summary": {"amg": "saved_gene_evidence.tsv"},
+    "result_summary": {
+        "extensions": {
+            name: True
+            for name in (
+                "taxonomy_composition",
+                "imgvr_comparison",
+                "lifestyle_evidence",
+                "host_evidence",
+                "amg_context",
+                "amg_summary",
+                "amg_host",
+            )
+        }
+    },
+}
+
+
+def wiring_scenarios() -> dict[str, dict]:
+    """Every module on, each reading the others; then the routes used when a preferred one is off."""
+
+    def modules(names, **changed) -> dict:
+        parameters = {**ALONE_PARAMETERS, **WIRING_PARAMETERS, **changed}
+        return {
+            name: {
+                "enabled": True,
+                **({"parameters": parameters[name]} if parameters.get(name) else {}),
+            }
+            for name in names
+        }
+
+    # phabox and mag_collection are alternatives to viral_annotation's PhaBOX and to this run's MAGs.
+    everything = [name for name in MODULES if name not in ("mag_collection", "phabox")]
+    # Reads come from host_filter before qc, candidates from viral_quality before viral_detection, and
+    # abundance tables from result_summary before viral_abundance.
+    preferred = ("host_filter", "viral_quality", "result_summary")
+    annotation = WIRING_PARAMETERS["viral_annotation"]
+    without_phabox = {**annotation, "tools": {**annotation["tools"], "phabox": False}}
+    mags = ("viral_catalog", "mag_collection", "mag_catalog", "mag_annotation", "mag_abundance")
+    return {
+        "wiring/native": modules(everything),
+        "wiring/fallbacks": modules(
+            [name for name in everything if name not in preferred] + ["phabox"],
+            viral_annotation=without_phabox,
+            # Its KEGG part asks for result_summary's annotation table, which brings those rules back.
+            functional_summary={"mge": {"enabled": True}},
+        ),
+        "wiring/mag_collection_selected": modules(mags, mag_catalog={"source": "collection"}),
+        "wiring/mag_collection_candidates": modules(
+            ("mag_collection", "mag_quality", "mag_catalog"),
+            mag_collection={"mode": "candidates", "manifest": "candidate_collection.tsv"},
+            mag_quality={"source": "collection"},
+        ),
+    }
+
+
 def scenarios() -> dict[str, dict]:
     """Scenario name -> {module: {"enabled": True, "parameters": {...}}}."""
     result: dict[str, dict] = {}
@@ -193,6 +269,7 @@ def scenarios() -> dict[str, dict]:
     mock15 = REPO / "examples/mock15/template/configs/mock15/config.yaml"
     if mock15.is_file():  # absent in partial copies of the checkout made by tests
         result["paper/mock15"] = paper_modules(mock15)
+    result.update(wiring_scenarios())
     return result
 
 
@@ -268,8 +345,10 @@ def fixture_inputs(root, modules):
     return sections, products
 
 
-def make_project(root: Path, modules: dict) -> Path:
-    """A small project with every kind of input the structural tests use; nothing is executed."""
+def make_project(root: Path, modules: dict, without_inputs: tuple[str, ...] = ()) -> Path:
+    """A small project with every kind of input the structural tests use; nothing is executed.
+
+    ``without_inputs`` names the project inputs to leave out, so that a module's product is read."""
     fixture = json.loads((REPO / "tests/fixtures/plan-inputs.json").read_text())
     root.mkdir(parents=True, exist_ok=True)
     # Two samples, so rules that combine samples (matrices, catalogs, summaries) see more than one.
@@ -295,6 +374,10 @@ def make_project(root: Path, modules: dict) -> Path:
     (root / "table.tsv").write_text("id\tvalue\nx\t1\n")
     (root / "mapping.tsv").write_text("id\tfamily\nr1\tfam\n")
     (root / "collection.tsv").write_text("focus_sample\tgenomes_dir\tquality_table\nS1\tmags\tquality.tsv\n")
+    (root / "candidate_collection.tsv").write_text(
+        "focus_sample\tgenomes_dir\tcontig_map\nS1\tmags\tcontig_map.tsv\n"
+    )
+    (root / "contig_map.tsv").write_text("contig\tbin\nc\tg\n")
     (root / "mags").mkdir()
     (root / "mags/g.fa").write_text(">c\nACGT\n")
     (root / "quality.tsv").write_text(
@@ -306,6 +389,9 @@ def make_project(root: Path, modules: dict) -> Path:
     names = sorted(set(registry) | set(fixture["additional_databases"]))
     (root / "db/v232").mkdir(parents=True)
     (root / "db/v232/RefSeq.232.g2g.parquet").write_bytes(b"fixture")
+    for layer in ("pathway", "module", "brite"):
+        for name in (f"ko_to_{layer}.tsv", f"{layer}_list.tsv"):
+            (root / "db" / name).write_text("id\tvalue\n")
     (root / "databases.yaml").write_text(
         yaml.safe_dump(
             {
@@ -318,7 +404,7 @@ def make_project(root: Path, modules: dict) -> Path:
         )
     )
     modules, products = fixture_inputs(root, modules)
-    inputs = dict(fixture["project_inputs"])
+    inputs = {key: value for key, value in fixture["project_inputs"].items() if key not in without_inputs}
     if products:
         inputs["products"] = products
     config = {
@@ -589,7 +675,8 @@ def error_message(text: str) -> str:
 def fingerprint(name: str, modules: dict) -> dict:
     with tempfile.TemporaryDirectory(prefix="plan-fp-") as tmp:
         project = Path(tmp) / "project"
-        config = make_project(project, modules)
+        wiring = name.startswith("wiring/")
+        config = make_project(project, modules, WIRING_WITHOUT_INPUTS if wiring else ())
         completed = dry_run(config, project)
         normalise = normaliser(project)
         if completed.returncode != 0:

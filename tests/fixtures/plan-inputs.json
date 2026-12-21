@@ -8,7 +8,8 @@
   "additional_databases": [
     "custom",
     "hmm",
-    "vcontact3"
+    "vcontact3",
+    "kegg_mapping"
   ],
   "fixture_versions": {
     "vcontact3": "232"

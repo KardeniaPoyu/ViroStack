@@ -1,0 +1,390 @@
+{
+ "code": {
+  "modules/mag_catalog/scripts/operations.py": "67e59a62903d23752cf8000a38b1f81610235af01391afd19ff63ec88d900c26",
+  "modules/mag_catalog/scripts/publish_mag_set.py": "cd972efef3f44a5432cfc4fd5419d0f375aa7361992f7e972db02f637e89563a",
+  "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
+  "workflow/scripts/lib/contracts.py": "1a789a9010ecf0c672c3c1c55df5955ee62a6411e5f732c24a061956a8beceb1",
+  "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b",
+  "workflow/scripts/lib/producer_states.py": "7e7e4dd8de7b5078c7406953625955a86c3b27ab7a1ed87ff7408a7ffec591ab",
+  "workflow/scripts/lib/states.py": "89c179059b74f07c5e8eb206e8d5a51a93a2d28f5125062b65575ac6f9163375",
+  "workflow/scripts/lib/tables.py": "b676606e32834814ae2ffda790d2fb8fa6242ce2590b5f4505a28c5341b3800a",
+  "workflow/scripts/mag/attempts.py": "aa44640d71b16d09e4df5f54e802b54ed3999ba03cc6995bc3584bc938c6d830",
+  "workflow/scripts/mag/collection.py": "2012a2d02b2271b47fd99ddb308f6877ecd82b4c300afe8ee4dc2442f2f8ba09",
+  "workflow/scripts/mag/fasta_qc.py": "228b34f9e62a21b54d3bf68b477d3f16bca5f643183acc4548c1483d0f1d6933",
+  "workflow/scripts/mag/promotion.py": "a0d804c3f158c4b8693eae181518dbafce58d5218c371cb1acf00f5c0305d808"
+ },
+ "environments": {
+  "modules/mag_catalog/envs/drep.linux-64.pin.txt": "57bb6107824e91158116c18a505840afa4c0663578d0fc9d9f8cefe6d30414be",
+  "modules/mag_catalog/envs/drep.yaml": "f56a904dfff329e5ae6f4b1fe7ffd72c1854870552a9e611214dda09daa7ce62",
+  "modules/mag_quality/envs/checkm2.linux-64.pin.txt": "16efc99784e2d6f85309d44d4b7bec0b11ef257b0d9eb6fdc606ba711a59ab43",
+  "modules/mag_quality/envs/checkm2.yaml": "7e0553141c3d471fba478951b4014e429e5806e31242c63d9e49025997ab1808",
+  "modules/mag_quality/envs/gunc.linux-64.pin.txt": "5ae8dd07bdb354ae0f171b6c99be3d9a37564f9df10ec23d09d4882c61cd824b",
+  "modules/mag_quality/envs/gunc.yaml": "a69a58ae96314e724efdff5f342f14808c61b4c85d48e60bd8e6ff575dc06e2a",
+  "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
+  "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee",
+  "workflow/envs/gtdbtk.linux-64.pin.txt": "d2b09cc1dbedf277586d83b2df37f8a7b7ec51dbbc45a5672ce3b97c3f85d4f0",
+  "workflow/envs/gtdbtk.yaml": "cf59e3d44fb93436ce9b54ec1810860975072d426e5a609bfbe565633f25485d"
+ },
+ "job_counts": {
+  "all": 1,
+  "mag_candidate_promotion": 1,
+  "mag_catalog_delivery": 1,
+  "mag_checkm2": 1,
+  "mag_collect_candidates": 1,
+  "mag_dereplicate": 1,
+  "mag_effective_configuration": 1,
+  "mag_genome_info": 1,
+  "mag_gunc": 1,
+  "mag_quality_delivery": 1,
+  "mag_select": 1,
+  "mag_taxonomy": 1,
+  "publish_mag_catalog_set": 1
+ },
+ "jobs": [
+  {
+   "input": [
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_contig_to_bin.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_promotion.provenance.json",
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative_all.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/contig_to_bin.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.status.json",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv",
+    "<PROJECT>/runs/a/results/mag_collection/candidate_contig_to_bin.tsv",
+    "<PROJECT>/runs/a/results/mag_collection/genomes",
+    "<PROJECT>/runs/a/results/mag_collection/provenance.json",
+    "<PROJECT>/runs/a/results/mag_collection/source_mapping.tsv",
+    "<PROJECT>/runs/a/results/mag_quality/genomes",
+    "<PROJECT>/runs/a/results/mag_quality/quality.tsv",
+    "<PROJECT>/runs/a/results/mag_quality/status.json"
+   ],
+   "resources": {},
+   "rule": "all",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/candidate-promotion.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/mag/promotion.py --sources <PROJECT>/runs/a/results/mag_collection/source_mapping.tsv --contigs <PROJECT>/runs/a/results/mag_collection/candidate_contig_to_bin.tsv --quality <PROJECT>/runs/a/work/mag/select/mag_quality.tsv --membership <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv --mapping-out <PROJECT>/runs/a/results/mag_catalog/candidate_to_representative_all.tsv --contigs-out <PROJECT>/runs/a/results/mag_catalog/candidate_contig_to_bin.tsv --candidate-quality-out <PROJECT>/runs/a/results/mag_catalog/candidate_quality.tsv --representative-quality-out <PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv --representative-contigs-out <PROJECT>/runs/a/results/mag_catalog/contig_to_bin.tsv --provenance-out <PROJECT>/runs/a/results/mag_catalog/candidate_promotion.provenance.json > <PROJECT>/runs/a/logs/mag_catalog/shared/candidate-promotion.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_collection/candidate_contig_to_bin.tsv",
+    "<PROJECT>/runs/a/results/mag_collection/source_mapping.tsv",
+    "<PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv",
+    "<PROJECT>/runs/a/work/mag/select/mag_quality.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/candidate-promotion.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_contig_to_bin.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_promotion.provenance.json",
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative_all.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/contig_to_bin.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv"
+   ],
+   "resources": {},
+   "rule": "mag_candidate_promotion",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/delivery.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py publish --source <PROJECT>/runs/a/work/mag/drep/dereplicated_genomes --out <PROJECT>/runs/a/results/mag_catalog/genomes --mapping <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/delivery.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv",
+    "<PROJECT>/runs/a/work/mag/drep/dereplicated_genomes"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/delivery.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_catalog/candidate_to_representative.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/genomes"
+   ],
+   "resources": {},
+   "rule": "mag_catalog_delivery",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/checkm2.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py checkm2 --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/checkm2 --threads 1 --expected <PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log 2>&1",
+   "environments": [
+    "checkm2"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_collection/genomes",
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/checkm2.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "mag_checkm2",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_collection/shared/collect-candidates.benchmark.tsv"
+   ],
+   "command": "python <REPO>/workflow/scripts/mag/collection.py --mode candidates --manifest <PROJECT>/candidate_collection.tsv --project-root <PROJECT> --genomes-out <PROJECT>/runs/a/results/mag_collection/genomes --contig-out <PROJECT>/runs/a/results/mag_collection/candidate_contig_to_bin.tsv --mapping-out <PROJECT>/runs/a/results/mag_collection/source_mapping.tsv --provenance-out <PROJECT>/runs/a/results/mag_collection/provenance.json > <PROJECT>/runs/a/logs/mag_collection/shared/collect-candidates.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/candidate_collection.tsv",
+    "<PROJECT>/contig_map.tsv",
+    "<PROJECT>/mags",
+    "<PROJECT>/mags/g.fa"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_collection/shared/collect-candidates.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_collection/candidate_contig_to_bin.tsv",
+    "<PROJECT>/runs/a/results/mag_collection/genomes",
+    "<PROJECT>/runs/a/results/mag_collection/provenance.json",
+    "<PROJECT>/runs/a/results/mag_collection/source_mapping.tsv"
+   ],
+   "resources": {},
+   "rule": "mag_collect_candidates",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/drep.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py drep --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/drep --threads 1 --expected <PROJECT>/runs/a/work/mag/drep/dereplicated_genomes <PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv <PROJECT>/runs/a/work/mag/drep/status.json > <PROJECT>/runs/a/logs/mag_catalog/shared/drep.log 2>&1",
+   "environments": [
+    "drep"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/effective.json",
+    "<PROJECT>/runs/a/work/mag/genomeInfo.csv",
+    "<PROJECT>/runs/a/work/mag/select/bins"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/drep.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/drep/candidate_to_representative.tsv",
+    "<PROJECT>/runs/a/work/mag/drep/dereplicated_genomes",
+    "<PROJECT>/runs/a/work/mag/drep/status.json"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880",
+    "sample_slots": "1"
+   },
+   "rule": "mag_dereplicate",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.benchmark.tsv"
+   ],
+   "command": "printf '%s\\n' '{\n  \"parameters\": {\n    \"source\": \"auto\",\n    \"genomes\": null,\n    \"completeness\": 50,\n    \"contamination\": 10,\n    \"hq_completeness\": 90,\n    \"hq_contamination\": 5,\n    \"quality_table\": null,\n    \"primary_ani\": 0.9,\n    \"secondary_ani\": 0.95,\n    \"aligned_fraction\": 0.3,\n    \"taxonomy\": true,\n    \"gtdb_release\": \"r232\",\n    \"id_prefix\": \"MAG\",\n    \"min_contig_bp\": 2500,\n    \"refinem_audit\": false,\n    \"checkm2_database\": \"<PROJECT>/db\",\n    \"gunc_database\": \"<PROJECT>/db\",\n    \"gtdb_database\": \"<PROJECT>/db\",\n    \"functional_databases\": []\n  },\n  \"samples\": [\n    \"S1\",\n    \"S2\"\n  ],\n  \"reads\": {},\n  \"assemblies\": {},\n  \"focus_sample\": null,\n  \"coverage_samples\": [],\n  \"candidates_genomes\": \"<PROJECT>/runs/a/results/mag_collection/genomes\",\n  \"selected_genomes\": \"<PROJECT>/runs/a/work/mag/select/bins\",\n  \"representatives_genomes\": \"<PROJECT>/runs/a/results/mag_catalog/genomes\",\n  \"quality_table\": \"<PROJECT>/runs/a/results/mag_quality/quality.tsv\",\n  \"genome_info\": \"<PROJECT>/runs/a/work/mag/genomeInfo.csv\"\n}' > <PROJECT>/runs/a/work/mag/effective.json 2> <PROJECT>/runs/a/logs/mag/shared/effective_configuration.log",
+   "environments": [
+    "core-python"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag/shared/effective_configuration.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "resources": {},
+   "rule": "mag_effective_configuration",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/genome-info.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py genome-info --source <PROJECT>/runs/a/work/mag/select/bins --quality-table <PROJECT>/runs/a/results/mag_quality/quality.tsv --out <PROJECT>/runs/a/work/mag/genomeInfo.csv > <PROJECT>/runs/a/logs/mag_catalog/shared/genome-info.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_quality/quality.tsv",
+    "<PROJECT>/runs/a/work/mag/select/bins"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/genome-info.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/genomeInfo.csv"
+   ],
+   "resources": {},
+   "rule": "mag_genome_info",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/gunc.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py gunc --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/gunc --threads 1 --expected <PROJECT>/runs/a/work/mag/gunc/gunc.tsv > <PROJECT>/runs/a/logs/mag_quality/shared/gunc.log 2>&1",
+   "environments": [
+    "gunc"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_collection/genomes",
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/gunc.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/gunc/gunc.tsv"
+   ],
+   "resources": {
+    "mem": "32 GB",
+    "mem_mb": "32000",
+    "mem_mib": "30518",
+    "runtime": "1440",
+    "sample_slots": "1"
+   },
+   "rule": "mag_gunc",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/delivery.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py publish --source <PROJECT>/runs/a/work/mag/select/bins --out <PROJECT>/runs/a/results/mag_quality/genomes > <PROJECT>/runs/a/logs/mag_quality/shared/delivery.log 2>&1; cp <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/results/mag_quality/quality.tsv; cp <PROJECT>/runs/a/work/mag/select/status.json <PROJECT>/runs/a/results/mag_quality/status.json",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/work/mag/select/bins",
+    "<PROJECT>/runs/a/work/mag/select/mag_quality.tsv",
+    "<PROJECT>/runs/a/work/mag/select/status.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/delivery.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_quality/genomes",
+    "<PROJECT>/runs/a/results/mag_quality/quality.tsv",
+    "<PROJECT>/runs/a/results/mag_quality/status.json"
+   ],
+   "resources": {},
+   "rule": "mag_quality_delivery",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/selection.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py select --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/work/mag/select --expected <PROJECT>/runs/a/work/mag/select/bins <PROJECT>/runs/a/work/mag/select/mag_quality.tsv <PROJECT>/runs/a/work/mag/select/genomeInfo.csv <PROJECT>/runs/a/work/mag/select/status.json > <PROJECT>/runs/a/logs/mag_quality/shared/selection.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_collection/genomes",
+    "<PROJECT>/runs/a/work/mag/checkm2/quality_report.tsv",
+    "<PROJECT>/runs/a/work/mag/effective.json",
+    "<PROJECT>/runs/a/work/mag/gunc/gunc.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_quality/shared/selection.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/work/mag/select/bins",
+    "<PROJECT>/runs/a/work/mag/select/genomeInfo.csv",
+    "<PROJECT>/runs/a/work/mag/select/mag_quality.tsv",
+    "<PROJECT>/runs/a/work/mag/select/status.json"
+   ],
+   "resources": {},
+   "rule": "mag_select",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/taxonomy.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/operations.py taxonomy --config <PROJECT>/runs/a/work/mag/effective.json --root <PROJECT>/runs/a/work/mag --out <PROJECT>/runs/a/results/mag_catalog/taxonomy --threads 1 --expected <PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/taxonomy.log 2>&1",
+   "environments": [
+    "gtdbtk"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/work/mag/effective.json"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/taxonomy.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv"
+   ],
+   "resources": {
+    "mem": "64 GB",
+    "mem_mb": "64000",
+    "mem_mib": "61036",
+    "runtime": "2880",
+    "sample_slots": "1"
+   },
+   "rule": "mag_taxonomy",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/mag_catalog/scripts/publish_mag_set.py --genomes <PROJECT>/runs/a/results/mag_catalog/genomes --quality <PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv --table <PROJECT>/runs/a/results/mag_catalog/mag_set.tsv --status <PROJECT>/runs/a/results/mag_catalog/mag_set.status.json --taxonomy <PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv --membership <PROJECT>/runs/a/results/mag_catalog/contig_to_bin.tsv > <PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/mag_catalog/contig_to_bin.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/genomes",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_quality.tsv",
+    "<PROJECT>/runs/a/results/mag_catalog/taxonomy/mag_taxonomy.tsv"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/mag_catalog/shared/mag_set.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.status.json",
+    "<PROJECT>/runs/a/results/mag_catalog/mag_set.tsv"
+   ],
+   "resources": {},
+   "rule": "publish_mag_catalog_set",
+   "wildcards": {}
+  }
+ ],
+ "requested_environments": [
+  "checkm2",
+  "core-python",
+  "drep",
+  "gtdbtk",
+  "gunc"
+ ],
+ "scenario": "wiring/mag_collection_candidates",
+ "status": "ok"
+}
