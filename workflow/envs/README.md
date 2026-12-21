@@ -25,6 +25,7 @@ checked-in constraints:
 
 ```bash
 controller=/path/to/new/controller-prefix
+conda env create -p "$controller" -f workflow/envs/controller.yaml
 "$controller/bin/python" -m pip install --constraint workflow/envs/controller-pip-constraints.txt \
   'snakemake-executor-plugin-slurm==2.6.1' \
   'snakemake-executor-plugin-cluster-generic==1.0.9'

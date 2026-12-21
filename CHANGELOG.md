@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-dev — development candidate
+## 0.1.0-alpha.1 — first public alpha
 
 ### Method changes and fixes (route-2 paper release)
 

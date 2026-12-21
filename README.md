@@ -39,7 +39,16 @@ Choose the analyses in a project configuration, then add to the study as your qu
 
 ## Quick start
 
-From the repository root, activate the [controller environment](workflow/envs/README.md#controller).
+You need Git and [Conda](https://conda-forge.org/download/) 24.7.1 or newer. Get the code and create the
+[controller environment](workflow/envs/README.md#controller), which runs Snakemake:
+
+```bash
+git clone https://github.com/skitse/ViroStack.git
+cd ViroStack
+conda env create -p ~/virostack-controller -f workflow/envs/controller.yaml
+conda activate ~/virostack-controller
+```
+
 The [synthetic demo](examples/README.md) previews a small QC workflow without downloading databases or running analysis tools.
 Choose a new project directory outside this checkout.
 
