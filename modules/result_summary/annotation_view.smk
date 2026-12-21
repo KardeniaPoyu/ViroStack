@@ -212,6 +212,8 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
                 status=_imgvr_metadata_spec["status"],
             log:
                 CTX.log("result_summary", "shared", "imgvr_metadata.log"),
+            benchmark:
+                CTX.log("result_summary", "shared", "imgvr_metadata.benchmark.tsv")
             conda:
                 CTX.env("core-python")
             params:
@@ -238,12 +240,21 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
             for _product, _role in _typed_history.pop("role_products").items()
             if _group_of.get(_role, _role) in _groups
         }
-        # Only the stand-ins of the view's sources fill its columns; an explicitly selected product
-        # keeps its own columns (module__product__field), as before.
-        _typed_history["emitter_order"] = sorted(
-            (_product for _product in _all_feature_products if _product in _position),
-            key=_position.get,
-        )
+        # The stand-ins of the view's sources fill its columns first, in the order of the view's
+        # groups; any other product follows in its declared order and fills the columns its fields
+        # name (compatibility_name), as the typed route did before. An explicitly selected product
+        # keeps its own columns (module__product__field).
+        _typed_history["emitter_order"] = [
+            *sorted(
+                (_product for _product in _all_feature_products if _product in _position),
+                key=_position.get,
+            ),
+            *(
+                _product
+                for _product in _all_feature_products
+                if _product not in _position and _product not in _feature_products
+            ),
+        ]
         if _feature_products:
             _typed_history["explicit_products"] = list(_feature_products)
         if _summary_policy != "legacy":
