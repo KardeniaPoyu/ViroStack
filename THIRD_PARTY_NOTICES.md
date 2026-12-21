@@ -1,5 +1,9 @@
 # Third-party notices
 
+ViroStack itself is under the MIT licence ([LICENSE](LICENSE)). The files listed here keep their own licences. Tools, models
+and databases that the workflow installs or that users obtain are not part of
+ViroStack and keep their own terms.
+
 The repository's own licence does not cover the files below. Each keeps its own terms. The inventory
 behind this page, with sources and open questions, is [docs/development/licensing.md](docs/development/licensing.md).
 

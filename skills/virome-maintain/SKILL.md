@@ -27,6 +27,8 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 4. Open the one reference from the table below. Follow its steps in order.
 5. Run the checks the [verification toolbox](references/verification-toolbox.md) names for the change,
    then [testing](references/testing.md); report exactly what was verified.
+6. After any failure, yours included, check whether a skill, document, error message or missing check
+   led to it. Correct that in the same change. A rule a program can check goes into a check, not into text.
 
 ## How the code is organised
 
@@ -75,7 +77,8 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 - Control-plane errors (`workflow/scripts/control/*.py`, `scripts/pipeline.py`) need a registered
   code in `workflow/scripts/control/errors.py`; then regenerate `docs/usage/errors.md`.
 - `docs/development/module-map.md`, `docs/usage/errors.md`, `docs/usage/status-schema.md` and
-  `tests/fingerprints/` are generated. Never edit them by hand.
+  `tests/fingerprints/` are generated. Never edit them by hand. A new or renamed test file changes the
+  module map too: run `python scripts/module_map.py`.
 - Register module-specific errors under `errors:` in their `module.yaml`; `python scripts/generate_error_docs.py`
   regenerates `docs/usage/errors.md`.
 
