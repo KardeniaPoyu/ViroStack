@@ -4,15 +4,28 @@ from pathlib import Path
 import csv
 
 
+def taxonomy_thresholds(run):
+    """The IMG/VR thresholds of the run's taxonomy_consensus settings, else that module's template."""
+    settings = run.parameters("taxonomy_consensus") if run is not None else None
+    if not settings:
+        import yaml
+
+        settings = yaml.safe_load(
+            (Path(__file__).resolve().parents[1] / "taxonomy_consensus/config.yaml").read_text()
+        )
+    return settings["imgvr_identity_percent"], settings["imgvr_query_coverage_percent"]
+
+
 def paragraph(p, n, run, source_run=None):
     extensions = p["extensions"]
+    identity, coverage = taxonomy_thresholds(run)
     text = (
         "A per-vOTU table joined the outputs of the annotation, host-prediction, quality, contamination-flag, "
         "clustering and abundance sources of the run without voting; a source that did not run was recorded as "
         "not run. One taxonomy per vOTU was chosen in a fixed order: the best IMG/VR BLASTn target (the subject "
         "of the highest-scoring HSP among HSPs of at least 70% identity) when, over all its HSPs with the vOTU, "
-        f"it had at least {extensions['imgvr_identity_percent']:g}% identity over at least "
-        f"{extensions['imgvr_query_coverage_percent']:g}% of the vOTU length and a lineage in the IMG/VR "
+        f"it had at least {identity:g}% identity over at least "
+        f"{coverage:g}% of the vOTU length and a lineage in the IMG/VR "
         "metadata, otherwise geNomad when it assigned a class, otherwise PhaBOX2 when it assigned a family, "
         "otherwise unclassified. When geNomad was chosen without a family and PhaBOX2 assigned one, PhaBOX2's "
         "family was taken if PhaBOX2's lineage named the same class as geNomad (and, where both named an "
@@ -30,7 +43,7 @@ def paragraph(p, n, run, source_run=None):
     if extensions["imgvr_comparison"]:
         text += (
             " Each vOTU was labelled by its best IMG/VR hit as matching at "
-            f"{extensions['imgvr_identity_percent']:g}% identity and {extensions['imgvr_query_coverage_percent']:g}% "
+            f"{identity:g}% identity and {coverage:g}% "
             "query coverage, related below these thresholds, or without a hit; a missing hit was not taken as "
             "evidence of novelty."
         )

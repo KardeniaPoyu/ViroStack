@@ -65,10 +65,5 @@ if CTX.enabled("result_summary"):
         raise ValueError("Lifestyle evidence requires PhaBOX")
     if any(_virome_ext[k] for k in ("host_evidence", "amg_host")) and not _has_host:
         raise ValueError("Host evidence requires an observed host prediction source")
-    if (
-        not 0 < _virome_ext["imgvr_identity_percent"] <= 100
-        or not 0 < _virome_ext["imgvr_query_coverage_percent"] <= 100
-    ):
-        raise ValueError("IMG/VR thresholds (taxonomy rule and comparison) must be in (0,100]")
     if _virome_ext["amg_neighbor_window"] < 1:
         raise ValueError("AMG neighbor window must be positive")

@@ -455,6 +455,18 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 
 ### Refactor: decoupling (no method change)
 
+- **`taxonomy_consensus` owns the consensus taxonomy and its IMG/VR thresholds (owner decision
+  2026-12-21; interface change, no value change).** `result_summary.extensions.imgvr_identity_percent`
+  and `imgvr_query_coverage_percent` are removed; `check` names their new place
+  (`modules.taxonomy_consensus.parameters.imgvr_identity_percent`, `imgvr_query_coverage_percent`).
+  The summary's `consensus_*` columns, the IMG/VR feature projection (`imgvr_*_qualifies`) and the
+  IMG/VR comparison read them there. Both defaults were equal (95% identity, 85% query coverage), so no
+  value changes with default settings; a configuration that set the old keys stops until they are moved.
+  Methods drafts keep the two settings rows, with `taxonomy_consensus`'s values. When the summary has
+  geNomad, PhaBOX or IMG/VR results of this run and `taxonomy_consensus` is off, `check` stops with
+  CFG026 rather than leaving the consensus columns to the summary alone; sources that are all imported
+  keep the old calculation for one release. Both ecology recipes enable `taxonomy_consensus`.
+
 - **`annotation.tsv` takes its columns only from `modules/result_summary/legacy-columns.json`.** The
   fixed columns were already there; the sparse columns (CheckV detail, iPHoP ranks, eggNOG, DRAM-v) are
   now listed in `sparse_columns` too, and a declared `compatibility_name` outside the file no longer adds

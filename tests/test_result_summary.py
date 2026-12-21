@@ -363,7 +363,7 @@ def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path)
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert read(out / "annotation.tsv")[0]["consensus_source"] == "geNomAD"
-    # The cutoff is the configured imgvr_identity_percent / imgvr_query_coverage_percent, not a constant:
+    # The cutoff is taxonomy_consensus's imgvr_identity_percent / imgvr_query_coverage_percent, not a constant:
     # the same 94% hit is taken once the identity setting is 90, and dropped again by a 100.5% coverage.
     files = {
         k: str(v)
@@ -390,9 +390,10 @@ def test_taxonomy_priority_uses_genomad_when_imgvr_below_strict_cutoff(tmp_path)
 
 
 def test_summary_rule_passes_the_configured_imgvr_thresholds():
+    """The thresholds are taxonomy_consensus's; result_summary has no copy of them (owner, 2026-12-21)."""
     rule = (ROOT / "modules/result_summary/annotation_view.smk").read_text()
     block = rule.split("rule build_result_summary:", 1)[1].split("if not _needs_legacy:", 1)[0]
-    assert '_summary_options["extensions"]["imgvr_identity_percent"]' in block
+    assert "CTX.taxonomy_thresholds()[0]" in block
     assert "--imgvr-identity {params.identity} --imgvr-coverage {params.coverage}" in block
 
 
@@ -414,6 +415,8 @@ def test_summary_dag_uses_only_selected_annotation_source(tmp_path):
         "databases": "databases.yaml",
         "modules": {
             "result_summary": {"enabled": True},
+            # The consensus columns of a this-run taxonomy source come from taxonomy_consensus (CFG026).
+            "taxonomy_consensus": {"enabled": True},
             "viral_annotation": {
                 "enabled": True,
                 "parameters": {"tools": {"phabox": True}},
@@ -574,6 +577,7 @@ def test_dag_declares_genomad_taxonomy_and_breadth_filtered_counts(tmp_path):
         "databases": "databases.yaml",
         "modules": {
             "result_summary": {"enabled": True},
+            "taxonomy_consensus": {"enabled": True},
             "viral_abundance": {"enabled": True},
             "viral_annotation": {
                 "enabled": True,

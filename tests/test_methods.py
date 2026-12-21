@@ -424,13 +424,12 @@ def test_result_summary_states_the_taxonomy_order_and_selected_extensions():
     assert "at least 95% identity over at least 85%" in rendered and "at least 70% identity" in rendered
     assert "otherwise geNomad" in rendered and "otherwise PhaBOX2" in rendered and "not run" in rendered
     assert "CrisprOpenDB" not in rendered
-    extensions = {
-        "imgvr_comparison": True,
-        "imgvr_identity_percent": 90.0,
-        "imgvr_query_coverage_percent": 80.0,
-    }
+    extensions = {"imgvr_comparison": True}
     extensions |= {"host_evidence": True, "lifestyle_evidence": True, "taxonomy_composition": True}
-    rendered = text("result_summary", settings("result_summary", extensions=extensions))
+    # The thresholds are taxonomy_consensus's (owner decision 2026-12-21), whether or not it runs.
+    thresholds = {"imgvr_identity_percent": 90.0, "imgvr_query_coverage_percent": 80.0}
+    config = {"modules": {"taxonomy_consensus": {"enabled": False, "parameters": thresholds}}}
+    rendered = text("result_summary", settings("result_summary", extensions=extensions), config)
     assert "matching at 90% identity and 80% query coverage" in rendered and "not taken as" in rendered
     # The taxonomy rule follows the same two settings.
     assert "at least 90% identity over at least 80% of the vOTU length" in rendered

@@ -28,6 +28,7 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
             _summary_sources[_role] = CTX.result(_owner, *_spec["table"].split("/"))
             if "status" in _spec:
                 _summary_statuses[_role] = CTX.result(_owner, *_spec["status"].split("/"))
+    CTX.summary_derivation_owners(_summary_sources, _summary_imports)
     # One long table, one abundance set: the four imported matrices, else the four of viral_abundance's
     # default policy; importing some of them is CFG022 (audit V48).
     _summary_sources.update(CTX.summary_abundance(_summary_imports))
@@ -220,8 +221,8 @@ if _summary_reports_enabled or getattr(CTX, "annotation_projection_requested", l
                 out=CTX.result("result_summary"),
                 catalog_receipt=_summary_catalog_arg,
                 view_args=_summary_view_args,
-                identity=_summary_options["extensions"]["imgvr_identity_percent"],
-                coverage=_summary_options["extensions"]["imgvr_query_coverage_percent"],
+                identity=CTX.taxonomy_thresholds()[0],
+                coverage=CTX.taxonomy_thresholds()[1],
             shell:
                 "python {params.script:q} --catalog {input.catalog:q}{params.catalog_receipt} --retained-inputs {params.binding:q}"
                 " --merge-products-json {params.products:q}{params.metadata_arg} --out {params.out:q} "

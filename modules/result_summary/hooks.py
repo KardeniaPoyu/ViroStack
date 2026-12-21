@@ -172,6 +172,28 @@ def summary_report_copies(self, sources, imports):
     return copies, recomputed
 
 
+def summary_derivation_owners(self, sources, imports):
+    """Stop when a derived summary column group has sources of this run but its module is off.
+
+    A module that owns columns the summary derives (taxonomy_consensus: consensus_*) declares the
+    source roles under legacy_summary_derivations.NAME.sources. When one of them is a source of this
+    run, that module must be enabled (CFG026; owner decision 2026-12-21): the columns are never left
+    empty without a word. Sources that are all imported keep the old calculation for one release
+    (goal-refactor-merge.md, decision 3).
+    """
+    for name, (owner, spec) in ordered_owner_data(self.repo, "legacy_summary_derivations").items():
+        roles = spec.get("sources", [])
+        if not isinstance(roles, list) or any(not isinstance(role, str) for role in roles):
+            raise ValueError(f"{owner}: legacy_summary_derivations.{name}.sources must list source roles")
+        this_run = [role for role in roles if role in sources and not imports.get(role)]
+        if this_run and not self.enabled(owner):
+            raise ConfigError(
+                f"result_summary has {', '.join(this_run)} from this run, and its {name} columns come from "
+                f"{owner}; enable modules.{owner}",
+                code="CFG026",
+            )
+
+
 def summary_catalog_binding(self):
     from lib.catalog_input import bind_catalog
 

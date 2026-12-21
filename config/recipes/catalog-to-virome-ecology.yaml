@@ -96,6 +96,10 @@ modules:
         amg_context: true
         amg_summary: true
         amg_host: true
+  - name: taxonomy_consensus
+    enabled: true
+    comment: |
+      Consensus taxonomy (annotation.tsv consensus_*) and the IMG/VR thresholds of its rule.
   - name: lifestyle_summary
     enabled: true
     comment: |

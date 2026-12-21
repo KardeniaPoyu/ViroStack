@@ -24,8 +24,8 @@ if CTX.enabled("result_summary"):
             params:
                 script=str(CTX.repo / "modules/reference_novelty/scripts/run.py"),
                 out=_ext_out,
-                identity=_virome_ext["imgvr_identity_percent"],
-                coverage=_virome_ext["imgvr_query_coverage_percent"],
+                identity=CTX.taxonomy_thresholds()[0],
+                coverage=CTX.taxonomy_thresholds()[1],
             shell:
                 "python {params.script:q} --annotation {input.annotation:q} --abundance {input.abundance:q} --summary-status {input.status:q} --sources {input.sources:q} --output {params.out:q} --identity {params.identity} --coverage {params.coverage} > {log:q} 2>&1"
 

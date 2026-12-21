@@ -165,6 +165,21 @@ def resolve(value, base):
     return (path if path.is_absolute() else Path(base) / path).resolve()
 
 
+def _setting_path_ok(path):
+    """A setting name, or a dotted path to a nested one (``extensions.name``)."""
+    return isinstance(path, str) and all(name_ok(part) for part in path.split("."))
+
+
+def nested_setting(settings, path):
+    """Return (True, value) for a dotted setting path present in ``settings``, else (False, None)."""
+    value = settings
+    for part in path.split("."):
+        if not isinstance(value, dict) or part not in value:
+            return False, None
+        value = value[part]
+    return True, value
+
+
 def moved_parameters(declaration):
     """Read compatibility metadata for settings that moved or were removed."""
     moves = declaration.get("moved_parameters", {})
@@ -172,7 +187,7 @@ def moved_parameters(declaration):
         raise ConfigError("module.yaml moved_parameters must be a mapping", code="CFG006")
     for old, entry in moves.items():
         if (
-            not name_ok(old)
+            not _setting_path_ok(old)
             or not isinstance(entry, dict)
             or not {"to", "after"} <= entry.keys() <= {"to", "after", "template_before", "template_after"}
         ):
@@ -188,15 +203,12 @@ def moved_parameters(declaration):
         if (
             not isinstance(anchors, list)
             or not anchors
-            or any(
-                not isinstance(anchor, str) or any(not name_ok(key) for key in anchor.split("."))
-                for anchor in anchors
-            )
+            or any(not _setting_path_ok(anchor) for anchor in anchors)
         ):
             raise ConfigError(f"Invalid display position for moved parameter {old!r}", code="CFG006")
         for key in ("template_before", "template_after"):
             names = entry.get(key, [])
-            if not isinstance(names, list) or any(not name_ok(item) for item in names):
+            if not isinstance(names, list) or any(not _setting_path_ok(item) for item in names):
                 raise ConfigError(
                     f"Invalid template display position for moved parameter {old!r}", code="CFG006"
                 )
@@ -208,7 +220,7 @@ def reject_moved_parameters(module, overrides, declaration, source):
     if not isinstance(overrides, dict):
         return
     for old, entry in moved_parameters(declaration).items():
-        if old in overrides:
+        if nested_setting(overrides, old)[0]:
             if entry["to"] is None:
                 raise ConfigError(
                     f"modules.{module}.parameters.{old} has been removed",

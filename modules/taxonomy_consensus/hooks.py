@@ -62,6 +62,24 @@ def taxonomy_policy(self):
     return policy
 
 
+def taxonomy_thresholds(self):
+    """IMG/VR identity and query coverage (percent) of the taxonomy rule, whether or not this step runs.
+
+    The only owner of these thresholds: the summary's consensus columns, the IMG/VR feature projection
+    and the IMG/VR comparison read them here (owner decision 2026-12-21)."""
+    settings = self.module("taxonomy_consensus")
+    values = settings["imgvr_identity_percent"], settings["imgvr_query_coverage_percent"]
+    if any(
+        isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= 100
+        for value in values
+    ):
+        raise ConfigError(
+            "taxonomy_consensus.imgvr_identity_percent and imgvr_query_coverage_percent must be in (0,100]",
+            code="CFG006",
+        )
+    return values
+
+
 def taxonomy_catalog_input(self):
     """Prefer the declared catalog, while retaining the earlier catalog-only input."""
     if not self.products(CATALOG_KIND):

@@ -120,6 +120,11 @@ NEXT: The source named in the message is an import or a producer output of this 
 
 NEXT: From this release the old report paths under results/result_summary/ (lifestyle_*.tsv, host_coupling*.tsv) are byte copies of the products of the module named in the message, kept for one release. Edit CONFIG: enable that module (modules.NAME.enabled: true); it reads the products of the modules that produce the report's sources in this run. If the message says no installed module produces the report, restore that module directory (or add it as an external module). Then rerun `python scripts/pipeline.py check --config CONFIG`.
 
+<a id="cfg026"></a>
+## CFG026: The summary has taxonomy sources of this run, and taxonomy_consensus is off
+
+NEXT: The consensus taxonomy columns of annotation.tsv (consensus_*) come from the module named in the message, which also owns the IMG/VR thresholds of the rule. Edit CONFIG: enable that module (modules.NAME.enabled: true), or stop selecting the sources named in the message. Ask the user which they intend; never leave the consensus columns empty. Then rerun `python scripts/pipeline.py check --config CONFIG`.
+
 <a id="res001"></a>
 ## RES001: Database path or version is not configured
 

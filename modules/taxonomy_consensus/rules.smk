@@ -32,8 +32,8 @@ if CTX.enabled("taxonomy_consensus"):
             features=json.dumps(_taxonomy_features),
             bindings=json.dumps(_taxonomy_bindings),
             policy=CTX.taxonomy_policy(),
-            identity=_taxonomy_settings["imgvr_identity_percent"],
-            coverage=_taxonomy_settings["imgvr_query_coverage_percent"],
+            identity=CTX.taxonomy_thresholds()[0],
+            coverage=CTX.taxonomy_thresholds()[1],
             metadata=shlex.join(("--imgvr-metadata", _taxonomy_metadata)) if _taxonomy_metadata else "",
         shell:
             "python {params.script:q} {params.catalog_flags} --features {params.features:q} "

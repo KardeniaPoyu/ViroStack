@@ -31,4 +31,5 @@ evidence:
   next_gate: Compare the legacy projection on the locked private acceptance replay.
 
 legacy_summary_derivations:
-  consensus: {order: 10, reader: derive}
+  # Summary source roles whose presence (from this run) needs this module (CFG026).
+  consensus: {order: 10, reader: derive, sources: [genomad, phabox, imgvr]}

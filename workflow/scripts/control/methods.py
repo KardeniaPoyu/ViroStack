@@ -25,6 +25,7 @@ from pathlib import Path
 from control.config import (
     ConfigError,
     moved_parameters,
+    nested_setting,
 )
 from control.modules import builtin_names, describe
 from control.method_registry import load_method_registry
@@ -295,7 +296,7 @@ def recorded_setting_rows(repo, name, modules):
     names = [name for name, _ in rows]
     canonical = names == sorted(names)
     for old, entry in moved_parameters(declaration).items():
-        if old in parameters:
+        if nested_setting(parameters, old)[0]:
             continue
         if entry["to"] is None:
             if old not in display_defaults:

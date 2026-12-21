@@ -92,15 +92,8 @@ def annotation_projection_options(self, tool):
     if producer := annotation_projection_status(self, tool):
         args.extend(("--source-status", producer[0]))
     if tool == "imgvr":
-        settings = self.module("result_summary")["extensions"]
-        args.extend(
-            (
-                "--identity",
-                str(settings["imgvr_identity_percent"]),
-                "--coverage",
-                str(settings["imgvr_query_coverage_percent"]),
-            )
-        )
+        identity, coverage = self.taxonomy_thresholds()
+        args.extend(("--identity", str(identity), "--coverage", str(coverage)))
     return shlex.join(args)
 
 
