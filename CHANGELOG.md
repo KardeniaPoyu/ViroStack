@@ -16,6 +16,47 @@
   provenance, defense `tables.json`, MAG selection) are not `status.json` and keep their words.
   `tests/test_public_status_words.py` fails without the change.
 
+- **DRAM-v's GenBank export no longer rescans its input for every scaffold (method change: patched
+  tool; no result changes expected).** DRAM 1.4.6's `make_gbk_from_gff_and_fasta` rebuilt the whole
+  GFF and FASTA stream for each scaffold, so its time grew with the square of the scaffold count; in
+  the paper route-2 v8 run `viral_annotation` sat on one of 96 cores after "Merging ORF annotations"
+  ([#9](https://github.com/skitse/ViroStack/issues/9); upstream DRAM #232 and #438, unfixed in 1.5.0
+  and `master`). The `dramv` environment now installs the patch release
+  [`v1.4.6-virostack.1`](https://github.com/skitse/DRAM/releases/tag/v1.4.6-virostack.1)
+  (`dram_bio-1.4.6+virostack.1.tar.gz`, SHA-256
+  `295bc9bdd27f6ac9b5055d7db9969be348b7b32b48ecb40bafae785bf49a09e1`) through
+  `workflow/envs/dramv.post-deploy.sh`, over bioconda's 1.4.6; nothing else in DRAM changes. Output
+  is byte-identical to 1.4.6 when GFF and FASTA IDs match one to one (synthetic comparison: 1,000
+  scaffolds 31.2 s -> 2.04 s); a GFF scaffold without a FASTA record or a duplicated FASTA ID now
+  stops the rule instead of being skipped or mispaired. The new environment has a new Snakemake
+  hash, so existing runs keep their environment and resumes are unaffected; `extend` and new runs
+  build the patched one. Verified at L1 (DRAM's exporter tests plus five new ones, the install
+  script against original 1.4.6 in a local Python 3.10 environment); not yet run through DRAM-v on
+  Linux. The rewrite is option A from [#10](https://github.com/skitse/ViroStack/pull/10).
+- **Post-deployment scripts count as part of their environment (fix).** The plan fingerprint, the
+  reuse comparison for `extend` and the smoke-test record identified an environment by its YAML and
+  pin files only, so a changed `NAME.post-deploy.sh` (it can install software, as `vcontact3`'s
+  does) looked unchanged. All three now include the script. Fingerprints of scenarios that use
+  `vcontact3` gain one entry; no command changes (`plan_fingerprint.py check`: 46 of 46 identical
+  after the baseline update). The `vcontact3` smoke test runs once more, and the `gene_sharing`
+  evidence row records the new digest (its script and installation are unchanged).
+
+- **The methods draft names the tool version a step ran with (fix; no result changes).** `pipeline.py
+  methods` merged package versions over every environment of the run, so a step paragraph named all of
+  them: in the paper's route-2 run 002 the CrisprOpenDB and IMG/VR sentences said "BLAST+ 2.12.0, 2.16.0,
+  2.17.0" (iPHoP, PhaBOX and the catalog/CrisprOpenDB environments), while both ran BLAST+ 2.17.0, and the
+  functional-annotation sentence listed five DIAMOND and two HMMER versions instead of DIAMOND 2.0.4 and
+  HMMER 3.4. A paragraph now takes a package's versions from its module's own environments (and IMG/VR
+  blastn from `catalog`, the environment its rule uses); tools of shared steps keep the run-wide versions.
+  The software table still lists every version the run installed. Drafts written earlier should be
+  regenerated with `methods --run RUN`; the run's records are unchanged.
+
+- **Gene sharing accepts documented omissions from the vConTACT3 export.** The
+  native nucleotide and gene-to-genome tables must show that an omitted sequence
+  was read and had no predicted proteins. The acceptance manifest binds both
+  tables by SHA-256 and records the omitted IDs. The gene-sharing summary lists
+  them under `omitted_query_ids`. An unexplained missing result still fails.
+
 - **Full-run acceptance reads native completion evidence (issue #4).** When a succeeded run has no
   standard module status, the report checks the recorded functional delivery and configured panels,
   iPHoP prediction receipts and tables, and the vConTACT3 receipt and summary products. The HTML

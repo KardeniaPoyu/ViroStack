@@ -17,9 +17,14 @@ evidence:
     and Networkit 11.0 checks passed; the 15 source Python files, version file and HTML template matched source.
     Installed `tqdm` is 4.66.3 (Conda metadata still lists 4.70.0)'
   next_gate: Reference database, sample analysis
-  execution_content: '`alone/gene_sharing` `ff6b136b1be3` watched from `ea9648c` (2026-11-16); the installation''s
+  execution_content: '`alone/gene_sharing` `71609399f013` watched from `ea9648c` (2026-11-16); the installation''s
     content was not recorded; execution content changed since (audit V27 added the empty-catalog path; audit R28
-    added gzip catalog staging with the original file hash preserved; the installation is unchanged) 2026-12-05, R28 (owner decision B): the producer scripts write the public state word in status.json (completed, empty_candidates, filtered_all) instead of the older succeeded, no_candidates, all_filtered; only that word changes, no command, table or scientific output.'
+    added gzip catalog staging with the original file hash preserved; the installation is unchanged). Issue #6 changes
+    omission checks for query IDs. The changed adapter was exercised with synthetic exports. 2026-12-15: the digest
+    now also covers `vcontact3.post-deploy.sh`, which is unchanged (the post-deployment script counts as part of the
+    environment); the installation is unchanged. 2026-12-05, R28 (owner decision B): the producer scripts write the
+    public state word in status.json (completed, empty_candidates, filtered_all) instead of the older succeeded,
+    no_candidates, all_filtered; only that word changes, no command, table or scientific output.'
 method_tools:
   vcontact3:
     order: 20

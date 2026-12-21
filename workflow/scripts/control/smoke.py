@@ -55,10 +55,16 @@ def read_spec(path: Path) -> dict[str, list[str]]:
 
 
 def environment_digest(environment_yaml: Path, commands: list[str]) -> str:
-    """Identity of what was tested: the environment bytes and the commands run in it."""
+    """Identity of what was tested: the environment bytes, its post-deployment script (which can
+    change what is installed) and the commands run in it."""
+    environment_yaml = Path(environment_yaml)
     sha = hashlib.sha256()
-    sha.update(Path(environment_yaml).read_bytes())
+    sha.update(environment_yaml.read_bytes())
     sha.update(b"\0")
+    deploy = environment_yaml.with_name(environment_yaml.stem + ".post-deploy.sh")
+    if deploy.is_file():
+        sha.update(deploy.read_bytes())
+        sha.update(b"\0")
     sha.update(json.dumps(commands).encode())
     return sha.hexdigest()
 

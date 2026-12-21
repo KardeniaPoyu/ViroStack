@@ -2,12 +2,13 @@
  "code": {
   "modules/gene_sharing/scripts/prepare_references.py": "eeddb0a22a369d4b20d5dfb7fb084203db939446e5e1b257f53a3eddf14c597e",
   "modules/gene_sharing/scripts/run_vcontact3.py": "39d0386e8576cf678def1acf723aeb1170c4fa44bfc80eb010dd85aff57eef3e",
-  "modules/gene_sharing/scripts/vcontact3_products.py": "426bc9902c0bf2137b6745dc265f58677728e29cdfc83dd49b987853a40df6a9",
+  "modules/gene_sharing/scripts/vcontact3_products.py": "785388011a2c5bb51a07c73b4f4914567ac81363790b6b0769a7f3e1cd4b1069",
   "workflow/scripts/clusters/vcontact3_products.py": "e60a7d16806cc592425d09d251c3a4c9c83631fea848c622fe6ab499f7ce69de",
   "workflow/scripts/lib/fasta.py": "0b02327d508f2afc19731c5ba6a526f019ba11695141a9ffe4acd27489c87e0b"
  },
  "environments": {
   "modules/gene_sharing/envs/vcontact3.linux-64.pin.txt": "1869fe79af567084848262e33dbb97cdf107848fafcabc61e25e948e8e5fd662",
+  "modules/gene_sharing/envs/vcontact3.post-deploy.sh": "452b39f538fa83adf6130d63944c60196b6b7d7da5e38f117d80c5bc34c374d1",
   "modules/gene_sharing/envs/vcontact3.yaml": "94035a1c734777fbced70e6228c288da4b89549f79ec8f2531917738404496bc",
   "workflow/envs/core-python.linux-64.pin.txt": "fb7e307a116b42cf2056fab7a34f5bce7c6b9fc5021cc93c9582bb3b9abfcccb",
   "workflow/envs/core-python.yaml": "ee93ed07e6583e8d1f69cd36d84951405de7da53bd000529ba862cf7a11573ee"

@@ -52,6 +52,14 @@ Matrices are vOTU rows by sample columns, with the same file names for every pol
 
 ## Annotation
 
+Gene-sharing summaries are in `results/gene_sharing/summary/`.
+`query_assignments.tsv` and `prediction_evidence.tsv` contain the input IDs
+reported by vConTACT3. If vConTACT3 read a sequence, found no predicted protein
+and omitted its ID from the native export, `summary.json` lists it under
+`omitted_query_ids`. The acceptance manifest binds the native tables that
+document this case.
+
+
 | I want | File | Produced by module | More |
 |---|---|---|---|
 | Per-tool annotation tables (taxonomy, function, lifestyle, host) | `results/viral_annotation/<tool>/native.tsv` (geNomAD also `taxonomy.tsv` and the chromosome/plasmid/virus scores `classification.tsv`) | `viral_annotation` (optional) | [modules](../modules/README.md) |

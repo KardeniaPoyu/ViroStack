@@ -3,6 +3,10 @@
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_annotation
 order: 8
+# A tool whose package is also in another environment of this module: the environment its rule runs in.
+# IMG/VR blastn runs in `catalog` (rules.smk, _annotation_envs); PhaBOX's environment carries another BLAST+.
+tool_environments:
+  blast: catalog
 provides:
   dramv_genes:
     type: gene_annotations@1

@@ -548,8 +548,8 @@ def job_environments(job: dict) -> list[str]:
 
 
 def environment_closure(jobs: list[dict], requested: list[str]) -> dict[str, str]:
-    """Hash of the environment file and pin file of every environment the jobs use or the
-    workflow requested while building the plan."""
+    """Hash of the environment file, pin files and post-deployment script of every environment the
+    jobs use or the workflow requested while building the plan."""
     names = {name for job in jobs for name in job.get("environments", []) if not name.startswith("<")}
     index = environment_index(REPO)
     result = {}
@@ -559,6 +559,11 @@ def environment_closure(jobs: list[dict], requested: list[str]) -> dict[str, str
             result[str(path.relative_to(REPO))] = sha256(path)
             for pin in sorted(path.parent.glob(path.stem + ".*.pin.txt")):
                 result[str(pin.relative_to(REPO))] = sha256(pin)
+            # Snakemake runs NAME.post-deploy.sh after creating the environment; it can change
+            # what is installed (some environments install patched tools), so it is part of the environment's identity.
+            deploy = path.with_name(path.stem + ".post-deploy.sh")
+            if deploy.is_file():
+                result[str(deploy.relative_to(REPO))] = sha256(deploy)
     return result
 
 
@@ -719,14 +724,17 @@ def module_content(record: dict, module: str) -> dict:
 
 
 def environment_files(environments: dict[str, str], name: str) -> dict[str, str]:
-    """Suffix (``.yaml``, ``.PLATFORM.pin.txt``) -> hash of environment ``name``'s files.
+    """Suffix (``.yaml``, ``.PLATFORM.pin.txt``, ``.post-deploy.sh``) -> hash of environment
+    ``name``'s files.
 
     Found wherever they live, by file name.
     """
     found = {}
     for key, value in environments.items():
         base = key.rsplit("/", 1)[-1]
-        if base == f"{name}.yaml" or (base.startswith(f"{name}.") and base.endswith(".pin.txt")):
+        if base in (f"{name}.yaml", f"{name}.post-deploy.sh") or (
+            base.startswith(f"{name}.") and base.endswith(".pin.txt")
+        ):
             found[base[len(name) :]] = value
     return found
 

@@ -23,7 +23,7 @@ def module(name, path):
 
 
 host = module("host_build_trees", "workflow/scripts/host/build_trees.py")
-vc = module("vcontact3_products", "workflow/scripts/clusters/vcontact3_products.py")
+vc = module("vcontact3_products", "modules/gene_sharing/scripts/vcontact3_products.py")
 
 
 def test_host_tree_protocol_and_identity(tmp_path, monkeypatch):
@@ -86,9 +86,9 @@ def test_host_tree_protocol_and_identity(tmp_path, monkeypatch):
         host.build(args)
 
 
-def test_native_assignment_evidence_keeps_ids_and_ambiguity(tmp_path):
+def native_assignment_case(tmp_path, with_omission=False):
     catalog = tmp_path / "catalog.fa"
-    catalog.write_text(">v1\nACGT\n")
+    catalog.write_text(">v1\nACGT\n" + (">v2\nACGT\n" if with_omission else ""))
     refs = tmp_path / "refs.txt"
     refs.write_text("ref1\n")
     native = tmp_path / "native"
@@ -105,8 +105,13 @@ def test_native_assignment_evidence_keeps_ids_and_ambiguity(tmp_path):
     log = tmp_path / "tool.log"
     log.write_text("vConTACT3 3.2.4 finished successfully!")
     inp = tmp_path / "input.json"
-    inp.write_text(json.dumps({"sha256": vc.digest(catalog), "sequences": 1}))
+    inp.write_text(json.dumps({"sha256": vc.digest(catalog), "sequences": 2 if with_omission else 1}))
     out = tmp_path / "accepted"
+    return catalog, native, refs, log, inp, out, path
+
+
+def test_native_assignment_evidence_keeps_ids_and_ambiguity(tmp_path):
+    catalog, native, refs, log, inp, out, path = native_assignment_case(tmp_path)
     vc.accept(catalog, native, refs, log, inp, out)
     summary = tmp_path / "summary"
     vc.summarize(catalog, native, refs, out / "vcontact3_accepted.json", summary)
@@ -117,6 +122,61 @@ def test_native_assignment_evidence_keeps_ids_and_ambiguity(tmp_path):
     path.write_text(path.read_text().replace("a|b", "changed"))
     with pytest.raises(ValueError, match="changed"):
         vc.summarize(catalog, native, refs, out / "vcontact3_accepted.json", summary)
+
+
+def native_id_evidence(native, monkeypatch, nucleotide_ids, protein_genome_ids):
+    nucleotide_table = native / "catalog.nucl.parquet"
+    nucleotide_table.write_text(json.dumps(nucleotide_ids))
+    gene_table = native / "catalog.g2g.parquet"
+    gene_table.write_text(json.dumps(protein_genome_ids))
+    monkeypatch.setattr(vc, "native_genome_ids", lambda path: json.loads(path.read_text()))
+    return nucleotide_table, gene_table
+
+
+def test_vcontact_records_an_omitted_query_without_predicted_proteins(tmp_path, monkeypatch):
+    catalog, native, refs, log, inp, out, path = native_assignment_case(tmp_path, with_omission=True)
+    native_id_evidence(native, monkeypatch, ["v1", "v2"], ["v1", "v1"])
+    original = path.read_bytes()
+    record = vc.accept(catalog, native, refs, log, inp, out)
+    assert record["query_rows"] == 1
+    assert record["omitted_queries"]["ids"] == ["v2"]
+    assert record["omitted_queries"]["reason"] == "no_predicted_protein"
+    assert {"catalog.g2g.parquet", "catalog.nucl.parquet"} <= record["files"].keys()
+    receipt = out / "vcontact3_accepted.json"
+
+    summary = tmp_path / "summary"
+    vc.summarize(catalog, native, refs, receipt, summary)
+    assert json.loads((summary / "summary.json").read_text())["omitted_query_ids"] == ["v2"]
+    with (summary / "query_assignments.tsv").open() as handle:
+        assert [row["Genome"] for row in csv.DictReader(handle, delimiter="\t")] == ["v1"]
+    assert path.read_bytes() == original
+
+    imported = tmp_path / "imported" / "native"
+    vc.import_native(catalog, native, receipt, refs, imported)
+    vc.summarize(catalog, imported, refs, imported.parent / "vcontact3_manifest.json", summary)
+    assert json.loads((summary / "summary.json").read_text())["omitted_query_ids"] == ["v2"]
+
+
+@pytest.mark.parametrize(
+    ("nucleotides", "proteins"),
+    [(["v1", "v2"], ["v1", "v2"]), (["v1"], ["v1"]), (None, None)],
+)
+def test_vcontact_rejects_an_unexplained_missing_query(tmp_path, monkeypatch, nucleotides, proteins):
+    catalog, native, refs, log, inp, out, _ = native_assignment_case(tmp_path, with_omission=True)
+    if nucleotides is not None:
+        native_id_evidence(native, monkeypatch, nucleotides, proteins)
+    with pytest.raises(ValueError, match="Missing input catalog IDs"):
+        vc.accept(catalog, native, refs, log, inp, out)
+    assert not (out / "vcontact3_accepted.json").exists()
+
+
+def test_vcontact_summary_rejects_changed_omission_evidence(tmp_path, monkeypatch):
+    catalog, native, refs, log, inp, out, _ = native_assignment_case(tmp_path, with_omission=True)
+    _, gene_table = native_id_evidence(native, monkeypatch, ["v1", "v2"], ["v1"])
+    vc.accept(catalog, native, refs, log, inp, out)
+    gene_table.write_text('["v2"]')  # Same number of bytes, different evidence.
+    with pytest.raises(ValueError, match="Native v3 file changed"):
+        vc.summarize(catalog, native, refs, out / "vcontact3_accepted.json", tmp_path / "summary")
 
 
 @pytest.mark.parametrize("compressed", [False, True])

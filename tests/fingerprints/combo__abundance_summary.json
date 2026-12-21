@@ -37,7 +37,7 @@
   "modules/viral_abundance/scripts/publish_default.py": "171b20e7c3f23a5ecc9d0558a290193e66736c2fff9ba9e4082403345f8e9f2b",
   "modules/viral_abundance/scripts/publish_products.py": "ebdb7bb22f16d4e78b347e16f968831e8970a5effc7a66159453dcbc9273aadb",
   "modules/viral_abundance/scripts/summarize.py": "3e04998b6d4b0708260851b23a012147eca1028dacb28d6d625bca85b2bd3841",
-  "modules/viral_annotation/module.yaml": "f67588a2ef7c3c47a70954536d11f6655cb3e999e8df1a05ff76a92b153ad6ca",
+  "modules/viral_annotation/module.yaml": "d9aacd9d6a3c4f217e29595eaf1a4ef4e78f537ec695ad915b0889ef6f7c6029",
   "modules/viral_annotation/scripts/read_retained_summary.py": "b47f8fae492aa5d15172652dc0802e0836f5d9099e4f5ddbf1a975a0306a7061",
   "modules/viral_catalog/module.yaml": "8fc7a961e1d9f109e01d7980d967ba96228184ff55f41ab1bb3797da99580f4a",
   "modules/viral_catalog/scripts/read_retained_summary.py": "fb0b8cd6bef144cf74588c50c773d143b1587473a368a8a48943b1965392f4c7",
