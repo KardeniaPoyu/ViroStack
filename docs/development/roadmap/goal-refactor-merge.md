@@ -67,15 +67,17 @@ Merge first:
 Code and compatibility items (from goal-decouple.md):
 
 - [x] AMG summary placement: `amg_summary` or fold into `amg_evidence`; record why.
-- [ ] `result_summary` names no module; `build.py` reads only the catalogue plus every
-      `votu_features` product (built-in, external, imported) merged by `votu`. (First half done, see below.)
-- [ ] `annotation.tsv` is a compatibility view defined by a mapping file in the module directory.
-      Typed route done: fixed and sparse columns both come from `legacy-columns.json`. The retained
-      route still writes it for imports (owner questions 3 and 4).
-- [ ] Old output paths (e.g. `results/result_summary/lifestyle_by_sample.tsv`) kept one release as
+- [x] `result_summary` names no module; `build.py` reads only the catalogue plus every
+      `votu_features` product (built-in, external, imported) merged by `votu`. Done for every run whose
+      summary imports no source (2026-12-22 record); a summary with an import keeps the old calculation
+      for one release (decision 3), and option A is on the post-merge checklist.
+- [x] `annotation.tsv` is a compatibility view defined by a mapping file in the module directory.
+      Fixed and sparse columns come from `legacy-columns.json`; the old route still writes it for a
+      summary with an import, for one release (decision 3).
+- [x] Old output paths (e.g. `results/result_summary/lifestyle_by_sample.tsv`) kept one release as
       compatibility copies byte-identical to the new products. Done for every report whose sources
-      are products of the run (decisions 1 and 2, see the 2026-12-21 record below); open for reports
-      with an imported input (owner question 3).
+      are products of the run (decisions 1 and 2); a report with an imported input keeps the old
+      calculation for one release (decision 3).
 - Post-merge (revised bar): built-in modules in the external-module layout; the `00_common.R` reader.
 - [x] Regression hunt with `scripts/compare_baseline.py`; every difference explained (replayable groups; see below).
 - Accepted open item: the `functional_summary` fallback to `result_summary` stays as a bridge
@@ -228,6 +230,45 @@ supply the `taxonomy_consensus` products.
 `build_viral_catalog` through `publish_catalog_membership_features`). `prepare` and `run` were not run
 on this machine: the pinned environments are linux-64 and this machine is macOS arm64 (needs Linux
 x86_64).
+
+## Record (2026-12-22: bar item a, harness revision, replay)
+
+**Done (a).** Every summary source a module of this run writes is read through the `votu_features@1`
+product its producer declares in `legacy_summary_sources` (`typed_product`, or `typed_products` for
+viral_annotation's five tools): iPHoP `host_prediction.features`, CrisprOpenDB
+`crispr_host_prediction.features`, `contamination_flags.flags`, the consensus from
+`taxonomy_consensus.taxonomy`. The IMG/VR metadata (`imgvr_lineage`, `imgvr_host`,
+`imgvr_host_method`) has a typed stand-in, `result_summary.imgvr_metadata`, projected from the imported
+reference table for this run's designated IMG/VR targets (rule `project_summary_imgvr_metadata`).
+Explicit `feature_products` pass through with their `feature_columns`; a non-legacy taxonomy policy is
+recorded in `status.json`. `build_result_summary` is planned only when `result_summary.imports` names
+a source table or the matrices (decision 3). A table its producer did not write (DRAM-v supplied to
+another module) keeps origin `imported`. Commits ad4714c (helper moved, no behaviour change), 7d536a5
+(route; CHANGELOG under refactoring, since no value changes), fingerprints, module map.
+`tests/test_summary_typed_route.py`: 4 of its 5 tests fail on d05c475; the fifth checks that an
+import still takes the old route (true before and after). Fourteen tests that planned or ran
+`build_result_summary` for a run without imports now check the same bindings and values on
+`publish_typed_summary` (DRAM-v K00002/K00001, feature values `0.5`/`NA` and `0`/blank, origins).
+
+**Harness G1 and replay at 7d536a5.** The harness revision is recorded in the research workspace
+(`g1-harness.md`, `g1-replay-adapters.json`): `--copies`, the host_summary, lifestyle_summary,
+taxonomy_consensus and IMG/VR-metadata rules, the typed summary as the recipe summary rule, a frozen
+release for the methods runs, and the two decision-1 synthetic cases accepted as failing.
+Groups synthetic, methods, combined, recipe-plan-gold, solo: 793 equal, 47 changed, 16 declared-new,
+nothing missing. Every difference:
+- `annotation.tsv`, `sources.tsv`, `status.json`, `abundance.tsv` are byte-equal to D0 in combo/all_modules,
+  combo/abundance_summary, both ecology recipes and alone/result_summary.
+- `host_coupling*.tsv` (combo/all_modules, both recipes): decision 2, CHANGELOG method change
+  (`iphop:default`, CrisprOpenDB `method`, `host_links@1` rows first).
+- synthetic: the two D0 tests of the old standalone lifestyle/host writer fail, and the standalone-build
+  fixtures write those reports header-only with state `disabled` (decision 1); 3 `methods.md` keep the
+  a376ac9 digests (merged main).
+- methods: 4 exports keep the a376ac9 digests; combo/all_modules and both recipes add the
+  host_summary (recipes: also lifestyle_summary, taxonomy_consensus) paragraph and settings table,
+  since those modules are now enabled (decisions 1 and 4), and `export_manifest.tsv` the new hash.
+- declared-new: `result_summary/feature*`, `sample_summary/sample_features*`.
+`r` (left out of the earlier records) and `archives` fail as at a376ac9: they need private source data
+that is not on this machine.
 
 ## Owner questions
 
