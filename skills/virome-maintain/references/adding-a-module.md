@@ -14,7 +14,7 @@ Every module is a directory `modules/NAME/` (rules of `workflow/scripts/control/
 
 | File | Holds | Required |
 |---|---|---|
-| `module.yaml` | Module name, stage and evidence. Contributed modules include `summary` and `methods`. Ranked modules declare `rule_order`. Add `provides` for versioned products and `deliver` for supplementary export files. | yes |
+| `module.yaml` | Module name, stage and evidence. Contributed modules include `summary` and `methods`. Ranked modules declare `rule_order`. Add `provides` for versioned products, `requires` for the product types it reads from other modules (`{optional: TYPE}` when an import can replace them) and `deliver` for supplementary export files. | yes |
 | `config.yaml` | Parameter template: every setting the code reads, with its default and a comment | yes |
 | `rules.smk` | Rules under `if CTX.enabled("NAME"):` | yes |
 | `skill.md` | What an assistant needs to know to use the module | yes for an added module |
@@ -61,8 +61,19 @@ change updates it and its test in `tests/test_methods.py` in the same change. `w
    with the module on and off, and `equal_when_split` for a chunked step.
 9. `python scripts/module_conformance.py`, `python scripts/module_map.py`, then `python scripts/check.py`.
    A new module has no fingerprint baseline: record `python scripts/plan_fingerprint.py update --scenario alone/NAME`
-   and, for a level above L2, `python scripts/evidence_digest.py`.
+   and the `wiring/` scenarios, and, for a level above L2, `python scripts/evidence_digest.py`. The conformance
+   check then compares `requires` with what the planned jobs read.
 10. `CHANGELOG.md`: what was added, and any method difference from a source script.
+
+## Replace a module with an external one
+
+1. `python scripts/module_conformance.py --impact OLD`: the modules a replacement reaches, and the
+   untouched ones. A module that reads files of `OLD` listed under `no_product_type` in
+   `tests/module-reads-open.json` needs those files by name; a product type alone does not replace them.
+2. Write the new module in its own directory with a `provides` of the same product type.
+3. `python scripts/pipeline.py release --output DIR --module-dir PATH`, then in the project turn `OLD` off and
+   the new module on.
+4. Compare the plans before and after, as `tests/test_module_swap.py` does: only the modules of step 1 may differ.
 
 ## Registering a module error
 

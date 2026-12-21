@@ -218,3 +218,23 @@ def test_changed_flags_table_is_refused(flagged):
     table.chmod(0o644)
     table.write_text(FLAG_HEADER + "v1\tyes\tno\tx\tchanged\n")
     refusal(flagged, "REU004", ["contamination_flags"], config=flagged.summary_config())
+
+
+def test_dry_run_says_why_a_module_is_computed_again_and_what_follows(flagged):
+    changed = {
+        "viral_annotation": {
+            "enabled": True,
+            "parameters": {"tools": {"imgvr": True}, "imgvr_max_targets": 20},
+        }
+    }
+    lines = flagged.extend(dry_run=True, config=flagged.summary_config(changed))
+    start = lines.index("Computed again (2):")
+    rows = dict(line.split(None, 1) for line in lines[start + 1 : start + 3])
+    assert rows == {
+        "viral_annotation": "parameters differ from the source run (imgvr_max_targets)",
+        "contamination_flags": "viral_annotation: parameters differ from the source run (imgvr_max_targets)",
+    }
+    assert (
+        "  viral_annotation is computed again, and so are the modules after it: contamination_flags." in lines
+    )
+    assert any(line.startswith("  viral_catalog ") and "same settings" in line for line in lines[:start])

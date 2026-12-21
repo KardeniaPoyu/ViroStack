@@ -2,6 +2,8 @@
 # that file's docstring and imports. Its parameter template is modules/mag_binning/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_binning
+requires:
+  - {optional: sample_assembly}
 order: 9
 
 status_docs:

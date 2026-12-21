@@ -117,7 +117,7 @@ class RecordedWorld(World):
 
 
 def accepted(world, config, module="viral_catalog", line=REUSED):
-    lines = world.extend([module], dry_run=True, config=config)
+    lines = world.extend([module], dry_run=True, config=config, detail=True)
     assert any(line in item for item in lines), "\n".join(lines)
     return lines
 

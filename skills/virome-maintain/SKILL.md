@@ -15,6 +15,8 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
    and keep other people's uncommitted work.
 2. Find the module in the [module map](../../docs/development/module-map.md). Read only the files
    listed for it; a module's own files are in `modules/NAME/`, shared code in `workflow/rules/`.
+   `python scripts/module_conformance.py --impact NAME` prints what a change of it reaches and what
+   it leaves untouched (`--json` for a program).
 3. Classify the change before editing:
    - Refactor: same computation, same identifiers, same outputs.
    - Defect fix: needs a stated expected behaviour and a test that fails without the fix

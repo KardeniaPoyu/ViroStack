@@ -55,7 +55,11 @@
   "recipe/reads-to-virome-ecology",
   "recipe/reads-to-votu-abundance",
   "verified/e2e_86599",
-  "verified/viral_detection_dvf"
+  "verified/viral_detection_dvf",
+  "wiring/fallbacks",
+  "wiring/mag_collection_candidates",
+  "wiring/mag_collection_selected",
+  "wiring/native"
  ],
  "snakemake": "9.27.2"
 }

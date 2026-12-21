@@ -399,7 +399,9 @@ def extend(args):
     """New run that adds modules and explicitly reuses verified products of a finished run."""
     from control.reuse_extend import extend_run
 
-    lines = extend_run(REPO, args.from_run, args.config, args.output, args.run, args.reuse, args.dry_run)
+    lines = extend_run(
+        REPO, args.from_run, args.config, args.output, args.run, args.reuse, args.dry_run, args.detail
+    )
     print("\n".join(lines))
 
 
@@ -606,6 +608,9 @@ def main(argv=None):
     )
     extension.add_argument(
         "--dry-run", action="store_true", help="Report what would be reused; write nothing"
+    )
+    extension.add_argument(
+        "--detail", action="store_true", help="With --dry-run: also every reused file and every reason"
     )
     helps = {"add": "Append newly enabled modules to a finished run (same run directory, new attempt)"}
     for name in ("check", "plan", "snapshot", "prepare", "run", "resume", "add"):

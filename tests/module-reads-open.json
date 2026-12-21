@@ -1,0 +1,212 @@
+{
+ "about": "Module reads that no requires entry covers (scripts/module_reads.py), checked in both directions by scripts/module_conformance.py. no_product_type: the module that writes the file declares it under no product type; giving it one is a decision about what the file means. not_declared: a type fits, but this module.yaml is part of the plan fingerprints and evidence digests, so declaring it changes them.",
+ "no_product_type": {
+  "amg_evidence": {
+   "catalog_quality": [
+    "results/catalog_quality/contamination.tsv",
+    "results/catalog_quality/quality_summary.tsv"
+   ],
+   "contamination_flags": [
+    "results/contamination_flags/votu_flags.tsv"
+   ],
+   "viral_annotation": [
+    "results/viral_annotation/dramv/annotations.tsv"
+   ]
+  },
+  "assembly": {
+   "host_filter": [
+    "results/host_filter/{sample}/reads_1.fq.gz",
+    "results/host_filter/{sample}/reads_2.fq.gz"
+   ],
+   "qc": [
+    "results/qc/{sample}/reads_1.fq.gz",
+    "results/qc/{sample}/reads_2.fq.gz"
+   ]
+  },
+  "contamination_flags": {
+   "viral_annotation": [
+    "results/viral_annotation/dramv/annotations.tsv",
+    "results/viral_annotation/genomad/classification.tsv"
+   ]
+  },
+  "functional_summary": {
+   "result_summary": [
+    "results/result_summary/annotation.tsv"
+   ],
+   "viral_annotation": [
+    "results/viral_annotation/dramv/annotations.tsv"
+   ]
+  },
+  "host_filter": {
+   "qc": [
+    "results/qc/{sample}/reads_1.fq.gz",
+    "results/qc/{sample}/reads_2.fq.gz"
+   ]
+  },
+  "host_prediction": {
+   "mag_catalog": [
+    "results/mag_catalog/genomes"
+   ]
+  },
+  "mag_abundance": {
+   "host_filter": [
+    "results/host_filter/{sample}/reads_1.fq.gz",
+    "results/host_filter/{sample}/reads_2.fq.gz"
+   ],
+   "mag_catalog": [
+    "results/mag_catalog/genomes"
+   ],
+   "qc": [
+    "results/qc/{sample}/reads_1.fq.gz",
+    "results/qc/{sample}/reads_2.fq.gz"
+   ]
+  },
+  "mag_annotation": {
+   "mag_catalog": [
+    "results/mag_catalog/genomes"
+   ],
+   "mag_collection": [
+    "results/mag_collection/quality.tsv"
+   ],
+   "mag_quality": [
+    "results/mag_quality/quality.tsv"
+   ]
+  },
+  "mag_binning": {
+   "host_filter": [
+    "results/host_filter/{sample}/reads_1.fq.gz",
+    "results/host_filter/{sample}/reads_2.fq.gz"
+   ],
+   "qc": [
+    "results/qc/{sample}/reads_1.fq.gz",
+    "results/qc/{sample}/reads_2.fq.gz"
+   ]
+  },
+  "mag_catalog": {
+   "mag_collection": [
+    "results/mag_collection/candidate_contig_to_bin.tsv",
+    "results/mag_collection/genomes",
+    "results/mag_collection/quality.tsv",
+    "results/mag_collection/source_mapping.tsv"
+   ],
+   "mag_quality": [
+    "results/mag_quality/quality.tsv",
+    "work/mag/select/bins",
+    "work/mag/select/mag_quality.tsv"
+   ]
+  },
+  "mag_quality": {
+   "mag_binning": [
+    "work/mag/dastool/bins",
+    "work/mag/refinem/outliers/outliers.tsv",
+    "work/mag/refinem/stats/scaffold_stats.tsv"
+   ],
+   "mag_collection": [
+    "results/mag_collection/genomes"
+   ]
+  },
+  "mag_virus_integration": {
+   "host_prediction": [
+    "results/host_prediction/virus_host_evidence.tsv"
+   ],
+   "mag_abundance": [
+    "results/mag_abundance/{sample}/abundance.tsv"
+   ],
+   "mag_annotation": [
+    "results/mag_annotation/mag_function.tsv",
+    "results/mag_annotation/mag_function_status.tsv"
+   ],
+   "mag_catalog": [
+    "results/mag_catalog/taxonomy/mag_taxonomy.tsv"
+   ],
+   "result_summary": [
+    "results/result_summary/abundance.tsv"
+   ]
+  },
+  "marker_tree": {
+   "catalog_quality": [
+    "results/catalog_quality/quality_summary.tsv"
+   ]
+  },
+  "microbial_profiles": {
+   "host_filter": [
+    "results/host_filter/{sample}/reads_1.fq.gz",
+    "results/host_filter/{sample}/reads_2.fq.gz"
+   ],
+   "qc": [
+    "results/qc/{sample}/reads_1.fq.gz",
+    "results/qc/{sample}/reads_2.fq.gz"
+   ]
+  },
+  "microdiversity": {
+   "host_filter": [
+    "results/host_filter/{sample}/reads_1.fq.gz",
+    "results/host_filter/{sample}/reads_2.fq.gz"
+   ],
+   "qc": [
+    "results/qc/{sample}/reads_1.fq.gz",
+    "results/qc/{sample}/reads_2.fq.gz"
+   ]
+  },
+  "result_summary": {
+   "amg_evidence": [
+    "results/amg_evidence/genes.tsv"
+   ],
+   "host_summary": [
+    "results/host_summary/host_coupling.tsv",
+    "results/host_summary/host_coupling_aggregates.tsv"
+   ],
+   "lifestyle_summary": [
+    "results/lifestyle_summary/lifestyle_by_sample.tsv",
+    "results/lifestyle_summary/lifestyle_summary.tsv"
+   ],
+   "viral_annotation": [
+    "results/viral_annotation/dramv/annotations.tsv"
+   ]
+  },
+  "viral_abundance": {
+   "host_filter": [
+    "results/host_filter/{sample}/reads_1.fq.gz",
+    "results/host_filter/{sample}/reads_2.fq.gz"
+   ],
+   "qc": [
+    "results/qc/{sample}/reads_1.fq.gz",
+    "results/qc/{sample}/reads_2.fq.gz"
+   ]
+  },
+  "viral_catalog": {
+   "viral_detection": [
+    "results/viral_detection/{sample}/candidates.fna"
+   ],
+   "viral_quality": [
+    "results/viral_quality/{sample}/community.fna"
+   ]
+  },
+  "viral_quality": {
+   "viral_detection": [
+    "results/viral_detection/{sample}/candidates.fna",
+    "results/viral_detection/{sample}/sources.tsv"
+   ]
+  }
+ },
+ "not_declared": {
+  "catalog_quality": [
+   "viral_catalog"
+  ],
+  "contamination_flags": [
+   "viral_catalog"
+  ],
+  "crispr_host_prediction": [
+   "viral_catalog"
+  ],
+  "host_prediction": [
+   "viral_catalog"
+  ],
+  "viral_abundance": [
+   "viral_catalog"
+  ],
+  "viral_annotation": [
+   "viral_catalog"
+  ]
+ }
+}

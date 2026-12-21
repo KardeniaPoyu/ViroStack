@@ -59,6 +59,7 @@ from control.modules import environment_index, environment_path  # noqa: E402
 
 BASELINES = REPO / "tests/fingerprints"
 RECIPES = REPO / "config/recipes"
+WIRING = REPO / "tests/fixtures/wiring-scenarios.yaml"
 SAMPLES = ("S1", "S2")
 FORMAT = 2
 TIMEOUT = 600
@@ -122,6 +123,26 @@ ALONE_PARAMETERS = {
         "amg": "saved_gene_evidence.tsv",
     },
 }
+
+
+def wiring_scenarios() -> dict[str, dict]:
+    """Scenarios in which the modules read each other instead of saved files (``WIRING``)."""
+    if not WIRING.is_file():  # absent in partial copies of the checkout made by tests
+        return {}
+    wiring = yaml.safe_load(WIRING.read_text())
+    result = {}
+    for label, scenario in wiring["scenarios"].items():
+        parameters = {**ALONE_PARAMETERS, **wiring["parameters"], **scenario.get("parameters", {})}
+        names = scenario.get("only") or [name for name in MODULES if name not in scenario["all_except"]]
+        result[f"wiring/{label}"] = {
+            name: {"enabled": True, **({"parameters": parameters[name]} if parameters.get(name) else {})}
+            for name in names
+        }
+    return result
+
+
+def wiring_without_inputs() -> tuple[str, ...]:
+    return tuple(yaml.safe_load(WIRING.read_text())["without_inputs"])
 
 
 def scenarios() -> dict[str, dict]:
@@ -193,6 +214,7 @@ def scenarios() -> dict[str, dict]:
     mock15 = REPO / "examples/mock15/template/configs/mock15/config.yaml"
     if mock15.is_file():  # absent in partial copies of the checkout made by tests
         result["paper/mock15"] = paper_modules(mock15)
+    result.update(wiring_scenarios())
     return result
 
 
@@ -268,8 +290,10 @@ def fixture_inputs(root, modules):
     return sections, products
 
 
-def make_project(root: Path, modules: dict) -> Path:
-    """A small project with every kind of input the structural tests use; nothing is executed."""
+def make_project(root: Path, modules: dict, without_inputs: tuple[str, ...] = ()) -> Path:
+    """A small project with every kind of input the structural tests use; nothing is executed.
+
+    ``without_inputs`` names the project inputs to leave out, so that a module's product is read."""
     fixture = json.loads((REPO / "tests/fixtures/plan-inputs.json").read_text())
     root.mkdir(parents=True, exist_ok=True)
     # Two samples, so rules that combine samples (matrices, catalogs, summaries) see more than one.
@@ -295,6 +319,10 @@ def make_project(root: Path, modules: dict) -> Path:
     (root / "table.tsv").write_text("id\tvalue\nx\t1\n")
     (root / "mapping.tsv").write_text("id\tfamily\nr1\tfam\n")
     (root / "collection.tsv").write_text("focus_sample\tgenomes_dir\tquality_table\nS1\tmags\tquality.tsv\n")
+    (root / "candidate_collection.tsv").write_text(
+        "focus_sample\tgenomes_dir\tcontig_map\nS1\tmags\tcontig_map.tsv\n"
+    )
+    (root / "contig_map.tsv").write_text("contig\tbin\nc\tg\n")
     (root / "mags").mkdir()
     (root / "mags/g.fa").write_text(">c\nACGT\n")
     (root / "quality.tsv").write_text(
@@ -306,19 +334,23 @@ def make_project(root: Path, modules: dict) -> Path:
     names = sorted(set(registry) | set(fixture["additional_databases"]))
     (root / "db/v232").mkdir(parents=True)
     (root / "db/v232/RefSeq.232.g2g.parquet").write_bytes(b"fixture")
+    for layer in ("pathway", "module", "brite"):
+        for name in (f"ko_to_{layer}.tsv", f"{layer}_list.tsv"):
+            (root / "db" / name).write_text("id\tvalue\n")
     (root / "databases.yaml").write_text(
         yaml.safe_dump(
             {
                 name: {
                     "path": "db",
                     "version": fixture["fixture_versions"].get(name, "fixture-not-a-real-db"),
+                    **({"manifest": "table.tsv"} if name in fixture["with_manifest"] else {}),
                 }
                 for name in names
             }
         )
     )
     modules, products = fixture_inputs(root, modules)
-    inputs = dict(fixture["project_inputs"])
+    inputs = {key: value for key, value in fixture["project_inputs"].items() if key not in without_inputs}
     if products:
         inputs["products"] = products
     config = {
@@ -589,7 +621,8 @@ def error_message(text: str) -> str:
 def fingerprint(name: str, modules: dict) -> dict:
     with tempfile.TemporaryDirectory(prefix="plan-fp-") as tmp:
         project = Path(tmp) / "project"
-        config = make_project(project, modules)
+        wiring = name.startswith("wiring/")
+        config = make_project(project, modules, wiring_without_inputs() if wiring else ())
         completed = dry_run(config, project)
         normalise = normaliser(project)
         if completed.returncode != 0:

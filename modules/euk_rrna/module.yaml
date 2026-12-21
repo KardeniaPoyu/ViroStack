@@ -2,6 +2,8 @@
 # is modules/euk_rrna/config.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: euk_rrna
+requires:
+  - {optional: sample_assembly}
 order: 23
 rule_order: 270
 stage: quantify

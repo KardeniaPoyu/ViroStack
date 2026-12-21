@@ -453,6 +453,37 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 - **Defect fix: a selected summary source without a reader stops the summary (`CFG024`).** `result_summary` called only the readers declared by installed modules and skipped any other selected source, yet still marked it `completed`. With `modules/phabox` removed, for example, a PhaBOX import or a PhaBOX table from `viral_annotation` gave empty PhaBOX columns in `annotation.tsv` with `phabox_state` and `sources.tsv` both `completed`, a lifestyle report that called every vOTU `Unresolved`, and no PhaBOX family fallback in the taxonomy consensus, without an error. `plan`/`check` now stop with `CFG024` when a selected source has no reader, and the summary script refuses such a selection before it writes anything. Runs whose sources all have readers are unchanged. New `tests/test_summary_missing_reader.py` (fails without the fix).
 - **Input-acceptance change (no result change on valid input): the default configuration now reads complete inputs through the typed readers.** On b0d1969 the stricter named readers for geNomad, PhaBOX, iPHoP, IMG/VR, DRAM-v and the abundance set ran only when switched on (`result_summary.table_adapters`); the default (`table_adapters: []`) read every table directly. Since the option was removed in the decoupling, `result_summary` binds a reader for every source whose reader inputs are complete. Valid inputs give byte-identical outputs on both routes (`test_complete_source_groups_preserve_every_summary_product`, `test_named_result_table_adapters_match_legacy_outputs`). Some edge inputs the direct route accepted now stop the summary with a message naming the problem, among them a geNomad row with an empty `seq_name`, a DRAM-v row with an empty `scaffold`, and an iPHoP prediction record whose checksums no longer match its `native/` folder (the direct route checked only the genus table) or whose `query_sha256` is not the selected catalog's. IMG/VR hits without `imports.imgvr_metadata` still take the direct route, since that reader needs both. The summary unit tests now bind readers as the rule does; tests that compare the two routes name the direct route explicitly. New `tests/test_summary_reader_defaults.py`.
 
+### Features (no method change)
+
+- **Defect fix, `extend --from-run`: a contributed module that reads typed products is compared together with
+  the modules that provide them; reuse decisions change, no command, threshold or output of a module does.**
+  The upstream of `taxonomy_consensus` was empty, because only the older untyped `requires` entries were
+  followed. With the annotation settings changed, or with another `inputs.viral_catalog`, `extend` still kept
+  the finished table and said its inputs were the same. Every module that can provide a required type now
+  counts as upstream, so a change in any of them computes the reader again; this can recompute more than
+  strictly needed. Runs made with `extend` that reused `taxonomy_consensus` after such a change should be
+  repeated. Tests: `tests/test_extend_typed_upstream.py`.
+
+- **What a module reads from other modules is derived from the plan and compared with its declarations.**
+  `scripts/module_reads.py` takes every input that a job of another module writes, from the plan
+  fingerprints. `scripts/module_conformance.py` (run by `scripts/check.py`) fails when a module reads
+  another one without naming a fitting type under `requires`, when nothing reads a declared requirement,
+  when a command names a file of another module that is not an input, or when a module's rules can read
+  another module that no plan scenario covers. Sixteen built-in modules gained
+  `requires` entries, all `optional`: they change no plan and no configuration check. Reads that cannot be
+  declared yet are listed in `tests/module-reads-open.json`. Four `wiring/` plan scenarios turn the
+  modules on together so that they read each other instead of saved files; the 54 earlier fingerprints are
+  unchanged.
+- **`python scripts/module_conformance.py --impact NAME [NAME ...] [--json]` prints what a change of a module
+  reaches.** From the same planned reads: the modules downstream of it, directly and through others, the
+  modules that use its settings or run files of its directory, and the untouched ones.
+- **A swap is rehearsed in the test suite.** `tests/test_module_swap.py` replaces `phabox` by an external
+  module through `release --module-dir` and shows that only modules the impact view names change their plan.
+- **`extend --dry-run` leads with one screen.** Each enabled module is kept, computed again or new, with a
+  one-line reason, followed by what that means for the modules after it. The reused files, checksums and
+  every reason moved behind the new `--detail` option. Which modules are reused, the written files and the
+  text of a real `extend` are unchanged.
+
 ### Refactor: decoupling (no method change)
 
 - **The summary reads every source this run produces through the producer's typed product (merge bar
