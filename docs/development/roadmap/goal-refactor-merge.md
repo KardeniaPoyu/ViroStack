@@ -216,6 +216,12 @@ the private capture harness, each at the decision-1 interface, before most produ
 Next step: a harness revision in the research workspace that allows the new options, supplies the two
 modules' products and freezes a release; then re-run and compare product by product.
 
+**Replay at 7b85d1b** (after decisions 3 and 4; `merge-f4-replay-7b85d1b/`, `merge-m1-solo-7b85d1b/`):
+`differences.tsv` identical to d3dfd00 (same 33 equal, same 4 explained method-export changes); the
+stops are the same, except that recipe-plan-gold now stops one rule earlier, at the new
+`taxonomy_consensus` input of `build_result_summary` (decision 4). Same next step, plus the harness must
+supply the `taxonomy_consensus` products.
+
 ## Owner questions
 
 (Added while working; one per line, each with what each option would change.)
