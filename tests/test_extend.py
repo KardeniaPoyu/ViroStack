@@ -125,9 +125,10 @@ class World:
         }
         return self.write_config(name, "runs/new", modules or chosen, inputs)
 
-    def extend(self, requested=None, dry_run=False, config=None, output=None, run="runs/new"):
+    def extend(self, requested=None, dry_run=False, config=None, output=None, run="runs/new", detail=False):
         output = output or self.project / "out/extended.yaml"
-        return extend_run(ROOT, self.run, config or self.new_config(), output, Path(run), requested, dry_run)
+        config = config or self.new_config()
+        return extend_run(ROOT, self.run, config, output, Path(run), requested, dry_run, detail)
 
 
 @pytest.fixture
@@ -200,6 +201,34 @@ def test_dry_run_writes_nothing(world):
     lines = world.extend(dry_run=True)
     assert "Dry run: nothing was written." in lines
     assert not (world.project / "out").exists()
+
+
+def test_dry_run_leads_with_what_is_kept_and_what_is_new(world):
+    modules = {
+        "viral_catalog": {"enabled": True},
+        "viral_annotation": {"enabled": True, "parameters": {"tools": {"imgvr": True}}},
+        "sample_summary": {"enabled": True},
+    }
+    config = world.new_config(modules)
+    lines = world.extend(dry_run=True, config=config)
+    assert len(lines) < 25
+    kept, new = lines.index("Kept, not computed again (1):"), lines.index("New, not in the source run (2):")
+    assert kept < new
+    assert lines[kept + 1].split(None, 1) == [
+        "viral_catalog",
+        "same settings, inputs, databases and code as in the source run",
+    ]
+    assert {line.strip() for line in lines[new + 1 : new + 3]} == {"viral_annotation", "sample_summary"}
+    assert (
+        "  sample_summary uses viral_catalog only while it is switched on and will report it as not run."
+        in lines
+    )
+    assert not any("sha256" in line for line in lines)
+    assert "Files and every reason: add --detail." in lines
+    detailed = world.extend(dry_run=True, config=config, detail=True)
+    assert detailed[: len(lines) - 2] == lines[:-2]
+    assert any("viral_catalog: results/viral_catalog/representatives.fna" in line for line in detailed)
+    assert detailed[-1] == lines[-1] == "Dry run: nothing was written."
 
 
 def test_new_run_identity_depends_on_product_and_source_run(world):

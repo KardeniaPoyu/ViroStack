@@ -14,6 +14,7 @@ from control.reuse_write import (
     accepted,
     build,
     output_paths,
+    render_preview,
     render_summary,
     validate,
     write_all,
@@ -57,8 +58,11 @@ def extend_run(
     run: Path,
     requested: list[str] | None,
     dry_run: bool = False,
+    detail: bool = False,
 ) -> list[str]:
-    """Plan, validate and (unless dry_run) write; returns the summary lines to print."""
+    """Plan, validate and (unless dry_run) write; returns the summary lines to print.
+
+    A dry run returns one screen; ``detail`` adds the files, checksums and every reason to it."""
     repo = Path(repo).resolve()
     config_in = Path(config_in).resolve()
     outputs = output_paths(Path(output).resolve())
@@ -75,6 +79,9 @@ def extend_run(
     proposed, samples_text, record = build(ctx, source, config_in, new_run, decisions, outputs)
     validate(proposed, samples_text, record, outputs.config, repo)
     lines = render_summary(source, new_run, decisions, outputs, dry_run, table)
-    if not dry_run:
-        write_all(proposed, samples_text, record, outputs, source)
+    if dry_run:
+        preview = render_preview(ctx, source, new_run, decisions, table)
+        closing = ["", *lines] if detail else ["Files and every reason: add --detail.", lines[-1]]
+        return preview + closing
+    write_all(proposed, samples_text, record, outputs, source)
     return lines

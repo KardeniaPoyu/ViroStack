@@ -7,6 +7,7 @@ import csv
 import io
 import json
 import tempfile
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,10 @@ from control.module_hooks import compatibility_export, run_configuration_hooks
 from control.modules import discover
 from control.reuse import Assignment, Decision
 from control.reuse_source import Source
+
+
+REASON_WIDTH = 110
+KEPT = "same settings, inputs, databases and code as in the source run"
 
 
 @dataclass(frozen=True)
@@ -226,6 +231,55 @@ def render_summary(
     notes = [f"  {d.module}: {note}" for d in chosen for note in d.notes]
     lines += notes or ([] if rest else ["  (nothing else)"])
     return lines + next_lines(outputs, dry_run, bool(chosen))
+
+
+def render_preview(
+    ctx: Context, source: Source, new_run: Path, all_decisions: dict[str, Decision], table: dict
+) -> list[str]:
+    """One screen for a dry run: every enabled module kept or computed, why, and what follows."""
+    kept = [name for name, decision in all_decisions.items() if decision.accepted]
+    ran = set(source.enabled_modules())
+    computed = [name for name in MODULES if ctx.enabled(name) and name not in kept]
+    again = [name for name in computed if name in ran]
+    new = [name for name in computed if name not in ran]
+    lines = [f"Preview: {new_run}", f"built on {source.run}", ""]
+    lines += section("Kept, not computed again", [(name, KEPT) for name in kept])
+    lines += section("Computed again", [(name, plain_reason(name, all_decisions, table)) for name in again])
+    lines += section("New, not in the source run", [(name, "") for name in new])
+    lines += [
+        "What follows:",
+        "  The new run reads the files of the kept modules from the source run: keep it.",
+    ]
+    for name in again:
+        after = [other for other in again if other in table and name in table[other].upstream]
+        if after:
+            lines.append(f"  {name} is computed again, and so are the modules after it: {', '.join(after)}.")
+    for name in kept:
+        lines += [
+            f"  {reader} uses {name} only while it is switched on and will report it as not run."
+            for reader in table[name].omitted_consumers
+            if ctx.enabled(reader.partition(".")[0])
+        ]
+    return lines
+
+
+def section(title: str, rows: list[tuple[str, str]]) -> list[str]:
+    if not rows:
+        return []
+    width = max(len(name) for name, _ in rows)
+    return [f"{title} ({len(rows)}):", *(f"  {name:<{width}}  {text}".rstrip() for name, text in rows), ""]
+
+
+def plain_reason(name: str, all_decisions: dict[str, Decision], table: dict) -> str:
+    """The first reason a module is computed again, on one line."""
+    if name not in table:
+        return "its results cannot be taken over from another run"
+    if name not in all_decisions:
+        return "not named in --reuse"
+    reasons = [text for _, text in all_decisions[name].reasons]
+    more = f" (and {len(reasons) - 1} more)" if len(reasons) > 1 else ""
+    first = reasons[0].removeprefix(f"{name}: ")
+    return textwrap.shorten(first, REASON_WIDTH, placeholder=" ...") + more
 
 
 def caution_lines(chosen: list[Decision], table: dict, all_decisions: dict) -> list[str]:

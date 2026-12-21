@@ -467,6 +467,10 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 - **`python scripts/module_conformance.py --impact NAME [NAME ...] [--json]` prints what a change of a module
   reaches.** From the same planned reads: the modules downstream of it, directly and through others, the
   modules that use its settings or run files of its directory, and the untouched ones.
+- **`extend --dry-run` leads with one screen.** Each enabled module is kept, computed again or new, with a
+  one-line reason, followed by what that means for the modules after it. The reused files, checksums and
+  every reason moved behind the new `--detail` option. Which modules are reused, the written files and the
+  text of a real `extend` are unchanged.
 
 ### Refactor: decoupling (no method change)
 

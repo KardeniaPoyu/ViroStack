@@ -51,8 +51,9 @@ Which product feeds which input: [configuration](../../../config/README.md#produ
    python scripts/pipeline.py extend --from-run OLD_RUN --config NEW_IN --output NEW_OUT --run NEW_RUN --dry-run
    ```
 
-   Expected: a list of reused modules and a "Not reused" list with a reason for each.
-   Show both lists to the user. Ask before writing.
+   Expected: one screen with the modules kept, computed again (with the reason) and new, and what
+   follows from it. `--detail` adds every reused file and every reason. Show it to the user. Ask before
+   writing.
 
 3. Write the new configuration (same command without `--dry-run`):
 
