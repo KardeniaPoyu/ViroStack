@@ -56,8 +56,12 @@ Code and compatibility items (from goal-decouple.md):
 - [ ] `result_summary` names no module; `build.py` reads only the catalogue plus every
       `votu_features` product (built-in, external, imported) merged by `votu`. (First half done, see below.)
 - [ ] `annotation.tsv` is a compatibility view defined by a mapping file in the module directory.
+      Typed route done: fixed and sparse columns both come from `legacy-columns.json`. The retained
+      route still writes it for imports (owner questions 3 and 4).
 - [ ] Old output paths (e.g. `results/result_summary/lifestyle_by_sample.tsv`) kept one release as
-      compatibility copies byte-identical to the new products.
+      compatibility copies byte-identical to the new products. Done for every report whose sources
+      are products of the run (decisions 1 and 2, see the 2026-12-21 record below); open for reports
+      with an imported input (owner question 3).
 - Post-merge (revised bar): built-in modules in the external-module layout; the `00_common.R` reader.
 - [x] Regression hunt with `scripts/compare_baseline.py`; every difference explained (replayable groups; see below).
 - Accepted open item: the `functional_summary` fallback to `result_summary` stays as a bridge
@@ -150,6 +154,42 @@ scenarios identical; 10 of 10 bound evidence rows match; demo create/check/plan 
 toy: `create_project.py` and `pipeline.py check` passed; `plan` with its profile needs Conda, which this
 machine does not have, so it was not run here.
 
+## Record (2026-12-21, second session: bar items b and c)
+
+**Done (c), decisions 1 and 2.** New error code `CFG025`, declared by `result_summary` (core names no module). `lifestyle_summary` and `host_summary` declare
+`compatibility_reports` (old file name to product); `result_summary`'s hook
+`summary_report_copies` lists the copies, and `publish_summary_legacy_reports` copies the bytes
+(SHA-256 checked) instead of recomputing. With the sources present and the owner module off, `check`
+stops with CFG025. `host_summary` now also reads the PhaBOX and IMG/VR host columns from
+`votu_features@1` (the old report had them), and both modules accept an input catalogue FASTA (the
+catalog recipe has no `votu_catalog@1` product). Both ecology recipes and `combo/all_modules` enable
+the two modules. CHANGELOG has the method change (host values) and the refactor entry apart.
+Tests: `tests/test_summary_report_copies.py`, `modules/host_summary/tests` (feature host rows);
+each fails on 13333b3. A report with an imported input keeps the old calculation (question 3).
+
+**Done (b) for the typed route.** `legacy-columns.json` lists `sparse_columns`; the view admits no
+other extra column (`tests/test_assemble_summary.py::test_a_column_outside_the_mapping_file_stays_out_of_the_annotation_view`
+fails on 90e0c94). The saved-comparison fixture of `tests/test_compatibility_view.py` used two
+invented header names; they became real sparse columns and its gold hash was re-taken on 90e0c94.
+
+**Open (a).** The retained route stays: removing it needs answers to questions 3 and 4, a typed
+product for the IMG/VR metadata columns (`imgvr_lineage`, `imgvr_host`, ...) and a byte comparison
+per retained table. Estimate unchanged (a day or more after the answers).
+
+**Replay at d3dfd00** (same groups, adapters and controller as a376ac9; records in the research
+workspace, `merge-f4-replay-d3dfd00/`, `merge-m1-solo-d3dfd00/`). Not a pass: every group stopped in
+the private capture harness, each at the decision-1 interface, before most products were compared.
+- methods: 33 equal; the 4 changed exports have the same digests as the explained a376ac9 differences;
+  the run stopped at `combo/all_modules` with RUN003, because the harness writes a run without a frozen
+  release and `host_summary` is a contributed module, whose methods need one.
+- combined, solo (M1): the harness allow-list of `publish_summary_legacy_reports` options does not know
+  `--copies`.
+- recipe-plan-gold: the harness has no saved input for the new copy inputs (`host_summary/host_coupling.tsv`).
+- synthetic: 63 of 65 cases pass; the two failures are D0 tests that expect old report rows from a
+  standalone summary build, which decision 1 replaced by copies (empty headers without the modules).
+Next step: a harness revision in the research workspace that allows the new options, supplies the two
+modules' products and freezes a release; then re-run and compare product by product.
+
 ## Owner questions
 
 (Added while working; one per line, each with what each option would change.)
@@ -170,3 +210,24 @@ machine does not have, so it was not run here.
    (B) the old path takes the product's values and CHANGELOG records the changed columns. The
    lifestyle reports showed no such difference in the module's own fixture test, but have not been
    compared on a full fixture either.
+
+Answered 2026-12-21: questions 1 and 2 (decisions 1 and 2 at the top of this file).
+
+3. **Imported tables and matrices in the typed-only world (interface).** `result_summary.imports`
+   (written by `init --abundance-dir`, layout import and `extend`) names native tool tables and the four
+   abundance matrices. `lifestyle_summary` and `host_summary` read only typed products, and so will the
+   summary build once the retained route goes (bar item a). Options: (A) each import becomes a typed
+   product of its owner module: a generic rule runs the owner's declared projection on the imported
+   table, and the four matrices become an imported `abundance_set@1` with a generated manifest; config
+   keys stay and values stay; the largest change. (B) Drop native-table imports: `init`, layout import
+   and `extend` write typed products (`inputs.products`); configs written earlier need editing.
+   (C) Keep the old calculation for imports for one release. Until answered, a report with an imported
+   input keeps the old calculation (C), so `init --abundance-dir` projects still plan.
+4. **Consensus taxonomy columns without `taxonomy_consensus` (column meaning, threshold).** The
+   retained route derives `consensus_*` in the summary; a typed-only build can take them only from the
+   `taxonomy_consensus` product. Options: (A) the run stops (as decision 1) and asks to enable
+   `taxonomy_consensus` whenever the summary has taxonomy sources; (B) the columns stay empty when the
+   module is off. Either way two settings decide the same IMG/VR rule today:
+   `result_summary.extensions.imgvr_identity_percent`/`imgvr_query_coverage_percent` (summary consensus,
+   the IMG/VR feature product, `imgvr_comparison`) and `taxonomy_consensus.imgvr_*` (the module). Which
+   one owns the thresholds, and is the other removed or required to be equal?
