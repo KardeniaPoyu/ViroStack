@@ -518,6 +518,20 @@ REGISTRY: dict[str, ErrorInfo] = {
         "does not import, CFG015). Choose another --recipe or --from-stage, or correct the layout's",
         "sample_products or replaces; nothing was written.",
     ),
+    "IMP007": _info(
+        "A converter of the import layout cannot convert a product",
+        "The message names the file and the step: a rewrite_ids pattern that leaves identifiers unmatched",
+        "or maps two identifiers to one, a column a step names that the table lacks, or rows with another",
+        "number of fields. Correct the layout's convert steps (docs/usage/import-layouts.md, converters);",
+        "do not edit the earlier run's files. Nothing was written.",
+    ),
+    "IMP008": _info(
+        "The import leaves a product unbound that an enabled module needs",
+        "The message names each import point (docs/development/import-points.md), the module that needs",
+        "it and the replaced module that would have made it. Bind it in the layout (sample_products for a",
+        "samples column, products otherwise), import a stage that has it, or turn that module off in the",
+        "recipe. Nothing was written.",
+    ),
     # Appending modules to a finished run
     "APP001": _info(
         "The run cannot take appended modules now",

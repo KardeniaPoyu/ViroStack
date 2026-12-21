@@ -44,13 +44,13 @@ and recorded here as approved. The work goes through without per-step asks insid
       that K2 empties).
 - [x] K2 Declare `imports:` in every module that has one, plus the control-layer registry; extend
       `module_conformance.py`; the known-gap list is empty.
-- [ ] K3 Layout schema 2 loader and `init` binding of any import point, at both scopes; every test in
+- [x] K3 Layout schema 2 loader and `init` binding of any import point, at both scopes; every test in
       `tests/test_layout_import.py` passes unchanged; new tests with a fictional workflow that hands over
       a product outside the old eleven (for example a CRISPR array table and a MAG quality table).
-- [ ] K4 Markers (T-D3) with tests, including a failed process in a trace and a missing file.
-- [ ] K5 Converters (T-D4) with tests: rename, regex rewrite, refusal of collisions and unmatched ids,
+- [x] K4 Markers (T-D3) with tests, including a failed process in a trace and a missing file.
+- [x] K5 Converters (T-D4) with tests: rename, regex rewrite, refusal of collisions and unmatched ids,
       record hashes; source files unchanged (checked by hash before and after).
-- [ ] K6 Completeness check (T-D5) with a test that leaves a needed product unbound.
+- [x] K6 Completeness check (T-D5) with a test that leaves a needed product unbound.
 - [ ] K7 Error codes in the existing families with `NEXT:` lines and generated docs; `import-layouts.md`
       schema-2 section; skill reference update; CHANGELOG under Unreleased (not a method change: no rule
       or tool behaviour changes).

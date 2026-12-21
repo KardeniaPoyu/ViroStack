@@ -13,8 +13,8 @@ imports:
     kind: table
     summary: Quality evidence of external MAGs.
     contract:
-      format: MAG quality table (CheckM2 quality_report columns)
-      key: genome id
+      key: mag_id
+      columns: [mag_id, completeness, contamination, selected, genome_sha256]
     reader: workflow/rules/mag.smk:modules.mag_annotation.quality_table
     stands_in_for:
     - mag_quality

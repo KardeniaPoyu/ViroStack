@@ -110,14 +110,14 @@ completeness check of `init --import-layout` (decision T-D5).
 
 | Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
 |---|---|---|---|---|---|---|---|
-| `mag_annotation.quality_table` | `modules.mag_annotation.parameters.quality_table` | run | table |  | key: genome id; format: MAG quality table (CheckM2 quality_report columns) | `workflow/rules/mag.smk:modules.mag_annotation.quality_table` | mag_quality |
+| `mag_annotation.quality_table` | `modules.mag_annotation.parameters.quality_table` | run | table |  | key: mag_id; columns: `mag_id`, `completeness`, `contamination`, `selected`, `genome_sha256` | `workflow/rules/mag.smk:modules.mag_annotation.quality_table` | mag_quality |
 
 ## `mag_catalog` (`modules/mag_catalog/module.yaml`)
 
 | Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
 |---|---|---|---|---|---|---|---|
 | `mag_catalog.genomes` | `modules.mag_catalog.parameters.genomes` | run | directory |  | format: one FASTA per selected genome | `workflow/rules/common.smk:def mag_external_genomes` |  |
-| `mag_catalog.quality_table` | `modules.mag_catalog.parameters.quality_table` | run | table |  | key: genome id; format: MAG quality table of the selected genomes | `workflow/rules/mag.smk:modules.mag_catalog.quality_table` | mag_quality |
+| `mag_catalog.quality_table` | `modules.mag_catalog.parameters.quality_table` | run | table |  | key: mag_id; columns: `mag_id`, `completeness`, `contamination`, `selected`, `genome_sha256` | `workflow/rules/mag.smk:modules.mag_catalog.quality_table` | mag_quality |
 
 ## `mag_collection` (`modules/mag_collection/module.yaml`)
 

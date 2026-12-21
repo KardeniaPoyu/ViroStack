@@ -7,11 +7,19 @@ run-level products (vOTU catalog, clusters, members, abundance matrices, bound a
 binds them, control.adopt_products); and per stage the completion marker and the ViroStack modules
 whose work the stage already did.
 
-Everything is checked before anything is written (IMP001-IMP006). Files of the earlier run are read
+Schema 2 (goal-takeover-framework) adds: `products:`, run-level bindings of any import point
+(control.import_points) by name; sample products filling any samples-table import point; a stage's
+`markers:` list (table_row, files_exist, nextflow_trace; all must pass); declarative converters
+(control.layout_convert) whose output is written under the project; and the completeness check: a module
+left enabled downstream of a replaced one must find its product bound (IMP008). Schema 1 files are read
+as before; their eleven products are import points too (RUN_ROLE_POINTS).
+
+Everything is checked before anything is written (IMP001-IMP008). Files of the earlier run are read
 where they are, never copied or changed; a pilot writes subsets of the tables as new files under the
-project. The databases file lists what the generated configuration needs, found by loading it the way
-`check` does (control.inspection). The import is recorded in inputs/imported-from-NAME.json (path,
-size, mtime; SHA-256 of the small tables, of the layout file and of a recipe file).
+project, and converters write their output there. The databases file lists what the generated
+configuration needs, found by loading it the way `check` does (control.inspection). The import is
+recorded in inputs/imported-from-NAME.json (path, size, mtime; SHA-256 of the small tables, of the
+layout file, of a recipe file and of every converted product and its source).
 """
 
 from __future__ import annotations
@@ -40,6 +48,8 @@ from lib.fasta import read_fasta
 
 DEFAULT_RECIPE = "reads-to-virome-ecology"
 SCHEMA_VERSION = 1
+SCHEMA_VERSIONS = (1, 2)
+REPO = Path(__file__).resolve().parents[3]
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 STAGE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 SAMPLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")  # control.config: samples-table ids
@@ -50,6 +60,14 @@ RUN_ROLES = ("catalog", "clusters", "members", *MATRIX_ROLES)
 CANDIDATE_READERS = ("viral_quality", "viral_catalog")  # the modules that read samples.tsv viral_candidates
 RECORD_FORMAT = "virostack-layout-import/1"
 SHOWN = 8
+# The schema-1 run products are these import points (decision T-D2); init binds them as `--catalog` does.
+RUN_ROLE_POINTS = {
+    "catalog": "inputs.viral_catalog",
+    **{role: f"result_summary.imports.{role}" for role in ("clusters", "members", *MATRIX_ROLES)},
+}
+MARKER_TYPES = ("table_row", "files_exist", "nextflow_trace")
+TRACE_PASS = "COMPLETED"
+TRACE_FAILED = ("FAILED", "ABORTED")
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -79,10 +97,13 @@ class SampleProduct:
     provenance: tuple[str, str] | None = None  # (table template, id column)
     note: str = ""
     caller_support: bool = False
+    convert: tuple = ()  # converter steps for the product's one column (schema 2)
 
 
 @dataclass(frozen=True)
 class Marker:
+    """A table row records the stage's state (schema 1 `marker`, schema 2 `table_row`)."""
+
     path: str
     row: tuple[str, str] | None
     status_column: str
@@ -91,14 +112,55 @@ class Marker:
 
 
 @dataclass(frozen=True)
+class FilesMarker:
+    """Listed files are present and non-empty; a template with {sample} is checked for every sample."""
+
+    paths: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class TraceMarker:
+    """A Nextflow trace in which each named process has status COMPLETED (once per sample if per_sample)."""
+
+    path: str
+    processes: tuple[str, ...]
+    per_sample: bool
+
+
+@dataclass(frozen=True)
+class Binding:
+    """A run-level product bound to an import point (schema 2 `products:`)."""
+
+    name: str
+    point: Any  # control.import_points.ImportPoint
+    path: str | None = None  # one template
+    paths: tuple[str, ...] = ()  # a list of templates (a `many` point)
+    row_paths: dict[str, str] | None = None  # path field -> template (a `rows` point)
+    row: dict[str, str] | None = None  # the other fields of that row
+    convert: tuple = ()
+    note: str = ""
+
+    def templates(self) -> list[str]:
+        if self.row_paths:
+            return list(self.row_paths.values())
+        return [self.path] if self.path else list(self.paths)
+
+
+@dataclass(frozen=True)
 class Stage:
     name: str
     title: str
-    marker: Marker
+    markers: tuple
     also_finished_by: tuple[str, ...]
     sample_products: tuple[str, ...]
     run_products: tuple[str, ...]
     replaces: tuple[str, ...]
+    products: tuple[str, ...] = ()
+
+    @property
+    def marker(self) -> Marker | None:
+        """The first table-row marker (the only marker of a schema-1 stage)."""
+        return next((m for m in self.markers if isinstance(m, Marker)), None)
 
     def columns(self, layout: Layout) -> list[str]:
         return [c for name in self.sample_products for c in layout.sample_products[name].columns]
@@ -116,6 +178,8 @@ class Layout:
     run_products: dict[str, str]
     members: tuple[str, str] | None  # (id column, sample column) of the members table
     stages: dict[str, Stage]
+    schema_version: int = 1
+    bindings: dict[str, Binding] = field(default_factory=dict)
 
     @property
     def full_name(self) -> str:
@@ -127,6 +191,8 @@ class _Reader:
 
     def __init__(self, path: Path):
         self.path = path
+        self.version = SCHEMA_VERSION
+        self.points: dict[str, Any] = {}
 
     def fail(self, where: str, detail: str):
         raise ConfigError(f"import layout {self.path}: {where}: {detail}", code="IMP005")
@@ -187,14 +253,24 @@ def load_layout(path: Path) -> Layout:
         data = yaml.safe_load(path.read_text())
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         raise ConfigError(f"import layout {path}: not readable YAML: {exc}", code="IMP005") from exc
+    version = data.get("schema_version") if isinstance(data, dict) else None
     top = reader.mapping(
         data,
         "top level",
         ("schema_version", "name", "description", "samples", "stages"),
-        ("sample_products", "run_products"),
+        ("sample_products", "run_products", *(("products",) if version == 2 else ())),
     )
-    if top["schema_version"] != SCHEMA_VERSION:
-        reader.fail("schema_version", f"must be {SCHEMA_VERSION}, not {top['schema_version']!r}")
+    if top["schema_version"] not in SCHEMA_VERSIONS or type(top["schema_version"]) is not int:
+        reader.fail("schema_version", f"must be 1 or 2, not {top['schema_version']!r}")
+    stages_given = top["stages"] if isinstance(top["stages"], dict) else {}
+    if version == 2 and any(isinstance(s, dict) and "marker" in s for s in stages_given.values()):
+        # A schema-1 body: schema 2 lists a stage's markers under `markers`.
+        reader.fail(
+            "schema_version",
+            "must be 1 for a layout whose stages have one `marker`; schema 2 lists them under `markers`",
+        )
+    reader.version = version
+    reader.points = _import_points() if version == 2 else {}
     name = reader.text(top["name"], "name")
     if not NAME.fullmatch(name):
         reader.fail("name", f"{name!r} must be lower-case letters, digits and hyphens (it names files)")
@@ -211,15 +287,24 @@ def load_layout(path: Path) -> Layout:
         reader.fail("sample_products", "must map product names to their columns")
     products = {key: _sample_product(reader, key, value) for key, value in named.items()}
     run_products, members = _run_products(reader, top.get("run_products") or {})
+    bound = top.get("products") or {}
+    if not isinstance(bound, dict):
+        reader.fail("products", "must map binding names to import points")
+    bindings = {key: _binding(reader, key, value) for key, value in bound.items()}
     stages_data = top["stages"]
     if not isinstance(stages_data, dict) or not stages_data:
         reader.fail("stages", "must map at least one stage name to its description")
-    stages = {key: _stage(reader, key, value, products, run_products) for key, value in stages_data.items()}
+    stages = {
+        key: _stage(reader, key, value, products, run_products, bindings)
+        for key, value in stages_data.items()
+    }
     for stage in stages.values():
         strange = [other for other in stage.also_finished_by if other not in stages or other == stage.name]
         if strange:
             reader.fail(f"stages.{stage.name}.also_finished_by", f"not another stage: {', '.join(strange)}")
     return Layout(
+        schema_version=top["schema_version"],
+        bindings=bindings,
         path=path,
         sha256=file_hash(path),
         name=name,
@@ -233,19 +318,47 @@ def load_layout(path: Path) -> Layout:
     )
 
 
+def _import_points() -> dict[str, Any]:
+    from control import import_points
+
+    try:
+        return import_points.points(REPO)
+    except ValueError as exc:  # a broken declaration in the checkout, not in the layout
+        raise ConfigError(f"the import-point declarations do not load: {exc}", code="CFG006") from exc
+
+
+def sample_columns(reader: _Reader) -> tuple[str, ...]:
+    """Columns a sample product may fill: the four of schema 1, or every sample-scope import point."""
+    if reader.version != 2:
+        return COLUMNS
+    return tuple(p.binds[1] for p in reader.points.values() if p.scope == "sample")
+
+
 def _columns(reader: _Reader, value: Any, where: str) -> dict[str, str]:
-    columns = reader.mapping(value, where, (), COLUMNS)
+    allowed = sample_columns(reader)
+    columns = reader.mapping(value, where, (), allowed)
     if not columns:
-        reader.fail(where, f"names at least one of {', '.join(COLUMNS)}")
+        reader.fail(where, f"names at least one of {', '.join(allowed)}")
     return {key: reader.template(text, f"{where}.{key}", per_sample=True) for key, text in columns.items()}
 
 
 def _sample_product(reader: _Reader, name: str, value: Any) -> SampleProduct:
+    from control import layout_convert
+
     where = f"sample_products.{name}"
     if not isinstance(name, str) or not STAGE_NAME.fullmatch(name):
         reader.fail(where, "a product name is letters, digits, _ and -")
-    data = reader.mapping(value, where, ("columns",), ("fallback", "provenance", "note"))
+    extra = ("convert",) if reader.version == 2 else ()
+    data = reader.mapping(value, where, ("columns",), ("fallback", "provenance", "note", *extra))
     columns = _columns(reader, data["columns"], f"{where}.columns")
+    convert: tuple = ()
+    if "convert" in data:
+        if len(columns) != 1 or "fallback" in data or "provenance" in data:
+            reader.fail(
+                f"{where}.convert", "goes with a product of one column, without fallback or provenance"
+            )
+        point = reader.points[f"samples.{next(iter(columns))}"]
+        convert = layout_convert.parse(reader.fail, data["convert"], f"{where}.convert", point.kind, True)
     fallback = provenance = None
     caller_support = False
     if "fallback" in data:
@@ -292,7 +405,56 @@ def _sample_product(reader: _Reader, name: str, value: Any) -> SampleProduct:
             reader.text(spec["id_column"], f"{where}.provenance.id_column"),
         )
     note = reader.text(data["note"], f"{where}.note").strip() if "note" in data else ""
-    return SampleProduct(name, columns, fallback, provenance, note, caller_support)
+    return SampleProduct(name, columns, fallback, provenance, note, caller_support, convert)
+
+
+def _binding(reader: _Reader, name: Any, value: Any) -> Binding:
+    """One entry of `products:`: an import point, its run-level path(s) and optional converters."""
+    from control import layout_convert
+
+    where = f"products.{name}"
+    if not isinstance(name, str) or not STAGE_NAME.fullmatch(name):
+        reader.fail(where, "a product name is letters, digits, _ and -")
+    data = reader.mapping(value, where, ("import",), ("path", "paths", "row", "convert", "note"))
+    point_name = reader.text(data["import"], f"{where}.import")
+    point = reader.points.get(point_name)
+    if point is None:
+        reader.fail(
+            f"{where}.import",
+            f"{point_name} is not an import point (docs/development/import-points.md lists them)",
+        )
+    if point.scope != "run":
+        reader.fail(
+            f"{where}.import",
+            f"{point_name} is a samples-table column: bind it under sample_products (columns: "
+            f"{point.binds[1]}: TEMPLATE)",
+        )
+    path = paths = row_paths = row = None
+    if point.rows:
+        spec = reader.mapping(data.get("paths"), f"{where}.paths", point.rows["paths"])
+        row_paths = {key: reader.template(text, f"{where}.paths.{key}", False) for key, text in spec.items()}
+        fields = reader.mapping(data.get("row", {}), f"{where}.row", point.rows["fields"])
+        row = {key: reader.text(text, f"{where}.row.{key}") for key, text in fields.items()}
+        if "path" in data:
+            reader.fail(f"{where}.path", f"{point_name} is a list of rows: give paths: and row:")
+    elif point.many:
+        if ("path" in data) == ("paths" in data) or "row" in data:
+            reader.fail(where, f"{point_name} takes a list: give path: or paths:, not both")
+        given = data["paths"] if "paths" in data else [data["path"]]
+        if not isinstance(given, list) or not given:
+            reader.fail(f"{where}.paths", "must be a non-empty list of path templates")
+        paths = tuple(reader.template(text, f"{where}.paths", False) for text in given)
+    else:
+        if "path" not in data or "paths" in data or "row" in data:
+            reader.fail(where, f"{point_name} takes one file: give path:")
+        path = reader.template(data["path"], f"{where}.path", False)
+    convert: tuple = ()
+    if "convert" in data:
+        if not path:
+            reader.fail(f"{where}.convert", "converters go with a binding of one path")
+        convert = layout_convert.parse(reader.fail, data["convert"], f"{where}.convert", point.kind, False)
+    note = reader.text(data["note"], f"{where}.note").strip() if "note" in data else ""
+    return Binding(name, point, path, paths or (), row_paths, row, convert, note)
 
 
 def _run_products(reader: _Reader, value: Any) -> tuple[dict[str, str], tuple[str, str] | None]:
@@ -312,37 +474,86 @@ def _run_products(reader: _Reader, value: Any) -> tuple[dict[str, str], tuple[st
     return paths, members
 
 
-def _stage(reader: _Reader, name: Any, value: Any, products: dict, run_products: dict) -> Stage:
-    where = f"stages.{name}"
-    if not isinstance(name, str) or not STAGE_NAME.fullmatch(name):
-        reader.fail(where, "a stage name is letters, digits, _ and -")
-    data = reader.mapping(
-        value,
-        where,
-        ("marker", "replaces"),
-        ("title", "also_finished_by", "sample_products", "run_products"),
-    )
+def _table_marker(reader: _Reader, value: Any, where: str) -> Marker:
     spec = reader.mapping(
-        data["marker"],
-        f"{where}.marker",
-        ("path", "status_column", "pass_value"),
-        ("row", "sample_count_column"),
+        value, where, ("path", "status_column", "pass_value"), ("row", "sample_count_column")
     )
     row = None
     if "row" in spec:
-        selected = reader.mapping(spec["row"], f"{where}.marker.row", ("column", "value"))
+        selected = reader.mapping(spec["row"], f"{where}.row", ("column", "value"))
         row = (
-            reader.text(selected["column"], f"{where}.marker.row.column"),
-            reader.text(selected["value"], f"{where}.marker.row.value"),
+            reader.text(selected["column"], f"{where}.row.column"),
+            reader.text(selected["value"], f"{where}.row.value"),
         )
     count = spec.get("sample_count_column")
-    marker = Marker(
-        reader.template(spec["path"], f"{where}.marker.path", per_sample=False),
+    return Marker(
+        reader.template(spec["path"], f"{where}.path", per_sample=False),
         row,
-        reader.text(spec["status_column"], f"{where}.marker.status_column"),
-        reader.text(spec["pass_value"], f"{where}.marker.pass_value"),
-        reader.text(count, f"{where}.marker.sample_count_column") if count is not None else None,
+        reader.text(spec["status_column"], f"{where}.status_column"),
+        reader.text(spec["pass_value"], f"{where}.pass_value"),
+        reader.text(count, f"{where}.sample_count_column") if count is not None else None,
     )
+
+
+def _any_template(reader: _Reader, value: Any, where: str) -> str:
+    """A path template that may or may not name {sample} (files_exist checks it for every sample)."""
+    text = reader.text(value, where)
+    return reader.template(text, where, per_sample="{sample}" in text)
+
+
+def _markers(reader: _Reader, value: Any, where: str) -> tuple:
+    """Schema 2 `markers:`: a non-empty list of one-key mappings, every one of which must pass."""
+    if not isinstance(value, list) or not value:
+        reader.fail(where, f"must be a non-empty list of markers ({', '.join(MARKER_TYPES)})")
+    markers = []
+    for index, item in enumerate(value):
+        at = f"{where}[{index}]"
+        if not isinstance(item, dict) or len(item) != 1 or next(iter(item)) not in MARKER_TYPES:
+            reader.fail(at, f"each marker is a mapping with one of {', '.join(MARKER_TYPES)}")
+        ((kind, spec),) = item.items()
+        if kind == "table_row":
+            markers.append(_table_marker(reader, spec, f"{at}.table_row"))
+        elif kind == "files_exist":
+            if not isinstance(spec, list) or not spec:
+                reader.fail(f"{at}.files_exist", "must be a non-empty list of path templates")
+            markers.append(FilesMarker(tuple(_any_template(reader, t, f"{at}.files_exist") for t in spec)))
+        else:
+            data = reader.mapping(spec, f"{at}.nextflow_trace", ("path", "processes"), ("per_sample",))
+            per_sample = data.get("per_sample", True)
+            if type(per_sample) is not bool:
+                reader.fail(f"{at}.nextflow_trace.per_sample", "must be true or false")
+            markers.append(
+                TraceMarker(
+                    reader.template(data["path"], f"{at}.nextflow_trace.path", per_sample=False),
+                    reader.names(data["processes"], f"{at}.nextflow_trace.processes"),
+                    per_sample,
+                )
+            )
+    return tuple(markers)
+
+
+def _stage(
+    reader: _Reader, name: Any, value: Any, products: dict, run_products: dict, bindings: dict
+) -> Stage:
+    where = f"stages.{name}"
+    if not isinstance(name, str) or not STAGE_NAME.fullmatch(name):
+        reader.fail(where, "a stage name is letters, digits, _ and -")
+    if reader.version == 2:
+        data = reader.mapping(
+            value,
+            where,
+            ("markers", "replaces"),
+            ("title", "also_finished_by", "sample_products", "run_products", "products"),
+        )
+        markers = _markers(reader, data["markers"], f"{where}.markers")
+    else:
+        data = reader.mapping(
+            value,
+            where,
+            ("marker", "replaces"),
+            ("title", "also_finished_by", "sample_products", "run_products"),
+        )
+        markers = (_table_marker(reader, data["marker"], f"{where}.marker"),)
     sample = reader.names(data.get("sample_products", []), f"{where}.sample_products")
     unknown = [item for item in sample if item not in products]
     if unknown:
@@ -355,7 +566,15 @@ def _stage(reader: _Reader, name: Any, value: Any, products: dict, run_products:
     if unknown:
         reader.fail(f"{where}.run_products", f"not in run_products: {', '.join(unknown)}")
     _check_roles(reader, f"{where}.run_products", set(roles))
-    if not sample and not roles:
+    bound = reader.names(data.get("products", []), f"{where}.products")
+    unknown = [item for item in bound if item not in bindings]
+    if unknown:
+        reader.fail(f"{where}.products", f"not in products: {', '.join(unknown)}")
+    points = [RUN_ROLE_POINTS[role] for role in roles] + [bindings[item].point.name for item in bound]
+    twice = sorted({point for point in points if points.count(point) > 1})
+    if twice:
+        reader.fail(f"{where}.products", f"binds an import point twice: {', '.join(twice)}")
+    if not sample and not roles and not bound:
         reader.fail(where, "imports nothing: list sample_products or run_products")
     replaces = reader.names(data["replaces"], f"{where}.replaces")
     unknown = [item for item in replaces if item not in MODULES]
@@ -363,7 +582,7 @@ def _stage(reader: _Reader, name: Any, value: Any, products: dict, run_products:
         reader.fail(f"{where}.replaces", f"not ViroStack modules: {', '.join(unknown)}")
     title = reader.text(data["title"], f"{where}.title").strip() if "title" in data else name
     also = reader.names(data.get("also_finished_by", []), f"{where}.also_finished_by")
-    return Stage(name, title, marker, also, sample, roles, replaces)
+    return Stage(name, title, markers, also, sample, roles, replaces, bound)
 
 
 def _check_roles(reader: _Reader, where: str, roles: set[str]) -> None:
@@ -449,6 +668,9 @@ class Found:
     products: dict[str, Any] | None = None
     fallback: dict[str, list[str]] = field(default_factory=dict)
     without_sequences: dict[str, list[str]] = field(default_factory=dict)
+    bindings: dict[str, Any] = field(default_factory=dict)  # binding name -> value for its import point
+    conversions: list[dict[str, Any]] = field(default_factory=list)
+    markers: list[dict[str, Any]] | None = None  # schema 2: every marker that passed
 
 
 def _some(items: list[str]) -> str:
@@ -486,41 +708,123 @@ def _table(path: Path) -> tuple[list[str], list[dict[str, str]]]:
         return list(reader.fieldnames or []), list(reader)
 
 
-def stage_marker(layout: Layout, run: Path, stage: Stage) -> tuple[Path, dict[str, str]]:
-    """The stage's completion marker, or that of a stage listed in also_finished_by (IMP001)."""
+def _marker_files(layout: Layout, run: Path, marker: Any) -> list[Path]:
+    """The files whose absence means the marker's stage has not finished (not that it failed)."""
+    if isinstance(marker, FilesMarker):
+        found: list[Path] = []
+        for template in marker.paths:
+            if "{sample}" in template:
+                found += [run / template.format(sample=s) for s in sample_folders(layout, run)]
+            else:
+                found.append(run / template)
+        return found
+    return [run / marker.path]
+
+
+def _table_row(path: Path, marker: Marker) -> dict[str, str]:
+    """The marker row recording the pass value (IMP001 otherwise)."""
+    _, rows = _table(path)
+    if marker.row:
+        column, value = marker.row
+        row = next((r for r in rows if r.get(column) == value), None)
+        wanted = f"a row with {column} {value}"
+    else:
+        row = rows[0] if rows else None
+        wanted = "a row"
+    status = (row or {}).get(marker.status_column)
+    if row is None or status != marker.pass_value:
+        found = "no such row" if row is None else f"{marker.status_column} {status!r}"
+        raise ConfigError(
+            f"{path} does not record {wanted} with {marker.status_column} {marker.pass_value} (found: {found})",
+            code="IMP001",
+        )
+    return row
+
+
+def _trace(path: Path, marker: TraceMarker, samples: int) -> dict[str, int]:
+    """Completed tasks per named process of a Nextflow trace (IMP001 for a failed or missing task)."""
+    columns, rows = _table(path)
+    if not {"name", "status"} <= set(columns):
+        raise ConfigError(f"{path}: not a Nextflow trace (needs name and status columns)", code="IMP001")
+    completed: dict[str, set[str]] = {process: set() for process in marker.processes}
+    failed: dict[str, set[str]] = {process: set() for process in marker.processes}
+    for row in rows:
+        task = row["name"] or ""
+        process = (row.get("process") or task.split(" (", 1)[0]).strip()
+        for wanted in marker.processes:
+            if process == wanted or process.endswith(":" + wanted):
+                if row["status"] == TRACE_PASS:
+                    completed[wanted].add(task)
+                elif row["status"] in TRACE_FAILED:
+                    failed[wanted].add(task)
+    problems = []
+    for process in marker.processes:
+        unresolved = sorted(failed[process] - completed[process])
+        if unresolved:
+            problems.append(f"{process} failed for {', '.join(unresolved[:SHOWN])}")
+        count = len(completed[process])
+        if marker.per_sample and count != samples:
+            problems.append(f"{process} completed {count} tasks, not one per sample ({samples})")
+        elif not count:
+            problems.append(f"{process} has no task with status {TRACE_PASS}")
+    if problems:
+        raise ConfigError(f"{path} does not record a finished stage: {'; '.join(problems)}", code="IMP001")
+    return {process: len(completed[process]) for process in marker.processes}
+
+
+def _evaluate(layout: Layout, run: Path, marker: Any) -> dict[str, Any]:
+    """What a present marker records (IMP001 when it records anything but a finished stage)."""
+    if isinstance(marker, Marker):
+        path = run / marker.path
+        return {"path": str(path), **_table_row(path, marker)}
+    if isinstance(marker, FilesMarker):
+        files = _marker_files(layout, run, marker)
+        empty = [str(path) for path in files if path.stat().st_size == 0]
+        if empty:
+            raise ConfigError(f"files the stage writes last are empty:{_some(empty)}", code="IMP001")
+        return {"path": str(files[0]), "files": len(files)}
+    path = run / marker.path
+    return {"path": str(path), "completed": _trace(path, marker, len(sample_folders(layout, run)))}
+
+
+def stage_markers(layout: Layout, run: Path, stage: Stage) -> tuple[Stage, list[tuple[Any, dict]]]:
+    """The stage's completion markers, or those of a stage listed in also_finished_by (IMP001).
+
+    A stage counts as finished when every marker's file is present and records a finished stage; a
+    present marker that records anything else is refused at once, a missing one moves on to the next
+    stage listed."""
     names = [stage.name, *stage.also_finished_by]
     for name in names:
-        marker = layout.stages[name].marker
-        path = run / marker.path
-        if not path.is_file():
+        candidate = layout.stages[name]
+        if not all(p.is_file() for m in candidate.markers for p in _marker_files(layout, run, m)):
             continue
-        _, rows = _table(path)
-        if marker.row:
-            column, value = marker.row
-            row = next((r for r in rows if r.get(column) == value), None)
-            wanted = f"a row with {column} {value}"
-        else:
-            row = rows[0] if rows else None
-            wanted = "a row"
-        status = (row or {}).get(marker.status_column)
-        if row is None or status != marker.pass_value:
-            found = "no such row" if row is None else f"{marker.status_column} {status!r}"
-            raise ConfigError(
-                f"{path} does not record {wanted} with {marker.status_column} {marker.pass_value} "
-                f"(found: {found})",
-                code="IMP001",
-            )
-        return path, row
-    wanted = " or ".join(str(run / layout.stages[name].marker.path) for name in names)
+        return candidate, [(marker, _evaluate(layout, run, marker)) for marker in candidate.markers]
+    absent = [
+        str(path)
+        for name in names
+        for marker in layout.stages[name].markers
+        for path in _marker_files(layout, run, marker)
+        if not path.is_file()
+    ]
     finished = [
         other.name
         for other in layout.stages.values()
-        if other.name not in names and (run / other.marker.path).is_file()
+        if other.name not in names
+        and all(p.is_file() for m in other.markers for p in _marker_files(layout, run, m))
     ]
     hint = ""
     if finished:
         hint = f"; the marker of {', '.join(finished)} exists, so `--from-stage {finished[0]}` would work"
+    wanted = " or ".join(absent[:SHOWN])
     raise ConfigError(f"{stage.title} of {layout.name} is not finished: no {wanted}{hint}", code="IMP001")
+
+
+def stage_marker(layout: Layout, run: Path, stage: Stage) -> tuple[Path, dict[str, str]]:
+    """Schema 1: the one table-row marker that finished the stage, as (path, row)."""
+    _, results = stage_markers(layout, run, stage)
+    marker, result = results[0]
+    row = {key: value for key, value in result.items() if key != "path"}
+    return Path(result["path"]), row
 
 
 def sample_folders(layout: Layout, run: Path) -> list[str]:
@@ -675,29 +979,104 @@ def _choose(run: Path, sample: str, product: SampleProduct, missing: list, diffe
     return Chosen(chosen, records + extra, fallback=fallback)
 
 
+def _usable_directory(path: Path) -> bool:
+    return path.is_dir() and any(path.iterdir())
+
+
+def _conversion(
+    found: Found, binding: str, source: Path, steps: tuple, sample: str | None, *, column=None, records=None
+) -> dict[str, Any]:
+    """Convert one product in memory (IMP007 on refusal); write_project writes it under the project."""
+    from control import layout_convert
+
+    kind = (
+        ("fasta" if column in FASTA_COLUMNS else "table")
+        if column
+        else found.layout.bindings[binding].point.kind
+    )
+    data = layout_convert.convert(source, steps, kind, sample)
+    return {
+        "binding": binding,
+        "sample": sample,
+        "column": column,
+        "source": source,
+        "data": data,
+        "steps": [dict(step) for step in steps],
+        "records": records,
+    }
+
+
+def _bind(found: Found, binding: Binding, missing: list[str]) -> None:
+    """Check the files of one run-level binding and remember the value it gives its import point."""
+    run, point = found.run, binding.point
+    paths = {key: run / template for key, template in (binding.row_paths or {}).items()}
+    if not paths:
+        paths = {str(i): run / template for i, template in enumerate(binding.templates())}
+    usable = _usable_directory if point.kind == "directory" else _usable
+    absent = [path for path in paths.values() if not usable(path)]
+    if absent:
+        missing += [
+            (f"empty directory: {p}" if p.is_dir() else _problem(p))
+            if point.kind == "directory"
+            else _problem(p)
+            for p in absent
+        ]
+        return
+    small = point.kind in ("table", "file")
+    for path in paths.values():
+        found.files.append(_record(point.name, path, digest=small, binding=binding.name))
+    if binding.row_paths:
+        value: Any = [{**(binding.row or {}), **{key: str(path) for key, path in paths.items()}}]
+    elif point.many:
+        value = [str(path) for path in paths.values()]
+    else:
+        value = str(next(iter(paths.values())))
+    found.bindings[binding.name] = value
+    if binding.convert:
+        found.conversions.append(_conversion(found, binding.name, Path(value), binding.convert, None))
+
+
 def scan(layout: Layout, from_run: Path, stage_name: str) -> Found:
     """Check the run for the stage; raises IMP001-IMP003 and reads nothing more than it needs."""
     run = Path(from_run).expanduser().resolve()
     if not run.is_dir():
         raise ConfigError(f"--from-run: {run} is not a directory", code="IMP001")
     stage = layout.stages[stage_name]
-    marker, row = stage_marker(layout, run, stage)
+    finished_by, results = stage_markers(layout, run, stage)
     folders = sample_folders(layout, run)
-    count_column = layout.stages[stage_name].marker.sample_count_column
-    recorded = (row.get(count_column) or "").strip() if count_column else ""
-    if recorded.isdigit() and int(recorded) != len(folders):
-        raise ConfigError(
-            f"{marker} records {recorded} samples, {run} has {len(folders)} sample folders "
-            f"({layout.folders}): {', '.join(folders)}",
-            code="IMP003",
-        )
-    found = Found(layout, run, stage, {"path": str(marker), **row}, list(folders), {})
-    found.files.append(_record("stage_marker", marker, digest=True))
+    for marker, result in results:
+        count_column = marker.sample_count_column if isinstance(marker, Marker) else None
+        recorded = (result.get(count_column) or "").strip() if count_column else ""
+        if recorded.isdigit() and int(recorded) != len(folders):
+            raise ConfigError(
+                f"{result['path']} records {recorded} samples, {run} has {len(folders)} sample folders "
+                f"({layout.folders}): {', '.join(folders)}",
+                code="IMP003",
+            )
+    first = next((result for marker, result in results if isinstance(marker, Marker)), results[0][1])
+    found = Found(layout, run, stage, first, list(folders), {})
+    for marker, result in results:
+        if isinstance(marker, FilesMarker):
+            for path in _marker_files(layout, run, marker):
+                found.files.append(_record("stage_marker_file", path))
+        else:
+            found.files.append(_record("stage_marker", Path(result["path"]), digest=True))
+    if layout.schema_version == 2:
+        found.markers = [
+            {
+                "type": MARKER_TYPES[[Marker, FilesMarker, TraceMarker].index(type(m))],
+                "stage": finished_by.name,
+                **r,
+            }
+            for m, r in results
+        ]
     missing: list[str] = []
     differing: list[str] = []
     for role in stage.run_products:
         if not _usable(run / layout.run_products[role]):
             missing.append(_problem(run / layout.run_products[role]))
+    for name in stage.products:
+        _bind(found, layout.bindings[name], missing)
     for sample in folders:
         row_paths = {column: "" for column in COLUMNS}
         records: list[dict[str, Any]] = []
@@ -708,6 +1087,13 @@ def scan(layout: Layout, from_run: Path, stage_name: str) -> Found:
             if chosen is None:
                 complete = False
                 continue
+            if product.convert:
+                ((column, source),) = chosen.paths.items()
+                found.conversions.append(
+                    _conversion(
+                        found, name, source, product.convert, sample, column=column, records=chosen.records
+                    )
+                )
             row_paths.update({column: str(path) for column, path in chosen.paths.items()})
             records += chosen.records
             if chosen.fallback:
@@ -855,7 +1241,112 @@ def configure(recipe: dict[str, Any], found: Found, products: dict | None, no_ma
         elif no_mags and entry["name"].startswith("mag_"):
             entry.update(enabled=False, comment="Off: --no-mags.")
         modules.append(entry)
-    return dict(recipe, modules=modules)
+    return _bind_points(dict(recipe, modules=modules), found)
+
+
+def _nested(parameters: dict, keys: tuple[str, ...], value: Any) -> dict:
+    """A copy of `parameters` with value set at the dotted path `keys`."""
+    head, *rest = keys
+    copy = dict(parameters or {})
+    copy[head] = _nested(copy.get(head) or {}, tuple(rest), value) if rest else value
+    return copy
+
+
+def _bind_points(recipe: dict[str, Any], found: Found) -> dict[str, Any]:
+    """Write each run-level binding of the stage into the field of its import point.
+
+    A binding whose module the recipe leaves off (or the stage replaces) is not written: nothing would
+    read it. unbound_points() names those for the comment and the record."""
+    stage, layout = found.stage, found.layout
+    modules = [dict(entry) for entry in recipe["modules"]]
+    inputs = list(recipe.get("inputs") or [])
+    values = dict(recipe.get("input_values") or {})
+    for name in stage.products:
+        point, value = layout.bindings[name].point, found.bindings.get(name)
+        if value is None:
+            continue
+        if point.binds[0] == "inputs":
+            field_name = point.binds[1]
+            if field_name not in [entry["name"] for entry in inputs]:
+                comment = (
+                    f"From {stage.title} of {layout.name} (product {name}), read in place (top of this file)."
+                )
+                inputs.append({"name": field_name, "comment": comment})
+            values[field_name] = value
+            continue
+        entry = next((e for e in modules if e["name"] == point.module), None)
+        if entry is None or not entry["enabled"] or point.module in stage.replaces:
+            continue
+        entry["parameters"] = _nested(entry.get("parameters") or {}, point.parameter, value)
+    recipe = dict(recipe, modules=modules)
+    if inputs:
+        recipe = dict(recipe, inputs=inputs, input_values=values)
+    return recipe
+
+
+def unbound_points(configured: dict[str, Any], found: Found) -> list[str]:
+    """Bindings of the stage that no enabled module reads in the configuration (written nowhere)."""
+    enabled = {e["name"] for e in configured["modules"] if e["enabled"]}
+    return [
+        name
+        for name in found.stage.products
+        if found.layout.bindings[name].point.module
+        and (
+            found.layout.bindings[name].point.module not in enabled
+            or found.layout.bindings[name].point.module in found.stage.replaces
+        )
+    ]
+
+
+def _configured_value(configured: dict[str, Any], found: Found, point: Any) -> bool:
+    """Whether the configuration (or the samples table) gives the import point a value."""
+    kind = point.binds[0]
+    if kind == "samples":
+        return bool(found.rows) and all(found.rows.get(s, {}).get(point.binds[1]) for s in found.samples)
+    if kind == "inputs":
+        return bool((configured.get("input_values") or {}).get(point.binds[1]))
+    entry = next((e for e in configured["modules"] if e["name"] == point.module), None)
+    value: Any = (entry or {}).get("parameters") or {}
+    for key in point.parameter:
+        value = value.get(key) if isinstance(value, dict) else None
+    return bool(value)
+
+
+def check_completeness(configured: dict[str, Any], found: Found) -> None:
+    """IMP008 when a module left on downstream of a replaced one needs a product nothing supplies.
+
+    For every import point with stands_in_for (control.import_points): when each of those modules is off
+    and the stage replaces at least one of them, every enabled module that needs the point (its own
+    module, or the registry's needed_by) must find it bound, by this layout or by the recipe, or one of
+    the point's alternatives bound."""
+    from control import import_points
+
+    stage = found.stage
+    enabled = {e["name"] for e in configured["modules"] if e["enabled"]}
+    points = import_points.points(REPO)
+    gaps = []
+    for point in points.values():
+        producers = set(point.stands_in_for)
+        if not producers or producers & enabled or not producers & set(stage.replaces):
+            continue
+        needing = [m for m in point.consumers if m in enabled and m not in stage.replaces]
+        if not needing:
+            continue
+        if any(
+            _configured_value(configured, found, p) for p in (point, *(points[a] for a in point.alternatives))
+        ):
+            continue
+        gaps.append(
+            f"{point.name} ({point.field}): {', '.join(needing)} needs it and "
+            f"{', '.join(sorted(producers & set(stage.replaces)))} is replaced by stage {stage.name}"
+        )
+    if gaps:
+        raise ConfigError(
+            f"stage {stage.name} of {found.layout.name} leaves products unbound that enabled modules need; bind "
+            f"each import point in the layout (sample_products for a samples column, products otherwise), or "
+            f"disable the module that needs it:{_some(gaps)}",
+            code="IMP008",
+        )
 
 
 def check_recipe(configured: dict[str, Any], found: Found) -> None:
@@ -946,14 +1437,25 @@ def _preamble(
         *textwrap.wrap(f"(`pipeline.py init --import-layout`). {layout.description}", width=100),
         f"Import layout: {layout.path} (SHA-256 {layout.sha256}).",
         f"Read in place, never copied or changed; sizes, times, checksums: {record}.",
-        f"Stage marker: {shown(found.marker['path'])} "
-        f"({stage.marker.status_column} {stage.marker.pass_value}). In that run:",
     ]
+    if found.markers is None:
+        lines.append(
+            f"Stage marker: {shown(found.marker['path'])} "
+            f"({stage.marker.status_column} {stage.marker.pass_value}). In that run:"
+        )
+    else:
+        kinds = ", ".join(f"{m['type']} {shown(m['path'])}" for m in found.markers)
+        lines += [*textwrap.wrap(f"Stage markers, all passed: {kinds}.", width=100), "In that run:"]
+    targets = {(c["binding"], c["sample"]): c for c in found.conversions if "target" in c}
     for name in stage.sample_products:
         product = layout.sample_products[name]
         for column, template in product.columns.items():
             note = f" ({product.note})" if product.note else ""
             lines.append(item(f"samples.tsv {column}", f"{template}{note}"))
+            if product.convert:
+                lines.append(
+                    item("", f"converted into {found.layout.name}-converted/{name}/SAMPLE/ (record)")
+                )
         fallback = [s for s in samples if s in found.fallback.get(name, [])]
         if fallback:
             reason = f" ({product.fallback.reason})" if product.fallback.reason else ""
@@ -981,6 +1483,18 @@ def _preamble(
             )
         for name in sorted(consumers & {"viral_diversity", "amg_evidence"}) if "tpm" in imports else ():
             lines.append(item(f"{name} abundance", shown(imports["tpm"])))
+    skipped = unbound_points(recipe, found)
+    for name in stage.products:
+        binding = layout.bindings[name]
+        where = ", ".join(binding.templates())
+        conversion = targets.get((name, None))
+        if conversion:
+            where += f" -> {Path(conversion['target']).relative_to(project)} (converted)"
+        note = f" ({binding.note})" if binding.note else ""
+        if name in skipped:
+            lines.append(item("not bound", f"{binding.point.name}: {where} ({binding.point.module} is off)"))
+        else:
+            lines.append(item(binding.point.field.removeprefix("modules."), f"{where}{note}"))
     if off:
         lines.append(f"Off because {stage.title} of {layout.name} did them: {', '.join(off)}.")
     enabled = {e["name"] for e in recipe["modules"] if e["enabled"]}
@@ -1020,13 +1534,16 @@ def write_project(
     inputs = project / "inputs" / f"{layout.name}-pilot" if pilot else project / "inputs"
     samples_file = inputs / "samples.tsv" if pilot else project / "samples.tsv"
     record_file = inputs / f"imported-from-{layout.name}.json"
+    converted = (inputs / "converted") if pilot else project / "inputs" / f"{layout.name}-converted"
     required = [config, samples_file, record_file] + ([inputs] if pilot else [])
+    required += [converted] if found.conversions else []
     existing = [str(path) for path in required if path.exists()]
     if existing:
         raise ConfigError("Refusing to overwrite: " + ", ".join(existing), code="PRJ001")
 
     full = configure(recipe, found, found.products, no_mags)
     check_recipe(full, found)
+    check_completeness(full, found)
     if databases.exists():
         entries = yaml.safe_load(databases.read_text()) or {}
         names = list(entries) if isinstance(entries, dict) else []
@@ -1035,6 +1552,16 @@ def write_project(
     resources = database_entries(repo, recipe, names)
 
     samples = found.samples[:pilot_samples] if pilot_samples else list(found.samples)
+    keep = set(samples)
+    conversions = [c for c in found.conversions if c["sample"] in (None, *keep)]
+    for conversion in conversions:
+        # Converted products replace their source in the samples table and configuration.
+        parts = [conversion["binding"], *([conversion["sample"]] if conversion["sample"] else [])]
+        conversion["target"] = converted.joinpath(*parts, conversion["source"].name)
+        if conversion["sample"]:
+            found.rows[conversion["sample"]][conversion["column"]] = str(conversion["target"])
+        else:
+            found.bindings[conversion["binding"]] = str(conversion["target"])
     products = found.products
     if products and pilot:
         products = _pilot_tables(found, samples, pilot_votus, inputs)
@@ -1056,8 +1583,13 @@ def write_project(
     )
 
     inputs.mkdir(parents=True, exist_ok=True)
+    written = []
+    for conversion in conversions:
+        conversion["target"].parent.mkdir(parents=True, exist_ok=True)
+        conversion["target"].write_bytes(conversion["data"])
+        written.append(conversion["target"])
     samples_file.write_text(_sample_table(found, samples))
-    written = [samples_file]
+    written.append(samples_file)
     if not databases.exists():
         databases.parent.mkdir(parents=True, exist_ok=True)
         databases.write_text(render_databases(configured))
@@ -1076,7 +1608,6 @@ def write_project(
         steps.write_text(render_next_steps(configured, project, config, databases, first))
         written.append(steps)
 
-    keep = set(samples)
     record: dict[str, Any] = {
         "format": RECORD_FORMAT,
         "written_at": datetime.now(timezone.utc).isoformat(),
@@ -1104,6 +1635,33 @@ def write_project(
         "files": [entry for entry in found.files if entry.get("sample") in (None, *keep)],
         "pilot": None,
     }
+    if layout.schema_version == 2:
+        record["layout_schema"] = 2
+        record["source"]["markers"] = found.markers
+        skipped = unbound_points(configured, found)
+        record["bindings"] = {
+            name: {
+                "import_point": layout.bindings[name].point.name,
+                "field": layout.bindings[name].point.field,
+                "value": found.bindings.get(name),
+                "bound": name not in skipped,
+            }
+            for name in found.stage.products
+        }
+        record["converted"] = [
+            {
+                "binding": c["binding"],
+                **({"sample": c["sample"], "column": c["column"]} if c["sample"] else {}),
+                "source": {"path": str(c["source"]), "sha256": file_hash(c["source"])},
+                "output": {
+                    "path": str(c["target"]),
+                    "sha256": hashlib.sha256(c["data"]).hexdigest(),
+                    "bytes": len(c["data"]),
+                },
+                "converter": c["steps"],
+            }
+            for c in conversions
+        ]
     if pilot:
         subsets = [products["catalog"], *products["imports"].values()] if products else []
         record["pilot"] = {

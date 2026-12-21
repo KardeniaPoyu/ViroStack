@@ -23,8 +23,8 @@ imports:
     kind: table
     summary: Quality of the selected genomes.
     contract:
-      format: MAG quality table of the selected genomes
-      key: genome id
+      key: mag_id
+      columns: [mag_id, completeness, contamination, selected, genome_sha256]
     reader: workflow/rules/mag.smk:modules.mag_catalog.quality_table
     stands_in_for:
     - mag_quality
