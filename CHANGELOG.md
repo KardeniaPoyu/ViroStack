@@ -440,6 +440,14 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 
 ### Refactor: decoupling (no method change)
 
+- **Main up to `6429515` merged (no method change of its own).** The vConTACT3 omission check from main
+  landed in `modules/gene_sharing/scripts/vcontact3_products.py`; the per-module tool versions of the
+  methods draft read the IMG/VR blast environment from `tool_environments` in
+  `modules/viral_annotation/module.yaml`; the vConTACT3 post-deploy script counted in environment
+  identity is `modules/gene_sharing/envs/vcontact3.post-deploy.sh`.
+- **result_summary finds producer tables through declarations.** `legacy_summary_sources` in each
+  producer's `module.yaml` replaces the module names in `modules/result_summary/annotation_view.smk`.
+  Planned commands are unchanged in all 54 fingerprint scenarios.
 - **Main up to `62be708` merged (no method change of its own).** The entries above from main that name
   moved files landed in their owners on this branch: `config/reuse.yaml` → `modules/viral_abundance/module.yaml`
   (`reuse`, now with the KEGG `tpm`/`counts` binds); `workflow/scripts/host/crispropendb.py` →
