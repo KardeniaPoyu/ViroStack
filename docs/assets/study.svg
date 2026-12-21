@@ -1,0 +1,61 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 456" width="1080" height="456" role="img" aria-labelledby="title desc">
+  <title id="title">ViroStack study overview</title>
+  <desc id="desc">Build a vOTU catalog from reads, assemblies or viral sequences, or supply an existing catalog. Select analyses in the project configuration. Abundance requires reads for mapping or an imported matrix. A finished study can be extended after checking which previous results are compatible.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".36"><stop stop-color="#0b1e2a"/><stop offset=".5" stop-color="#0e1931"/><stop offset="1" stop-color="#171832"/></linearGradient>
+    <linearGradient id="s"><stop stop-color="#52e3cf"/><stop offset=".5" stop-color="#5bbcff"/><stop offset="1" stop-color="#b199ff"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#448cef" stop-opacity=".27"/><stop offset="1" stop-color="#448cef" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#95caff" opacity=".12"/></pattern>
+    <g id="sheet" stroke-linejoin="round"><path d="M-92 0 0-34 92 0 0 34Z" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="2"/><path d="M-92 0v7L0 41l92-34V0L0 34Z" fill="currentColor" opacity=".74"/></g>
+    <style>
+      text{font-family:Helvetica,Arial,sans-serif;fill:#f2f7ff;font-size:21px}
+      .heading{font-size:15px;font-weight:700;letter-spacing:2.4px;fill:#abbed8}
+      .caption{font-size:17px;fill:#bbcee4}
+      .teal{fill:#63e4d1}.purple{fill:#c2aaff}.blue{fill:#70c7ff}
+      .icon{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect width="1080" height="456" rx="24" fill="url(#bg)"/>
+  <path d="M28 2H1052" stroke="url(#s)" stroke-width="3"/>
+  <rect x="292" y="15" width="470" height="304" fill="url(#dots)"/>
+  <ellipse cx="520" cy="166" rx="226" ry="160" fill="url(#glow)"/>
+  <text class="heading teal" x="40" y="46">01   /   START WITH</text>
+  <text class="heading blue" x="520" y="46" text-anchor="middle">02   /   BUILD OR IMPORT</text>
+  <text class="heading purple" x="766" y="46">03   /   SELECT ANALYSES</text>
+  <g stroke-width="2" fill="none">
+    <path stroke="#408c95" d="M252 91H290C350 91 343 156 394 156M252 147H306Q337 147 367 153L380 156M252 203H290C350 203 343 156 394 156H414"/>
+    <path stroke="#66dfd2" stroke-dasharray="6 5" d="M252 259H304C360 259 370 194 419 194"/>
+    <path stroke="#9f8bd5" d="M625 166H652C693 166 686 91 728 91M652 166Q681 166 708 147H728M652 166Q681 166 708 203H728M652 166C693 166 686 259 728 259"/>
+  </g>
+  <g fill="#6be7d1"><circle cx="252" cy="91" r="4"/><circle cx="252" cy="147" r="4"/><circle cx="252" cy="203" r="4"/><circle cx="252" cy="259" r="4"/><path d="M413 150l10 6-10 6zM416 188l10 6-10 6z"/></g>
+  <g class="icon" stroke="#62e3d0">
+    <path d="M41 84h12m6 0h8M44 91h13m5 0h6M40 98h7m6 0h11"/>
+    <path d="M40 139h19m-10 8h19m-28 8h24"/>
+    <path d="M41 203h26m-21-5v10m7-12v14m7-12v10"/>
+    <path d="M40 253l14-6 14 6-14 6zM40 259l14 6 14-6M40 265l14 6 14-6"/>
+  </g>
+  <text x="84" y="98">Paired reads</text><text x="84" y="154">Assemblies</text>
+  <text x="84" y="210">Viral sequences</text><text x="84" y="266">Existing catalog</text>
+  <g transform="translate(520 137)">
+    <use xlink:href="#sheet" y="48" color="#af92ff"/><use xlink:href="#sheet" y="22" color="#60acff"/><use xlink:href="#sheet" y="-4" color="#5de2d1"/>
+    <g stroke="#87fae8" stroke-width="4" stroke-linecap="round"><path d="M-47-10l22 8m8 3 31 11m-40-30 36 13m8 3 19 7"/></g>
+  </g>
+  <text x="520" y="267" text-anchor="middle" style="font-weight:bold;font-size:27px">vOTU catalog</text>
+  <text x="520" y="293" class="caption" text-anchor="middle">Representatives across samples</text>
+  <g class="icon" stroke="#c3a8ff">
+    <path d="M738 101v-8m8 8V80m8 21V87"/>
+    <path d="M736 137h12l10 10-12 12-10-10z"/><circle cx="742" cy="143" r="1.5"/>
+    <circle cx="738" cy="203" r="4"/><circle cx="755" cy="195" r="4"/><circle cx="755" cy="211" r="4"/><path d="M742 201l9-4m-9 8 9 4"/>
+    <path d="M747 247a12 12 0 1 0 12 12h-12zm5 0v7h7z"/>
+  </g>
+  <text x="775" y="98">Abundance*</text><text x="775" y="154">Gene annotation</text>
+  <text x="775" y="210">Host prediction</text><text x="775" y="266">Diversity</text>
+  <text x="40" y="326" class="caption">* Map reads to the catalog or supply an abundance matrix. Diversity uses abundance data.</text>
+  <path d="M40 348H1040" stroke="#39506b"/>
+  <text x="40" y="384" class="heading teal">CONTINUE A STUDY</text>
+  <text x="40" y="419" font-weight="bold">Finished run</text>
+  <path d="M194 411H269Q292 411 304 396T340 381H371M269 411Q294 411 310 419T340 427H371" fill="none" stroke="#79bbdd" stroke-width="2"/>
+  <circle cx="194" cy="411" r="5" fill="#68decf"/><circle cx="371" cy="381" r="5" fill="#74cafa"/><circle cx="371" cy="427" r="5" fill="#b09dff"/>
+  <text x="392" y="388" class="blue" font-weight="bold">add</text><text x="505" y="388">Add modules to the same run</text>
+  <text x="392" y="434" class="purple" font-weight="bold">extend</text><text x="505" y="434">Preview reuse for a separate run</text>
+</svg>

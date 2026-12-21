@@ -3,7 +3,9 @@ description: ViroStack is a configurable Snakemake workflow for viral discovery,
 ---
 # ViroStack
 
-ViroStack is a configurable Snakemake workflow for viral discovery, catalog construction, annotation, abundance and optional microbial genome analysis. Start with paired reads, assemblies, viral sequences or supported existing genome products. Select the analyses you need in a project configuration; disabled modules never run and need no databases.
+Build a vOTU catalog or start from an existing one. Select analyses in your project configuration and [extend a finished study](usage/recovery.md#adding-a-module-with-other-changes-extend).
+
+![Starting materials, catalog choices and study extension](assets/study.svg)
 
 Per-module verification levels are recorded in [evidence](development/evidence.md).
 

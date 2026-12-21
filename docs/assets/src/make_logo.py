@@ -166,10 +166,7 @@ def build(MODE):
         )
         o.append(f'<rect x="{TX+4}" y="362" width="540" height="2.4" fill="url(#rule)"/>')
         o.append(
-            f'<text x="{TX+4}" y="414" fill="#cbd5e1" fill-opacity="0.85" font-family="{MONO}" font-size="24" font-weight="500" letter-spacing="5.4">VIRAL &amp; MICROBIAL METAGENOMICS</text>'
-        )
-        o.append(
-            f'<text x="{TX+4}" y="456" fill="#94a3b8" fill-opacity="0.7" font-family="{MONO}" font-size="22" letter-spacing="2.4">reads → modules → report</text>'
+            f'<text x="{TX+4}" y="430" fill="#cbd5e1" fill-opacity="0.85" font-family="{MONO}" font-size="24" font-weight="500" letter-spacing="9">VIROME ANALYSIS</text>'
         )
     if MODE == "wide":
         o.append(
@@ -177,10 +174,7 @@ def build(MODE):
         )
         o.append(f'<rect x="{TX+2}" y="122" width="250" height="1.2" fill="url(#rule)"/>')
         o.append(
-            f'<text x="{TX+2}" y="145" fill="#cbd5e1" fill-opacity="0.85" font-family="{MONO}" font-size="11.5" font-weight="500" letter-spacing="2.6">VIRAL &amp; MICROBIAL METAGENOMICS</text>'
-        )
-        o.append(
-            f'<text x="{TX+2}" y="164" fill="#94a3b8" fill-opacity="0.7" font-family="{MONO}" font-size="11" letter-spacing="1.2">reads → modules → report</text>'
+            f'<text x="{TX+2}" y="152" fill="#cbd5e1" fill-opacity="0.85" font-family="{MONO}" font-size="11.5" font-weight="500" letter-spacing="4.2">VIROME ANALYSIS</text>'
         )
     if RX:
         o.append(

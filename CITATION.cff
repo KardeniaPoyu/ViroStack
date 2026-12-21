@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use ViroStack, please cite it using the metadata below."
 title: "ViroStack"
-abstract: "A Snakemake workflow for virome and viral metagenomics analysis that can be entered at any stage, from reads to virus-host links, with every run recorded and resumable."
+abstract: "A modular Snakemake workflow for virome analysis from reads, assemblies, viral sequences or an existing vOTU catalog."
 type: software
 version: "0.1.0-dev"
 license: MIT
