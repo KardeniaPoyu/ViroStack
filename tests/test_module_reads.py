@@ -38,6 +38,15 @@ def recorded():
     return json.loads(mr.OPEN_READS.read_text())
 
 
+@pytest.fixture
+def conformance():
+    path = ROOT / "scripts/module_conformance.py"
+    spec = importlib.util.spec_from_file_location("module_conformance", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def with_requires(monkeypatch, module, requires):
     """The declarations of the checkout, with the ``requires`` of one module replaced."""
     original = mr.describe
@@ -131,12 +140,7 @@ def test_the_open_list_is_exact_in_both_directions(graph, recorded):
     assert any("never.tsv" in p and "remove it" in p for p in problems)
 
 
-def test_the_conformance_check_fails_on_a_disagreement(tmp_path, monkeypatch, recorded, capsys):
-    spec = importlib.util.spec_from_file_location(
-        "module_conformance", ROOT / "scripts/module_conformance.py"
-    )
-    conformance = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(conformance)
+def test_the_conformance_check_fails_on_a_disagreement(conformance, monkeypatch, recorded, capsys):
     del recorded["not_declared"]["host_prediction"]
     changed = mr.REPO / "tests/module-reads-open.json"
     monkeypatch.setattr(type(changed), "read_text", reading(changed, json.dumps(recorded)))
@@ -147,3 +151,40 @@ def test_the_conformance_check_fails_on_a_disagreement(tmp_path, monkeypatch, re
 def reading(path, text):
     original = Path.read_text
     return lambda self, *args, **kwargs: text if self == path else original(self, *args, **kwargs)
+
+
+def test_impact_separates_downstream_shared_files_and_untouched(graph):
+    found = mr.impact(graph, ["viral_quality"])
+    downstream = {item["module"]: item for item in found["downstream"]}
+    assert downstream["viral_catalog"]["direct"]
+    assert downstream["viral_diversity"]["through"] == ["viral_abundance", "viral_catalog"]
+    assert {"qc", "assembly", "viral_detection", "mag_catalog"} <= set(found["untouched"])
+    groups = [set(found["changed"]), set(found["affected_by_editing"]), set(found["untouched"])]
+    assert set().union(*groups) == set(mr.MODULES)
+    assert sum(map(len, groups)) == len(mr.MODULES)
+
+
+def test_impact_follows_settings_that_a_shared_rule_writes(graph):
+    # Every MAG step reads one settings file, so replacing mag_quality reaches the step before it.
+    found = mr.impact(graph, ["mag_quality"])
+    assert "mag_binning" not in {item["module"] for item in found["downstream"]}
+    assert found["uses_its_settings"]["mag_binning"] == ["rule mag_effective_configuration"]
+    assert "mag_binning" in found["affected_by_replacing"]
+
+
+def test_impact_of_shared_files_counts_only_for_an_edit():
+    graph = mr.Graph()
+    graph.code["crispr"]["qc"].add("modules/qc/scripts/process.py")
+    graph.reads["report"]["crispr"].add("results/crispr/hits.tsv")
+    found = mr.impact(graph, ["qc"])
+    assert found["affected_by_replacing"] == []
+    assert found["affected_by_editing"] == ["crispr", "report"]
+
+
+def test_impact_command_prints_text_and_json(conformance, capsys):
+    assert conformance.main(["--impact", "sample_summary"]) == 0
+    assert "Downstream, reads its results: report" in capsys.readouterr().out
+    assert conformance.main(["--impact", "sample_summary", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["affected_by_replacing"] == ["report"]
+    with pytest.raises(SystemExit, match="unknown module: nothing"):
+        conformance.main(["--impact", "nothing"])

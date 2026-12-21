@@ -7,7 +7,7 @@ guard holds its rule, or else to the module whose result or work directory it wr
 kind (gene prediction shared by several modules, for example) passes its own reads on to its readers.
 
 ``scripts/module_conformance.py`` compares this graph with the ``requires`` and ``provides`` of each
-``module.yaml``. What the graph covers is what the scenarios
+``module.yaml`` and prints the effect of changing a module. What the graph covers is what the scenarios
 plan: the ``wiring/`` scenarios turn the modules on together so that they read each other.
 """
 
@@ -293,3 +293,80 @@ def declaration_problems(graph: Graph, recorded: dict) -> list[str]:
         for rule, module, path in sorted(graph.unlisted)
     ]
     return problems
+
+
+# ---------------------------------------------------------------- effect of a change
+
+
+def readers(graph: Graph, start: set[str]) -> dict[str, list[str]]:
+    """Module -> the chain of reads that leads from it back to a module of ``start``."""
+    chains: dict[str, list[str]] = {}
+    front = sorted(start)
+    while front:
+        following = []
+        for module in sorted(set(graph.reads) - set(start) - set(chains)):
+            source = next((other for other in front if other in graph.reads[module]), None)
+            if source is not None:
+                chains[module] = [source, *chains.get(source, [])]
+                following.append(module)
+        front = following
+    return chains
+
+
+def impact(graph: Graph, changed: list[str]) -> dict:
+    """What a change of the modules ``changed`` reaches, and what it does not."""
+    start = set(changed)
+    downstream = readers(graph, start)
+
+    def users(relation: dict) -> dict[str, list[str]]:
+        return {
+            module: sorted({item for other in start & set(others) for item in others[other]})
+            for module, others in sorted(relation.items())
+            if module not in start and start & set(others)
+        }
+
+    def with_readers(modules: set[str]) -> set[str]:
+        return modules | set(readers(graph, start | modules))
+
+    code, settings = users(graph.code), users(graph.settings)
+    replaced = with_readers(set(downstream) | set(settings))
+    edited = with_readers(replaced | set(code))
+    return {
+        "changed": sorted(start),
+        "downstream": [
+            {"module": name, "direct": len(chain) == 1, "through": chain[:-1]}
+            for name, chain in sorted(downstream.items(), key=lambda item: (len(item[1]), item[0]))
+        ],
+        "uses_its_settings": settings,
+        "runs_its_files": code,
+        "affected_by_replacing": sorted(replaced),
+        "affected_by_editing": sorted(edited),
+        "untouched": sorted(set(MODULES) - start - edited),
+    }
+
+
+def impact_text(found: dict) -> str:
+    def names(items) -> str:
+        return ", ".join(items) or "none"
+
+    direct = [item["module"] for item in found["downstream"] if item["direct"]]
+    through = defaultdict(list)
+    for item in found["downstream"]:
+        if not item["direct"]:
+            through[item["through"][0]].append(item["module"])
+    replaced, edited = found["affected_by_replacing"], found["affected_by_editing"]
+    lines = [f"Changing {names(found['changed'])}", f"Downstream, reads its results: {names(direct)}"]
+    lines += [f"Downstream through {name}: {names(modules)}" for name, modules in sorted(through.items())]
+    if settings := found["uses_its_settings"]:
+        lines.append(f"Uses its settings: {names(settings)}")
+    lines.append(f"Affected when you replace it: {len(replaced)} modules")
+    if found["runs_its_files"]:
+        lines.append(
+            f"Affected when you edit its files: {len(edited)} modules, because these run files of its "
+            f"directory: {names(found['runs_its_files'])}"
+        )
+    lines += [
+        f"Untouched ({len(found['untouched'])}): {names(found['untouched'])}",
+        "From the plan fingerprints; a read that only an unplanned configuration makes is not seen.",
+    ]
+    return "\n".join(lines)
