@@ -2,3 +2,7 @@
 # is config/modules/result_summary.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: result_summary
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  table_adapters: Adapter names.
+  feature_products: MODULE.PRODUCT names of this run's modules.

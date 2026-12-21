@@ -2,3 +2,8 @@
 # is config/modules/host_prediction.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: host_prediction
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  gtdb_release: A GTDB release name.
+  bacteria_outgroup: A genome id in the GTDB release.
+  archaea_outgroup: A genome id in the GTDB release.

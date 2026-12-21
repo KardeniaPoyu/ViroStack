@@ -2,3 +2,6 @@
 # is config/modules/gene_sharing.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: gene_sharing
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  reference_parquet: A path inside the registered vcontact3 database.

@@ -39,7 +39,7 @@ and recorded here as approved. The work goes through without per-step asks insid
 
 ## Tasks
 
-- [ ] K1 Inventory every external-input field and column (schema, module configs, rules, control code);
+- [x] K1 Inventory every external-input field and column (schema, module configs, rules, control code);
       write `docs/development/import-points.md`; add the T-D6 test (it may start with a known-gap list
       that K2 empties).
 - [ ] K2 Declare `imports:` in every module that has one, plus the control-layer registry; extend
