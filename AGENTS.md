@@ -29,9 +29,8 @@ one-line install: `python scripts/pipeline.py skills install` (it writes small p
    hand-written status hides the problem from the next person.
 2. A method change (tool, version, threshold, database, identifier or column meaning) is
    reported in CHANGELOG.md separately from refactoring, because it changes results.
-3. A fix comes with a test that fails without it. Run `python scripts/check.py --quick` before every
-   commit (static checks and the related tests) and the full `python scripts/check.py` before a push;
-   CI runs the full one.
+3. A fix comes with a test that fails without it. Run `python scripts/check.py` before committing;
+   CI runs the same script.
 
 ## When something goes wrong
 Ask first what led to it: a skill, a document, an error message or a check that was missing, vague or out

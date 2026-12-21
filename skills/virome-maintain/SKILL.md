@@ -77,8 +77,7 @@ tests, and patch releases. Running a user's project belongs to [virome-use](../v
 - Control-plane errors (`workflow/scripts/control/*.py`, `scripts/pipeline.py`) need a registered
   code in `workflow/scripts/control/errors.py`; then regenerate `docs/usage/errors.md`.
 - `docs/development/module-map.md`, `docs/usage/errors.md`, `docs/usage/status-schema.md` and
-  `tests/fingerprints/` are generated. Never edit them by hand. A new or renamed test file changes the
-  module map too: run `python scripts/module_map.py`.
+  `tests/fingerprints/` are generated. Never edit them by hand.
 - Register module-specific errors under `errors:` in their `module.yaml`; `python scripts/generate_error_docs.py`
   regenerates `docs/usage/errors.md`.
 

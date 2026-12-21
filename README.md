@@ -20,6 +20,7 @@
   <a href="#modules">Modules</a> ·
   <a href="#outputs">Outputs</a> ·
   <a href="#ask-your-ai">AI assistants</a> ·
+  <a href="#under-the-hood">Under the hood</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="docs/usage/quickstart.zh.md">中文</a>
 </p>
@@ -195,6 +196,37 @@ Each module has a level in [evidence](docs/development/evidence.md), repeated in
 Each run records them. `python scripts/pipeline.py methods --run RUN` writes a methods draft with software versions and citations; `audit` runs read-only checks over the product tables, `export` writes a submission package and `crate` writes RO-Crate metadata. Limits: `audit`, `export` and `crate` are tested on hand-made records only, there are no deposit tables yet, and the RO-Crate output passes the required checks of the official validator on a test record only (no real run yet). See [outputs](docs/usage/outputs.md).
 
 </details>
+
+## Under the hood
+
+For readers who want to know what keeps a long study in order.
+
+**Change with care**
+
+- **See the reach of a change.** `python scripts/module_conformance.py --impact NAME` lists the modules downstream of a module and the ones it leaves untouched. The links come from the planned jobs and are checked against what each module declares.
+- **Preview before computing.** `extend --dry-run` shows on one screen what is kept, what is computed again and why.
+- **Bring your own module.** `--module-dir` adds a module from your own directory without editing the built-in ones. A rehearsal in the test suite swaps one module and checks that unrelated plans stay the same.
+- **Update when you decide.** A project lock keeps a project on one frozen release. `upgrade` lists the modules a new version touches before you accept it.
+
+**Know what ran**
+
+- **Recorded runs.** Each run records its code release, database receipts and Conda environments package by package.
+- **Plans under test.** 58 recorded execution plans are compared on every change, so an unintended change of a command, script or environment shows up.
+- **Ready to write up.** `methods` drafts the methods text with versions and citations, `export` collects tables and `crate` writes RO-Crate metadata.
+- **Evidence kept side by side.** Summaries keep each tool's call rather than one merged answer.
+
+**From a workstation to a cluster**
+
+- **Workstation or Slurm.** `--stage` splits a run to fit time limits, `--detach` keeps it going after you log out, and `resume` continues after an interruption.
+- **Rehearse first.** `run --rehearse` tries the workflow on a small subsample of your reads.
+- **Errors that help.** Controller errors have a code, a `NEXT:` step and an entry in the [error guide](docs/usage/errors.md), 123 so far.
+
+**Made for people and their AI assistants**
+
+- **One source of instructions.** `skills install` gives Claude Code, Codex and other assistants the same guides people read. `status --json` tells them how a run is doing.
+- **Tried, with results shown.** Six [agent tasks](docs/development/agent-tasks.md) test whether an assistant uses the workflow safely. In the first trial two models passed 4 and 5 of them.
+
+These are features of the software. How far each analysis has been tested is in the [evidence](docs/development/evidence.md).
 
 ## Documentation
 
