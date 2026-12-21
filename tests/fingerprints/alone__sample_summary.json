@@ -7,7 +7,7 @@
   "modules/viral_detection/scripts/project_sample_features.py": "e246a179400bb19fb740be400cfe8f3abedf03b276c069091b70be8fac242360",
   "modules/viral_quality/scripts/project_sample_features.py": "51c8256a6d84e6144f2aafc74c9f9b721879e67e4152057027d0e8225cdc9ef4",
   "workflow/scripts/control/config.py": "7bfd999aea4d7ae10efc3c4522f68c21000e278bf862914dbe1d4904bce8f57a",
-  "workflow/scripts/control/errors.py": "b820d4574904ff76edb48844fe45bf57b847c5c81f1b34c2610bea23341d3ad5",
+  "workflow/scripts/control/errors.py": "01d3017389904ba7c99dfb37328bb7f8243791b5e91650bd52248f1bf5210f46",
   "workflow/scripts/control/identity.py": "87b552b87ec68e24fbf78f7c8d4970275cbd0e48564ed794890675d3fb67f5aa",
   "workflow/scripts/control/module_hooks.py": "3a24ffa0c525e9f235257feae210369b58c8b9d082750138b13df9cc0a131863",
   "workflow/scripts/control/modules.py": "5ee36fb89fed09fa280f980c6cfeb61a3f785568e73f0af54c8aca177b36723f",

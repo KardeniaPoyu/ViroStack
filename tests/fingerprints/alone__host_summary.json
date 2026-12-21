@@ -1,12 +1,12 @@
 {
  "code": {
   "modules/amg_summary/scripts/amg_tables.py": "582e651ae3ca37df1b5d7bc645e272f1f3f030a18dfff244e26674e614d9a5ca",
-  "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
+  "modules/host_summary/scripts/summarize.py": "faefe897f89db51071137b3be282cf4f907c465021fb79a9a4c89a0ac2e8e1d0",
   "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
   "modules/viral_abundance/python-apis.json": "8bebe84abe94a153242ea333c3884403ae058a8d305cb497328f39b7ef0e35af",
   "modules/viral_abundance/scripts/abundance_bundle.py": "138ec706398ab4a335dd134675da37dcb896bc6d92483e8343b100e4befe0e8b",
   "workflow/scripts/control/config.py": "7bfd999aea4d7ae10efc3c4522f68c21000e278bf862914dbe1d4904bce8f57a",
-  "workflow/scripts/control/errors.py": "b820d4574904ff76edb48844fe45bf57b847c5c81f1b34c2610bea23341d3ad5",
+  "workflow/scripts/control/errors.py": "01d3017389904ba7c99dfb37328bb7f8243791b5e91650bd52248f1bf5210f46",
   "workflow/scripts/control/identity.py": "87b552b87ec68e24fbf78f7c8d4970275cbd0e48564ed794890675d3fb67f5aa",
   "workflow/scripts/control/module_hooks.py": "3a24ffa0c525e9f235257feae210369b58c8b9d082750138b13df9cc0a131863",
   "workflow/scripts/control/modules.py": "5ee36fb89fed09fa280f980c6cfeb61a3f785568e73f0af54c8aca177b36723f",
@@ -24,6 +24,7 @@
   "workflow/scripts/databases/tool_setup.py": "50551c527d0148debc98a4cbcc9dd27968730c6ef8232cd468a81ecf889d24b1",
   "workflow/scripts/lib/abundance_bundle.py": "d34c3baa35cc0c50959bc4716cd6ca06c938d0112a19b71111ca16e9659d522b",
   "workflow/scripts/lib/atomic_json.py": "0882b43114943a38e68e46e28c178eb936421f02799bed6e87401061f35bd1f8",
+  "workflow/scripts/lib/catalog_input.py": "71318fb2bfb5eed1be528782064d9951259eef88b1bafdbc3a080208164398f5",
   "workflow/scripts/lib/cells.py": "0276e3ae81e99ea87780b8d37954dd25b1bff364fe4004c0a2c1cbe04bbffe43",
   "workflow/scripts/lib/content_hash.py": "e2e5932e165116a60e5d199679ad2d3020051a689401797ee754e8b19ceee5e3",
   "workflow/scripts/lib/contracts.py": "1a789a9010ecf0c672c3c1c55df5955ee62a6411e5f732c24a061956a8beceb1",

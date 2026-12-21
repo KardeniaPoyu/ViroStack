@@ -27,12 +27,11 @@
   "modules/host_prediction/scripts/prediction_record.py": "cfcaa6f95dde37ad18d7e691ac4c21ecd5b71084f26a46a5bac62bc5ee996e94",
   "modules/host_prediction/scripts/products.py": "38fed7518e2933f524e18f0093aebe428f1908cf0f81bf502bee072df2bc942f",
   "modules/host_prediction/scripts/read_retained_summary.py": "1ba3b8c57e20c665521fdf22d1b114d09ee3d4208d54a1a7f9d1cbd3751ef1fd",
-  "modules/host_summary/module.yaml": "6741f50a1b47d8ddcefa2785a9daeb994c62599b81ac4abec8f81fa4cbb47ef3",
   "modules/host_summary/scripts/evidence.py": "8a10adde80aea3880b02111539b8ce3610fb95f842aa3f889bcda6740176ce4c",
-  "modules/host_summary/scripts/summarize.py": "f48047bdf8b673abe807aeb995e57744072339c2736f9b86635e7f8e54524c87",
-  "modules/lifestyle_summary/module.yaml": "c0a940d1b322325e7cd2bcf8bd77c0811864b461a70b5bf8e983776ff7057087",
+  "modules/host_summary/scripts/summarize.py": "faefe897f89db51071137b3be282cf4f907c465021fb79a9a4c89a0ac2e8e1d0",
   "modules/lifestyle_summary/scripts/build.py": "db1ba4cd55f5935e8aaacd90f32db832b1e446ed74125cdcac51911d50fd251b",
   "modules/lifestyle_summary/scripts/evidence.py": "1ecf174e0e6e42b53bc63a4fdd734952ac4d11b491dd117f53a32f2bda77b8ce",
+  "modules/lifestyle_summary/scripts/run.py": "b9f00ea494d8e129197560a9fd8a3adec8676fc04812483a4e611d85dec433e8",
   "modules/mag_abundance/scripts/publish_sample_receipt.py": "02203166a095ff88af5ca1a55c26a5301b2786e3fe80d3394236bf8aca929686",
   "modules/mag_annotation/scripts/publish_mag_features.py": "c71f3343c8b9962b5d4a7672b3055766e2974530c558676c30a37516d3f180b4",
   "modules/mag_catalog/scripts/operations.py": "67e59a62903d23752cf8000a38b1f81610235af01391afd19ff63ec88d900c26",
@@ -52,8 +51,8 @@
   "modules/result_summary/scripts/merge_features.py": "a7d60382baf1b722a33970d5c509d639a1fc2d16f3ec8b629a40ffec1decb333",
   "modules/result_summary/scripts/merged_annotation.py": "6a2681b6dc9c659403cd9cdd6db919006cd9f04024a21d3be3b95609baeaa195",
   "modules/result_summary/scripts/publish_summary.py": "7671b0e007fabe4c65989345715fb7c88cabe1c4902dfef2c155e5b30e803cce",
-  "modules/result_summary/scripts/publish_summary_reports.py": "d73c8f41756acc69ca5656fa7e75267596671a8290bd086d41b3313a3b5ef3d4",
-  "modules/result_summary/scripts/retained_build.py": "b8f5b8646411b18f947b57ef2ea9e185420c51f1c9a7920d2a08a220b3bc34ed",
+  "modules/result_summary/scripts/publish_summary_reports.py": "fa4b3e93a7037db00776ac0f20803df8b7b70128f0cc2c18819625a841b3f07c",
+  "modules/result_summary/scripts/retained_build.py": "446e2edffb0619db19829b6f197a0e0916ae02a97ea90221e748d1d5bc3aafff",
   "modules/result_summary/scripts/retained_inputs.py": "0300c340d5038d9ae2ee37b0cc1035eebf8984d09dd9f3f317aef7b8a1694df6",
   "modules/result_summary/scripts/retained_projection_inputs.py": "9b17d6eecd1b3a415b51910eb4f5a02c0de955bd11863483c687dc150cd79198",
   "modules/result_summary/scripts/retained_readers.py": "fcea559c4b16bbd8b581032511f822fe9f611312c6984f2b252204aaee589741",
@@ -111,7 +110,7 @@
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
   "workflow/scripts/clusters/vcontact3_products.py": "e60a7d16806cc592425d09d251c3a4c9c83631fea848c622fe6ab499f7ce69de",
   "workflow/scripts/control/config.py": "7bfd999aea4d7ae10efc3c4522f68c21000e278bf862914dbe1d4904bce8f57a",
-  "workflow/scripts/control/errors.py": "b820d4574904ff76edb48844fe45bf57b847c5c81f1b34c2610bea23341d3ad5",
+  "workflow/scripts/control/errors.py": "01d3017389904ba7c99dfb37328bb7f8243791b5e91650bd52248f1bf5210f46",
   "workflow/scripts/control/identity.py": "87b552b87ec68e24fbf78f7c8d4970275cbd0e48564ed794890675d3fb67f5aa",
   "workflow/scripts/control/module_api.py": "ff70853914e34d3ffdc544a54a34f35e554cb203ee7b48f50b338d8a7de821db",
   "workflow/scripts/control/module_hooks.py": "3a24ffa0c525e9f235257feae210369b58c8b9d082750138b13df9cc0a131863",
@@ -280,6 +279,8 @@
   "report": 1,
   "sample_summary_tables": 1,
   "split_viral_catalog": 1,
+  "summarize_lifestyle_products": 1,
+  "summarize_reported_hosts": 1,
   "summarize_viral_abundance": 1,
   "summarize_viral_annotation": 1,
   "summarize_viral_coverm": 1,
@@ -330,6 +331,11 @@
     "<PROJECT>/runs/a/results/host_prediction/products/host_links.tsv",
     "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.provenance.json",
     "<PROJECT>/runs/a/results/host_prediction/virus_host_evidence.tsv",
+    "<PROJECT>/runs/a/results/host_summary/host_coupling.tsv",
+    "<PROJECT>/runs/a/results/host_summary/host_coupling_aggregates.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_by_sample.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_summary.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/status.json",
     "<PROJECT>/runs/a/results/mag_abundance/S1/abundance.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/S2/abundance.tsv",
     "<PROJECT>/runs/a/results/mag_abundance/mag_abundance.provenance.json",
@@ -3012,11 +3018,15 @@
    "benchmark": [
     "<PROJECT>/runs/a/logs/result_summary/shared/legacy_reports.benchmark.tsv"
    ],
-   "command": "python <REPO>/modules/result_summary/scripts/publish_summary_reports.py --handoff <PROJECT>/runs/a/work/result_summary/report_handoff.json --outdir <PROJECT>/runs/a/results/result_summary > <PROJECT>/runs/a/logs/result_summary/shared/legacy_reports.log 2>&1",
+   "command": "python <REPO>/modules/result_summary/scripts/publish_summary_reports.py --handoff <PROJECT>/runs/a/work/result_summary/report_handoff.json --outdir <PROJECT>/runs/a/results/result_summary --copies '{\"host\": {\"host_coupling.tsv\": \"<PROJECT>/runs/a/results/host_summary/host_coupling.tsv\", \"host_coupling_aggregates.tsv\": \"<PROJECT>/runs/a/results/host_summary/host_coupling_aggregates.tsv\"}, \"lifestyle\": {\"lifestyle_by_sample.tsv\": \"<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_by_sample.tsv\", \"lifestyle_summary.tsv\": \"<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_summary.tsv\"}}' > <PROJECT>/runs/a/logs/result_summary/shared/legacy_reports.log 2>&1",
    "environments": [
     "core-python"
    ],
    "input": [
+    "<PROJECT>/runs/a/results/host_summary/host_coupling.tsv",
+    "<PROJECT>/runs/a/results/host_summary/host_coupling_aggregates.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_by_sample.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_summary.tsv",
     "<PROJECT>/runs/a/results/result_summary/abundance.tsv",
     "<PROJECT>/runs/a/results/result_summary/annotation.tsv",
     "<PROJECT>/runs/a/work/result_summary/report_handoff.json"
@@ -3375,6 +3385,77 @@
    ],
    "resources": {},
    "rule": "split_viral_catalog",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/lifestyle_summary/summary.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/lifestyle_summary/scripts/run.py --catalog <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --abundance-set <PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json --features '{\"viral_annotation.phabox\": {\"type\": \"votu_features@1\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv\", \"status\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json\", \"fields\": {\"lineage\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_lineage\"}, \"realm\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_realm\"}, \"kingdom\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_kingdom\"}, \"phylum\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_phylum\"}, \"class\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_class\"}, \"order\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_order\"}, \"family\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_family\"}, \"genus\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_genus\"}, \"genus_cluster\": {\"type\": \"string\", \"unit\": \"label\", \"compatibility_name\": \"phabox_genus_cluster\"}, \"lifestyle\": {\"type\": \"string\", \"unit\": \"label\", \"compatibility_name\": \"phabox_lifestyle\"}, \"host\": {\"type\": \"string\", \"unit\": \"label\", \"compatibility_name\": \"phabox_host\"}, \"host_method\": {\"type\": \"string\", \"unit\": \"label\", \"compatibility_name\": \"phabox_host_method\"}, \"lifestyle_score\": {\"type\": \"string\", \"unit\": \"source_value\", \"compatibility_name\": \"phabox_lifestyle_score\"}, \"host_score\": {\"type\": \"string\", \"unit\": \"source_value\", \"compatibility_name\": \"phabox_host_score\"}, \"host_ncbi_lineage\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_host_ncbi_lineage\"}, \"host_gtdb_lineage\": {\"type\": \"string\", \"unit\": \"lineage\", \"compatibility_name\": \"phabox_host_gtdb_lineage\"}}}}' --outdir <PROJECT>/runs/a/results/lifestyle_summary > <PROJECT>/runs/a/logs/lifestyle_summary/summary.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/products/clusters.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/members.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/products/representatives.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/lifestyle_summary/summary.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_by_sample.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/lifestyle_summary.tsv",
+    "<PROJECT>/runs/a/results/lifestyle_summary/status.json"
+   ],
+   "resources": {},
+   "rule": "summarize_lifestyle_products",
+   "wildcards": {}
+  },
+  {
+   "benchmark": [
+    "<PROJECT>/runs/a/logs/host_summary/coupling.benchmark.tsv"
+   ],
+   "command": "python <REPO>/modules/host_summary/scripts/summarize.py --abundance-set '{\"manifest\": \"<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json\", \"counts\": \"<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv\", \"tpm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv\", \"rpkm\": \"<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv\", \"mean_depth\": \"<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv\"}' --links <PROJECT>/runs/a/results/host_prediction/products/host_links.tsv --catalog <PROJECT>/runs/a/results/viral_catalog/representatives.fna --catalog-manifest <PROJECT>/runs/a/results/viral_catalog/catalog.product.json --features '{\"viral_annotation.phabox\": {\"fields\": {\"class\": {\"compatibility_name\": \"phabox_class\", \"type\": \"string\", \"unit\": \"lineage\"}, \"family\": {\"compatibility_name\": \"phabox_family\", \"type\": \"string\", \"unit\": \"lineage\"}, \"genus\": {\"compatibility_name\": \"phabox_genus\", \"type\": \"string\", \"unit\": \"lineage\"}, \"genus_cluster\": {\"compatibility_name\": \"phabox_genus_cluster\", \"type\": \"string\", \"unit\": \"label\"}, \"host\": {\"compatibility_name\": \"phabox_host\", \"type\": \"string\", \"unit\": \"label\"}, \"host_gtdb_lineage\": {\"compatibility_name\": \"phabox_host_gtdb_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_method\": {\"compatibility_name\": \"phabox_host_method\", \"type\": \"string\", \"unit\": \"label\"}, \"host_ncbi_lineage\": {\"compatibility_name\": \"phabox_host_ncbi_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"host_score\": {\"compatibility_name\": \"phabox_host_score\", \"type\": \"string\", \"unit\": \"source_value\"}, \"kingdom\": {\"compatibility_name\": \"phabox_kingdom\", \"type\": \"string\", \"unit\": \"lineage\"}, \"lifestyle\": {\"compatibility_name\": \"phabox_lifestyle\", \"type\": \"string\", \"unit\": \"label\"}, \"lifestyle_score\": {\"compatibility_name\": \"phabox_lifestyle_score\", \"type\": \"string\", \"unit\": \"source_value\"}, \"lineage\": {\"compatibility_name\": \"phabox_lineage\", \"type\": \"string\", \"unit\": \"lineage\"}, \"order\": {\"compatibility_name\": \"phabox_order\", \"type\": \"string\", \"unit\": \"lineage\"}, \"phylum\": {\"compatibility_name\": \"phabox_phylum\", \"type\": \"string\", \"unit\": \"lineage\"}, \"realm\": {\"compatibility_name\": \"phabox_realm\", \"type\": \"string\", \"unit\": \"lineage\"}}, \"status\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json\", \"table\": \"<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv\", \"type\": \"votu_features@1\"}}' --outdir <PROJECT>/runs/a/results/host_summary > <PROJECT>/runs/a/logs/host_summary/coupling.log 2>&1",
+   "environments": [
+    "core-python"
+   ],
+   "input": [
+    "<PROJECT>/runs/a/results/host_prediction/products/host_links.status.json",
+    "<PROJECT>/runs/a/results/host_prediction/products/host_links.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/abundance-set.product.json",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_counts_breadth_filtered.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_mean_depth.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_rpkm.tsv",
+    "<PROJECT>/runs/a/results/viral_abundance/votu_tpm.tsv",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.status.json",
+    "<PROJECT>/runs/a/results/viral_annotation/phabox/features.tsv",
+    "<PROJECT>/runs/a/results/viral_catalog/catalog.product.json",
+    "<PROJECT>/runs/a/results/viral_catalog/representatives.fna"
+   ],
+   "log": [
+    "<PROJECT>/runs/a/logs/host_summary/coupling.log"
+   ],
+   "output": [
+    "<PROJECT>/runs/a/results/host_summary/host_coupling.tsv",
+    "<PROJECT>/runs/a/results/host_summary/host_coupling_aggregates.tsv"
+   ],
+   "resources": {
+    "mem": "1.02 GB",
+    "mem_mb": "1024",
+    "mem_mib": "977",
+    "runtime": "15"
+   },
+   "rule": "summarize_reported_hosts",
    "wildcards": {}
   },
   {
