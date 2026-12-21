@@ -735,7 +735,8 @@ def _table_row(path: Path, marker: Marker) -> dict[str, str]:
     if row is None or status != marker.pass_value:
         found = "no such row" if row is None else f"{marker.status_column} {status!r}"
         raise ConfigError(
-            f"{path} does not record {wanted} with {marker.status_column} {marker.pass_value} (found: {found})",
+            f"{path} does not record {wanted} with {marker.status_column} {marker.pass_value} "
+            f"(found: {found})",
             code="IMP001",
         )
     return row
@@ -1342,7 +1343,8 @@ def check_completeness(configured: dict[str, Any], found: Found) -> None:
         )
     if gaps:
         raise ConfigError(
-            f"stage {stage.name} of {found.layout.name} leaves products unbound that enabled modules need; bind "
+            f"stage {stage.name} of {found.layout.name} leaves products unbound that enabled modules "
+            "need; bind "
             f"each import point in the layout (sample_products for a samples column, products otherwise), or "
             f"disable the module that needs it:{_some(gaps)}",
             code="IMP008",

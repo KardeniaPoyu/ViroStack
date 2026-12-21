@@ -172,7 +172,8 @@ def _convert_table(path: Path, steps: tuple, sample: str | None) -> bytes:
         absent = [c for c in columns if c not in header]
         if absent:
             raise ConfigError(
-                f"{path}: {step} names columns the table lacks: {', '.join(absent)} (it has {', '.join(header)})",
+                f"{path}: {step} names columns the table lacks: {', '.join(absent)} "
+                f"(it has {', '.join(header)})",
                 code="IMP007",
             )
 
