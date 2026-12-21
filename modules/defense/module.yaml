@@ -2,3 +2,16 @@
 # that file's docstring and imports. Its parameter template is config/modules/defense.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: defense
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  proteins_manifest:
+    scope: run
+    kind: table
+    summary: 'Per-genome protein FASTA files for target: mags.'
+    contract:
+      columns:
+      - genome_id
+      - proteins
+      key: genome_id
+    reader: modules/defense/rules.smk:DEFENSE_SETTINGS["proteins_manifest"]

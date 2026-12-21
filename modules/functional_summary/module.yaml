@@ -2,3 +2,67 @@
 # that file's docstring and imports. Its parameter template is config/modules/functional_summary.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: functional_summary
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  mge.annotations:
+    scope: run
+    kind: table
+    summary: DRAM-v annotations for the mobile-element summary.
+    contract:
+      format: DRAM-v annotate annotations.tsv (native)
+      key: scaffold
+    reader: workflow/scripts/control/config.py:def dramv_native
+  mge.abundance:
+    scope: run
+    kind: table
+    summary: Long abundance table for the mobile-element summary.
+    contract:
+      format: long table
+      columns:
+      - sample_id
+      - votu
+      - tpm
+      - mapped_reads
+    reader: modules/functional_summary/rules.smk:mge
+  kegg.master:
+    scope: run
+    kind: table
+    summary: Gene-level KEGG annotations.
+    contract:
+      format: KEGG master annotation table
+    reader: modules/functional_summary/rules.smk:KEGG_SETTINGS["master"]
+  kegg.abundance:
+    scope: run
+    kind: table
+    summary: Long abundance table, given with kegg.metadata.
+    contract:
+      columns:
+      - sample_id
+      - votu
+      - tpm
+      - mapped_reads
+    reader: modules/functional_summary/rules.smk:KEGG_SETTINGS["abundance"]
+  kegg.metadata:
+    scope: run
+    kind: table
+    summary: Sample metadata, given with kegg.abundance.
+    contract:
+      key: sample_id
+    reader: modules/functional_summary/rules.smk:KEGG_SETTINGS["metadata"]
+  kegg.tpm:
+    scope: run
+    kind: table
+    summary: TPM matrix, given with kegg.counts.
+    contract:
+      format: vOTU x sample TPM matrix of one abundance set
+      key: vOTU
+    reader: workflow/rules/common.smk:def kegg_abundance_matrices
+  kegg.counts:
+    scope: run
+    kind: table
+    summary: Counts matrix, given with kegg.tpm.
+    contract:
+      format: vOTU x sample counts matrix of the same set
+      key: vOTU
+    reader: workflow/rules/common.smk:def kegg_abundance_matrices

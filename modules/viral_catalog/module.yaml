@@ -2,3 +2,20 @@
 # that file's docstring and imports. Its parameter template is config/modules/viral_catalog.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_catalog
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  anicalc_script:
+    scope: run
+    kind: file
+    summary: An anicalc script instead of the vendored one (tool code).
+    contract:
+      format: CheckV anicalc.py
+    reader: modules/viral_catalog/rules.smk:anicalc_script
+  aniclust_script:
+    scope: run
+    kind: file
+    summary: An aniclust script instead of the vendored one (tool code).
+    contract:
+      format: CheckV aniclust.py
+    reader: modules/viral_catalog/rules.smk:aniclust_script

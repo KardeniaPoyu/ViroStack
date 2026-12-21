@@ -2,3 +2,13 @@
 # is config/modules/mag_collection.yaml, its stage is in config/stages.yaml and its evidence level in
 # docs/development/evidence.md (workflow/scripts/control/modules.py).
 name: mag_collection
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  manifest:
+    scope: run
+    kind: table
+    summary: Collected MAGs from earlier runs.
+    contract:
+      format: MAG collection manifest (mode selected or candidates)
+    reader: modules/mag_collection/rules.smk:_collection_manifest

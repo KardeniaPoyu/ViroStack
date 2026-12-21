@@ -30,6 +30,10 @@ and, optionally:
                       ``workflow/envs/smoke.yaml``)
       tests/          pytest files named ``test_<name>*.py``, collected by ``pytest`` with ``tests/``
 
+and, in ``module.yaml``, ``imports:``: the module's import points, the parameters through which it reads
+files produced outside the run (``control/import_points.py``), and ``not_imports:`` for parameters that
+look like paths but are not.
+
 A built-in module (a name in ``control.config.BUILTIN_MODULES``) may live in a directory as well: its
 rules move from ``workflow/rules`` to ``modules/<name>/rules.smk`` (included at the place of its entry
 in the Snakefile's rule-file list, so definition order is unchanged) and it may carry the optional files
@@ -356,9 +360,18 @@ def check_builtin_module(directory: Path, repo: Path) -> list[str]:
     return problems + optional_file_problems(directory, repo, environments)
 
 
+def import_problems(directory: Path, repo: Path) -> list[str]:
+    """Problems of the module's import-point declarations (``imports:``, ``not_imports:``)."""
+    from control.import_points import module_declarations  # lazy: it reads module templates
+
+    modules = {path.name for path in module_dirs(repo)}
+    _, _, problems = module_declarations(repo, directory.name, describe(directory), modules)
+    return problems
+
+
 def optional_file_problems(directory: Path, repo: Path, environments: dict[str, Path]) -> list[str]:
-    """Problems of the optional files: claims.yaml, databases.yaml, smoke.yaml, tests/."""
-    name, problems = directory.name, []
+    """Problems of the optional files: claims.yaml, databases.yaml, smoke.yaml, tests/; and imports."""
+    name, problems = directory.name, import_problems(directory, repo)
     claims = directory / "claims.yaml"
     if claims.is_file():
         data = yaml.safe_load(claims.read_text()) or {}

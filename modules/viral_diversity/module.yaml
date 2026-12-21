@@ -5,3 +5,16 @@ name: viral_diversity
 # Parameters that look like paths but name no file produced elsewhere (decision T-D6).
 not_imports:
   core_prevalence_thresholds: Numbers.
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  abundance:
+    scope: run
+    kind: table
+    summary: TPM matrix for diversity.
+    contract:
+      format: vOTU x sample TPM matrix
+      key: vOTU
+    reader: workflow/rules/common.smk:def diversity_abundance
+    stands_in_for:
+    - viral_abundance

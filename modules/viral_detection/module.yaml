@@ -5,3 +5,28 @@ name: viral_detection
 # Parameters that look like paths but name no file produced elsewhere (decision T-D6).
 not_imports:
   vibrant_version: A version number.
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  genomad_candidate_import:
+    scope: run
+    kind: file
+    summary: Earlier geNomad calls on the same assemblies.
+    contract:
+      format: JSON manifest of earlier geNomad whole-contig calls per sample
+      key: samples
+    reader: workflow/scripts/control/config.py:def genomad_candidate_imports
+  deepvirfinder_script:
+    scope: run
+    kind: file
+    summary: A DeepVirFinder script run as given (tool code).
+    contract:
+      format: dvf.py
+    reader: modules/viral_detection/rules.smk:_call_settings["deepvirfinder_script"]
+  deepvirfinder_upstream:
+    scope: run
+    kind: file
+    summary: The upstream DeepVirFinder script (tool code).
+    contract:
+      format: upstream dvf.py of commit 6bc7895 (SHA-256 checked)
+    reader: modules/viral_detection/rules.smk:deepvirfinder_upstream

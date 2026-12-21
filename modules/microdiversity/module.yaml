@@ -2,3 +2,13 @@
 # that file's docstring and imports. Its parameter template is config/modules/microdiversity.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: microdiversity
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  compare_scaffolds:
+    scope: run
+    kind: file
+    summary: Scaffolds to compare between samples.
+    contract:
+      format: one scaffold identifier per line
+    reader: modules/microdiversity/rules.smk:MICRO_SETTINGS["compare_scaffolds"]

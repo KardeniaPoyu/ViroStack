@@ -42,7 +42,7 @@ and recorded here as approved. The work goes through without per-step asks insid
 - [x] K1 Inventory every external-input field and column (schema, module configs, rules, control code);
       write `docs/development/import-points.md`; add the T-D6 test (it may start with a known-gap list
       that K2 empties).
-- [ ] K2 Declare `imports:` in every module that has one, plus the control-layer registry; extend
+- [x] K2 Declare `imports:` in every module that has one, plus the control-layer registry; extend
       `module_conformance.py`; the known-gap list is empty.
 - [ ] K3 Layout schema 2 loader and `init` binding of any import point, at both scopes; every test in
       `tests/test_layout_import.py` passes unchanged; new tests with a fictional workflow that hands over

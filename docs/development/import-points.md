@@ -27,7 +27,7 @@ Columns: *scope* `sample` (one file per sample, a samples-table column) or `run`
 fields are named); *stands in for* the modules whose product the point replaces, used by the
 completeness check of `init --import-layout` (decision T-D5).
 
-10 import points: 10 in the control-layer registry and 0 in 0 modules.
+79 import points: 10 in the control-layer registry and 69 in 21 modules.
 
 ## Control layer (`config/import-points.yaml`)
 
@@ -35,7 +35,7 @@ completeness check of `init --import-layout` (decision T-D5).
 |---|---|---|---|---|---|---|---|
 | `inputs.gff` | `inputs.gff` | run | file |  | format: GFF3 | `workflow/scripts/control/config.py:INPUTS` |  |
 | `inputs.mags` | `inputs.mags` | run | directory |  | format: one FASTA per genome; the file name is the genome id | `workflow/scripts/control/config.py:def mags` |  |
-| `inputs.proteins` | `inputs.proteins` | run | fasta |  | key: protein ids (the vOTU id is the part before the last underscore) | `workflow/scripts/control/config.py:def proteins` |  |
+| `inputs.proteins` | `inputs.proteins` | run | fasta |  | format: protein FASTA of the catalog genes (as the gene prediction step writes it) | `workflow/scripts/control/config.py:def proteins` |  |
 | `inputs.viral_candidates` | `inputs.viral_candidates` | run | fasta |  | key: FASTA sequence ids, unique | `workflow/scripts/control/config.py:def candidates` |  |
 | `inputs.viral_catalog` | `inputs.viral_catalog` | run | fasta |  | key: FASTA sequence ids (vOTU ids), unique | `workflow/scripts/control/config.py:def catalog` | viral_catalog (needed by viral_abundance, viral_annotation, gene_sharing, host_prediction, catalog_quality, microdiversity) |
 | `samples.contigs` | `samples.tsv column contigs` | sample | fasta |  | key: FASTA sequence ids, unique within the sample | `workflow/scripts/control/config.py:def contigs` | assembly (needed by viral_detection, crispr, euk_rrna) |
@@ -43,6 +43,180 @@ completeness check of `init --import-layout` (decision T-D5).
 | `samples.read2` | `samples.tsv column read2` | sample | file |  | format: FASTQ (gzip allowed), paired with read1 by order | `workflow/scripts/control/config.py:def reads` | qc, host_filter (needed by assembly, viral_abundance, microdiversity) |
 | `samples.viral_candidates` | `samples.tsv column viral_candidates` | sample | fasta |  | key: FASTA sequence ids, unique within the sample | `workflow/scripts/control/config.py:def candidates` | viral_detection (needed by viral_quality) |
 | `samples.viral_candidates_provenance` | `samples.tsv column viral_candidates_provenance` | sample | table |  | key: candidate_id; columns: `candidate_id`, `source_tools`, `sequence_sha256` | `workflow/scripts/control/config.py:def candidate_provenance` |  |
+
+## `amg_evidence` (`modules/amg_evidence/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `amg_evidence.abundance` | `modules.amg_evidence.parameters.abundance` | run | table |  | key: vOTU; format: vOTU x sample TPM matrix | `workflow/scripts/control/config.py:def amg_abundance` | viral_abundance |
+| `amg_evidence.annotations` | `modules.amg_evidence.parameters.annotations` | run | table |  | key: scaffold; format: DRAM-v annotate annotations.tsv (native) | `workflow/scripts/control/config.py:def dramv_native` |  |
+| `amg_evidence.checkv_contamination` | `modules.amg_evidence.parameters.checkv_contamination` | run | table |  | key: contig_id; format: CheckV contamination.tsv of the same CheckV run | `modules/amg_evidence/rules.smk:AMG_SETTINGS["checkv_contamination"]` |  |
+| `amg_evidence.contamination_flags` | `modules.amg_evidence.parameters.contamination_flags` | run | table |  | key: votu; format: contamination_flags votu_flags.tsv | `workflow/rules/common.smk:def amg_context_settings` |  |
+| `amg_evidence.quality_summary` | `modules.amg_evidence.parameters.quality_summary` | run | table |  | key: contig_id; format: CheckV quality_summary.tsv of the representatives | `modules/amg_evidence/rules.smk:AMG_SETTINGS["quality_summary"]` | catalog_quality |
+
+## `contamination_flags` (`modules/contamination_flags/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `contamination_flags.dramv_annotations` | `modules.contamination_flags.parameters.dramv_annotations` | run | table |  | key: scaffold; format: DRAM-v annotate annotations.tsv (native) | `workflow/scripts/control/config.py:def dramv_native` |  |
+| `contamination_flags.genomad_classification` | `modules.contamination_flags.parameters.genomad_classification` | run | table |  | key: seq_name; columns: `seq_name`, `chromosome_score`, `plasmid_score`, `virus_score` | `workflow/rules/common.smk:def contamination_genomad` |  |
+
+## `crispr` (`modules/crispr/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `crispr.import_arrays` | `modules.crispr.parameters.import_arrays` | run | file |  | key: samples; format: JSON manifest (schema_version 1): per sample the assembly SHA-256, MinCED version, min_repeats, spacer FASTA and array GFF with SHA-256 | `workflow/scripts/control/config.py:def crispr_array_imports` |  |
+
+## `crispr_host_prediction` (`modules/crispr_host_prediction/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `crispr_host_prediction.cli` | `modules.crispr_host_prediction.parameters.cli` | run | file |  | format: CL_Interface.py inside a complete CrisprOpenDB source checkout | `modules/crispr_host_prediction/rules.smk:_crispr["cli"]` |  |
+
+## `defense` (`modules/defense/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `defense.proteins_manifest` | `modules.defense.parameters.proteins_manifest` | run | table |  | key: genome_id; columns: `genome_id`, `proteins` | `modules/defense/rules.smk:DEFENSE_SETTINGS["proteins_manifest"]` |  |
+
+## `functional_summary` (`modules/functional_summary/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `functional_summary.kegg.abundance` | `modules.functional_summary.parameters.kegg.abundance` | run | table |  | columns: `sample_id`, `votu`, `tpm`, `mapped_reads` | `modules/functional_summary/rules.smk:KEGG_SETTINGS["abundance"]` |  |
+| `functional_summary.kegg.counts` | `modules.functional_summary.parameters.kegg.counts` | run | table |  | key: vOTU; format: vOTU x sample counts matrix of the same set | `workflow/rules/common.smk:def kegg_abundance_matrices` |  |
+| `functional_summary.kegg.master` | `modules.functional_summary.parameters.kegg.master` | run | table |  | format: KEGG master annotation table | `modules/functional_summary/rules.smk:KEGG_SETTINGS["master"]` |  |
+| `functional_summary.kegg.metadata` | `modules.functional_summary.parameters.kegg.metadata` | run | table |  | key: sample_id | `modules/functional_summary/rules.smk:KEGG_SETTINGS["metadata"]` |  |
+| `functional_summary.kegg.tpm` | `modules.functional_summary.parameters.kegg.tpm` | run | table |  | key: vOTU; format: vOTU x sample TPM matrix of one abundance set | `workflow/rules/common.smk:def kegg_abundance_matrices` |  |
+| `functional_summary.mge.abundance` | `modules.functional_summary.parameters.mge.abundance` | run | table |  | columns: `sample_id`, `votu`, `tpm`, `mapped_reads`; format: long table | `modules/functional_summary/rules.smk:mge` |  |
+| `functional_summary.mge.annotations` | `modules.functional_summary.parameters.mge.annotations` | run | table |  | key: scaffold; format: DRAM-v annotate annotations.tsv (native) | `workflow/scripts/control/config.py:def dramv_native` |  |
+
+## `host_filter` (`modules/host_filter/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `host_filter.reference` | `modules.host_filter.parameters.reference` | run | fasta |  | format: host genome FASTA | `modules/host_filter/rules.smk:CTX.module("host_filter")["reference"]` |  |
+
+## `host_prediction` (`modules/host_prediction/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `host_prediction.compatibility_evidence` | `modules.host_prediction.parameters.compatibility_evidence` | run | file |  | format: JSON compatibility evidence of the GTDB release | `modules/host_prediction/rules.smk:HOST_SETTINGS["compatibility_evidence"]` |  |
+| `host_prediction.gtdb_trees` | `modules.host_prediction.parameters.gtdb_trees` | run | directory |  | format: existing GTDB-Tk de novo trees | `modules/host_prediction/rules.smk:HOST_SETTINGS["gtdb_trees"]` |  |
+| `host_prediction.taxonomy` | `modules.host_prediction.parameters.taxonomy` | run | table |  | key: mag_id; columns: `mag_id`, `taxonomy` | `modules/host_prediction/rules.smk:HOST_SETTINGS["taxonomy"]` |  |
+| `host_prediction.tree_manifest` | `modules.host_prediction.parameters.tree_manifest` | run | table |  | format: manifest of the external trees | `modules/host_prediction/rules.smk:HOST_SETTINGS["tree_manifest"]` |  |
+
+## `mag_annotation` (`modules/mag_annotation/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `mag_annotation.quality_table` | `modules.mag_annotation.parameters.quality_table` | run | table |  | key: genome id; format: MAG quality table (CheckM2 quality_report columns) | `workflow/rules/mag.smk:modules.mag_annotation.quality_table` | mag_quality |
+
+## `mag_catalog` (`modules/mag_catalog/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `mag_catalog.genomes` | `modules.mag_catalog.parameters.genomes` | run | directory |  | format: one FASTA per selected genome | `workflow/rules/common.smk:def mag_external_genomes` |  |
+| `mag_catalog.quality_table` | `modules.mag_catalog.parameters.quality_table` | run | table |  | key: genome id; format: MAG quality table of the selected genomes | `workflow/rules/mag.smk:modules.mag_catalog.quality_table` | mag_quality |
+
+## `mag_collection` (`modules/mag_collection/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `mag_collection.manifest` | `modules.mag_collection.parameters.manifest` | run | table |  | format: MAG collection manifest (mode selected or candidates) | `modules/mag_collection/rules.smk:_collection_manifest` |  |
+
+## `mag_quality` (`modules/mag_quality/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `mag_quality.genomes` | `modules.mag_quality.parameters.genomes` | run | directory |  | format: one FASTA per candidate genome | `workflow/rules/common.smk:def mag_external_genomes` |  |
+
+## `mag_virus_integration` (`modules/mag_virus_integration/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `mag_virus_integration.host_evidence` | `modules.mag_virus_integration.parameters.host_evidence` | run | table |  | format: host_prediction virus_host_evidence.tsv | `workflow/rules/common.smk:def mvi_input` | host_prediction |
+| `mag_virus_integration.mag_abundance` | `modules.mag_virus_integration.parameters.mag_abundance` | run | table | many | format: per-sample mag_abundance abundance.tsv | `modules/mag_virus_integration/rules.smk:_mvi["mag_abundance"]` | mag_abundance |
+| `mag_virus_integration.mag_function` | `modules.mag_virus_integration.parameters.mag_function` | run | table |  | format: mag_annotation mag_function.tsv | `workflow/rules/common.smk:def mvi_input` | mag_annotation |
+| `mag_virus_integration.mag_function_status` | `modules.mag_virus_integration.parameters.mag_function_status` | run | table |  | format: mag_annotation mag_function_status.tsv | `modules/mag_virus_integration/rules.smk:_mvi["mag_function_status"]` |  |
+| `mag_virus_integration.metadata` | `modules.mag_virus_integration.parameters.metadata` | run | table |  | key: sample_id | `workflow/rules/common.smk:def mvi_input` |  |
+| `mag_virus_integration.taxonomy` | `modules.mag_virus_integration.parameters.taxonomy` | run | table |  | key: mag_id | `workflow/rules/common.smk:def mvi_input` | mag_catalog |
+| `mag_virus_integration.virus_abundance` | `modules.mag_virus_integration.parameters.virus_abundance` | run | table |  | format: result_summary abundance.tsv | `workflow/rules/common.smk:def mvi_input` | result_summary |
+
+## `marker_tree` (`modules/marker_tree/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `marker_tree.families` | `modules.marker_tree.parameters.families` | run | fasta | rows: references, mapping | columns: `protein_id`, `votu`, `family`, `homology_status`; format: references: reference proteins FASTA; mapping: TSV | `modules/marker_tree/rules.smk:MT["families"]` |  |
+| `marker_tree.proteins` | `modules.marker_tree.parameters.proteins` | run | fasta |  | key: protein ids | `modules/marker_tree/rules.smk:MT["proteins"]` |  |
+| `marker_tree.quality_summary` | `modules.marker_tree.parameters.quality_summary` | run | table |  | key: contig_id; format: CheckV quality_summary.tsv | `modules/marker_tree/rules.smk:MT["quality_summary"]` | catalog_quality |
+
+## `microdiversity` (`modules/microdiversity/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `microdiversity.compare_scaffolds` | `modules.microdiversity.parameters.compare_scaffolds` | run | file |  | format: one scaffold identifier per line | `modules/microdiversity/rules.smk:MICRO_SETTINGS["compare_scaffolds"]` |  |
+
+## `reference_annotation` (`modules/reference_annotation/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `reference_annotation.faprotax.script` | `modules.reference_annotation.parameters.faprotax.script` | run | file |  | format: FAPROTAX collapse_table.py | `modules/reference_annotation/rules.smk:FAP["script"]` |  |
+| `reference_annotation.faprotax.taxonomy_table` | `modules.reference_annotation.parameters.faprotax.taxonomy_table` | run | table |  | format: taxonomy TSV (taxonomy_format) | `modules/reference_annotation/rules.smk:FAP["taxonomy_table"]` |  |
+| `reference_annotation.ictv_join.taxonomy_table` | `modules.reference_annotation.parameters.ictv_join.taxonomy_table` | run | table |  | format: taxonomy table joined on join_key_left | `modules/reference_annotation/rules.smk:ICTV["taxonomy_table"]` |  |
+| `reference_annotation.phrog_metadata.annotation_table` | `modules.reference_annotation.parameters.phrog_metadata.annotation_table` | run | table |  | format: PHROG annotation table | `modules/reference_annotation/rules.smk:PHROG["annotation_table"]` |  |
+| `reference_annotation.phrog_metadata.hhm_dir` | `modules.reference_annotation.parameters.phrog_metadata.hhm_dir` | run | directory |  | format: PHROG HHM profiles | `modules/reference_annotation/rules.smk:PHROG["hhm_dir"]` |  |
+
+## `reference_comparison` (`modules/reference_comparison/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `reference_comparison.catalogs` | `modules.reference_comparison.parameters.catalogs` | run | fasta | rows: fasta | key: FASTA sequence ids; format: reference catalog nucleotide FASTA | `modules/reference_comparison/rules.smk:RC["catalogs"]` |  |
+
+## `result_summary` (`modules/result_summary/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `result_summary.extensions.amg_genes` | `modules.result_summary.parameters.extensions.amg_genes` | run | table |  | format: amg_evidence genes.tsv | `modules/result_summary/rules.smk:_virome_ext["amg_genes"]` |  |
+| `result_summary.extensions.dramv_annotations` | `modules.result_summary.parameters.extensions.dramv_annotations` | run | table |  | key: scaffold; format: DRAM-v annotate annotations.tsv (native) | `workflow/scripts/control/config.py:def dramv_native` |  |
+| `result_summary.feature_imports` | `modules.result_summary.parameters.feature_imports` | run | file | many | format: votu_features@1 manifest (JSON) naming its table and status | `workflow/scripts/control/config.py:def _collect_summary_feature_inputs` |  |
+| `result_summary.imports.checkv` | `modules.result_summary.parameters.imports.checkv` | run | table |  | key: contig_id; format: CheckV quality_summary.tsv | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.clusters` | `modules.result_summary.parameters.imports.clusters` | run | table |  | key: representative; format: representative TAB comma-separated members, no header | `workflow/scripts/control/config.py:def imported_membership` |  |
+| `result_summary.imports.contamination_flags` | `modules.result_summary.parameters.imports.contamination_flags` | run | table |  | key: votu; format: contamination_flags votu_flags.tsv | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.counts` | `modules.result_summary.parameters.imports.counts` | run | table |  | key: vOTU; format: vOTU x sample counts matrix | `workflow/scripts/control/config.py:def summary_abundance` |  |
+| `result_summary.imports.crispropendb` | `modules.result_summary.parameters.imports.crispropendb` | run | table |  | format: crispr_host_prediction host_evidence.tsv | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.dramv` | `modules.result_summary.parameters.imports.dramv` | run | table |  | key: scaffold; format: DRAM-v annotate annotations.tsv (native) | `workflow/scripts/control/config.py:def dramv_native` |  |
+| `result_summary.imports.eggnog` | `modules.result_summary.parameters.imports.eggnog` | run | table |  | format: eggNOG-mapper annotations | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.genomad` | `modules.result_summary.parameters.imports.genomad` | run | table |  | format: geNomad taxonomy/classification table | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.imgvr` | `modules.result_summary.parameters.imports.imgvr` | run | table |  | format: IMG/VR hit table | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.imgvr_metadata` | `modules.result_summary.parameters.imports.imgvr_metadata` | run | table |  | format: IMG/VR metadata | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.iphop` | `modules.result_summary.parameters.imports.iphop` | run | table |  | format: iPHoP host predictions | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.mean_depth` | `modules.result_summary.parameters.imports.mean_depth` | run | table |  | key: vOTU; format: vOTU x sample mean depth matrix | `workflow/scripts/control/config.py:def summary_abundance` |  |
+| `result_summary.imports.members` | `modules.result_summary.parameters.imports.members` | run | table |  | key: joint_id; columns: `joint_id`, `sample_id` | `workflow/scripts/control/config.py:def imported_membership` |  |
+| `result_summary.imports.phabox` | `modules.result_summary.parameters.imports.phabox` | run | table |  | format: PhaBOX results table | `modules/result_summary/rules.smk:_summary_imports` |  |
+| `result_summary.imports.rpkm` | `modules.result_summary.parameters.imports.rpkm` | run | table |  | key: vOTU; format: vOTU x sample RPKM matrix | `workflow/scripts/control/config.py:def summary_abundance` |  |
+| `result_summary.imports.tpm` | `modules.result_summary.parameters.imports.tpm` | run | table |  | key: vOTU; format: vOTU x sample TPM matrix | `workflow/scripts/control/config.py:def summary_abundance` |  |
+
+## `viral_catalog` (`modules/viral_catalog/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `viral_catalog.anicalc_script` | `modules.viral_catalog.parameters.anicalc_script` | run | file |  | format: CheckV anicalc.py | `modules/viral_catalog/rules.smk:anicalc_script` |  |
+| `viral_catalog.aniclust_script` | `modules.viral_catalog.parameters.aniclust_script` | run | file |  | format: CheckV aniclust.py | `modules/viral_catalog/rules.smk:aniclust_script` |  |
+
+## `viral_detection` (`modules/viral_detection/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `viral_detection.deepvirfinder_script` | `modules.viral_detection.parameters.deepvirfinder_script` | run | file |  | format: dvf.py | `modules/viral_detection/rules.smk:_call_settings["deepvirfinder_script"]` |  |
+| `viral_detection.deepvirfinder_upstream` | `modules.viral_detection.parameters.deepvirfinder_upstream` | run | file |  | format: upstream dvf.py of commit 6bc7895 (SHA-256 checked) | `modules/viral_detection/rules.smk:deepvirfinder_upstream` |  |
+| `viral_detection.genomad_candidate_import` | `modules.viral_detection.parameters.genomad_candidate_import` | run | file |  | key: samples; format: JSON manifest of earlier geNomad whole-contig calls per sample | `workflow/scripts/control/config.py:def genomad_candidate_imports` |  |
+
+## `viral_diversity` (`modules/viral_diversity/module.yaml`)
+
+| Import point | Field | Scope | Kind | List | Contract | Reader | Stands in for |
+|---|---|---|---|---|---|---|---|
+| `viral_diversity.abundance` | `modules.viral_diversity.parameters.abundance` | run | table |  | key: vOTU; format: vOTU x sample TPM matrix | `workflow/rules/common.smk:def diversity_abundance` | viral_abundance |
 
 ## Fields that name a path but are not import points
 

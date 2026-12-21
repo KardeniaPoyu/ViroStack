@@ -66,7 +66,7 @@ inputs:
     scope: run
     kind: fasta
     summary: Predicted proteins of the catalog, instead of the run's own gene prediction.
-    contract: {key: protein ids (the vOTU id is the part before the last underscore)}
+    contract: {format: protein FASTA of the catalog genes (as the gene prediction step writes it)}
     reader: workflow/scripts/control/config.py:def proteins
   mags:
     scope: run

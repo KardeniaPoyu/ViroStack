@@ -2,3 +2,15 @@
 # that file's docstring and imports. Its parameter template is config/modules/mag_quality.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: mag_quality
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  genomes:
+    scope: run
+    kind: directory
+    summary: Candidate genomes, when mag_binning is off.
+    contract:
+      format: one FASTA per candidate genome
+    reader: workflow/rules/common.smk:def mag_external_genomes
+    alternatives:
+    - inputs.mags

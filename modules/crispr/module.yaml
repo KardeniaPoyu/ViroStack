@@ -2,3 +2,15 @@
 # that file's docstring and imports. Its parameter template is config/modules/crispr.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: crispr
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  import_arrays:
+    scope: run
+    kind: file
+    summary: Recorded MinCED arrays of the same assemblies.
+    contract:
+      format: 'JSON manifest (schema_version 1): per sample the assembly SHA-256, MinCED version, min_repeats, spacer
+        FASTA and array GFF with SHA-256'
+      key: samples
+    reader: workflow/scripts/control/config.py:def crispr_array_imports
