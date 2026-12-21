@@ -46,7 +46,7 @@ def selection(name, parameters):
 def planned_jobs(repo, project, modules, monkeypatch):
     """Module (or rule, for a rule of no built-in module) -> its planned jobs, for the code in ``repo``."""
     shutil.rmtree(project, ignore_errors=True)
-    config = pf.make_project(project, modules, pf.WIRING_WITHOUT_INPUTS)
+    config = pf.make_project(project, modules, pf.wiring_without_inputs())
     with monkeypatch.context() as patch:
         patch.setattr(pf, "REPO", repo)
         done = pf.dry_run(config, project)

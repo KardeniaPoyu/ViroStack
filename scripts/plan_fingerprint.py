@@ -59,6 +59,7 @@ from control.modules import environment_index, environment_path  # noqa: E402
 
 BASELINES = REPO / "tests/fingerprints"
 RECIPES = REPO / "config/recipes"
+WIRING = REPO / "tests/fixtures/wiring-scenarios.yaml"
 SAMPLES = ("S1", "S2")
 FORMAT = 2
 TIMEOUT = 600
@@ -124,81 +125,24 @@ ALONE_PARAMETERS = {
 }
 
 
-# Scenarios in which modules read each other instead of saved files, so that every module-to-module read
-# appears in some plan (scripts/module_reads.py). They leave out the project inputs that stand in for a
-# module (inputs.proteins, mags, viral_catalog).
-WIRING_WITHOUT_INPUTS = ("mags", "proteins", "viral_catalog")
-WIRING_PARAMETERS = {
-    "viral_annotation": {
-        "tools": {name: True for name in ("genomad", "phabox", "imgvr", "eggnog", "dramv")},
-        "dramv_context": True,
-    },
-    "functional_summary": {"mge": {"enabled": True}, "kegg": {"enabled": True}},
-    "amg_evidence": None,
-    "contamination_flags": None,
-    "mag_catalog": None,
-    "mag_annotation": None,
-    "viral_diversity": None,
-    "taxonomy_consensus": None,
-    "lifestyle_summary": None,
-    "host_summary": None,
-    "marker_tree": {"families": ALONE_PARAMETERS["marker_tree"]["families"]},
-    "host_prediction": {"mode": "both", "gtdb_trees": "mags", "tree_manifest": "table.tsv"},
-    "mag_virus_integration": {"metadata": "table.tsv"},
-    "amg_summary": {"amg": "saved_gene_evidence.tsv"},
-    "result_summary": {
-        "extensions": {
-            name: True
-            for name in (
-                "taxonomy_composition",
-                "imgvr_comparison",
-                "lifestyle_evidence",
-                "host_evidence",
-                "amg_context",
-                "amg_summary",
-                "amg_host",
-            )
-        }
-    },
-}
-
-
 def wiring_scenarios() -> dict[str, dict]:
-    """Every module on, each reading the others; then the routes used when a preferred one is off."""
-
-    def modules(names, **changed) -> dict:
-        parameters = {**ALONE_PARAMETERS, **WIRING_PARAMETERS, **changed}
-        return {
-            name: {
-                "enabled": True,
-                **({"parameters": parameters[name]} if parameters.get(name) else {}),
-            }
+    """Scenarios in which the modules read each other instead of saved files (``WIRING``)."""
+    if not WIRING.is_file():  # absent in partial copies of the checkout made by tests
+        return {}
+    wiring = yaml.safe_load(WIRING.read_text())
+    result = {}
+    for label, scenario in wiring["scenarios"].items():
+        parameters = {**ALONE_PARAMETERS, **wiring["parameters"], **scenario.get("parameters", {})}
+        names = scenario.get("only") or [name for name in MODULES if name not in scenario["all_except"]]
+        result[f"wiring/{label}"] = {
+            name: {"enabled": True, **({"parameters": parameters[name]} if parameters.get(name) else {})}
             for name in names
         }
+    return result
 
-    # phabox and mag_collection are alternatives to viral_annotation's PhaBOX and to this run's MAGs.
-    everything = [name for name in MODULES if name not in ("mag_collection", "phabox")]
-    # Reads come from host_filter before qc, candidates from viral_quality before viral_detection, and
-    # abundance tables from result_summary before viral_abundance.
-    preferred = ("host_filter", "viral_quality", "result_summary")
-    annotation = WIRING_PARAMETERS["viral_annotation"]
-    without_phabox = {**annotation, "tools": {**annotation["tools"], "phabox": False}}
-    mags = ("viral_catalog", "mag_collection", "mag_catalog", "mag_annotation", "mag_abundance")
-    return {
-        "wiring/native": modules(everything),
-        "wiring/fallbacks": modules(
-            [name for name in everything if name not in preferred] + ["phabox"],
-            viral_annotation=without_phabox,
-            # Its KEGG part asks for result_summary's annotation table, which brings those rules back.
-            functional_summary={"mge": {"enabled": True}},
-        ),
-        "wiring/mag_collection_selected": modules(mags, mag_catalog={"source": "collection"}),
-        "wiring/mag_collection_candidates": modules(
-            ("mag_collection", "mag_quality", "mag_catalog"),
-            mag_collection={"mode": "candidates", "manifest": "candidate_collection.tsv"},
-            mag_quality={"source": "collection"},
-        ),
-    }
+
+def wiring_without_inputs() -> tuple[str, ...]:
+    return tuple(yaml.safe_load(WIRING.read_text())["without_inputs"])
 
 
 def scenarios() -> dict[str, dict]:
@@ -678,7 +622,7 @@ def fingerprint(name: str, modules: dict) -> dict:
     with tempfile.TemporaryDirectory(prefix="plan-fp-") as tmp:
         project = Path(tmp) / "project"
         wiring = name.startswith("wiring/")
-        config = make_project(project, modules, WIRING_WITHOUT_INPUTS if wiring else ())
+        config = make_project(project, modules, wiring_without_inputs() if wiring else ())
         completed = dry_run(config, project)
         normalise = normaliser(project)
         if completed.returncode != 0:

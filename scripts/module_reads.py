@@ -314,7 +314,7 @@ def declaration_problems(graph: Graph, recorded: dict) -> list[str]:
     ]
     problems += [
         f"{module}: its rules can read {other}, but no plan scenario does; add that configuration to "
-        "wiring_scenarios() in scripts/plan_fingerprint.py"
+        "tests/fixtures/wiring-scenarios.yaml"
         for module, other in unplanned_reads(graph)
         if module in graph.planned
     ]
