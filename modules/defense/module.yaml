@@ -2,6 +2,8 @@
 # that file's docstring and imports. Its parameter template is modules/defense/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: defense
+requires:
+  - {optional: viral_catalog}
 order: 20
 rule_order: 240
 stage: annotate

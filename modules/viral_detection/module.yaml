@@ -2,6 +2,8 @@
 # that file's docstring and imports. Its parameter template is modules/viral_detection/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: viral_detection
+requires:
+  - {optional: sample_assembly}
 order: 4
 sample_summary_views:
   candidate_support: {product: sample_features}

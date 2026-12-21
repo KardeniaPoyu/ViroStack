@@ -1,4 +1,6 @@
 name: protein_prediction
+requires:
+  - {optional: viral_catalog}
 stage: annotate
 summary: Publish the exact FASTA produced by the existing protein prediction rule or supplied by the project.
 methods: The saved protein FASTA is distributed with its exact digest.

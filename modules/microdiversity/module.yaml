@@ -2,6 +2,8 @@
 # that file's docstring and imports. Its parameter template is modules/microdiversity/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: microdiversity
+requires:
+  - {optional: viral_catalog}
 order: 21
 rule_order: 250
 stage: quantify

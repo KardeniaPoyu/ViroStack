@@ -2,6 +2,9 @@
 # that file's docstring and imports. Its parameter template is modules/crispr/config.yaml, its stage
 # is in config/stages.yaml and its evidence level in docs/development/evidence.md.
 name: crispr
+requires:
+  - {optional: sample_assembly}
+  - {optional: viral_catalog}
 order: 19
 
 status_docs:
