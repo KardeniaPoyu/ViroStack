@@ -455,6 +455,15 @@ In `results/result_summary/retained_inputs/`, the frozen comparison adds:
 
 ### Features (no method change)
 
+- **Defect fix, `extend --from-run`: a contributed module that reads typed products is compared together with
+  the modules that provide them; reuse decisions change, no command, threshold or output of a module does.**
+  The upstream of `taxonomy_consensus` was empty, because only the older untyped `requires` entries were
+  followed. With the annotation settings changed, or with another `inputs.viral_catalog`, `extend` still kept
+  the finished table and said its inputs were the same. Every module that can provide a required type now
+  counts as upstream, so a change in any of them computes the reader again; this can recompute more than
+  strictly needed. Runs made with `extend` that reused `taxonomy_consensus` after such a change should be
+  repeated. Tests: `tests/test_extend_typed_upstream.py`.
+
 - **What a module reads from other modules is derived from the plan and compared with its declarations.**
   `scripts/module_reads.py` takes every input that a job of another module writes, from the plan
   fingerprints. `scripts/module_conformance.py` (run by `scripts/check.py`) fails when a module reads

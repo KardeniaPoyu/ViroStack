@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
@@ -311,6 +312,50 @@ def module_entry(
     return replace(entry, upstream=tuple(dict.fromkeys(upstream)))
 
 
+def required_kinds(module) -> list[str]:
+    """Every product type a module names in ``requires``, optional and alternative ones included."""
+    kinds = []
+    for spec in declared_requirements(module, include_unrouted=True):
+        if isinstance(spec, dict):
+            kinds += spec.get("one_of") or [spec["optional"]]
+        else:
+            kinds.append(spec)
+    return kinds
+
+
+def with_typed_upstream(table, modules, builtin, dependencies):
+    """Add the providers of the typed inputs of each contributed module to its upstream.
+
+    Which provider a run reads depends on its configuration, so every module that can provide a
+    required type counts: a change in one of them may only recompute more, never keep a stale table.
+    """
+    providers: dict[str, list[str]] = defaultdict(list)
+    for name, module in modules.items():
+        for spec in declared_products(module, include_unrouted=True).values():
+            providers[spec["type"]].append(name)
+    direct, routed = {}, {}
+    for name, entry in table.items():
+        if name in builtin or name not in modules:
+            continue
+        kinds = required_kinds(modules[name])
+        routed[name] = tuple(dict.fromkeys((*entry.requires, *(k for k in kinds if k in dependencies))))
+        named = [dependencies[kind][1] for kind in kinds if kind in dependencies]
+        named += [other for kind in kinds for other in providers.get(kind, [])]
+        direct[name] = [other for other in dict.fromkeys(named) if other != name]
+    result = dict(table)
+    for name, named in direct.items():
+        upstream, waiting = dict.fromkeys(table[name].upstream), list(named)
+        while waiting:
+            other = waiting.pop(0)
+            if other == name or other in upstream:
+                continue
+            upstream[other] = None
+            waiting += direct.get(other, [])
+            waiting += table[other].upstream if other in table else ()
+        result[name] = replace(table[name], upstream=tuple(upstream), requires=routed[name])
+    return result
+
+
 def load_table(repo: Path) -> dict[str, ModuleEntry]:
     repo = Path(repo)
     raw = legacy_entries(repo)
@@ -344,4 +389,7 @@ def load_table(repo: Path) -> dict[str, ModuleEntry]:
         )
         if entry is not None:
             table[entry.name] = entry
-    return table
+    try:
+        return with_typed_upstream(table, modules, builtin, dependencies)
+    except ValueError as exc:
+        raise malformed(str(exc), str(repo)) from exc
