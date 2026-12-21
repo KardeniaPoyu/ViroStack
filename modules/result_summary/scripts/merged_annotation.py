@@ -2,8 +2,9 @@
 
 from compatibility_history import build_history
 from compatibility_view import write_annotation
-from merge_features import catalog_sizes, merge_features
+from merge_features import SOURCE_HEADERS, catalog_sizes, merge_features
 
+from lib.feature_products import retained_feature_fields
 from lib.tables import read_tsv
 
 
@@ -16,6 +17,21 @@ def merge_declared_features(catalog, products, stage, results):
         sources_name="feature_sources.tsv",
         status_name="feature_status.json",
     )
+
+
+def legacy_feature_metadata(explicit, provenance):
+    """Feature columns and source rows of explicitly selected products, as the summary status lists them."""
+    by_name = {item["source"]: item for item in provenance}
+    columns, sources = [], []
+    for name, spec in explicit.items():
+        receipt = by_name[name]
+        fields = retained_feature_fields(spec["fields"], receipt)
+        prefix = name.replace(".", "__")
+        columns.extend(
+            {"source": name, "column": f"{prefix}__{field}", **metadata} for field, metadata in fields.items()
+        )
+        sources.append({key: receipt[key] for key in SOURCE_HEADERS})
+    return columns, sources
 
 
 def write_merged_annotation(catalog, products, stage, provenance, history, output, *, sizes=None):

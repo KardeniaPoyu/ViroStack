@@ -3,12 +3,10 @@
 import tempfile
 from pathlib import Path
 
-from merge_features import SOURCE_HEADERS
-from merged_annotation import merge_declared_features, write_merged_annotation
+from merged_annotation import legacy_feature_metadata, merge_declared_features, write_merged_annotation
 from retained_projection_inputs import project_retained_inputs
 
 from lib.atomic_json import atomic_json
-from lib.feature_products import retained_feature_fields
 
 NORMALIZED = "retained_inputs"
 PRIMARY = (
@@ -31,20 +29,6 @@ def _projection_groups(observations, states, products):
         groups[name] = rows
         source_states[name] = states.get(source, "completed")
     return groups, source_states
-
-
-def _legacy_feature_metadata(explicit, provenance):
-    by_name = {item["source"]: item for item in provenance}
-    columns, sources = [], []
-    for name, spec in explicit.items():
-        receipt = by_name[name]
-        fields = retained_feature_fields(spec["fields"], receipt)
-        prefix = name.replace(".", "__")
-        columns.extend(
-            {"source": name, "column": f"{prefix}__{field}", **metadata} for field, metadata in fields.items()
-        )
-        sources.append({key: receipt[key] for key in SOURCE_HEADERS})
-    return columns, sources
 
 
 def write_retained_annotation(
@@ -90,7 +74,7 @@ def write_retained_annotation(
         specifications = {**products, **retained}
         merged = folder / "merged"
         provenance = merge_declared_features(catalog, specifications, merged, results)
-        legacy_columns, legacy_sources = _legacy_feature_metadata(explicit, provenance)
+        legacy_columns, legacy_sources = legacy_feature_metadata(explicit, provenance)
         passthrough = {item["column"].replace("__", "."): item["column"] for item in legacy_columns}
         history = {"emitter_order": list(retained), "passthrough": passthrough, "states": states}
         write_merged_annotation(catalog, specifications, merged, provenance, history, output)
