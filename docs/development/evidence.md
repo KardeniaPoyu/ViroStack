@@ -194,6 +194,6 @@ produces.
 
 Before a public release: license clearance for code, models and test data; citation ownership;
 validated supported environments and resources; a real scheduler pilot; checked documentation
-examples. The public name, license and authorship are deferred by the owner to the paper; until
-then the repository is an internal development candidate. Modules without real-tool evidence may
+examples. `v0.1.0-alpha.1` (2026-12-22) is public under the MIT licence as an alpha: not every gate
+above is met, and the release notes say so. Modules without real-tool evidence may
 stay visible but are not advertised as production-supported.

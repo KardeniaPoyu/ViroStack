@@ -405,9 +405,9 @@ Claims that may be made **only after** the feature exists and its check passes:
 | Avoid | Why | Use instead |
 |---|---|---|
 | first, only, unique, novel framework | A survey of about thirty sources cannot show absence; neighbours exist in every claim area (sections 1-6). | Describe what ViroStack records or does; compare only with named tools and "of those reviewed". |
-| auditable virome conclusions, audit | The audit feature (D1) does not exist; "audit" also names run-lineage tools (Clew). | "Provenance-recording workflow" now; "result checks over product tables" after D1. |
-| submission-ready, RO-Crate export, MIUViG-compliant | No exporter, no MIUViG mapping yet; a plugin exists (3.2). | Say what exists; wait for validation. |
-| lock, locked, pinned project | The project lock is planned; Snakedeploy and conda pin files already use "pin". | "Frozen release" (existing), "project lock" only after A1. |
+| auditable virome conclusions, audit | The `audit` command (D1) is tested on hand-made records only; "audit" also names run-lineage tools (Clew). | "Provenance-recording workflow" now; "result checks over product tables" after D1. |
+| submission-ready, RO-Crate export, MIUViG-compliant | `export` and `crate` exist, tested on hand-made records only; no deposit tables yet; a plugin exists (3.2). | Say what exists; wait for validation. |
+| lock, locked, pinned project | The project lock exists (`virostack.lock`) and pins the release only; Snakedeploy and conda pin files already use "pin". | "Frozen release" (existing), "project lock" only after A1. |
 | reproducible (alone), guarantees reproducibility | Generic; used by ViWrap, WtP and others; depends on databases and hardware. | "Records the code, environments and database receipts used." |
 | FAIR, compliant, standard-conforming | Not tested against any standard. | Name the standard and the check that was run. |
 | validated, production-ready, benchmarked | The changelog states production claims are gated; Mock15 is not run. | Use the level in [evidence](../evidence.md). |

@@ -34,7 +34,7 @@ Choose the analyses in a project configuration, then add to the study as your qu
 
 - **Declare the study, not the steps.** Say what you have and which analyses you want. A sample table and one short configuration are enough: ViroStack works out the jobs, tools and databases behind it, and names what is missing before anything runs.
 - **Start anywhere.** Begin with raw reads, assemblies, viral sequences, a finished catalog or another workflow's results.
-- **Keep going, never start over.** Add an analysis or change a setting months later. One screen shows what is kept, what is computed again and why.
+- **Keep the study going.** Add an analysis or change a setting months later. Results that still apply are reused, and one screen shows what is kept, what is computed again and why.
 - **Swap the parts, keep the study.** 43 modules to switch on or off, and room for your own. See how far a change reaches before you make it.
 - **Know exactly what you ran.** Every run records its code, databases and environments, and one command drafts the methods text for your paper.
 - **Bring your AI.** People and assistants follow the same guides, and errors come with the next step to take.
