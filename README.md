@@ -20,7 +20,7 @@
   <a href="#modules">Modules</a> ·
   <a href="#outputs">Outputs</a> ·
   <a href="#ask-your-ai">AI assistants</a> ·
-  <a href="#under-the-hood">Under the hood</a> ·
+  <a href="#features">Features</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="docs/usage/quickstart.zh.md">中文</a>
 </p>
@@ -197,9 +197,9 @@ Each run records them. `python scripts/pipeline.py methods --run RUN` writes a m
 
 </details>
 
-## Under the hood
+## Features
 
-For readers who want to know what keeps a long study in order.
+The [highlights](#highlights) in more detail.
 
 **Change with care**
 

@@ -46,7 +46,7 @@
   "workflow/scripts/catalogs/validate_dvf.py": "9d520bf2829b7d9a7a2b4e9577c5be8858e823349b5071a17e39075123022794",
   "workflow/scripts/catalogs/validate_vibrant.py": "24b01a39de59ac714ef6ed423c8b921050ddff916d3653a903bef8e2129111a2",
   "workflow/scripts/control/config.py": "a4a73a80e20ec72d389c43abc48cfec41a3eaf38f3b5edfde99d83a3fb951ef6",
-  "workflow/scripts/control/errors.py": "b820d4574904ff76edb48844fe45bf57b847c5c81f1b34c2610bea23341d3ad5",
+  "workflow/scripts/control/errors.py": "279a536a1e7e053188648ae39e18d822eb1f130672c4ac47c85b21f4d8bfa0e8",
   "workflow/scripts/control/identity.py": "87b552b87ec68e24fbf78f7c8d4970275cbd0e48564ed794890675d3fb67f5aa",
   "workflow/scripts/control/module_api.py": "ff70853914e34d3ffdc544a54a34f35e554cb203ee7b48f50b338d8a7de821db",
   "workflow/scripts/control/module_hooks.py": "3a24ffa0c525e9f235257feae210369b58c8b9d082750138b13df9cc0a131863",
