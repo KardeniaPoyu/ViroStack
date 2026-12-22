@@ -1,5 +1,13 @@
 name: structural checks
-on: [push, pull_request, workflow_dispatch]
+# Pull requests, and by hand before a release is tagged. A plain push runs nothing: developers run
+# scripts/check.py before committing.
+on:
+  pull_request:
+  workflow_dispatch:
+# A newer commit replaces the run of an older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   python:
     runs-on: ubuntu-latest
@@ -25,7 +33,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements-dev.txt "snakemake${{ matrix.snakemake }}" ruff==0.5.5 snakefmt==2.1.0
       # The same command developers run locally.
-      - run: python scripts/check.py
+      - run: python scripts/check.py --jobs auto
   docs:
     runs-on: ubuntu-latest
     name: documentation site
@@ -38,8 +46,8 @@ jobs:
       - run: mkdocs build --strict -d "$RUNNER_TEMP/site"
   small-example:
     # The README's first steps and the synthetic catalog example, with the real tools on Linux.
-    # It downloads the tools, so it runs for a tag or when started by hand, not on every push.
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    # It downloads the tools, so it runs only when started by hand.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     name: small example with real tools (Linux)
     timeout-minutes: 60
