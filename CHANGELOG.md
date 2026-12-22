@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.2 — first release archived on Zenodo
+
+No method change and no change to any result. Documentation and metadata only:
+
+- The README, `docs/development/evidence.md` and `docs/development/roadmap/prior-art.md` now describe
+  what `extend` can reuse today and the release status as they are.
+- `CITATION.cff` carries the release date; the Zenodo DOI is added after this release is archived.
+- `v0.1.0-alpha.1` was published before the repository was connected to Zenodo and has no archive of its own.
+
 ## 0.1.0-alpha.1 — first public alpha
 
 ### Method changes and fixes (route-2 paper release)

@@ -3,7 +3,8 @@ message: "If you use ViroStack, please cite it using the metadata below."
 title: "ViroStack"
 abstract: "A modular Snakemake workflow for virome analysis from reads, assemblies, viral sequences or an existing vOTU catalog."
 type: software
-version: "0.1.0-alpha.1"
+version: "0.1.0-alpha.2"
+date-released: 2026-12-22
 license: MIT
 repository-code: "https://github.com/skitse/ViroStack"
 authors:
@@ -12,4 +13,4 @@ authors:
     email: sonnet@muc.edu.cn
     affiliation: "Minzu University of China; University College Cork"
   - name: "Boa Yang Lab"
-# Add the Zenodo DOI (identifiers) and date-released when v0.1.0-alpha.1 is tagged.
+# Add the Zenodo DOI (identifiers) after the first release that Zenodo archives (v0.1.0-alpha.2).
