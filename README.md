@@ -12,6 +12,7 @@
   <a href="docs/usage/running.md"><img alt="Platform: Linux x86_64" src="https://img.shields.io/badge/platform-Linux%20x86__64-555555?logo=linux&logoColor=white"></a>
   <a href="https://github.com/skitse/ViroStack/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/skitse/ViroStack/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <a href="https://doi.org/10.5281/zenodo.25524167"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.25524167.svg"></a>
 </p>
 
 <p align="center">

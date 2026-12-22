@@ -13,4 +13,10 @@ authors:
     email: sonnet@muc.edu.cn
     affiliation: "Minzu University of China; University College Cork"
   - name: "Boa Yang Lab"
-# Add the Zenodo DOI (identifiers) after the first release that Zenodo archives (v0.1.0-alpha.2).
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25524168"
+    description: "Archived copy of v0.1.0-alpha.2 on Zenodo"
+  - type: doi
+    value: "10.5281/zenodo.25524167"
+    description: "All versions: always resolves to the latest archived release"
