@@ -8,3 +8,80 @@ evidence:
   level: <=L2
   record: Synthetic table fixtures compare the separate report with the compatibility writer.
   next_gate: Compare the three report modes against frozen reference outputs.
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  amg:
+    scope: run
+    kind: table
+    summary: Saved AMG gene evidence; every mode of the report reads it.
+    contract:
+      format: amg_evidence genes.tsv; context also needs gene_position, start_position, end_position, review_reason, tiers also ko_id, max_tpm, mean_tpm, sample_count
+      columns:
+      - scaffold
+      - amg_flags
+      - evidence_tier
+    reader: modules/amg_summary/scripts/report.py:GENE_COLUMNS
+  dramv:
+    scope: run
+    kind: table
+    summary: DRAM-v annotations for the context view (needed when context is on).
+    contract:
+      format: DRAM-v annotate annotations.tsv (native)
+      columns:
+      - scaffold
+      - gene_position
+      - start_position
+      - end_position
+    reader: modules/amg_summary/scripts/report.py:a.dramv
+  host_consensus:
+    scope: run
+    kind: table
+    summary: Saved host consensus for the hosts view (needed when hosts is on).
+    contract:
+      format: host consensus table, one row per vOTU, no repeated vOTU
+      key: votu
+      columns:
+      - votu
+      - candidate_host_consensus
+      - consensus_status
+    reader: modules/amg_summary/scripts/report.py:def saved_hosts
+  annotation:
+    scope: run
+    kind: table
+    summary: Catalog annotation table; compatibility input, given with abundance, summary_status and sources.
+    contract:
+      format: result_summary annotation table, one row per vOTU
+      key: votu
+      columns:
+      - votu
+    reader: modules/amg_summary/scripts/report.py:def main
+  abundance:
+    scope: run
+    kind: table
+    summary: Long abundance table; compatibility input, given with annotation, summary_status and sources.
+    contract:
+      format: long table (sample may stand for sample_id)
+      columns:
+      - sample_id
+      - votu
+      - tpm
+    reader: modules/amg_summary/scripts/report.py:def main
+  summary_status:
+    scope: run
+    kind: file
+    summary: result_summary status record; compatibility input, given with the other three.
+    contract:
+      format: status.json with the public states "state" and "abundance"
+    reader: modules/amg_summary/scripts/report.py:a.summary_status
+  sources:
+    scope: run
+    kind: table
+    summary: result_summary source states; compatibility input, given with the other three.
+    contract:
+      format: sources.tsv of result_summary
+      columns:
+      - source
+      - state
+    reader: modules/amg_summary/scripts/report.py:def rows

@@ -54,3 +54,25 @@ legacy_summary_readers:
 
 legacy_summary_adapters:
   phabox: {order: 20, columns: [Accession, Lineage]}
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  table:
+    scope: run
+    kind: table
+    summary: Saved PhaBOX table (source saved).
+    contract:
+      format: PhaBOX result table (Accession, Lineage, Genus, GenusCluster, TYPE, PhaTYPScore, Host, CHERRYScore, Method, Host_NCBI_lineage, Host_GTDB_lineage; only Accession is required)
+      key: Accession
+      columns:
+      - Accession
+    reader: modules/phabox/scripts/saved_table.py:def phabox_records
+  source_status:
+    scope: run
+    kind: file
+    summary: Optional state receipt of the run that wrote the saved table.
+    contract:
+      format: status.json with a public "state"
+      key: state
+    reader: modules/phabox/scripts/publish.py:def project

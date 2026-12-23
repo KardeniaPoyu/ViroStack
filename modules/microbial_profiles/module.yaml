@@ -77,3 +77,7 @@ assay_requirement:
   assay: metagenome
   message: 'MAG construction/community profiling require assay: metagenome; do not infer community representation
     from enriched viromes'
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  metaphlan_index: An index name inside the registered MetaPhlAn database.

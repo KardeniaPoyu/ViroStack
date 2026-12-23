@@ -46,3 +46,51 @@ legacy_verification:
 
 contract_checks:
   amg_positive_samples: {order: 70, contract: samples, function: check_amg_samples}
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  annotations:
+    scope: run
+    kind: table
+    summary: DRAM-v annotations of the catalog, instead of viral_annotation's.
+    contract:
+      format: DRAM-v annotate annotations.tsv (native)
+      key: scaffold
+    reader: modules/viral_annotation/hooks.py:def dramv_native
+  quality_summary:
+    scope: run
+    kind: table
+    summary: CheckV quality of the vOTU representatives.
+    contract:
+      format: CheckV quality_summary.tsv of the representatives
+      key: contig_id
+    reader: modules/amg_evidence/rules.smk:AMG_SETTINGS["quality_summary"]
+    stands_in_for:
+    - catalog_quality
+  checkv_contamination:
+    scope: run
+    kind: table
+    summary: CheckV host-region coordinates.
+    contract:
+      format: CheckV contamination.tsv of the same CheckV run
+      key: contig_id
+    reader: modules/amg_evidence/rules.smk:AMG_SETTINGS["checkv_contamination"]
+  abundance:
+    scope: run
+    kind: table
+    summary: TPM matrix AMG detection comes from.
+    contract:
+      format: vOTU x sample TPM matrix
+      key: vOTU
+    reader: modules/amg_evidence/hooks.py:def amg_abundance
+    stands_in_for:
+    - viral_abundance
+  contamination_flags:
+    scope: run
+    kind: table
+    summary: Carrier-vOTU flags.
+    contract:
+      format: contamination_flags votu_flags.tsv
+      key: votu
+    reader: modules/amg_evidence/hooks.py:def amg_context_settings

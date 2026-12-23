@@ -28,3 +28,43 @@ method_tools:
     - IQ-TREE
     - - iqtree
     - iqtree
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  families:
+    scope: run
+    kind: fasta
+    summary: Curated marker families.
+    contract:
+      format: 'references: reference proteins FASTA; mapping: TSV'
+      columns:
+      - protein_id
+      - votu
+      - family
+      - homology_status
+    reader: modules/marker_tree/rules.smk:MT["families"]
+    rows:
+      paths:
+      - references
+      - mapping
+      fields:
+      - family
+      - reference_version
+  proteins:
+    scope: run
+    kind: fasta
+    summary: Proteins to place, instead of inputs.proteins or the run's predicted proteins.
+    contract:
+      key: protein ids
+    reader: modules/marker_tree/rules.smk:MT["proteins"]
+  quality_summary:
+    scope: run
+    kind: table
+    summary: CheckV quality of the representatives.
+    contract:
+      format: CheckV quality_summary.tsv
+      key: contig_id
+    reader: modules/marker_tree/rules.smk:MT["quality_summary"]
+    stands_in_for:
+    - catalog_quality

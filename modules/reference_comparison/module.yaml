@@ -14,3 +14,21 @@ evidence:
   record: ''
   next_gate: Reference identities
   execution_content: ''
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  catalogs:
+    scope: run
+    kind: fasta
+    summary: Versioned reference catalogs.
+    contract:
+      format: reference catalog nucleotide FASTA
+      key: FASTA sequence ids
+    reader: modules/reference_comparison/rules.smk:RC["catalogs"]
+    rows:
+      paths:
+      - fasta
+      fields:
+      - id
+      - version

@@ -114,7 +114,7 @@ evidence:
     in `tests/test_catalog_pair_ani.py`)'
   next_gate: Pinned-environment run (BLAST 2.17.0) of the changed protocol through `pipeline.py`; viral identity,
     concurrent reference-database use
-  execution_content: '`alone/viral_catalog` `c80866291d6f` watched from `ea9648c` (2026-11-16); the pilot projects''
+  execution_content: '`alone/viral_catalog` `07403d4a33b2` watched from `ea9648c` (2026-11-16); the pilot projects''
     content was not recorded; execution content changed since (2026-11-19: pair ANI by unique columns as the default,
     `btop` in the BLAST output. 2026-11-19, decision B4-D3: `pair_ani_audit.tsv` is a declared result in `results/viral_catalog/`,
     and aniclust runs a second time with the outcomes of all order-sensitive pairs reversed, reported in `status.json`;
@@ -134,7 +134,7 @@ evidence:
     surrounding spaces or non-decimal text; they validate saved products only, so commands and outputs are unchanged.
     2026-11-27, merge of main `62be708` into plugin-refactor: `lib/tables.py` writes result tables with the normal
     file mode instead of mkstemp''s 0600 (main `88b5dd2`); table contents and commands unchanged. 2026-12-05, R28 (owner decision B): the producer scripts write the public state word in status.json (completed, empty_candidates, filtered_all) instead of the older succeeded, no_candidates, all_filtered; only that word changes, no command, table or scientific output. 2026-12-21: this manifest declares the tables result_summary
-    reads from the module (legacy_summary_sources); no command changes.'
+    reads from the module (legacy_summary_sources); no command changes. 2026-12-23, takeover merge: only the `imports:` declarations of module.yaml were added; no command, script or environment changed.'
 method_tools:
   blast:
     order: 10
@@ -208,3 +208,21 @@ legacy_summary_sources:
   # Read from the typed membership product instead when nothing else needs the retained route.
   members: {order: 60, table: members.tsv, typed_product: membership}
   clusters: {order: 61, table: clusters.tsv, typed_product: membership}
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  anicalc_script:
+    scope: run
+    kind: file
+    summary: An anicalc script instead of the vendored one (tool code).
+    contract:
+      format: CheckV anicalc.py
+    reader: modules/viral_catalog/rules.smk:anicalc_script
+  aniclust_script:
+    scope: run
+    kind: file
+    summary: An aniclust script instead of the vendored one (tool code).
+    contract:
+      format: CheckV aniclust.py
+    reader: modules/viral_catalog/rules.smk:aniclust_script

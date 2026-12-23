@@ -75,3 +75,14 @@ legacy_summary_readers:
 legacy_summary_sources:
   # CrisprOpenDB is parallel host evidence. An explicit import replaces this module's features product.
   crispropendb: {order: 30, table: host_evidence.tsv, status: status.json, replaced_product: features, typed_product: features}
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  cli:
+    scope: run
+    kind: file
+    summary: The upstream CrisprOpenDB command-line script (tool code).
+    contract:
+      format: CL_Interface.py inside a complete CrisprOpenDB source checkout
+    reader: modules/crispr_host_prediction/rules.smk:_crispr["cli"]

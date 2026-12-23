@@ -121,7 +121,7 @@ contain `{sample}`; run-level ones may not. `{sample}` is the only placeholder.
 
 | Key | Required | Meaning |
 |---|---|---|
-| `schema_version` | yes | `1` |
+| `schema_version` | yes | `1`, or `2` for the additions in [schema 2](#schema-2-any-import-point-several-markers-converters) |
 | `name` | yes | Lower-case letters, digits and hyphens; names the generated files |
 | `description` | yes | One or two sentences: which workflow and version the layout describes; copied into the config comment and the record |
 | `samples` | yes | `folders`: a glob under the run directory; every matching directory is one sample, named after the folder. Optional `name_pattern`: a regular expression folder names must also match. Names must be valid sample ids (letters, digits, `_`, `.`, `-`, starting with a letter or digit) |
@@ -190,7 +190,99 @@ A stage that imports `viral_candidates` needs a recipe that reads them (`viral_q
 | Every file the stage imports exists and is non-empty (except the empty-FASTA rule above); a fallback only when its condition allows it | [IMP002](errors.md#imp002) |
 | Marker sample count equals the folders; folder names are sample ids; FASTA ids equal provenance ids; matrices agree with each other, with the catalog and with the folders; every cluster member is in the members table, whose samples all have folders | [IMP003](errors.md#imp003) |
 | The generated configuration loads (for example no unknown module parameter in a recipe file) | [IMP006](errors.md#imp006) |
+| A converter can convert its product: every identifier matches, none collide, the columns exist (schema 2) | [IMP007](errors.md#imp007) |
+| Every module left on downstream of a replaced module finds the product it needs bound (schema 2 and 1) | [IMP008](errors.md#imp008) |
 | No file `init` would write exists | [PRJ001](errors.md#prj001) |
+
+## Schema 2: any import point, several markers, converters
+
+Schema 1 knows eleven products. Every other file ViroStack accepts from outside the run (MAGs and their
+quality table, recorded CRISPR arrays, annotation tables for the summary, CheckV tables for the AMG
+evidence ...) is an *import point*: a field declared once by the module that reads it.
+[Import points](../development/import-points.md) lists every one with its scope, kind, contract and
+the code that checks it. A `schema_version: 2` layout binds products to import points by name. Everything
+of schema 1 stays, with these changes:
+
+- `products:` (top level) maps a product name to `import:` (an import point of scope `run`) and `path:`
+  (a run-level template). A point that holds a list takes `paths:` (a list of templates); a point of
+  rows (`reference_comparison.catalogs`, `marker_tree.families`) takes `paths:` (its path fields) and
+  `row:` (its other fields). `note:` is shown in the config comment. A stage lists the products it
+  imports under `products:`; `init` writes each into its field (`inputs.NAME` or
+  `modules.MODULE.parameters...`). A product whose module the recipe leaves off is not written; the
+  config comment and the record say "not bound".
+- `sample_products` may fill any samples-table import point, including `viral_candidates_provenance`.
+- Each stage has `markers:` instead of `marker:`, a list of which every one must pass:
+  `table_row` (the schema-1 marker), `files_exist` (a list of templates: each file present and non-empty;
+  one with `{sample}` is checked for every sample folder) and `nextflow_trace` (`path` of a Nextflow
+  trace file, `processes` and `per_sample`, default true: every named process has a task with status
+  `COMPLETED` once per sample folder; a task that failed and never completed is refused; a process is
+  matched by the trace's `process` column or the task name before ` (`, also after a `WORKFLOW:` prefix).
+  A missing marker file means the stage has not finished; `also_finished_by` works as in schema 1.
+  Tasks a resumed Nextflow run reports as `CACHED` do not count.
+- `convert:` on a product of one path (or a sample product of one column) lists steps, each a mapping with
+  one key, applied in order. Tables: `delimiter` (first step: the source's delimiter; the output is
+  tab-separated), `rename_columns` (`{OLD: NEW}`), `select_columns` (a list, in output order) and
+  `rewrite_ids` (`{column, pattern, replacement}`). FASTA: `rewrite_ids` (`{pattern, replacement}`, the
+  header's first word). `pattern` must match a whole identifier; `replacement` may use groups (`\1`) and,
+  for a sample product, `{sample}`. An identifier the pattern does not match, or two identifiers rewritten
+  to one, is refused (IMP007). The converted file is written to `DIR/inputs/NAME-converted/PRODUCT/[SAMPLE/]`
+  (a pilot: `DIR/inputs/NAME-pilot/converted/`); the source is only read. The record lists, per
+  conversion, source path and SHA-256, output path and SHA-256 and the steps.
+
+The completeness check (IMP008, both schemas): when a stage replaces a module whose product another
+enabled module needs, and no binding, no remaining module and no value in the recipe supplies it, `init`
+refuses and names the import point to bind. Which modules need which product is declared with the import
+point (`stands_in_for`, and `needed_by` for the shared fields); where a reader can do without the
+product, nothing is declared and `check` reports what is missing.
+
+```yaml
+schema_version: 2
+name: tidepool
+description: The Tidepool workflow, version 1 (commit def5678), directory layout of its runs.
+samples:
+  folders: per_sample/*
+sample_products:
+  reads:
+    columns:
+      read1: per_sample/{sample}/trimmed/{sample}_R1.fq.gz
+      read2: per_sample/{sample}/trimmed/{sample}_R2.fq.gz
+  contigs:
+    columns:
+      contigs: per_sample/{sample}/assembly/contigs.fasta
+    convert:
+      - rewrite_ids: {pattern: 'c(\d+)', replacement: '{sample}_contig_\1'}
+run_products:
+  catalog: vcat/representatives.fna
+products:
+  arrays:
+    import: crispr.import_arrays
+    path: crispr/arrays.json
+  genomes:
+    import: mag_catalog.genomes
+    path: mags/genomes
+  mag_quality:
+    import: mag_catalog.quality_table
+    path: mags/quality.csv
+    convert:
+      - delimiter: ","
+      - rename_columns: {Bin: mag_id, Compl: completeness, Contam: contamination}
+      - rewrite_ids: {column: mag_id, pattern: 'bin\.(\d+)', replacement: 'MAG_\1'}
+      - select_columns: [mag_id, completeness, contamination, selected, genome_sha256]
+stages:
+  binned:
+    markers:
+      - table_row: {path: done/catalog.tsv, status_column: state, pass_value: OK}
+      - files_exist:
+          - mags/quality.csv
+      - nextflow_trace: {path: pipeline_info/trace.txt, processes: [ASSEMBLE, BIN]}
+    sample_products: [reads, contigs]
+    run_products: [catalog]
+    products: [arrays, genomes, mag_quality]
+    replaces: [qc, host_filter, assembly, viral_detection, viral_quality, viral_catalog, mag_binning,
+      mag_quality]
+```
+
+`tests/test_layout_import_schema2.py` runs this kind of layout on a mock run and can serve as a template.
 
 ## Settings that change what a continued run reports
 

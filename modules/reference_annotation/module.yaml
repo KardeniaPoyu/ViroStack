@@ -33,3 +33,46 @@ snapshot_assets:
   - setting: faprotax.script
     when:
       setting: faprotax.enabled
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  ictv_join.join_key_left: A column name.
+  ictv_join.join_key_right: A column name.
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  phrog_metadata.annotation_table:
+    scope: run
+    kind: table
+    summary: PHROG metadata.
+    contract:
+      format: PHROG annotation table
+    reader: modules/reference_annotation/rules.smk:PHROG["annotation_table"]
+  phrog_metadata.hhm_dir:
+    scope: run
+    kind: directory
+    summary: PHROG HHM profiles.
+    contract:
+      format: PHROG HHM profiles
+    reader: modules/reference_annotation/rules.smk:PHROG["hhm_dir"]
+  ictv_join.taxonomy_table:
+    scope: run
+    kind: table
+    summary: Table joined with the ICTV taxonomy.
+    contract:
+      format: taxonomy table joined on join_key_left
+    reader: modules/reference_annotation/rules.smk:ICTV["taxonomy_table"]
+  faprotax.script:
+    scope: run
+    kind: file
+    summary: A FAPROTAX script instead of the bundled one (tool code).
+    contract:
+      format: FAPROTAX collapse_table.py
+    reader: modules/reference_annotation/rules.smk:FAP["script"]
+  faprotax.taxonomy_table:
+    scope: run
+    kind: table
+    summary: 'Taxonomy table for taxonomy_source: external.'
+    contract:
+      format: taxonomy TSV (taxonomy_format)
+    reader: modules/reference_annotation/rules.smk:FAP["taxonomy_table"]

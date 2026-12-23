@@ -33,3 +33,16 @@ method_tools:
     - GUNC
     - - gunc
     - gunc
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  genomes:
+    scope: run
+    kind: directory
+    summary: Candidate genomes, when mag_binning is off.
+    contract:
+      format: one FASTA per candidate genome
+    reader: modules/mag_catalog/hooks.py:def mag_external_genomes
+    alternatives:
+    - inputs.mags

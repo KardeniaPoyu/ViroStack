@@ -1,0 +1,90 @@
+# Import points of the control layer: the shared fields outside modules/ through which a project hands
+# ViroStack files produced elsewhere (decision T-D1, docs/development/import-points.md). A module's own
+# import points are declared in its modules/NAME/module.yaml under `imports:`. The keys are described in
+# workflow/scripts/control/import_points.py. A declaration describes an existing field; it changes nothing.
+#
+# stands_in_for and needed_by drive the completeness check of `init --import-layout` (decision T-D5):
+# when every stands_in_for module is off and a needed_by module is on, the point must be bound. They are
+# declared only where the reading code needs the product unconditionally.
+samples:
+  read1:
+    scope: sample
+    kind: file
+    summary: First mate of the paired raw (or already cleaned) reads.
+    contract: {format: "FASTQ (gzip allowed), paired with read2 by order"}
+    reader: workflow/scripts/control/config.py:def reads
+    stands_in_for: [qc, host_filter]
+    needed_by: [assembly, viral_abundance, microdiversity]
+  read2:
+    scope: sample
+    kind: file
+    summary: Second mate of the paired reads.
+    contract: {format: "FASTQ (gzip allowed), paired with read1 by order"}
+    reader: workflow/scripts/control/config.py:def reads
+    stands_in_for: [qc, host_filter]
+    needed_by: [assembly, viral_abundance, microdiversity]
+  contigs:
+    scope: sample
+    kind: fasta
+    summary: The sample's assembled contigs.
+    contract: {key: "FASTA sequence ids, unique within the sample"}
+    reader: modules/assembly/hooks.py:def contigs
+    stands_in_for: [assembly]
+    needed_by: [viral_detection, crispr, euk_rrna]
+  viral_candidates:
+    scope: sample
+    kind: fasta
+    summary: The sample's viral candidate sequences, judged by viral_quality and clustered by viral_catalog.
+    contract: {key: "FASTA sequence ids, unique within the sample"}
+    reader: modules/viral_detection/hooks.py:def candidates
+    stands_in_for: [viral_detection]
+    needed_by: [viral_quality]
+  viral_candidates_provenance:
+    scope: sample
+    kind: table
+    summary: Caller support for each imported candidate, read when viral_quality uses imported support.
+    contract:
+      key: candidate_id
+      columns: [candidate_id, source_tools, sequence_sha256]
+    reader: modules/viral_quality/hooks.py:def candidate_provenance
+inputs:
+  viral_catalog:
+    scope: run
+    kind: fasta
+    summary: vOTU representatives, when the catalog is not built in this run.
+    contract: {key: "FASTA sequence ids (vOTU ids), unique"}
+    reader: modules/viral_catalog/hooks.py:def catalog
+    stands_in_for: [viral_catalog]
+    needed_by: [viral_abundance, viral_annotation, gene_sharing, host_prediction, catalog_quality, microdiversity]
+  viral_candidates:
+    scope: run
+    kind: fasta
+    summary: One candidate FASTA for samples without a viral_candidates column; viral_catalog collects it once.
+    contract: {key: "FASTA sequence ids, unique"}
+    reader: modules/viral_detection/hooks.py:def candidates
+  proteins:
+    scope: run
+    kind: fasta
+    summary: Predicted proteins of the catalog, instead of the run's own gene prediction.
+    contract: {format: protein FASTA of the catalog genes (as the gene prediction step writes it)}
+    reader: workflow/scripts/control/config.py:def proteins
+  mags:
+    scope: run
+    kind: directory
+    summary: A directory of MAG FASTA files, when no MAG module of this run makes them.
+    contract: {format: one FASTA per genome; the file name is the genome id}
+    reader: modules/mag_catalog/hooks.py:def mags
+  gff:
+    scope: run
+    kind: file
+    summary: Accepted by the configuration schema for gene coordinates; no rule of this release reads it.
+    contract: {format: GFF3}
+    reader: workflow/scripts/control/config.py:INPUTS
+# Fields that name a path but are not products of an earlier workflow.
+not_imports:
+  project.root: The project directory itself; data paths resolve against it.
+  run.directory: Where this run writes; never an input.
+  samples: The samples table; its columns are the sample-scope import points above.
+  databases: The databases file (databases.yaml); reference databases are registered there, not imported.
+  modules.*.config: A module's parameter file; the import points are the parameters it holds.
+  reuse: Written by `pipeline.py extend`; reuses products of an earlier ViroStack run by record.

@@ -52,3 +52,22 @@ compatibility_exports:
     names:
     - ANNOTATED_SETS
 legacy_method_api: true
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  databases: Resource ids registered in databases.yaml.
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  quality_table:
+    scope: run
+    kind: table
+    summary: Quality evidence of external MAGs.
+    contract:
+      key: mag_id
+      columns: [mag_id, completeness, contamination, selected, genome_sha256]
+    reader: modules/mag_catalog/mag.smk:modules.mag_annotation.quality_table
+    stands_in_for:
+    - mag_quality
+    alternatives:
+    - mag_catalog.quality_table

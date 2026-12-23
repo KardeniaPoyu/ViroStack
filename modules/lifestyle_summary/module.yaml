@@ -27,3 +27,42 @@ evidence:
   level: <=L2
   record: Synthetic parity compares both output tables against the legacy calculation.
   next_gate: Compare typed and legacy results for a completed run.
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  catalog_product: Qualified name of a votu_catalog@1 product of this run, not a path.
+  feature_product: Qualified name of a votu_features@1 product of this run, not a path.
+  abundance_product: Qualified name of an abundance_set@1 product of this run, not a path.
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  annotation:
+    scope: run
+    kind: table
+    summary: Saved annotation table with the PhaBOX lifestyle; legacy input, given with abundance.
+    contract:
+      format: result_summary annotation table, one row per vOTU (phabox_lifestyle, phabox_state when present)
+      key: votu
+      columns:
+      - votu
+    reader: modules/lifestyle_summary/scripts/run.py:def legacy_inputs
+  abundance:
+    scope: run
+    kind: table
+    summary: Long abundance table; legacy input, given with annotation.
+    contract:
+      format: long table (sample may stand for sample_id)
+      columns:
+      - sample_id
+      - votu
+      - tpm
+    reader: modules/lifestyle_summary/scripts/run.py:def legacy_inputs
+  source_status:
+    scope: run
+    kind: file
+    summary: Status record of the lifestyle source; optional, only with annotation and abundance.
+    contract:
+      format: status.json with a public "state"
+      key: state
+    reader: modules/lifestyle_summary/scripts/run.py:def legacy_inputs

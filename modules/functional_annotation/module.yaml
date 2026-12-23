@@ -47,3 +47,10 @@ method_tools:
     - AMRFinderPlus
     - - ncbi-amrfinderplus
     - amrfinderplus
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  diamond_databases: Resource ids registered in databases.yaml.
+  hmm_profiles: Resource ids registered in databases.yaml.
+  diamond_evidence: Evidence labels for the selected databases.
+  hmm_evidence: Evidence labels for the selected databases.

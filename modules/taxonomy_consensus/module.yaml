@@ -33,3 +33,18 @@ evidence:
 legacy_summary_derivations:
   # Summary source roles whose presence (from this run) needs this module (CFG026).
   consensus: {order: 10, reader: derive, sources: [genomad, phabox, imgvr], typed_product: taxonomy}
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  imgvr_metadata:
+    scope: run
+    kind: table
+    summary: IMG/VR metadata that gives the lineage of the reported IMG/VR target; read only when an IMG/VR feature product is selected.
+    contract:
+      format: IMG/VR sequence metadata TSV
+      key: UVIG
+      columns:
+      - UVIG
+      - Taxonomic classification
+    reader: modules/viral_annotation/scripts/native_tables.py:def imgvr_metadata

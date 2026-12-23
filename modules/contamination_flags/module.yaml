@@ -66,3 +66,30 @@ legacy_summary_readers:
 legacy_summary_sources:
   # Likely-bacterial / plasmid-like flags are appended as columns; nothing is filtered.
   contamination_flags: {order: 40, table: votu_flags.tsv, status: status.json, typed_product: flags}
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  ribosomal_protein_columns: DRAM-v column names, not files.
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  genomad_classification:
+    scope: run
+    kind: table
+    summary: geNomad aggregated classification of the representatives.
+    contract:
+      columns:
+      - seq_name
+      - chromosome_score
+      - plasmid_score
+      - virus_score
+      key: seq_name
+    reader: modules/contamination_flags/hooks.py:def contamination_genomad
+  dramv_annotations:
+    scope: run
+    kind: table
+    summary: DRAM-v annotations for the ribosomal-protein criterion.
+    contract:
+      format: DRAM-v annotate annotations.tsv (native)
+      key: scaffold
+    reader: modules/viral_annotation/hooks.py:def dramv_native

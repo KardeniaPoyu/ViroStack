@@ -12,3 +12,14 @@ evidence:
   record: ''
   next_gate: Real-tool run
   execution_content: ''
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  manifest:
+    scope: run
+    kind: table
+    summary: Collected MAGs from earlier runs.
+    contract:
+      format: MAG collection manifest (mode selected or candidates)
+    reader: modules/mag_collection/rules.smk:_collection_manifest

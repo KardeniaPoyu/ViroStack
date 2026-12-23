@@ -62,3 +62,11 @@ errors:
   next_step: 'Set `assay: metagenome` in CONFIG if the data are whole-community metagenomes, otherwise disable mag_binning
     and microbial_profiles. Ask the user if the assay is unclear.'
   after: CFG012
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  binners: Binner names.
+  concoct.clusters: A number.
+  concoct.iterations: A number.
+  focus_sample: A sample id.
+  coverage_samples: Sample ids.

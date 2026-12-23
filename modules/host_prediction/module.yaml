@@ -103,3 +103,43 @@ legacy_summary_sources:
     typed_product: features
     # The native directory goes with the record when the summary reads iPHoP through its adapter.
     companion: {adapter: iphop, role: iphop_native, table: prediction/native}
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  gtdb_release: A GTDB release name.
+  bacteria_outgroup: A genome id in the GTDB release.
+  archaea_outgroup: A genome id in the GTDB release.
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  gtdb_trees:
+    scope: run
+    kind: directory
+    summary: 'Externally generated host trees (build_trees: false).'
+    contract:
+      format: existing GTDB-Tk de novo trees
+    reader: modules/host_prediction/rules.smk:HOST_SETTINGS["gtdb_trees"]
+  tree_manifest:
+    scope: run
+    kind: table
+    summary: Manifest of the external trees.
+    contract:
+      format: manifest of the external trees
+    reader: modules/host_prediction/rules.smk:HOST_SETTINGS["tree_manifest"]
+  taxonomy:
+    scope: run
+    kind: table
+    summary: MAG taxonomy for build_trees.
+    contract:
+      columns:
+      - mag_id
+      - taxonomy
+      key: mag_id
+    reader: modules/host_prediction/rules.smk:HOST_SETTINGS["taxonomy"]
+  compatibility_evidence:
+    scope: run
+    kind: file
+    summary: GTDB release compatibility evidence for build_trees.
+    contract:
+      format: JSON compatibility evidence of the GTDB release
+    reader: modules/host_prediction/rules.smk:HOST_SETTINGS["compatibility_evidence"]

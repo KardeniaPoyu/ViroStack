@@ -4,7 +4,7 @@
   "modules/mag_annotation/scripts/publish_mag_features.py": "c71f3343c8b9962b5d4a7672b3055766e2974530c558676c30a37516d3f180b4",
   "modules/mag_catalog/scripts/operations.py": "67e59a62903d23752cf8000a38b1f81610235af01391afd19ff63ec88d900c26",
   "modules/mag_catalog/scripts/publish_mag_set.py": "cd972efef3f44a5432cfc4fd5419d0f375aa7361992f7e972db02f637e89563a",
-  "modules/viral_catalog/module.yaml": "eee06b2541d9e887d0d371150cf94271c2c9ab279609e95182c57f7125689fce",
+  "modules/viral_catalog/module.yaml": "3a9943a8efb2d84645e9e2b22b8e9db40163c997cfe8eaff488b708cdbaba759",
   "modules/viral_catalog/scripts/build_catalog.py": "63ccd8d97481c27e5f94fdcaf15b281067453c32d3ab08e0ae98f9f9ce35e384",
   "modules/viral_catalog/scripts/compatibility_features.py": "4c6f2884e3ef4678655483964429283dac8dfe4b37c794868739609913b0991c",
   "modules/viral_catalog/scripts/publish_products.py": "cab8e3169b000e6d5ba7ca8ff3384fd56f7a5e16a994c36fa15e0dcff9aecdff",

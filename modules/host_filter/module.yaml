@@ -37,3 +37,14 @@ method_read_sources:
   host_depleted:
     order: 1
     text: host-depleted reads
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  reference:
+    scope: run
+    kind: fasta
+    summary: Host genome; indexes are built inside the run.
+    contract:
+      format: host genome FASTA
+    reader: modules/host_filter/rules.smk:CTX.module("host_filter")["reference"]

@@ -126,3 +126,154 @@ verification_views:
     order: 20
     imports: imports
     files: {status: status.json, sources: sources.tsv}
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  feature_products: MODULE.PRODUCT names of this run's modules.
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  feature_imports:
+    scope: run
+    kind: file
+    summary: External vOTU feature products.
+    contract:
+      format: votu_features@1 manifest (JSON) naming its table and status
+    reader: modules/result_summary/hooks.py:def collect_summary_feature_inputs
+    many: true
+  imports.genomad:
+    scope: run
+    kind: table
+    summary: geNomad results.
+    contract:
+      format: geNomad taxonomy/classification table
+    reader: modules/result_summary/rules.smk:_summary_imports
+  imports.phabox:
+    scope: run
+    kind: table
+    summary: PhaBOX results.
+    contract:
+      format: PhaBOX results table
+    reader: modules/result_summary/rules.smk:_summary_imports
+  imports.imgvr:
+    scope: run
+    kind: table
+    summary: IMG/VR hits.
+    contract:
+      format: IMG/VR hit table
+    reader: modules/result_summary/rules.smk:_summary_imports
+  imports.imgvr_metadata:
+    scope: run
+    kind: table
+    summary: IMG/VR metadata, with imports.imgvr.
+    contract:
+      format: IMG/VR metadata
+    reader: modules/result_summary/rules.smk:_summary_imports
+  imports.iphop:
+    scope: run
+    kind: table
+    summary: iPHoP host predictions.
+    contract:
+      format: iPHoP host predictions
+    reader: modules/result_summary/rules.smk:_summary_imports
+  imports.dramv:
+    scope: run
+    kind: table
+    summary: DRAM-v annotations.
+    contract: &id001
+      format: DRAM-v annotate annotations.tsv (native)
+      key: scaffold
+    reader: modules/viral_annotation/hooks.py:def dramv_native
+  imports.eggnog:
+    scope: run
+    kind: table
+    summary: eggNOG-mapper annotations.
+    contract:
+      format: eggNOG-mapper annotations
+    reader: modules/result_summary/rules.smk:_summary_imports
+  imports.checkv:
+    scope: run
+    kind: table
+    summary: CheckV quality.
+    contract:
+      format: CheckV quality_summary.tsv
+      key: contig_id
+    reader: modules/result_summary/rules.smk:_summary_imports
+  imports.members:
+    scope: run
+    kind: table
+    summary: Catalog members (joint_id, sample_id or sample).
+    contract:
+      columns:
+      - joint_id
+      - sample_id
+      key: joint_id
+    reader: modules/viral_catalog/hooks.py:def imported_membership
+  imports.clusters:
+    scope: run
+    kind: table
+    summary: vOTU clusters.
+    contract:
+      format: representative TAB comma-separated members, no header
+      key: representative
+    reader: modules/viral_catalog/hooks.py:def imported_membership
+  imports.counts:
+    scope: run
+    kind: table
+    summary: Counts; one set of four matrices.
+    contract:
+      format: vOTU x sample counts matrix
+      key: vOTU
+    reader: modules/result_summary/hooks.py:def summary_abundance
+  imports.tpm:
+    scope: run
+    kind: table
+    summary: TPM; one set of four matrices.
+    contract:
+      format: vOTU x sample TPM matrix
+      key: vOTU
+    reader: modules/result_summary/hooks.py:def summary_abundance
+  imports.rpkm:
+    scope: run
+    kind: table
+    summary: RPKM; one set of four matrices.
+    contract:
+      format: vOTU x sample RPKM matrix
+      key: vOTU
+    reader: modules/result_summary/hooks.py:def summary_abundance
+  imports.mean_depth:
+    scope: run
+    kind: table
+    summary: Mean depth; one set of four matrices.
+    contract:
+      format: vOTU x sample mean depth matrix
+      key: vOTU
+    reader: modules/result_summary/hooks.py:def summary_abundance
+  imports.crispropendb:
+    scope: run
+    kind: table
+    summary: CrisprOpenDB host evidence.
+    contract:
+      format: crispr_host_prediction host_evidence.tsv
+    reader: modules/result_summary/rules.smk:_summary_imports
+  imports.contamination_flags:
+    scope: run
+    kind: table
+    summary: Contamination flags.
+    contract:
+      format: contamination_flags votu_flags.tsv
+      key: votu
+    reader: modules/result_summary/rules.smk:_summary_imports
+  extensions.amg_genes:
+    scope: run
+    kind: table
+    summary: AMG genes for the AMG extensions.
+    contract:
+      format: amg_evidence genes.tsv
+    reader: modules/amg_summary/legacy_reports.smk:_virome_ext["amg_genes"]
+  extensions.dramv_annotations:
+    scope: run
+    kind: table
+    summary: DRAM-v annotations for amg_context.
+    contract: *id001
+    reader: modules/viral_annotation/hooks.py:def dramv_native

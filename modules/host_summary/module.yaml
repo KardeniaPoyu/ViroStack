@@ -23,3 +23,28 @@ evidence:
   level: <=L2
   record: Synthetic table fixtures compare the compatibility projection with the previous writer.
   next_gate: Verify the compatibility tables against frozen reference outputs.
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  annotation:
+    scope: run
+    kind: table
+    summary: Saved annotation table with host columns; compatibility input, given with abundance.
+    contract:
+      format: result_summary annotation table, one row per vOTU, with the iphop_*, phabox_host* and imgvr_host* columns it has
+      key: votu
+      columns:
+      - votu
+    reader: modules/host_summary/scripts/summarize.py:def summarize_host
+  abundance:
+    scope: run
+    kind: table
+    summary: Long abundance table; compatibility input, given with annotation.
+    contract:
+      format: long table (sample may stand for sample_id)
+      columns:
+      - sample_id
+      - votu
+      - tpm
+    reader: modules/host_summary/scripts/summarize.py:def summarize_host

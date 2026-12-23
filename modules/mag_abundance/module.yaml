@@ -37,3 +37,7 @@ evidence:
     job; this branch has not run the module 2026-12-05, R28 (owner decision B): the producer scripts write the public state word in status.json (completed, empty_candidates, filtered_all) instead of the older succeeded, no_candidates, all_filtered; only that word changes, no command, table or scientific output.'
 
 sample_required: true
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  methods: CoverM method names.

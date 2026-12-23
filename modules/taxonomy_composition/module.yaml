@@ -7,3 +7,45 @@ evidence:
   level: <=L2
   record: Synthetic comparison with the retained result-table branch tests the output bytes.
   next_gate: Check whole-run integration on the locked acceptance replay.
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  annotation:
+    scope: run
+    kind: table
+    summary: Retained annotation table; all four retained inputs are required.
+    contract:
+      format: result_summary annotation table, one row per vOTU
+      key: votu
+      columns:
+      - votu
+    reader: modules/taxonomy_composition/scripts/run.py:def main
+  abundance:
+    scope: run
+    kind: table
+    summary: Retained long abundance table.
+    contract:
+      format: long table (sample may stand for sample_id)
+      columns:
+      - sample_id
+      - votu
+      - tpm
+    reader: modules/taxonomy_composition/scripts/run.py:def main
+  summary_status:
+    scope: run
+    kind: file
+    summary: Retained result_summary status record.
+    contract:
+      format: status.json with the public states "state" and "abundance"
+    reader: modules/taxonomy_composition/scripts/run.py:def main
+  sources:
+    scope: run
+    kind: table
+    summary: Retained result_summary source states.
+    contract:
+      format: sources.tsv of result_summary
+      columns:
+      - source
+      - state
+    reader: modules/taxonomy_composition/scripts/run.py:def main

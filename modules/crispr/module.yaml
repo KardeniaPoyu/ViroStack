@@ -31,3 +31,16 @@ method_tools:
     - crt
 
 sample_required: true
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  import_arrays:
+    scope: run
+    kind: file
+    summary: Recorded MinCED arrays of the same assemblies.
+    contract:
+      format: 'JSON manifest (schema_version 1): per sample the assembly SHA-256, MinCED version, min_repeats, spacer
+        FASTA and array GFF with SHA-256'
+      key: samples
+    reader: modules/crispr/hooks.py:def crispr_array_imports

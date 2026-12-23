@@ -61,5 +61,5 @@
   "wiring/mag_collection_selected",
   "wiring/native"
  ],
- "snakemake": "9.27.1"
+ "snakemake": "9.27.2"
 }

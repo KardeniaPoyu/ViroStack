@@ -29,3 +29,67 @@ evidence:
     test uses its own configuration, whose content was not recorded; execution content changed since (audits V15
     and V40, function table adapters and audit R28 join status, see CHANGELOG; local CLI tests cover typed/legacy
     and empty/no-edge/with-edge states)'
+
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  metadata:
+    scope: run
+    kind: table
+    summary: Sample metadata.
+    contract:
+      key: sample_id
+    reader: modules/mag_virus_integration/hooks.py:def mvi_input
+  taxonomy:
+    scope: run
+    kind: table
+    summary: MAG taxonomy.
+    contract:
+      key: mag_id
+    reader: modules/mag_virus_integration/hooks.py:def mvi_input
+    stands_in_for:
+    - mag_catalog
+  virus_abundance:
+    scope: run
+    kind: table
+    summary: Virus abundance.
+    contract:
+      format: result_summary abundance.tsv
+    reader: modules/mag_virus_integration/hooks.py:def mvi_input
+    stands_in_for:
+    - result_summary
+  host_evidence:
+    scope: run
+    kind: table
+    summary: Virus-host evidence.
+    contract:
+      format: host_prediction virus_host_evidence.tsv
+    reader: modules/mag_virus_integration/hooks.py:def mvi_input
+    stands_in_for:
+    - host_prediction
+  mag_function:
+    scope: run
+    kind: table
+    summary: MAG functions.
+    contract:
+      format: mag_annotation mag_function.tsv
+    reader: modules/mag_virus_integration/hooks.py:def mvi_input
+    stands_in_for:
+    - mag_annotation
+  mag_function_status:
+    scope: run
+    kind: table
+    summary: Status of an imported mag_function (typed adapter).
+    contract:
+      format: mag_annotation mag_function_status.tsv
+    reader: modules/mag_virus_integration/rules.smk:_mvi["mag_function_status"]
+  mag_abundance:
+    scope: run
+    kind: table
+    summary: Per-sample MAG abundance tables.
+    contract:
+      format: per-sample mag_abundance abundance.tsv
+    reader: modules/mag_virus_integration/rules.smk:_mvi["mag_abundance"]
+    many: true
+    stands_in_for:
+    - mag_abundance

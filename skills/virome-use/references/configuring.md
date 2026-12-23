@@ -37,7 +37,8 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
    of the earlier run are read in place, never copied or changed. Everything is checked first; a
    failure writes nothing and prints `IMP001` (stage not finished), `IMP002` (file missing or empty),
    `IMP003` (samples or tables disagree), `IMP004` (options), `IMP005` (layout file), `IMP006` (the
-   configuration would not load) or `PRJ001` (file exists). Do what its `NEXT:` says; never create,
+   configuration would not load), `IMP007` (a converter cannot convert a product), `IMP008` (a module
+   left on needs a product the stage leaves unbound) or `PRJ001` (file exists). Do what its `NEXT:` says; never create,
    touch or edit a file in the earlier run to get past a check. Pilot first (size it with [estimating-work](estimating-work.md)): add `--pilot-samples 3`
    (and `--pilot-votus 200` for a stage that imports the catalog); it writes
    `DIR/configs/from-NAME-pilot/config.yaml` with its own samples table and run directory.
@@ -47,7 +48,12 @@ Parameter meanings live in [configuration](../../../config/README.md) and in eac
    `samples.tsv` column find the per-sample file it writes; note any stand-in file it uses and the
    per-sample table that says when (a `fallback`), the provenance table of a candidate FASTA, the
    run-level catalog and matrix files (already in ViroStack's formats), and each stage's marker table.
-   Map each of its stages to the ViroStack modules whose work it did (`replaces`); when unsure, leave
+   Any other product (MAGs and their quality table, recorded CRISPR arrays, annotation tables ...) is
+   bound by `schema_version: 2` to an *import point* by name: every place ViroStack accepts an outside
+   file is listed in [import points](../../../docs/development/import-points.md). Schema 2 also takes
+   several markers per stage (`table_row`, `files_exist`, `nextflow_trace` for a Nextflow trace file)
+   and declarative `convert:` steps for a table or FASTA whose columns or identifiers differ (rename,
+   delimiter, select, rewrite ids by a regular expression; no code). Map each of its stages to the ViroStack modules whose work it did (`replaces`); when unsure, leave
    a module on and tell the user. Test the layout on a mock run as the page describes (two samples,
    tiny files, every marker; `init`, then `check` and `plan`) before the real import, and show the
    user the layout and the plan. Keep the layout with the project's records, outside the checkout.

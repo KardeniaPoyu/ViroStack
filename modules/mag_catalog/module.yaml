@@ -71,3 +71,30 @@ method_tools:
 
 config_inputs:
 - mags
+
+# Parameters that look like paths but name no file produced elsewhere (decision T-D6).
+not_imports:
+  dereplication.min_completeness: A percentage.
+  dereplication.max_contamination: A percentage.
+# Import points (decision T-D1): parameters through which this module reads a file produced outside
+# the run. docs/development/import-points.md lists them all; control/import_points.py has the keys.
+imports:
+  genomes:
+    scope: run
+    kind: directory
+    summary: Selected genomes, when mag_quality is off.
+    contract:
+      format: one FASTA per selected genome
+    reader: modules/mag_catalog/hooks.py:def mag_external_genomes
+    alternatives:
+    - inputs.mags
+  quality_table:
+    scope: run
+    kind: table
+    summary: Quality of the selected genomes.
+    contract:
+      key: mag_id
+      columns: [mag_id, completeness, contamination, selected, genome_sha256]
+    reader: modules/mag_catalog/mag.smk:modules.mag_catalog.quality_table
+    stands_in_for:
+    - mag_quality

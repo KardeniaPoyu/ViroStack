@@ -37,6 +37,7 @@ QUICK = [
     [PY, "scripts/generate_error_docs.py", "--check"],
     [PY, "scripts/generate_status_schema.py", "--check"],
     [PY, "scripts/generate_data_dictionary.py", "--check"],
+    [PY, "scripts/generate_import_points.py", "--check"],
     [PY, ".test/check_documentation.py"],
 ]
 
