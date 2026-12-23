@@ -1,0 +1,19 @@
+# Statistics and figures of the modules, and the tools of check.py. Python modules share it, so that
+# they agree on every version; a module that needs R or another program brings its own env.yaml.
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.12
+- numpy=2.3
+- pandas=2.3
+- scipy=1.16
+- scikit-learn=1.7
+- scikit-bio=0.7
+- statsmodels=0.14
+- networkx=3.5
+- matplotlib-base=3.10
+- pyyaml=6.0
+- pytest=8
+- ruff=0.14

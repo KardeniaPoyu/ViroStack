@@ -32,3 +32,5 @@ __pycache__/
 
 # Local agent worktrees and settings.
 .claude/
+/soil/out/
+/soil/.envs/

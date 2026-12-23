@@ -1,0 +1,18 @@
+name: composition
+title: {zh: 群落组成, en: Community composition}
+question:
+  zh: 每个样品里主要是哪些类群，各组之间看起来有什么不同？
+  en: Which taxa make up each sample, and how do the groups look side by side?
+inputs:
+  abundance: {required: true, zh: 丰度表，第一列是特征编号，其余每列一个样品, en: Features by samples}
+  groups: {required: true, zh: 分组表，要有 sample 列, en: One row per sample}
+  taxonomy: {required: true, zh: 分类表，第一列是特征编号，其余每列一个分类等级, en: Features by ranks}
+settings:
+  group: {default: group, zh: 用分组表的哪一列分组, en: Grouping column}
+  rank: {default: phylum, zh: 画哪个分类等级, en: Rank to show}
+  top: {default: 10, zh: 单独显示丰度最高的几个，其余并成“其他”, en: Taxa shown by name}
+outputs: [composition.tsv, group_means.tsv, composition.pdf, composition.png, summary.json]
+tools: []
+example:
+  inputs: {abundance: example/abundance.tsv, groups: example/groups.tsv, taxonomy: example/taxonomy.tsv}
+  settings: {group: land_use}

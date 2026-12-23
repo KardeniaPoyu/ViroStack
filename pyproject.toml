@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-testpaths = ["tests", "modules/*/tests"]  # module directories carry their own tests
+testpaths = ["tests", "modules/*/tests"]  # soil/ has its own checker: python soil/check.py  # module directories carry their own tests
 addopts = "-ra"
 
 [tool.ruff]

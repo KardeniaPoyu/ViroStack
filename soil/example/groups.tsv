@@ -1,0 +1,13 @@
+sample	land_use	plot	ph	soc	tn	moisture
+S01	forest	P1	5.27	33.7	2.92	15.9
+S02	forest	P2	4.79	35.5	3.24	20.1
+S03	forest	P3	4.85	33.7	3.05	18.0
+S04	forest	P4	4.89	35.0	3.31	14.0
+S05	forest	P5	5.10	33.5	3.16	17.2
+S06	forest	P6	4.96	35.6	3.33	24.2
+S07	farmland	P1	6.91	16.8	1.42	21.9
+S08	farmland	P2	6.81	21.6	1.83	20.2
+S09	farmland	P3	7.07	21.4	2.05	13.5
+S10	farmland	P4	7.16	16.0	1.30	22.4
+S11	farmland	P5	6.99	23.6	2.28	18.0
+S12	farmland	P6	6.77	14.3	1.28	18.9
