@@ -26,7 +26,7 @@ def community(rng, units, fold, share, sparse, depth_ratio, one_way, blocks=Fals
         pool = np.argsort(base)[FEATURES // 4 :]
         changed[rng.choice(pool, int(share * FEATURES), replace=False)] = True
     sign = np.ones(FEATURES) if one_way else rng.choice([-1, 1], FEATURES)
-    second = np.where(changed, base * fold**sign, base)
+    second = np.where(changed, base * float(fold) ** sign, base)
     level = np.stack([base] * units + [second] * units, axis=1)
     names = [f"s{i}" for i in range(2 * units)]
     frame = pd.DataFrame({"group": ["a"] * units + ["b"] * units}, index=names)
