@@ -155,6 +155,20 @@ def adjust_pvalues(values: Sequence[float]) -> np.ndarray:
     return out
 
 
+def use_fonts() -> None:
+    """Let matplotlib draw Chinese group and taxon names; Latin text keeps the default font."""
+    font = Path.home() / ".soil/fonts/NotoSansCJKsc-Regular.ttf"
+    try:
+        import matplotlib
+        from matplotlib import font_manager
+    except ImportError:
+        return
+    if font.is_file():
+        font_manager.fontManager.addfont(str(font))
+        name = font_manager.FontProperties(fname=str(font)).get_name()
+        matplotlib.rcParams["font.family"] = ["DejaVu Sans", name]
+
+
 def write_table(path: Path | str, frame: pd.DataFrame, index: bool = False) -> None:
     """Tab-separated, NA for missing, full precision."""
     frame.to_csv(path, sep="\t", index=index, na_rep="NA", lineterminator="\n")
@@ -252,6 +266,7 @@ def start(module_file: Path | str, argv: Sequence[str] | None = None) -> tuple[d
             parser.error(f"--set {item}: this module has {', '.join(defaults)}")
         settings[name] = yaml.safe_load(value)
     args.out.mkdir(parents=True, exist_ok=True)
+    use_fonts()
     return inputs, settings, args.out
 
 
