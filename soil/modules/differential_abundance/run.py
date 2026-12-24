@@ -510,6 +510,17 @@ def main(argv=None):
                 "en": f"The smallest group has {least} {UNITS}; only large differences can be found.",
             }
         )
+    crowded = [r for r in rows if r[BOTH] > 0.3 * (r[BOTH] + r[ONE_LINDA] + r[ONE_ALDEX] + r[NEITHER])]
+    if crowded:
+        listed = "、".join(f"{r['numerator']} 和 {r['denominator']}" for r in crowded)
+        limits.insert(
+            0,
+            {
+                "zh": f"{listed} 之间超过 30% 的特征都有差异，“多数特征没有变”这个前提可能不成立，倍数甚至方向都可能不准。"
+                "请配合总量测定（如 qPCR）再下结论。",
+                "en": "More than 30% of features differ in a comparison, so the assumption that most do not change is in doubt.",
+            },
+        )
     if len(pairs) > len(shown):
         limits.append(
             {
