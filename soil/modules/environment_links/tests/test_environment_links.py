@@ -214,3 +214,18 @@ def test_cores_of_one_plot_with_one_soil_value_are_one_sample(tmp_path):
 def test_no_factor_given(tmp_path):
     counts, table = community(12)
     assert launch(tmp_path, counts, table)["state"] == "not_applicable"
+
+
+def test_a_value_far_from_the_others_is_named(tmp_path):
+    """A mistyped soil value hides the real effect from the distance tests but not from rank correlations."""
+    counts, table = community(20)
+    table.loc["样 0", "p H"] = 1e6  # a decimal point in the wrong place
+    record = launch(tmp_path, counts, table, "variables=['p H', noise]")
+    assert "样 0" in said(record) and "1000000" in said(record).replace(",", "")
+    tests = pd.read_csv(tmp_path / "o/factor_tests.tsv", sep="\t").set_index("factor")
+    assert tests.loc["p H", "q"] > 0.05  # the outlier costs the test its power, so the warning is the result
+    # Ordinary data says nothing of the sort
+    counts, table = community(20)
+    folder = tmp_path / "b"
+    folder.mkdir()
+    assert "和其他样品差得很远" not in said(launch(folder, counts, table, "variables=['p H', noise]"))

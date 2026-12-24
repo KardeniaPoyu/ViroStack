@@ -73,6 +73,34 @@ def drop_collinear(table, limit):
         kept.remove(worst)
 
 
+def plain_number(value):
+    """Digits a reader can take in: no exponent, no trailing zeros."""
+    return f"{value:,.4f}".rstrip("0").rstrip(".")
+
+
+def far_from_the_rest(table, times=10.0):
+    """(factor, sample, value, middle) for values more than ``times`` robust deviations from the median.
+
+    Distance-based tests lose nearly all their power to one such value, while rank correlations do not feel
+    it, so the two halves of this module can disagree; a mistyped value has to be named rather than used.
+    """
+    found = []
+    for name in table.columns:
+        values = table[name].dropna()
+        if len(values) < 5:
+            continue
+        middle = values.median()
+        spread = (values - middle).abs().median() * 1.4826
+        if spread <= 0:
+            quarters = values.quantile([0.25, 0.75]).to_numpy()
+            spread = (quarters[1] - quarters[0]) / 1.349
+        if spread <= 0:
+            continue
+        for sample, value in values[(values - middle).abs() > times * spread].items():
+            found.append((name, sample, float(value), float(middle)))
+    return found
+
+
 def single_tests(g, table, orders_of, blocks, space_of):
     """Every factor alone, on the samples where it was measured; and again allowing for nearness."""
     rows = []
@@ -360,6 +388,15 @@ def main(argv=None):
             first=True,
         )
         return refuse(out, settings, notes)
+
+    for name, sample, value, middle in far_from_the_rest(table):
+        notes.say(
+            f"{name} 在 {sample} 是 {plain_number(value)}，和其他样品差得很远（中位数 {plain_number(middle)}）。"
+            "请先查是不是录入错误或单位不同：这样一个值会让 dbRDA 这类按距离做的检验几乎失去检出能力，"
+            "而按秩算的相关不受影响，两处结论可能对不上。",
+            f"{name} is {plain_number(value)} in {sample}, far from the median of {plain_number(middle)}; "
+            "check it before reading the tests.",
+        )
 
     rng_seed, times = settings["seed"], settings["permutations"]
     part_of = None if blocks is None else blocks.to_numpy()
