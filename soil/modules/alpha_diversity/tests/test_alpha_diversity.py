@@ -184,3 +184,11 @@ def test_a_wrong_setting_is_a_sentence_not_a_result(tmp_path, setting):
     rng = np.random.default_rng(10)
     with pytest.raises(module.c.TableError, match=str(next(iter(setting))) + "|field"):
         run(tmp_path, *community(rng, (3, 3), [500] * 6), **setting)
+
+
+def test_a_number_too_small_to_show_is_not_written_as_minus_zero():
+    assert module.number(module.RICHNESS, -1e-7) == "0.0"
+    assert module.number(module.RICHNESS, -0.0) == "0.0"
+    assert module.number(module.COVERAGE, -1e-9) == "0.0%"
+    assert module.number(module.RICHNESS, -0.6) == "-0.6"
+    assert module.number(module.SHANNON, -0.0001) == "0.000"

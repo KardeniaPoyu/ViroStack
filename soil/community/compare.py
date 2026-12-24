@@ -90,8 +90,9 @@ def compare(
         block = None
     samples = {name: by_group[name] for name in enough}
     spread = np.array([x.std(ddof=1) for x in samples.values()])
-    # Differences this small are rounding, not variation between samples.
-    noise = 1e-9 * max(abs(values).max(), 1e-300)
+    # Differences this small are arithmetic, not variation between samples: an expected richness or coverage
+    # at a common depth is summed over many terms and carries about this much numerical error.
+    noise = 1e-7 * max(abs(values).max(), 1e-300)
     if spread.min() > noise:
         result.spread_ratio = float(spread.max() / spread.min())
         wide, tight = (len(samples[enough[i]]) - 1 for i in (spread.argmax(), spread.argmin()))

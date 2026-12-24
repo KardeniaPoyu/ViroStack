@@ -148,7 +148,9 @@ def draw_indices(table, labels, results, shown, stem):
 
 
 def number(index, value):
-    return f"{100 * value:.1f}%" if index == COVERAGE else f"{value:.{DIGITS[index]}f}"
+    text = f"{100 * value:.1f}%" if index == COVERAGE else f"{value:.{DIGITS[index]}f}"
+    # A difference too small to show must not come out as "-0.0": that reads as a difference the wrong way
+    return text.lstrip("-") if float(text.rstrip("%")) == 0 else text
 
 
 def means_in_words(index, table):

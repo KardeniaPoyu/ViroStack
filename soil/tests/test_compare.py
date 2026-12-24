@@ -4,6 +4,8 @@ import json
 import sys
 from pathlib import Path
 
+import math
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -143,3 +145,17 @@ def test_unequal_spread_needs_more_than_chance():
         compare.compare(*sample(rng.normal(0, 1, 15), "aaabbbcccdddeee")).unequal_spread for _ in range(100)
     ]
     assert sum(equal) <= 4
+
+
+def test_values_that_differ_only_in_the_last_digits_are_not_a_difference():
+    """Expected richness at a common depth is 30 in every sample but for arithmetic: that is no variation."""
+    values = pd.Series([30.0, 30.0, 29.99999919, 30.0, 30.0, 30.0], index=list("abcdef"))
+    labels = pd.Series(list("AAABBB"), index=values.index)
+    blocks = pd.Series(["p", "p", "q", "p", "q", "q"], index=values.index)
+    for block in (None, blocks):
+        result = compare.compare(values, labels, block, permutations=99, seed=1)
+        assert result.state == compare.CONSTANT
+        assert math.isnan(result.p)
+    # A difference a thousand times larger is still far too small to matter, but it is tested, not hidden
+    real = pd.Series([30.0, 30.0, 29.9, 30.0, 30.0, 29.8], index=values.index)
+    assert compare.compare(real, labels, None, permutations=99, seed=1).state == compare.TESTED
