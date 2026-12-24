@@ -1,6 +1,7 @@
 """What the samples are independent of, and which comparisons that allows.
 
 - independent_samples: the tables a module goes on with, and what the reader has to know about the design;
+- copies: samples whose numbers are the same throughout, one sample entered twice;
 - merge_replicates: repeated cores or repeated sequencing of one plot become one sample;
 - block_kind: whether a block column crosses the groups, or names the plots themselves;
 - Relabelings: every way to hand the group labels round that the design allows, and the smallest p value
@@ -19,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 import community as c
-from community.text import both, some
+from community.text import both, names, quoted
 
 NONE, CROSSED, NESTED = "none", "crossed", "nested"
 
@@ -52,6 +53,8 @@ def independent_samples(
     for name in (block, unit):
         if name == group:
             raise c.TableError(f"{name!r} is the grouping column; block and unit have to be other columns")
+    abundance, groups = _without_copies(abundance, groups, [group, block, unit], notes)
+    labels = groups[group]
     cells = None if block is None else c.group_labels(groups, block)
     kind = block_kind(labels, cells)
     if kind == NESTED and unit is None:
@@ -74,6 +77,7 @@ def independent_samples(
         block = None
     if unit is not None:
         before = abundance.shape[1]
+        repeats = c.group_labels(groups, unit).value_counts()
         same = [group] if block is None else [group, block]
         abundance, groups = merge_replicates(abundance, groups, unit, same, counts)
         labels = groups[group]
@@ -88,13 +92,33 @@ def independent_samples(
                     "counts those.",
                 )
             )
+            if repeats.nunique() > 1:
+                few, many = repeats.min(), repeats.max()
+                notes.append(
+                    both(
+                        f"各块地合并的样品数不一样（{few} 到 {many} 个）。合并得多的那些会显得种类更多，"
+                        "这和分组无关；最好每块地取一样多的样品。",
+                        f"The plots were merged from unequal numbers of samples ({few} to {many}). Those with more "
+                        "look richer for that reason alone; sample every plot equally often.",
+                    )
+                )
+    if block is not None:
+        kinds = groups[group].groupby(groups[block].to_numpy(), sort=False).nunique()
+        alone = [name for name, count in kinds.items() if count < 2]
+        if alone:
+            notes.append(
+                both(
+                    f"区组 {names(alone)} 里只有一个组的样品，区组内没有可比的对象，这些样品对组间比较没有贡献。",
+                    f"Blocks with samples of one group only add nothing to the comparison: {names(alone, zh=False)}.",
+                )
+            )
     twins = [name for name in same_split(groups, group) if name != unit]
     if twins:
         notes.append(
             both(
-                f"{some(twins)} 列和分组完全重合。如果它是批次、地点或采样时间，组间的差异也可能来自它，"
+                f"{names(twins)} 列和分组完全重合。如果它是批次、地点或采样时间，组间的差异也可能来自它，"
                 "这份数据分不开。",
-                f"{some(twins, zh=False)} splits the samples exactly as the groups do. If it is a batch, a site "
+                f"{names(twins, zh=False)} splits the samples exactly as the groups do. If it is a batch, a site "
                 "or a date, a difference between groups may as well come from it; these data cannot tell.",
             )
         )
@@ -120,6 +144,37 @@ def independent_samples(
                 )
             )
     return Samples(abundance, groups, labels, None if block is None else groups[block], notes)
+
+
+def copies(abundance: pd.DataFrame) -> list[list[str]]:
+    """Sets of samples that agree in every number. Two sequenced samples never do; ten features are asked
+    for, so that a small table does not match by chance."""
+    values = abundance.to_numpy()
+    same: dict[bytes, list[str]] = {}
+    for name, cells in zip(abundance.columns, values.T):
+        if (cells > 0).sum() >= 10:
+            same.setdefault(np.ascontiguousarray(cells).tobytes(), []).append(name)
+    return [members for members in same.values() if len(members) > 1]
+
+
+def _without_copies(abundance, groups, columns, notes):
+    drop = []
+    for same in copies(abundance):
+        for column in columns:
+            if column is not None and c.group_labels(groups, column)[same].nunique() > 1:
+                raise c.TableError(
+                    f"samples {', '.join(same)} have exactly the same numbers but differ in {column!r}: one "
+                    "sample was entered twice; correct the abundance table"
+                )
+        drop += same[1:]
+        notes.append(
+            both(
+                f"{names(same)} 的数据一模一样，是同一份数据重复录入，只算一个样品（留下 {quoted(same[0])}）。",
+                f"{names(same, zh=False)} have exactly the same numbers: one sample entered more than once. Only "
+                f"{quoted(same[0], zh=False)} was kept.",
+            )
+        )
+    return abundance.drop(columns=drop), groups.drop(index=drop)
 
 
 def merge_replicates(
@@ -247,9 +302,16 @@ class Relabelings:
     @property
     def smallest_p(self) -> float:
         """The p value of the strongest possible result, for a statistic that ignores the groups' names."""
-        columns = [tuple(column) for column in self.table.T]
-        same = math.prod(math.factorial(columns.count(column)) for column in set(columns))
-        return max(same / self.total, 0.0 if self.exact else 1 / len(self.codes))
+        return max(_smallest_p(self.table), 0.0 if self.exact else 1 / len(self.codes))
+
+    def missing(self, level: float = 0.05) -> int:
+        """How much the design lacks before p < ``level`` is possible: samples more in every group or, with
+        blocks, blocks more that hold one sample of each group."""
+        table, more = self.table, 0
+        while _smallest_p(table) >= level:
+            more += 1
+            table = table + 1 if len(self.table) == 1 else np.vstack([table, np.ones_like(table[:1])])
+        return more
 
     def p_value(self, statistic: np.ndarray) -> float:
         """Share of allocations at least as extreme as the observed one, which is row 0 and counts itself."""
@@ -258,6 +320,12 @@ class Relabelings:
             return math.nan
         slack = 1e-9 * max(abs(observed), np.nanmax(np.abs(statistic)), 1e-300)
         return float((statistic >= observed - slack).mean())
+
+
+def _smallest_p(table: np.ndarray) -> float:
+    columns = [tuple(column) for column in table.T]
+    same = math.prod(math.factorial(columns.count(column)) for column in set(columns))
+    return same / math.prod(_arrangements(row) for row in table)
 
 
 def _arrangements(sizes: Sequence[int]) -> int:

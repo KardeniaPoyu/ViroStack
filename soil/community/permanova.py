@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from community import design
-from community.compare import MINIMUM, TESTED, TOO_FEW
+from community.compare import CONSTANT, MINIMUM, TESTED, TOO_FEW
 from community.ordination import gower
 
 UNREACHABLE = "too_few_permutations"  # no result, however clear, could give p < 0.05
@@ -36,12 +36,15 @@ class Test:
     permutations: int = 0
     exact: bool = False
     smallest_p: float = math.nan
+    missing: int = 0  # samples per group (or blocks) to add before p < 0.05 is possible
 
 
 def _test(square: np.ndarray, labels: pd.Series, block, permutations: int, seed: int) -> Test:
     count = len(labels)
     if labels.nunique() < 2 or _fewest(labels) < MINIMUM:
         return Test(TOO_FEW, count)
+    if np.abs(square).max() < 1e-12:
+        return Test(CONSTANT, count)
     if design.block_kind(labels, block) != design.CROSSED:
         block = None
     relabelings = design.Relabelings(labels, block, permutations, seed)
@@ -64,6 +67,7 @@ def _test(square: np.ndarray, labels: pd.Series, block, permutations: int, seed:
         permutations=len(relabelings.codes) - (0 if relabelings.exact else 1),
         exact=relabelings.exact,
         smallest_p=relabelings.smallest_p,
+        missing=relabelings.missing(),
     )
 
 

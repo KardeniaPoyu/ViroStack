@@ -33,8 +33,9 @@ def _facing(points: np.ndarray) -> np.ndarray:
 
 
 def nmds(distance: np.ndarray, axes: int = 2, starts: int = 20, seed: int = 1) -> tuple[np.ndarray, float]:
-    """(coordinates, Kruskal's stress 1) of the best of ``starts`` runs, the first from the principal
-    coordinates and the others from random places. Tied distances may come apart, as in vegan's monoMDS."""
+    """(coordinates, Kruskal's stress 1) of the best of up to ``starts`` runs, the first from the principal
+    coordinates and the others from random places; three runs that end at the same stress are enough. Tied
+    distances may come apart, as in vegan's monoMDS."""
     distance = np.asarray(distance, float)
     count = len(distance)
     first, second = np.triu_indices(count, 1)
@@ -56,7 +57,7 @@ def nmds(distance: np.ndarray, axes: int = 2, starts: int = 20, seed: int = 1) -
         np.add.at(slope, second, -push)
         return value, slope.ravel()
 
-    best = None
+    best, agree = None, 0
     for attempt in range(max(1, starts)):
         begin = rng.standard_normal((count, axes))
         if attempt == 0:
@@ -70,8 +71,12 @@ def nmds(distance: np.ndarray, axes: int = 2, starts: int = 20, seed: int = 1) -
             method="L-BFGS-B",
             options={"maxiter": 2000, "ftol": 1e-12, "gtol": 1e-9},
         )
-        if best is None or run.fun < best.fun - 1e-9:
-            best = run
+        if best is None or run.fun < best.fun - 1e-5:
+            best, agree = run, 1
+        elif run.fun < best.fun + 1e-5:
+            agree += 1
+        if agree == 3:
+            break
     points = best.x.reshape(count, axes)
     points = points - points.mean(axis=0)
     # The picture may be turned and stretched at will: longest direction first, unit mean square.

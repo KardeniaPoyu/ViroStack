@@ -74,6 +74,13 @@ def test_a_failed_library_does_not_set_the_depth():
         depth.common_depth(totals, 20000)
 
 
+def test_a_group_sequenced_less_deeply_is_no_set_of_failures():
+    totals = pd.Series([900, 1000, 1100, 5, 30000, 31000, 32000, 33000], list("abcdefgh"), float)
+    labels = pd.Series(list("xxxxyyyy"), totals.index)
+    assert depth.common_depth(totals, labels=labels) == (900, ["d"])
+    assert depth.common_depth(totals) == (30000, ["a", "b", "c", "d"])
+
+
 def test_removed_singletons_are_noticed_and_natural_tables_are_not_accused():
     rng = np.random.default_rng(8)
     accused = 0

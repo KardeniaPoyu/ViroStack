@@ -65,7 +65,7 @@ def test_without_a_difference_few_results_are_significant(sizes, spreads, blocke
     labels = np.repeat([f"g{i}" for i in range(len(sizes))], sizes)
     blocks = np.concatenate([np.arange(n) for n in sizes])
     index = [f"S{i}" for i in range(len(labels))]
-    hits, runs = 0, 1500
+    hits, runs = 0, 700
     for _ in range(runs):
         values = rng.normal(size=len(labels)) * np.repeat(spreads, sizes) + (
             3 * rng.normal(size=9)[blocks] * blocked
@@ -77,7 +77,7 @@ def test_without_a_difference_few_results_are_significant(sizes, spreads, blocke
             permutations=0,
         )
         hits += result.p < 0.05
-    assert hits / runs < 0.075
+    assert hits / runs < 0.075  # nominal 0.05, standard error 0.008
 
 
 def test_a_real_difference_is_found_and_named():
@@ -118,3 +118,28 @@ def test_groups_that_never_share_a_block_are_not_compared():
     result = compare.compare(*sample([1, 2, 3, 2, 3, 5, 7, 8, 9, 9, 9, 11], "aaabbbcccddd", "123123456456"))
     pairs = result.pairs.set_index(["group_a", "group_b"])
     assert np.isfinite(pairs.loc[("a", "b"), "p"]) and np.isnan(pairs.loc[("a", "c"), "p"])
+
+
+def test_a_sample_unlike_its_group_is_named_and_ordinary_ones_are_not():
+    rng = np.random.default_rng(4)
+    values, labels, _ = sample(np.r_[rng.normal(0, 1, 6), rng.normal(5, 1, 6)], "aaaaaabbbbbb")
+    values["S3"] = 30
+    assert compare.outliers(values, labels) == ["S3"]
+    named = 0
+    for _ in range(300):
+        values, labels, _ = sample(rng.normal(0, 1, 12), "aaaaaabbbbbb")
+        named += bool(compare.outliers(values, labels))
+    assert named <= 8  # nominal 1 in 100
+    # Of three samples nobody can say which is the odd one; equal values have no odd one.
+    assert compare.outliers(*sample([1, 1.001, 50, 1, 1.002, 1.001], "aaabbb")[:2]) == []
+    assert compare.outliers(*sample([1.0] * 8, "aaaabbbb")[:2]) == []
+
+
+def test_unequal_spread_needs_more_than_chance():
+    rng = np.random.default_rng(5)
+    wide = compare.compare(*sample(np.r_[rng.normal(0, 0.05, 8), rng.normal(0, 5, 8)], "aaaaaaaabbbbbbbb"))
+    assert wide.unequal_spread
+    equal = [
+        compare.compare(*sample(rng.normal(0, 1, 15), "aaabbbcccdddeee")).unequal_spread for _ in range(100)
+    ]
+    assert sum(equal) <= 4

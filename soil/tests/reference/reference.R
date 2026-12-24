@@ -41,3 +41,12 @@ for (name in names(measures)) {
     eigenvalues = as.numeric(eig), stress = nm$stress)
 }
 write_json(out, "reference.json", digits = 12, auto_unbox = TRUE, pretty = TRUE)
+
+# Distances averaged over random subsamples, for modules/beta_diversity.
+set.seed(1)
+averaged <- function(method, ...) {
+  d <- as.matrix(avgdist(x, m, iterations = 2000, dmethod = method, ...))
+  unlist(lapply(1:(nrow(d) - 1), function(i) d[i, (i + 1):nrow(d)]))
+}
+write_json(list(bray_curtis = averaged("bray"), jaccard = averaged("jaccard", binary = TRUE),
+                aitchison = averaged("aitchison", pseudocount = 1)), "avgdist.json", digits = 6)

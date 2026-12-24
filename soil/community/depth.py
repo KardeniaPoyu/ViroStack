@@ -15,11 +15,14 @@ import community as c
 LOW_SHARE = 0.1  # a sample with less than this share of the median depth is taken for a failed library
 
 
-def common_depth(totals: pd.Series, wanted: int | None = None) -> tuple[int, list[str]]:
+def common_depth(
+    totals: pd.Series, wanted: int | None = None, labels: pd.Series | None = None
+) -> tuple[int, list[str]]:
     """(reads per sample at which to compare, samples that have fewer).
 
     By default the smallest sample sets the depth; one with less than a tenth of the median reads does not,
-    because it would throw away nearly all data of the others.
+    because it would throw away nearly all data of the others. The median is that of its own group when
+    ``labels`` are given: a group sequenced less deeply throughout is no set of failures.
     """
     if wanted is not None:
         wanted = int(wanted)
@@ -30,7 +33,8 @@ def common_depth(totals: pd.Series, wanted: int | None = None) -> tuple[int, lis
                 f"depth {wanted} is more than any sample has (at most {int(totals.max())} reads)"
             )
         return wanted, list(totals.index[totals < wanted])
-    usable = totals[totals >= LOW_SHARE * totals.median()]
+    usual = totals.median() if labels is None else totals.groupby(labels.to_numpy()).transform("median")
+    usable = totals[totals >= LOW_SHARE * usual]
     return int(usable.min()), list(totals.index[totals < usable.min()])
 
 

@@ -29,6 +29,9 @@ CHINESE = (
 )
 
 
+EDGE = "#333333"  # around every point, or the yellow ones vanish on white
+
+
 @lru_cache(maxsize=1)
 def _families() -> tuple[str, ...]:
     from matplotlib import font_manager
@@ -99,7 +102,7 @@ def by_group(axis, values: pd.Series, labels: pd.Series, colours: dict[str, str]
         else:
             axis.hlines(points.mean(), i - 0.27, i + 0.27, color="black", linewidth=1.4, zorder=2)
         place = i + (_spread_out(points, span) if len(points) > 1 else 0.0)
-        axis.scatter(place, points, s=22, color=colours[name], edgecolor="white", linewidth=0.5, zorder=3)
+        axis.scatter(place, points, s=22, color=colours[name], edgecolor=EDGE, linewidth=0.4, zorder=3)
         if letters and name in letters:
             axis.text(i, points.max() + 0.06 * span, letters[name], ha="center", va="bottom", fontsize=9)
     axis.set_xlim(-0.6, len(names) - 0.4)

@@ -21,11 +21,12 @@ from community import design
 
 MINIMUM = 3  # samples per group below which its spread is not worth estimating
 TESTED, TOO_FEW, CONSTANT = "tested", "too_few_samples", "no_variation"
+WITH_BLOCKS = "linear model with blocks"
 TESTS_ZH = {
     "Welch t test": "Welch t 检验",
     "Welch ANOVA": "Welch 方差分析",
     "Brown-Forsythe F* test": "Brown-Forsythe F* 检验",
-    "linear model with blocks": "带区组的线性模型",
+    WITH_BLOCKS: "带区组的线性模型",
 }
 PAIR_COLUMNS = (
     "group_a mean_a group_b mean_b difference ci_low ci_high percent_difference hedges_g p p_adjusted".split()
@@ -51,6 +52,7 @@ class Comparison:
     pairs: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=PAIR_COLUMNS))
     letters: dict[str, str] = field(default_factory=dict)
     spread_ratio: float = math.nan  # largest group standard deviation over the smallest
+    unequal_spread: bool = False  # more than fourfold, and more than chance gives with so few samples
 
 
 def compare(
@@ -92,6 +94,9 @@ def compare(
     noise = 1e-9 * max(abs(values).max(), 1e-300)
     if spread.min() > noise:
         result.spread_ratio = float(spread.max() / spread.min())
+        wide, tight = (len(samples[enough[i]]) - 1 for i in (spread.argmax(), spread.argmin()))
+        chance = len(enough) * (len(enough) - 1) * stats.f.sf(result.spread_ratio**2, wide, tight)
+        result.unequal_spread = bool(result.spread_ratio > 4 and chance < 0.01)
 
     fit = _blocks(values, labels, block, enough) if block is not None else _welch(samples, noise)
     if fit is None:
@@ -144,6 +149,35 @@ def compare(
     apart = pairs[pairs["p_adjusted"] < 0.05]
     result.letters = design.letters(order, list(zip(apart["group_a"], apart["group_b"])))
     return result
+
+
+def outliers(
+    values: pd.Series, labels: pd.Series, block: pd.Series | None = None, level: float = 0.01
+) -> list[str]:
+    """Samples too far from the rest of their group to be chance: residuals judged by the variation of all
+    other samples, Bonferroni-adjusted (the outlier test of the R package car). Of three samples nobody can
+    say which is the odd one, so a group has to have four."""
+    known = values.notna() & labels.map(labels[values.notna()].value_counts()).gt(MINIMUM)
+    values, labels = values[known].astype(float), labels[known]
+    if not len(values):
+        return []
+    parts = [pd.get_dummies(labels.to_numpy(), dtype=float).to_numpy()]
+    if block is not None:
+        parts.append(pd.get_dummies(block[known].to_numpy(), dtype=float).to_numpy())
+    design_matrix = np.hstack(parts)
+    hat = design_matrix @ np.linalg.pinv(design_matrix, rcond=1e-10)
+    y = values.to_numpy()
+    left = y - hat @ y
+    free = 1 - np.diag(hat)
+    df = int(round(free.sum())) - 1
+    if df < 1:
+        return []
+    alone = free < 1e-9  # fitted exactly, whatever its value
+    square = np.where(alone, 0, left**2 / np.where(alone, 1, free))
+    others = np.maximum((left**2).sum() - square, 0) / df
+    tiny = max((1e-9 * np.abs(y).max()) ** 2, 1e-300)
+    t = np.sqrt(square / np.maximum(others, tiny))
+    return list(values.index[2 * stats.t.sf(t, df) * len(y) < level])
 
 
 def _welch(samples: dict[str, np.ndarray], noise: float) -> dict:
@@ -214,7 +248,7 @@ def _blocks(values: pd.Series, labels: pd.Series, block: pd.Series, names: list[
     return {
         "pair": pair,
         "error": math.sqrt(variance),
-        "test": "linear model with blocks",
+        "test": WITH_BLOCKS,
         "f": (left_blocks - left) / df1 / variance if variance > 0 else math.nan,
         "df1": df1,
         "df2": df2,

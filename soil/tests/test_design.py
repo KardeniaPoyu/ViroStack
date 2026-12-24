@@ -136,3 +136,40 @@ def test_letters_say_exactly_which_pairs_differ():
         given = design.letters(names, apart)
         for a, b in itertools.combinations(names, 2):
             assert ((a, b) in apart) == (not set(given[a]) & set(given[b]))
+
+
+def test_one_sample_entered_twice_is_kept_once_or_refused():
+    column = np.arange(12.0)
+    abundance = pd.DataFrame({"S0": column, "S1": column, "S2": column[::-1], "S3": column * 2})
+    groups = table(use="aabb")
+    data = design.independent_samples(abundance, groups, "use")
+    assert list(data.abundance.columns) == ["S0", "S2", "S3"] == list(data.labels.index)
+    assert data.notes[0]["zh"].startswith("S0、S1 的数据一模一样")
+    with pytest.raises(c.TableError, match="S0, S1 have exactly the same numbers but differ in 'use'"):
+        design.independent_samples(abundance, table(use="abab"), "use")
+    # Few features may agree by chance.
+    assert design.copies(pd.DataFrame({"S0": [0, 1, 2], "S1": [0, 1, 2]})) == []
+
+
+def test_plots_merged_from_unequal_numbers_are_pointed_out():
+    groups = table(use="aaabbb", plot="wwwxyz")
+    rng = np.random.default_rng(1)
+    abundance = pd.DataFrame(rng.integers(0, 9, (20, 6)).astype(float), columns=groups.index)
+    notes = design.independent_samples(abundance, groups, "use", unit="plot").notes
+    assert any("1 到 3 个" in note["zh"] for note in notes)
+
+
+def test_a_block_with_one_group_only_is_pointed_out():
+    groups = table(use="ababa", site="xxyyz")
+    rng = np.random.default_rng(1)
+    abundance = pd.DataFrame(rng.integers(0, 9, (20, 5)).astype(float), columns=groups.index)
+    data = design.independent_samples(abundance, groups, "use", block="site")
+    assert data.block is not None and any("区组 z 里只有一个组" in note["zh"] for note in data.notes)
+
+
+@pytest.mark.parametrize(
+    "labels, block, missing",
+    [("aaabbb", None, 1), ("aaaabbbb", None, 0), ("ab" * 5, "vvwwxxyyzz", 1), ("ab" * 3, "xxyyzz", 3)],
+)
+def test_what_a_design_lacks_to_reach_significance(labels, block, missing):
+    assert design.Relabelings(series(labels), None if block is None else series(block)).missing() == missing
