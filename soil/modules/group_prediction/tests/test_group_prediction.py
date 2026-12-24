@@ -133,7 +133,8 @@ def test_as_accurate_as_the_forest_of_scikit_learn(groups):
         guess = np.eye(2)[guess] if groups else guess[:, None]
         mine.append(forest.score(own, y))
         theirs.append(forest.score(dataclasses.replace(own, prediction=guess), y))
-    assert np.mean(mine) == pytest.approx(np.mean(theirs), abs=0.05)
+    # One data set differs by 0.08 (standard deviation); over 60 the means differ by 0.02 and 0.01, see README.
+    assert np.mean(mine) == pytest.approx(np.mean(theirs), abs=2.5 * 0.08 / 5**0.5)
     assert np.mean(mine) > (0.7 if groups else 0.2)
 
 
