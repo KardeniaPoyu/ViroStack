@@ -273,3 +273,35 @@ def test_the_report_only_quotes_the_records(tmp_path):
     part = re.search(r'<section class="card" id="composition">(.*?)</section>', page, re.S).group(1)
     items = re.findall(r"<li>([^<]+)</li>", part)
     assert items == [f["text"]["zh"] for f in record["findings"]] + [v["zh"] for v in record["limits"]]
+
+
+def test_a_table_is_only_turned_round_when_most_of_it_says_so(tmp_path):
+    """Two features that happen to be named like samples must not turn the table round."""
+    rows = "id,run_1,run_2,run_3,run_4\nS-1,1,2,3,4\nS-2,5,6,7,8\nf3,9,10,11,12\nf4,1,1,1,1\nf5,2,2,2,2\n"
+    found = read(put(tmp_path / "d", abundance__csv=rows, groups__csv=GROUPS))
+    assert not any("每列一个样品" in c for c in found.changes)
+    said = " ".join(found.problems)
+    assert "run_1" in said and "没有一个样品名和分组表对得上" in said  # the columns are what to mend
+    # A table that really is the wrong way round is still turned
+    turned = "id,f1,f2\nS-1,1,5\nS-2,2,6\nS-3,3,7\nS-4,4,8\n"
+    found = read(put(tmp_path / "e", abundance__csv=turned, groups__csv=GROUPS))
+    assert not found.problems and any("每列一个样品" in c for c in found.changes)
+    # Three samples, three features, and the names only match down: still turned
+    small = "id,f1,f2,f3\nS-1,1,5,2\nS-2,2,6,3\nS-3,3,7,4\n"
+    found = read(put(tmp_path / "f", abundance__csv=small, groups__csv=GROUPS))
+    assert any("每列一个样品" in c for c in found.changes)
+
+
+def test_every_shared_helper_counts_as_the_code_of_a_module(tmp_path, modules):
+    """A module reads community/: a change there must make it run again, whichever file it is in."""
+    folder = modules("one")
+    probe = ROOT / "community/_probe_of_the_review.py"
+    probe.write_text("VALUE = 1\n")
+    try:
+        before = runner.code_files(folder)
+        assert probe in before
+        key = runner.digest(before)
+        probe.write_text("VALUE = 2\n")
+        assert runner.digest(runner.code_files(folder)) != key
+    finally:
+        probe.unlink()

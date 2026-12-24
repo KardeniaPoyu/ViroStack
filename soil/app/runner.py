@@ -129,7 +129,9 @@ def code_files(folder: Path) -> list[Path]:
         and p.relative_to(folder).parts[0] != "tests"
         and p.suffix not in (".md", ".pyc")
     ]
-    return [*keep, ROOT / "community/__init__.py", ROOT / "envs/python.yaml"]
+    # Every shared helper counts as this module's code: a change in any of them can change its results
+    shared = sorted(p for p in (ROOT / "community").rglob("*.py") if "__pycache__" not in p.parts)
+    return [*keep, *shared, ROOT / "envs/python.yaml"]
 
 
 def user_files(folder: Path) -> str:

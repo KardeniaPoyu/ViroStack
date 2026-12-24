@@ -464,7 +464,9 @@ def clean_matrix(name: str, frame: pd.DataFrame, samples: list[str] | None, out:
     if samples:
         across = match_names(frame.columns[1:], samples)[0]
         down = match_names(frame.iloc[:, 0], samples)[0]
-        if down and not across:
+        # A few features that happen to be named like samples are not a table on its side: most rows must match
+        sideways = len(down) >= max(3, (len(frame) + 1) // 2) and len(down) > len(across)
+        if sideways:
             if frame.iloc[:, 0].duplicated().any():
                 raise Unclear("第一列是样品名，但有重复的样品，不能转过来。")
             frame = turned(frame)
