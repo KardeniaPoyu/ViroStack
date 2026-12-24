@@ -26,7 +26,7 @@ def merge_repeats(values: pd.DataFrame, labels: pd.Series, blocks: pd.Series):
 
 
 def difference(values: Sequence[float], first: Sequence[bool], blocks: Sequence) -> tuple:
-    """log2 ratio of the second group to the first: {log2_ratio, low, high, p, lowest_p}.
+    """log2 ratio of the second group to the first: (log2 ratio, low, high, p).
 
     On log2 values, so that a step twice as abundant counts the same at any level; zeros are raised by half of
     the smallest value seen. When blocks hold both groups the block means are removed (a paired t test when
@@ -246,7 +246,7 @@ def draw_groups(
         for i, name in enumerate(names):
             points = row[labels.to_numpy() == name].to_numpy()
             place = i + np.linspace(-0.18, 0.18, len(points)) if len(points) > 1 else [i]
-            axis.scatter(place, points, s=14, color=colours[name], alpha=0.8, lw=0)
+            axis.scatter(place, points, s=14, color=colours[name], alpha=0.8, lw=0, clip_on=False, zorder=3)
             axis.plot([i - 0.28, i + 0.28], [points.mean()] * 2, color="black", lw=1.2)
         axis.set_title(title, fontsize=8)
         axis.set_xticks(range(len(names)), names, fontsize=7, rotation=30 if len(names) > 2 else 0)

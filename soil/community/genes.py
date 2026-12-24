@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import re
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import pandas as pd
 
 import community as c
 
+FASTA = re.compile(r"\.(fa|fna|fasta|faa)(\.gz)?$", re.IGNORECASE)
 KO = re.compile(r"(?<![A-Za-z0-9])K\d{5}(?!\d)")
 # Ribosomal proteins that nearly every bacterium and archaeon has once; all are among the 76 universal
 # single-copy genes of Manor & Borenstein 2015 Genome Biol. 16:53.
@@ -120,3 +122,44 @@ def match(annotated, abundance: pd.DataFrame, what: str) -> tuple[list[str], lis
             "en": f"{lost} of {len(annotated)} annotated genes are not in the abundance table and were left out.",
         }
     ]
+
+
+def fasta_files(folder: Path | str) -> dict[str, Path]:
+    """{sample or genome: FASTA file}, from the names of the files in a folder."""
+    folder = Path(folder)
+    files = [folder] if folder.is_file() else sorted(p for p in folder.iterdir() if FASTA.search(p.name))
+    result = {}
+    for path in files:
+        name = FASTA.sub("", path.name)
+        if name in result:
+            raise c.TableError(f"{folder}: two files for {name}")
+        result[name] = path
+    if not result:
+        raise c.TableError(
+            f"{folder}: no FASTA files (names must end in .fa, .fna or .fasta, optionally .gz)"
+        )
+    return result
+
+
+def read_fasta(path: Path | str):
+    """(name, sequence) one by one; the name is the first word of the header."""
+    name, parts = None, []
+    try:
+        with gzip.open(path, "rt") if str(path).endswith(".gz") else open(path, encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith(">"):
+                    if name is not None:
+                        yield name, "".join(parts)
+                    words = line[1:].split()
+                    if not words:
+                        raise c.TableError(f"{path}: a sequence has no name")
+                    name, parts = words[0], []
+                elif name is not None:
+                    parts.append(line.strip())
+                elif line.strip():
+                    raise c.TableError(f"{path}: not a FASTA file (it must start with >)")
+    except (UnicodeDecodeError, gzip.BadGzipFile, EOFError):
+        raise c.TableError(f"{path}: not a FASTA file, or damaged") from None
+    if name is None:
+        raise c.TableError(f"{path}: no sequences")
+    yield name, "".join(parts)
