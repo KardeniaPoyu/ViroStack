@@ -20,4 +20,6 @@ if [ "$(cat "$base/stamp" 2>/dev/null || true)" != "$stamp" ]; then
   echo "$stamp" > "$base/stamp"
 fi
 "$base/env/bin/python" -c "import skbio, sklearn, networkx, statsmodels, matplotlib"
+# Chinese group names in the figures.
+[ -s "$base/fonts/SoilSansSC.ttf" ] || "$base/env/bin/python" community/font.py "$base/fonts/SoilSansSC.ttf"
 echo 'ready: export PATH="$HOME/.soil/env/bin:$HOME/.soil/bin:$PATH" MAMBA_ROOT_PREFIX="$HOME/.soil/mamba"'
