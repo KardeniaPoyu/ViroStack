@@ -1,0 +1,32 @@
+pathway	title_zh	title_en	step	ko	note
+nitrogen_fixation	固氮	Nitrogen fixation	nifH	K02588	Dinitrogenase reductase
+nitrogen_fixation	固氮	Nitrogen fixation	nifD	K02586	Dinitrogenase alpha
+nitrogen_fixation	固氮	Nitrogen fixation	nifK	K02591	Dinitrogenase beta
+ammonia_oxidation	氨氧化	Ammonia oxidation	amoA	K10944	amoA and pmoA share this K number
+ammonia_oxidation	氨氧化	Ammonia oxidation	amoB	K10945	amoB and pmoB share this K number
+ammonia_oxidation	氨氧化	Ammonia oxidation	amoC	K10946	amoC and pmoC share this K number
+ammonia_oxidation	氨氧化	Ammonia oxidation	hao	K10535	Hydroxylamine dehydrogenase, bacteria only
+denitrification	反硝化	Denitrification	nitrate reductase	K00370|K02567	narG or napA
+denitrification	反硝化	Denitrification	nitrite reductase	K00368|K15864	nirK or nirS
+denitrification	反硝化	Denitrification	nitric oxide reductase	K04561|K02305	norB or norC
+denitrification	反硝化	Denitrification	nitrous oxide reductase	K00376	nosZ
+dnra	硝酸异化还原为铵	Nitrate reduction to ammonium	nitrate reductase	K00370|K02567	narG or napA
+dnra	硝酸异化还原为铵	Nitrate reduction to ammonium	nitrite reductase to ammonium	K03385|K00362	nrfA or nirB
+urea_hydrolysis	尿素水解	Urea hydrolysis	ureA	K01430	
+urea_hydrolysis	尿素水解	Urea hydrolysis	ureB	K01429	
+urea_hydrolysis	尿素水解	Urea hydrolysis	ureC	K01428	
+sulfate_reduction	异化硫酸盐还原	Dissimilatory sulfate reduction	sat	K00958	
+sulfate_reduction	异化硫酸盐还原	Dissimilatory sulfate reduction	aprA	K00394	
+sulfate_reduction	异化硫酸盐还原	Dissimilatory sulfate reduction	aprB	K00395	
+sulfate_reduction	异化硫酸盐还原	Dissimilatory sulfate reduction	dsrA	K11180	Oxidative direction uses the same genes
+sulfate_reduction	异化硫酸盐还原	Dissimilatory sulfate reduction	dsrB	K11181	Oxidative direction uses the same genes
+methanogenesis	产甲烷	Methanogenesis	mcrA	K00399	
+methanogenesis	产甲烷	Methanogenesis	mcrB	K00401	
+methanogenesis	产甲烷	Methanogenesis	mcrG	K00402	
+methane_oxidation	甲烷氧化	Methane oxidation	methane monooxygenase	K10944|K16157	pmoA or mmoX
+methane_oxidation	甲烷氧化	Methane oxidation	pmoB	K10945	Not needed by the soluble enzyme
+carbon_fixation_cbb	卡尔文循环固碳	Carbon fixation, Calvin cycle	rbcL	K01601	
+carbon_fixation_cbb	卡尔文循环固碳	Carbon fixation, Calvin cycle	prkB	K00855	Phosphoribulokinase
+carbon_monoxide_oxidation	一氧化碳氧化	Carbon monoxide oxidation	coxL	K03520	Form I and form II are not told apart
+phosphate_scavenging	有机磷矿化	Organic phosphorus mineralisation	alkaline phosphatase	K01113|K01077	phoD or phoA
+phosphate_scavenging	有机磷矿化	Organic phosphorus mineralisation	ppk	K00937	Polyphosphate kinase
