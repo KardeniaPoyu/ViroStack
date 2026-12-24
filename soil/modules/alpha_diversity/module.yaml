@@ -15,7 +15,8 @@ settings:
   permutations: {default: 9999, zh: 置换检验的次数, en: Permutations of the check next to each test}
   seed: {default: 1, zh: 随机数种子, en: Random seed}
 outputs: [diversity.tsv, tests.tsv, group_means.tsv, pairs.tsv, rarefaction.tsv, diversity.pdf, diversity.png, rarefaction.pdf, rarefaction.png, summary.json]
-tools: []
+tools:
+- {name: SciPy, version: "1.16", licence: BSD-3-Clause, citation: "Virtanen et al. 2020, Nature Methods 17:261-272, doi:10.1038/s41592-019-0686-2"}
 example:
   inputs: {abundance: example/abundance.tsv, groups: example/groups.tsv}
   settings: {group: land_use, block: plot}

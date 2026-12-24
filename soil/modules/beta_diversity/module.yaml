@@ -24,7 +24,8 @@ outputs:
 - ordination.pdf
 - ordination.png
 - summary.json
-tools: []
+tools:
+- {name: SciPy, version: "1.16", licence: BSD-3-Clause, citation: "Virtanen et al. 2020, Nature Methods 17:261-272, doi:10.1038/s41592-019-0686-2"}
 example:
   inputs: {abundance: example/abundance.tsv, groups: example/groups.tsv}
   settings: {group: land_use, block: plot}
