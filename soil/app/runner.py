@@ -21,7 +21,7 @@ import yaml
 
 import check as checker
 
-from .intake import CONFIG, RESULTS, ROLE_NAMES, Intake, prepare, some, write
+from .intake import CONFIG, RANKS, RESULTS, ROLE_NAMES, Intake, prepare, some, write
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLE_SETTINGS = ("group", "block", "variables", "latitude", "longitude")
@@ -99,6 +99,16 @@ def plan(folder: Path, modules: Path) -> tuple[Intake, list[Task]]:
             intake.problems.append(
                 f"{CONFIG} 里 {task.name} 没有参数 {some(unknown)}；有的是 {some(declared, 30)}。"
             )
+        rank = declared.get("rank", {}).get("default")
+        if rank and "taxonomy" in task.inputs and "rank" not in given:
+            known = list(RANKS)
+            have = [r for r in known if r in intake.tables["taxonomy"].columns]
+            if rank in known and rank not in have:  # the nearest one, the finer of two
+                near = min(have, key=lambda r: (abs(known.index(r) - known.index(rank)), -known.index(r)))
+                task.settings["rank"] = near
+                note = f"分类表里没有 {rank} 这一级，{task.title}改用 {near}。"
+                if note not in intake.notes:
+                    intake.notes.append(note)
         task.settings |= given
         if "groups" in task.inputs and not task.settings.get("group"):
             # A default such as "group" asks for a column; an empty default means it can do without.

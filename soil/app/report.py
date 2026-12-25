@@ -5,10 +5,11 @@ from __future__ import annotations
 import base64
 import io
 import json
+import re
 from html import escape
 from pathlib import Path
 
-from .intake import RESULTS, ROLE_NAMES
+from .intake import CONFIG, RESULTS, ROLE_NAMES
 
 NAME = "报告.html"
 SETTING_NAMES = {
@@ -57,6 +58,24 @@ def bullets(items, kind: str = "") -> str:
     return f"<ul{f' class={kind}' if kind else ''}>" + "".join(f"<li>{e(i)}</li>" for i in items) + "</ul>"
 
 
+def in_soil_yaml(text: str, module: str) -> str:
+    """Advice written for the command line of a module, in the words of the file the reader has."""
+
+    def line(name: str, value: str) -> str:
+        if re.search(r"[:#{}\[\],&*?|<>=!%@`'\"]", value):
+            value = json.dumps(value, ensure_ascii=False)
+        # A plot that repeats is written as the block too: the modules see that it lies in one group
+        name = "block" if name == "unit" else name
+        if name in ("block", "group"):
+            return f"在 {CONFIG} 里写“{name}: {value}”"
+        return f"在 {CONFIG} 里写“settings: {{{module}: {{{name}: {value}}}}}”"
+
+    text = re.sub(
+        r"(?:加|用)? ?--set (\w+)=([^，。；）]+?) 重跑", lambda m: f"{line(m[1], m[2])}再运行一次", text
+    )
+    return re.sub(r"(?:加|用)? ?--set (\w+)=([^\s，。；）]+)", lambda m: line(m[1], m[2]), text)
+
+
 def shown(record: dict) -> list[dict]:
     return [f for f in record["figures"] if f["file"].lower().endswith(".png")]
 
@@ -69,10 +88,11 @@ def key_card(name: str, record: dict, base: Path) -> str:
             f'<a href="#{e(name)}"><img alt="{e(figures[0]["title"]["zh"])}" '
             f'src="{picture(base / figures[0]["file"], 640)}"></a>'
         )
-    limit = f'<p class="limit">局限：{e(record["limits"][0]["zh"])}</p>' if record["limits"] else ""
+    limit = record["limits"][0]["zh"] if record["limits"] else ""
+    limit = f'<p class="limit">局限：{e(in_soil_yaml(limit, name))}</p>' if limit else ""
     return (
         f'<div class="card key{"" if image else " alone"}">{image}<div>'
-        f'<p class="lead">{e(record["findings"][0]["text"]["zh"])}</p>{limit}'
+        f'<p class="lead">{e(in_soil_yaml(record["findings"][0]["text"]["zh"], name))}</p>{limit}'
         f'<p class="soft"><a href="#{e(name)}">看这项分析的全部结果</a></p></div></div>'
     )
 
@@ -80,7 +100,7 @@ def key_card(name: str, record: dict, base: Path) -> str:
 def section(name: str, entry: dict, record: dict, base: Path) -> str:
     parts = [f'<section class="card" id="{e(name)}"><h3>{e(entry["title"])}</h3>']
     parts.append(f'<p class="soft">{e(record["question"]["zh"])}</p>')
-    parts.append(bullets(f["text"]["zh"] for f in record["findings"]))
+    parts.append(bullets(in_soil_yaml(f["text"]["zh"], name) for f in record["findings"]))
     for item in shown(record):
         parts.append(
             f'<figure><img alt="{e(item["title"]["zh"])}" src="{picture(base / item["file"])}">'
@@ -88,7 +108,7 @@ def section(name: str, entry: dict, record: dict, base: Path) -> str:
         )
     if record["limits"]:
         parts.append('<div class="limit"><b>这项分析不能说明什么</b>')
-        parts.append(bullets(i["zh"] for i in record["limits"]) + "</div>")
+        parts.append(bullets(in_soil_yaml(i["zh"], name) for i in record["limits"]) + "</div>")
     if record["tables"]:
         links = "".join(
             f'<li><a href="modules/{e(name)}/{e(t["file"])}">{e(t["file"])}</a>：{e(t["title"]["zh"])}</li>'
@@ -169,9 +189,10 @@ def build(folder: Path, state: dict, changed: bool = False) -> Path:
     if unsuited or other:
         page.append('<h2 id="undone">没有做成的分析</h2>')
         for name, entry, record in unsuited:
+            limits = bullets(in_soil_yaml(i["zh"], name) for i in record["limits"])
             page.append(
                 f'<div class="card" id="{e(name)}"><h3>{e(entry["title"])}：这组数据不适用</h3>'
-                f'<p class="soft">{e(record["question"]["zh"])}</p>{bullets(i["zh"] for i in record["limits"])}</div>'
+                f'<p class="soft">{e(record["question"]["zh"])}</p>{limits}</div>'
             )
         words = {"failed": "出错了", "blocked": "缺东西，没有做", "skipped": "按要求跳过"}
         for name, entry in other:

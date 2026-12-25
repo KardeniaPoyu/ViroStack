@@ -27,14 +27,15 @@ CONFIG = "soil.yaml"
 TABLE_SUFFIXES = {".tsv", ".csv", ".txt", ".xlsx", ".xlsm"}
 SAMPLE_NAMES = {"sample", "samples", "sampleid", "samplename", "样品", "样本", "样品名", "样本名", "样品名称"}
 SAMPLE_NAMES |= {"样本名称", "样品编号", "样本编号", "样品号", "样本号", "sampleno", "样品id", "样本id"}
+# Singular and plural, as people write them; Rank1 to Rank7 is what phyloseq calls the ranks of a biom file.
 RANKS = {
-    "domain": {"domain", "kingdom", "superkingdom", "域", "界", "d", "k"},
-    "phylum": {"phylum", "门", "p"},
-    "class": {"class", "纲", "c"},
-    "order": {"order", "目", "o"},
-    "family": {"family", "科", "f"},
-    "genus": {"genus", "属", "g"},
-    "species": {"species", "种", "s"},
+    "domain": {"domain", "domains", "kingdom", "kingdoms", "superkingdom", "域", "界", "d", "k", "rank1"},
+    "phylum": {"phylum", "phyla", "phylums", "门", "p", "rank2"},
+    "class": {"class", "classes", "纲", "c", "rank3"},
+    "order": {"order", "orders", "目", "o", "rank4"},
+    "family": {"family", "families", "科", "f", "rank5"},
+    "genus": {"genus", "genera", "属", "g", "rank6"},
+    "species": {"species", "种", "s", "rank7"},
 }
 LINEAGE = {"taxonomy", "taxon", "lineage", "consensuslineage", "分类", "物种分类", "分类信息", "物种注释"}
 # Not measured. "ND" and "<0.1" are not here: they say something was measured, so the user has to decide.
@@ -439,6 +440,11 @@ def clean_taxonomy(name: str, frame: pd.DataFrame, out: Intake) -> pd.DataFrame:
     else:
         if len(set(ranks.values())) < len(ranks):
             raise Unclear(f"有两列是同一个分类等级：{some(ranks)}。")
+        if not ranks:
+            raise Unclear(
+                f"看不出哪一列是哪个分类等级，有的列是 {some(frame.columns[1:])}。请把列名改成 "
+                f"{'、'.join(RANKS)}（或 界、门、纲、目、科、属、种）；不想用这张表就把它移走。"
+            )
         renamed = {n: r for n, r in ranks.items() if n != r}
         if renamed:
             out.changes.append(
@@ -446,7 +452,7 @@ def clean_taxonomy(name: str, frame: pd.DataFrame, out: Intake) -> pd.DataFrame:
             )
         frame = frame.rename(columns=renamed)
         cut = 0
-        for column in renamed.values() if renamed else ranks.values():
+        for column in ranks.values():
             bare = frame[column].str.replace(r"^[a-zA-Z]__", "", regex=True)
             cut += int((bare != frame[column]).sum())
             frame[column] = bare
@@ -640,8 +646,13 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
         def text(n):
             return not all(is_number(number_text(v)) for v in levels[n].index)
 
+        def even(n):
+            return levels[n].min() >= min(5, levels[n].max() / 2)
+
         named = [n for n in columns if re.match(GROUP_HINT, label(n)) and len(levels[n]) > 1]
         other = [n for n in columns if usable(n) and text(n) and n not in hinted_block]
+        # The first column is mostly the one that was planned, but 75 samples against 3 were not
+        other.sort(key=lambda n: (not even(n), 0 if even(n) else -levels[n].min()))
         options = list(dict.fromkeys([*named, *other]))
         if not options:
             # One group is not a comparison, but it still names the samples: the description can be made
@@ -653,7 +664,8 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             rest = (
                 f"（另外 {some(options[1:])} 也可以，想换就在 soil.yaml 里写 group）" if options[1:] else ""
             )
-            out.guesses.append(f"用“{group}”这一列分组：{some(levels[group].index)}{rest}。")
+            sizes = some(f"{k}（{v} 个）" for k, v in levels[group].items())
+            out.guesses.append(f"用“{group}”这一列分组：{sizes}{rest}。")
         else:
             out.notes.append(
                 "没看出哪一列是分组。需要分组的分析做不了；有的话请在 soil.yaml 里写 group: 列名。"
@@ -709,6 +721,13 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             out.notes.append(f"环境因子“{column}”在所有样品里都一样，没有用。")
             continue
         variables.append(column)
+        known = values[values != "NA"].astype(float)
+        zero, other = int((known == 0).sum()), known[known != 0]
+        if zero >= max(3, 0.2 * len(known)) and (other > 0).all():
+            out.notes.append(
+                f"环境因子“{column}”有 {zero} 个样品正好是 0，其余最小是 {other.min():g}。如果 0 其实是没测，"
+                "请改成空格再运行，不然没测的样品会被当成含量为零；真的是 0 就不用管。"
+            )
     if variables and wanted is None:
         out.guesses.append(f"把这些数字列当作环境因子：{some(variables, 20)}。")
     if unused:

@@ -148,6 +148,63 @@ def test_columns_are_guessed_and_the_configuration_wins(tmp_path):
     assert "不认识“gruop”" in read(folder).problems[0]
 
 
+def test_the_guessed_groups_are_not_75_samples_against_3(tmp_path):
+    """The first text column of a published sheet was the country; the program compared 75 soils with 3."""
+    rows = "\n".join(
+        f"S-{i},{'USA' if i > 3 else 'Peru'},{'forest' if i % 2 else 'grass'},{0 if i > 4 else 2.5}"
+        for i in range(1, 21)
+    )
+    samples = ",".join(f"S-{i}" for i in range(1, 21))
+    abundance = f"id,{samples}\nf1,{','.join('123456789' * 2 + '12')}\nf2,{','.join('9' * 20)}\n"
+    folder = put(tmp_path / "d", abundance__csv=abundance, groups__csv=f"sample,country,cover,TN\n{rows}\n")
+    found = read(folder)
+    assert found.roles["group"] == "cover" and "forest（10 个）、grass（10 个）" in found.guesses[0]
+    assert "country 也可以" in found.guesses[0]
+    # nitrogen that is 0 in most samples was probably not measured there
+    assert any("“TN”有 16 个样品正好是 0，其余最小是 2.5" in x for x in found.notes)
+    # but with even groups the first column is taken, as it was
+    lines = rows.replace("Peru", "USA").split("\n")
+    even = "\n".join(line.replace("USA", "Peru") if i % 4 < 2 else line for i, line in enumerate(lines))
+    put(folder, groups__csv=f"sample,country,cover,TN\n{even}\n")
+    assert read(folder).roles["group"] == "country"
+
+
+def test_a_missing_rank_is_replaced_by_the_nearest(tmp_path, modules):
+    """Without a phylum the composition and the heat map failed with an English sentence."""
+    inputs = "abundance: {required: true, zh: 丰度, en: a}\n  taxonomy: {required: true, zh: 分类, en: t}"
+    modules("m", inputs=inputs, settings="{rank: {default: phylum, zh: 等级, en: rank}}")
+    folder = put(tmp_path / "d", abundance__csv=ABUNDANCE, groups__csv=GROUPS)
+    for names, wanted in (("order,genus", "order"), ("domain,class", "class"), ("phylum,genus", None)):
+        put(folder, taxonomy__csv=f"id,{names}\nf1,A,B\nf2,A,C\n")
+        found, (task,) = runner.plan(folder, modules.root)
+        assert task.settings.get("rank") == wanted and not task.blocked
+        assert any(f"改用 {wanted}" in x for x in found.notes) == bool(wanted)
+    put(folder, soil__yaml="settings: {m: {rank: genus}}\n", taxonomy__csv="id,class,genus\nf1,A,B\nf2,A,C\n")
+    assert runner.plan(folder, modules.root)[1][0].settings["rank"] == "genus"
+    put(folder, taxonomy__csv="id,名称,备注\nf1,A,B\nf2,A,C\n")
+    assert "看不出哪一列是哪个分类等级，有的列是 名称、备注" in read(folder).problems[0]
+
+
+def test_advice_is_given_in_the_words_of_soil_yaml():
+    said = report.in_soil_yaml
+    assert said("p 值会偏小；请加 --set unit=采样 地 重跑。", "alpha_diversity") == (
+        "p 值会偏小；请在 soil.yaml 里写“block: 采样 地”再运行一次。"
+    )
+    assert said("请加 --set permutations=900 重跑。", "cooccurrence_network") == (
+        "请在 soil.yaml 里写“settings: {cooccurrence_network: {permutations: 900}}”再运行一次。"
+    )
+    assert said("换一个种子（--set seed=2），会有出入", "x") == (
+        "换一个种子（在 soil.yaml 里写“settings: {x: {seed: 2}}”），会有出入"
+    )
+    assert (
+        said("可以用 --set depth=N 提高深度", "x")
+        == "可以在 soil.yaml 里写“settings: {x: {depth: N}}” 提高深度"
+    )
+    assert (
+        'block: "a: b"' in said("加 --set block=a: b 重跑", "x") and said("没有建议。", "x") == "没有建议。"
+    )
+
+
 def test_a_workbook_with_all_tables_and_separate_soil_properties(tmp_path):
     book = openpyxl.Workbook()
     rows = {
@@ -177,6 +234,20 @@ def test_taxonomy_inside_the_abundance_table_and_missing_rows(tmp_path):
     assert clean(found, "taxonomy")["domain"].to_dict() == {"f1": "Bacteria", "f2": "Archaea"}
     put(folder, taxonomy__csv="id,phylum\nf1,X\n")
     assert "1 个特征在这里找不到，例如 f2" in read(folder).problems[0]
+
+
+@pytest.mark.parametrize(
+    "names", ["kingdom,phyla,genus", "Kingdom,Phylum,Genera", "domain,phylum,genus", "Rank1,Rank2,Rank6"]
+)
+def test_ranks_are_known_by_all_their_names_and_lose_their_prefixes(tmp_path, names):
+    """A published table names the second rank 'phyla'; only the renamed columns used to lose their 'g__'."""
+    text = f"id,{names}\nf1,k__Bacteria,p__Firmicutes,g__Bacillus\nf2,k__Bacteria,p__Chloroflexi,g__\n"
+    found = read(put(tmp_path / "d", abundance__csv=ABUNDANCE, groups__csv=GROUPS, taxonomy__csv=text))
+    assert not found.problems
+    table = clean(found, "taxonomy")
+    assert list(table.columns) == ["domain", "phylum", "genus"]
+    assert list(table.loc["f1"]) == ["Bacteria", "Firmicutes", "Bacillus"]
+    assert table.loc["f2", "genus"] == "NA" and any("等级前缀" in x for x in found.changes)
 
 
 def test_ko_numbers_serve_both_inputs_and_dropped_samples_leave(tmp_path):
