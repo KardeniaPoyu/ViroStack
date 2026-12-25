@@ -169,3 +169,22 @@ def test_a_user_can_name_the_highly_expressed_genes(tmp_path):
 
 def test_summary_states_what_cannot_be_told(tmp_path):
     assert c.NOT_APPLICABLE == "not_applicable"
+
+
+def test_several_samples_of_one_plot_are_named_when_nobody_declared_them(tmp_path):
+    """The example is paired (one sample of each plot per group); nested sampling has to be pointed out."""
+    groups = pd.read_csv(GROUPS, sep="\t")
+    groups["plot"] = [f"P{i // 3}" for i in range(len(groups))]  # three samples of one plot, inside one group
+    groups.to_csv(tmp_path / "g.tsv", sep="\t", index=False)
+    files = dict(
+        genes=EXAMPLE / "genes", quality=EXAMPLE / "quality.tsv", abundance=EXAMPLE / "abundance.tsv"
+    )
+    done = run(tmp_path / "1", "group=land_use", groups=tmp_path / "g.tsv", **files)
+    assert done.returncode == 0, done.stderr
+    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "1/summary.json").read_text())["limits"])
+    assert "plot 列里" in limits and "--set block=plot" in limits
+    # the example itself: every plot holds one sample of each group, which is a paired design, not repeats
+    done = run(tmp_path / "2", "group=land_use", groups=GROUPS, **files)
+    assert done.returncode == 0, done.stderr
+    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "2/summary.json").read_text())["limits"])
+    assert "plot 列里" not in limits

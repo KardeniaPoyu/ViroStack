@@ -242,26 +242,44 @@ def main():
     curve = p.rarefaction(presence)
     c.write_table(out / "rarefaction.tsv", curve.round(3))
     alpha = p.openness(curve)
-    findings.append(
-        {
-            "text": text(
-                f"每加一个基因组，新基因的数量按 n^−{alpha:.2f} 下降。"
-                + (
-                    "小于 1，说明再加基因组还会不断发现新基因（开放的泛基因组）。"
-                    if alpha < 1
-                    else "大于 1，说明基因库接近穷尽（封闭的泛基因组）。"
-                )
-                + f"目前 {genomes} 个基因组远不足以估计基因库的上限。",
-                f"New genes per added genome fall as n^-{alpha:.2f}; "
-                + (
-                    "below one, so the pangenome is open."
-                    if alpha < 1
-                    else "above one, so the pangenome looks closed."
-                ),
+    if np.isfinite(alpha):
+        # Without a fit there is no exponent, and "n^-nan" must not turn into "the pangenome looks closed"
+        said = text(
+            f"每加一个基因组，新基因的数量按 n^−{alpha:.2f} 下降。"
+            + (
+                "小于 1，说明再加基因组还会不断发现新基因（开放的泛基因组）。"
+                if alpha < 1
+                else "大于 1，说明基因库接近穷尽（封闭的泛基因组）。"
+            )
+            + f"目前 {genomes} 个基因组远不足以估计基因库的上限。",
+            f"New genes per added genome fall as n^-{alpha:.2f}; "
+            + (
+                "below one, so the pangenome is open."
+                if alpha < 1
+                else "above one, so the pangenome looks closed."
             ),
-            "values": {"heaps_alpha": alpha, "genomes": genomes},
-        }
-    )
+        )
+    else:
+        said = text(
+            f"{genomes} 个基因组太少，新基因随基因组数量下降的曲线拟合不出来，说不上这个泛基因组是开放还是封闭的。"
+            "rarefaction.tsv 里有曲线本身。",
+            f"With {genomes} genomes the curve of new genes could not be fitted, so neither open nor closed "
+            "can be said; rarefaction.tsv holds the curve itself.",
+        )
+    findings.append({"text": said, "values": {"heaps_alpha": alpha, "genomes": genomes}})
+    written = {name: p.genes_in_annotation(path) for name, path in kept.items()}
+    dropped = sum(written.values()) - int(presence.to_numpy().sum())
+    if dropped > 0:
+        gone = dropped / max(sum(written.values()), 1)
+        limits.append(
+            text(
+                f"panaroo 的 strict 模式去掉了 {dropped} 个注释基因（占 {gone:.1%}），它们没有进入任何基因家族。"
+                "被去掉的多半是只在一个基因组里出现、又没有旁证的基因，所以 cloud 和“只属于某个基因组”的个数是低估的："
+                "这里的 0 不等于真的没有独有基因。要看原始的注释基因，请用注释文件本身。",
+                f"panaroo (strict) left out {dropped} annotated genes ({gone:.1%}); most of them occur in one genome "
+                "only, so the cloud and the genome-specific counts are a lower bound, and zero does not mean none.",
+            )
+        )
     per_genome = pd.DataFrame(
         {
             "genome": presence.columns,

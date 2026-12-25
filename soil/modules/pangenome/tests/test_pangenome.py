@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -191,3 +192,26 @@ def test_mistakes_a_user_can_mend(tmp_path):
         groups=tmp_path / "s3.tsv",
     )
     assert done.returncode and "exactly two groups" in done.stderr
+
+
+def test_a_curve_that_cannot_be_fitted_is_not_called_a_closed_pangenome(tmp_path):
+    """Three genomes give too few points for Heaps' law; nan must not read as "above one"."""
+    files = sorted((EXAMPLE / "annotations").glob("*.gff"))[:3]
+    (tmp_path / "a").mkdir()
+    for path in files:
+        shutil.copy(path, tmp_path / "a" / path.name)
+    rows = "".join(f"{x.stem}\t100.0\t0.5\n" for x in files)
+    (tmp_path / "q.tsv").write_text("Name\tCompleteness\tContamination\n" + rows)
+    done = run(tmp_path / "1", annotations=tmp_path / "a", quality=tmp_path / "q.tsv")
+    assert done.returncode == 0, done.stderr
+    record = json.loads((tmp_path / "1/summary.json").read_text())
+    said = " ".join(f["text"]["zh"] for f in record["findings"])
+    assert "n^−nan" not in said and "基因库接近穷尽" not in said and "拟合不出来" in said
+    assert any("panaroo" in x["zh"] for x in record["limits"])  # the genes it left out are counted
+
+
+def test_counts_the_genes_panaroo_leaves_out(tmp_path):
+    path = EXAMPLE / "annotations/MAG01.gff"
+    written = p.genes_in_annotation(path)
+    text = path.read_text()
+    assert written == text.split("##FASTA")[0].count("\tCDS\t") and written > 100

@@ -175,6 +175,8 @@ def main():
                 if settings["block"]
                 else pd.Series(community.columns, index=community.columns)
             )
+            skip = [settings["group"], settings["block"]]
+            limits += c.repeats_limit(groups, labels, skip, "差别")
             units, of_unit, in_block, _ = contrast.merge_repeats(community, labels, blocks)
             sizes = pd.Series(of_unit).value_counts()
             large = [x for x in dict.fromkeys(of_unit) if sizes[x] >= settings["min_samples"]]

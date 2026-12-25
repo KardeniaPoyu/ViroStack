@@ -114,6 +114,19 @@ def rarefaction(presence: pd.DataFrame, repeats: int = 20, seed: int = 11) -> pd
     )
 
 
+def genes_in_annotation(path: Path | str) -> int:
+    """How many coding genes the annotation holds, before panaroo leaves any of them out."""
+    count = 0
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if line.startswith("##FASTA"):
+                break
+            if not line.startswith("#"):
+                parts = line.split("\t")
+                count += len(parts) > 8 and parts[2] == "CDS"
+    return count
+
+
 def openness(curve: pd.DataFrame) -> float:
     """Heaps' law: new genes per genome fall as n^-alpha. Below 1 the pangenome is open (Tettelin 2008)."""
     new = np.diff(curve["pangenome"].to_numpy())
