@@ -236,11 +236,21 @@ def test_only_what_may_name_a_place_is_taken_for_repeated_sampling():
     sheet = survey()
     assert design.possible_repeats(sheet, "land") == ["specific_location"]  # country divides alike: once
     assert list(c.repeated_samples(sheet, sheet["land"], ["land"])) == ["specific_location"]
-    # a site that holds both kinds of land cannot be a unit, but it can be a block
+    # one site of twenty with both kinds of land changes nothing; where both meet in every site it is a block
     sheet.loc["S0", "land"] = "field"
+    assert design.possible_repeats(sheet, "land") == ["specific_location"]
+    notes = design.undeclared_repeats(sheet, "land", "unit")
+    assert len(notes) == 1 and "--set unit=specific_location 重跑。" in notes[0]["zh"]
+    assert "只在一个组里出现" not in notes[0]["zh"]
+    # A module that has a block only compares inside it: without a column of their own 19 sites would not count
+    by_hand = "--set block=specific_location 重跑（单独运行这个模块的话，先加一列把 specific_location 和分组写在一起"
+    assert by_hand in design.undeclared_repeats(sheet, "land", "block")[0]["zh"]
+    assert "单独运行" not in design.undeclared_repeats(sheet, "land", "block", paired=False)[0]["zh"]
+    sheet = sheet.drop(columns="country").assign(specific_location=[f"valley {i // 4}" for i in range(40)])
+    sheet["land"] = ["forest", "forest", "field", "field"] * 10
     assert design.possible_repeats(sheet, "land") == []
     notes = design.undeclared_repeats(sheet, "land", "unit")
-    assert len(notes) == 1 and "--set block=specific_location" in notes[0]["zh"]
+    assert len(notes) == 1 and "--set block=specific_location 重跑。" in notes[0]["zh"]
     # plots numbered like plots, and not years or a second treatment
     numbers = pd.DataFrame({"use": ["a"] * 8 + ["b"] * 8, "nr": [str(i // 2 + 1) for i in range(16)]})
     numbers["rain"] = [str(400 + 50 * (i // 2)) for i in range(16)]
@@ -250,6 +260,21 @@ def test_only_what_may_name_a_place_is_taken_for_repeated_sampling():
     # three cores of every treatment in each of six fields, whatever the column is called
     split = pd.DataFrame({"use": list("ab") * 18, "id": [f"f{i // 6}" for i in range(36)]})
     assert design.possible_repeats(split, "use", crossed=True) == ["id"]
+
+
+def test_places_that_seldom_hold_two_kinds_of_soil_are_repeats():
+    """In a published survey 12 of 38 places had two kinds of soil. As blocks, the other 26 would not count."""
+    sheet = survey()
+    sheet.loc[["S0", "S2"], "land"] = "field"
+    abundance = pd.DataFrame(np.random.default_rng(2).integers(1, 90, (20, 40)), columns=sheet.index)
+    data = design.independent_samples(abundance, sheet, "land", unit="specific_location")
+    assert data.abundance.shape[1] == 22 and data.block is None  # 18 valleys, and two that count twice
+    assert "specific_location 列相同、land 也相同的样品" in data.notes[0]["zh"]
+    assert list(data.groups.columns) == list(sheet.columns) and "valley 0 field" in data.groups.index
+    # A number that comes back in every group names no plot
+    sheet["specific_location"] = [f"plot {i % 20}" for i in range(40)]
+    with pytest.raises(c.TableError, match="is a block, not a repeated sample"):
+        design.independent_samples(abundance, sheet, "land", unit="specific_location")
 
 
 def test_a_factor_of_the_treatment_is_not_taken_for_a_block():

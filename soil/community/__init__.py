@@ -147,18 +147,22 @@ def repeats_limit(
     groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str], what: str, block: str | None = None
 ) -> list[dict]:
     """A limit for every column that looks like repeated sampling; ``what`` is what would be reported wrongly."""
-    limits = []
+    from community import design  # which itself needs this file
+
+    limits, own = [], "\0group"
+    sheet = groups.loc[labels.index].assign(**{own: labels})
     for column, found in repeated_samples(groups, labels, skip, block).items():
         listed = "、".join(f"{value}（{len(members)} 个）" for value, members in found[:3])
         more = "，等等" if len(found) > 3 else ""
+        by_hand, by_hand_en = design.joined_by_hand(sheet, column, own)
         limits.append(
             {
                 "zh": f"分组表的 {column} 列里，同一个取值有好几个样品：{listed}{more}。如果这是同一块地或同一份样品重复取的，"
                 f"它们不是各自独立的样品，现在却被当成独立的来比较，很容易报出本来没有的{what}；"
-                f"请加 --set block={column} 重跑，让它们先合并成一个单位。如果它们确实是各自独立的样品，可以不管这条。",
+                f"请加 --set block={column} 重跑{by_hand}，让它们先合并成一个单位。如果它们确实是各自独立的样品，可以不管这条。",
                 "en": f"Several samples share one value of {column!r} in one group: {listed}. If these are repeated samples "
                 f"of one plot they are not independent, and comparing them as such reports differences that are not "
-                f"there; rerun with --set block={column}.",
+                f"there; rerun with --set block={column}{by_hand_en}.",
             }
         )
     return limits

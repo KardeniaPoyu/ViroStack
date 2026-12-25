@@ -64,7 +64,8 @@ def in_soil_yaml(text: str, module: str, repeats: Iterable[str] = ()) -> str:
     """Advice written for the command line of a module, in the words of the file the reader has.
 
     Some modules have no setting for plots sampled repeatedly and ask for a block; soil.yaml keeps the two
-    apart, so a column that ``repeats`` names is written there as the unit.
+    apart, so a column that ``repeats`` names is written there as the unit. Brackets that begin with 单独运行
+    are for who runs a module by hand: the app has done by itself what they ask for.
     """
 
     def line(name: str, value: str) -> str:
@@ -75,10 +76,16 @@ def in_soil_yaml(text: str, module: str, repeats: Iterable[str] = ()) -> str:
             return f"在 {CONFIG} 里写“{name}: {value}”"
         return f"在 {CONFIG} 里写“settings: {{{module}: {{{name}: {value}}}}}”"
 
+    text = re.sub(r"（单独运行(?:[^（）]|（[^（）]*）)*）", "", text)
+    # The name of a column may itself have brackets, 地点（县）, but not half a pair
     text = re.sub(
-        r"(?:加|用)? ?--set (\w+)=([^，。；）]+?) 重跑", lambda m: f"{line(m[1], m[2])}再运行一次", text
+        r"(?:加|用)? ?--set (\w+)=((?:[^，。；（）]|（[^（）]*）)+?) 重跑",
+        lambda m: f"{line(m[1], m[2])}再运行一次",
+        text,
     )
-    return re.sub(r"(?:加|用)? ?--set (\w+)=([^\s，。；）]+)", lambda m: line(m[1], m[2]), text)
+    return re.sub(
+        r"(?:加|用)? ?--set (\w+)=((?:[^\s，。；（）]|（[^（）]*）)+)", lambda m: line(m[1], m[2]), text
+    )
 
 
 def reworded(record: dict, module: str, repeats: Iterable[str]) -> dict:
@@ -89,9 +96,9 @@ def reworded(record: dict, module: str, repeats: Iterable[str]) -> dict:
 
 
 def topic(limit: str) -> str:
-    """What a limit is about: the line it asks for in soil.yaml, else its own words."""
+    """What a limit is about: the line it asks for in soil.yaml, else its own words but for what is in brackets."""
     advice = re.search(rf"在 {re.escape(CONFIG)} 里写“([^”]+)”", limit)
-    return advice[1] if advice else limit
+    return advice[1] if advice else re.sub("（[^（）]*）", "", limit)
 
 
 def common_limits(done: list[tuple[str, dict, dict]]) -> dict[str, tuple[str, list[str]]]:

@@ -688,8 +688,12 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
         """Does every value of one column lie in a single value of the other?"""
         return outer and (groups.groupby(name)[outer].nunique() == 1).all()
 
+    def repeated(name):
+        """Every value in one group, or most of them: places that were sampled several times, not blocks."""
+        return bool(group) and design.seldom_shared(groups, name, group)
+
     if "block" not in config:
-        options = [n for n in places if not inside(n, group)]
+        options = [n for n in places if not repeated(n)]
         if options:
             block = options[0]
             rest = f"（另外还有 {some(options[1:])}）" if options[1:] else ""
@@ -697,7 +701,7 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
                 f"把“{block}”当作区组{rest}：同一个{block}里的样品不算互相独立。不对就在 soil.yaml 里写 block: 列名，没有就写 block: 无。"
             )
     if "unit" not in config and not (block and inside(block, group)):
-        options = [n for n in places if n != block and inside(n, group) and (not block or inside(n, block))]
+        options = [n for n in places if n != block and repeated(n) and (not block or inside(n, block))]
         if options:
             unit = options[0]
             rest = f"（另外还有 {some(options[1:])}）" if options[1:] else ""
@@ -710,8 +714,20 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             out.notes.append(
                 f"每个“{block}”只出现在一个“{group}”里，所以能比较的独立单位是“{block}”，不是样品，可用的重复比看上去少。"
             )
+        elif repeated(block):
+            meeting = int((groups.groupby(block)[group].nunique() > 1).sum())
+            out.notes.append(
+                f"“{block}”的 {len(levels[block])} 个取值里只有 {meeting} 个有两种以上的“{group}”。当作区组，各组只能在这 {meeting} 个里面比，"
+                f"别的样品用不上。如果它写的是样品取自哪里，请改成 unit: {block}：同一处、同一组的先合并，各处之间照样能比。"
+            )
+    named = unit
     if unit:
         check_labels("重复取样列", unit, groups[unit], groups["sample"])
+        if repeated(unit) and not inside(unit, group):
+            # A few places hold two kinds of soil: only samples of one kind repeat each other
+            unit = f"{unit}（按{group}分开）"
+            groups[unit] = groups[named] + " " + groups[group]
+            levels[unit] = groups[unit].value_counts()
         for outer, advice in (
             (group, f"每个取值里几种处理都有的是区组，请改成 block: {unit}。"),
             (block, "不同区组里的地块请用不同的编号。"),
@@ -725,12 +741,13 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
                 )
         if levels[unit].max() > 1:
             out.notes.append(
-                f"“{unit}”相同的样品会先合并：{len(groups)} 个样品，独立的只有 {len(levels[unit])} 个。"
+                f"“{named}”相同{'' if unit == named else f'、“{group}”也相同'}的样品会先合并："
+                f"{len(groups)} 个样品，独立的只有 {len(levels[unit])} 个。"
             )
 
     variables, place, unused = [], {}, []
     for column in columns:
-        if column in (group, block, unit):
+        if column in (group, block, named):
             continue
         for key, words in (("latitude", LATITUDE), ("longitude", LONGITUDE)):
             if re.match(words, label(column)):

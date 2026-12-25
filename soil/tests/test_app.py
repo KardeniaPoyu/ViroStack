@@ -195,6 +195,38 @@ def test_blocks_and_repeated_cores_are_told_apart(tmp_path, modules):
     assert "“对照号”跨了不止一个“block”：B0、B1、B2" in planned()[0].problems[0]
 
 
+def test_places_of_a_survey_are_not_blocks_because_a_few_hold_two_kinds_of_soil(tmp_path, modules):
+    both = "{group: {default: '', zh: 组, en: g}, block: {default: '', zh: 区组, en: b}, unit: {default: '', zh: 地, en: u}}"
+    inputs = "abundance: {required: true, zh: 丰度, en: a}\n  groups: {required: true, zh: 分组, en: g}"
+    modules("knows", inputs=inputs, settings=both)
+    modules("merges", inputs=inputs, settings=both.replace(", unit: {default: '', zh: 地, en: u}", ""))
+    names = [f"S{i}" for i in range(16)]
+    land = ["林地"] * 8 + ["草地"] * 8
+    land[1] = "草地"  # one of eight places has both
+    rows = "\n".join(f"{n},{v},P{i // 2}" for i, (n, v) in enumerate(zip(names, land)))
+    table = "\n".join(f"f{k}," + ",".join(str(k * i + 1) for i in range(16)) for k in (1, 2))
+    folder = put(
+        tmp_path / "d",
+        groups__csv=f"sample,土地利用,样地\n{rows}\n",
+        abundance__csv=f"id,{','.join(names)}\n{table}\n",
+    )
+    found, tasks = runner.plan(folder, modules.root)
+    unit = "样地（按土地利用分开）"
+    assert not found.problems and found.roles["block"] is None and found.roles["unit"] == unit
+    assert {t.name: (t.settings.get("block"), t.settings.get("unit")) for t in tasks} == {
+        "knows": (None, unit),
+        "merges": (unit, None),
+    }
+    assert found.tables["groups"][unit].nunique() == 9
+    assert any(
+        "“样地”相同、“土地利用”也相同的样品会先合并：16 个样品，独立的只有 9 个" in x for x in found.notes
+    )
+    assert not any("没有用到的列" in x for x in found.notes)
+    put(folder, soil__yaml="block: 样地\n")
+    found = runner.plan(folder, modules.root)[0]
+    assert any("8 个取值里只有 1 个" in x and "请改成 unit: 样地" in x for x in found.notes)
+
+
 def test_a_table_chosen_by_treatment_is_noticed_before_anything_runs(tmp_path):
     rng = np.random.default_rng(8)
     names, use = [f"S{i + 1}" for i in range(8)], ["对照"] * 4 + ["施肥"] * 4
@@ -269,6 +301,9 @@ def test_advice_is_given_in_the_words_of_soil_yaml():
     # A module without a setting for the unit asks for a block: one column gets one name in soil.yaml
     assert said("加 --set block=core 重跑", "x", ["core"]) == "在 soil.yaml 里写“unit: core”再运行一次"
     assert said("加 --set block=pair 重跑", "x", ["core"]) == "在 soil.yaml 里写“block: pair”再运行一次"
+    # What only concerns who runs a module by hand is left out, whatever the column is called
+    alone = "加 --set block=地点（县） 重跑（单独运行的话，把 地点（县） 和分组写在一起），让它们先合并。"
+    assert said(alone, "x", ["地点（县）"]) == "在 soil.yaml 里写“unit: 地点（县）”再运行一次，让它们先合并。"
     assert said("请加 --set permutations=900 重跑。", "cooccurrence_network") == (
         "请在 soil.yaml 里写“settings: {cooccurrence_network: {permutations: 900}}”再运行一次。"
     )
@@ -429,10 +464,11 @@ def test_a_reminder_many_analyses_share_is_said_once_and_their_own_limits_are_se
     """Eight analyses warned of the same repeated samples: the first page said it eight times and nothing else."""
     plain = "plot 列里有重复取样；请加 --set block=plot 重跑。"
     fuller = "plot 列里有重复取样：p1（3 个）、p2（2 个）；请加 --set block=plot 重跑。确实独立的可以不管。"
+    merged = "已把 88 个样品合并成 51 个（reads 相加{}），以合并后的样品为单位。"
     limits = {
         "one": [plain, "一的局限。"],
-        "two": [fuller, "二的局限。"],
-        "three": ["三的局限。", "三的第二条。"],
+        "two": [fuller, merged.format(""), "二的局限。"],
+        "three": [merged.format("，环境因子取平均"), "三的局限。", "三的第二条。"],
     }
     entries = {}
     for name, given in limits.items():
@@ -453,6 +489,9 @@ def test_a_reminder_many_analyses_share_is_said_once_and_their_own_limits_are_se
     first, rest = page.split("每项分析的全部结果")
     told = "p1（3 个）、p2（2 个）；请在 soil.yaml 里写“block: plot”再运行一次。确实独立的可以不管。（分析 one、分析 two都有这一条）"
     assert first.count("重复取样") == 1 and told in first
+    assert (
+        first.count("已把 88 个样品") == first.count("，环境因子取平均") == 1
+    )  # the same but for the brackets
     assert re.findall(r'<p class="limit">局限：(.*?)</p>', first) == [
         "一的局限。",
         "二的局限。",

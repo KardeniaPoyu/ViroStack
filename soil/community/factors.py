@@ -29,13 +29,15 @@ def independent_units(abundance, groups, factors, block, group, counts, notes, u
         if group is not None and (groups.groupby(unit)[group].nunique() > 1).any():
             group = None
         before, same = len(groups), [] if block is None else [block]
+        repeats = groups[unit].value_counts()
         abundance, groups = design.merge_replicates(abundance, groups, unit, same, counts)
         notes.say(
             f"{unit} 列相同的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {len(groups)} 个"
-            f"（{'reads 相加' if counts else '取平均'}，环境因子取平均）。",
-            f"Samples with the same {unit} repeat one plot: {before} samples were merged into {len(groups)} "
-            f"({'reads added' if counts else 'averaged'}, factors averaged).",
+            f"（{'reads 相加' if counts else '取平均'}，环境因子取平均），所有检验以合并后的样品为单位。",
+            f"Samples with the same {unit} repeat one plot and are not independent: {before} samples were merged into "
+            f"{len(groups)} ({'reads added' if counts else 'averaged'}, factors averaged), and every test counts those.",
         )
+        notes += design.unequal_merging(repeats)
     if block is None or groups[block].is_unique:
         return abundance, groups, None, group
     cells = groups[block].to_numpy()
@@ -45,7 +47,7 @@ def independent_units(abundance, groups, factors, block, group, counts, notes, u
         return abundance, groups, block, group
     if group is not None and (groups[group].groupby(cells).nunique() > 1).any():
         group = None
-    before = len(groups)
+    before, repeats = len(groups), groups[block].value_counts()
     abundance, groups = design.merge_replicates(abundance, groups, block, [], counts)
     notes.say(
         f"环境因子每个 {block} 只有一个值，所以 {before} 个样品按 {block} 合并（{'reads 相加' if counts else '取平均'}），"
@@ -53,6 +55,7 @@ def independent_units(abundance, groups, factors, block, group, counts, notes, u
         f"Factors have one value per {block}: {before} samples were merged into {len(groups)} units "
         f"({'reads added' if counts else 'averaged'}).",
     )
+    notes += design.unequal_merging(repeats)
     return abundance, groups, None, group
 
 
@@ -77,6 +80,7 @@ def one_per_plot(abundance, groups, factors, block, counts, notes):
         "own, given the same dose for example, name the plot of every sample in a column and run again with "
         "--set unit=COLUMN.",
     )
+    notes += design.unequal_merging(names.value_counts())
     return abundance, sheet.drop(columns="\0plot")
 
 

@@ -171,10 +171,13 @@ def test_cores_of_a_plot_inside_a_block_are_one_sample(tmp_path):
     ph = rng.uniform(4, 8, 18)[plot]
     table = pd.DataFrame({"ph": ph, "plot": [f"p{k}" for k in plot], "field": [f"b{k // 6}" for k in plot]})
     counts = soils(60 + 20 * ph)
-    for more in ([], ["unit=plot"]):
-        record, relations = launch(tmp_path, counts, table, "variables=[ph]", "block=field", *more)
-        assert relations["samples"].eq(18).all() and "54 个样品合并成 18 个" in limits(record)
-        assert relations.loc[("richness", "ph"), "holds"]
+    for more in (["block=field"], ["block=field", "unit=plot"], ["block=plot"], ["unit=plot"]):
+        record, relations = launch(tmp_path, counts, table, "variables=[ph]", *more)
+        assert relations["samples"].eq(18).all() and "合并的样品数不一样" not in limits(record)
+        assert "54 个样品" in limits(record) and relations.loc[("richness", "ph"), "holds"]
+        # A plot with fewer cores has fewer species in their sum
+        record, _ = launch(tmp_path, counts.iloc[:, 1:], table.iloc[1:], "variables=[ph]", *more)
+        assert "各块地合并的样品数不一样（2 到 3 个）" in limits(record)
 
 
 def test_a_relation_between_groups_only_is_named(tmp_path):

@@ -124,7 +124,11 @@ def test_a_column_of_repeated_sampling_is_found_and_a_paired_design_is_not():
     found = community.repeated_samples(frame, frame["group"], skip=["group"])
     assert list(found) == ["plot"] and found["plot"][0] == ("p0", ["s0", "s1", "s2"])
     limits = community.repeats_limit(frame, frame["group"], ["group"], "差别")
-    assert len(limits) == 1 and "--set block=plot" in limits[0]["zh"]
+    assert len(limits) == 1 and "--set block=plot" in limits[0]["zh"] and "单独运行" not in limits[0]["zh"]
+    # One of four plots holds both groups: as a block it would leave the other three out of the comparison
+    frame.loc["s0", "group"] = "b"
+    limits = community.repeats_limit(frame, frame["group"], ["group"], "差别")
+    assert len(limits) == 1 and "--set block=plot 重跑（单独运行" in limits[0]["zh"]
 
 
 def test_libraries_added_up_within_their_block_are_not_called_repeats():

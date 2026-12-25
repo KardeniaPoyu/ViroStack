@@ -502,10 +502,15 @@ def main(argv=None):
             )
     room = size - (0 if given is None else given.shape[1])
     if len(kept) >= 2 and room < settings["samples_per_factor"] * len(kept):
+        least = f"没有做多因子分析：{len(kept)} 个因子需要至少 {settings['samples_per_factor'] * len(kept)} 个独立样品，"
+        held = f"现在只有 {size} 个。"
+        if room < size:
+            held = f"现在有 {size} 个，但区组之间的差别要先扣掉，只抵得上 {room} 个。"
         notes.say(
-            f"没有做多因子分析：{len(kept)} 个因子需要至少 {settings['samples_per_factor'] * len(kept)} 个独立样品，现在能用的是 {room} 个。"
+            f"{least}{held}"
             "样品太少时，因子再没用也能“解释”很多。请在 soil.yaml 的 environment 里只留最想问的几个因子，或增加样品。",
-            f"No joint model: {len(kept)} factors need {settings['samples_per_factor'] * len(kept)} samples, {room} are available.",
+            f"No joint model: {len(kept)} factors need {settings['samples_per_factor'] * len(kept)} samples; there are {size}, "
+            f"worth {room} after the blocks are allowed for.",
         )
         rows += [{"factor": n_, "vif": vif[n_], "status": "not_modelled"} for n_ in kept]
     elif len(kept) >= 2:

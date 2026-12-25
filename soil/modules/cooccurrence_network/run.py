@@ -469,7 +469,7 @@ def main(argv=None):
             )
     elif settings["group"]:
         harm = ("网络里会多出很多假的边", "fill the network with false edges")
-        limits += design.undeclared_repeats(groups, settings["group"], "block", harm)
+        limits += design.undeclared_repeats(groups, settings["group"], "block", harm, paired=False)
     levelled = level(counts, labels if settings["group"] else None, settings["depth"], True)
     counts, labels = levelled.abundance, labels[levelled.abundance.columns]
     # The networks use all reads; only their comparison is made at one depth, and only there this has a meaning.

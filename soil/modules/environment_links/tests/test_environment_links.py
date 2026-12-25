@@ -197,9 +197,13 @@ def test_more_factors_than_the_samples_carry(tmp_path):
     for i in range(3):
         table[f"x{i}"] = np.random.default_rng(i).normal(size=12)
     record = launch(tmp_path, counts, table, "variables=['p H', noise, x0, x1, x2]")
-    assert "5 个因子需要至少 25 个独立样品，现在能用的是 12 个" in said(record)
+    assert "5 个因子需要至少 25 个独立样品，现在只有 12 个" in said(record)
     model = pd.read_csv(tmp_path / "o/model_factors.tsv", sep="\t")
     assert set(model["status"]) == {"not_modelled"} and record["state"] == "completed"
+    # Told that 7 of its 12 samples can be used, a reader looks for five bad ones
+    table["field"] = [f"b{i // 2}" for i in range(12)]
+    record = launch(tmp_path, counts, table, "variables=['p H', noise, x0, x1, x2]", "block=field")
+    assert "现在有 12 个，但区组之间的差别要先扣掉，只抵得上 7 个" in said(record)
 
 
 def test_cores_of_one_plot_with_one_soil_value_are_one_sample(tmp_path):

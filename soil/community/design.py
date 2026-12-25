@@ -56,7 +56,8 @@ def independent_samples(
     """Merge repeats of one plot, keep a block only if it is one, and say what the groups table gives away.
 
     ``unit`` names the column that tells which samples repeat each other. A ``block`` whose every value occurs
-    in one group only is such a column too, whatever it was called, and is treated as one.
+    in one group only is such a column too, whatever it was called, and is treated as one. Where a unit is a
+    place, and some places hold samples of several groups, only those of one group repeat each other.
 
     With ``strict`` the samples of one group in one block count as one, unless ``unit`` says which of them are
     plots of their own. Mostly they are cores of the one plot a treatment has in a block. Tested as plots, such
@@ -104,32 +105,30 @@ def independent_samples(
     if kind != CROSSED:
         block = None
     if unit is not None:
-        before = abundance.shape[1]
-        repeats = c.group_labels(groups, unit).value_counts()
+        before, sheet, name = abundance.shape[1], groups, unit
+        plots = c.group_labels(groups, unit)
+        shared = block_kind(labels, plots) == CROSSED and seldom_shared(groups, unit, group)
+        if shared:
+            name = f"{unit} {group}"
+            sheet = groups.assign(**{name: [f"{u} {g}" for u, g in zip(plots, labels)]})
+        repeats = sheet[name].value_counts()
         same = [group] if block is None else [group, block]
-        abundance, groups = merge_replicates(abundance, groups, unit, same, counts)
+        abundance, sheet = merge_replicates(abundance, sheet, name, same, counts)
+        groups = sheet[groups.columns]
         labels = groups[group]
         after = abundance.shape[1]
         if after < before:
+            too, too_en = (f"、{group} 也相同", f" and {group}") if shared else ("", "")
             notes.append(
                 both(
-                    f"{unit} 列相同的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {after} 个"
+                    f"{unit} 列相同{too}的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {after} 个"
                     f"（{'reads 相加' if counts else '取平均'}），所有检验以合并后的样品为单位。",
-                    f"Samples with the same {unit} repeat one plot and are not independent: {before} samples "
+                    f"Samples with the same {unit}{too_en} repeat one plot and are not independent: {before} samples "
                     f"were merged into {after} ({'reads added' if counts else 'averaged'}), and every test "
                     "counts those.",
                 )
             )
-            if repeats.nunique() > 1:
-                few, many = repeats.min(), repeats.max()
-                notes.append(
-                    both(
-                        f"各块地合并的样品数不一样（{few} 到 {many} 个）。合并得多的那些会显得种类更多，"
-                        "这和分组无关；最好每块地取一样多的样品。",
-                        f"The plots were merged from unequal numbers of samples ({few} to {many}). Those with more "
-                        "look richer for that reason alone; sample every plot equally often.",
-                    )
-                )
+            notes += unequal_merging(repeats)
     if strict and block is not None and unit is None:
         data = one_per_block(Samples(abundance, groups, labels, groups[block], notes), group, block, counts)
         abundance, groups, labels, notes = data.abundance, data.groups, data.labels, data.notes
@@ -319,6 +318,41 @@ def block_kind(labels: pd.Series, block: pd.Series | None) -> str:
     return NESTED if (table.sum(axis=1) > 1).any() else NONE
 
 
+def unequal_merging(repeats: pd.Series) -> list[dict[str, str]]:
+    """A note if plots were merged from unequal numbers of samples, given these numbers."""
+    few, many = repeats.min(), repeats.max()
+    if few == many:
+        return []
+    return [
+        both(
+            f"各块地合并的样品数不一样（{few} 到 {many} 个）。合并得多的那些会显得种类更多，"
+            "这和分组、土壤性质都无关；最好每块地取一样多的样品。",
+            f"The plots were merged from unequal numbers of samples ({few} to {many}). Those with more look richer "
+            "for that reason alone; sample every plot equally often.",
+        )
+    ]
+
+
+def seldom_shared(groups: pd.DataFrame, name: str, column: str) -> bool:
+    """Do fewer than half of the values of ``name`` hold samples of several groups? Such places are no blocks:
+    compared inside them, the groups would lose every sample of the other places."""
+    return bool((groups[column].groupby(groups[name].to_numpy()).nunique() > 1).mean() < 0.5)
+
+
+def joined_by_hand(groups: pd.DataFrame, name: str, column: str) -> tuple[str, str]:
+    """What a module that has only a block needs for a place that seldom holds several groups, in brackets.
+
+    The app joins place and group by itself, and its report leaves out brackets that begin like these.
+    """
+    if block_kind(groups[column], groups[name]) != CROSSED or not seldom_shared(groups, name, column):
+        return "", ""
+    return (
+        f"（单独运行这个模块的话，先加一列把 {name} 和分组写在一起，拿那一列当 block；不然只有同时有几个组的 {name} 参加比较）",
+        f" (first join {name} and the group in a column of its own and name that one, or only those that hold "
+        "several groups are compared)",
+    )
+
+
 def same_split(groups: pd.DataFrame, column: str) -> list[str]:
     """Other columns that split the samples exactly as ``column`` does: the two cannot be told apart."""
     wanted = pd.factorize(groups[column])[0]
@@ -350,11 +384,11 @@ def _numbers_of_plots(name: str, cells: pd.Series) -> bool:
 def possible_repeats(groups: pd.DataFrame, column: str, crossed: bool = False) -> list[str]:
     """Columns that perhaps name plots, sites or specimens sampled more than once, the likeliest first.
 
-    Every value lies in one group only. With ``crossed`` also places that hold several groups: a column whose
-    header says so, or one with all groups in every value and several samples of each. What merely sorts the
-    samples into kinds (texture, biome) is spread over the groups unevenly or has few values for many samples;
-    merging samples by it would ruin the analysis, so it is not named. Of several columns that divide the
-    samples in the same way one is enough.
+    Every value lies in one group only, or most values of a column whose header names places. With ``crossed``
+    also places that hold several groups: a column whose header says so, or one with all groups in every value
+    and several samples of each. What merely sorts the samples into kinds (texture, biome) is spread over the
+    groups unevenly or has few values for many samples; merging samples by it would ruin the analysis, so it is
+    not named. Of several columns that divide the samples in the same way one is enough.
     """
     found, seen = [], set()
     others = [name for name in groups.columns if name != column]
@@ -366,7 +400,8 @@ def possible_repeats(groups: pd.DataFrame, column: str, crossed: bool = False) -
         if kind == CROSSED:
             table = pd.crosstab(cells.to_numpy(), groups[column].to_numpy()).to_numpy()
             even = (table > 0).all() and len(table) > np.median(table) > 1
-            likely = crossed and (even or names_a_place(name) and table.max() > 1)
+            place = names_a_place(name) and table.max() > 1
+            likely = place and seldom_shared(groups, name, column) or crossed and (even or place)
         else:
             likely = kind == NESTED and cells.nunique() > groups[column].nunique()
         division = tuple(pd.factorize(cells)[0])
@@ -382,26 +417,28 @@ def undeclared_repeats(
     setting: str,
     harm: tuple[str, str] = ("现在的 p 值会偏小", "the p values here are too small"),
     crossed: bool = True,
+    paired: bool = True,
 ) -> list[dict[str, str]]:
     """A note for every column that seems to name plots sampled repeatedly; ``setting`` is where to declare it.
 
-    A place with samples of several groups (left out without ``crossed``) can only be declared as the block.
+    A place where the groups meet (left out without ``crossed``) can only be declared as the block. ``paired``
+    says that the module compares groups inside a block, and does not merely merge the samples of one group.
     """
     notes, inside = [], possible_repeats(groups, group)
     for name in possible_repeats(groups, group, crossed):
-        if name in inside:
+        where = setting if name in inside else "block"
+        if block_kind(groups[group], groups[name]) == NESTED:
             zh = f"{name} 列里同一个取值有多个样品，而且只在一个组里出现。如果它们是同一块地的重复取样，"
             en = f"Several samples share a value of {name}, each value in one group only. If these are repeats of one "
             en += "plot they"
-            where = setting
         else:
             zh = f"{name} 列里同一个取值在同一个组里有多个样品。如果它们是在同一个地方取的，"
             en = f"Several samples of one group share a value of {name}. If these come from one place they"
-            where = "block"
+        more, more_en = joined_by_hand(groups, name, group) if where == "block" and paired else ("", "")
         notes.append(
             both(
-                f"{zh}就不是独立样品，{harm[0]}；请加 --set {where}={name} 重跑。",
-                f"{en} are not independent and {harm[1]}: run again with --set {where}={name}.",
+                f"{zh}就不是独立样品，{harm[0]}；请加 --set {where}={name} 重跑{more}。",
+                f"{en} are not independent and {harm[1]}: run again with --set {where}={name}{more_en}.",
             )
         )
     return notes
