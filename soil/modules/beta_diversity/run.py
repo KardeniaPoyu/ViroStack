@@ -13,20 +13,16 @@ from scipy.spatial.distance import pdist, squareform
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
+import beta_words as words  # noqa: E402
 import community as c  # noqa: E402
+from beta_words import AITCHISON, BRAY, JACCARD, MEASURES  # noqa: E402
 from community import compare, depth, design, figures, options, ordination, permanova  # noqa: E402
 from community.text import both, names, p, quoted, some  # noqa: E402
 
 figures.style()
 
-BRAY, JACCARD, AITCHISON = "bray_curtis", "jaccard", "aitchison"
-# Name, what it looks at (zh, en).
-MEASURES = {
-    BRAY: ("Bray-Curtis", "主要看丰度高的类群", "mostly the abundant taxa"),
-    JACCARD: ("Jaccard", "只看有没有，不看多少", "presence only, not amounts"),
-    AITCHISON: ("Aitchison", "看类群之间的比例", "ratios between taxa"),
-}
 ALL = "all groups"
 MARKERS = "osD^vPX*"
 
@@ -180,149 +176,6 @@ def draw(results, labels, block, stem):
     return files
 
 
-def spread_in_words(result, labels, values):
-    """Which group scatters most and least."""
-    means = pd.Series(result["scatter"]).groupby(labels.to_numpy(), sort=False).mean()
-    means = means[[name for name in means.index if (labels == name).sum() >= permanova.MINIMUM]]
-    values["mean_distance_to_median"] = means.to_dict()
-    values["dispersion_p"] = result["dispersion"].p
-    wide, tight = means.idxmax(), means.idxmin()
-    return (
-        wide,
-        tight,
-        f"PERMDISP {p(result['dispersion'].p)}，{quoted(wide)} 最散，{quoted(tight)} 最集中",
-        f"PERMDISP {p(result['dispersion'].p)}; {quoted(wide, zh=False)} most, {quoted(tight, zh=False)} least",
-    )
-
-
-def finding(measure, result, labels, blocked):
-    name, zh, en = MEASURES[measure]
-    test, spread = result["overall"], result["dispersion"]
-    sizes = labels.value_counts()
-    values = {"measure": measure, "r2": test.r2, "p_adjusted": test.adjusted}
-    head_zh, head_en = f"{name} 距离（{zh}）：", f"{name} distances ({en}): "
-    if test.state == permanova.CONSTANT:
-        return {
-            "text": both(
-                f"{head_zh}所有样品之间的距离都是 0，没有差别可比。",
-                f"{head_en}all distances are 0; there is nothing to compare.",
-            ),
-            "values": {"measure": measure},
-        }
-    if test.state == permanova.UNREACHABLE:
-        values |= {"smallest_possible_p": test.smallest_p, "missing": test.missing}
-        more = f"再加 {test.missing} 个区组" if blocked else f"每组再加 {test.missing} 个独立样品"
-        more_en = (
-            f"{test.missing} more blocks" if blocked else f"{test.missing} more independent samples per group"
-        )
-        return {
-            "text": both(
-                f"{head_zh}分组占全部差异的 {100 * test.r2:.0f}%，但下不了结论：样品太少，分组标签一共只有 "
-                f"{test.permutations} 种排法，p 最小也有 {test.smallest_p:.2f}，差别再大也不可能显著。{more}才有可能检出。",
-                f"{head_en}the groups account for {100 * test.r2:.0f}% of all variation, but this stays open: with so "
-                f"few samples there are only {test.permutations} ways to assign the groups and p cannot go below "
-                f"{test.smallest_p:.2f}, however large the difference. It takes at least {more_en}.",
-            ),
-            "values": values,
-        }
-    unlike = spread.state == permanova.TESTED and spread.p < 0.05
-    if test.adjusted >= 0.05:
-        text_zh = (
-            f"{head_zh}没有检出组间差异（PERMANOVA，校正后 {p(test.adjusted)}，R² = {test.r2:.2f}）。"
-            "没有检出不等于各组相同。"
-        )
-        text_en = (
-            f"{head_en}no difference between groups was detected (PERMANOVA, adjusted {p(test.adjusted)}, "
-            f"R2 = {test.r2:.2f}). That does not show that the groups are equal."
-        )
-        if test.p < 0.05:
-            values["p"] = test.p
-            text_zh += f"单看这一种距离 {p(test.p)}，但几种距离一起校正后不显著，只能当线索。"
-            text_en += (
-                f" On its own {p(test.p)}, but several distances were tested together and it does not hold after "
-                "adjustment; take it as a hint only."
-            )
-        if unlike:
-            wide, tight, words_zh, words_en = spread_in_words(result, labels, values)
-            text_zh += f"各组内部的离散程度倒是不同（{words_zh}）：有的组里样品彼此差得更多。"
-            text_en += (
-                f" The groups do scatter unequally ({words_en}): samples differ more within some groups."
-            )
-            if sizes[wide] > sizes[tight]:
-                text_zh += "最散的组样品也多，这种情况 PERMANOVA 偏保守，可能漏掉真实的差异。"
-                text_en += (
-                    " The widest group is also the larger one, which makes PERMANOVA miss real differences."
-                )
-        return {"text": both(text_zh, text_en), "values": values}
-    text_zh = f"{head_zh}各组的群落不同（PERMANOVA，校正后 {p(test.adjusted)}），分组占全部差异的 {100 * test.r2:.0f}%。"
-    text_en = (
-        f"{head_en}the groups differ (PERMANOVA, adjusted {p(test.adjusted)}) and account for "
-        f"{100 * test.r2:.0f}% of all variation."
-    )
-    if unlike:
-        wide, tight, words_zh, words_en = spread_in_words(result, labels, values)
-        text_zh += f"但各组内部的离散程度也不同（{words_zh}），所以这个显著可能来自离散度，不一定是组成变了。"
-        text_en += (
-            f" But the groups also scatter unequally ({words_en}), so the result may come from the spread and not "
-            "from a shift of composition."
-        )
-        if sizes[wide] < sizes[tight]:
-            text_zh += "最散的组样品反而少，这种情况 p 值会严重偏小，不能当证据。"
-            text_en += (
-                " The widest group has fewer samples, which makes p far too small: do not use it as evidence."
-            )
-        elif sizes[wide] == sizes[tight]:
-            text_zh += "两者样品数相同能减轻这个影响，但不能消除；请看排序图里各组的中心是不是分开。"
-            text_en += (
-                " Equal numbers of samples soften that but do not remove it; look whether the centres of the "
-                "groups are apart in the ordination."
-            )
-        else:
-            text_zh += "不过最散的组样品也多，这种情况检验偏保守，差异更可能是真的。"
-            text_en += " The widest group is also the larger one, though, which makes the test cautious."
-    elif spread.state == permanova.TESTED:
-        values["dispersion_p"] = spread.p
-        text_zh += (
-            f"没有检出组内离散度的差别（PERMDISP {p(spread.p)}；样品少时它不灵敏），差异更可能来自组成本身。"
-        )
-        text_en += (
-            f" No difference in spread was detected (PERMDISP {p(spread.p)}; not a sensitive test with few samples), "
-            "which points to a shift of composition."
-        )
-    else:
-        text_zh += "组内离散度没法检验，差异也可能来自离散度。"
-        text_en += " The spread within groups could not be tested and may be behind the difference."
-    if result["pairs"]:
-        words = pairs_in_words(result["pairs"], values)
-        text_zh, text_en = text_zh + words[0], text_en + words[1]
-    return {"text": both(text_zh, text_en), "values": values}
-
-
-def pairs_in_words(pairs, values):
-    apart = [pair for pair, test in pairs.items() if test.adjusted < 0.05]
-    values["pairs_different"], values["pairs"] = len(apart), len(pairs)
-    lowest = min(test.smallest_p for test in pairs.values()) * len(pairs)
-    if len(apart) == len(pairs):
-        return "两两比较（Holm 校正），每两组之间都不同。", " Every two groups differ (Holm)."
-    if apart:
-        zh = "，".join(f"{quoted(a)} 和 {quoted(b)}" for a, b in apart[:6])
-        en = ", ".join(f"{quoted(a, zh=False)} and {quoted(b, zh=False)}" for a, b in apart[:6])
-        cut_zh, cut_en = (
-            ("等，全部见 permanova.tsv", ", all in permanova.tsv") if len(apart) > 6 else ("", "")
-        )
-        return (
-            f"两两比较（Holm 校正），{len(pairs)} 对里有 {len(apart)} 对不同：{zh}{cut_zh}。",
-            f" {len(apart)} of {len(pairs)} pairs differ (Holm): {en}{cut_en}.",
-        )
-    if lowest >= 0.05:
-        values["smallest_possible_pair_p"] = least = min(lowest, 1)
-        return (
-            f"但说不出是哪几组：每对的样品太少，校正后的 p 最小也有 {least:.2f}，两两比较不可能显著。",
-            f" Which groups differ stays open: with so few samples per pair the adjusted p cannot go below {least:.2f}.",
-        )
-    return "两两比较没有哪一对单独达到显著。", " No single pair reaches significance."
-
-
 def main(argv=None):
     inputs, settings, out = c.start(__file__, argv)
     abundance = c.read_abundance(inputs["abundance"])
@@ -367,8 +220,12 @@ def main(argv=None):
     findings = []
     if possible:
         findings = [
-            finding(measure, result, labels, block is not None) for measure, result in results.items()
+            words.about_all(results, labels, block is not None),
+            words.about_spread(results, labels),
+            words.about_pairs(results),
         ]
+    findings = [item for item in findings if item]
+    differ = [m for m, result in results.items() if result["overall"].adjusted < 0.05]
     tables = [
         ("permanova.tsv", "组间差异的检验（PERMANOVA）", "Tests between groups (PERMANOVA)"),
         ("dispersion.tsv", "组内离散度（PERMDISP）", "Spread within groups (PERMDISP)"),
@@ -394,13 +251,31 @@ def main(argv=None):
             *data.notes,
             *about_input(counts, wanted, reads, shallow, totals, labels),
             *about_tests(columns["group"], labels, results, findings),
+            *about_meaning(differ),
             *about_pictures(results, labels, data.block),
-            *about_meaning(findings),
         ],
         tables=[{"file": name, "title": both(zh, en)} for name, zh, en in tables],
-        figures=[{"file": picture[1], "title": both("PCoA 和 NMDS 排序图", "PCoA and NMDS ordinations")}],
+        figures=[{"file": picture[1], "title": caption(results, block)}],
         settings=settings,
     )
+
+
+def caption(results, block):
+    drawn = any("nmds" in result for result in results.values())
+    zh = "排序图：每个点是一个独立样品，离得越近群落越像，细线连到本组的中心"
+    en = "Ordinations: one point per independent sample, the closer the more alike, with lines to the centre of the group"
+    if block is not None and block.nunique() <= len(MARKERS):
+        zh, en = f"{zh}，形状是区组", f"{en}; shapes are blocks"
+    zh += (
+        "。上排 PCoA，括号里是这一轴显示了全部差异的多少" if drawn else "。括号里是这一轴显示了全部差异的多少"
+    )
+    en += ". PCoA with the share of all variation that each axis shows"
+    if drawn:
+        zh += "；下排 NMDS，stress 越小图越准"
+        en += "; below NMDS, the more faithful the lower its stress"
+    zh += "。图只显示一部分差异，两组在图上分开或重叠都不能代替检验"
+    en += ". Pictures show part of the variation: groups apart or together there are no test"
+    return both(zh, en)
 
 
 def write_tables(out, results, matrices, labels, block):
@@ -645,12 +520,6 @@ def about_pictures(results, labels, block):
                 "few samples, or when some samples or groups lie so far off that the others collapse. Look at the PCoA instead.",
             )
         )
-    limits.append(
-        both(
-            "排序图只显示了一部分差异，两组在图上分开或重叠都不能代替检验。",
-            "An ordination shows part of the variation; groups lying apart or together there is no test.",
-        )
-    )
     hidden = figures.missing_letters([*labels.unique(), *(block.unique() if block is not None else [])])
     if hidden:
         limits.append(
@@ -663,14 +532,16 @@ def about_pictures(results, labels, block):
     return limits
 
 
-def about_meaning(findings):
-    if not findings:
+def about_meaning(differ):
+    if not differ:
         return []
     return [
         both(
-            "群落不同不等于由分组因素造成，除非处理是随机分配的；是哪些类群不同要看差异分析。",
+            "群落不同不等于由分组因素造成，除非处理是随机分配的：各组在 pH、地点等方面也可能不同。是哪些类群不同，这里看不出来，"
+            "请看“群落组成”和“组间差异类群”。",
             "Communities that differ were not necessarily changed by what defines the groups, unless treatments were "
-            "assigned at random; which taxa differ is the question of the differential analysis.",
+            "assigned at random: groups may differ in pH, site and more. Which taxa differ is not told here; see "
+            "composition and differential_abundance.",
         )
     ]
 

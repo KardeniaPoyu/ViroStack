@@ -98,7 +98,8 @@ def test_a_shift_is_found_and_put_down_to_composition(tmp_path):
     assert (overall["p_adjusted"] < 0.001).all() and (overall["R2"] > 0.2).all()
     assert (tables["permanova"].query("comparison != 'all groups'")["p_adjusted"] < 0.05).all()
     text = zh(record["findings"])
-    assert text.count("差异更可能来自组成本身") >= 2 and text.count("每两组之间都不同") == 3
+    assert "三种距离都检出差别" in text and "更可能来自组成本身" in text
+    assert "三种距离都一样）：每两组之间都不同" in text and len(record["findings"]) == 3
     assert tables["coordinates"].groupby(["distance", "method"]).size().eq(18).all()
 
 
@@ -106,8 +107,10 @@ def test_a_difference_in_spread_is_not_sold_as_a_shift(tmp_path):
     rng = np.random.default_rng(3)
     record, tables = run(tmp_path, *community(rng, (4, 12), spread=(1.2, 0.3)), draws=5)
     assert (tables["dispersion"]["p"] < 0.05).all()
-    claims = [f["text"]["zh"] for f in record["findings"] if f["values"]["p_adjusted"] < 0.05]
-    assert len(claims) >= 2 and all("这个显著可能来自离散度" in t and "不能当证据" in t for t in claims)
+    found = record["findings"][0]["values"]
+    assert sum(found[m]["p_adjusted"] < 0.05 for m in module.MEASURES) >= 2
+    told = record["findings"][1]["text"]["zh"]
+    assert "上面的显著可能来自离散度" in told and "不能当证据" in told and "g0 的样品彼此差得最多" in told
     record, tables = run(tmp_path, *community(rng, (4, 12), spread=(0.3, 1.2)), draws=5)
     assert (tables["permanova"]["p"] > 0.05).all() and "可能漏掉真实的差异" in zh(record["findings"])
 
@@ -119,9 +122,57 @@ def test_too_few_samples_for_any_p_value_is_said(tmp_path):
     assert row["state"] == "too_few_permutations" and row["smallest_possible_p"] == pytest.approx(0.1)
     text = zh(record["findings"])
     assert "只有 20 种排法" in text and "每组再加 1 个独立样品" in text and "不同" not in text
+    assert len(record["findings"]) == 1 and "不等于由分组因素造成" not in zh(record["limits"])
     table, groups = community(rng, (5, 5), shift=1.0)
     record, tables = run(tmp_path, table, groups | {"site": list("vwxyz") * 2}, draws=2, block="site")
     assert "再加 1 个区组" in zh(record["findings"])  # five pairs: 2 of 32 ways, p >= 0.0625
+
+
+@pytest.mark.parametrize("blocked", [False, True])
+def test_the_share_that_chance_alone_gives(blocked):
+    """12% of the variation says little until the reader knows that any four groups of 51 samples get 6%."""
+    rng = np.random.default_rng(14)
+    labels = pd.Series(np.repeat(["a", "b", "c"], [4, 8, 4]) if not blocked else list("abc") * 6)
+    block = pd.Series(np.repeat(list("uvwxyz"), 3)) if blocked else None
+    points = rng.normal(0, 1, (len(labels), 5)) + (
+        rng.normal(0, 1, (6, 5))[np.repeat(range(6), 3)] if blocked else 0
+    )
+    distance = module.squareform(module.pdist(points))
+    dealt = []
+    for _ in range(400):
+        order = np.concatenate([rng.permutation(np.arange(3 * k, 3 * k + 3)) for k in range(6)])
+        order = order if blocked else rng.permutation(len(labels))
+        shuffled = labels.iloc[order].reset_index(drop=True)
+        dealt.append(module.permanova.permanova(distance, shuffled, block, 99).r2)
+    test = module.permanova.permanova(distance, labels, block, 99)
+    assert module.words.by_chance(test) == pytest.approx(np.mean(dealt), abs=0.01)
+
+
+def verdicts(**adjusted):
+    """Results as ``analyse`` gives them, with the p values chosen."""
+    test = module.permanova.Test
+    return {
+        m: {
+            "overall": test("tested", 20, df1=1, df2=18, r2=0.1, p=p[0], adjusted=p[1]),
+            "dispersion": test("tested", 20, p=0.5),
+            "pairs": {},
+        }
+        for m, p in adjusted.items()
+    }
+
+
+def test_distances_that_disagree_are_told_apart():
+    labels = pd.Series(["a"] * 10 + ["b"] * 10)
+    results = verdicts(bray_curtis=(0.01, 0.03), jaccard=(0.04, 0.06), aitchison=(0.4, 0.4))
+    text = module.words.about_all(results, labels, False)["text"]["zh"]
+    assert (
+        "和用哪种距离有关：Bray-Curtis p = 0.030，检出差别；Jaccard p = 0.060，Aitchison p = 0.40，没有检出"
+        in text
+    )
+    assert "Jaccard（p = 0.040）单看是显著的" in text and "占 5%" in text
+    results = verdicts(bray_curtis=(0.3, 0.4), aitchison=(0.4, 0.4))
+    text = module.words.about_all(results, labels, False)["text"]["zh"]
+    assert "没有检出各组的群落组成有差别：两种距离都没有" in text and "不等于各组相同" in text
 
 
 def test_labels_move_inside_blocks_only(tmp_path):
