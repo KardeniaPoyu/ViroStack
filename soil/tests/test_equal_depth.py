@@ -39,6 +39,11 @@ CLAIMS = {
         [("group_comparison", "q <= 0.05")],
     ),
     "differential_abundance": (TAXA, {"mc_samples": 32}, [("differential_abundance", "support == 'both'")]),
+    "diversity_environment": (
+        TAXA,
+        {"permutations": 999, "variables": ["pH"]},
+        [("relations", "q <= 0.05")],
+    ),
     "environment_links": (
         TAXA,
         {"permutations": 999, "draws": 20, "variables": ["pH"]},

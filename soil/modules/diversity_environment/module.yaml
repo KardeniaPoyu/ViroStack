@@ -1,0 +1,24 @@
+name: diversity_environment
+title: {zh: 多样性和土壤性质的关系, en: Diversity along soil properties}
+question:
+  zh: 样品内的多样性和哪些土壤性质有关：越高越多、越高越少，还是在中间最高？
+  en: Which soil properties does the diversity of a sample go with, and does it rise, fall or peak in between?
+inputs:
+  abundance: {required: true, zh: 丰度表，第一列是特征编号，其余每列一个样品；最好是 reads 数, en: "Features by samples, preferably read counts"}
+  groups: {required: true, zh: 分组表，要有 sample 列和环境因子的列, en: One row per sample with the soil properties}
+settings:
+  variables: {default: [], zh: "环境因子的列名，如 [ph, soc]", en: Columns with soil properties}
+  group: {default: null, zh: 图上按哪一列上色；给了它，还会看关系在各组内部是不是也在；一个样品的 reads 是不是太少，也只和同组的比, en: Colours of the figure; relations are looked for again inside these groups}
+  block: {default: null, zh: 区组或样地列, en: Block or plot column}
+  latitude: {default: "", zh: 纬度列（十进制度）, en: Latitude column in decimal degrees}
+  longitude: {default: "", zh: 经度列（十进制度）, en: Longitude column in decimal degrees}
+  depth: {default: null, zh: 每个样品统一到多少条 reads 再比；不填就用最浅的那个样品, en: Reads per sample at which to compare; the shallowest sample if empty}
+  permutations: {default: 9999, zh: 置换次数, en: Permutations}
+  alpha: {default: 0.05, zh: 校正后 p 值的界限, en: Limit for the adjusted p value}
+  seed: {default: 1, zh: 随机种子, en: Random seed}
+outputs: [diversity.tsv, relations.tsv, relations.pdf, relations.png, strength.pdf, strength.png, summary.json]
+tools:
+- {name: SciPy, version: "1.16", licence: BSD-3-Clause, citation: "Virtanen et al. 2020, Nature Methods 17:261-272, doi:10.1038/s41592-019-0686-2"}
+example:
+  inputs: {abundance: modules/diversity_environment/example/abundance.tsv, groups: modules/diversity_environment/example/groups.tsv}
+  settings: {variables: [ph, soc, clay], group: land_use, latitude: lat, longitude: lon}
