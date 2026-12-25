@@ -13,38 +13,25 @@ import pandas as pd  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
+import assembly_words as words  # noqa: E402
 import community as c  # noqa: E402
 import nulls as n  # noqa: E402
 import phylo  # noqa: E402
 from community import design  # noqa: E402
 from community.level import level  # noqa: E402
+from community.text import both as text  # noqa: E402
 
 QUESTION = {
     "zh": "样品之间的差异主要来自环境选择、扩散，还是随机漂变？",
     "en": "Do differences between samples come from selection, dispersal or chance?",
 }
-PROCESSES = {
-    "heterogeneous selection": "异质选择（环境不同，选出不同的类群）",
-    "homogeneous selection": "同质选择（环境相似，选出相近的类群）",
-    "dispersal limitation": "扩散限制（加漂变）",
-    "homogenizing dispersal": "同质扩散",
-    "undominated": "没有哪个过程占主导（包括漂变）",
-}
+PROCESSES = words.PROCESSES
 UNKNOWN = "undetermined"
-ALL = "all samples"
+ALL = words.ALL
 SIGNAL_FEATURES = 1000
 TREE_SHARE = 0.8
-FEW_PAIRS = 0.1  # share of pairs beyond chance that still counts as close to random sampling
-AT_LIMIT = 0.99  # a migration rate above this ran into its upper limit of 1
-NULLS = {
-    "main": "所有样品做物种库，按出现频率抽类群",
-    "group pool": "只用本组样品做物种库",
-    "stricter": "保持每个类群的出现频率不变；树上只和丰度相近的类群互换",
-}
-
-
-def text(zh, en):
-    return {"zh": zh, "en": en}
+FEW_PAIRS, AT_LIMIT, percent = words.FEW_PAIRS, words.AT_LIMIT, words.percent
+NULLS = words.NULLS
 
 
 def merge_repeats(counts, labels, blocks):
@@ -136,11 +123,6 @@ def by_chance(table, groups, settings, tables=5):
     return np.mean(found, axis=0)
 
 
-def beyond_chance(seen, chance):
-    """Are there far more such pairs than random communities have? ``by_chance`` may be half of the truth."""
-    return seen > 3 * chance + FEW_PAIRS
-
-
 def ratio_with_range(parts, members):
     matrices = [square(parts[k], parts["size"]) for k in ("ratio", "ratio_if_determined", "ratio_of_null")]
 
@@ -173,11 +155,16 @@ def process_shares(parts, members, others=None):
     return rows
 
 
+def mixed(labels, blocks):
+    """Does any block hold several groups, so that labels can be reshuffled inside it?"""
+    labels, blocks = np.asarray(labels), np.asarray(blocks)
+    return any(len(set(labels[blocks == b])) > 1 for b in set(blocks))
+
+
 def permutations(labels, blocks, times, rng):
     """Labels reshuffled within blocks; without usable blocks, among all samples."""
     labels = np.asarray(labels)
-    mixed = any(len(set(labels[blocks == b])) > 1 for b in set(blocks))
-    where = blocks if mixed else np.zeros(len(labels), int)
+    where = blocks if mixed(labels, blocks) else np.zeros(len(labels), int)
     places = [np.flatnonzero(where == b) for b in dict.fromkeys(where)]
     result = np.empty((times, len(labels)), dtype=labels.dtype)
     for t in range(times):
@@ -366,6 +353,41 @@ def draw_processes(shares, stem):
     return names[1]
 
 
+def draw_pairs(names, members, seen, chance, stem):
+    """For every group the pairs less alike, as alike and more alike than chance; below it random samples."""
+    figure, axis = plt.subplots(figsize=(7, 1.4 + 0.62 * len(names)))
+    places, ticks = [], []
+    for k, name in enumerate(names):
+        for row, (less, more) in enumerate((seen[k], chance[k])):
+            y, left = 2.4 * k + 0.85 * row, 0
+            widths = 100 * less, 100 * (1 - less - more), 100 * more
+            for width, colour, label in zip(
+                widths, ("#D55E00", "#D9D9D9", "#0072B2"), ("Less alike", "Within chance", "More alike")
+            ):
+                axis.barh(
+                    y,
+                    width,
+                    left=left,
+                    height=0.75,
+                    color=colour,
+                    label=label if k + row == 0 else None,
+                    alpha=1 if row == 0 else 0.55,
+                )
+                left += width
+            places.append(y)
+            ticks.append(f"{name} (n = {len(members[name])})" if row == 0 else "random samples")
+    axis.set_yticks(places, ticks)
+    for label in axis.get_yticklabels()[1::2]:
+        label.set(fontsize=8, color="0.4")
+    axis.set(xlim=(0, 100), xlabel="Sample pairs (%)")
+    axis.invert_yaxis()
+    axis.spines[["top", "right"]].set_visible(False)
+    axis.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=3, frameon=False, fontsize=8)
+    saved = c.save_figure(figure, stem)
+    plt.close(figure)
+    return saved[1]
+
+
 def draw_ratios(rows, stem):
     kinds = [k for k in NULLS if k in set(rows["null_model"])]
     groups = list(dict.fromkeys(rows["group"]))
@@ -428,6 +450,8 @@ def draw_neutral(fits, sets, table, stem):
             )
         axis.set_xscale("log")
         rate = "m at its upper limit" if fit["m"] > AT_LIMIT else f"m = {fit['m']:.2g}"
+        if fit["r2"] < words.GOOD_FIT:
+            rate = "poor fit"
         axis.set_title(f"{name} ({rate}, R² = {fit['r2']:.2f})", fontsize=9)
         axis.set_xlabel("Mean relative abundance")
         axis.spines[["top", "right"]].set_visible(False)
@@ -450,10 +474,6 @@ def verdict(rows):
     share = {r["process"]: r["share"] for r in rows}
     selection = share["heterogeneous selection"] + share["homogeneous selection"]
     return max(share, key=lambda p: share[p]), selection > 0.5
-
-
-def percent(value):
-    return f"{100 * value:.0f}%"
 
 
 def main():
@@ -493,12 +513,6 @@ def main():
         if environment is not None:
             environment = environment.groupby(keys).mean().loc[counts.columns]
         labels, blocks = (pd.Series(x.to_numpy()[first], index=counts.columns) for x in (labels, blocks))
-    method = text(
-        f"抽平后，用零模型随机 {settings['randomizations']} 次：有树时用 βNTI 和 RCbray 判断每对样品之间的主导过程（Stegen 等 2013），"
-        "同时算不需要树的随机性比例（按 Ning 等 2019 的思路）和中性模型（Sloan 等 2006）。范围用逐个去掉样品的刀切法，组间比较打乱样品的分组标签。",
-        f"Rarefied counts against {settings['randomizations']} null draws: beta-NTI with RCbray when there is a tree (Stegen et al. 2013), "
-        "a stochasticity ratio in the manner of Ning et al. 2019, and the neutral model (Sloan et al. 2006). Ranges leave out one sample at a time.",
-    )
     # Failed libraries go first: rarefying to the reads of one of them would throw away nearly all data of the rest.
     wanted_depth = settings["depth"] or None
     usable = level(counts, labels if column else None, wanted_depth, True)
@@ -514,7 +528,7 @@ def main():
             out / "summary.json",
             module="assembly_process",
             question=QUESTION,
-            method=method,
+            method=words.method_text(settings, None, False, len(names) > 1),
             findings=[],
             limits=[text(zh, en), *limits],
             settings=settings,
@@ -530,7 +544,7 @@ def main():
             f"No group has {settings['min_samples']} independent samples; more independent plots are needed.",
         )
     if small:
-        listed = "、".join(f"{g}（{sizes[g]} 个）" for g in small)
+        listed = "、".join(f"{words.called(g)}（{sizes[g]} 个）" for g in small)
         limits.append(
             text(
                 f"样品太少没有算的组：{listed}。它们也没有进入物种库。",
@@ -572,7 +586,7 @@ def main():
     tree, tips, signal, why = None, None, None, None
     if inputs["tree"] is None:
         why = text(
-            "没有系统发育树，所以分不清选择和扩散，只能说随机的成分有多大。要做五种过程的划分，请提供带枝长的树。",
+            "没有系统发育树，所以分不清环境选择和扩散。要给样品对归类，请提供带枝长的树（Newick 格式，叶子名和丰度表的特征编号一致）。",
             "No tree, so selection and dispersal cannot be told apart.",
         )
     else:
@@ -695,34 +709,9 @@ def main():
                 "Share of the five processes, with 95% ranges",
             )
         )
-        between = [f"{a} vs {b}" for a, b in combinations(names, 2)]
-        for g in [*names, *(between if len(names) <= 3 else [])]:
-            own = shares[shares["set"] == g]
-            best = own.loc[own["share"].idxmax()]
-            span = (
-                f"（95% 范围 {percent(best['low'])}–{percent(best['high'])}）"
-                if np.isfinite(best["low"])
-                else ""
-            )
-            selection = own["share"].iloc[:2].sum()
-            where = "全部样品" if g == ALL else f"{g} 两组之间" if g in between else f"{g} 组内"
-            findings.append(
-                {
-                    "text": text(
-                        f"{where}：样品之间的差异里最常见的是{PROCESSES[best['process']]}，占 {percent(best['share'])} 的样品对{span}；"
-                        f"环境选择合计占 {percent(selection)}。",
-                        f"{g}: {best['process']} is the most common, in {percent(best['share'])} of sample pairs; selection in total {percent(selection)}.",
-                    ),
-                    "values": {
-                        "group": g,
-                        "process": best["process"],
-                        "share": best["share"],
-                        "low": best["low"],
-                        "high": best["high"],
-                        "selection": selection,
-                    },
-                }
-            )
+        findings.append(words.about_processes(shares, names))
+        if 1 < len(names) <= 3:
+            findings.append(words.about_between(shares, list(combinations(names, 2))))
         figures.append(
             (
                 draw_processes(shares, out / "processes"),
@@ -744,7 +733,8 @@ def main():
             findings.append(
                 {
                     "text": text(
-                        f"前提成立：近缘的类群{basis}更相近（最近一档的相关 r = {signal[0]['correlation']:.3f}，p = {signal[0]['p']:.3f}，用了 {used} 个类群）。",
+                        f"可以这样归类的前提成立：近缘的类群{basis}更相近（最近一档的相关 r = {signal[0]['correlation']:.3f}，"
+                        f"p = {signal[0]['p']:.3f}，用了 {used} 个类群）。",
                         f"Close relatives are alike (r = {signal[0]['correlation']:.3f}, p = {signal[0]['p']:.3f}, {used} features).",
                     ),
                     "values": {
@@ -808,82 +798,22 @@ def main():
             "Pairs clearly less or more alike than chance, next to random communities",
         )
     )
-    for k, g in enumerate(names):
-        own = ratios[(ratios["group"] == g)].set_index("null_model")
-        best = own.loc["main"]
-        where = "全部样品" if g == ALL else g
-        (less, more), (less_0, more_0) = seen[k], chance[k]
-        values = {"less_alike": less, "more_alike": more, "less_by_chance": less_0, "more_by_chance": more_0}
-        pairwise = (
-            f"{where}：和随机抽样比，{percent(less)} 的样品对明显更不像，{percent(more)} 明显更像"
-            f"（样品真是随机抽出来的话，也会有 {percent(less_0)} 和 {percent(more_0)}）"
+    figures.append(
+        (
+            draw_pairs(names, members, seen, chance, out / "pairs_against_chance"),
+            "两两比较：橙色是明显比随机抽样更不像的样品对，蓝色是明显更像的，灰色是看不出偏离随机的。每组两条，上面是这份数据，下面是随机造出来的"
+            "样品；两条差得越多，越不是碰巧",
+            "Pairs less and more alike than chance, in these samples and in random ones",
         )
-        pairwise_en = (
-            f"{g}: {percent(less)} of pairs are clearly less and {percent(more)} more alike than chance "
-            f"({percent(less_0)} and {percent(more_0)} if they were random)"
-        )
-        if not np.isfinite(best["ratio"]):
-            findings.append(
-                {
-                    "text": text(
-                        f"{pairwise}。随机性比例算不出来：样品共有的类群太少。",
-                        f"{pairwise_en}; no stochasticity ratio.",
-                    ),
-                    "values": {"group": g, **values},
-                }
-            )
-            continue
-        beyond = beyond_chance(seen[k], chance[k])
-        known = np.isfinite(best["low"])
-        span = f"（95% 范围 {percent(best['low'])}–{percent(best['high'])}）" if known else ""
-        alike = np.nanmean(pairs_of(square(main_null["rc_bray"], size), members[g])) < 0
-        high = (best["low"] if known else best["ratio"]) > 0.5
-        if high and beyond.any():
-            zh = "但不能写成“以随机过程为主”：偏离随机的样品对比碰巧多得多"
-            en = "yet not evidence that chance prevails, with that many pairs beyond it"
-            if beyond[0]:
-                zh += (
-                    f"，而且样品共有的类群越少，“更不像”在这个比例里越显不出来（这里随机抽样时的相似度平均只有 "
-                    f"{percent(expected[k])}）"
-                )
-                en += f"; the ratio hardly shows unlike pairs where samples share little (here {percent(expected[k])})"
-        elif high and chance[k].max() > FEW_PAIRS:
-            zh = (
-                "但样品真是随机抽出来的话，也会有不少样品对偏离（样品少、测得浅，或者优势类群处处都有时会这样），"
-                "这里分不清是不是随机"
-            )
-            en = "but random samples would hold many such pairs as well, so this cannot tell them apart"
-        elif known and high:
-            zh, en = "和随机抽样的差距不大", "close to random sampling"
-        elif known and best["high"] < 0.5:
-            zh = f"明显偏离随机，样品之间比随机{'更像' if alike else '更不像'}；" + (
-                "环境相似和扩散强都会这样，光看这个数分不开"
-                if alike
-                else "环境不同和扩散受限（加漂变）都会这样，光看这个数分不开"
-            )
-            en = f"far from random, samples being {'more' if alike else 'less'} alike than chance"
-        elif known:
-            zh, en = "范围跨过 50%，说不准", "undecided"
-        elif best["ratio"] > 0.5:
-            zh = "看不出偏离随机抽样；去掉任何一个样品数值都不变，或者样品太少，所以给不出范围"
-            en = "no departure from random sampling, but no range could be given"
-        else:
-            zh, en = "给不出范围，说不准", "undecided, without a range"
-        findings.append(
-            {
-                "text": text(
-                    f"{pairwise}。不靠树的随机性比例是 {percent(best['ratio'])}{span}，{zh}。",
-                    f"{pairwise_en}. Stochasticity ratio {percent(best['ratio'])}, {en}.",
-                ),
-                "values": {
-                    "group": g,
-                    "ratio": best["ratio"],
-                    "low": best["low"],
-                    "high": best["high"],
-                    **values,
-                },
-            }
-        )
+    )
+    findings.append(words.about_pairs(names, seen, chance, tree is not None, inputs["tree"] is None))
+    findings.append(words.about_direction(names, seen, tree is not None))
+    moved = [
+        g
+        for g in names
+        if (ratios[(ratios["group"] == g) & ratios["ratio"].notna()]["ratio"] > 0.5).nunique() > 1
+    ]
+    findings.append(words.about_ratio(names, ratios, seen, chance, expected, kinds[1:], moved))
     if tree is not None and chance.max() > FEW_PAIRS:
         listed = "；".join(
             f"{'全部样品' if g == ALL else g} {percent(less_0)} 和 {percent(more_0)}"
@@ -902,37 +832,32 @@ def main():
     figures.append(
         (
             draw_ratios(ratios, out / "stochasticity"),
-            "随机性比例和 95% 范围；虚线是 50%",
+            "随机性比例和 95% 范围，三种颜色是三种零模型。它高不等于随机过程占这么多，要和上面的样品对一起看；虚线是 50%"
+            if len(kinds) > 2
+            else "随机性比例和 95% 范围，两种颜色是两种零模型。它高不等于随机过程占这么多，要和上面的样品对一起看；虚线是 50%",
             "Stochasticity ratio with 95% ranges",
         )
     )
-    changed = []
     if process_rows:
         frame = pd.DataFrame(process_rows)
         c.write_table(out / "null_models.tsv", frame.round(9))
         tables.append(
             ("null_models.tsv", "换一种零模型后五种过程的比例", "Process shares under each null model")
         )
-        for g in names:
-            own = frame[frame["group"] == g]
-            if len(set(own["leading"])) > 1 or len(set(own["selection_over_half"])) > 1:
-                changed.append((g, "过程"))
-    for g in names:
-        own = ratios[(ratios["group"] == g) & ratios["ratio"].notna()]
-        if len(set(own["ratio"] > 0.5)) > 1:
-            changed.append((g, "随机性比例"))
-    used_nulls = "；".join(NULLS[k] for k in kinds)
-    if changed:
-        listed = "、".join(f"{g} 的{what}" for g, what in changed)
-        zh = f"换零模型后结论会变：{listed}。这几条不要写成确定的结论。用过的零模型：{used_nulls}。"
-        en = f"Conclusions that depend on the null model: {', '.join(sorted({g for g, _ in changed}))}."
-    else:
-        zh = f"换零模型后，主要过程和随机性比例在 50% 的哪一边都没有变。用过的零模型：{used_nulls}。"
-        en = "The conclusions are the same under every null model tried."
-    findings.append(
-        {"text": text(zh, en), "values": {"null_models": kinds, "changed": [g for g, _ in changed]}}
-    )
-
+        changed = [
+            g
+            for g in names
+            if len(frame[frame["group"] == g][["leading", "selection_over_half"]].drop_duplicates()) > 1
+        ]
+        tried = "、".join(f"“{NULLS[k]}”" for k in kinds[1:])
+        zh = f"换别的零模型（{tried}；其中最后一种在树上也只和丰度相近的类群互换），"
+        if changed:
+            zh += f"{words.listed(changed)} 的主要过程，或者环境选择过不过半，会变，不要写成确定的结论。"
+            en = f"The leading process depends on the null model in {words.listed(changed, False)}."
+        else:
+            zh += "各组的主要过程、环境选择过不过半都没有变。"
+            en = "The leading processes are the same under every null model tried."
+        findings.insert(1, {"text": text(zh, en), "values": {"null_models": kinds, "changed": changed}})
     if len(names) > 1:
         rows = compare(main_null, labels, blocks.to_numpy(), names, settings, pools)
         c.write_table(out / "group_comparison.tsv", pd.DataFrame(rows).round(9))
@@ -943,79 +868,24 @@ def main():
                 "Groups compared by permuting samples",
             )
         )
-        label = {"stochasticity ratio": "随机性比例", "mean beta-NTI": "平均 βNTI"}
-        clear = [r for r in rows if r["q"] <= 0.05]
-        tested = [r for r in rows if np.isfinite(r["q"])]
-        if clear:
-
-            def listed(chosen):
-                return "；".join(
-                    f"{label[r['measure']]}，{r['group_1']} 是 {r['value_1']:.2f}，{r['group_2']} 是 {r['value_2']:.2f}（校正后 p = {r['q']:.3f}）"
-                    for r in chosen
-                ), "; ".join(
-                    f"{r['measure']} {r['value_1']:.2f} in {r['group_1']}, {r['value_2']:.2f} in {r['group_2']} (adjusted p {r['q']:.3f})"
-                    for r in chosen
+        said, more = words.about_groups(rows, tree is not None)
+        limits += more
+        if said:
+            findings.append(said)
+        elif any(r["not_tested"] == TOO_FEW_WAYS for r in rows):
+            few = "可用的区组" if settings["block"] else "样品"
+            limits.append(
+                text(
+                    f"{few}太少，打乱标签的方式不到 20 种，没有检验组间差别。",
+                    f"Too few {'blocks' if settings['block'] else 'samples'} to test differences between groups.",
                 )
-
-            zh, en = "", ""
-            firm, loose = ([r for r in clear if r["own_pool_agrees"] is wanted] for wanted in (True, False))
-            if firm:
-                part = listed(firm)
-                zh += f"组间有差别，只用本组样品做物种库时也是这样：{part[0]}。"
-                en += f"Groups differ, also with each group as its own pool: {part[1]}. "
-            if loose:
-                part = listed(loose)
-                zh += (
-                    f"只在把所有样品合成一个物种库时才有的差别：{part[0]}。"
-                    "这多半只说明两组的优势类群不同，不要写成构建过程不同。"
-                )
-                en += (
-                    f"Differences seen only with all samples as one pool: {part[1]}. "
-                    "They most likely show other dominant features, not other processes. "
-                )
-            if len(clear) < len(tested):
-                zh += "其余没有显著差别。"
-            en = en.strip()
-            if any(r["measure"] == "stochasticity ratio" for r in firm):
-                limits.append(
-                    text(
-                        "随机性比例有差别，不等于构建过程不同：这个数也受优势类群影响。模拟里两组组内的变化方式完全一样、"
-                        "只是类群组成很不一样时，它仍常常相差 0.2 左右。要说过程不同，还需要环境数据或实验。",
-                        "A difference in the stochasticity ratio does not show different processes: the ratio also follows "
-                        "the dominant features. In simulated groups that varied in just the same way but held other "
-                        "features it often differed by about 0.2.",
-                    )
-                )
-        elif tested:
-            zh = (
-                "各组的随机性比例"
-                + ("和平均 βNTI " if tree is not None else "")
-                + "没有检出显著差别；样品少时，这不能证明各组一样。"
             )
-            en = "No significant difference between groups, which does not show that they are the same."
         else:
-            zh, en = None, None
-            if any(r["not_tested"] == TOO_FEW_WAYS for r in rows):
-                few = "可用的区组" if settings["block"] else "样品"
-                limits.append(
-                    text(
-                        f"{few}太少，打乱标签的方式不到 20 种，没有检验组间差别。",
-                        f"Too few {'blocks' if settings['block'] else 'samples'} to test differences between groups.",
-                    )
+            limits.append(
+                text(
+                    "有的组随机性比例算不出来（样品共有的类群太少），没有检验组间差别。",
+                    "Groups were not compared: one of them has no stochasticity ratio.",
                 )
-            else:
-                limits.append(
-                    text(
-                        "有的组随机性比例算不出来（样品共有的类群太少），没有检验组间差别。",
-                        "Groups were not compared: one of them has no stochasticity ratio.",
-                    )
-                )
-        if zh:
-            findings.append(
-                {
-                    "text": text(zh, en),
-                    "values": {"tested": len(tested), "significant": len(clear), "comparisons": rows},
-                }
             )
 
     fits, parameters, by_feature = fit_groups(table, members)
@@ -1031,34 +901,12 @@ def main():
                 "Every feature against the neutral prediction",
             ),
         ]
-        for _, r in parameters.iterrows():
-            where = "全部样品" if r["group"] == ALL else r["group"]
-            span = f"（95% 范围 {r['low']:.2g}–{r['high']:.2g}）" if np.isfinite(r["low"]) else ""
-            rate, rate_en = f"迁移率 m = {r['migration_rate']:.2g}{span}", f"m = {r['migration_rate']:.2g}"
-            fit = "出现频率大体符合只靠随机出生、死亡和迁移的预测"
-            fit_en = "occupancy is roughly as predicted by chance and migration alone"
-            if r["migration_rate"] > AT_LIMIT:
-                rate, rate_en = "迁移率 m 顶到了上限 1", "m ran into its upper limit of 1"
-                fit = "各样品就像从同一个物种库里随机抽的，看不出扩散受限；1 只是上限，不要当成“迁移率 100%”引用"
-                fit_en = "samples look like random draws from one pool; the value itself should not be quoted"
-            if r["r2"] < 0.5:
-                fit, fit_en = (
-                    "拟合差，迁移率不要引用",
-                    "a poor fit, so the migration rate should not be quoted",
-                )
-            findings.append(
-                {
-                    "text": text(
-                        f"{where}：中性模型 R² = {r['r2']:.2f}，{rate}；{fit}。",
-                        f"{r['group']}: neutral model R² = {r['r2']:.2f}, {rate_en}: {fit_en}.",
-                    ),
-                    "values": {k: r[k] for k in ("group", "r2", "migration_rate", "low", "high")},
-                }
-            )
+        findings.append(words.about_neutral(parameters))
         figures.append(
             (
                 draw_neutral(fits, members, table, out / "neutral_model"),
-                "中性模型：灰带是预测的 95% 范围",
+                "中性模型：每个点是一个类群，横轴是平均丰度，纵轴是它在多少样品里出现；黑线和灰带是中性模型的预测和 95% 范围，"
+                "绿色的比预测更常见，橙色的更少见",
                 "Neutral model with its 95% band",
             )
         )
@@ -1072,30 +920,38 @@ def main():
         )
     if column and not settings["block"]:
         limits += design.undeclared_repeats(groups, column, "block")
-    limits += [
-        text(
-            "这些过程是从分布格局倒推的，不是直接观察到的。“没有哪个过程占主导”只表示没有超出随机，不等于证明了漂变。",
-            "Processes are inferred from patterns; 'undominated' does not prove drift.",
-        ),
+    limits.append(
         text(
             "随机性比例衡量的是离随机抽样有多远，不是“随机过程占百分之几”：在模拟里，只有扩散限制和漂变时它可以低于 50%，"
             "有环境选择时它也可以高于 80%。",
             "The stochasticity ratio is a distance from random sampling, not the share of random processes.",
-        ),
-        text(
-            "中性模型拟合得好不代表没有选择：有选择的群落也常常拟合得不错。R² 高只能说“不矛盾”。",
-            "A good neutral fit does not rule out selection.",
-        ),
+        )
+    )
+    if tree is not None:
+        limits.append(
+            text(
+                "这些过程是从分布格局倒推的，不是直接观察到的。“没有哪个过程占主导”只表示没有超出随机，不等于证明了漂变。",
+                "Processes are inferred from patterns; 'undominated' does not prove drift.",
+            )
+        )
+    if fits and (parameters["r2"] >= words.GOOD_FIT).any():
+        limits.append(
+            text(
+                "中性模型拟合得好不代表没有选择：有选择的群落也常常拟合得不错。R² 高只能说“不矛盾”。",
+                "A good neutral fit does not rule out selection.",
+            )
+        )
+    limits.append(
         text(
             "结论取决于取样范围：所有样品合在一起当物种库，换一批样品或加一组，比例会变，不要和别的论文直接比数字。",
             "Shares depend on the pool of samples and are not comparable between studies.",
-        ),
-    ]
+        )
+    )
     c.write_summary(
         out / "summary.json",
         module="assembly_process",
         question=QUESTION,
-        method=method,
+        method=words.method_text(settings, depth, tree is not None, len(names) > 1, mixed(labels, blocks)),
         findings=findings,
         limits=limits,
         tables=[{"file": f, "title": text(zh, en)} for f, zh, en in tables],

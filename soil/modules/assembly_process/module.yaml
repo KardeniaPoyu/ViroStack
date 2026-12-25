@@ -15,7 +15,7 @@ settings:
   depth: {default: 0, zh: 每个样品抽平到多少条，低于它的样品不参加；0 表示用最少的那个样品, en: Reads per sample; 0 takes the smallest sample}
   randomizations: {default: 999, zh: 零模型的随机次数, en: Null model draws}
   seed: {default: 1, zh: 随机种子, en: Random seed}
-outputs: [pairs.tsv, pairs_against_chance.tsv, processes.tsv, stochasticity.tsv, signal.tsv, group_comparison.tsv, null_models.tsv, neutral_model.tsv, neutral_features.tsv, processes.pdf, processes.png, stochasticity.pdf, stochasticity.png, neutral_model.pdf, neutral_model.png, summary.json]
+outputs: [pairs.tsv, pairs_against_chance.tsv, processes.tsv, stochasticity.tsv, signal.tsv, group_comparison.tsv, null_models.tsv, neutral_model.tsv, neutral_features.tsv, processes.pdf, processes.png, pairs_against_chance.pdf, pairs_against_chance.png, stochasticity.pdf, stochasticity.png, neutral_model.pdf, neutral_model.png, summary.json]
 tools:
 - {name: SciPy, version: "1.16", licence: BSD-3-Clause, citation: "Virtanen et al. 2020 Nat. Methods 17:261-272"}
 example:

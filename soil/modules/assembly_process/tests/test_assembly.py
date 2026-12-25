@@ -309,8 +309,9 @@ def test_a_high_ratio_is_not_called_random_when_the_pairs_say_otherwise(tmp_path
     ratio = pd.read_csv(tmp_path / "x/out/stochasticity.tsv", sep="\t").iloc[0]
     pairs = pd.read_csv(tmp_path / "x/out/pairs_against_chance.tsv", sep="\t").iloc[0]
     assert ratio["low"] > 0.5 and pairs["less_alike"] > 0.3 and pairs["less_alike_by_chance"] < 0.05
-    said = [x["text"]["zh"] for x in record["findings"] if "随机性比例" in x["text"]["zh"]][0]
-    assert "不能写成“以随机过程为主”" in said and "差距不大" not in said
+    first, *rest = [x["text"]["zh"] for x in record["findings"]]
+    assert "不要写成“以随机过程为主”" in first and first.startswith("没有系统发育树，回答不了")
+    assert any("随机性比例" in x and "不等于随机过程占这么多：样品共有的类群少" in x for x in rest)
 
 
 def test_random_communities_are_not_said_to_be_beyond_chance():
@@ -323,7 +324,7 @@ def test_random_communities_are_not_said_to_be_beyond_chance():
             run.unlike_and_alike(parts, np.arange(8)),
             run.by_chance(table, [np.arange(8)], SETTINGS),
         )
-        clear.append(run.beyond_chance(seen, chance[0]).any())
+        clear.append(run.words.beyond_chance(seen, chance[0]).any())
     assert np.mean(clear) <= 0.1
 
 
@@ -354,12 +355,41 @@ def test_a_reshuffled_group_without_a_ratio_does_not_stop_the_test():
 def test_a_migration_rate_at_its_limit_is_not_given_as_a_number(tmp_path):
     """Samples drawn at random from one pool fit best without any limit to dispersal, where m stops at 1."""
     done, record = go(tmp_path / "x", *two_groups(1, (0.0, 0.0), 0), group="land")
-    said = [x["text"]["zh"] for x in record["findings"] if "中性模型" in x["text"]["zh"]]
-    rates = pd.read_csv(tmp_path / "x/out/neutral_model.tsv", sep="\t").set_index("group")["migration_rate"]
-    assert (rates > 0.99).any() and len(said) == 2
-    for line in said:
-        capped = rates[line.split("：")[0]] > 0.99
-        assert ("m 顶到了上限 1" in line) == capped and ("m = " in line) != capped
+    (said,) = [x["text"]["zh"] for x in record["findings"] if "中性模型" in x["text"]["zh"]]
+    fits = pd.read_csv(tmp_path / "x/out/neutral_model.tsv", sep="\t").set_index("group")
+    capped = fits.index[(fits["migration_rate"] > 0.99) & (fits["r2"] >= 0.5)]
+    assert len(capped) and f"{'、'.join(capped)} 的迁移率顶到了上限 1" in said
+    for group in fits.index:
+        assert (f"{group} 迁移率 m = " in said) == (group not in capped and fits["r2"][group] >= 0.5)
+
+
+def test_groups_are_told_apart_in_one_sentence():
+    """Three paragraphs of the same numbers, one per group, contradicted themselves and nobody could sum them up."""
+    seen = np.array([[0.46, 0.10], [0.03, 0.02], [0.30, 0.0]])
+    chance = np.array([[0.03, 0.02], [0.04, 0.01], [0.25, 0.01]])
+    said = run.words.about_pairs(["a", "b c", "d"], seen, chance, False, True)
+    assert said["text"]["zh"] == (
+        "没有系统发育树，回答不了“是环境选择还是扩散”。能说的是：样品之间的差异不只是碰巧：明显偏离随机抽样的样品对，"
+        "a 有 56%（碰巧只会有 5%），所以不要写成“以随机过程为主”。看不出偏离随机抽样的：偏离的样品对，“b c” 5%（碰巧也会有 5%）。"
+        "分不清是不是随机的：偏离的样品对，d 30%（碰巧也会有 26%）；样品少、测得浅，或者优势类群处处都有时，随机抽出来的样品也会有不少偏离。"
+    )
+    assert said["values"]["beyond_chance"] == ["beyond", "close", "unclear"]
+    assert (
+        "没有系统发育树" not in run.words.about_pairs(["a"], seen[:1], chance[:1], True, False)["text"]["zh"]
+    )
+
+
+def test_the_method_tells_only_what_was_done(tmp_path):
+    """Without a tree the methods still told of beta-NTI, and a reader took it for done."""
+    settings = {"randomizations": 999}
+    with_tree, without = (run.words.method_text(settings, 767, tree, True)["zh"] for tree in (True, False))
+    assert "βNTI" in with_tree and "βNTI" not in without and "抽平到 767 条" in without
+    assert (
+        "在区组内" not in without
+        and "在区组内" in run.words.method_text(settings, 767, True, True, True)["zh"]
+    )
+    labels = np.array(list("aabb"))
+    assert run.mixed(labels, np.array([1, 2, 1, 2])) and not run.mixed(labels, np.array([1, 1, 2, 2]))
 
 
 def test_a_failed_library_does_not_decide_the_depth_of_all(tmp_path):
