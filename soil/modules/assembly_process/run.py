@@ -524,8 +524,10 @@ def main():
             signal, used = test_signal(table, tree, tips, environment, settings)
             if signal is None:
                 why = text(
-                    "至少在两个样品里出现、又在树上的类群太少，没法检验近缘类群习性是否相近，所以没有用树下结论。",
-                    "Too few features to test for phylogenetic signal.",
+                    "没法检验近缘类群的习性是否相近，所以没有用树下结论："
+                    "要么至少在两个样品里出现、又在树上的类群太少，要么树里的枝长分不出远近（例如全是 0）。",
+                    "The phylogenetic signal could not be tested: too few features, or a tree whose branch "
+                    "lengths tell no distance apart.",
                 )
             elif not (signal[0]["correlation"] > 0 and signal[0]["p"] <= 0.05):
                 why = text(

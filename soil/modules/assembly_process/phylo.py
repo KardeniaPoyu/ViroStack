@@ -69,10 +69,19 @@ def load_tree(path, features):
             raise c.TableError(f"{path}: tip {name[node]!r} occurs twice")
         where[name[node]] = node
     tips = [f for f in features if f in where]
+    if len(tips) < len(features):
+        # Newick has no space: ape, FastTree and RAxML write one as an underscore and read it back as a
+        # space, so a tip written that way is the feature whose name has the space, unless both are tips.
+        named = set(features)
+        for feature in features:
+            written = str(feature).replace(" ", "_")
+            if feature not in where and written != feature and written in where and written not in named:
+                where[feature] = where[written]
+        tips = [f for f in features if f in where]
     if len(tips) < 3:
         raise c.TableError(
             f"{path}: only {len(tips)} feature ids of the abundance table are tips of the tree; "
-            "the names in both files must be the same"
+            "the names in both files must be the same (a space may be written as an underscore)"
         )
     if np.isnan(length[1:]).any():
         raise c.TableError(f"{path}: the tree has branches without a length; use a tree with branch lengths")
@@ -218,4 +227,5 @@ def signal(tree, chosen, traits, times, rng, classes=10):
                 "p": higher if k == 0 else min(1.0, 2 * min(higher, lower)),
             }
         )
-    return rows
+    # Every pair in one class (a tree of zero-length branches, say) tells nothing about relatives.
+    return rows or None

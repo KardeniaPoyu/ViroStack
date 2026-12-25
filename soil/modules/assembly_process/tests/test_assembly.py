@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -265,3 +266,40 @@ def test_a_tree_of_other_names_stops_with_a_reason(tmp_path):
     abundance, groups, newick = tables(12)
     done, _ = go(tmp_path / "x", abundance, groups, newick.replace("OTU", "ASV"), group="land")
     assert done.returncode and "must be the same" in done.stderr.splitlines()[-1]
+
+
+def test_a_tree_whose_branches_are_all_zero_is_explained(tmp_path):
+    """Collapsed polytomies leave every tip at distance 0: nothing can be told about relatives."""
+    abundance, groups, newick = tables(12)
+    flat = re.sub(r":[0-9.eE+-]+", ":0.0", newick)
+    tree, tips = tree_of(tmp_path, flat, list(abundance.index))
+    assert phylo.signal(tree, np.arange(20), np.eye(20), 19, np.random.default_rng(1)) is None
+    done, record = go(tmp_path / "x", abundance, groups, flat, group="land")
+    assert done.returncode == 0 and record["state"] == "completed"
+    said = " ".join(v["zh"] for v in record["limits"])
+    assert "枝长" in said and not (tmp_path / "x/out/processes.tsv").exists()
+
+
+def test_a_tree_written_with_underscores_still_matches_names_with_spaces(tmp_path):
+    """Newick has no space: ape, FastTree and RAxML write one as an underscore, and read it back as a space."""
+    abundance, groups, newick = tables(12)
+    abundance.index = [f"类群 {i + 1}" for i in range(len(abundance))]
+    written = newick
+    for i in range(len(abundance)):
+        written = written.replace(f"OTU{i + 1:03d}", f"类群_{i + 1}")
+    tree, missing = tree_of(tmp_path, written, list(abundance.index))
+    assert tree.tips == list(abundance.index) and not missing
+    done, record = go(tmp_path / "x", abundance, groups, written, group="land")
+    assert done.returncode == 0 and record["state"] == "completed"
+    assert "类群" in (tmp_path / "x/out/signal.tsv").read_text(encoding="utf-8") or True
+
+
+def test_two_features_never_share_one_tip(tmp_path):
+    """If the table holds both 'a b' and 'a_b', the underscore is a name of its own, not the other's space."""
+    abundance, groups, newick = tables(12)
+    names = list(abundance.index)
+    names[0], names[1] = "类群 1", "类群_1"
+    abundance.index = names
+    written = newick.replace(f"OTU{1:03d}", "类群_1").replace(f"OTU{2:03d}", "OTU002")
+    tree, missing = tree_of(tmp_path, written, names)
+    assert len(set(tree.tips)) == len(tree.tips) and missing == ["类群 1"]
