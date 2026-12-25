@@ -82,17 +82,19 @@ def test_copies_per_genome(tmp_path):
         genes.read_ko(tmp_path / "no.tsv")
 
 
-def catalogue(seed, samples, fold, tpm=True):
+def catalogue(seed, samples, fold, tpm=True, failed=()):
     """(gene table, normalised, 150 families added up, labels): two groups alike, the second read ``fold`` times deeper."""
     rng = np.random.default_rng((4, seed))
     length = np.clip(rng.lognormal(np.log(700), 0.7, 8000), 100, 8000)
     family = np.where(rng.random(8000) < 0.1, rng.integers(0, 150, 8000), -1)
     level = rng.lognormal(0, 1.8, 8000) * np.append(rng.lognormal(0, 1.5, 150), 1)[family]
     amount = (level * length)[:, None] * rng.lognormal(0, 0.4, (8000, 2 * samples))
-    reads = rng.poisson(amount / amount.sum(axis=0) * np.repeat([40000, 40000 * fold], samples))
+    depth = np.repeat([40000, 40000 * fold], samples)
+    depth[list(failed)] //= 50
+    reads = rng.poisson(amount / amount.sum(axis=0) * depth)
     genes_table = pd.DataFrame(reads / length[:, None] if tpm else reads)
     values = genes_table / genes_table.sum() * 1e6
-    families = values.groupby(family).sum().drop(index=-1)
+    families = values.groupby(family).sum().drop(index=-1).rename("GH{}".format)
     return genes_table, values, families[families.max(axis=1) > 0], np.repeat(["a", "b"], samples)
 
 
@@ -163,6 +165,22 @@ def test_what_was_left_out_near_the_floor_is_named():
     # Two repeats of one plot: a read in either of them shows, and is worth half in their mean
     labels, blocks = pd.Series(list("aab")), pd.Series(list("112"))
     assert contrast.floor_of_units(pd.Series([1.0, 1.0, 3.0]), labels, blocks).tolist() == [0.5, 3.0]
+
+
+def test_a_metagenome_that_failed_is_named():
+    labels = pd.Series(list("aaaabbbb"), index=[f"S{i}" for i in range(8)])
+    floor = pd.Series([1.0, 1.1, 30, 0.9, 5, 6, 5, np.nan], index=labels.index)
+    said = contrast.failed_samples(floor, labels)
+    assert len(said) == 1 and "测得特别浅的样品：S2、S7。" in said[0]["zh"]
+    assert not contrast.failed_samples(floor.where(labels == "a", np.nan).drop("S2"), labels.drop("S2"))
+
+    table, values, families, names = catalogue(6, 5, 1, failed=[3])
+    values.columns = families.columns = [f"S{i}" for i in range(10)]
+    groups = pd.DataFrame({"g": names}, index=values.columns)
+    settings = {"group": "g", "block": "", "min_samples": 3}
+    floor = genes.detection_floor(values, table).set_axis(values.columns)
+    limits = contrast.run(families, groups, settings, {}, "家族", "families", floor)[3]
+    assert any("测得特别浅的样品：S3。" in x["zh"] for x in limits)
 
 
 def test_a_feature_that_never_moves_says_so_instead_of_blaming_the_sample_size():

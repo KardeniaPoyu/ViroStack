@@ -14,6 +14,7 @@ import community as c
 UNEVEN = 1.5  # fold difference between the detection floors of two groups that matters
 ABOVE = 5  # how far above the higher floor a feature then has to be, in at least one of the groups
 TOO_RARE = "close to the detection floor, which differs between the groups"
+FAILED = 10  # a sample whose floor is more than this many times that of its group was read far too little
 
 
 def merge_repeats(values: pd.DataFrame, labels: pd.Series, blocks: pd.Series):
@@ -195,6 +196,23 @@ def sentences(
     return findings
 
 
+def failed_samples(floor: pd.Series, labels: pd.Series) -> list[dict]:
+    """A limit that names samples sequenced far less deeply than their group: they hide differences."""
+    middle = floor.groupby(labels.to_numpy()).transform("median")
+    poor = floor.index[middle.notna() & ~(floor <= FAILED * middle)]
+    if poor.empty:
+        return []
+    return [
+        {
+            "zh": f"测得特别浅的样品：{'、'.join(poor)}。它们的检出下限比同组一般的样品高 {FAILED} 倍以上，可能是建库失败。"
+            "这样的样品一般不会造出假差别，但会盖住真差别；建议重测，或者去掉以后重跑。",
+            "en": f"Samples sequenced far less deeply than their group: {', '.join(poor)}. Their detection floor is more "
+            f"than {FAILED} times higher, perhaps after a failed library. They hide true differences: sequence them "
+            "again, or run again without them.",
+        }
+    ]
+
+
 def left_out_near_the_floor(
     comparison: pd.DataFrame,
     floor: np.ndarray,
@@ -272,6 +290,7 @@ def run(
     of_floor = None if floor is None else floor_of_units(floor[values.columns], labels, blocks)
     comparison = compare(units, of_unit, in_block, large, floor=of_floor)
     if of_floor is not None:
+        limits += failed_samples(floor[values.columns], labels)
         limits += left_out_near_the_floor(comparison, of_floor, of_unit, names, what, what_en)
     rare = comparison["not_tested"].str.startswith("seen")
     if rare.any():

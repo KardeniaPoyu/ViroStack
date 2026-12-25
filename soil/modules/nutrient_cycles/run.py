@@ -389,7 +389,10 @@ def main():
     short = {k: v.split("（")[0] for k, v in steps["name_zh"].items()}
     if column and len(names) > 1:
         floor = genes.detection_floor(values, kos)
-        floor = None if floor is None else contrast.floor_of_units(floor[labels.index], labels, blocks)
+        if floor is not None:
+            floor = floor[labels.index]
+            limits += contrast.failed_samples(floor, labels)
+            floor = contrast.floor_of_units(floor, labels, blocks)
         comparison = compare(units, unit_labels, unit_blocks, names, floor)
         if floor is not None:
             by_name = comparison.rename(columns={"step": "feature"})
