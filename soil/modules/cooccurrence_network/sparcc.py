@@ -25,11 +25,8 @@ def centre(logs, labels):
     return result
 
 
-def sparcc(logs, rounds=10, strong=0.1, lost=0):
-    """Correlation matrix from one table of log shares (samples x features).
-
-    ``lost`` is the number of means already removed besides the overall one.
-    """
+def equations(logs, lost=0):
+    """(variances of the log-ratios, the matrix of the basis equations, its right-hand side)."""
     n, p = logs.shape
     x = logs - logs.mean(axis=0)
     cov = x.T @ x / (n - 1 - lost)
@@ -37,7 +34,16 @@ def sparcc(logs, rounds=10, strong=0.1, lost=0):
     apart = diagonal[:, None] + diagonal - 2 * cov  # variances of the log-ratios
     np.fill_diagonal(apart, 0)
     m = np.ones((p, p)) + (p - 2) * np.eye(p)
-    total = apart.sum(axis=1)
+    return apart, m, apart.sum(axis=1)
+
+
+def sparcc(logs, rounds=10, strong=0.1, lost=0):
+    """Correlation matrix from one table of log shares (samples x features).
+
+    ``lost`` is the number of means already removed besides the overall one.
+    """
+    p = logs.shape[1]
+    apart, m, total = equations(logs, lost)
     used = np.ones((p, p), dtype=bool)
     np.fill_diagonal(used, False)
 
@@ -46,11 +52,13 @@ def sparcc(logs, rounds=10, strong=0.1, lost=0):
         size = np.sqrt(basis)
         r = (basis[:, None] + basis - apart) / (2 * size[:, None] * size)
         np.fill_diagonal(r, 1)
-        return np.clip(r, -1, 1)
+        # A value beyond +-1 is not a correlation: the assumption failed for that pair, usually because one
+        # feature was solved a variance near zero. Such a pair has no estimate, and must not pass for 1.
+        return np.where(np.abs(r) > 1 + 1e-6, np.nan, np.clip(r, -1, 1))
 
     r = solve()
     for _ in range(rounds):
-        left = np.where(used, np.abs(r), 0)
+        left = np.where(used, np.nan_to_num(np.abs(r)), 0)
         i, j = np.unravel_index(left.argmax(), left.shape)
         # Three partners must remain for every feature, or its variance cannot be solved for.
         if left[i, j] <= strong or min(used[i].sum(), used[j].sum()) <= 3:
@@ -65,8 +73,13 @@ def sparcc(logs, rounds=10, strong=0.1, lost=0):
 
 
 def estimate(draws, lost=0):
-    """Median over the draws."""
-    return np.median([sparcc(x, lost=lost) for x in draws], axis=0)
+    """Median over the draws; a pair most draws could not estimate stays not estimated (NaN)."""
+    every = np.array([sparcc(x, lost=lost) for x in draws])
+    missing = np.isnan(every)
+    lost_pairs = missing.sum(axis=0) * 2 > len(draws)
+    # Pairs no draw could estimate would make nanmedian complain; they are dropped either way.
+    middle = np.nanmedian(np.where(missing & ~lost_pairs, np.nan, np.where(missing, 0.0, every)), axis=0)
+    return np.where(lost_pairs, np.nan, middle)
 
 
 def shuffled(draws, rng, labels=None):
@@ -94,17 +107,21 @@ def null_sizes(draws, permutations, rng, labels=None, lost=0):
 def threshold(observed, null, level):
     """Smallest |r| at which the pairs expected by chance are at most ``level`` of the pairs found.
 
+    Pairs with no estimate, in the shuffled tables as well as in this one, take no part and get no q.
     Returns (limit, expected false share at the limit, q value of every pair).
     """
     size = np.abs(observed)
-    pool = np.sort(null.ravel())
-    order = np.argsort(-size, kind="stable")
-    found = np.arange(1, len(size) + 1)
+    pool = np.sort(null[~np.isnan(null)].ravel())
+    q = np.full(len(size), np.nan)
+    here = np.flatnonzero(~np.isnan(size))
+    if not len(pool) or not len(here):
+        return np.inf, np.nan, q
+    order = here[np.argsort(-size[here], kind="stable")]
+    found = np.arange(1, len(order) + 1)
     beyond = len(pool) - np.searchsorted(pool, size[order] - 1e-12)
     chance = (beyond + 1) / (len(null) + 1)  # pairs expected by chance in one table
     share = np.minimum(chance / found, 1)
     share = np.minimum.accumulate(share[::-1])[::-1]
-    q = np.empty(len(size))
     q[order] = share
     good = np.flatnonzero(share <= level)
     limit = float(size[order][good[-1]]) if len(good) else np.inf

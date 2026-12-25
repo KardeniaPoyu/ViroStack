@@ -22,6 +22,7 @@ QUESTION = {
     "en": "Which taxa rise and fall together, and what does the network look like in each group?",
 }
 ALL = "all samples"
+WHOLE = "全部样品"
 SMALL = 20
 MEASURES = ("edges", "positive_share", "clustering", "modularity")
 MEASURE_NAMES = {
@@ -36,6 +37,11 @@ ROLES = {
     "connector": "连接者",
     "peripheral": "外围",
 }
+
+
+def shown(name):
+    """The name a reader sees: the one network of an ungrouped run is not called "all samples" in Chinese."""
+    return WHOLE if name == ALL else name
 
 
 def merge_repeats(counts, labels, blocks):
@@ -426,7 +432,7 @@ def main(argv=None):
     sizes = {n: int((labels == n).sum()) for n in dict.fromkeys(labels)}
     enough = [n for n in sizes if sizes[n] >= least]
     small = [n for n in sizes if sizes[n] < least]
-    listed = "、".join(f"{n}（{sizes[n]} 个）" for n in small)
+    listed = "、".join(f"{shown(n)}（{sizes[n]} 个）" for n in small)
     listed_en = ", ".join(f"{n} ({sizes[n]})" for n in small)
     centred = None
     if enough:
@@ -458,12 +464,23 @@ def main(argv=None):
         if len(chosen) < 10:
             limits.append(
                 text(
-                    f"{name}：只有 {len(chosen)} 个类群出现得够多，少于 10 个，没有建网络。",
+                    f"{shown(name)}：只有 {len(chosen)} 个类群出现得够多，少于 10 个，没有建网络。",
                     f"{name}: only {len(chosen)} features are prevalent enough; 10 are needed.",
                 )
             )
             continue
         table, limit, share = build(part.loc[chosen], settings, centred)
+        unsure = table[table["correlation"].isna()]
+        if len(unsure):
+            counted = pd.concat([unsure["feature_1"], unsure["feature_2"]]).value_counts()
+            some = "、".join(str(f) for f in counted.index[:5]) + ("…" if len(counted) > 5 else "")
+            limits.append(
+                text(
+                    f"{shown(name)}：{len(unsure)} 对类群的相关系数解不出来（算出来超过 ±1，"
+                    f"多半是其中一个在样品之间几乎不变），没有当作边；牵涉最多的是 {some}。",
+                    f"{name}: {len(unsure)} pairs had no estimate (beyond +-1) and are not edges; {some}.",
+                )
+            )
         kept = table[table["q"] <= settings["false_edges"]]
         graph = graph_of(kept)
         net = {
@@ -536,7 +553,7 @@ def main(argv=None):
 
     for name, net in networks.items():
         graph = net["graph"]
-        where = "全部样品" if name == ALL else name
+        where = shown(name)
         if not len(graph):
             findings.append(
                 {
@@ -676,7 +693,7 @@ def main(argv=None):
         if net["seen"] > net["features"]:
             limits.append(
                 text(
-                    f"{name}：够常见的类群有 {net['seen']} 个，只用了丰度最高的 {net['features']} 个。",
+                    f"{shown(name)}：够常见的类群有 {net['seen']} 个，只用了丰度最高的 {net['features']} 个。",
                     f"{name}: the {net['features']} most abundant of {net['seen']} prevalent features were used.",
                 )
             )

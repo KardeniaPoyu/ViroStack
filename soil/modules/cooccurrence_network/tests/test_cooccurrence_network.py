@@ -144,3 +144,50 @@ def test_shares_are_refused(tmp_path):
     counts = community(np.random.default_rng(1), 20) / 3
     groups = pd.DataFrame({"g": ["a"] * 20}, index=counts.columns)
     assert launch(tmp_path, counts, groups)["state"] == "not_applicable"
+
+
+def test_the_whole_set_is_named_in_chinese_when_there_is_no_group(tmp_path):
+    """With no group column the one network is "all samples" inside the code, never in the text."""
+    counts = community(np.random.default_rng(1), 12)
+    groups = pd.DataFrame({"组 别": ["林 地"] * 12}, index=counts.columns)
+    for settings in ([], ["group=组 别"]):
+        record = launch(tmp_path, counts, groups, *settings)
+        said = " ".join(v["zh"] for v in record["limits"]) + " ".join(
+            v["text"]["zh"] for v in record["findings"]
+        )
+        assert record["state"] == "not_applicable" and "all samples" not in said
+    assert "全部样品（12 个）" in record["limits"][0]["zh"] or "林 地（12 个）" in record["limits"][0]["zh"]
+
+
+def test_a_correlation_beyond_one_is_no_estimate_and_sets_no_threshold():
+    """An impossible value means the assumptions failed for that pair; passed off as 1 it hides every edge."""
+    # Nine features whose amounts are unrelated, and a tenth that never moves: its variance solves to zero.
+    rng = np.random.default_rng(3)
+    logs = np.log(np.exp(rng.normal(0, 1, (30, 10))) / 10)
+    logs[:, 9] = -2.3
+    r = s.sparcc(logs)
+    assert np.isnan(r[9]).sum() and np.nanmax(np.abs(r[np.triu_indices(10, 1)])) <= 1
+    # Such a pair is not an edge, and must not count as a chance correlation of 1 either
+    null = np.array([[0.1, 0.2, np.nan, 0.8], [0.1, 0.1, np.nan, 0.3]])
+    limit, share, q = s.threshold(np.array([0.95, -0.9, np.nan, 0.1]), null, 0.2)
+    assert limit == 0.9 and share == pytest.approx(1 / 6) and np.isnan(q[2])
+
+
+def test_one_feature_that_never_moves_does_not_cost_the_network_every_edge(tmp_path):
+    """A spike-in, or a count that is always the same, used to empty the whole network without a word.
+
+    Its own variance comes out at nothing, so pairs with it break the assumption and come out beyond 1.
+    Taken for a correlation of 1, those pairs put the chance threshold above every real edge.
+    """
+    load = np.zeros((60, 1))
+    load[:8] = 1.3
+    counts = community(np.random.default_rng(5), 40, load=load, depth=0.05)
+    counts.loc["f7"] = 500.0  # the same count in every sample, with little else to vary the depth
+    table, limit, _ = run.build(counts, SETTINGS)
+    kept = table[table["q"] <= 0.05]
+    planted = [f"f{i}" for i in range(8)]
+    inside = kept["feature_1"].isin(planted) & kept["feature_2"].isin(planted)
+    assert np.isfinite(limit) and inside.sum() >= 15
+    groups = pd.DataFrame({"g": ["a"] * 20 + ["b"] * 20}, index=counts.columns)
+    record = launch(tmp_path, counts, groups, "group=g")
+    assert record["state"] == "completed"
