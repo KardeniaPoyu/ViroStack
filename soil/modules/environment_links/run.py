@@ -657,6 +657,25 @@ def main(argv=None):
                 "factor": top["factor"],
                 "rho": top["spearman"],
             }
+            if "q_beyond_space" in taxa:
+                stays = sure[sure["q_beyond_space"] <= alpha]
+                values["significant_beyond_space"] = len(stays)
+                if len(stays):
+                    best = stays.loc[stays["spearman"].abs().idxmax()]
+                    zh += (
+                        f"扣除地理位置的影响后还剩 {len(stays)} 个，其中最强的是 {best['taxon']} 和 "
+                        f"{best['factor']}（ρ = {best['spearman']:.2f}）。"
+                    )
+                    en += (
+                        f" Allowing for nearness, {len(stays)} remain, the strongest being {best['taxon']} with "
+                        f"{best['factor']} (rho {best['spearman']:.2f})."
+                    )
+                else:
+                    zh += "但扣除地理位置的影响后一个都不剩：这些相关多半只是因为离得近的地方本来就相似。"
+                    en += (
+                        " None of them remains once nearness is allowed for: they are likely to come from "
+                        "nearby places being alike."
+                    )
         else:
             zh = f"主要类群和因子的 {int(taxa['p'].notna().sum())} 个相关，校正后没有一个显著。"
             en, values = "No taxon-factor correlation is significant after adjustment.", {"significant": 0}
@@ -723,7 +742,8 @@ def main(argv=None):
         method={
             "zh": f"对相对丰度计算 Bray-Curtis 距离，用基于距离的冗余分析（dbRDA）检验环境因子，{times} 次置换，{how}R² 为校正值，"
             f"p 值用 Benjamini-Hochberg 法校正；多因子模型先按 VIF ≤ {settings['max_vif']} 去掉重复的因子，再用双重停止准则前向选择{beyond}。"
-            "主要类群做中心对数比变换后与各因子计算 Spearman 相关。",
+            "主要类群做中心对数比变换后与各因子计算 Spearman 相关。"
+            "距离衰减用 Mantel 秩相关，p 是双侧的（vegan 的 mantel 给的是单侧，所以那边的 p 约为这里的一半）。",
             "en": f"Bray-Curtis distances of relative abundance were related to factors by distance-based redundancy analysis "
             f"({times} permutations"
             + (f" within {settings['block']}" if blocks is not None else "")
@@ -736,7 +756,9 @@ def main(argv=None):
                 if place is not None
                 else ""
             )
-            + ". Main taxa were correlated with factors by Spearman rank correlation of centred log-ratios.",
+            + ". Main taxa were correlated with factors by Spearman rank correlation of centred log-ratios. Distance "
+            "decay was tested by a rank Mantel test with a two-sided p (vegan's mantel reports a one-sided p, about "
+            "half of this one).",
         },
         findings=[{"text": {"zh": zh, "en": en}, "values": values} for zh, en, values in findings],
         limits=notes,
@@ -778,19 +800,25 @@ def taxa_correlations(logs, table, orders_of, blocks, space_of):
             orders_of(int(known.sum()), inner),
             inner,
         )
-        pieces.append(
-            pd.DataFrame(
-                {
-                    "taxon": logs.columns,
-                    "factor": name,
-                    "samples": int(known.sum()),
-                    "spearman": r[:, 0],
-                    "p": p[:, 0],
-                }
-            )
+        piece = pd.DataFrame(
+            {
+                "taxon": logs.columns,
+                "factor": name,
+                "samples": int(known.sum()),
+                "spearman": r[:, 0],
+                "p": p[:, 0],
+            }
         )
+        # Nearness makes these correlations as well, so they get the same surrogate test as the factors
+        if space := space_of(known):
+            piece["p_beyond_space"] = o.spatial_correlation_p(
+                logs[known].to_numpy(), table.loc[known, [name]].to_numpy(), space
+            )
+        pieces.append(piece)
     result = pd.concat(pieces, ignore_index=True)
     result["q"] = c.adjust_pvalues(result["p"])
+    if "p_beyond_space" in result:
+        result["q_beyond_space"] = c.adjust_pvalues(result["p_beyond_space"])
     return result
 
 

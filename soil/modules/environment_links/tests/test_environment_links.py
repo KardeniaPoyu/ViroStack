@@ -229,3 +229,45 @@ def test_a_value_far_from_the_others_is_named(tmp_path):
     folder = tmp_path / "b"
     folder.mkdir()
     assert "和其他样品差得很远" not in said(launch(folder, counts, table, "variables=['p H', noise]"))
+
+
+def test_the_mantel_p_is_two_sided_and_says_so(example, tmp_path):
+    """vegan's mantel p is one-sided; ours is not, so the sentence a reader gets has to name it."""
+    distance, g, e = example
+    opposite = distance.max() - distance
+    np.fill_diagonal(opposite, 0.0)
+    r, p = o.mantel(distance, opposite, orders(len(e)))
+    assert r < -0.2 and p <= 0.01, "a one-sided test would leave a strong negative relation unnoticed"
+    counts, table = community(24)
+    rng = np.random.default_rng(3)
+    table["latitude"] = 30 + rng.uniform(0, 2, len(table))
+    table["longitude"] = 110 + rng.uniform(0, 2, len(table))
+    record = launch(tmp_path, counts, table, "variables=['p H']", "latitude=latitude", "longitude=longitude")
+    assert "双侧" in record["method"]["zh"] and "two-sided" in record["method"]["en"]
+
+
+def test_taxa_correlations_get_the_space_treatment_too(tmp_path):
+    """A factor that only follows the map must not leave a page of significant taxa behind."""
+    rng = np.random.default_rng(99)
+    n, features = 24, 60
+    names = [f"s{i + 1:02d}" for i in range(n)]
+    lat = np.sort(30 + rng.uniform(0, 4, n))
+    table = pd.DataFrame(
+        {
+            "ph": 4.5 + 0.4 * (lat - 30) + rng.normal(0, 0.15, n),
+            "latitude": lat,
+            "longitude": 110 + rng.uniform(0, 0.5, n),
+        },
+        index=names,
+    )
+    # the community follows the place, not the factor: every taxon changes along the transect
+    gradient = np.outer(np.linspace(-1, 1, features), lat - lat.mean())
+    level = np.exp(rng.normal(0, 1.5, (features, 1)) + 0.8 * gradient + rng.normal(0, 0.25, (features, n)))
+    counts = pd.DataFrame(rng.multinomial(5000, (level / level.sum(axis=0)).T).T, columns=names)
+    record = launch(tmp_path, counts, table, "variables=['ph']", "latitude=latitude", "longitude=longitude")
+    taxa = pd.read_csv(tmp_path / "o/taxa_correlations.tsv", sep="\t")
+    assert "q_beyond_space" in taxa.columns
+    assert (taxa["q"] <= 0.05).sum() >= 5, "the simulated data no longer has correlations to explain away"
+    assert (taxa["q_beyond_space"] <= 0.05).sum() == 0
+    text = " ".join(f["text"]["zh"] for f in record["findings"])
+    assert "扣除地理位置的影响后一个都不剩" in text
