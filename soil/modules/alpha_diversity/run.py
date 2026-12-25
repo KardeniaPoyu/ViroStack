@@ -590,6 +590,18 @@ def about_tests(group, results, tested, labels, block, table):
                     "it may rest on single samples.",
                 )
             )
+        # The other way round is just as much a disagreement: saying nothing would hide it
+        elif result.permutation_p < 0.05 <= result.adjusted:
+            limits.append(
+                both(
+                    f"{zh}这里写的是“没有检出差异”，但同样的数据做置换检验得到 {p(result.permutation_p)}，"
+                    "两个检验不一致。各组波动相差很大时置换检验偏松，所以这里以前者为准；"
+                    "请看图里每个样品的点，别把“没有检出”当成“没有差别”。",
+                    f"{en}: no difference was detected, yet a permutation test of the same data gives "
+                    f"{p(result.permutation_p)}. The permutation test is liberal when the groups vary by "
+                    "different amounts, so the first is reported; look at the samples in the figure.",
+                )
+            )
     uneven = {i: results[i].spread_ratio for i in tested if results[i].unequal_spread}
     if uneven:
         most = max(uneven.values())

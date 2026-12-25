@@ -192,3 +192,21 @@ def test_a_number_too_small_to_show_is_not_written_as_minus_zero():
     assert module.number(module.COVERAGE, -1e-9) == "0.0%"
     assert module.number(module.RICHNESS, -0.6) == "-0.6"
     assert module.number(module.SHANNON, -0.0001) == "0.000"
+
+
+def test_the_two_tests_disagreeing_is_said_both_ways(tmp_path):
+    """A no-difference headline next to a significant permutation p must not be left unsaid."""
+    rng = np.random.default_rng(7)
+    reads = [6000] * 10
+    table, groups = community(rng, [5, 5], reads)
+    # one group varies far more than the other: Welch keeps quiet, the permutation test does not
+    for i, name in enumerate(list(table)[:5]):
+        table[name] = rng.multinomial(reads[i], rng.dirichlet(np.full(150, 0.05 + 0.9 * (i == 0))))
+    record, tables = run(tmp_path, table, groups)
+    row = tables["tests"].set_index("index")
+    quiet = [i for i in row.index if row.loc[i, "p_adjusted"] >= 0.05 > row.loc[i, "permutation_p"]]
+    assert quiet, "the simulated data no longer makes the two tests disagree"
+    said = zh(record["limits"])
+    for index in quiet:
+        assert "两个检验不一致" in said
+        assert f"{row.loc[index, 'permutation_p']:.3f}"[:4] in said or "p < 0.001" in said
