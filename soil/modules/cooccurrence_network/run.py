@@ -468,16 +468,8 @@ def main(argv=None):
                 )
             )
     elif settings["group"]:
-        for name in design.possible_repeats(groups, settings["group"]):
-            limits.append(
-                text(
-                    f"{name} 列里同一个取值有多个样品，而且只在一个组里出现。如果它们是同一块地的重复取样，就不是独立样品，"
-                    f"网络里会多出很多假的边；请加 --set block={name} 重跑。",
-                    f"Several samples share a value of {name}, each value in one group only. If these are repeats of "
-                    f"one plot they are not independent and fill the network with false edges: run again with --set "
-                    f"block={name}.",
-                )
-            )
+        harm = ("网络里会多出很多假的边", "fill the network with false edges")
+        limits += design.undeclared_repeats(groups, settings["group"], "block", harm)
     levelled = level(counts, labels if settings["group"] else None, settings["depth"], True)
     counts, labels = levelled.abundance, labels[levelled.abundance.columns]
     # The networks use all reads; only their comparison is made at one depth, and only there this has a meaning.

@@ -199,6 +199,33 @@ def test_repeats_in_a_plot_are_averaged(tmp_path):
     assert any("4 个独立样品" in x["zh"] for x in record["limits"])
 
 
+def test_plots_that_were_not_declared_are_pointed_out(tmp_path):
+    table, groups = example(6, 6)
+    groups["plot"] = [f"P{i // 3}" for i in range(12)]
+    _, record = go(tmp_path / "x", table, groups, group="land")
+    assert any("--set block=plot" in x["zh"] for x in record["limits"])
+    _, record = go(tmp_path / "y", table, groups, group="land", block="plot")
+    assert not any("--set block" in x["zh"] for x in record["limits"])
+
+
+def test_steps_near_the_floor_are_named_where_depth_differs(tmp_path):
+    """One group read twenty times deeper: a step of a read or two is left out and named, the others are tested."""
+    rng = np.random.default_rng(6)
+    kos = [f"K{i}" for i in range(30000, 34000)]
+    level = pd.Series(rng.lognormal(0, 2, 4000), index=kos)
+    level["K02588"] = level["K02586"] = level["K02591"] = 0.4  # nifHDK
+    level["K00376"] = 60.0  # nosZ
+    amount = level.to_numpy()[:, None] * rng.lognormal(0, 0.3, (len(level), 12))
+    reads = rng.poisson(amount / amount.sum(axis=0) * np.repeat([level.sum(), 20 * level.sum()], 6))
+    table = pd.DataFrame(reads, level.index, [f"S{i + 1}" for i in range(12)])
+    groups = pd.DataFrame({"sample": table.columns, "land": ["shallow"] * 6 + ["deep"] * 6})
+    _, record = go(tmp_path / "x", table, groups, group="land")
+    rows = pd.read_csv(tmp_path / "x/out/comparison.tsv", sep="\t").set_index("step")["not_tested"]
+    assert "detection floor" in rows["nitrogen_fixation"] and pd.isna(rows["nitrous_oxide_reduction"])
+    said = [x["zh"] for x in record["limits"] if "检出下限" in x["zh"]]
+    assert len(said) == 1 and "shallow 的检出下限比 deep 高" in said[0] and "固氮" in said[0]
+
+
 def test_a_step_that_one_sample_carries_is_not_called_the_most_abundant_bare(tmp_path):
     """One wild value makes a mean 40 times the median: the ranking is by mean, so it has to be said."""
     table, groups = example(6, 6)

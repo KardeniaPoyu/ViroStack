@@ -75,7 +75,7 @@ def main():
         abundance, genes.read_ko(inputs["gene_ko"]) if inputs["gene_ko"] else None
     )
     zh_unit, en_unit = genes.UNITS[unit]
-    kept = kept.loc[shared]
+    kept, floor = kept.loc[shared], genes.detection_floor(values, abundance)
     families, sure, possible, detail = z.tabulate(kept, values, z.read_substrates())
     detail["methods"] = detail["gene"].map(kept["tools"])
     c.write_table(out / "genes.tsv", detail)
@@ -87,12 +87,12 @@ def main():
     comparisons, findings = [], []
     if found:
         result, labels, said, notes = contrast.run(
-            sure.loc[found], groups, settings, CHINESE, "降解基因大类", "substrates"
+            sure.loc[found], groups, settings, CHINESE, "降解基因大类", "substrates", floor
         )
         findings += said
         limits += notes
         comparisons.append(("substrate", result))
-    result, labels, said, notes = contrast.run(families, groups, settings, {}, "家族", "families")
+    result, labels, said, notes = contrast.run(families, groups, settings, {}, "家族", "families", floor)
     findings += said
     limits += [n for n in notes if n not in limits]
     comparisons.append(("family", result))

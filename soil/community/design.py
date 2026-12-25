@@ -125,16 +125,7 @@ def independent_samples(
             )
         )
     if unit is None:
-        for name in possible_repeats(groups, group):
-            notes.append(
-                both(
-                    f"{name} 列里同一个取值有多个样品，而且只在一个组里出现。如果它们是同一块地的重复取样，"
-                    f"就不是独立样品，现在的 p 值会偏小；请加 --set unit={name} 重跑。",
-                    f"Several samples share a value of {name}, each value in one group only. If these are "
-                    f"repeats of one plot they are not independent and the p values here are too small: run "
-                    f"again with --set unit={name}.",
-                )
-            )
+        notes += undeclared_repeats(groups, group, "unit")
     if block is None and unit is None:
         for name in possible_blocks(groups, group):
             notes.append(
@@ -280,6 +271,25 @@ def possible_repeats(groups: pd.DataFrame, column: str) -> list[str]:
         and _codes(groups[name])
         and groups[name].nunique() > groups[column].nunique()
         and block_kind(groups[column], groups[name]) == NESTED
+    ]
+
+
+def undeclared_repeats(
+    groups: pd.DataFrame,
+    group: str,
+    setting: str,
+    harm: tuple[str, str] = ("现在的 p 值会偏小", "the p values here are too small"),
+) -> list[dict[str, str]]:
+    """A note for every column that seems to name plots sampled repeatedly; ``setting`` is where to declare it."""
+    return [
+        both(
+            f"{name} 列里同一个取值有多个样品，而且只在一个组里出现。如果它们是同一块地的重复取样，"
+            f"就不是独立样品，{harm[0]}；请加 --set {setting}={name} 重跑。",
+            f"Several samples share a value of {name}, each value in one group only. If these are "
+            f"repeats of one plot they are not independent and {harm[1]}: run "
+            f"again with --set {setting}={name}.",
+        )
+        for name in possible_repeats(groups, group)
     ]
 
 

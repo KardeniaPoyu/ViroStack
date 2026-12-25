@@ -11,6 +11,10 @@ from scipy import stats
 
 import community as c
 
+UNEVEN = 1.5  # fold difference between the detection floors of two groups that matters
+ABOVE = 5  # how far above the higher floor a feature then has to be, in at least one of the groups
+TOO_RARE = "close to the detection floor, which differs between the groups"
+
 
 def merge_repeats(values: pd.DataFrame, labels: pd.Series, blocks: pd.Series):
     """Samples of one group in one block are repeats: their mean is one unit. (values, labels, blocks, merged)."""
@@ -64,21 +68,54 @@ def difference(values: Sequence[float], first: Sequence[bool], blocks: Sequence,
     return estimate, estimate - reach, estimate + reach, 2 * stats.t.sf(abs(estimate) / error, freedom)
 
 
+def floor_of_units(floor: pd.Series, labels: pd.Series, blocks: pd.Series) -> np.ndarray:
+    """``floor`` for the units of ``merge_repeats``: in a mean of repeats, one read is worth less."""
+    keys = np.array([f"{g}\t{b}" for g, b in zip(labels, blocks)])
+    return (1 / (1 / floor).groupby(keys).sum(min_count=1))[list(dict.fromkeys(keys))].to_numpy()
+
+
+def floor_of_groups(floor: np.ndarray, labels: np.ndarray, a: str, b: str) -> tuple[str, str, float, float]:
+    """(group with the lower floor, with the higher one, that floor, how many times higher it is)."""
+    middle = {name: float(pd.Series(np.asarray(floor)[labels == name]).median()) for name in (a, b)}
+    low, high = sorted(middle, key=middle.get)
+    return low, high, middle[high], middle[high] / middle[low]
+
+
+def needed(floor: np.ndarray | None, labels: np.ndarray, a: str, b: str) -> float:
+    """The mean abundance a feature needs in at least one of two groups to be compared; none at equal depth."""
+    if floor is None:
+        return -np.inf  # not 0: what is compared may be below zero, such as the logarithm of a growth rate
+    _, _, highest, fold = floor_of_groups(floor, labels, a, b)
+    return ABOVE * highest if fold > UNEVEN else -np.inf
+
+
 def compare(
-    values: pd.DataFrame, labels: np.ndarray, blocks: np.ndarray, names: Sequence[str], log: bool = True
+    values: pd.DataFrame,
+    labels: np.ndarray,
+    blocks: np.ndarray,
+    names: Sequence[str],
+    log: bool = True,
+    floor: np.ndarray | None = None,
 ) -> pd.DataFrame:
     """Every feature between every two groups, adjusted together.
 
     A feature seen in fewer than half of the samples of a pair of groups, or in fewer than three, is listed with
-    the reason in ``not_tested``; not tested is not the same as not different.
+    the reason in ``not_tested``; not tested is not the same as not different. ``floor`` is about the smallest
+    abundance that shows in every sample (``genes.detection_floor``). Where it differs between two groups, one of
+    them was sequenced deeper, and a feature of a few reads is missed more often in the other and looks rarer
+    there: with a tenfold difference in depth, a third to three quarters of tables without any real difference
+    had one. Features close to the higher floor are then not tested either.
     """
     rows = []
     for a, b in combinations(names, 2):
         both = (labels == a) | (labels == b)
         part, first = values.loc[:, both], labels[both] == a
+        enough = needed(floor, labels, a, b)
         for name, row in part.iterrows():
             seen = int((row > 0).sum() if log else row.notna().sum())
             reason = "seen in fewer than half of the samples" if seen < max(3, len(row) / 2) else ""
+            if not reason and max(row[first].mean(), row[~first].mean()) < enough:
+                reason = TOO_RARE
             ratio, low, high, p = difference(row, first, blocks[both], log) if not reason else [np.nan] * 4
             if not reason and not np.isfinite(p):
                 # Without variation there is nothing to test, and that is not the same as too few samples
@@ -158,11 +195,49 @@ def sentences(
     return findings
 
 
+def left_out_near_the_floor(
+    comparison: pd.DataFrame,
+    floor: np.ndarray,
+    labels: np.ndarray,
+    names: dict[str, str],
+    what: str,
+    what_en: str,
+) -> list[dict]:
+    """A limit for every pair of groups with features left out as ``TOO_RARE``."""
+    limits = []
+    for (a, b), part in comparison.groupby(["group_1", "group_2"], sort=False):
+        left = part.loc[part["not_tested"] == TOO_RARE, "feature"]
+        if left.empty:
+            continue
+        low, high, _, fold = floor_of_groups(floor, labels, a, b)
+        shown = "、".join(str(names.get(k, k)) for k in left[:10])
+        shown_en = ", ".join(map(str, left[:10]))
+        limits.append(
+            {
+                "zh": f"{high} 的检出下限比 {low} 高（约 {fold:.1f} 倍），多半是测得浅。丰度接近下限的{what}在 {high} 容易漏掉，"
+                f"看起来就像少了，所以两组平均都不到这个下限 {ABOVE} 倍的 {len(left)} 个没有检验：{shown}"
+                f"{' 等' if len(left) > 10 else ''}。没有检验不等于没有差别。",
+                "en": f"The detection floor is about {fold:.1f} times higher in {high} than in {low}, most likely because "
+                f"it was sequenced less deeply. What is close to it is missed more easily there and looks rarer, so "
+                f"{len(left)} {what_en} below {ABOVE} times that floor in both groups were not tested: {shown_en}"
+                f"{' and others' if len(left) > 10 else ''}. Not tested is not the same as equal.",
+            }
+        )
+    return limits
+
+
 def run(
-    values: pd.DataFrame, groups: pd.DataFrame, settings: dict, names: dict[str, str], what: str, what_en: str
+    values: pd.DataFrame,
+    groups: pd.DataFrame,
+    settings: dict,
+    names: dict[str, str],
+    what: str,
+    what_en: str,
+    floor: pd.Series | None = None,
 ):
     """The whole comparison by the settings ``group``, ``block`` and ``min_samples``.
 
+    ``floor`` is ``genes.detection_floor`` of the complete table, if known (see ``compare``).
     Returns (comparison or None, labels per sample, findings, limits). Repeats are merged, small groups left out
     and named, and what was not tested is said.
     """
@@ -194,7 +269,10 @@ def run(
         )
     if len(large) < 2:
         return None, labels, [], limits
-    comparison = compare(units, of_unit, in_block, large)
+    of_floor = None if floor is None else floor_of_units(floor[values.columns], labels, blocks)
+    comparison = compare(units, of_unit, in_block, large, floor=of_floor)
+    if of_floor is not None:
+        limits += left_out_near_the_floor(comparison, of_floor, of_unit, names, what, what_en)
     rare = comparison["not_tested"].str.startswith("seen")
     if rare.any():
         shown = list(dict.fromkeys(names.get(k, k) for k in comparison.loc[rare, "feature"]))

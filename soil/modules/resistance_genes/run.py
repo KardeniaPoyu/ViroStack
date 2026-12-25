@@ -153,14 +153,14 @@ def main():
     )
     c.write_table(out / "mechanisms.tsv", mechanisms.round(9).rename_axis("mechanism").reset_index())
 
-    findings, comparisons = [], []
+    findings, comparisons, floor = [], [], genes.detection_floor(values, abundance)
     levels = (
         ("total", totals if doubtful.any() and not doubtful.all() else totals.loc[[ALL]], "合计", "totals"),
         ("drug class", classes, "药物类别", "drug classes"),
         ("mechanism", mechanisms, "抗性机制", "mechanisms"),
     )
     for level, frame, what, what_en in levels:
-        result, labels, said, notes = contrast.run(frame, groups, settings, CHINESE, what, what_en)
+        result, labels, said, notes = contrast.run(frame, groups, settings, CHINESE, what, what_en, floor)
         limits += [n for n in notes if n not in limits]
         findings += said
         if result is not None:

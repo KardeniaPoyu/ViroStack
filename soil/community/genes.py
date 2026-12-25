@@ -104,6 +104,23 @@ def normalise(
     return abundance / total * 1e6, "per million", limits
 
 
+def detection_floor(values: pd.DataFrame, abundance: pd.DataFrame) -> pd.Series | None:
+    """About the smallest abundance that shows in every sample, on the scale of ``values``; None if it is unknown.
+
+    ``abundance`` is the same table before it was normalised. In a whole gene table, genes found in fewer than
+    half of the samples mostly show by a single read, so the lower quartile of their values in a sample is about
+    what one read is worth there. The smallest value of the sample would not do: tools that share reads out among
+    similar genes leave tiny fractions, which say nothing about depth. A short table has too few such genes; if it
+    holds counts, the worth of one read is known all the same.
+    """
+    seen = values.where(values > 0)
+    rare = seen[seen.notna().mean(axis=1) < 0.5]
+    found = rare.notna().sum()
+    if found.max() >= 100:
+        return rare.quantile(0.25).where(found >= 5)
+    return values.sum() / abundance.sum() if looks_like_counts(abundance) else None
+
+
 def match(annotated, abundance: pd.DataFrame, what: str) -> tuple[list[str], list[dict]]:
     """(annotated genes that are in the abundance table, limits); an error when none is."""
     known = set(abundance.index)

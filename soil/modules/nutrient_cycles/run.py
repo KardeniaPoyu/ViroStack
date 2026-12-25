@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
 import community as c  # noqa: E402
 import steps as s  # noqa: E402
+from community import contrast, design, genes  # noqa: E402
 
 QUESTION = {
     "zh": "碳、氮、磷、硫循环的各个步骤，基因有多少，各组一样吗？",
@@ -149,11 +150,13 @@ def merge_repeats(values, labels, blocks):
     return merged, labels.to_numpy()[first], blocks.to_numpy()[first], repeats
 
 
-def compare(values, labels, blocks, names):
-    """Every step between every two groups; a step seen in too few samples is listed but not tested."""
+def compare(values, labels, blocks, names, floor=None):
+    """Every step between every two groups; a step seen in too few samples is listed but not tested, and so is
+    one close to the detection floor where that differs between the groups (see ``contrast.compare``)."""
     rows = []
     for a, b in combinations(names, 2):
         both = (labels == a) | (labels == b)
+        enough = contrast.needed(floor, labels, a, b)
         part, first = values.loc[:, both], labels[both] == a
         for step, row in part.iterrows():
             x, y = row[first].to_numpy(), row[~first].to_numpy()
@@ -161,6 +164,8 @@ def compare(values, labels, blocks, names):
             reason = "" if whole else "no whole enzyme"
             if whole and seen < max(3, len(row) / 2):
                 reason = "seen in fewer than half of the samples"
+            if not reason and max(x.mean(), y.mean()) < enough:
+                reason = contrast.TOO_RARE
             ratio, low, high, p = s.difference(row, first, blocks[both]) if not reason else [np.nan] * 4
             if not reason and not np.isfinite(p):
                 reason = "too few samples or blocks"
@@ -383,7 +388,12 @@ def main():
     comparison = None
     short = {k: v.split("（")[0] for k, v in steps["name_zh"].items()}
     if column and len(names) > 1:
-        comparison = compare(units, unit_labels, unit_blocks, names)
+        floor = genes.detection_floor(values, kos)
+        floor = None if floor is None else contrast.floor_of_units(floor[labels.index], labels, blocks)
+        comparison = compare(units, unit_labels, unit_blocks, names, floor)
+        if floor is not None:
+            by_name = comparison.rename(columns={"step": "feature"})
+            limits += contrast.left_out_near_the_floor(by_name, floor, unit_labels, short, "步骤", "steps")
         c.write_table(out / "comparison.tsv", comparison.round(9))
         tested = comparison["q"].notna()
         for (a, b), part in comparison.groupby(["group_1", "group_2"], sort=False):
@@ -587,6 +597,8 @@ def main():
             "Steps relative to their mean in every sample",
         ),
     ]
+    if comparison is not None and not settings["block"]:
+        limits += design.undeclared_repeats(groups, column, "block")
     c.write_summary(
         out / "summary.json",
         module="nutrient_cycles",
