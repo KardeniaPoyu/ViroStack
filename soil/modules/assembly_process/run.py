@@ -52,9 +52,8 @@ def merge_repeats(counts, labels, blocks):
     keys = [f"{g}|{b}" for g, b in zip(labels, blocks)]
     order = list(dict.fromkeys(keys))
     if len(order) == len(keys):
-        return counts, 0
-    merged = counts.T.groupby(np.array(keys)).sum().T[order]
-    return merged, sum(keys.count(k) > 1 for k in keys)
+        return counts
+    return counts.T.groupby(np.array(keys)).sum().T[order]
 
 
 def classify(nti, rc):
@@ -482,11 +481,13 @@ def main():
     environment = c.numeric_variables(groups, wanted) if wanted else None
     if settings["block"]:
         cells = pd.Series([f"{g}|{b}" for g, b in zip(labels, blocks)], counts.columns)
-        kept = design.equally_many(counts, cells, labels, limits, design.in_one_block(settings["block"]))
+        plot = design.in_one_block(settings["block"])
+        kept = design.equally_many(counts, cells, labels, limits, plot)
         counts, labels, blocks = counts[kept], labels[kept], blocks[kept]
         environment = None if environment is None else environment.loc[kept]
-    counts, repeats = merge_repeats(counts, labels, blocks)
-    if repeats:
+    before, counts = counts.shape[1], merge_repeats(counts, labels, blocks)
+    if counts.shape[1] < before:
+        design.say_merged(limits, plot, before, counts.shape[1], True)
         keys = np.array([f"{g}|{b}" for g, b in zip(labels, blocks)])
         first = [int(np.flatnonzero(keys == k)[0]) for k in counts.columns]
         if environment is not None:
@@ -539,13 +540,6 @@ def main():
         kept = labels.isin(names)
         counts, labels, blocks = counts.loc[:, kept], labels[kept], blocks[kept]
         environment = environment[kept] if environment is not None else None
-    if repeats:
-        limits.append(
-            text(
-                f"有 {repeats} 个样品是同一区组同一组的重复，已经合并，合并后一共 {counts.shape[1]} 个独立样品。",
-                f"{repeats} repeated samples were merged; {counts.shape[1]} independent samples remain.",
-            )
-        )
     levelled = level(counts, labels if column else None, wanted_depth, True)
     counts, depth, smallest = levelled.abundance, levelled.reads, int(counts.sum().min())
     labels, blocks = labels[counts.columns], blocks[counts.columns]

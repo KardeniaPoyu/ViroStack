@@ -161,7 +161,7 @@ def test_a_block_with_one_value_of_every_factor_is_one_sample(tmp_path):
     t = np.repeat(rng.uniform(0, 1, 12), 3)
     table = pd.DataFrame({"ph": t, "plot": [f"p{k // 3}" for k in range(36)]})
     record, relations = launch(tmp_path, soils(100 + 90 * t), table, "variables=[ph]", "block=plot")
-    assert relations["samples"].eq(12).all() and "独立单位是 12 个" in limits(record)
+    assert relations["samples"].eq(12).all() and "独立样品是 12 个" in limits(record)
 
 
 def test_cores_of_a_plot_inside_a_block_are_one_sample(tmp_path):

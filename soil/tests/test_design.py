@@ -54,7 +54,7 @@ def test_a_block_that_names_plots_becomes_the_statistical_unit():
     abundance = pd.DataFrame(np.arange(16.0).reshape(2, 8) + 1, columns=groups.index)
     data = design.independent_samples(abundance, groups, "use", block="plot")
     assert data.block is None and list(data.labels) == ["a", "a", "b", "b"]
-    assert "合并成 4 个" in data.notes[1]["zh"]
+    assert "合并成 4 个" in data.notes[1]["zh"] and {n["about"] for n in data.notes} == {"samples"}
     # Without being told, the module at least says that the samples may be repeats.
     data = design.independent_samples(abundance, groups, "use")
     assert data.abundance.shape[1] == 8 and "--set unit=plot" in data.notes[0]["en"]
@@ -307,8 +307,13 @@ def test_places_that_seldom_hold_two_kinds_of_soil_are_repeats():
     abundance = pd.DataFrame(np.random.default_rng(2).integers(1, 90, (20, 40)), columns=sheet.index)
     data = design.independent_samples(abundance, sheet, "land", unit="specific_location")
     assert data.abundance.shape[1] == 22 and data.block is None  # 18 valleys, and two that count twice
-    assert data.notes[0]["zh"].startswith("specific_location 列相同、land 也相同的样品算同一块地。")
-    assert list(data.groups.columns) == list(sheet.columns) and "valley 0 field" in data.groups.index
+    said = data.notes[0]["zh"]
+    assert said.startswith(
+        "specific_location 列相同、land 也相同的样品取自同一块地，彼此相似，不是几个独立的重复"
+    )
+    assert "40 个样品用了 22 个" in said and data.notes[0]["about"] == "samples"
+    # One sample of every place is left: it keeps the name under which its tube can be found
+    assert list(data.groups.columns) == list(sheet.columns) and set(data.groups.index) < set(sheet.index)
     # A number that comes back in every group names no plot
     sheet["specific_location"] = [f"plot {i % 20}" for i in range(40)]
     with pytest.raises(c.TableError, match="is a block, not a repeated sample"):
@@ -321,6 +326,10 @@ def test_a_factor_of_the_treatment_is_not_taken_for_a_block():
     sheet = pd.DataFrame(rows, columns=["treatment", "warmed", "clipped", "pair"], index=map(str, range(24)))
     assert design.possible_blocks(sheet, "treatment") == ["pair"]
     assert design.possible_blocks(sheet, "warmed") == ["clipped", "pair"]
+    # Nor its combinations for plots, although each lies in one group and has six samples
+    assert design.possible_repeats(sheet, "warmed", crossed=True) == ["pair"]
+    assert design.possible_repeats(sheet.rename(columns={"treatment": "处理组合"}), "warmed") == []
+    assert c.repeats_limit(sheet, sheet["warmed"], ["warmed", "pair"], "差异", "pair") == []
 
 
 def test_a_block_with_one_group_only_is_pointed_out():

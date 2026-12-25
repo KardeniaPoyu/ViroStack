@@ -17,7 +17,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 import community as c  # noqa: E402
 import control  # noqa: E402
-from community import taxa  # noqa: E402
+from community import design, taxa  # noqa: E402
+from community.text import both, on_samples, quoted, some  # noqa: E402
 
 QUESTION = {
     "zh": "哪些类群或功能在各组之间不一样多，差几倍？",
@@ -30,19 +31,19 @@ LEAST = 10  # features: both methods find their baseline in the many that do not
 
 
 class Unsuited(Exception):
-    """The data cannot answer the question: (zh, en)."""
+    """The data cannot answer the question: why, as limits for the reader."""
 
 
 def merge_repeats(counts, frame, block):
     """Samples of one group in one block are repeats, not replicates: add their counts to one unit.
 
-    Numeric columns are averaged. Returns counts, frame and how many samples went into merged units.
+    Numeric columns are averaged.
     """
     if not block:
-        return counts, frame, 0
+        return counts, frame
     keys = list(zip(frame["group"], frame["block"]))
     if len(set(keys)) == len(keys):
-        return counts, frame, 0
+        return counts, frame
     members = {}
     for sample, key in zip(frame.index, keys):
         members.setdefault(key, []).append(sample)
@@ -61,7 +62,7 @@ def merge_repeats(counts, frame, block):
                 row[name] = part[name].iloc[0]
         rows[unit] = row
     table = pd.DataFrame.from_dict(rows, orient="index")[list(frame.columns)]
-    return merged, table, sum(len(s) for s in units.values() if len(s) > 1)
+    return merged, table
 
 
 def design_frame(groups, settings):
@@ -96,19 +97,23 @@ def prepare(counts, frame, settings):
     absent = list(frame.index[frame[covariates].isna().any(axis=1)]) if covariates else []
     if absent:
         notes.append(
-            (
+            both(
                 f"样品 {'、'.join(absent)} 的协变量有缺失，没有参加检验。",
                 f"Left out for a missing covariate: {', '.join(absent)}.",
             )
         )
         frame = frame.drop(index=absent)
         counts = counts[frame.index]
-    counts, frame, repeats = merge_repeats(counts, frame, "block" in frame)
-    if repeats:
+    before = len(frame)
+    counts, frame = merge_repeats(counts, frame, "block" in frame)
+    if len(frame) < before:
+        why, why_en = design.in_one_block(settings["block"])
         notes.append(
-            (
-                f"{repeats} 个样品是同一区组同一组的重复取样，已合并计数；检验的单位是 {len(frame)} 个独立样品。",
-                f"{repeats} repeated samples were merged; {len(frame)} {UNITS} were tested.",
+            on_samples(
+                f"{why}这里比的是差多少倍，不是有没有，reads 越多越准，所以一块地的几个样品全部加在一起用，"
+                f"和要数种类的分析不同：{before} 个样品合并成 {len(frame)} 个（reads 相加）。",
+                f"{why_en} Here amounts are compared, not presence, and more reads make them more precise, so that all "
+                f"samples of a plot are added up: {before} samples became {len(frame)}.",
             )
         )
     if "block" in frame and not (frame.groupby("block")["group"].nunique() > 1).any():
@@ -121,21 +126,22 @@ def prepare(counts, frame, settings):
         if not small:
             break
         names = [n for n in names if n not in small]
-        listed = "、".join(f"{n}（{sizes[n]} 个）" for n in small)
+        listed = "、".join(f"{quoted(n)}（{sizes[n]} 个）" for n in small)
+        frame = frame[frame["group"].isin(names)]
+        rest, rest_en = f"，比较的是其余 {len(frame)} 个样品", f"; {len(frame)} are left"
         notes.append(
-            (
-                f"{listed}能用来比较的独立样品不到 {settings['min_units']} 个，没有参加检验。",
+            both(
+                f"{listed}能用来比较的独立样品不到 {settings['min_units']} 个，没有参加检验{rest if names else ''}。",
                 f"Not tested, fewer than {settings['min_units']} {UNITS}: "
                 + ", ".join(f"{n} ({sizes[n]})" for n in small)
-                + ".",
+                + f"{rest_en if names else ''}.",
             )
         )
-        frame = frame[frame["group"].isin(names)]
     if len(names) < 2:
         raise Unsuited(
             [
                 *notes,
-                (
+                both(
                     f"至少要两个组、每组 {settings['min_units']} 个以上独立样品才能检验。请增加独立的样地或小区，"
                     "同一块地多取几个样不算。",
                     f"Needs two groups with at least {settings['min_units']} {UNITS} each.",
@@ -149,7 +155,7 @@ def prepare(counts, frame, settings):
     if rank < model.shape[1]:
         raise Unsuited(
             [
-                (
+                both(
                     "分组和协变量或区组重合（知道一个就知道另一个），分不清差异来自哪一个。请去掉重合的协变量，"
                     "或补充能把两者分开的样品。",
                     "The groups coincide with a covariate or the blocks, so their effects cannot be told apart.",
@@ -160,7 +166,7 @@ def prepare(counts, frame, settings):
     if left < 3:
         raise Unsuited(
             [
-                (
+                both(
                     f"{len(frame)} 个独立样品要估计 {rank} 个量，只剩 {left} 个自由度，至少要 3 个。请减少协变量或增加样品。",
                     f"{len(frame)} {UNITS} for {rank} coefficients leave {left} degrees of freedom; 3 are needed.",
                 )
@@ -218,74 +224,87 @@ def read_job(folder, counts, frame, alpha):
     return result
 
 
-def names_of(features, taxonomy):
-    """'OTU1 (Genus)': the lowest rank that has a name."""
-    if taxonomy is None:
-        return {f: f for f in features}
-    known = taxonomy.reindex(features)
-    known = known.where(~known.isin(c.MISSING))
-    lowest = known.ffill(axis=1).iloc[:, -1]
-    return {f: f if pd.isna(v) else f"{f} ({v})" for f, v in lowest.items()}
+def fold_axis(axis):
+    """Ticks that can be read: a quarter, as much, four times; not -2, 0, 2."""
+    low, high = axis.get_xlim()
+    low, high = min(low, -1.3), max(high, 1.3)
+    step = max(1, int(np.ceil((high - low) / 7)))
+    at = [k * step for k in range(-60, 61) if low <= k * step <= high]
+    axis.set_xticks(at, [f"1/{2**-k:,}" if k < 0 else f"{2**k:,}" for k in at])
+    axis.set_xlim(low, high)
+    axis.axvline(0, color="black", linewidth=0.5, zorder=0)
 
 
-def draw(result, pairs, names, stem, alpha):
-    """One row per comparison: every tested feature, and the fold changes both methods support."""
-    figure, axes = plt.subplots(
-        len(pairs), 2, figsize=(10.5, 4.3 * len(pairs)), squeeze=False, width_ratios=[1, 1.05]
-    )
+def p_axis(axis, alpha):
+    top = max(axis.get_ylim()[1], -np.log10(alpha) * 1.15)
+    step = max(1, int(np.ceil(top / 6)))
+    at = range(0, int(top) + 1, step)
+    axis.set_yticks(at, [f"{10.0**-k:g}" if k < 4 else f"$10^{{-{k}}}$" for k in at])
+    axis.set_ylim(-0.04 * top, top)
+    axis.axhline(-np.log10(alpha), color="black", linewidth=0.8, linestyle="--")
+
+
+def draw(result, pairs, taxonomy, stem, alpha):
+    """Every tested feature of every comparison, and next to them the changes that both methods support, if any."""
     looks = [
         (NEITHER, "#BDBDBD", "o", "Neither method"),
         (ONE_LINDA, "#E69F00", "^", "LinDA only"),
         (ONE_ALDEX, "#56B4E9", "s", "ALDEx2 only"),
         (BOTH, "#D55E00", "D", "Both methods"),
     ]
-    for (left, right), (a, b) in zip(axes, pairs):
-        part = result[(result["numerator"] == a) & (result["denominator"] == b)]
+    parts = [result[(result["numerator"] == a) & (result["denominator"] == b)] for a, b in pairs]
+    found = any((part["support"] == BOTH).any() for part in parts)
+    columns = 2 if found else min(3, len(pairs))
+    lines = len(pairs) if found else -(-len(pairs) // columns)
+    figure, axes = plt.subplots(
+        lines, columns, figsize=(10.5 if found else 4.2 * columns, 4.5 * lines), squeeze=False
+    )
+    for k, ((a, b), part) in enumerate(zip(pairs, parts)):
+        left = axes[k, 0] if found else axes.flat[k]
         for support, colour, mark, label in looks:
-            some = part[part["support"] == support]
-            height = -np.log10(some[["linda_q", "aldex2_q"]].max(axis=1))
+            some_of_them = part[part["support"] == support]
             left.scatter(
-                some["linda_log2fc"],
-                height,
+                some_of_them["linda_log2fc"],
+                -np.log10(some_of_them[["linda_q", "aldex2_q"]].max(axis=1)),
                 c=colour,
                 marker=mark,
                 s=22,
                 linewidths=0,
-                label=f"{label} ({len(some)})",
+                label=f"{label} ({len(some_of_them)})",
             )
-        left.axhline(-np.log10(alpha), color="black", linewidth=0.8, linestyle="--")
-        left.axvline(0, color="black", linewidth=0.5)
-        left.set(
-            xlabel="log2 fold change (LinDA)",
-            ylabel="$-$log10 adjusted p (larger of the two)",
-            title=f"{a} vs {b}",
-        )
-        left.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncols=2)
-        best = part[part["support"] == BOTH]
-        best = best.reindex(best["linda_log2fc"].abs().sort_values(ascending=False, kind="stable").index)
-        top = best.head(15).sort_values("linda_log2fc", kind="stable")
-        if len(top):
-            y = range(len(top))
-            colours = np.where(top["linda_log2fc"] > 0, "#D55E00", "#0072B2")
-            right.hlines(y, top["log2fc_low"], top["log2fc_high"], color=colours, linewidth=1.5)
-            right.scatter(top["linda_log2fc"], y, color=colours, s=26, zorder=3)
-            right.set_yticks(y, [names[f] for f in top["feature"]], fontsize=8)
-            right.set_ylim(-0.7, len(top) - 0.3)
-            right.axvline(0, color="black", linewidth=0.8)
-            more = f", top 15 of {len(best)}" if len(best) > 15 else ""
-            right.set(
-                xlabel="log2 fold change, 95% CI",
-                title=f"Both methods{more} (right: higher in {a})",
-            )
-        else:
-            right.text(0.5, 0.5, "No feature is supported by both methods", ha="center", va="center")
-            right.set_axis_off()
-        for axis in (left, right):
-            axis.spines[["top", "right"]].set_visible(False)
+        fold_axis(left)
+        p_axis(left, alpha)
+        left.set_xlabel(f"Times as much in {a}\nas in {b}")
+        if found or k % columns == 0:
+            left.set_ylabel("Adjusted p, the larger of the two methods")
+        left.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.24), ncols=2)
+        if found:
+            draw_changes(axes[k, 1], part[part["support"] == BOTH], a, b, taxonomy)
+    for axis in axes.flat[len(pairs) * (2 if found else 1) :]:
+        axis.set_visible(False)
+    for axis in axes.flat:
+        axis.spines[["top", "right"]].set_visible(False)
     figure.tight_layout(h_pad=2.5, w_pad=2)
     files = c.save_figure(figure, stem)
     plt.close(figure)
-    return files
+    return files, found
+
+
+def draw_changes(axis, best, a, b, taxonomy, most=15):
+    if best.empty:
+        axis.text(0.5, 0.5, "No feature is supported by both methods", ha="center", va="center")
+        axis.set_axis_off()
+        return
+    order = best["linda_log2fc"].abs().sort_values(ascending=False, kind="stable").index
+    top = best.loc[order].head(most).sort_values("linda_log2fc", kind="stable")
+    y, colours = range(len(top)), np.where(top["linda_log2fc"] > 0, "#D55E00", "#0072B2")
+    axis.hlines(y, top["log2fc_low"], top["log2fc_high"], color=colours, linewidth=1.5)
+    axis.scatter(top["linda_log2fc"], y, color=colours, s=26, zorder=3)
+    axis.set_yticks(y, [taxa.called(f, taxonomy) for f in top["feature"]], fontsize=8)
+    axis.set_ylim(-0.7, len(top) - 0.3)
+    fold_axis(axis)
+    more = f", the {most} largest of {len(best)}" if len(best) > most else ""
+    axis.set(xlabel=f"Times as much in {a}\nas in {b}, 95% CI", title=f"Both methods{more}")
 
 
 def blank_figure(stem):
@@ -336,51 +355,111 @@ def recovered(tries):
     return zh, en, share
 
 
+def versus(a, b):
+    """The two groups of a comparison in a sentence, in Chinese and English."""
+    return f"{quoted(a)} 和 {quoted(b)}", f"{quoted(a, zh=False)} and {quoted(b, zh=False)}"
+
+
+def in_words(tries):
+    """What a difference that was not found means here: (zh, en, values)."""
+    if tries is None:
+        return "没有找到不等于没有差别", "this is not evidence of equality", {}
+    zh, en, share = recovered(tries)
+    values = {f"found_of_{fold}_fold": value for fold, value in share.items()}
+    zh = f"没有找到不等于没有差别：在这份数据里人为造出差别再检验一遍，{zh}"
+    return zh, f"this is not evidence of equality: of differences made in these data for a test, {en}", values
+
+
 def overall(tries):
-    """The last finding: how sensitive the test is in these data, over all comparisons."""
+    """How sensitive the test is in these data, where no other sentence says it."""
     zh, en, share = recovered(tries)
     return {
-        "text": {
-            "zh": f"这份数据能查出多大的差别：在没有检出差别的特征里人为造出差别，再检验一遍，{zh}。没有报出来的，不能说没有差别。",
-            "en": f"What these data can show: of differences made in features without one, {en}.",
-        },
+        "text": both(
+            f"这份数据能查出多大的差别：在没有检出差别的特征里人为造出差别，再检验一遍，{zh}。没有报出来的，不能说没有差别。",
+            f"What these data can show: of differences made in features without one, {en}.",
+        ),
         "values": {f"found_of_{fold}_fold": value for fold, value in share.items()},
     }
 
 
-def finding(part, a, b, names, alpha, what=("特征", "features"), tries=None):
-    tested = part[part["support"] != FILTERED]
-    best = tested[tested["support"] == BOTH]
-    up, down = int((best["linda_log2fc"] > 0).sum()), int((best["linda_log2fc"] < 0).sum())
-    single = int(tested["support"].isin([ONE_LINDA, ONE_ALDEX]).sum())
-    values = {"numerator": a, "denominator": b, "tested": len(tested), "both": len(best), "higher": up}
-    values |= {"lower": down, "one_method": single, "alpha": alpha}
-    if len(best) == 0:
-        zh = f"{a} 和 {b} 相比：检验了 {len(tested)} 个{what[0]}，没有一个得到两种方法共同支持。没有找到不等于两组相同"
-        en = f"{a} vs {b}: none of {len(tested)} {what[1]} is supported by both methods; this is not evidence of equality"
-        if tries is not None:
-            said, meant, share = recovered(tries)
-            zh, en = f"{zh}：拿这份数据试过，{said}", f"{en}: tried on these data, {meant}"
-            values |= {f"found_of_{fold}_fold": value for fold, value in share.items()}
-        zh, en = f"{zh}。", f"{en}."
-    else:
-        row = best.loc[best["linda_log2fc"].abs().idxmax()]
-        size, low, high = row["linda_log2fc"], row["log2fc_low"], row["log2fc_high"]
-        zh = (
-            f"{a} 和 {b} 相比：检验了 {len(tested)} 个{what[0]}，两种方法都支持有差异的有 {len(best)} 个，其中 {up} 个在 {a} "
-            f"更多，{down} 个更少。变化最大的是 {names[row['feature']]}，{a} 约为 {b} 的 {times(size)}"
-            f"（95% 区间 {times(low)} 到 {times(high)}）。"
+def by_one(rows):
+    """What one method alone supports, over ``rows`` of the comparisons: (zh, en), empty if there is nothing."""
+    linda, aldex = (sum(r[kind] for r in rows) for kind in (ONE_LINDA, ONE_ALDEX))
+    if not linda + aldex:
+        return "", ""
+    which, which_en = (
+        ("都只有 LinDA 支持", "LinDA only")
+        if not aldex
+        else ("都只有 ALDEx2 支持", "ALDEx2 only")
+        if not linda
+        else (f"LinDA {linda} 个，ALDEx2 {aldex} 个", f"LinDA {linda}, ALDEx2 {aldex}")
+    )
+    several = "，几个比较加在一起" if len(rows) > 1 else ""
+    return (
+        f"另有 {linda + aldex} 个只得到一种方法支持（{which}{several}），证据不够，不作为结论。",
+        f" Another {linda + aldex} are supported by one method only ({which_en}) and are not conclusions.",
+    )
+
+
+def over_all(rows, tested, what, tries):
+    """The first finding where there are several comparisons: how many features differ in which of them."""
+    total = sum(r[BOTH] for r in rows)
+    pairs = [versus(r["numerator"], r["denominator"]) for r in rows]
+    quiet, quiet_en, values = in_words(tries)
+    if total:
+        listed = some(
+            [f"{zh} {r[BOTH] or '没有'}{' 个' if r[BOTH] else ''}" for (zh, _), r in zip(pairs, rows)]
         )
+        listed_en = some([f"{en} {r[BOTH]}" for (_, en), r in zip(pairs, rows)], zh=False)
+        zh = f"检验了 {tested} 个{what[0]}，两种方法都支持有差异的：{listed}。"
+        en = f"Of {tested} {what[1]} tested, both methods support a difference in: {listed_en}."
+    else:
+        zh = f"{some([zh for zh, _ in pairs])}：各检验了 {tested} 个{what[0]}，没有一个得到两种方法共同支持。"
+        en = f"{some([en for _, en in pairs], zh=False)}: none of {tested} {what[1]} is supported by both methods."
+    if not all(r[BOTH] for r in rows):
+        zh, en = f"{zh}{quiet}。", f"{en} Where none was found, {quiet_en}."
+    one, one_en = by_one(rows)
+    values |= {"comparisons": len(rows), "tested": tested, "both": total}
+    return {"text": both(zh + one, en + one_en), "values": values}
+
+
+def finding(part, row, taxonomy, alpha, what=("特征", "features"), tries=None, alone=True):
+    """One comparison: its numbers and its largest change. Of several, ``over_all`` has given the numbers."""
+    a, b = row["numerator"], row["denominator"]
+    (zh_pair, en_pair), tested = versus(a, b), int((part["support"] != FILTERED).sum())
+    best = part[part["support"] == BOTH]
+    up, down = int((best["linda_log2fc"] > 0).sum()), int((best["linda_log2fc"] < 0).sum())
+    values = {"numerator": a, "denominator": b, "tested": tested, "both": len(best), "higher": up}
+    values |= {"lower": down, "one_method": row[ONE_LINDA] + row[ONE_ALDEX], "alpha": alpha}
+    if len(best) == 0:
+        quiet, quiet_en, more = in_words(tries)
+        zh = f"{zh_pair} 相比：检验了 {tested} 个{what[0]}，没有一个得到两种方法共同支持。{quiet}。"
+        en = f"{en_pair}: none of {tested} {what[1]} is supported by both methods; {quiet_en}."
+        values |= more
+    else:
+        largest = best.loc[best["linda_log2fc"].abs().idxmax()]
+        size, low, high = largest["linda_log2fc"], largest["log2fc_low"], largest["log2fc_high"]
+        name, name_en = taxa.described(largest["feature"], taxonomy)
+        zh = (
+            f"{zh_pair} 相比：检验了 {tested} 个{what[0]}，两种方法都支持有差异的有 {len(best)} 个"
+            if alone
+            else f"{zh_pair} 相比，有差异的 {len(best)} 个{what[0]}"
+        )
+        if len(best) == 1:
+            zh += "："
+        elif up and down:
+            zh += f"，{up} 个在 {quoted(a)} 更多，{down} 个更少。变化最大的是 "
+        else:
+            zh += f"，都是在 {quoted(a)} 更{'多' if up else '少'}。变化最大的是 "
+        zh += f"{name}，在 {quoted(a)} 约为 {quoted(b)} 的 {times(size)}（95% 区间 {times(low)} 到 {times(high)}）。"
         en = (
-            f"{a} vs {b}: {len(best)} of {len(tested)} {what[1]} are supported by both methods, {up} higher and "
-            f"{down} lower in {a}. The largest change is {names[row['feature']]}, log2 fold change {size:.2f} "
+            f"{en_pair}: {len(best)} of {tested} {what[1]} are supported by both methods, {up} higher and "
+            f"{down} lower in {quoted(a, zh=False)}. The largest change is {name_en}, log2 fold change {size:.2f} "
             f"(95% CI {low:.2f} to {high:.2f})."
         )
-        values |= {"feature": row["feature"], "log2fc": size, "low": low, "high": high}
-    if single:
-        zh += f"另有 {single} 个只有一种方法支持，证据不够，不作为结论。"
-        en += f" Another {single} are supported by one method only and are not conclusions."
-    return {"text": {"zh": zh, "en": en}, "values": values}
+        values |= {"feature": largest["feature"], "log2fc": size, "low": low, "high": high}
+    one, one_en = by_one([row]) if alone else ("", "")
+    return {"text": both(zh + one, en + one_en), "values": values}
 
 
 def describe(counts, frame):
@@ -401,7 +480,7 @@ def analyse(counts, frame, settings, folder):
     if kept.sum() < LEAST:
         raise Unsuited(
             [
-                (
+                both(
                     f"只有 {int(kept.sum())} 个特征在至少 {needed} 个独立样品里测到，少于 {LEAST} 个。这两种方法要靠多数特征没变来"
                     "找基准，特征太少时结果不可信。",
                     f"Only {int(kept.sum())} features are detected in {needed} {UNITS}; at least {LEAST} are needed.",
@@ -412,7 +491,7 @@ def analyse(counts, frame, settings, folder):
     if (depth == 0).any():
         raise Unsuited(
             [
-                (
+                both(
                     f"样品 {'、'.join(depth.index[depth == 0])} 过滤后没有剩下任何计数，请检查这些样品。",
                     f"No counts are left after filtering in {', '.join(depth.index[depth == 0])}.",
                 )
@@ -423,7 +502,7 @@ def analyse(counts, frame, settings, folder):
     if reference and reference not in names:
         raise Unsuited(
             [
-                (
+                both(
                     f"对照组 {reference} 不在能检验的组里；有的是 {'、'.join(names)}。",
                     f"The reference group {reference} is not among the groups tested.",
                 )
@@ -557,7 +636,7 @@ def main(argv=None):
         if (counts.to_numpy() != np.floor(counts.to_numpy())).any():
             raise Unsuited(
                 [
-                    (
+                    both(
                         "丰度表里有小数，不是原始计数。这两种方法要用每个特征的 reads 条数来估计误差，请换成没有标准化过的计数表。",
                         "The table is not read counts, which both methods need.",
                     )
@@ -577,22 +656,19 @@ def main(argv=None):
             question=QUESTION,
             method=method_text(settings, settings["min_units"], "-", False),
             findings=[],
-            limits=[{"zh": zh, "en": en} for zh, en in reason.args[0]],
+            limits=reason.args[0],
             settings=settings,
             state=c.NOT_APPLICABLE,
         )
         return
-    names = names_of(table["feature"].unique(), taxonomy)
+    names = {feature: taxa.called(feature, taxonomy) for feature in counts.index}
     zeros = table["zeros"].dropna().iloc[0]
     table = table.assign(name=table["feature"].map(names), log2fc=table["linda_log2fc"])
     c.write_table(out / "differential_abundance.tsv", table[COLUMNS])
-    findings, rows = [], []
+    parts, rows = [], []
     for a, b in pairs:
         part = table[(table["numerator"] == a) & (table["denominator"] == b)]
-        mine = None
-        if tries is not None:
-            mine = tries[(tries["numerator"] == a) & (tries["denominator"] == b)]
-        findings.append(finding(part, a, b, names, settings["alpha"], what, mine))
+        parts.append(part)
         rows.append(
             {
                 "numerator": a,
@@ -606,8 +682,16 @@ def main(argv=None):
     c.write_table(out / "comparisons.tsv", pd.DataFrame(rows))
     c.write_table(out / "sensitivity.tsv", pd.DataFrame(columns=TRIED) if tries is None else tries[TRIED])
     order = sorted(range(len(pairs)), key=lambda i: (-rows[i][BOTH], i))
+    # Of several comparisons only those with something found have a sentence of their own
+    told = [i for i in order if rows[i][BOTH] or len(pairs) == 1]
+    alone = len(pairs) == 1
+    findings = [finding(parts[i], rows[i], taxonomy, settings["alpha"], what, tries, alone) for i in told]
+    if not alone:
+        findings.insert(0, over_all(rows, int(kept.sum()), what, tries))
+    if tries is not None and all(r[BOTH] for r in rows):
+        findings.append(overall(tries))
     shown = [pairs[i] for i in sorted(order[:6])]
-    files = draw(table, shown, names, out / "differential_abundance", settings["alpha"])
+    files, found = draw(table, shown, taxonomy, out / "differential_abundance", settings["alpha"])
     share = 100 * counts[~kept].to_numpy().sum() / counts.to_numpy().sum()
     least = min(min(r["numerator_units"], r["denominator_units"]) for r in rows)
     hard = None
@@ -620,7 +704,7 @@ def main(argv=None):
             "en": "Sequencing gives relative amounts; the methods assume that most features do not change.",
         },
         {"zh": "组间差异不说明原因。", "en": "A difference between groups does not show its cause."},
-        *({"zh": zh, "en": en} for zh, en in notes),
+        *notes,
     ]
     if (~kept).any():
         limits.append(
@@ -673,7 +757,7 @@ def main(argv=None):
         module="differential_abundance",
         question=QUESTION,
         method=method_text(settings, needed, zeros, "block" in frame, tries is not None),
-        findings=[*(findings[i] for i in order), *([] if tries is None else [overall(tries)])],
+        findings=findings,
         limits=limits,
         tables=[
             {
@@ -701,10 +785,21 @@ def main(argv=None):
         figures=[
             {
                 "file": files[1],
-                "title": {
-                    "zh": "左：每个特征的倍数和校正后 p 值；右：两种方法都支持的特征，横线是 95% 区间",
-                    "en": "Left: all tested features. Right: features supported by both methods, with 95% intervals",
-                },
+                "title": both(
+                    f"{'左：' if found else ''}每个点是一个{what[0]}，横轴是它在前一组为后一组的几倍，纵轴是两种方法里较大的那个校正后 p 值，"
+                    "越高越可信。"
+                    + (
+                        "虚线以上、两种方法方向也一致的才算有差异。右：算有差异的，横线是 95% 区间"
+                        if found
+                        else "虚线是界限，没有一个越过它"
+                    ),
+                    (
+                        "Left: every feature tested, fold change and adjusted p of the less certain method. Right: those "
+                        if found
+                        else "Every feature tested, fold change and adjusted p of the less certain method; none "
+                    )
+                    + "supported by both methods",
+                ),
             }
         ],
         settings=settings,

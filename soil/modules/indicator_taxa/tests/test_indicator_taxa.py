@@ -98,11 +98,14 @@ def test_combinations_stop_before_there_are_too_many():
         assert (member.sum(axis=1) == [len(s) for s in sets]).all()
 
 
-def go(folder, counts, groups, **settings):
+def go(folder, counts, groups, taxonomy=None, **settings):
     """The record, the indicators and the core taxa of a run from files."""
     counts.to_csv(folder / "a.tsv", sep="\t", index_label="feature")
     groups.to_csv(folder / "g.tsv", sep="\t", index_label="sample")
     argv = ["--input", f"abundance={folder / 'a.tsv'}", "--input", f"groups={folder / 'g.tsv'}"]
+    if taxonomy is not None:
+        taxonomy.to_csv(folder / "t.tsv", sep="\t", index_label="feature")
+        argv += ["--input", f"taxonomy={folder / 't.tsv'}"]
     for name, value in ({"permutations": 999} | settings).items():
         argv += ["--set", f"{name}={value}"]
     run.main([*argv, "--out", str(folder / "o")])
@@ -223,6 +226,40 @@ def test_a_failed_library_does_not_set_the_depth(tmp_path):
     record, _, core = go(tmp_path, counts, groups)
     assert "“样 0”（20）" in zh(record) and "建库失败" in zh(record)
     assert core["core"].sum() > 20  # cut to 20 reads, no taxon would be left in most samples
+
+
+def test_the_figure_shows_every_group_and_not_mostly_the_smallest():
+    """By IndVal alone a group of three samples took the figure, and another group's only indicator was not drawn."""
+    rows = [("three", 0.95 - i / 1000, 3 - i / 100) for i in range(40)]
+    rows += [("many", 0.7 - i / 1000, 9 - i / 100) for i in range(40)] + [("one", 0.6, 4.0)]
+    rows += [("three + one", 0.7, 2.0)] * 3
+    found = pd.DataFrame(rows, columns=["indicates", "indval", "above_chance_sd"])
+    found["feature"] = [f"f{i:03}" for i in range(len(found))]
+    drawn = run.strongest(found, ["one", "many", "three"], 30)
+    counts = drawn["indicates"].value_counts().to_dict()
+    assert counts == {"one": 1, "many": 13, "three": 13, "three + one": 3}
+    assert list(dict.fromkeys(drawn["indicates"])) == ["one", "many", "three", "three + one"]
+    assert list(drawn["feature"][:3]) == ["f080", "f040", "f041"]  # within a group the furthest above chance
+
+
+def test_what_three_samples_indicate_is_called_a_hint(tmp_path):
+    """ "Present in 100% of the samples" was three of three, and named first as the strongest of all."""
+    counts = alike(np.random.default_rng(4), [4000] * 23, 120)
+    where = {"few": range(3), "a": range(3, 13), "b": range(13, 23)}
+    for k, name in enumerate(where):
+        for i in range(4):  # taxa of one group only
+            counts.iloc[4 * k + i] = 0
+            counts.iloc[4 * k + i, list(where[name])] = 60 if name == "few" else 40
+    groups = pd.DataFrame({"group": ["few"] * 3 + ["a"] * 10 + ["b"] * 10}, index=counts.columns)
+    ranks = pd.DataFrame({"phylum": "Acidobacteria", "genus": "Gp1", "species": "x"}, index=counts.index)
+    record, table, _ = go(tmp_path, counts, groups, taxonomy=ranks)
+    best = record["findings"][0]
+    assert set(table["indicates"][:4]) == {"few"} and best["values"]["indicates"] in ("a", "b")
+    named = f"{best['values']['feature']}（Acidobacteria 门 Gp1 x）"
+    assert named in best["text"]["zh"] and "这里 10 个样品里有 10 个测到了它" in best["text"]["zh"]
+    assert record["limits"][0]["zh"].startswith("few 只有 3 个独立样品，它的指示类群只能当线索")
+    # Groups of unequal size are not to be compared by the number of core taxa
+    assert "各组的核心类群个数不能直接比" in zh(record)
 
 
 def test_a_column_that_looks_like_repeated_sampling_is_named(tmp_path):

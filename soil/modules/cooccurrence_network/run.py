@@ -53,10 +53,10 @@ def merge_repeats(counts, labels, blocks):
     keys = [f"{g}|{b}" for g, b in zip(labels, blocks)]
     order = list(dict.fromkeys(keys))
     if len(order) == len(keys):
-        return counts, labels, 0
+        return counts, labels
     merged = counts.T.groupby(np.array(keys)).sum().T[order]
     first = [keys.index(k) for k in order]
-    return merged, pd.Series(labels.to_numpy()[first], index=order), sum(keys.count(k) > 1 for k in keys)
+    return merged, pd.Series(labels.to_numpy()[first], index=order)
 
 
 def choose_features(counts, min_prevalence, most):
@@ -461,15 +461,10 @@ def main(argv=None):
     if settings["block"]:
         blocks = c.group_labels(groups, settings["block"])[counts.columns]
         cells = pd.Series([f"{g}|{b}" for g, b in zip(labels, blocks)], counts.columns)
-        kept = design.equally_many(counts, cells, labels, limits, design.in_one_block(settings["block"]))
-        counts, labels, repeats = merge_repeats(counts[kept], labels[kept], blocks[kept])
-        if repeats:
-            limits.append(
-                text(
-                    f"{repeats} 个样品是同一区组同一组的重复取样，已合并计数；独立样品是 {len(labels)} 个。",
-                    f"{repeats} repeated samples were merged; {len(labels)} independent samples remain.",
-                )
-            )
+        plot = design.in_one_block(settings["block"])
+        kept = design.equally_many(counts, cells, labels, limits, plot)
+        counts, labels = merge_repeats(counts[kept], labels[kept], blocks[kept])
+        design.say_merged(limits, plot, len(kept), len(labels), True)
     elif settings["group"]:
         harm = ("网络里会多出很多假的边", "fill the network with false edges")
         limits += design.undeclared_repeats(groups, settings["group"], "block", harm, paired=False)

@@ -16,11 +16,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import community as c  # noqa: E402
 from community import depth, design, options  # noqa: E402
 from community.level import level  # noqa: E402
-from community.taxa import called  # noqa: E402
+from community.taxa import called, described  # noqa: E402
 from community.text import both, quoted, some  # noqa: E402
 
 QUESTION = both(
-    "看到哪些类群就能猜出样品来自哪一组？哪些类群几乎每个样品都有？",
+    "看到哪些特征（丰度表里的一行）就能猜出样品来自哪一组？哪些特征几乎每个样品都有？",
     "Which taxa tell which group a sample comes from, and which are present almost everywhere?",
 )
 CORE_PREVALENCE = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
@@ -28,6 +28,7 @@ CORE_ABUNDANCE = (0.0, 0.01, 0.1, 1.0)
 JOIN = " + "
 LEAST = 3  # independent samples in a group: from fewer, chance and pattern look the same
 MOST_SETS = 200
+DRAWN = 30  # indicators in the figure
 
 
 def group_sets(count, combine):
@@ -137,12 +138,24 @@ def is_core(prevalence, mean, least, amount):
     return (prevalence.round(2) >= least - 1e-9) & (mean >= amount) & (mean > 0)
 
 
-def draw_indicators(result, share, labels, names, stem, alpha, most=30):
+def strongest(found, groups, most=DRAWN):
+    """The indicators to draw: of every group in turn the one that is furthest above chance, until there are ``most``.
+
+    By their IndVal alone the first thirty would mostly be those of the group with the fewest samples, and one
+    group's only indicator would not be seen.
+    """
+    order = [*groups, *(n for n in dict.fromkeys(found["indicates"]) if n not in groups)]
+    ranked = found.sort_values(["above_chance_sd", "feature"], ascending=[False, True])
+    turn = ranked.groupby("indicates").cumcount()
+    ranked = ranked.assign(turn=turn, place=ranked["indicates"].map({n: i for i, n in enumerate(order)}))
+    chosen = ranked.sort_values(["turn", "place"], kind="stable").head(most)
+    return chosen.sort_values(["place", "turn"], kind="stable").drop(columns=["turn", "place"])
+
+
+def draw_indicators(result, share, labels, names, stem, alpha):
     """Mean share per group of the strongest indicators, scaled per feature, with their IndVal."""
-    top = result[result["q"] <= alpha].sort_values(["indval", "feature"], ascending=[False, True]).head(most)
-    order = {n: i for i, n in enumerate(dict.fromkeys(result["indicates"]))}
-    top = top.sort_values("indicates", key=lambda s: s.map(order), kind="stable")
-    groups = list(dict.fromkeys(labels))
+    groups, sizes = list(dict.fromkeys(labels)), labels.value_counts()
+    top = strongest(result[result["q"] <= alpha], groups) if len(result) else result
     if top.empty:
         figure, axis = plt.subplots(figsize=(6, 2))
         axis.text(0.5, 0.5, "No indicator taxon after correction", ha="center", va="center")
@@ -154,8 +167,9 @@ def draw_indicators(result, share, labels, names, stem, alpha, most=30):
         figure, (axis, bars) = plt.subplots(
             1, 2, figsize=(4.8 + 0.7 * len(groups), height), width_ratios=[len(groups) * 0.7, 2], sharey=True
         )
-        image = axis.imshow(scaled, aspect="auto", cmap="cividis", vmin=0, vmax=100)
-        axis.set_xticks(range(len(groups)), groups, rotation=45, ha="right", rotation_mode="anchor")
+        image = axis.imshow(scaled, aspect="auto", cmap="Greys", vmin=0, vmax=100)  # the darker the more
+        ticks = [f"{g} (n = {sizes[g]})" for g in groups]
+        axis.set_xticks(range(len(groups)), ticks, rotation=45, ha="right", rotation_mode="anchor")
         axis.set_yticks(range(len(top)), [names[f] for f in top["feature"]], fontsize=8)
         colours = c.group_colours(labels)
         bars.barh(
@@ -290,6 +304,7 @@ def main(argv=None):
 
     # Indicators are tested, and only samples of the same depth may change places.
     sizes = labels.value_counts()
+    even = sizes.max() < 1.5 * sizes.min()
     small = c.groups_below(labels, LEAST)
     labels = labels[~labels.isin(small)]
     block = None if data.block is None else data.block[labels.index]
@@ -318,27 +333,39 @@ def main(argv=None):
         table["status"] = np.where(table["q"] <= alpha, "indicator", "not_significant")
         table.loc[table["q"].isna(), "status"] = "not_tested"
         files = draw_indicators(result, share, labels, names, out / "indicators", alpha)
-        findings.append(about_indicators(table[table["status"] != "not_tested"], every.names))
+        sets = group_sets(len(every.names), settings["combine_groups"])[0]
+        members = {JOIN.join(every.names[i] for i in s): [every.names[i] for i in s] for s in sets}
+        findings.append(about_indicators(table[table["status"] != "not_tested"], members, sizes, taxonomy))
+        limits[:0] = about_few(table, members, sizes)
         limits += about_test(levelled, small, sizes, every, result["q"], alpha, settings["combine_groups"])
         if (~kept).any():
             limits.append(
                 both(
-                    f"{int((~kept).sum())} 个类群在不到 {needed} 个独立样品里测到，没有检验，表里标为 not_tested。",
-                    f"{int((~kept).sum())} taxa seen in fewer than {needed} samples were not tested.",
+                    f"{int((~kept).sum())} 个特征在不到 {needed} 个独立样品里测到，没有检验，表里标为 not_tested。",
+                    f"{int((~kept).sum())} features seen in fewer than {needed} samples were not tested.",
                 )
             )
     c.write_table(out / "indicators.tsv", table)
-    findings.append(about_core(core, grid, settings))
+    findings.append(about_core(core, grid, settings, reads))
     limits += [
         both(
-            "指示类群和差异类群回答的不是同一个问题：指示类群要“集中在这一组，而且这一组的样品大多都有”；丰度差几倍但两组都常见的，"
-            "是差异类群，不是指示类群。两边名单不同是正常的。",
-            "Indicators must be concentrated in a group and present in most of its samples; a taxon that merely differs "
-            "in abundance is found by the differential analysis instead.",
+            "指示类群和“组间差异类群”问的不是同一个问题，名单不同是正常的。指示类群看是不是“集中在这一组，而且这一组的样品大多都有”，"
+            "靠有没有测到就能看出来。差异类群比的是多少倍，还要两种方法都支持，测得浅、很多样品里一条 reads 也没有时很难做到，"
+            "所以可以这边有几十个、那边一个也没有。反过来，丰度差几倍但两组都常见的，是差异类群，不是指示类群。",
+            "Indicators and differentially abundant taxa answer different questions, and the lists may differ. An indicator "
+            "is concentrated in a group and present in most of its samples, which presence alone can show. A difference in "
+            "abundance has to be found by two methods, which is hard where many samples have no read of a taxon: one list may "
+            "be long and the other empty. A taxon common in both groups that differs a few times is no indicator.",
         ),
         both(
-            "核心类群的多少取决于门槛和测序深度，没有公认的标准；核心也不等于功能上重要。",
-            "The number of core taxa depends on the thresholds and depth; core does not mean functionally important.",
+            "核心类群的多少取决于门槛和测序深度，没有公认的标准；核心也不等于功能上重要。"
+            + (
+                ""
+                if even
+                else "各组的样品数不一样，样品少的组更容易“几乎每个样品都有”，所以图里各组的核心类群个数不能直接比。"
+            ),
+            "The number of core taxa depends on the thresholds and depth; core does not mean functionally important."
+            + ("" if even else " Groups with fewer samples have more core taxa for that reason alone."),
         ),
     ]
     c.write_summary(
@@ -360,7 +387,8 @@ def main(argv=None):
             {
                 "file": files[1],
                 "title": both(
-                    "指示类群：颜色深浅是各组平均丰度所占的份额，横条是指示值",
+                    "指示类群：左边颜色越深，这个特征的丰度越集中在那一组；右边横条是指示值（0 到 1，越长指示得越好）。"
+                    f"名称后面的括号里是特征编号。{drawn_part(table)}",
                     "Indicator taxa: share of the group means and IndVal",
                 ),
             },
@@ -378,19 +406,29 @@ def main(argv=None):
 # --- sentences ----------------------------------------------------------------------------------------------
 
 
-def about_indicators(tested, groups):
+def drawn_part(table):
+    count = int((table["status"] == "indicator").sum())
+    return f"一共 {count} 个，图里轮流从各组取最突出的，画 {DRAWN} 个。" if count > DRAWN else ""
+
+
+def about_indicators(tested, members, sizes, taxonomy):
+    """How many of each group, and the one furthest above chance, of a group with samples enough if there is one.
+
+    ``members``: the groups in every set that could be indicated, ``sizes``: independent samples of the groups.
+    """
     found = tested[tested["status"] == "indicator"].sort_values(
-        ["indval", "feature"], ascending=[False, True]
+        ["above_chance_sd", "feature"], ascending=[False, True]
     )
     values = {"tested": len(tested), "indicators": len(found)}
     if found.empty:
         text = both(
-            f"检验了 {len(tested)} 个类群，校正后没有找到指示类群。没有找到不等于各组没有特点，样品少时本来就难找到。",
-            f"None of {len(tested)} taxa is an indicator after correction.",
+            f"检验了 {len(tested)} 个特征，校正后没有找到指示类群。没有找到不等于各组没有特点，样品少时本来就难找到。",
+            f"None of {len(tested)} features is an indicator after correction.",
         )
         return {"text": text, "values": values}
-    best, per = found.iloc[0], found["indicates"].value_counts()
-    alone, joint = [n for n in groups if n in per], [n for n in per.index if n not in groups]
+    per = found["indicates"].value_counts()
+    alone = [n for n, inside in members.items() if len(inside) == 1 and n in per]
+    joint = [n for n in per.index if len(members[n]) > 1]
     values |= {f"n_{name}": int(per[name]) for name in (*alone, *joint)}
     named = [*alone, *(joint if len(joint) <= 3 else [])]
     each = [f"{quoted(n)} {per[n]} 个" for n in named]
@@ -398,16 +436,38 @@ def about_indicators(tested, groups):
     if len(joint) > 3:
         each.append(f"几个组共同的 {per[joint].sum()} 个")
         each_en.append(f"shared by several groups: {per[joint].sum()}")
+    enough = found[[min(sizes[g] for g in members[n]) >= design.FEW for n in found["indicates"]]]
+    best = (enough if len(enough) else found).iloc[0]
     values |= {k: best[k] for k in ("feature", "indicates", "indval", "specificity", "fidelity", "q")}
+    total = int(sum(sizes[g] for g in members[best["indicates"]]))
+    having = round(best["fidelity"] * total)
+    zh, en = described(best["feature"], taxonomy)
     text = both(
-        f"检验了 {len(tested)} 个类群，找到 {len(found)} 个指示类群（{some(each)}）。最强的是 {best['name']}，指示 "
-        f"{quoted(best['indicates'])}：它的丰度有 {best['specificity'] * 100:.0f}% 在这里，这里 "
-        f"{best['fidelity'] * 100:.0f}% 的样品能见到它（IndVal = {best['indval']:.2f}）。",
-        f"{len(found)} of {len(tested)} taxa are indicators ({some(each_en, zh=False)}). The strongest is {best['name']} for "
+        f"检验了 {len(tested)} 个特征，找到 {len(found)} 个指示类群（{some(each)}）。最突出的是 {zh}，指示 "
+        f"{quoted(best['indicates'])}：它的丰度有 {best['specificity'] * 100:.0f}% 在这里，这里 {total} 个样品里有 "
+        f"{having} 个测到了它（指示值 {best['indval']:.2f}，最高是 1）。",
+        f"{len(found)} of {len(tested)} features are indicators ({some(each_en, zh=False)}). The clearest is {en} for "
         f"{quoted(best['indicates'], zh=False)} (IndVal {best['indval']:.2f}, specificity "
-        f"{best['specificity']:.2f}, fidelity {best['fidelity']:.2f}).",
+        f"{best['specificity']:.2f}, seen in {having} of {total} samples).",
     )
     return {"text": text, "values": values}
+
+
+def about_few(table, members, sizes):
+    """A group of three samples has indicators that are in "100% of its samples": the reader is told of how many."""
+    found = table[table["status"] == "indicator"]["indicates"].value_counts()
+    few = [g for g, *more in members.values() if not more and sizes[g] < design.FEW]
+    few = [g for g in few if any(g in members[name] for name in found.index)]
+    if not few:
+        return []
+    zh = "、".join(f"{quoted(g)} 只有 {sizes[g]} 个独立样品" for g in few)
+    en = ", ".join(f"{quoted(g, zh=False)} has {sizes[g]} independent samples only" for g in few)
+    return [
+        both(
+            f"{zh}，它的指示类群只能当线索：“每个样品都有”也只是这几个样品都有。多采几块地再看，不要先写进结论。",
+            f"{en}: its indicators are hints. Present in every sample means in these few.",
+        )
+    ]
 
 
 def about_test(levelled, small, sizes, every, q, alpha, combine):
@@ -426,9 +486,9 @@ def about_test(levelled, small, sizes, every, q, alpha, combine):
         limits.append(
             both(
                 f"检验指示类群时，每个样品随机抽出 {levelled.reads:,} 条 reads，只抽一次，这样测得深的样品不占便宜。"
-                "换一个随机种子（--set seed=2），刚过界限和差一点过界限的类群会有出入。",
+                f"换一次抽取，刚过界限和差一点过界限的会有出入，所以校正后 p 值接近 {alpha:g} 的那几个不要太当真（indicators.tsv 的 q 列）。",
                 f"For the indicator test {levelled.reads:,} reads were drawn from every sample, once, so that deeper "
-                "samples have no advantage. With another seed (--set seed=2) taxa close to the limit may change.",
+                f"samples have no advantage. Another draw would change those whose q is close to {alpha:g}.",
             )
         )
     largest = max(map(len, group_sets(len(every.names), combine)[0]))
@@ -458,17 +518,17 @@ def about_test(levelled, small, sizes, every, q, alpha, combine):
     return limits
 
 
-def about_core(core, grid, settings):
+def about_core(core, grid, settings, reads):
     least, amount = settings["core_prevalence"], settings["core_abundance"]
     count, part = int(core["core"].sum()), core.loc[core["core"], "mean_percent"].sum()
-    zh = (
-        f"核心类群（至少在 {least * 100:g}% 的样品里出现，平均相对丰度至少 {amount:g}%）有 {count} 个，"
-        f"占总丰度的 {part:.1f}%。"
-    )
-    en = (
-        f"{count} core taxa (prevalence at least {least * 100:g}%, mean share at least {amount:g}%) hold "
-        f"{part:.1f}% of abundance."
-    )
+    rule = f"至少在 {least * 100:g}% 的样品里出现，平均相对丰度至少 {amount:g}%"
+    rule_en = f"prevalence at least {least * 100:g}%, mean share at least {amount:g}%"
+    if count:
+        zh = f"核心类群（{rule}）有 {count} 个，占总丰度的 {part:.1f}%。"
+        en = f"{count} core taxa ({rule_en}) hold {part:.1f}% of abundance."
+    else:
+        zh = f"没有一个特征够得上核心类群的门槛（{rule}）。"
+        en = f"No feature reaches the limits for a core taxon ({rule_en})."
     values = {"core": count, "share_percent": part}
     if amount in CORE_ABUNDANCE:
         line = grid[(grid["group"] == "all samples") & (grid["min_mean_percent"] == amount)]["core_taxa"]
@@ -476,6 +536,9 @@ def about_core(core, grid, settings):
         zh += f"出现率的门槛从 50% 换到 100%，个数从 {high} 变到 {low}。"
         en += f" Moving the prevalence limit from 50% to 100% changes the number from {high} to {low}."
         values |= {"core_at_50": high, "core_at_100": low}
+    if reads is not None:
+        zh += f"这是按每个样品 {reads:,} 条 reads 算的：测得越深，核心类群越多，个数少不等于各样品没有共同的微生物。"
+        en += f" This is for {reads:,} reads per sample; deeper sequencing finds more."
     return {"text": both(zh, en), "values": values}
 
 

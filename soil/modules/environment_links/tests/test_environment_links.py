@@ -231,7 +231,7 @@ def test_cores_of_one_plot_with_one_soil_value_are_one_sample(tmp_path):
     table["plot"] = [f"p{i // 3}" for i in range(30)]
     table["p H"] = table.groupby("plot")["p H"].transform("first")
     record = launch(tmp_path, counts, table, "variables=['p H']", "block=plot")
-    assert "独立单位是 10 个" in said(record)
+    assert "独立样品是 10 个" in said(record)
     assert pd.read_csv(tmp_path / "o/factor_tests.tsv", sep="\t")["samples"][0] == 10
 
 
@@ -271,7 +271,7 @@ def test_a_block_with_several_groups_and_one_soil_value_leaves_the_colours_out(t
     for name in ("p H", "noise"):
         table[name] = table.groupby("site")[name].transform("first")
     record = launch(tmp_path, counts, table, "variables=['p H', noise]", "block=site", "group=use")
-    assert "独立单位是 10 个" in said(record) and record["state"] == "completed"
+    assert "独立样品是 10 个" in said(record) and record["state"] == "completed"
 
 
 def test_cores_that_share_their_soil_values_are_pointed_out(tmp_path):
@@ -288,7 +288,7 @@ def test_cores_that_share_their_soil_values_are_pointed_out(tmp_path):
     told = said(launch(tmp_path, counts, table.drop(columns="quadrat"), "variables=['p H', noise]"))
     assert "请在分组表里加一列写明每个样品来自哪块地" in told and "施肥量" in told
     told = said(launch(tmp_path, counts, table, "variables=['p H', noise]", "block=quadrat"))
-    assert "环境因子完全一样" not in told and "独立单位是 8 个" in told
+    assert "环境因子完全一样" not in told and "独立样品是 8 个" in told
     # In blocks the three cores count as one, whether or not a column names their plot
     table["half"] = ["left"] * 12 + ["right"] * 12
     for more, words in ((["unit=quadrat"], "已把 24 个样品合并成 8 个"), ([], "24 个样品合并成 8 个")):

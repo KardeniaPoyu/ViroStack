@@ -297,15 +297,19 @@ def write_summary(
 
     question, method and every ``text`` are {"zh": ..., "en": ...}. A finding is {"text": {...}, "values":
     {...}}: the values are the numbers the sentence states. A table or figure is {"file": NAME, "title":
-    {...}}, the file lying next to the record. ``state`` is completed, or not_applicable when the data
-    cannot support the analysis; then ``limits`` says why and there are no findings.
+    {...}}, the file lying next to the record. A limit made with ``text.on_samples`` says which samples were
+    used. ``state`` is completed, or not_applicable when the data cannot support the analysis; then ``limits``
+    says why and there are no findings.
     """
     path = Path(path)
     if state not in (COMPLETED, NOT_APPLICABLE):
         raise ValueError(f"summary state must be {COMPLETED} or {NOT_APPLICABLE}, not {state!r}")
     if state == NOT_APPLICABLE and (findings or not limits):
         raise ValueError("a not_applicable summary has no findings and says why under limits")
-    texts = [question, method, *(f["text"] for f in findings), *limits]
+    if odd := [i for i in limits if i.get("about", "samples") != "samples"]:
+        raise ValueError(f"a limit can only be about samples: {odd[0]!r}")
+    texts = [question, method, *(f["text"] for f in findings)]
+    texts += [{k: v for k, v in limit.items() if k != "about"} for limit in limits]
     texts += [item["title"] for item in (*tables, *figures)]
     for text in texts:
         if set(text) != {"zh", "en"} or not all(isinstance(v, str) and v.strip() for v in text.values()):

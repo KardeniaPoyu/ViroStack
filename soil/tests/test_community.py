@@ -144,6 +144,41 @@ def test_libraries_added_up_within_their_block_are_not_called_repeats():
     assert list(community.repeated_samples(frame, frame["group"], ["group", "pair"], "pair")) == ["farm"]
 
 
+def test_a_species_is_named_with_its_genus_and_a_feature_with_its_phylum():
+    """Databases give "celatum"; and "Alphaproteobacteria (222768)" was read as the abundance of the whole class."""
+    rows = {
+        "9": ("Bacteria", "Actinobacteria", "Streptomycetales", "Streptomyces", "celatum"),
+        "8": ("Bacteria", "Actinobacteria", "Streptomycetales", "Streptomyces", "Streptomyces mirabilis"),
+        "7": ("Bacteria", "Acidobacteria", "iii1-15", "NA", ""),
+        "6": ("Bacteria", "WPS-2", "", "", ""),
+        "5": ("", "", "", "", "celatum"),
+        "ASV_0123456789abcdef01234567": ("NA", "NA", "NA", "NA", "NA"),
+    }
+    names = ["kingdom", "phylum", "order", "genus", "species"]
+    taxonomy = pd.DataFrame.from_dict(rows, orient="index", columns=names)
+    assert [taxa.called(f, taxonomy) for f in rows] == [
+        "Streptomyces celatum (9)",
+        "Streptomyces mirabilis (8)",
+        "iii1-15 (7)",
+        "WPS-2 (6)",
+        "celatum (5)",
+        "ASV_01234567…",
+    ]
+    # Counts summed by genus have names for ids: "unclassified…" would be any of them
+    whole = ["unclassified Acidobacteriaceae", "Gammaproteobacteria"]
+    assert [taxa.called(f) for f in whole] == whole
+    said = [taxa.described(f, taxonomy) for f in rows]
+    assert said[0] == (
+        "9（Actinobacteria 门 Streptomyces celatum）",
+        "9 (phylum Actinobacteria, Streptomyces celatum)",
+    )
+    assert said[2] == ("7（Acidobacteria 门 iii1-15 目）", "7 (phylum Acidobacteria, order iii1-15)")
+    assert said[3] == ("6（WPS-2 门）", "6 (phylum WPS-2)")
+    assert said[5] == ("ASV_01234567…",) * 2 and taxa.described("x") == ("x", "x")
+    # Without a column called phylum the most precise name still says what it is
+    assert taxa.described("7", taxonomy.rename(columns={"phylum": "Rank2"}))[0] == "7（iii1-15 目）"
+
+
 def test_counts_are_summed_by_rank_and_the_nameless_stay_with_their_family():
     rows = {
         "a": ("P1", "F1", "G1", "x"),

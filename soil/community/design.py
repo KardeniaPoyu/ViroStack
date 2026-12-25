@@ -24,14 +24,18 @@ import numpy as np
 import pandas as pd
 
 import community as c
-from community.text import both, names, quoted
+from community.text import both, names, on_samples, quoted
 
 NONE, CROSSED, NESTED = "none", "crossed", "nested"
+FEW = 5  # independent samples of a group: what is found in fewer is a hint, and the reader is told so
 # Words in the header of a column that names where samples were taken
 PLACES = set(
     "plot plots block blocks site sites field fields farm farms quadrat location station pit".split()
 )
 PLACES_ZH = re.compile("样地|地块|小区|区组|地点|样点|采样点|样方|剖面")
+# and of one that names what was done to them
+TREATMENTS = set("treatment treatments treat trt group groups grouping regime".split())
+TREATMENTS_ZH = re.compile("处理|分组|组别")
 
 
 @dataclass
@@ -90,7 +94,7 @@ def independent_samples(
     if kind == NESTED and unit is None:
         unit = block
         notes.append(
-            both(
+            on_samples(
                 f"{block} 列的每个取值只出现在一个组里，所以它不是区组，而是同一块地的重复取样。",
                 f"Every value of {block} occurs in one group only, so it names plots sampled repeatedly, "
                 "not blocks.",
@@ -112,26 +116,13 @@ def independent_samples(
             name = f"{unit} {group}"
             sheet = groups.assign(**{name: [f"{u} {g}" for u, g in zip(plots, labels)]})
         too, too_en = (f"、{group} 也相同", f" and {group}") if shared else ("", "")
-        plot = (
-            f"{unit} 列相同{too}的样品算同一块地。",
-            f"Samples with the same {unit}{too_en} count as one plot.",
-        )
+        plot = same_place(f"{unit} 列相同{too}的样品", f"Samples with the same {unit}{too_en}")
         kept = equally_many(abundance, sheet[name], labels, notes, plot, counts)
         same = [group] if block is None else [group, block]
         abundance, sheet = merge_replicates(abundance[kept], sheet.loc[kept], name, same, counts)
         groups = sheet[groups.columns]
         labels = groups[group]
-        before, after = len(kept), abundance.shape[1]
-        if after < before:
-            notes.append(
-                both(
-                    f"{unit} 列相同{too}的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {after} 个"
-                    f"（{'reads 相加' if counts else '取平均'}），所有检验以合并后的样品为单位。",
-                    f"Samples with the same {unit}{too_en} repeat one plot and are not independent: {before} samples "
-                    f"were merged into {after} ({'reads added' if counts else 'averaged'}), and every test "
-                    "counts those.",
-                )
-            )
+        say_merged(notes, plot, len(kept), abundance.shape[1], counts)
     if strict and block is not None and unit is None:
         data = one_per_block(Samples(abundance, groups, labels, groups[block], notes), group, block, counts)
         abundance, groups, labels, notes = data.abundance, data.groups, data.labels, data.notes
@@ -226,10 +217,11 @@ def one_per_block(data: Samples, group: str, block: str | None, counts: bool = T
     sheet = data.groups.assign(**{name: cells}).loc[kept]
     abundance, sheet = merge_replicates(data.abundance[kept], sheet, name, [group, block], counts)
     merged, merged_en = how_merged(len(kept), abundance.shape[1], counts)
-    note = both(
-        f"同一个 {block} 里同一组的样品算一个{merged}，只在 {block} 内比较。如果它们来自几块互不相干的地，请在分组表里加一列"
+    note = on_samples(
+        f"同一个 {block} 里同一组的样品多半是同一块地的几个土芯，算一个{merged}，只在 {block} 内比较。如果它们来自几块互不相干的地，请在分组表里加一列"
         "写明每个样品是哪块地，加 --set unit=列名 重跑，就会分开算。",
-        f"Samples of one group in one {block} count as one{merged_en}, compared within {block}. If they "
+        f"Samples of one group in one {block} are mostly cores of one plot and count as one{merged_en}, compared within "
+        f"{block}. If they "
         "are plots of their own, name the plot of every sample in a column and run again with --set unit=COLUMN.",
     )
     groups = sheet.drop(columns=name)
@@ -246,8 +238,34 @@ def how_merged(before: int, after: int, counts: bool) -> tuple[str, str]:
     )
 
 
+def same_place(which: str, which_en: str) -> tuple[str, str]:
+    """Why several samples count as one, to begin a note with."""
+    return (
+        f"{which}取自同一块地，彼此相似，不是几个独立的重复，所以一块地只算一个。",
+        f"{which_en} come from one plot. They resemble each other and are no replicates of their own, so a plot "
+        "counts once.",
+    )
+
+
+def say_merged(
+    notes: list, plot: tuple[str, str], before: int, after: int, counts: bool, more=("", "")
+) -> None:
+    """Tell that samples of one ``plot`` became one, with the reason unless ``equally_many`` has given it."""
+    if after == before:
+        return
+    told = any(note["zh"].startswith(plot[0]) for note in notes)
+    reason, reason_en = ("", "") if told else (plot[0], f"{plot[1]} ")
+    how, how_en = ("reads 相加", "reads added") if counts else ("取平均", "averaged")
+    notes.append(
+        on_samples(
+            f"{reason}已把 {before} 个样品合并成 {after} 个（{how}{more[0]}），检验以合并后的样品为单位。",
+            f"{reason_en}{before} samples were merged into {after} ({how_en}{more[1]}), and every test counts those.",
+        )
+    )
+
+
 def in_one_block(block: str) -> tuple[str, str]:
-    return f"同一个 {block} 里同一组的样品算一个。", f"Samples of one group in one {block} count as one."
+    return same_place(f"同一个 {block} 里同一组的样品多半", f"Samples of one group in one {block} mostly")
 
 
 def equally_many(
@@ -278,9 +296,9 @@ def equally_many(
     ranked = plots[reads.sort_values(ascending=False, kind="stable").index]
     kept = plots.index[(ranked.groupby(ranked.to_numpy()).cumcount() < number)[plots.index]]
     short, few, many = int((size < number).sum()), size.min(), size.max()
-    said = f"{plot[0]}各块地的样品数不一样（{few} 到 {many} 个），而几个样品合在一起，测到的种类天然就多，光这一点就能造出假差别"
+    said = f"{plot[0]}各块地的样品数不一样（{few} 到 {many} 个）；几个样品合在一起，测到的种类天然就多，全部合并也会造出假差别"
     said_en = f"{plot[1]} The plots have unequal numbers of samples ({few} to {many}), and several samples put together "
-    said_en += "hold more kinds than one, which alone makes false differences"
+    said_en += "hold more kinds than one, so that adding all of them up would make false differences too"
     if len(kept) < len(plots):
         said += f"，所以每块地只用{' reads 最多的' if counts else ''} {number} 个：{len(plots)} 个样品用了 {len(kept)} 个"
         said_en += f"; so {number} of every plot{', those with the most reads,' if counts else ''} were taken, {len(kept)} "
@@ -288,7 +306,7 @@ def equally_many(
     if short:
         said += f"。有 {short} 块地不到 {number} 个，它们的种类会显得少一点"
         said_en += f". {short} plots have fewer and look a little poorer"
-    notes.append(both(f"{said}。", f"{said_en}."))
+    notes.append(on_samples(f"{said}。", f"{said_en}."))
     return kept
 
 
@@ -333,8 +351,11 @@ def merge_replicates(
 
     Reads are added (``counts``) or shares averaged. The columns in ``same`` (grouping, block) must agree
     within a unit. Other columns of the groups table: numbers are averaged, text that differs is joined.
+    Where every value has one sample they keep the names under which their tubes can be found.
     """
     units = c.group_labels(groups, column)
+    if units.is_unique:
+        return abundance, groups
     for name in same:
         kinds = c.group_labels(groups, name).groupby(units.to_numpy(), sort=False).unique()
         for unit, values in kinds.items():
@@ -419,6 +440,12 @@ def names_a_place(column: str) -> bool:
     return bool(PLACES & set(re.split(r"[\W_\d]+", str(column).lower())) or PLACES_ZH.search(str(column)))
 
 
+def names_a_treatment(column: str) -> bool:
+    """Does it say that it names what was done to the samples? No plot, however evenly it divides a group."""
+    words = set(re.split(r"[\W_\d]+", str(column).lower()))
+    return bool(TREATMENTS & words or TREATMENTS_ZH.search(str(column)))
+
+
 def _numbers_of_plots(name: str, cells: pd.Series) -> bool:
     """Text, plots counted from 0 or 1, or anything under a header like 'plot'; not 1200 mm of rain."""
     number = pd.to_numeric(cells, errors="coerce")
@@ -432,10 +459,12 @@ def possible_repeats(groups: pd.DataFrame, column: str, crossed: bool = False) -
     also places that hold several groups: a column whose header says so, or one with all groups in every value
     and several samples of each. What merely sorts the samples into kinds (texture, biome) is spread over the
     groups unevenly or has few values for many samples; merging samples by it would ruin the analysis, so it is
-    not named. Of several columns that divide the samples in the same way one is enough.
+    not named. Nor is a column of treatments: warmed and clipped, warmed only, clipped only, neither lie in the
+    groups warmed and not warmed as plots would. Of several columns that divide the samples in the same way one
+    is enough.
     """
     found, seen = [], set()
-    others = [name for name in groups.columns if name != column]
+    others = [name for name in groups.columns if name != column and not names_a_treatment(name)]
     for name in sorted(others, key=lambda n: not names_a_place(n)):
         cells = groups[name]
         if not (_codes(cells) and _numbers_of_plots(name, cells)):

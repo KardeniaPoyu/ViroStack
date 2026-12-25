@@ -160,9 +160,13 @@ def test_features_of_one_group_only_are_found(tmp_path):
     assert parts.loc["施氮 2", "unique"] > 2 * parts.loc["c", "unique"]
     text = zh(record["findings"])
     assert (
-        "比随机多（p = 0.010）" in text and "明确多出来的是 “施氮 2”" in text and "值得看：“施氮 2”" in text
+        "比随机多得多（p = 0.010），大多数不是碰巧" in text
+        and "明确比随机多的只有 “施氮 2”（" in text
+        and "值得看：“施氮 2”" in text
     )
     assert "略有出入" not in text  # all samples have 4000 reads: nothing is drawn, the numbers are the same
+    # What the reader sees first says whether the unique features mean anything
+    assert zh(record["findings"][:1]).startswith("只在一个组里测到的“特有”特征一共有")
     assert (tmp_path / "out/overlap.png").stat().st_size > 10_000
 
 
@@ -317,7 +321,9 @@ def test_a_count_that_is_not_whole_says_why(tmp_path):
     assert not all(float(v).is_integer() for v in tables["regions"]["features"])
     assert "个数是期望值" in zh(record["findings"])
     # Two sentences give two numbers for the same thing: one is an expected value, the other a single draw
-    assert "只抽一次 reads 来数，所以和上面的个数略有出入" in zh(record["findings"])
+    assert "加起来和上面的总数略有出入：为了和随机分组比，上面每个样品只抽一次 reads 来数" in zh(
+        record["findings"]
+    )
 
 
 def test_a_small_average_of_random_groups_is_not_written_as_none(tmp_path):
@@ -330,7 +336,7 @@ def test_a_small_average_of_random_groups_is_not_written_as_none(tmp_path):
     record, tables = run(tmp_path, abundance, table, group="group")
     mean = tables["random_groups"]["random_mean"].iloc[-1]
     said = zh(record["findings"])
-    assert mean > 0 and "平均有 0 个" not in said and f"平均有 {module.average(mean)} 个" in said
+    assert mean > 0 and "平均有 0 个" not in said and f"平均也有 {module.average(mean)} 个" in said
 
 
 def test_a_count_that_rounds_to_a_whole_number_is_left_alone(tmp_path):

@@ -31,14 +31,14 @@ def table(design, features=3):
 def reasons(call, *arguments):
     with pytest.raises(run.Unsuited) as caught:
         call(*arguments)
-    return " ".join(zh for zh, _ in caught.value.args[0])
+    return " ".join(reason["zh"] for reason in caught.value.args[0])
 
 
 def test_repeats_in_one_plot_are_added_up():
     design = frame("aab", block=["p", "p", "q"])
     design["covariate ph"] = [6.0, 7.0, 5.0]
-    counts, merged, repeats = run.merge_repeats(table(design, 1), design, True)
-    assert counts.loc["f0"].to_dict() == {"a|p": 3, "b|q": 3} and repeats == 2
+    counts, merged = run.merge_repeats(table(design, 1), design, True)
+    assert counts.loc["f0"].to_dict() == {"a|p": 3, "b|q": 3}
     assert merged["covariate ph"].to_dict() == {"a|p": 6.5, "b|q": 5}
 
 
@@ -59,7 +59,17 @@ def test_blocks_with_one_group_do_not_count_as_replicates():
 def test_a_small_group_is_left_out_and_named():
     design = frame("aaaabbbbcc")
     _, used, notes = run.prepare(table(design), design, SETTINGS)
-    assert set(used["group"]) == {"a", "b"} and "c（2 个）" in notes[0][0]
+    assert set(used["group"]) == {"a", "b"} and "c（2 个）" in notes[0]["zh"]
+    assert "比较的是其余 8 个样品" in notes[0]["zh"]
+
+
+def test_all_samples_of_a_plot_are_used_and_the_reader_learns_why():
+    """Other analyses take as many samples from every plot and say that merging misleads; this one merged them all."""
+    design = frame("aaaaaabbbbb", block=list("11234512345"))
+    counts, used, notes = run.prepare(table(design), design, {**SETTINGS, "block": "plot"})
+    assert len(used) == 10 and counts.loc["f0"].sum() == table(design).loc["f0"].sum()
+    assert [n.get("about") for n in notes] == ["samples"]
+    assert "所以一块地的几个样品全部加在一起用，和要数种类的分析不同：11 个样品合并成 10 个" in notes[0]["zh"]
 
 
 def test_a_covariate_equal_to_the_groups_is_refused():
@@ -186,6 +196,27 @@ def test_the_control_in_words(made, found, words):
     assert run.recovered(tries)[0] == words
 
 
+def outcome(a, b, both=0, linda=0, aldex=0):
+    return {"numerator": a, "denominator": b, run.BOTH: both, run.ONE_LINDA: linda, run.ONE_ALDEX: aldex}
+
+
+def test_several_comparisons_are_summed_up_in_one_sentence():
+    """Six comparisons without a result were six times the same three sentences, and the first page showed one."""
+    tries = pd.DataFrame({"fold": [4, 8], "made": [50, 50], "found_both": [5, 30]})
+    rows = [outcome("b", "a", linda=3), outcome("c d", "a", linda=4)]
+    nothing = run.over_all(rows, 200, ("特征", "features"), tries)
+    assert nothing["text"]["zh"] == (
+        "b 和 a、“c d” 和 a：各检验了 200 个特征，没有一个得到两种方法共同支持。没有找到不等于没有差别：在这份数据里人为造出差别再"
+        "检验一遍，真差 8 倍的能找到约 60%，真差 4 倍的约 10%。另有 7 个只得到一种方法支持（都只有 LinDA 支持，几个比较加在一起），"
+        "证据不够，不作为结论。"
+    )
+    rows = [outcome("b", "a", both=2), outcome("c", "a", linda=1, aldex=2)]
+    some = run.over_all(rows, 200, ("特征", "features"), tries)
+    assert "两种方法都支持有差异的：b 和 a 2 个、c 和 a 没有。没有找到不等于没有差别" in some["text"]["zh"]
+    assert "（LinDA 1 个，ALDEx2 2 个，几个比较加在一起）" in some["text"]["zh"]
+    assert some["values"]["both"] == 2 and some["values"]["found_of_8_fold"] == 0.6
+
+
 def files(folder, counts, groups):
     counts.to_csv(folder / "a.tsv", sep="\t", index_label="feature")
     groups.to_csv(folder / "g.tsv", sep="\t", index_label="sample")
@@ -249,8 +280,11 @@ def test_three_groups_with_awkward_names_from_files(tmp_path):
     assert np.allclose(hits["log2fc"], 3, atol=0.3)
     rare = result[result["feature"] == "类群#39'"]
     assert (rare["support"] == "not_tested").all() and rare["linda_p"].isna().all()
-    record = json.loads((out / "summary.json").read_text())
-    assert "类群#0'" in record["findings"][0]["text"]["zh"]
+    said = [f["text"]["zh"] for f in json.loads((out / "summary.json").read_text())["findings"]]
+    assert "有机肥 和 CK 1 个、有机肥 和 “N + P” 1 个" in said[0] and "“N + P” 和 CK 没有" in said[0]
+    assert len(said) == 3 and said[1].startswith(
+        "有机肥 和 CK 相比，有差异的 1 个特征：类群#0'，在 有机肥 约为 CK 的 "
+    )
 
 
 def test_shares_are_refused_as_counts(tmp_path):

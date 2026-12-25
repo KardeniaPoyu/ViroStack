@@ -10,6 +10,12 @@ def both(zh: str, en: str) -> dict[str, str]:
     return {"zh": zh, "en": en}
 
 
+def on_samples(zh: str, en: str) -> dict[str, str]:
+    """A limit that says which samples were used, or made one: the report tells it once for all the analyses that
+    did the same, and again with the methods, where it must not be missing."""
+    return {"zh": zh, "en": en, "about": "samples"}
+
+
 def p(value: float) -> str:
     """``p = 0.012`` or ``p < 0.001``."""
     if not math.isfinite(value):

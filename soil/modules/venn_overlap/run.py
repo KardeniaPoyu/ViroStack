@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import community as c  # noqa: E402
 from community import depth, design, figures, options  # noqa: E402
 from community.level import level  # noqa: E402
-from community.taxa import called  # noqa: E402
+from community.taxa import called, described  # noqa: E402
 from community.text import both, names, p, quoted, some  # noqa: E402
 
 figures.style()
@@ -25,10 +25,11 @@ MINIMUM = 3  # samples in a group; from fewer nobody can say what belongs to the
 MOST_GROUPS = 10
 SHOWN = 20  # intersections in the UpSet figure
 SURE, OFTEN = 0.95, 0.5  # a feature worth naming: almost certainly unique, and in half of the group's samples
-KINDS = {  # part of a group's features: colour, name in the figure
-    "unique": ("#D55E00", "in this group only"),
-    "some": ("#9ECAE9", "shared with some groups"),
-    "all": ("#0072B2", "in all groups"),
+# Part of a group's features: colour, name in the figure. None of the colours is one that groups have.
+KINDS = {
+    "unique": ("#6A3D9A", "in this group only"),
+    "some": ("#9E9E9E", "shared with some groups"),
+    "all": ("#333333", "in all groups"),
 }
 
 
@@ -108,10 +109,10 @@ def main(argv=None):
         out / "summary.json",
         method=method(levelled, take, sizes, every, block),
         findings=[
-            shared_by_all(regions, parts, kinds),
-            unique_ones(parts, chance, kinds),
             more_than_random(parts, chance, kinds, every),
-            worth_naming(features, standing, every, kinds, taxonomy),
+            shared_by_all(regions, parts, kinds, take, levelled.reads),
+            unique_ones(parts, chance, kinds),
+            worth_naming(features, standing, every, kinds, taxonomy, sizes),
             *as_in_the_table(regions, kinds, sizes, levelled),
         ],
         limits=limits,
@@ -128,11 +129,24 @@ def main(argv=None):
             },
         ],
         figures=[
-            {"file": "overlap.png", "title": both("各组共有和特有的特征", "Shared and unique features")},
+            {
+                "file": "overlap.png",
+                "title": both(
+                    "各组共有和特有的特征："
+                    + (
+                        "圆重叠的部分是共有的，数字是特征数（圆的大小没有意义）"
+                        if len(kinds) <= 3
+                        else "每一列是一种情况，下面连着的点标出是哪几个组，柱子是只在这几个组里测到的特征数；左边横条是每组一共测到多少"
+                    ),
+                    "Shared and unique features",
+                ),
+            },
             {
                 "file": "unique_features.png",
                 "title": both(
-                    "特有特征的数量、丰度和随机分组的对照", "Unique features: number, abundance, chance"
+                    "左：每组的特征和 reads 里特有和共有的各占多少；右：特有特征的个数（点）和随机分组时的 95% 范围（横条），"
+                    "点在横条右边才算比碰巧多",
+                    "Unique features: number, abundance, chance",
                 ),
             },
         ],
@@ -335,7 +349,7 @@ def draw_upset(regions, parts, kinds, labels, stem):
     count = len(kinds)
     colour = {1: KINDS["unique"][0], count: KINDS["all"][0]}
     for i, row in enumerate(shown.itertuples()):
-        tone = colour.get(row.groups_in, "#777777")
+        tone = colour.get(row.groups_in, KINDS["some"][0])
         bars.bar(i, row.features, color=tone, width=0.7)
         bars.annotate(
             f"{row.features:,.0f}",
@@ -352,8 +366,7 @@ def draw_upset(regions, parts, kinds, labels, stem):
     bars.set_ylabel("Features")
     bars.set_ylim(0, shown["features"].max() * 1.1)
     bars.tick_params(bottom=False, labelbottom=False)
-    handles = [plt.Rectangle((0, 0), 1, 1, color=KINDS[k][0]) for k in ("unique", "all")]
-    handles.insert(1, plt.Rectangle((0, 0), 1, 1, color="#777777"))
+    handles = [plt.Rectangle((0, 0), 1, 1, color=colour) for colour, _ in KINDS.values()]
     bars.legend(handles, ["one group only", "some groups", "all groups"], loc="upper right")
     dots.set_ylim(count - 0.5, -0.5)
     dots.tick_params(left=False, labelleft=False, bottom=False, labelbottom=False)
@@ -493,24 +506,31 @@ def not_whole(values):
     )
 
 
-def shared_by_all(regions, parts, kinds):
+def shared_by_all(regions, parts, kinds, take, depth):
+    """What all groups have; a small share says how little was sampled, and is not to be read as strangeness."""
     row = regions[regions["groups_in"] == len(kinds)].iloc[0]
     reads, reads_en = between(parts["percent_of_reads_all"])
     note, note_en = not_whole([row["features"]])
-    return {
-        "text": both(
-            f"{len(kinds)} 个组共有的特征有 {number(row['features'])} 个{note}，占测到特征的 {percent(row['percent_of_features'])}，"
-            f"占各组 reads 的 {reads}。",
-            f"{'Both' if len(kinds) == 2 else f'All {len(kinds)}'} groups share {number(row['features'])} features: "
-            f"{percent(row['percent_of_features'])} of the features found, and {reads_en} of the reads of each "
-            f"group.{note_en}",
-        ),
-        "values": {
-            "shared": row["features"],
-            "percent_of_features": row["percent_of_features"],
-            "percent_of_reads": list(parts["percent_of_reads_all"]),
-        },
+    zh = (
+        f"{len(kinds)} 个组都测到的特征有 {number(row['features'])} 个{note}，占测到特征的 {percent(row['percent_of_features'])}，"
+        f"占各组 reads 的 {reads}。"
+    )
+    en = (
+        f"{'Both' if len(kinds) == 2 else f'All {len(kinds)}'} groups share {number(row['features'])} features: "
+        f"{percent(row['percent_of_features'])} of the features found, and {reads_en} of the reads of each "
+        f"group.{note_en}"
+    )
+    if row["percent_of_features"] < 50:
+        each = "" if depth is None else f"、每个样品 {depth:,} 条 reads "
+        each_en = "" if depth is None else f" and {depth:,} reads from each"
+        zh += f"这是每组只取 {take} 个样品{each}算的，测得越多，共有的也越多，所以不等于各组本来就没有多少共同的种类。"
+        en += f" This is for {take} samples per group{each_en}; with more of both, more is shared."
+    values = {
+        "shared": row["features"],
+        "percent_of_features": row["percent_of_features"],
+        "percent_of_reads": list(parts["percent_of_reads_all"]),
     }
+    return {"text": both(zh, en), "values": values}
 
 
 def unique_ones(parts, chance, kinds):
@@ -523,12 +543,15 @@ def unique_ones(parts, chance, kinds):
     if share.min() >= 10 and (share >= 3 * parts["percent_of_reads_unique"]).all():
         few, few_en = "：数量不少，丰度很低", ": many in number, little in abundance"
     note, note_en = not_whole(parts["unique"])
+    zh = f"只在一个组里测到的特征，逐组来看：{some(listed, 10)}{note}。"
+    en = f"Features found in one group only: {some(listed_en, 10, zh=False)}.{note_en}"
+    if number(parts["unique"].sum()) != number(chance["unique_in_one_draw"].iloc[-1]):
+        zh += "加起来和上面的总数略有出入：为了和随机分组比，上面每个样品只抽一次 reads 来数。"
+        en += " Their sum is not quite the number above, which was counted in a single draw of reads."
+    zh += f"它们占各组特征的 {of_features}，占 reads 的 {of_reads}{few}。"
+    en += f" They are {of_features_en} of the group's features and {of_reads_en} of its reads{few_en}."
     return {
-        "text": both(
-            f"只在一个组里测到的特征：{some(listed, 10)}{note}。它们占各组特征的 {of_features}，占 reads 的 {of_reads}{few}。",
-            f"Features found in one group only: {some(listed_en, 10, zh=False)}. They are {of_features_en} of the "
-            f"group's features and {of_reads_en} of its reads{few_en}.{note_en}",
-        ),
+        "text": both(zh, en),
         "values": {
             "unique": dict(zip(parts["group"], parts["unique"])),
             "percent_of_features": list(share),
@@ -537,19 +560,35 @@ def unique_ones(parts, chance, kinds):
     }
 
 
+def excess(row, zh=True):
+    """How far the unique features of a group, or of all, are above those of random groups."""
+    got, random = row["unique_in_one_draw"], row["random_mean"]
+    if random >= 10:
+        share = f"{100 * (got / random - 1):.0f}%"
+        return f"多 {share}" if zh else f"{share} more"
+    if zh:
+        return f"{number(got)} 个，随机约 {average(random)} 个"
+    return f"{number(got)}, about {average(random)} at random"
+
+
 def more_than_random(parts, chance, kinds, every):
+    """The first thing to know: unique features are there however the samples are put into groups."""
     total, own = chance.iloc[-1], chance.iloc[:-1]
-    got, mean = number(total["unique_in_one_draw"]), average(total["random_mean"])
-    values = {"unique": total["unique_in_one_draw"], "random_mean": total["random_mean"], "p": total["p"]}
-    start = f"把样品随机分组，平均有 {mean} 个“特有”特征，实际是 {got} 个"
-    start_en = f"Groups put together at random have {mean} unique features on average, the real ones {got}"
-    if list(map(number, parts["unique"])) != list(map(number, own["unique_in_one_draw"])):
-        start += "（这里每个样品只抽一次 reads 来数，所以和上面的个数略有出入）"
-        start_en += " (counted in a single draw of reads, hence not quite the numbers above)"
+    got, random = total["unique_in_one_draw"], total["random_mean"]
+    values = {"unique": got, "random_mean": random, "p": total["p"]}
+    mostly_chance = total["p"] >= 0.05 or random >= got / 2
+    but, but_en = (
+        ("可是把样品随便分组，平均也有", "but") if mostly_chance else ("把样品随便分组，平均只有", "while")
+    )
+    start = f"只在一个组里测到的“特有”特征一共有 {number(got)} 个，{but} {average(random)} 个"
+    start_en = (
+        f"{number(got)} features were found in one group only, {but_en} groups put together at random have "
+    )
+    start_en += f"{average(random)} on average"
     if every.smallest_p >= 0.05:
         return {
             "text": both(
-                f"{start}；样品太少，分不清这是不是碰巧。",
+                f"{start}；样品太少，分不清是不是碰巧。",
                 f"{start_en}; with so few samples chance cannot be ruled out.",
             ),
             "values": values,
@@ -566,31 +605,28 @@ def more_than_random(parts, chance, kinds, every):
         }
     more = own[own["p_adjusted"] < 0.05]
     values["groups"] = list(more["group"])
+    if mostly_chance:
+        so = f"实际的比随机多（{p(total['p'])}），但只{excess(total)}，大多数“特有”还是碰巧没在别的组测到"
+        so_en = f"That is more than chance gives ({p(total['p'])}), but only {excess(total, zh=False)}: most of them were merely missed elsewhere"
+    else:
+        so = f"实际的比随机多得多（{p(total['p'])}），大多数不是碰巧"
+        so_en = f"That is far more than chance gives ({p(total['p'])}): most are no accident"
+    listed = [f"{quoted(row['group'])}（{excess(row)}）" for _, row in more.iterrows()]
+    listed_en = [f"{quoted(row['group'], zh=False)} ({excess(row, zh=False)})" for _, row in more.iterrows()]
     if len(more) == len(own):
-        which, which_en = "每个组都是这样", "This holds for every group"
+        which, which_en = (
+            f"每个组都比随机多：{some(listed)}",
+            f"This holds for every group: {some(listed_en, zh=False)}",
+        )
     elif len(more):
-        listed = [
-            f"{quoted(r.group)}（{number(r.unique_in_one_draw)} 个，随机约 {average(r.random_mean)} 个）"
-            for r in more.itertuples()
-        ]
-        listed_en = [
-            f"{quoted(r.group, zh=False)} ({number(r.unique_in_one_draw)}, about {average(r.random_mean)} at random)"
-            for r in more.itertuples()
-        ]
-        which, which_en = f"明确多出来的是 {some(listed)}", f"Clearly more: {some(listed_en, zh=False)}"
+        which = f"单看各组，明确比随机多的只有 {some(listed)}"
+        which_en = f"Of the single groups only {some(listed_en, zh=False)} are clearly above chance"
     else:
         which, which_en = "单看哪一个组都不明确", "No single group is clear by itself"
-    return {
-        "text": both(
-            f"{start}，比随机多（{p(total['p'])}）：各组确实有一些自己的特征。{which}。",
-            f"{start_en}: more than chance gives ({p(total['p'])}), so the groups do have features of their own. "
-            f"{which_en}.",
-        ),
-        "values": values,
-    }
+    return {"text": both(f"{start}。{so}。{which}。", f"{start_en}. {so_en}. {which_en}."), "values": values}
 
 
-def worth_naming(features, standing, every, kinds, taxonomy):
+def worth_naming(features, standing, every, kinds, taxonomy, sizes):
     """Unique features that are more than a stray find, unless random groups have as many."""
     clear = features[features["stands_out"] == "yes"]
     random = standing[1:].mean() if len(standing) > 1 else standing[0]
@@ -625,25 +661,29 @@ def worth_naming(features, standing, every, kinds, taxonomy):
             so, so_en = "；样品太少，分不清是不是碰巧", "; with so few samples chance cannot be ruled out"
         return {"text": both(f"{start}{so}。", f"{start_en}{so_en}."), "values": values}
 
-    listed, listed_en = [], []
+    listed, listed_en, few = [], [], []
     for name in kinds:
         own = clear[clear["found_in"] == name]
         values[f"stand_out {name}"] = len(own)
         if len(own):
             best = [
-                f"{called(r['feature'], taxonomy)} {percent(r[f'mean_percent {name}'])}"
+                [f"{text} {percent(r[f'mean_percent {name}'])}" for text in described(r["feature"], taxonomy)]
                 for _, r in own.head(3).iterrows()
             ]
-            listed.append(f"{quoted(name)} {len(own)} 个（最多的是 {'、'.join(best)}）")
-            listed_en.append(f"{quoted(name, zh=False)} {len(own)} (most abundant: {', '.join(best)})")
-    return {
-        "text": both(
-            f"{start}，比随机多（{p(values['p'])}），值得看：{'；'.join(listed)}。百分数是占本组 reads 的比例。",
-            f"{start_en}, fewer than here ({p(values['p'])}). Worth a look: {'; '.join(listed_en)}. Percentages are "
-            "of the group's reads.",
-        ),
-        "values": values,
-    }
+            listed.append(f"{quoted(name)} {len(own)} 个，最多的是 {'、'.join(zh for zh, _ in best)}")
+            listed_en.append(
+                f"{quoted(name, zh=False)} {len(own)}, most abundant {', '.join(en for _, en in best)}"
+            )
+            if sizes[name] < design.FEW:
+                few.append(name)
+    zh = f"{start}，比随机多（{p(values['p'])}），值得看：{'；'.join(listed)}。百分数是占本组 reads 的比例。"
+    en = f"{start_en}, fewer than here ({p(values['p'])}). Worth a look: {'; '.join(listed_en)}. Percentages are "
+    en += "of the group's reads."
+    for name in few:
+        half = math.ceil(OFTEN * sizes[name])
+        zh += f"{quoted(name)} 只有 {sizes[name]} 个样品，“一半以上”就是 {half} 个，它的这些只能当线索。"
+        en += f" {quoted(name, zh=False)} has {sizes[name]} samples only, half of them are {half}: a hint at most."
+    return {"text": both(zh, en), "values": values}
 
 
 def as_in_the_table(regions, kinds, sizes, levelled):
@@ -661,14 +701,15 @@ def as_in_the_table(regions, kinds, sizes, levelled):
         reasons_en.append("the number of samples")
     if not reasons:
         return []
-    listed = [f"{quoted(g)} {raw[g]:,} 个（统一后 {number(even[g])} 个）" for g in kinds]
-    listed_en = [f"{quoted(g, zh=False)} {raw[g]:,} (levelled {number(even[g])})" for g in kinds]
+    listed = [f"{quoted(g)} {raw[g]:,} 个" for g in kinds]
+    listed_en = [f"{quoted(g, zh=False)} {raw[g]:,}" for g in kinds]
     return [
         {
             "text": both(
-                f"直接数原表会得到不同的特有数目：{some(listed, 10)}，因为各组的{'和'.join(reasons)}不同。",
-                f"Counting straight from the table gives other numbers of unique features: "
-                f"{some(listed_en, 10, zh=False)}, because the groups differ in {' and '.join(reasons_en)}.",
+                f"论文里请用上面的特有数目。直接数原表是另一些数：{some(listed, 10)}，这是因为各组的{'和'.join(reasons)}不同，"
+                "取得多、测得深的组占便宜。",
+                f"Cite the numbers above. Counting straight from the table gives others: {some(listed_en, 10, zh=False)}, "
+                f"because the groups differ in {' and '.join(reasons_en)}, which favours those with more.",
             ),
             "values": {"straight_from_the_table": dict(raw), "levelled": dict(even)},
         }
@@ -752,7 +793,7 @@ def about_meaning(levelled, kinds, taxonomy, table):
             "sequencing or more samples leave fewer of them.",
         ),
         both(
-            "这里只看有没有，不看多少。共有的特征在各组的丰度可以差很多，要看差异分析。",
+            "这里只看有没有，不看多少。共有的特征在各组的丰度可以差很多，要看“组间差异类群”那一项。",
             "This looks at presence, not abundance. Shared features may differ greatly in abundance; see the "
             "differential abundance analysis.",
         ),

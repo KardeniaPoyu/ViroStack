@@ -242,11 +242,11 @@ def test_cores_of_one_plot_that_nobody_declared_are_pointed_out(tmp_path):
     assert "请加 --set block=plot 重跑" in " ".join(v["zh"] for v in record["limits"])
     record = launch(tmp_path, counts, groups, "group=g", "block=plot")
     said = " ".join(v["zh"] for v in record["limits"])
-    assert record["state"] == "not_applicable" and "独立样品是 8 个" in said and "不一样" not in said
+    assert record["state"] == "not_applicable" and "24 个样品合并成 8 个" in said and "不一样" not in said
     # Several cores put together hold more kinds than one: as many are taken from every plot
     record = launch(tmp_path, counts.iloc[:, 1:], groups.iloc[1:], "group=g", "block=plot")
     said = " ".join(v["zh"] for v in record["limits"])
-    assert "只用 reads 最多的 2 个：23 个样品用了 16 个" in said and "独立样品是 8 个" in said
+    assert "只用 reads 最多的 2 个：23 个样品用了 16 个" in said and "16 个样品合并成 8 个" in said
 
 
 def test_shares_are_refused(tmp_path):
