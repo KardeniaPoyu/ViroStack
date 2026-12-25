@@ -374,3 +374,11 @@ def test_wrong_settings_are_named(tmp_path, settings, message):
     counts = community(np.random.default_rng(19), np.zeros((10, 0)))
     with pytest.raises(module.c.TableError, match=message):
         run(tmp_path, *table(counts, group=list("aaaaabbbbb")), **settings)
+
+
+def test_the_group_that_holds_the_score_back_is_named():
+    """ "The smallest group has 14 samples" left a reader to count which one."""
+    labels = pd.Series(["林 地"] * 9 + ["草地"] * 5 + ["湿地"] * 5)
+    result = {"smallest_p": 0.001, "shuffled": 999}
+    said = module.about_design(labels, [], None, result, "kind", None, 19, 5)[0]["zh"]
+    assert said.startswith("最小的组（草地、湿地）只有 5 个独立样品")

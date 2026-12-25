@@ -226,3 +226,14 @@ def test_labels_that_cover_each_other_are_moved_apart():
     )
     plt.close(figure)
     figures.keep_apart([])
+
+
+def test_the_caption_names_the_marks_that_are_drawn():
+    """With five or more in every group a box with the median is drawn; the caption spoke of a line at the mean."""
+    for each, word, lines in ((5, "中位数", 0), (4, "平均值", 2)):
+        labels = pd.Series(["a"] * each + ["b"] * 9)
+        figure, axis = plt.subplots()
+        figures.by_group(axis, pd.Series(range(len(labels)), dtype=float), labels, {"a": "red", "b": "blue"})
+        assert word in figures.drawn_as(labels)[0]
+        assert sum(type(part).__name__ == "LineCollection" for part in axis.collections) == lines
+        plt.close(figure)

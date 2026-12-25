@@ -16,36 +16,21 @@ import pandas as pd  # noqa: E402
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
 import community as c  # noqa: E402
+import network_words as words  # noqa: E402
 import sparcc as s  # noqa: E402
-from community import design  # noqa: E402
+from community import design, figures, taxa  # noqa: E402
 from community.level import level  # noqa: E402
 from louvain import louvain  # noqa: E402
+from network_words import ALL, SMALL, shown  # noqa: E402
+
+figures.style()
 
 QUESTION = {
     "zh": "哪些类群总是一起变多变少，这张关系网长什么样，各组一样吗？",
     "en": "Which taxa rise and fall together, and what does the network look like in each group?",
 }
-ALL = "all samples"
-WHOLE = "全部样品"
-SMALL = 20
-MEASURES = ("edges", "positive_share", "clustering", "modularity")
-MEASURE_NAMES = {
-    "edges": "边数",
-    "positive_share": "正相关的比例",
-    "clustering": "聚类系数",
-    "modularity": "模块性",
-}
-ROLES = {
-    "network hub": "网络枢纽",
-    "module hub": "模块枢纽",
-    "connector": "连接者",
-    "peripheral": "外围",
-}
-
-
-def shown(name):
-    """The name a reader sees: the one network of an ungrouped run is not called "all samples" in Chinese."""
-    return WHOLE if name == ALL else name
+MEASURES = tuple(words.MEASURES)
+NAMED = 12  # nodes with a name in the picture of a network
 
 
 def merge_repeats(counts, labels, blocks):
@@ -250,53 +235,89 @@ def compare(levelled, labels, names, settings, repeats=5):
     return result, picked, size
 
 
-def names_of(features, taxonomy):
-    """'OTU1 (Genus)': the lowest rank that has a name."""
-    if taxonomy is None:
-        return {f: f for f in features}
-    known = taxonomy.reindex(features)
-    lowest = known.where(~known.isin(c.MISSING)).ffill(axis=1).iloc[:, -1]
-    return {f: f if pd.isna(v) else f"{f} ({v})" for f, v in lowest.items()}
-
-
 # --- figures -----------------------------------------------------------------------------------------------
 
 
-def layout(graph, seed):
-    """Every connected part laid out by itself, then packed from the largest outwards without overlap."""
-    place, taken = {}, []
+def circles(graph, room):
+    """Area of every circle in square points: larger with more links, together a fifth of the picture at most."""
+    size = {n: 60.0 + 20 * graph.degree(n) for n in graph}
+    shrink = min(1.0, 0.2 * room[0] * room[1] / sum(size.values()))
+    return {n: value * shrink for n, value in size.items()}
+
+
+def layout(graph, size, room, seed):
+    """Places in points inside ``room`` (width, height): every connected part by itself, the largest on top and
+    the others in rows below it, then moved until no circle covers another."""
+    parts = []
     for part in sorted(nx.connected_components(graph), key=lambda p: (-len(p), str(min(p, key=str)))):
         part = sorted(part, key=str)
-        radius = np.sqrt(len(part))
         inner = nx.Graph()
         inner.add_nodes_from(part)
         inner.add_edges_from((a, b) for a, b in graph.edges(part))
-        own = nx.spring_layout(inner, k=2 / np.sqrt(len(part)), iterations=300, seed=seed, scale=radius)
-        spot, step = np.zeros(2), 0
-        while any(np.hypot(*(spot - xy)) < radius + r + 1 for xy, r in taken):
-            step += 1
-            spot = 0.12 * np.sqrt(step) * np.array([np.cos(2.4 * step), np.sin(2.4 * step)]) * 1.5
-        taken.append((spot, radius))
-        place |= {n: own[n] + spot for n in part}
-    return place
+        if len(part) == 2:  # a pair needs no room: side by side
+            xy = np.array([[0.0, 0.0], [1.4, 0.0]])
+        else:
+            own = nx.spring_layout(inner, k=2 / np.sqrt(len(part)), iterations=300, seed=seed, scale=1)
+            xy = np.array([own[n] for n in part]) * np.sqrt(len(part))
+        parts.append((part, xy - xy.min(axis=0), np.ptp(xy, axis=0)))
+    between = 1.2
+    width = max(
+        max(own[0] for _, _, own in parts), np.sqrt(sum((own + between).prod() for _, _, own in parts))
+    )
+    names, places, x, y, tall = [], [], 0.0, 0.0, 0.0
+    for part, xy, own in parts:
+        if x > 0 and x + own[0] > width:
+            x, y, tall = 0.0, y - tall - between, 0.0
+        names += part
+        places.append(np.array([x, y - own[1]]) + xy)
+        x, tall = x + own[0] + between, max(tall, own[1])
+    radius = np.sqrt(np.array([size[n] for n in names]) / np.pi) + 1
+    at, inside = np.concatenate(places), np.array(room) - 2 * radius.max()
+    at = (at - at.min(axis=0)) * np.minimum(inside / np.maximum(np.ptp(at, axis=0), 1e-9), 50)
+    at += np.array(room) / 2 - np.ptp(at, axis=0) / 2
+    need = radius[:, None] + radius[None, :]
+    np.fill_diagonal(need, 0)
+    for _ in range(1000):
+        way = at[:, None] - at[None, :]
+        apart = np.hypot(way[..., 0], way[..., 1])
+        short = np.clip(need - apart, 0, None)
+        if short.max() < 0.5:
+            break
+        same = apart < 1e-9  # two circles on one spot: in a fixed direction, not a random one
+        way[same] = np.sign(np.subtract.outer(np.arange(len(at)), np.arange(len(at))))[same][:, None]
+        apart[same] = np.sqrt(2)
+        at += 0.5 * (way / apart[..., None] * short[..., None]).sum(axis=1)
+        at = np.clip(at, radius[:, None], np.array(room) - radius[:, None])
+    return dict(zip(names, at))
+
+
+def ink(colour):
+    """Black or white, whichever can be read on this colour."""
+    red, green, blue = matplotlib.colors.to_rgb(colour)
+    return "black" if 0.3 * red + 0.6 * green + 0.1 * blue > 0.5 else "white"
 
 
 def draw_networks(networks, names, stem, seed):
     columns = min(2, len(networks))
     lines = -(-len(networks) // columns)
-    figure, axes = plt.subplots(lines, columns, figsize=(6 * columns, 5.6 * lines), squeeze=False)
+    figure, axes = plt.subplots(
+        lines, columns, figsize=(6 * columns, 6.4 * lines), squeeze=False, gridspec_kw={"hspace": 0.55}
+    )
+    room = axes[0, 0].get_window_extent().size * 72 / figure.dpi
     for axis in axes.flat:
         axis.set_axis_off()
     for axis, (name, net) in zip(axes.flat, networks.items()):
         graph, nodes = net["graph"], net["nodes"]
+        counted = graph.number_of_edges()
         axis.set_title(
-            f"{name} ({net['samples']} samples, {len(graph)} nodes, {graph.number_of_edges()} edges)",
+            f"{name} ({net['samples']} samples, {len(graph)} nodes, {counted} edge{'s' * (counted != 1)})",
             fontsize=10,
         )
-        if not len(graph):
+        if not counted:
             axis.text(0.5, 0.5, "No edge beyond chance", ha="center", va="center", transform=axis.transAxes)
             continue
-        place = layout(graph, seed)
+        size = circles(graph, room)
+        place, fill = layout(graph, size, room, seed), {}
         for sign, colour, style in (("positive", "#8A8A8A", "-"), ("negative", "#D55E00", "--")):
             some = [(a, b) for a, b, kind in graph.edges(data="sign") if kind == sign]
             if some:
@@ -304,57 +325,52 @@ def draw_networks(networks, names, stem, seed):
                     graph, place, some, ax=axis, edge_color=colour, style=style, width=0.8, alpha=0.6
                 )
         palette = [colour for colour in c.COLOURS if colour not in ("#D55E00", "#000000")]
-        big = [k for k, size in nodes["module"].value_counts().sort_index().items() if size >= 3][
-            : len(palette)
-        ]
+        big = [k for k, many in nodes["module"].value_counts().sort_index().items() if many >= 3]
+        big = big[: len(palette)]
         for k in [*big, None]:
             part = [
                 n for n in graph if (nodes.loc[n, "module"] == k if k else nodes.loc[n, "module"] not in big)
             ]
             if part:
-                sizes = [28 + 22 * graph.degree(n) for n in part]
-                xy = np.array([place[n] for n in part])
+                colour = palette[big.index(k)] if k else "#D9D9D9"
+                fill |= dict.fromkeys(part, colour)
                 axis.scatter(
-                    *xy.T,
-                    s=sizes,
-                    color=palette[big.index(k)] if k else "#D9D9D9",
+                    *np.array([place[n] for n in part]).T,
+                    s=[size[n] for n in part],
+                    color=colour,
                     edgecolors="white",
                     linewidths=0.6,
                     zorder=2,
                     label=f"Module {k}" if k else "Small modules",
                 )
-        lead = sorted(graph, key=lambda n: (-graph.degree(n), str(n)))[:12]
-        span = np.ptp(np.array(list(place.values())), axis=0).max() + 1
-        labelled = []
-        for n in lead:
-            if any(
-                abs(place[n][0] - x) < 0.2 * span and abs(place[n][1] - y) < 0.05 * span for x, y in labelled
-            ):
-                continue  # its label would cover another one
-            labelled.append(place[n])
-            axis.annotate(
-                names[n],
-                place[n],
-                xytext=(0, 7),
-                textcoords="offset points",
-                ha="center",
-                fontsize=7,
-                zorder=3,
-                bbox={"facecolor": "white", "alpha": 0.75, "edgecolor": "none", "pad": 0.6},
-            )
         axis.plot([], [], color="#8A8A8A", label="Positive")
         axis.plot([], [], color="#D55E00", linestyle="--", label="Negative")
-        legend = axis.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, 0), ncols=4)
+        axis.set(xlim=(0, room[0]), ylim=(0, room[1]))
+        # A number in the circle and the names below: written next to the circles, names hide other circles
+        lead = sorted(graph, key=lambda n: (-graph.degree(n), str(n)))[:NAMED]
+        rows = -(-len(lead) // 2)
+        for i, n in enumerate(lead):
+            axis.text(*place[n], i + 1, ha="center", va="center", fontsize=6.5, color=ink(fill[n]), zorder=3)
+            axis.text(
+                0.02 + 0.52 * (i // rows),
+                -0.03 - 0.038 * (i % rows),
+                f"{i + 1}  {names[n]}",
+                transform=axis.transAxes,
+                va="top",
+                fontsize=7.5,
+            )
+        legend = axis.legend(
+            fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.03 - 0.038 * rows), ncols=4
+        )
         for handle in legend.legend_handles:
             if hasattr(handle, "set_sizes"):
                 handle.set_sizes([40])
-        axis.margins(0.08)
     files = c.save_figure(figure, stem)
     plt.close(figure)
     return files[1]
 
 
-def draw_roles(networks, names, stem):
+def draw_roles(networks, stem):
     filled = {k: v for k, v in networks.items() if len(v["graph"]) >= SMALL}
     figure, axes = plt.subplots(
         1, len(filled), figsize=(4.3 * len(filled), 3.9), squeeze=False, sharex=True, sharey=True
@@ -411,7 +427,7 @@ def main(argv=None):
     counts = c.read_abundance(inputs["abundance"])
     groups = c.read_groups(inputs["groups"], counts.columns)
     taxonomy = c.read_labels(inputs["taxonomy"]) if inputs["taxonomy"] else None
-    names = names_of(counts.index, taxonomy)
+    called = {feature: taxa.called(feature, taxonomy) for feature in counts.index}
     labels = (
         c.group_labels(groups, settings["group"]) if settings["group"] else pd.Series(ALL, index=groups.index)
     )
@@ -472,43 +488,18 @@ def main(argv=None):
     counts, labels = levelled.abundance, labels[levelled.abundance.columns]
     # The networks use all reads; only their comparison is made at one depth, and only there this has a meaning.
     limits += [note for note in levelled.notes if note is not levelled.uneven]
-    low = settings["draws"] < 30 or settings["permutations"] < 300
-    by_chance = [
-        text(
-            "边数、聚类系数、模块性都来自随机抽样，换一个随机种子就会变。拿一份模拟数据（48 个样品、60 个类群）试过，"
-            "在默认设置下换四个种子：边数 94–97，聚类系数 0.65–0.73，模块个数 3 或 4，另一张网的模块性 "
-            "0.018–0.061。所以这里的数字只说明大致的量级，不要当精确值；比较各组请看 group_comparison.tsv，"
-            "它用几次重复抽样的平均和置换检验。"
-            + (
-                f"这次的 {settings['draws']} 次抽样、{settings['permutations']} 次置换还低于默认值"
-                "（30 和 300），变动会更大。"
-                if low
-                else ""
-            ),
-            "The edge count, clustering and modularity come from random draws and move with the seed: on simulated "
-            "data (48 samples, 60 features) four seeds at the defaults gave 94-97 edges, clustering "
-            "0.65-0.73, three or four modules, and modularity 0.018-0.061 in the other network. Read them as "
-            "orders of magnitude; compare groups with group_comparison.tsv, which averages repeated draws and tests them."
-            + (
-                f" This run used {settings['draws']} draws and {settings['permutations']} permutations, below "
-                "the defaults of 30 and 300, so the movement is larger."
-                if low
-                else ""
-            ),
-        )
-    ]
     sizes = {n: int((labels == n).sum()) for n in dict.fromkeys(labels)}
     enough = [n for n in sizes if sizes[n] >= least]
     small = [n for n in sizes if sizes[n] < least]
     listed = "、".join(f"{shown(n)}（{sizes[n]} 个）" for n in small)
-    listed_en = ", ".join(f"{n} ({sizes[n]})" for n in small)
-    centred = None
+    listed_en = ", ".join(f"{shown(n, False)} ({sizes[n]})" for n in small)
+    centred, left_out = None, []
     if enough:
         jobs = {n: counts.loc[:, (labels == n).to_numpy()] for n in enough}
         if small:
-            limits.append(
+            left_out.append(
                 text(
-                    f"{listed} 不到 {least} 个独立样品，没有建网络。",
+                    f"没有建网络的组：{listed}，不到 {least} 个独立样品。",
                     f"No network, fewer than {least} samples: {listed_en}.",
                 )
             )
@@ -530,9 +521,9 @@ def main(argv=None):
     for name, part in jobs.items():
         chosen, seen = choose_features(part, settings["min_prevalence"], settings["max_features"])
         if len(chosen) < 10:
-            limits.append(
+            left_out.append(
                 text(
-                    f"{shown(name)}：只有 {len(chosen)} 个类群出现得够多，少于 10 个，没有建网络。",
+                    f"没有建网络的组：{shown(name)}，只有 {len(chosen)} 个类群出现得够多，少于 10 个。",
                     f"{name}: only {len(chosen)} features are prevalent enough; 10 are needed.",
                 )
             )
@@ -583,13 +574,13 @@ def main(argv=None):
         edges.append(kept.assign(network=name))
         networks[name] = net
     if not networks:
+        limits[:0] = left_out
         return refuse("没有一组有足够多常见的类群可以建网络。", "No group has enough prevalent features.")
-    limits += by_chance
 
     first = ["network", "feature"]
     order = ["name", "module", "role", "degree", "positive_links", "betweenness", "zi", "pi", "mean_percent"]
     node_table = pd.concat(nodes, ignore_index=True) if nodes else pd.DataFrame(columns=[*first, *order[1:]])
-    node_table["name"] = node_table["feature"].map(names)
+    node_table["name"] = node_table["feature"].map(called)
     c.write_table(out / "nodes.tsv", node_table[[*first, *order]])
     edge_table = pd.concat(edges, ignore_index=True)
     edge_table = edge_table[["network", "feature_1", "feature_2", "correlation", "q"]]
@@ -604,7 +595,7 @@ def main(argv=None):
         for n, row in net["nodes"].iterrows():
             export.add_node(
                 f"{name}|{n}",
-                label=str(names[n]),
+                label=called[n],
                 network=str(name),
                 module=int(row["module"]),
                 role=row["role"],
@@ -621,63 +612,21 @@ def main(argv=None):
     nx.write_graphml(export, out / "network.graphml")
 
     for name, net in networks.items():
-        graph = net["graph"]
-        where = shown(name)
-        if not len(graph):
-            findings.append(
-                {
-                    "text": text(
-                        f"{where}（{net['samples']} 个样品、{net['features']} 个类群）：没有找到超出偶然的共现关系。样品少时这很常见，不说明类群之间没有关系。",
-                        f"{name}: no co-occurrence beyond chance among {net['features']} features.",
-                    ),
-                    "values": {
-                        "network": name,
-                        "samples": net["samples"],
-                        "features": net["features"],
-                        "edges": 0,
-                    },
-                }
-            )
-            continue
         values = {r["measure"]: r["value"] for r in topology if r["network"] == name}
-        positive = 100 * values["positive_share"]
-        findings.append(
-            {
-                "text": text(
-                    f"{where}：{net['samples']} 个样品、{net['features']} 个类群里，{len(graph)} 个类群之间有 {graph.number_of_edges()} 条共现关系（相关系数绝对值至少 {net['limit']:.2f}），"
-                    f"{positive:.0f}% 是正相关，分成 {values['modules']} 个模块。",
-                    f"{name}: {graph.number_of_edges()} edges between {len(graph)} of {net['features']} features in {net['samples']} samples "
-                    f"(|r| at least {net['limit']:.2f}), {positive:.0f}% positive, in {values['modules']} modules.",
-                ),
-                "values": {"network": name, "samples": net["samples"], "features": net["features"], **values},
-            }
-        )
+        findings.append(words.about_network(name, net, values, called))
+        if not len(net["graph"]):
+            continue
         # Louvain starts at random: a module count that moves with the start is not a result
-        _, counted = modules_of(graph, settings["seed"])
+        _, counted = modules_of(net["graph"], settings["seed"])
         if counted[0] != counted[-1]:
             limits.append(
                 text(
-                    f"{shown(name)}的模块个数不稳：换算法的随机起点会得到 {counted[0]} 到 {counted[-1]} 个"
+                    f"{shown(name)} 的模块个数不稳：换算法的随机起点会得到 {counted[0]} 到 {counted[-1]} 个"
                     f"（这里写的 {values['modules']} 个是模块性最高的那次）。模块的划分只能当作粗略的分组。",
                     f"{name}: the number of modules moves between {counted[0]} and {counted[-1]} with the "
                     f"starting point of the algorithm ({values['modules']} is the best of them); treat the "
                     "division into modules as rough.",
                 )
-            )
-        hubs = net["nodes"][
-            net["nodes"]["role"].isin(["network hub", "module hub", "connector"])
-        ].sort_values("degree", ascending=False, kind="stable")
-        if len(hubs):
-            some = "、".join(f"{names[n]}（{ROLES[r['role']]}）" for n, r in hubs.head(5).iterrows())
-            some_en = ", ".join(f"{names[n]} ({r['role']})" for n, r in hubs.head(5).iterrows())
-            findings.append(
-                {
-                    "text": text(
-                        f"{where}：按位置算有 {len(hubs)} 个枢纽或连接者，连线最多的是 {some}。它们只是在图上位置特殊。",
-                        f"{name}: {len(hubs)} hubs or connectors, the best connected being {some_en}.",
-                    ),
-                    "values": {"network": name, "hubs": len(hubs)},
-                }
             )
     tables = [
         ("edges.tsv", "每条边：两端的类群、相关系数", "Edges"),
@@ -695,59 +644,7 @@ def main(argv=None):
                     "Groups compared at equal size and depth",
                 )
             )
-            clear = [r for r in rows if r["q"] <= 0.05]
-            base = (
-                f"用同样的 {len(shared)} 个类群、每组同样 {size} 个样品、每个样品同样 {levelled.reads:,} 条 reads "
-                "重新建网比较："
-            )
-            base_en = f"At {len(shared)} shared features, {size} samples per group and {levelled.reads:,} reads per sample"
-            if clear:
-                zh = (
-                    base
-                    + "；".join(
-                        f"{MEASURE_NAMES[r['measure']]}，{r['group_1']} 是 {r['median_1']:.3g}，{r['group_2']} 是 {r['median_2']:.3g}（校正后 p = {r['q']:.3f}）"
-                        for r in clear
-                    )
-                    + "。其余没有显著差别。"
-                )
-                en = (
-                    base_en
-                    + ": "
-                    + "; ".join(
-                        f"{r['measure']} {r['median_1']:.3g} in {r['group_1']}, {r['median_2']:.3g} in {r['group_2']} (adjusted p {r['q']:.3f})"
-                        for r in clear
-                    )
-                    + "."
-                )
-            else:
-                zh = (
-                    base
-                    + "边数、正相关比例、聚类系数和模块性都没有显著差别。两张图看起来不一样，不能当作各组网络不同的证据。"
-                )
-                en = f"{base_en}, no measure differs significantly."
-            findings.insert(
-                0,
-                {
-                    "text": text(zh, en),
-                    "values": {
-                        "features": len(shared),
-                        "samples": size,
-                        "reads": levelled.reads,
-                        "significant": len(clear),
-                        "comparisons": [
-                            {k: r[k] for k in ("measure", "group_1", "group_2", "median_1", "median_2", "q")}
-                            for r in rows
-                        ],
-                    },
-                },
-            )
-            limits.append(
-                text(
-                    "各组图里的边数不能直接比：样品多、测得深的组边自然多。要比就看“同样样品数、同样 reads 数”的那张表。",
-                    "Edge counts of the drawn networks cannot be compared directly: more samples and more reads give "
-                    "more edges. Use the table at equal sample numbers and depth.",
-                )
-            )
+            findings.insert(0, words.about_groups(rows, len(shared), size, levelled.reads))
             if levelled.uneven:
                 limits.append(levelled.uneven)
             tests, times = sum(np.isfinite(r["p"]) for r in rows), settings["permutations"]
@@ -762,34 +659,10 @@ def main(argv=None):
                     )
                 )
         else:
-            limits.append(
-                text(
-                    f"各组共有的常见类群只有 {len(shared)} 个，太少，没有比较各组的网络。",
-                    "Too few shared features to compare the networks.",
-                )
-            )
-    limits[:0] = [
-        text(
-            "共现不等于相互作用：两个类群一起变多，更常见的原因是喜欢同样的土壤条件，不是互相帮助；负相关也不等于竞争。",
-            "Co-occurrence is not interaction; shared habitat preference is the more common reason.",
-        ),
-        text(
-            "枢纽节点只是图上连线多或位置居中，不等于关键物种；要证明关键作用需要培养或去除实验。",
-            "Hubs are not keystone taxa; that needs experiments.",
-        ),
-        text(
-            f"允许约 {settings['false_edges'] * 100:g}% 的边是偶然造成的，单独一条边不要当作证据。样品少时会漏掉大部分真的关系。",
-            f"About {settings['false_edges'] * 100:g}% of edges are expected by chance; do not rely on a single edge.",
-        ),
-    ]
-    smallest = min(net["samples"] for net in networks.values())
-    if smallest < 25:
-        limits.append(
-            text(
-                f"样品最少的网络只有 {smallest} 个样品；按模拟，每组不到 25 个时大约一半以上的强相关也会漏掉。",
-                f"The smallest network has {smallest} samples; below 25, about half or more of even strong correlations are missed.",
-            )
-        )
+            findings.insert(0, words.not_compared(len(shared)))
+    meaning = words.about_meaning(networks, settings)
+    limits[:0] = [meaning[0], *left_out, *meaning[1:]]
+    limits.append(words.about_seed(settings))
     for name, net in networks.items():
         if net["seen"] > net["features"]:
             limits.append(
@@ -798,19 +671,23 @@ def main(argv=None):
                     f"{name}: the {net['features']} most abundant of {net['seen']} prevalent features were used.",
                 )
             )
-    figures = [
+    drawings = [
         (
-            draw_networks(networks, names, out / "network", settings["seed"]),
-            "共现网络：圆越大连线越多，颜色是模块",
-            "Networks; size is degree, colour is module",
+            draw_networks(networks, called, out / "network", settings["seed"]),
+            "共现网络：每个圆是一个类群，越大连线越多，颜色是模块（总在一起变的一群）；灰线是正相关（一起变多变少），橙色虚线是负"
+            f"相关（此消彼长）；编了号的是连线最多的 {NAMED} 个，名字在图的下面",
+            f"Networks: circles are features, larger with more links, coloured by module; grey lines are positive and "
+            f"dashed orange lines negative correlations; the {NAMED} best connected are numbered, with names below",
         )
     ]
     if any(len(n["graph"]) >= SMALL for n in networks.values()):
-        figures.append(
+        drawings.append(
             (
-                draw_roles(networks, names, out / "roles"),
-                "节点在模块内（Zi）和模块间（Pi）的连接",
-                "Node roles",
+                draw_roles(networks, out / "roles"),
+                "每个类群在网络里的位置：越靠上，在自己模块里的连线越多（Zi）；越靠右，连到别的模块的线越多（Pi）；虚线（2.5 和 "
+                "0.62）左下方的都是外围节点，过了虚线才算枢纽或连接者",
+                "Place of every feature: links inside its module (Zi) against links to other modules (Pi); hubs and "
+                "connectors lie beyond the dashed lines",
             )
         )
     c.write_summary(
@@ -821,7 +698,7 @@ def main(argv=None):
         findings=findings,
         limits=limits,
         tables=[{"file": f, "title": text(zh, en)} for f, zh, en in tables],
-        figures=[{"file": f, "title": text(zh, en)} for f, zh, en in figures],
+        figures=[{"file": f, "title": text(zh, en)} for f, zh, en in drawings],
         settings=settings,
     )
 

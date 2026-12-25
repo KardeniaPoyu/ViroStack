@@ -219,7 +219,7 @@ def test_too_few_samples_and_too_few_per_group(tmp_path):
         v["zh"] for v in record["limits"]
     )
     record = launch(tmp_path, counts.iloc[:, :12], groups, "group=组 别")
-    assert record["state"] == "not_applicable" and "林 地（10 个）" in record["limits"][0]["zh"]
+    assert record["state"] == "not_applicable" and "“林 地”（10 个）" in record["limits"][0]["zh"]
     # without a network there is nothing that could move with the seed
     assert "换一个随机种子" not in " ".join(v["zh"] for v in record["limits"])
     groups["plot"] = [i // 2 for i in range(20)]
@@ -265,7 +265,7 @@ def test_the_whole_set_is_named_in_chinese_when_there_is_no_group(tmp_path):
             v["text"]["zh"] for v in record["findings"]
         )
         assert record["state"] == "not_applicable" and "all samples" not in said
-    assert "全部样品（12 个）" in record["limits"][0]["zh"] or "林 地（12 个）" in record["limits"][0]["zh"]
+        assert ("“林 地”（12 个）" if settings else "全部样品（12 个）") in record["limits"][0]["zh"]
 
 
 def test_a_correlation_beyond_one_is_no_estimate_and_sets_no_threshold():
@@ -333,3 +333,116 @@ def test_the_modules_are_the_best_of_several_starts_and_the_noise_is_named(tmp_p
     record = launch(tmp_path, counts, groups, "group=g", "min_samples=15")
     said = " ".join(v["zh"] for v in record["limits"])
     assert "换一个随机种子就会变" in said and "低于默认值" in said
+
+
+def rows_of(q, edges=(12, 9), clustering=(0.31, 0.42)):
+    """The table of a comparison of two groups, with these medians and adjusted p values."""
+    given = {"edges": edges, "positive_share": (0.8, 0.7), "clustering": clustering, "modularity": (0.5, 0.4)}
+    names = {"group_1": "林 地", "group_2": "农田"}
+    return [
+        {"measure": k, **names, "median_1": one, "median_2": other, "q": q[k] if isinstance(q, dict) else q}
+        for k, (one, other) in given.items()
+    ]
+
+
+def test_the_comparison_of_the_groups_says_what_was_found_and_what_was_not():
+    """The first sentence of the module: a reader took "no difference" for "the same network"."""
+
+    def told(rows):
+        return run.words.about_groups(rows, 30, 16, 1500)["text"]["zh"]
+
+    text = told(rows_of(0.4))
+    assert text.startswith("没有检出各组的网络有差别") and "没有检出不等于一样" in text
+    assert "边数 “林 地” 12、农田 9" in text and "校正后最小的 p = 0.40" in text
+    text = told(rows_of({"edges": 0.6, "positive_share": np.nan, "clustering": 0.01, "modularity": 0.03}))
+    assert text.startswith("各组的网络有差别") and "其余的比较没有检出差别" in text and "正相关" not in text
+    assert text.index("，“林 地” 是 0.31，农田 是 0.42（校正后 p = 0.010）") < text.index("模块性（越大")
+    # Hardly an edge in any group, or no p value at all: nothing was compared, and the sentence must not say so
+    for rows, why in (
+        (rows_of(1.0, edges=(0, 1)), "几乎没有超出偶然的边"),
+        (rows_of(np.nan), "置换次数太少"),
+    ):
+        text = told(rows)
+        assert text.startswith("各组的网络一样不一样，这份数据比不出来") and why in text, text
+        assert "没有检出" not in text
+    many = [{**row, "group_2": f"g{i}"} for i in range(3) for row in rows_of(0.001)]
+    assert "这样的差别一共 12 项" in told(many) and told(many).count("校正后") == run.words.LISTED
+
+
+def test_hubs_are_spoken_of_only_where_there_are_some():
+    star = nx.star_graph(24)  # one feature linked to all others
+    ring = nx.cycle_graph(25)  # every feature alike
+    for graph, hub in ((star, True), (ring, False)):
+        nx.set_edge_attributes(graph, "positive", "sign")
+        nodes = run.roles(graph, [sorted(graph)])
+        nodes["degree"] = [graph.degree(n) for n in nodes.index]
+        net = {"graph": graph, "samples": 30, "features": 40, "limit": 0.5, "nodes": nodes}
+        called = {n: f"f{n}" for n in graph}
+        text = run.words.about_network("g", net, {"positive_share": 1.0, "modules": 1}, called)["text"]["zh"]
+        limits = " ".join(v["zh"] for v in run.words.about_meaning({"g": net}, {"false_edges": 0.05}))
+        assert ("有 1 个模块枢纽（在自己模块里连线特别多）：f0。其余是外围节点" in text) is hub and (
+            "都是外围节点，没有枢纽" in text
+        ) is not hub, text
+        assert ("不等于关键物种" in limits) is hub
+
+
+def test_no_circle_of_a_network_covers_another():
+    """A pair of linked features was drawn far away; in a dense network the largest circles hid each other."""
+    room = np.array([330.0, 260.0])
+    parts = nx.disjoint_union_all([nx.path_graph(12), *[nx.path_graph(2)] * 5, nx.path_graph(4)])
+    dense = nx.gnm_random_graph(60, 300, seed=3)
+    for graph in (parts, dense, nx.path_graph(2), nx.gnm_random_graph(200, 1500, seed=1)):
+        graph = graph.subgraph([n for n in graph if graph.degree(n)])
+        size = run.circles(graph, room)
+        place = run.layout(graph, size, room, 1)
+        assert place.keys() == set(graph)
+        at = np.array([place[n] for n in graph])
+        radius = np.sqrt(np.array([size[n] for n in graph]) / np.pi)
+        apart = np.hypot(*(at[:, None] - at[None, :]).T) - radius[:, None] - radius[None, :]
+        assert apart[np.triu_indices(len(at), 1)].min() > 0
+        assert (at >= radius[:, None]).all() and (at <= room - radius[:, None]).all()
+    place = run.layout(parts, run.circles(parts, room), room, 1)
+    for n in range(12, 22, 2):  # the two of a pair stay neighbours
+        assert np.hypot(*(place[n] - place[n + 1])) < 80
+
+
+def test_a_name_never_hides_a_circle(tmp_path):
+    """Names next to the circles covered other circles; now numbers stand in them and the names below the axes."""
+    graph = nx.cycle_graph(14)
+    nx.set_edge_attributes(graph, "negative", "sign")
+    nodes = run.roles(graph, run.modules_of(graph, 1)[0])
+    names = {n: f"Koribacteraceae ({n + 1000})" for n in graph}
+    kept = []
+    run.c.save_figure, original = (
+        (lambda figure, stem: kept.append(figure) or [stem, stem]),
+        run.c.save_figure,
+    )
+    try:
+        run.draw_networks({"g": {"graph": graph, "samples": 20, "nodes": nodes}}, names, tmp_path / "n", 1)
+    finally:
+        run.c.save_figure = original
+    axis = kept[0].axes[0]
+    written = {t.get_text(): t for t in axis.texts}
+    assert set(written) == {str(i + 1) for i in range(run.NAMED)} | {
+        f"{i + 1}  {names[n]}" for i, n in enumerate(sorted(graph, key=str)[: run.NAMED])
+    }
+    for said, drawn in written.items():
+        below = drawn.get_transform() == axis.transAxes and drawn.get_position()[1] < 0
+        assert below is not said.isdigit()
+
+
+def test_ink_can_be_read_on_every_colour():
+    assert {run.ink(colour) for colour in ("#0072B2", "#000000")} == {"white"}
+    assert {run.ink(colour) for colour in ("#F0E442", "#D9D9D9", "#56B4E9")} == {"black"}
+
+
+def test_groups_that_share_too_few_features_are_not_compared_and_the_first_sentence_says_so(tmp_path):
+    """The reason stood last among the limits, below two networks whose edges a reader then compared."""
+    rng = np.random.default_rng(6)
+    counts = community(rng, 40)
+    counts.iloc[:30, :20] = 0
+    counts.iloc[34:, 20:] = 0  # four features left that both groups have
+    groups = pd.DataFrame({"g": ["a"] * 20 + ["b"] * 20}, index=counts.columns)
+    record = launch(tmp_path, counts, groups, "group=g")
+    text = record["findings"][0]["text"]["zh"]
+    assert text.startswith("各组的网络没法比较") and "只有 4 个，至少要 10 个" in text

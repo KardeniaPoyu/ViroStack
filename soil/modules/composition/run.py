@@ -325,9 +325,9 @@ def main(argv=None):
             0,
             (
                 draw_groups(shares[shown.index], shown, tests, pairs, out / "taxa_by_group"),
-                "主要类群在各组的占比，每个点是一个独立样品"
+                f"主要类群在各组的占比：{figures.drawn_as(shown)[0]}"
                 + ("；没有相同字母的两组差别显著" if shown.nunique() > 2 else ""),
-                "Share of the main taxa by group, one point per independent sample",
+                f"Share of the main taxa by group: {figures.drawn_as(shown)[1]}",
             ),
         )
         limits.append(

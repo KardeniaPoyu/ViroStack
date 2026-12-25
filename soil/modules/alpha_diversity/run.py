@@ -384,13 +384,13 @@ def main(argv=None):
     letters = any(
         results[i].letters and results[i].adjusted < 0.05 for i in shown if len(results[i].letters) > 2
     )
+    marks, marks_en = figures.drawn_as(labels)
     figure_list = [
         {
             "file": pictures[1],
             "title": both(
-                "各组的多样性指数：每个点是一个独立样品，横线是平均值"
-                + ("；有一个字母相同的两组，没有检出差别" if letters else ""),
-                "Diversity indices by group: one point per independent sample, lines are means"
+                f"各组的多样性指数：{marks}" + ("；有一个字母相同的两组，没有检出差别" if letters else ""),
+                f"Diversity indices by group: {marks_en}"
                 + ("; groups that share a letter do not differ significantly" if letters else ""),
             ),
         }

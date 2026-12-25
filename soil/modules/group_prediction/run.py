@@ -905,13 +905,15 @@ def about_design(labels, kinds, block, result, target, exact, size, folds):
             )
         )
     if labels is not None:
-        fewest = int(labels.value_counts().min())
+        counted = labels.value_counts(sort=False)
+        fewest = int(counted.min())
         if fewest < 75:
+            least = list(counted.index[counted == fewest])
             limits.append(
                 both(
-                    f"最小的组只有 {fewest} 个独立样品，准确率本身误差很大（见 95% 区间）；要把它估准，"
+                    f"最小的组（{names(least)}）只有 {fewest} 个独立样品，准确率本身误差很大（见 95% 区间）；要把它估准，"
                     "每组大约需要 75 个以上（Beleites 等 2013）。",
-                    f"The smallest group has {fewest} independent samples, so the accuracy itself is uncertain (see the "
+                    f"The smallest group ({names(least, zh=False)}) has {fewest} independent samples, so the accuracy itself is uncertain (see the "
                     "95% interval). A precise estimate takes about 75 or more per group (Beleites et al. 2013).",
                 )
             )

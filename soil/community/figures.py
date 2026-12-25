@@ -75,6 +75,19 @@ def missing_letters(names: Iterable[str]) -> list[str]:
     ]
 
 
+BOXED = 5  # samples from which on a group gets a box
+
+
+def drawn_as(labels: pd.Series) -> tuple[str, str]:
+    """What the marks of ``by_group`` are, for the caption."""
+    if labels.value_counts().min() >= BOXED:
+        return (
+            "每个点是一个独立样品，箱子中间的线是中位数",
+            "points are independent samples, boxes have the median",
+        )
+    return "每个点是一个独立样品，横线是平均值", "points are independent samples, lines are means"
+
+
 def by_group(axis, values: pd.Series, labels: pd.Series, colours: dict[str, str], letters=None) -> None:
     """Every sample as a point; a box behind them when each group has five or more, else a line at the mean.
 
@@ -82,7 +95,7 @@ def by_group(axis, values: pd.Series, labels: pd.Series, colours: dict[str, str]
     """
     names = list(colours)
     groups = [values[labels == name].dropna().to_numpy() for name in names]
-    boxes = min(len(x) for x in groups) >= 5
+    boxes = min(len(x) for x in groups) >= BOXED
     known = values.dropna()
     low, high = (float(known.min()), float(known.max())) if len(known) else (0.0, 1.0)
     span = (high - low) or max(abs(high), 1.0) * 0.1
