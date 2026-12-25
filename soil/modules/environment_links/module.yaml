@@ -12,7 +12,8 @@ settings:
   factor_sets: {default: {}, zh: "变差分解的分组，如 {climate: [mat], soil: [ph, soc]}；不写就按名字自动分", en: Sets of factors for variation partitioning}
   latitude: {default: "", zh: 纬度列（十进制度）, en: Latitude column in decimal degrees}
   longitude: {default: "", zh: 经度列（十进制度）, en: Longitude column in decimal degrees}
-  block: {default: null, zh: 区组或样地列, en: Block or plot column}
+  block: {default: null, zh: 区组或样地列；同一区组里环境因子完全一样的几个样品算一个，除非写了 unit, en: Block or plot column; samples of one block that agree in every factor count as one unless unit is given}
+  unit: {default: null, zh: 同一块地重复取样或同一样品重复测序时，填写明它们属于谁的那一列, en: Column naming the plot that repeated samples belong to}
   group: {default: null, zh: 排序图按哪一列上色；一个样品的 reads 是不是太少，也只和同组的比, en: Colours of the ordination; a failed library is one far below its own group}
   depth: {default: null, zh: 每个样品统一到多少条 reads 再比；不填就用最浅的那个样品, en: Reads per sample at which to compare; the shallowest sample if empty}
   draws: {default: 100, zh: 随机稀释的次数，距离取平均, en: Random subsamples over which distances are averaged}

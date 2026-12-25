@@ -9,7 +9,8 @@ inputs:
 settings:
   variables: {default: [], zh: "环境因子的列名，如 [ph, soc]", en: Columns with soil properties}
   group: {default: null, zh: 图上按哪一列上色；给了它，还会看关系在各组内部是不是也在；一个样品的 reads 是不是太少，也只和同组的比, en: Colours of the figure; relations are looked for again inside these groups}
-  block: {default: null, zh: 区组或样地列, en: Block or plot column}
+  block: {default: null, zh: 区组或样地列；同一区组里环境因子完全一样的几个样品算一个，除非写了 unit, en: Block or plot column; samples of one block that agree in every factor count as one unless unit is given}
+  unit: {default: null, zh: 同一块地重复取样或同一样品重复测序时，填写明它们属于谁的那一列, en: Column naming the plot that repeated samples belong to}
   latitude: {default: "", zh: 纬度列（十进制度）, en: Latitude column in decimal degrees}
   longitude: {default: "", zh: 经度列（十进制度）, en: Longitude column in decimal degrees}
   depth: {default: null, zh: 每个样品统一到多少条 reads 再比；不填就用最浅的那个样品, en: Reads per sample at which to compare; the shallowest sample if empty}

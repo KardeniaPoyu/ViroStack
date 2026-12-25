@@ -245,8 +245,7 @@ def main(argv=None):
     alpha = options.number(settings, "alpha", 0, 1)
     wanted = None if settings["depth"] is None else options.whole(settings, "depth")
     counts = depth.is_counts(abundance)
-    data = design.independent_samples(abundance, groups, **columns, counts=counts)
-    data = design.one_per_block(data, columns["group"], columns["block"], counts)
+    data = design.independent_samples(abundance, groups, **columns, counts=counts, strict=True)
     levelled = level(data.abundance, data.labels, wanted, counts)
     units, reads = levelled.abundance, levelled.reads
     labels = data.labels[units.columns]

@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,8 @@ FOLDER = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("beta_diversity", FOLDER / "run.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+sys.path.insert(0, str(Path(__file__).parent))
+import simulated_designs  # noqa: E402
 
 
 def run(tmp_path, table, groups, **settings):
@@ -148,6 +151,32 @@ def test_without_a_difference_few_reports_claim_one(blocked):
         single += p < 0.05
         wrong += (module.c.adjust_pvalues(p) < 0.05).any()
     assert (single / runs).max() < 0.125 and wrong / runs < 0.125  # nominal 0.05, standard error 0.024
+
+
+def test_pairs_of_plots_that_nobody_mentioned_are_suspected(tmp_path):
+    """Published plots in six pairs gave p = 0.999 between four treatments, and 0.49 with the pair as a block."""
+    rng = np.random.default_rng(5)
+    pair, treatment = np.repeat(np.arange(6), 4), np.tile(np.arange(4), 6)
+    effect = rng.normal(0, 1, (120, 6))[:, pair] + rng.normal(0, 0.2, (120, 4))[:, treatment]
+    logs = np.sort(rng.normal(0, 1.5, 120))[:, None] + effect + rng.normal(0, 0.4, (120, 24))
+    shares = np.exp(logs) / np.exp(logs).sum(axis=0)
+    table = {f"S{i}": rng.multinomial(3000, shares[:, i]) for i in range(24)}
+    groups = {"sample": list(table), "group": [f"t{k}" for k in treatment]}
+    record, tables = run(tmp_path, table, groups, group="group")
+    assert tables["permanova"].query("comparison == 'all groups'")["p"].median() > 0.99
+    assert "比随便凑成一组的还不像" in record["limits"][0]["zh"] and "--set block=列名" in zh(
+        record["limits"]
+    )
+    groups["pair"] = [f"p{k}" for k in pair]
+    record, tables = run(tmp_path, table, groups, group="group", block="pair")
+    assert tables["permanova"].query("comparison == 'all groups'")["p"].median() < 0.01
+    assert "随便凑成一组" not in zh(record["limits"])
+
+
+def test_even_samples_are_not_suspected_of_hidden_blocks():
+    rng = np.random.default_rng(6)
+    assert sum(simulated_designs.suspected(rng, 6, 4, 0, 0) for _ in range(40)) <= 3
+    assert sum(simulated_designs.suspected(rng, 6, 4, 1, 0) for _ in range(10)) >= 8
 
 
 def test_fractions_leave_jaccard_out(tmp_path):

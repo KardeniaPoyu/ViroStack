@@ -50,11 +50,17 @@ def independent_samples(
     block: str | None = None,
     unit: str | None = None,
     counts: bool = True,
+    strict: bool = False,
 ) -> Samples:
     """Merge repeats of one plot, keep a block only if it is one, and say what the groups table gives away.
 
     ``unit`` names the column that tells which samples repeat each other. A ``block`` whose every value occurs
     in one group only is such a column too, whatever it was called, and is treated as one.
+
+    With ``strict`` the samples of one group in one block count as one, unless ``unit`` says which of them are
+    plots of their own. Mostly they are cores of the one plot a treatment has in a block. Tested as plots, such
+    cores gave a false difference in 30 to 81 of 100 simulated experiments, and one sample per plot in 4 to 6
+    (modules/beta_diversity/tests/simulated_designs.py).
     """
     notes, columns = [], [name for name in (group, block, unit) if name is not None]
     for name in columns:
@@ -110,6 +116,9 @@ def independent_samples(
                         "look richer for that reason alone; sample every plot equally often.",
                     )
                 )
+    if strict and block is not None and unit is None:
+        data = one_per_block(Samples(abundance, groups, labels, groups[block], notes), group, block, counts)
+        abundance, groups, labels, notes = data.abundance, data.groups, data.labels, data.notes
     if block is not None:
         kinds = groups[group].groupby(groups[block].to_numpy(), sort=False).nunique()
         alone = [name for name, count in kinds.items() if count < 2]
@@ -159,9 +168,11 @@ def one_per_block(data: Samples, group: str, block: str | None, counts: bool = T
     abundance, sheet = merge_replicates(data.abundance, sheet, name, [group, block], counts)
     note = both(
         f"同一个 {block} 里同一组的样品算一个：{before} 个样品合并成 {abundance.shape[1]} 个"
-        f"（{'reads 相加' if counts else '取平均'}），置换只在 {block} 内进行。",
+        f"（{'reads 相加' if counts else '取平均'}），只在 {block} 内比较。如果它们来自几块互不相干的地，请在分组表里加一列"
+        "写明每个样品是哪块地，加 --set unit=列名 重跑，就会分开算。",
         f"Samples of one group in one {block} count as one: {before} samples were merged into "
-        f"{abundance.shape[1]} ({'reads added' if counts else 'averaged'}), permuted within {block}.",
+        f"{abundance.shape[1]} ({'reads added' if counts else 'averaged'}) and compared within {block}. If they "
+        "are plots of their own, name the plot of every sample in a column and run again with --set unit=COLUMN.",
     )
     groups = sheet.drop(columns=name)
     return Samples(abundance, groups, groups[group], groups[block], [*data.notes, note])
@@ -341,11 +352,16 @@ def undeclared_repeats(
 
 
 def possible_blocks(groups: pd.DataFrame, column: str) -> list[str]:
-    """Columns whose every value occurs in several groups: perhaps blocks or sites."""
+    """Columns whose every value occurs in several groups: perhaps blocks or sites.
+
+    A column with one value in every group is a part of the treatment (warmed or not, of the groups warmed,
+    clipped, both, neither): groups that differ in it never meet inside one of its values.
+    """
     found = []
     for name in groups.columns:
         if name != column and _codes(groups[name]) and groups[name].nunique() > 1:
-            if (groups[column].groupby(groups[name].to_numpy()).nunique() > 1).all():
+            across = groups[column].groupby(groups[name].to_numpy()).nunique() > 1
+            if across.all() and (groups[name].groupby(groups[column].to_numpy()).nunique() > 1).any():
                 found.append(name)
     return found
 

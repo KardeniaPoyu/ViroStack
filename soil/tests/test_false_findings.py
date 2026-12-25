@@ -1,8 +1,9 @@
-"""No module may take sequencing depth for biology.
+"""No module may take sequencing depth, or the cores of one plot, for biology.
 
-Two groups of soils hold the same kind of community and the same genes, but one was sequenced twenty times deeper,
-and pH rises with depth. Whatever a module calls a difference, a relation or an indicator here is false. The modules
-for which this went wrong once had passed their own tests, all made at equal depth or without anything rare.
+Soils of two groups hold the same kind of community and the same genes, so whatever a module calls a difference, a
+relation or an indicator here is false. In the first design one group was sequenced twenty times deeper, and pH
+rises with depth. In the second every field has one plot of each group and three cores were taken from every plot,
+which are no three plots. The modules for which this went wrong once had passed their own tests.
 """
 
 import json
@@ -74,17 +75,23 @@ NO_CLAIM = {
 SETS, SLOW = 10, {"group_prediction": 4, "differential_abundance": 6, "cooccurrence_network": 6}
 
 
-def soils(folder, seed):
-    """Tables of taxa, of the genes of a catalogue and of KOs; samples differ by chance alone, and in depth."""
+def soils(folder, seed, cores=False):
+    """Tables of taxa, of the genes of a catalogue and of KOs; twenty plots that differ by chance alone. Those of
+    one group are sequenced deeper, or, with ``cores``, there are ten fields with two plots each and three cores."""
     rng = np.random.default_rng((5, seed))
-    side = np.repeat([0, 1], 10)
-    names = [f"S{i + 1}" for i in range(20)]
+    side = np.repeat([0, 1] * 10, 3) if cores else np.repeat([0, 1], 10)
+    plot = np.repeat(np.arange(20), 3) if cores else np.arange(20)
+    names = [f"S{i + 1}" for i in range(len(side))]
 
     def counted(rows, spread, noise, shallow, deep, file, index):
         """Write a table of counts; returns the reads to expect of every row at the lower depth."""
-        weight = np.exp(rng.normal(0, spread, len(rows))[:, None] + rng.normal(0, noise, (len(rows), 20)))
+        weight = rng.normal(0, spread, len(rows))[:, None]
+        weight = weight + rng.normal(0, noise, (len(rows), len(set(plot))))[:, plot]
+        if cores:
+            weight += rng.normal(0, noise / 2, weight.shape)
+        weight = np.exp(weight)
         weight /= weight.sum(axis=0)
-        reads = rng.multinomial(np.where(side, deep, shallow), weight.T).T
+        reads = rng.multinomial(np.where(side, deep, shallow) if not cores else 4 * shallow, weight.T).T
         table = pd.DataFrame(reads, rows, names)
         table[table.sum(axis=1) > 0].to_csv(folder / f"{file}.tsv", sep="\t", index_label=index)
         return weight.mean(axis=1) * shallow
@@ -111,25 +118,26 @@ def soils(folder, seed):
         for g, name in zip(genes[(expected > 0.7) & (expected < 1.5)], classes)
     ]
     (folder / "rgi.tsv").write_text(head + "".join(rows))
-    ph = np.round(5 + 2 * side + rng.uniform(0, 1, 20), 2)
+    ph = np.round(5 + (0 if cores else 2) * side + rng.uniform(0, 1, len(set(plot)))[plot], 2)
     groups = pd.DataFrame({"sample": names, "group": np.array(["a", "b"])[side], "pH": ph})
+    groups["field"] = [f"F{p // 2}" for p in plot]
     groups.to_csv(folder / "groups.tsv", sep="\t", index=False)
 
 
-@pytest.fixture(scope="module")
-def data(tmp_path_factory):
-    folders = [tmp_path_factory.mktemp("soils") for _ in range(SETS)]
+@pytest.fixture(scope="module", params=["depth", "cores"])
+def data(tmp_path_factory, request):
+    folders = [tmp_path_factory.mktemp(request.param) for _ in range(SETS)]
     for seed, folder in enumerate(folders):
-        soils(folder, seed)
-    return folders
+        soils(folder, seed, request.param == "cores")
+    return folders, {"block": "field"} if request.param == "cores" else {}
 
 
-def false_claims(name, folder, python, env):
+def false_claims(name, folder, design, python, env):
     inputs, settings, claims = CLAIMS[name]
     command = [python, str(ROOT / "modules" / name / "run.py"), "--out", str(folder / name)]
     for key, table in {**inputs, "groups": "groups"}.items():
         command += ["--input", f"{key}={folder / table}.tsv"]
-    for key, value in {"group": "group", **settings}.items():
+    for key, value in {"group": "group", **settings, **design}.items():
         command += ["--set", f"{key}={json.dumps(value)}"]
     env = {**env, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}  # four at a time, one core each
     done = subprocess.run(command, env=env, capture_output=True, text=True)
@@ -139,14 +147,14 @@ def false_claims(name, folder, python, env):
 
 
 @pytest.mark.parametrize("name", CLAIMS)
-def test_depth_that_differs_between_groups_is_not_called_a_difference(name, data):
+def test_neither_depth_nor_cores_are_called_a_difference(name, data):
     # The environment may have to be built: once, before the threads
     environment = check.environment(ROOT / "modules" / name)
-    folders = data[: SLOW.get(name, SETS)]
+    (folders, design), sets = data, SLOW.get(name, SETS)
     with ThreadPoolExecutor(4) as pool:
-        found = list(pool.map(lambda folder: false_claims(name, folder, *environment), folders))
+        found = list(pool.map(lambda f: false_claims(name, f, design, *environment), folders[:sets]))
     # One data set in twenty may show something by chance; more than two of ten, or one of four to six, are too many
-    assert sum(n > 0 for n in found) <= len(folders) // 4, f"false findings per data set: {found}"
+    assert sum(n > 0 for n in found) <= sets // 4, f"false findings per data set: {found}"
 
 
 def test_every_module_that_reads_groups_is_covered():

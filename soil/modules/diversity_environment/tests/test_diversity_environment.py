@@ -164,6 +164,19 @@ def test_a_block_with_one_value_of_every_factor_is_one_sample(tmp_path):
     assert relations["samples"].eq(12).all() and "独立单位是 12 个" in limits(record)
 
 
+def test_cores_of_a_plot_inside_a_block_are_one_sample(tmp_path):
+    """Three cores of each of eighteen plots in three blocks: 18 samples, compared within their block."""
+    rng = np.random.default_rng(6)
+    plot = np.repeat(np.arange(18), 3)
+    ph = rng.uniform(4, 8, 18)[plot]
+    table = pd.DataFrame({"ph": ph, "plot": [f"p{k}" for k in plot], "field": [f"b{k // 6}" for k in plot]})
+    counts = soils(60 + 20 * ph)
+    for more in ([], ["unit=plot"]):
+        record, relations = launch(tmp_path, counts, table, "variables=[ph]", "block=field", *more)
+        assert relations["samples"].eq(18).all() and "54 个样品合并成 18 个" in limits(record)
+        assert relations.loc[("richness", "ph"), "holds"]
+
+
 def test_a_relation_between_groups_only_is_named(tmp_path):
     """Forests are acid and poor in taxa; inside a land use pH does nothing."""
     rng = np.random.default_rng(6)

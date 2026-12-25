@@ -334,7 +334,7 @@ def main(argv=None):
     if abundance.to_numpy().max() <= 1 and set(np.unique(abundance.to_numpy())) <= {0.0, 1.0}:
         raise c.TableError(f"{inputs['abundance']}: only 0 and 1; this needs abundances, not presence")
     counts = depth.is_counts(abundance)
-    data = design.independent_samples(abundance, groups, **columns, counts=counts)
+    data = design.independent_samples(abundance, groups, **columns, counts=counts, strict=True)
     totals = data.abundance.sum()
     if counts:
         reads, shallow = depth.common_depth(totals, wanted, data.labels)
@@ -390,6 +390,7 @@ def main(argv=None):
         method=method(counts, reads, block, draws, permutations),
         findings=findings,
         limits=[
+            *about_hidden_blocks(results, data.block),
             *data.notes,
             *about_input(counts, wanted, reads, shallow, totals, labels),
             *about_tests(columns["group"], labels, results, findings),
@@ -578,6 +579,30 @@ def about_tests(group, labels, results, findings):
                 )
             )
     return limits
+
+
+def about_hidden_blocks(results, block):
+    """Groups less unlike than chance makes them: something else holds the samples together, and nobody said so.
+    A larger group that is more scattered does the same, and the test of spread shows that."""
+    tests = [(r["overall"], r["dispersion"]) for r in results.values()]
+    tests = [(test, spread) for test, spread in tests if test.state == permanova.TESTED]
+    if block is not None or any(s.state == permanova.TESTED and s.adjusted <= 0.05 for _, s in tests):
+        return []
+    rare = [test.p for test, _ in tests if 1 - test.p + test.smallest_p <= 0.025]
+    if 2 * len(rare) <= len(tests):  # one distance of three may be so by chance
+        return []
+    least = math.floor(1000 * min(rare)) / 1000
+    return [
+        both(
+            f"同一组的样品，比随便凑成一组的还不像（{len(tests)} 种距离里有 {len(rare)} 种的 p 不小于 {least:.3f}）。这不是“各组相同”，"
+            "多半是样品还按别的东西成团：区组、成对的样地、地点或批次。它的影响比分组大，可能盖住了组间的差别。"
+            "请在分组表里加一列，写明每个样品属于哪个区组，加 --set block=列名 重跑。",
+            f"Samples of one group are less alike than samples put together at random (p is {least:.3f} or more for "
+            f"{len(rare)} of {len(tests)} distances). That does not mean that the groups are the same: the samples probably cluster by "
+            "something else, such as blocks, paired plots, sites or batches, which outweighs the groups and may hide them. "
+            "Name the block of every sample in a column and run again with --set block=COLUMN.",
+        )
+    ]
 
 
 def about_pictures(results, labels, block):

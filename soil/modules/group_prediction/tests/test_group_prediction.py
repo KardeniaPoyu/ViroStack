@@ -320,7 +320,12 @@ def test_repeats_of_a_plot_are_one_sample(tmp_path):
     record, tables = run(tmp_path, *table(x, **names), group="group", block="plot")
     assert len(tables["predictions"]) == 12 and "已把 24 个样品合并成 12 个" in zh(record["limits"])
     record, tables = run(tmp_path, *table(x, ph=plots * 0.3, plot=names["plot"]), target="ph", block="plot")
-    assert len(tables["predictions"]) == 12 and "重复取样，不是区组" in zh(record["limits"])
+    assert len(tables["predictions"]) == 12 and "独立单位是 12 个" in zh(record["limits"])
+    # Two plots in each of six fields: cores of one plot are one sample, whether or not a column names the plot
+    given = table(x, ph=plots * 0.3, field=[f"f{p // 2}" for p in plots], plot=names["plot"])
+    for more in ({}, {"unit": "plot"}):
+        record, tables = run(tmp_path, *given, target="ph", block="field", **more)
+        assert len(tables["predictions"]) == 12 and "24 个样品合并成 12 个" in zh(record["limits"])
 
 
 def test_a_design_that_cannot_reach_significance_says_so(tmp_path):

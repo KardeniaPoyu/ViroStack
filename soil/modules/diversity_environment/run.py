@@ -458,21 +458,21 @@ def main(argv=None):
         )
         return refuse(out, settings, notes)
     c.numeric_variables(groups, wanted)  # a cell that is no number is named here, before samples are merged
-    block, group = (options.column(settings, key) for key in ("block", "group"))
-    for column in filter(None, (block, group)):
+    block, unit, group = (options.column(settings, key) for key in ("block", "unit", "group"))
+    for column in filter(None, (block, unit, group)):
         c.group_labels(groups, column)
     reads = None if settings["depth"] is None else options.whole(settings, "depth")
     times, seed = (options.whole(settings, "permutations", 99), options.whole(settings, "seed", 0))
 
     counts = depth.is_counts(abundance)
     abundance, groups, block, group = independent_units(
-        abundance, groups, wanted, block, group, counts, notes
+        abundance, groups, wanted, block, group, counts, notes, unit
     )
     levelled = level(abundance, None if group is None else groups[group], reads, counts)
     notes += levelled.notes
     groups = groups.loc[levelled.abundance.columns]
     table, place = (c.numeric_variables(groups, wanted), coordinates(groups, settings, notes))
-    if block is None:
+    if block is None and unit is None:
         about_repeats(groups, table, {*wanted, *places, group}, notes)
     if len(table) < LEAST_UNITS:
         notes.say(

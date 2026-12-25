@@ -285,7 +285,7 @@ def main(argv=None):
     if abundance.to_numpy().max() <= 1 and set(np.unique(abundance.to_numpy())) <= {0.0, 1.0}:
         raise c.TableError(f"{inputs['abundance']}: only 0 and 1; this needs abundances, not presence")
     counts = depth.is_counts(abundance)
-    data = design.independent_samples(abundance, groups, **columns, counts=counts)
+    data = design.independent_samples(abundance, groups, **columns, counts=counts, strict=True)
     limits, state = list(data.notes), {}
     totals = data.abundance.sum()
 

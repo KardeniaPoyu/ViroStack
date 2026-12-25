@@ -72,6 +72,22 @@ def test_samples_of_one_group_in_one_block_can_be_made_one():
     assert design.one_per_block(data, "use", "site") is data  # nothing left to merge
 
 
+def test_cores_of_the_one_plot_a_treatment_has_in_a_block_are_one_sample():
+    groups = table(use="aabb" * 4, field="xxxxyyyyzzzzwwww", core="1212" * 4)
+    groups["plot"] = groups["field"] + groups["use"]
+    abundance = pd.DataFrame(np.arange(32).reshape(2, 16), columns=groups.index)
+    data = design.independent_samples(abundance, groups, "use", block="field", strict=True)
+    said = " ".join(note["zh"] for note in data.notes)
+    assert data.abundance.shape[1] == 8 and list(data.block) == list("xxyyzzww")
+    # The way to keep them apart is told, and nobody is warned of repeats that were just merged
+    assert "--set unit=列名" in said and "p 值会偏小" not in said
+    apart = design.independent_samples(abundance, groups, "use", block="field")
+    assert apart.abundance.shape[1] == 16 and "--set unit=plot" in apart.notes[0]["zh"]
+    groups["own"] = [f"n{i}" for i in range(16)]  # plots of their own: two of each treatment in each field
+    data = design.independent_samples(abundance, groups, "use", block="field", unit="own", strict=True)
+    assert data.abundance.shape[1] == 16 and data.block is not None and not data.notes
+
+
 def test_a_batch_that_equals_the_groups_is_named():
     groups = table(use="aabb", run="1122", ph=["5.1", "5.2", "6.3", "6.4"])
     data = design.independent_samples(pd.DataFrame(np.ones((1, 4)), columns=groups.index), groups, "use")
@@ -209,6 +225,14 @@ def test_only_what_may_name_a_place_is_taken_for_repeated_sampling():
     # three cores of every treatment in each of six fields, whatever the column is called
     split = pd.DataFrame({"use": list("ab") * 18, "id": [f"f{i // 6}" for i in range(36)]})
     assert design.possible_repeats(split, "use", crossed=True) == ["id"]
+
+
+def test_a_factor_of_the_treatment_is_not_taken_for_a_block():
+    """Warming crossed with clipping in six pairs of plots: only the pair is a block of the four treatments."""
+    rows = [(w + c, w, c, f"pair{p}") for p in range(6) for w in "WU" for c in "CU"]
+    sheet = pd.DataFrame(rows, columns=["treatment", "warmed", "clipped", "pair"], index=map(str, range(24)))
+    assert design.possible_blocks(sheet, "treatment") == ["pair"]
+    assert design.possible_blocks(sheet, "warmed") == ["clipped", "pair"]
 
 
 def test_a_block_with_one_group_only_is_pointed_out():

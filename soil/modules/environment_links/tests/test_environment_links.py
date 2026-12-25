@@ -259,12 +259,22 @@ def test_cores_that_share_their_soil_values_are_pointed_out(tmp_path):
         table[name] = table.groupby("quadrat")[name].transform("first")
     told = said(launch(tmp_path, counts, table, "variables=['p H', noise]"))
     assert (
-        "有 8 组样品的环境因子完全一样，例如 “样 0”、“样 1”、“样 2”" in told and "--set block=quadrat" in told
+        "有 8 组样品的环境因子完全一样，例如 “样 0”、“样 1”、“样 2”" in told and "--set unit=quadrat" in told
     )
     told = said(launch(tmp_path, counts, table.drop(columns="quadrat"), "variables=['p H', noise]"))
     assert "请在分组表里加一列写明每个样品来自哪块地" in told and "施肥量" in told
     told = said(launch(tmp_path, counts, table, "variables=['p H', noise]", "block=quadrat"))
     assert "环境因子完全一样" not in told and "独立单位是 8 个" in told
+    # In blocks the three cores count as one, whether or not a column names their plot
+    table["half"] = ["left"] * 12 + ["right"] * 12
+    for more, words in ((["unit=quadrat"], "已把 24 个样品合并成 8 个"), ([], "24 个样品合并成 8 个")):
+        told = said(launch(tmp_path, counts, table, "variables=['p H', noise]", "block=half", *more))
+        assert words in told and ("--set unit=列名" in told) == (not more)
+        assert (pd.read_csv(tmp_path / "o/factor_tests.tsv", sep="\t")["samples"] == 8).all()
+    # and plots of their own that got one dose are kept apart when a column says so
+    table["own"] = [f"n{i}" for i in range(24)]
+    launch(tmp_path, counts, table, "variables=['p H', noise]", "block=half", "unit=own")
+    assert (pd.read_csv(tmp_path / "o/factor_tests.tsv", sep="\t")["samples"] == 24).all()
 
 
 def test_one_clear_correlation_is_not_lost_for_want_of_surrogates(tmp_path):

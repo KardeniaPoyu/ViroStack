@@ -41,7 +41,7 @@ def main(argv=None):
     permutations, seed = options.whole(settings, "permutations", 99), options.whole(settings, "seed", 0)
     wanted = None if settings["depth"] is None else options.whole(settings, "depth")
     counts = depth.is_counts(abundance)
-    data = design.independent_samples(abundance, groups, **columns, counts=counts)
+    data = design.independent_samples(abundance, groups, **columns, counts=counts, strict=True)
     levelled = level(data.abundance, data.labels, wanted, counts)
     labels = data.labels[levelled.abundance.columns]
     small = c.groups_below(labels, MINIMUM)

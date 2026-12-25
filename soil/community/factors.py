@@ -18,15 +18,30 @@ class Notes(list):
         self.insert(0, {"zh": zh, "en": en}) if first else self.append({"zh": zh, "en": en})
 
 
-def independent_units(abundance, groups, factors, block, group, counts, notes):
-    """(abundance, groups, block, group): copies are out, and a block becomes one sample when every factor was
-    measured once per block. ``block`` and ``group`` are None where they no longer say anything."""
-    given = [name for name in (block, group) if name is not None]
+def independent_units(abundance, groups, factors, block, group, counts, notes, unit=None):
+    """(abundance, groups, block, group): copies are out, samples of one ``unit`` are one, and a block becomes
+    one sample when every factor was measured once per block. ``block`` and ``group`` are None where they no
+    longer say anything. Samples of one block that agree in every factor are cores of one plot, or plots given
+    one dose: they count as one unless ``unit`` tells them apart, or cores would pass for plots."""
+    given = [name for name in (block, group, unit) if name is not None]
     abundance, groups = design.without_copies(abundance, groups, [*given, *factors], notes)
+    if unit is not None and not groups[unit].is_unique:
+        if group is not None and (groups.groupby(unit)[group].nunique() > 1).any():
+            group = None
+        before, same = len(groups), [] if block is None else [block]
+        abundance, groups = design.merge_replicates(abundance, groups, unit, same, counts)
+        notes.say(
+            f"{unit} 列相同的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {len(groups)} 个"
+            f"（{'reads 相加' if counts else '取平均'}，环境因子取平均）。",
+            f"Samples with the same {unit} repeat one plot: {before} samples were merged into {len(groups)} "
+            f"({'reads added' if counts else 'averaged'}, factors averaged).",
+        )
     if block is None or groups[block].is_unique:
         return abundance, groups, None, group
     cells = groups[block].to_numpy()
     if (c.numeric_variables(groups, factors).groupby(cells).nunique() > 1).any(axis=None):
+        if unit is None:
+            abundance, groups = one_per_plot(abundance, groups, factors, block, counts, notes)
         return abundance, groups, block, group
     if group is not None and (groups[group].groupby(cells).nunique() > 1).any():
         group = None
@@ -39,6 +54,30 @@ def independent_units(abundance, groups, factors, block, group, counts, notes):
         f"({'reads added' if counts else 'averaged'}).",
     )
     return abundance, groups, None, group
+
+
+def one_per_plot(abundance, groups, factors, block, counts, notes):
+    """The samples of one block that agree in every factor as one sample, named by the first of them."""
+    table = c.numeric_variables(groups, factors).assign(**{"\0block": groups[block]})
+    table = table[table[factors].notna().any(axis=1)]
+    names = pd.Series(groups.index, groups.index)
+    for members in table.groupby(list(table.columns), dropna=False, sort=False).groups.values():
+        if len(members) > 1:
+            names[members] = f"{members[0]} +{len(members) - 1}"
+    if names.is_unique:
+        return abundance, groups
+    before, sheet = len(groups), groups.assign(**{"\0plot": names})
+    abundance, sheet = design.merge_replicates(abundance, sheet, "\0plot", [block], counts)
+    notes.say(
+        f"同一个 {block} 里环境因子完全一样的样品，多半来自同一块地，算一个：{before} 个样品合并成 {len(sheet)} 个"
+        f"（{'reads 相加' if counts else '取平均'}）。如果它们来自几块互不相干的地（比如几个小区施了一样多的肥），"
+        "请在分组表里加一列写明每个样品是哪块地，加 --set unit=列名 重跑，就会分开算。",
+        f"Samples of one {block} that agree in every factor probably come from one plot and count as one: {before} "
+        f"were merged into {len(sheet)} ({'reads added' if counts else 'averaged'}). If they are plots of their "
+        "own, given the same dose for example, name the plot of every sample in a column and run again with "
+        "--set unit=COLUMN.",
+    )
+    return abundance, sheet.drop(columns="\0plot")
 
 
 def about_repeats(groups, table, used, notes):
@@ -58,10 +97,10 @@ def about_repeats(groups, table, used, notes):
         return  # a few equal values are chance
     if named:
         name = max(named, key=lambda column: groups[column].nunique())
-        do, do_en = f"请加 --set block={name} 重跑", f"run again with --set block={name}"
+        do, do_en = f"请加 --set unit={name} 重跑", f"run again with --set unit={name}"
     else:
-        do = "请在分组表里加一列写明每个样品来自哪块地，用 --set block=列名 重跑"
-        do_en = "add a column that names the plot of every sample and run again with --set block=COLUMN"
+        do = "请在分组表里加一列写明每个样品来自哪块地，用 --set unit=列名 重跑"
+        do_en = "add a column that names the plot of every sample and run again with --set unit=COLUMN"
     notes.say(
         f"有 {len(alike)} 组样品的环境因子完全一样，例如 {text.names(alike[0], 4)}。如果它们是同一块地的几个重复，"
         f"就不是独立样品，这里的 p 值会偏小：{do}。如果是按设计给了一样的量（例如施肥量），可以不管这条。",

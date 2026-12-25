@@ -16,7 +16,7 @@ FOLDER = Path(__file__).resolve().parent
 sys.path[:0] = [str(FOLDER.parents[1]), str(FOLDER)]
 import community as c  # noqa: E402
 import forest  # noqa: E402
-from community import depth, design, figures, options  # noqa: E402
+from community import depth, design, factors, figures, options  # noqa: E402
 from community.level import level  # noqa: E402
 from community.taxa import called  # noqa: E402
 from community.text import both, names, p, quoted, some  # noqa: E402
@@ -62,10 +62,12 @@ def main(argv=None):
         )
 
     if target is not None:
-        abundance, groups, values, block, notes = with_numbers(abundance, groups, target, block, unit, counts)
-        labels = None
+        labels, notes = None, factors.Notes()
+        abundance, groups, values, block, group = with_numbers(
+            abundance, groups, target, block, unit, group, counts, notes
+        )
     elif group is not None:
-        data = design.independent_samples(abundance, groups, group, block, unit, counts)
+        data = design.independent_samples(abundance, groups, group, block, unit, counts, strict=True)
         abundance, groups, labels, block, notes = (
             data.abundance,
             data.groups,
@@ -183,71 +185,26 @@ def main(argv=None):
 # --- which samples, and how the labels may be shuffled ------------------------------------------------------
 
 
-def with_numbers(abundance, groups, target, block, unit, counts):
-    """Independent samples with a number to predict: (abundance, groups, values, block, notes)."""
-    notes, values = [], c.numeric_variables(groups, [target])[target]
+def with_numbers(abundance, groups, target, block, unit, group, counts, notes):
+    """Independent samples with a number to predict: (abundance, groups, values, block, group)."""
+    values = c.numeric_variables(groups, [target])[target]
     if absent := list(values.index[values.isna()]):
-        abundance, groups, values = (
-            abundance.drop(columns=absent),
-            groups.drop(index=absent),
-            values.drop(absent),
+        abundance, groups = abundance.drop(columns=absent), groups.drop(index=absent)
+        notes.say(
+            f"{names(absent)} 没有 {quoted(target)} 的数值，没有参加。",
+            f"No {quoted(target, zh=False)} for {names(absent, zh=False)}: left out.",
         )
-        notes.append(
-            both(
-                f"{names(absent)} 没有 {quoted(target)} 的数值，没有参加。",
-                f"No {quoted(target, zh=False)} for {names(absent, zh=False)}: left out.",
-            )
+    if block is not None and c.group_labels(groups, block).is_unique:
+        notes.say(
+            f"{block} 列的每个取值只有一个样品，不能当区组，没有用它。",
+            f"Every value of {block} has a single sample; it cannot serve as a block and was not used.",
         )
-    for same in design.copies(abundance):
-        if values[same].nunique() > 1:
-            raise c.TableError(
-                f"samples {', '.join(same)} have exactly the same numbers but differ in {target!r}: one sample "
-                "was entered twice; correct the abundance table"
-            )
-        abundance, groups, values = (
-            abundance.drop(columns=same[1:]),
-            groups.drop(index=same[1:]),
-            values.drop(same[1:]),
-        )
-        notes.append(
-            both(
-                f"{names(same)} 的数据一模一样，是同一份数据重复录入，只算一个样品（留下 {quoted(same[0])}）。",
-                f"{names(same, zh=False)} have exactly the same numbers: one sample entered more than once. Only "
-                f"{quoted(same[0], zh=False)} was kept.",
-            )
-        )
-    if block is not None and len(values):
-        cells = c.group_labels(groups, block)
-        if not cells.duplicated().any():
-            notes.append(
-                both(
-                    f"{block} 列的每个取值只有一个样品，不能当区组，没有用它。",
-                    f"Every value of {block} has a single sample; it cannot serve as a block and was not used.",
-                )
-            )
-            block = None
-        elif unit is None and (values.groupby(cells.to_numpy()).nunique() == 1).all():
-            unit, block = block, None
-            notes.append(
-                both(
-                    f"{unit} 相同的样品 {quoted(target)} 也相同，所以它们是同一块地的重复取样，不是区组。",
-                    f"Samples with the same {unit} have the same {quoted(target, zh=False)}: they repeat one plot.",
-                )
-            )
-    if unit is not None and len(values):
-        before = len(values)
-        same = [] if block is None else [block]
-        abundance, groups = design.merge_replicates(abundance, groups, unit, same, counts)
-        values = c.numeric_variables(groups, [target])[target]
-        if len(values) < before:
-            notes.append(
-                both(
-                    f"{unit} 列相同的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {len(values)} 个。",
-                    f"Samples with the same {unit} repeat one plot and are not independent: {before} samples were "
-                    f"merged into {len(values)}.",
-                )
-            )
-    return abundance, groups, values, None if block is None else groups[block], notes
+        block = None
+    abundance, groups, block, group = factors.independent_units(
+        abundance, groups, [target], block, group, counts, notes, unit
+    )
+    values = c.numeric_variables(groups, [target])[target]
+    return abundance, groups, values, None if block is None else groups[block], group
 
 
 def too_few_numbers(target, values, block, table):

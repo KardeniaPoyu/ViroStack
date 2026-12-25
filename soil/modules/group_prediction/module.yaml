@@ -10,7 +10,7 @@ inputs:
 settings:
   group: {default: null, zh: 用分组表的哪一列分组, en: Grouping column}
   target: {default: null, zh: 要预测的连续指标（如 pH）在分组表里的列名；填了就预测它，不预测分组, en: Column with a number to predict instead of the group}
-  block: {default: null, zh: 区组、地点一类的列；同一区组的样品总在同一折里, en: "Block or site, never divided between training and test"}
+  block: {default: null, zh: 区组、地点一类的列；同一区组的样品总在同一折里，其中组别（或数值）相同的几个算一个，除非写了 unit, en: "Block or site, never divided between training and test; samples of one group, or one value, in a block count as one unless unit is given"}
   unit: {default: null, zh: 同一块地重复取样时，写明它们属于哪块地的那一列, en: Column naming the plot that repeated samples belong to}
   depth: {default: null, zh: 每个样品统一到多少条 reads；不填就用最浅的那个样品, en: Reads per sample; the shallowest sample if empty}
   folds: {default: 5, zh: 外层交叉验证的折数, en: Outer folds}
