@@ -60,6 +60,18 @@ def test_a_block_that_names_plots_becomes_the_statistical_unit():
     assert data.abundance.shape[1] == 8 and "--set unit=plot" in data.notes[0]["en"]
 
 
+def test_samples_of_one_group_in_one_block_can_be_made_one():
+    groups = table(use="aabbab", site="xxxyyy")
+    abundance = pd.DataFrame([[1, 2, 3, 4, 5, 6]] * 2, columns=groups.index)
+    data = design.independent_samples(abundance, groups, "use", block="site")
+    assert data.abundance.shape[1] == 6 and data.block is not None
+    data = design.one_per_block(data, "use", "site")
+    assert list(data.abundance.iloc[0]) == [3, 3, 10, 5]  # x: a a, b; y: b b, a
+    assert list(data.labels) == list("abba") and list(data.block) == list("xxyy")
+    assert "6 个样品合并成 4 个" in data.notes[-1]["zh"]
+    assert design.one_per_block(data, "use", "site") is data  # nothing left to merge
+
+
 def test_a_batch_that_equals_the_groups_is_named():
     groups = table(use="aabb", run="1122", ph=["5.1", "5.2", "6.3", "6.4"])
     data = design.independent_samples(pd.DataFrame(np.ones((1, 4)), columns=groups.index), groups, "use")

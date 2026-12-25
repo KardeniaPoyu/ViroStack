@@ -1,7 +1,7 @@
 """What the samples are independent of, and which comparisons that allows.
 
 - independent_samples: the tables a module goes on with, and what the reader has to know about the design;
-- copies: samples whose numbers are the same throughout, one sample entered twice;
+- copies, without_copies: samples whose numbers are the same throughout, one sample entered twice;
 - merge_replicates: repeated cores or repeated sequencing of one plot become one sample;
 - one_per_block: the samples of one group in one block become one sample too;
 - block_kind: whether a block column crosses the groups, or names the plots themselves;
@@ -50,11 +50,12 @@ def independent_samples(
     ``unit`` names the column that tells which samples repeat each other. A ``block`` whose every value occurs
     in one group only is such a column too, whatever it was called, and is treated as one.
     """
-    labels, notes = c.group_labels(groups, group), []
-    for name in (block, unit):
-        if name == group:
-            raise c.TableError(f"{name!r} is the grouping column; block and unit have to be other columns")
-    abundance, groups = _without_copies(abundance, groups, [group, block, unit], notes)
+    notes, columns = [], [name for name in (group, block, unit) if name is not None]
+    for name in columns:
+        c.group_labels(groups, name)
+    if group in (block, unit):
+        raise c.TableError(f"{group!r} is the grouping column; block and unit have to be other columns")
+    abundance, groups = without_copies(abundance, groups, columns, notes)
     labels = groups[group]
     cells = None if block is None else c.group_labels(groups, block)
     kind = block_kind(labels, cells)
@@ -179,11 +180,14 @@ def copies(abundance: pd.DataFrame) -> list[list[str]]:
     return [members for members in same.values() if len(members) > 1]
 
 
-def _without_copies(abundance, groups, columns, notes):
+def without_copies(
+    abundance: pd.DataFrame, groups: pd.DataFrame, columns: Sequence[str], notes: list
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The tables with every sample once, named in ``notes``. Copies must agree in ``columns`` of the groups."""
     drop = []
     for same in copies(abundance):
         for column in columns:
-            if column is not None and c.group_labels(groups, column)[same].nunique() > 1:
+            if groups.loc[same, column].nunique() > 1:
                 raise c.TableError(
                     f"samples {', '.join(same)} have exactly the same numbers but differ in {column!r}: one "
                     "sample was entered twice; correct the abundance table"

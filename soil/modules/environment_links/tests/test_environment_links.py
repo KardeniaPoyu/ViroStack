@@ -211,6 +211,78 @@ def test_cores_of_one_plot_with_one_soil_value_are_one_sample(tmp_path):
     assert pd.read_csv(tmp_path / "o/factor_tests.tsv", sep="\t")["samples"][0] == 10
 
 
+def test_depth_that_follows_a_factor_does_not_pass_for_its_effect(tmp_path):
+    """Shares of all reads, and zeros filled in by half of the sample's own smallest share, bring depth in: pH then
+    'explained' unrelated communities in half of such data sets and went with 14 of 20 taxa in all of them."""
+    explained, related = 0, 0
+    for i in range(6):
+        rng = np.random.default_rng((1, i))
+        ph = np.sort(rng.uniform(4, 9, 24))
+        weight = np.exp(rng.normal(0, 2.4, 3000) + rng.normal(0, 0.8, (24, 3000)))
+        weight /= weight.sum(axis=1, keepdims=True)
+        depths = np.exp(np.interp(ph, [4, 9], np.log([1500, 30000]))).astype(int)
+        names = [f"s{k}" for k in range(24)]
+        counts = pd.DataFrame(
+            np.array([rng.multinomial(d, w) for d, w in zip(depths, weight)]).T, columns=names
+        )
+        record = launch(tmp_path, counts, pd.DataFrame({"ph": ph}, index=names), "variables=[ph]")
+        explained += pd.read_csv(tmp_path / "o/factor_tests.tsv", sep="\t")["p"][0] <= 0.05
+        related += (pd.read_csv(tmp_path / "o/taxa_correlations.tsv", sep="\t")["q"] <= 0.05).any()
+    assert explained <= 1 and related <= 1
+    assert f"只用 {depths.min():,} 条 reads" in said(record)
+
+
+def test_copies_and_failed_libraries_are_no_samples(tmp_path):
+    counts, table = community(14)
+    counts["副本"], table.loc["副本"] = counts["样 0"], table.loc["样 0"]
+    counts["样 1"] = [1] * 12 + [0] * 18
+    record = launch(tmp_path, counts, table, "variables=['p H']")
+    assert "同一份数据重复录入" in said(record) and "“样 1”（12）" in said(record)
+    assert pd.read_csv(tmp_path / "o/factor_tests.tsv", sep="\t")["samples"][0] == 13
+
+
+def test_a_block_with_several_groups_and_one_soil_value_leaves_the_colours_out(tmp_path):
+    counts, table = community(20)
+    table["site"], table["use"] = [f"p{i // 2}" for i in range(20)], ["a", "b"] * 10
+    for name in ("p H", "noise"):
+        table[name] = table.groupby("site")[name].transform("first")
+    record = launch(tmp_path, counts, table, "variables=['p H', noise]", "block=site", "group=use")
+    assert "独立单位是 10 个" in said(record) and record["state"] == "completed"
+
+
+def test_cores_that_share_their_soil_values_are_pointed_out(tmp_path):
+    """Three cores of a plot with one pH among them are not three samples, whatever nobody wrote about block."""
+    counts, table = community(24)
+    assert "环境因子完全一样" not in said(launch(tmp_path, counts, table, "variables=['p H', noise]"))
+    table["quadrat"], table["core"] = [f"q{i // 3}" for i in range(24)], list("abc") * 8
+    for name in ("p H", "noise"):
+        table[name] = table.groupby("quadrat")[name].transform("first")
+    told = said(launch(tmp_path, counts, table, "variables=['p H', noise]"))
+    assert (
+        "有 8 组样品的环境因子完全一样，例如 “样 0”、“样 1”、“样 2”" in told and "--set block=quadrat" in told
+    )
+    told = said(launch(tmp_path, counts, table.drop(columns="quadrat"), "variables=['p H', noise]"))
+    assert "请在分组表里加一列写明每个样品来自哪块地" in told and "施肥量" in told
+    told = said(launch(tmp_path, counts, table, "variables=['p H', noise]", "block=quadrat"))
+    assert "环境因子完全一样" not in told and "独立单位是 8 个" in told
+
+
+def test_one_clear_correlation_is_not_lost_for_want_of_surrogates(tmp_path):
+    """With 999 surrogates p is at least 0.001, 0.06 after adjusting 60 tests: a relation that has nothing to do
+    with the map was then said to come from nearness."""
+    rng = np.random.default_rng(8)
+    names = [f"s{i}" for i in range(24)]
+    table = pd.DataFrame(rng.uniform(0, 1, (24, 5)), names, ["ph", "soc", "clay", "lat", "lon"])
+    level = np.exp(rng.normal(0, 0.5, (24, 20)) + 3)
+    level[:, 4] = np.exp(3 + 3 * table["ph"] + rng.normal(0, 0.1, 24))
+    counts = pd.DataFrame(rng.poisson(level * 10).T, [f"f{i}" for i in range(20)], names)
+    where = ["latitude=lat", "longitude=lon", "permutations=1999"]
+    record = launch(tmp_path, counts, table, "variables=[ph, soc, clay]", *where)
+    text = record["findings"][-2]["text"]["zh"]
+    assert "校正后有 1 个显著：f4 和 ph" in text and "扣除地理位置的影响后还剩 1 个：f4 和 ph" in text
+    assert "没有看出群落有空间格局" in said(record)
+
+
 def test_no_factor_given(tmp_path):
     counts, table = community(12)
     assert launch(tmp_path, counts, table)["state"] == "not_applicable"

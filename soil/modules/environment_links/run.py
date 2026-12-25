@@ -16,6 +16,8 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
 import community as c  # noqa: E402
 import ordination as o  # noqa: E402
+from community import depth, design, options, text  # noqa: E402
+from community.level import level  # noqa: E402
 
 QUESTION = {
     "zh": "群落的差别和哪些土壤性质、气候或距离有关，各自能对上多少？",
@@ -39,15 +41,64 @@ class Notes(list):
         self.insert(0, {"zh": zh, "en": en}) if first else self.append({"zh": zh, "en": en})
 
 
-def average_blocks(share, table, blocks, groups):
-    """One unit per block: used when every factor was measured once per block."""
-    names = list(dict.fromkeys(blocks))
-    share = pd.DataFrame({n: share.loc[:, (blocks == n).to_numpy()].mean(axis=1) for n in names})
-    table = pd.DataFrame({n: table[(blocks == n).to_numpy()].mean() for n in names}).T
-    if groups is not None:
-        within = groups.groupby(blocks.to_numpy(), sort=False)
-        groups = within.first().loc[names] if (within.nunique() == 1).all() else None
-    return share, table, groups
+def independent_units(abundance, groups, factors, block, group, counts, notes):
+    """(abundance, groups, block, group): copies are out, and a block becomes one sample when every factor was
+    measured once per block. ``block`` and ``group`` are None where they no longer say anything."""
+    given = [name for name in (block, group) if name is not None]
+    abundance, groups = design.without_copies(abundance, groups, [*given, *factors], notes)
+    if block is None or groups[block].is_unique:
+        return abundance, groups, None, group
+    cells = groups[block].to_numpy()
+    if (c.numeric_variables(groups, factors).groupby(cells).nunique() > 1).any(axis=None):
+        return abundance, groups, block, group
+    if group is not None and (groups[group].groupby(cells).nunique() > 1).any():
+        group = None
+    before = len(groups)
+    abundance, groups = design.merge_replicates(abundance, groups, block, [], counts)
+    notes.say(
+        f"环境因子每个 {block} 只有一个值，所以 {before} 个样品按 {block} 合并（{'reads 相加' if counts else '取平均'}），"
+        f"独立单位是 {len(groups)} 个。",
+        f"Factors have one value per {block}: {before} samples were merged into {len(groups)} units "
+        f"({'reads added' if counts else 'averaged'}).",
+    )
+    return abundance, groups, None, group
+
+
+def about_repeats(groups, table, used, notes):
+    """Samples with the same value of every factor may be cores of one plot, counted here as independent."""
+    whole = table.dropna(axis=1) if table.notna().all().any() else table
+    rows = pd.Series(whole.groupby(list(whole.columns), dropna=False, sort=False).ngroup(), table.index)
+    alike = [list(members) for members in rows.groupby(rows).groups.values() if len(members) > 1]
+    # The finest column that repeats and has one value of every factor for each of its own values.
+    named = [
+        name
+        for name in groups.columns
+        if name not in used
+        and groups[name].nunique() < len(groups)
+        and (rows.groupby(groups[name].to_numpy()).nunique() == 1).all()
+    ]
+    if not named and sum(map(len, alike)) < len(table) / 2:
+        return  # a few equal values are chance
+    if named:
+        name = max(named, key=lambda column: groups[column].nunique())
+        do, do_en = f"请加 --set block={name} 重跑", f"run again with --set block={name}"
+    else:
+        do = "请在分组表里加一列写明每个样品来自哪块地，用 --set block=列名 重跑"
+        do_en = "add a column that names the plot of every sample and run again with --set block=COLUMN"
+    notes.say(
+        f"有 {len(alike)} 组样品的环境因子完全一样，例如 {text.names(alike[0], 4)}。如果它们是同一块地的几个重复，"
+        f"就不是独立样品，这里的 p 值会偏小：{do}。如果是按设计给了一样的量（例如施肥量），可以不管这条。",
+        f"{len(alike)} sets of samples agree in every factor, such as {text.names(alike[0], 4, zh=False)}. If they are "
+        f"repeats of one plot they are not independent and the p values here are too small: {do_en}. If the values "
+        "are alike by design, such as a dose, ignore this.",
+    )
+
+
+def mean_distance(levelled, draws, seed):
+    """Bray-Curtis among samples cut to one depth, averaged over random draws (as vegan's avgdist)."""
+    if levelled.reads is None or levelled.abundance.sum().nunique() == 1:
+        draws = 1
+    return sum(o.bray_curtis(levelled.drawn((seed, k))) for k in range(draws)) / draws
 
 
 def drop_collinear(table, limit):
@@ -147,21 +198,24 @@ def sets_of(factors, given):
     return {k: v for k, v in result.items() if v}
 
 
-def taxa_table(abundance, taxonomy, rank, top):
-    """Centred log-ratios of the most abundant taxa; the rest and the unnamed stay in the centre."""
+def taxa_table(table, taxonomy, rank, top):
+    """Centred log-ratios of the most abundant taxa; the rest and the unnamed stay in the centre.
+
+    ``table`` holds samples of one depth. A taxon that was not detected gets half of the smallest share in the
+    whole table (half a read): a stand-in taken from its own sample would bring the depth of that sample back.
+    """
+    share = table / table.sum()
+    floor = share.where(share > 0).min().min() / 2
     if taxonomy is not None:
         if rank not in taxonomy.columns:
             raise c.TableError(f"taxonomy table has no rank {rank!r}; it has: {', '.join(taxonomy.columns)}")
-        absent = abundance.index.difference(taxonomy.index)
+        absent = share.index.difference(taxonomy.index)
         if len(absent):
             raise c.TableError(f"taxonomy table has no row for {len(absent)} features, first {absent[0]!r}")
-        names = taxonomy.loc[abundance.index, rank]
+        names = taxonomy.loc[share.index, rank]
         names = names.where(~names.isin(c.MISSING), "Unclassified")
-        abundance = abundance.groupby(names.to_numpy()).sum()
-    share = abundance / abundance.sum()
-    # Half of the smallest value seen in the sample stands for 'not detected'.
-    floor = share.where(share > 0).min() / 2
-    logs = np.log(share.where(share > 0, floor, axis=1))
+        share = share.groupby(names.to_numpy()).sum()
+    logs = np.log(share.where(share > 0, floor))
     logs = logs - logs.mean()
     seen = (share > 0).mean(axis=1) >= 0.3
     order = (
@@ -362,24 +416,25 @@ def main(argv=None):
         return refuse(out, settings, notes)
     place_names = [settings["latitude"], settings["longitude"]]
     wanted = [n for n in dict.fromkeys(settings["variables"]) if n not in place_names]
-    table = c.numeric_variables(groups, wanted)
-    place = coordinates(groups, settings, notes)
-    labels = c.group_labels(groups, settings["group"]) if settings["group"] else None
-    share = abundance / abundance.sum()
+    draws, seed = options.whole(settings, "draws"), options.whole(settings, "seed", 0)
+    reads = None if settings["depth"] is None else options.whole(settings, "depth")
+    c.numeric_variables(groups, wanted)  # a cell that is no number is named here, before samples are merged
+    block, group = (options.column(settings, key) for key in ("block", "group"))
+    for column in filter(None, (block, group)):
+        c.group_labels(groups, column)
 
-    blocks = c.group_labels(groups, settings["block"]) if settings["block"] else None
-    if blocks is not None and blocks.nunique() == len(blocks):
-        blocks = None
-    if blocks is not None and (table.groupby(blocks.to_numpy()).nunique() <= 1).all().all():
-        before = len(blocks)
-        every = table if place is None else pd.concat([table, place], axis=1)
-        share, every, labels = average_blocks(share, every, blocks, labels)
-        table, place = every[wanted], None if place is None else every[place_names]
-        blocks = None
-        notes.say(
-            f"环境因子每个 {settings['block']} 只有一个值，所以 {before} 个样品先按 {settings['block']} 平均，独立单位是 {len(table)} 个。",
-            f"Factors have one value per {settings['block']}: {before} samples were averaged to {len(table)} units.",
-        )
+    counts = depth.is_counts(abundance)
+    abundance, groups, block, group = independent_units(
+        abundance, groups, wanted, block, group, counts, notes
+    )
+    levelled = level(abundance, None if group is None else groups[group], reads, counts)
+    notes += levelled.notes
+    groups = groups.loc[levelled.abundance.columns]
+    table, place = c.numeric_variables(groups, wanted), coordinates(groups, settings, notes)
+    labels, blocks = (None if name is None else groups[name] for name in (group, block))
+
+    if block is None and len(wanted):
+        about_repeats(groups, table, {*wanted, *place_names, group}, notes)
     n = len(table)
     if n < LEAST_UNITS:
         notes.say(
@@ -398,15 +453,15 @@ def main(argv=None):
             "check it before reading the tests.",
         )
 
-    rng_seed, times = settings["seed"], settings["permutations"]
+    times = options.whole(settings, "permutations", 99)
     part_of = None if blocks is None else blocks.to_numpy()
-    distance = o.bray_curtis(share)
+    distance = mean_distance(levelled, draws, seed)
 
     def g_of(rows):
         return o.gower(distance[np.ix_(rows, rows)])
 
     def orders_of(size, inner=None):
-        return o.shuffle_rows(size, inner, times, np.random.default_rng(rng_seed))
+        return o.shuffle_rows(size, inner, times, np.random.default_rng(seed))
 
     whole = g_of(np.ones(n, dtype=bool))
     orders = orders_of(n, part_of)
@@ -415,7 +470,7 @@ def main(argv=None):
     space, space_names = None, []
     if place is not None and blocks is not None:
         notes.say(
-            f"有 {settings['block']} 时只在 {settings['block']} 内比较，没有另外扣除地理位置的影响。",
+            f"有 {block} 时只在 {block} 内比较，没有另外扣除地理位置的影响。",
             "With blocks, samples are compared within blocks; space was not allowed for separately.",
         )
     elif place is not None:
@@ -427,11 +482,11 @@ def main(argv=None):
         space_names = [names[i] for i in chosen]
         space = terms[:, chosen]
 
-    def space_of(rows):
+    def space_of(rows, copies=min(times, 999)):
         if space is None:
             return None
         patterns = o.spatial_patterns(*place[rows].to_numpy().T)
-        signs = np.random.default_rng(rng_seed).choice([-1.0, 1.0], (min(times, 999), patterns.shape[1]))
+        signs = np.random.default_rng(seed).choice([-1.0, 1.0], (copies, patterns.shape[1]))
         return o.Space(patterns, signs, space[rows])
 
     tests = single_tests(g_of, table, orders_of, part_of, space_of)
@@ -617,17 +672,21 @@ def main(argv=None):
                 + (f"；空间：{'、'.join(space_names)}。" if space_names else "。"),
                 "Sets: " + "; ".join(f"{k}: {', '.join(v)}" for k, v in sets.items()) + ".",
             )
+        elif place is not None:
+            notes.say(
+                "没有看出群落有空间格局，只剩一组因子，所以没有做变差分解。",
+                "The community shows no spatial pattern, which leaves one set of factors: no variation partitioning.",
+            )
         else:
             notes.say(
                 "只有一组因子，没有做变差分解；提供经纬度，或气候和土壤两类因子，就可以做。",
                 "Only one set of factors, so no variation partitioning.",
             )
 
-    # Taxa: only where the whole table can be read back to samples or blocks.
-    counted = abundance if len(share.columns) == len(abundance.columns) else share
-    logs = taxa_table(counted, taxonomy, settings["rank"], settings["top"])
+    # Taxa: ranks of single numbers, so from one draw; a mean of many is smoother for a deep sample.
+    logs = taxa_table(levelled.drawn(seed), taxonomy, settings["rank"], settings["top"])
     if logs.shape[1] >= 2:
-        taxa = taxa_correlations(logs, table[list(tested["factor"])], orders_of, part_of, space_of)
+        taxa = taxa_correlations(logs, table[list(tested["factor"])], orders_of, part_of, space_of, times)
         c.write_table(out / "taxa_correlations.tsv", taxa)
         tables.append(
             (
@@ -647,7 +706,8 @@ def main(argv=None):
         if len(sure):
             top = sure.loc[sure["spearman"].abs().idxmax()]
             zh = (
-                f"主要类群和因子的 {int(taxa['p'].notna().sum())} 个相关里，校正后有 {len(sure)} 个显著；最强的是 {top['taxon']} 和 "
+                f"主要类群和因子的 {int(taxa['p'].notna().sum())} 个相关里，校正后有 {len(sure)} 个显著"
+                f"{'；最强的是 ' if len(sure) > 1 else '：'}{top['taxon']} 和 "
                 f"{top['factor']}（Spearman ρ = {top['spearman']:.2f}）。"
             )
             en = f"{len(sure)} of {int(taxa['p'].notna().sum())} taxon-factor correlations are significant; strongest: {top['taxon']} with {top['factor']} (rho {top['spearman']:.2f})."
@@ -663,18 +723,18 @@ def main(argv=None):
                 if len(stays):
                     best = stays.loc[stays["spearman"].abs().idxmax()]
                     zh += (
-                        f"扣除地理位置的影响后还剩 {len(stays)} 个，其中最强的是 {best['taxon']} 和 "
-                        f"{best['factor']}（ρ = {best['spearman']:.2f}）。"
+                        f"扣除地理位置的影响后还剩 {len(stays)} 个{'，其中最强的是 ' if len(stays) > 1 else '：'}"
+                        f"{best['taxon']} 和 {best['factor']}（ρ = {best['spearman']:.2f}）。"
                     )
                     en += (
                         f" Allowing for nearness, {len(stays)} remain, the strongest being {best['taxon']} with "
                         f"{best['factor']} (rho {best['spearman']:.2f})."
                     )
                 else:
-                    zh += "但扣除地理位置的影响后一个都不剩：这些相关多半只是因为离得近的地方本来就相似。"
+                    zh += "但扣除地理位置的影响后一个都不剩：这些相关可能只是因为离得近的地方本来就相似，也可能是样品太少，分不开。"
                     en += (
-                        " None of them remains once nearness is allowed for: they are likely to come from "
-                        "nearby places being alike."
+                        " None of them remains once nearness is allowed for: they may come from nearby places "
+                        "being alike, or the samples are too few to tell."
                     )
         else:
             zh = f"主要类群和因子的 {int(taxa['p'].notna().sum())} 个相关，校正后没有一个显著。"
@@ -725,28 +785,38 @@ def main(argv=None):
             "没有用上经纬度，不能排除“离得近所以又像、土壤又一样”造成的假关系。",
             "Without coordinates, relations caused by nearness alone cannot be excluded.",
         )
-    how = (
-        f"置换只在 {settings['block']} 内进行，并扣除 {settings['block']} 的差别；"
-        if blocks is not None
-        else ""
-    )
+    how = f"置换只在 {block} 内进行，并扣除 {block} 的差别；" if blocks is not None else ""
     beyond = (
         "；空间用经纬度和正相关的 Moran 特征向量（dbMEM）表示，“扣除地理位置”和其余检验的 p 值来自保持空间自相关的随机替代数据（Moran 谱随机化），并以前向选择出的空间变量为条件再检验一次，取较大的 p 值"
         if place is not None
         else ""
     )
+    even, averaged, one_draw = "用相对丰度", "", ""
+    even_en, one_draw_en = "of relative abundance", ""
+    if levelled.reads is not None:
+        even, averaged = f"每个样品统一到 {levelled.reads:,} 条 reads 后", f"（随机抽 {draws} 次，取平均）"
+        one_draw = "取其中一次抽取（没测到的按半条 read 算），"
+        even_en = f"among samples cut to {levelled.reads:,} reads (mean of {draws} random draws)"
+        one_draw_en = " in one of these draws, with half a read for taxa not detected"
+    if levelled.reads is not None and levelled.abundance.sum().nunique() > 1:
+        notes.say(
+            f"为了不让测得深的样品占便宜，每个样品都只用 {levelled.reads:,} 条 reads。类群的相关只用了一次随机抽取，"
+            "换一个随机种子（--set seed=2），刚过界限和差一点过界限的会有出入。",
+            f"{levelled.reads:,} reads of every sample were used, so that deeper samples have no advantage. The taxa "
+            "were judged in one random draw; with another seed (--set seed=2) those close to the limit may change.",
+        )
     c.write_summary(
         out / "summary.json",
         module="environment_links",
         question=QUESTION,
         method={
-            "zh": f"对相对丰度计算 Bray-Curtis 距离，用基于距离的冗余分析（dbRDA）检验环境因子，{times} 次置换，{how}R² 为校正值，"
+            "zh": f"{even}计算 Bray-Curtis 距离{averaged}，用基于距离的冗余分析（dbRDA）检验环境因子，{times} 次置换，{how}R² 为校正值，"
             f"p 值用 Benjamini-Hochberg 法校正；多因子模型先按 VIF ≤ {settings['max_vif']} 去掉重复的因子，再用双重停止准则前向选择{beyond}。"
-            "主要类群做中心对数比变换后与各因子计算 Spearman 相关。"
+            f"主要类群{one_draw}做中心对数比变换后与各因子计算 Spearman 相关。"
             "距离衰减用 Mantel 秩相关，p 是双侧的（vegan 的 mantel 给的是单侧，所以那边的 p 约为这里的一半）。",
-            "en": f"Bray-Curtis distances of relative abundance were related to factors by distance-based redundancy analysis "
+            "en": f"Bray-Curtis distances {even_en} were related to factors by distance-based redundancy analysis "
             f"({times} permutations"
-            + (f" within {settings['block']}" if blocks is not None else "")
+            + (f" within {block}" if blocks is not None else "")
             + "), with adjusted R2 and "
             f"Benjamini-Hochberg adjustment; collinear factors were removed (VIF limit {settings['max_vif']}) before forward selection with "
             "two stopping rules"
@@ -756,7 +826,7 @@ def main(argv=None):
                 if place is not None
                 else ""
             )
-            + ". Main taxa were correlated with factors by Spearman rank correlation of centred log-ratios. Distance "
+            + f". Main taxa were correlated with factors by Spearman rank correlation of centred log-ratios{one_draw_en}. Distance "
             "decay was tested by a rank Mantel test with a two-sided p (vegan's mantel reports a one-sided p, about "
             "half of this one).",
         },
@@ -788,7 +858,7 @@ def partition_table(parts, sets, space_names, g, orders, space):
     return table
 
 
-def taxa_correlations(logs, table, orders_of, blocks, space_of):
+def taxa_correlations(logs, table, orders_of, blocks, space_of, times):
     """Spearman of every taxon with every factor on the samples where the factor is known; one BH family."""
     pieces = []
     for name in table.columns:
@@ -809,8 +879,9 @@ def taxa_correlations(logs, table, orders_of, blocks, space_of):
                 "p": p[:, 0],
             }
         )
-        # Nearness makes these correlations as well, so they get the same surrogate test as the factors
-        if space := space_of(known):
+        # Nearness makes these correlations as well, so they get the same surrogate test as the factors; with as
+        # many copies as permutations, since p of 0.001 is not enough once hundreds of tests are adjusted.
+        if space := space_of(known, times):
             piece["p_beyond_space"] = o.spatial_correlation_p(
                 logs[known].to_numpy(), table.loc[known, [name]].to_numpy(), space
             )
