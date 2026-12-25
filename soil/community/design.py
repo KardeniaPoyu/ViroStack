@@ -3,6 +3,7 @@
 - independent_samples: the tables a module goes on with, and what the reader has to know about the design;
 - chosen_by_group: whether features were left out by looking at the groups that are to be compared;
 - copies, without_copies: samples whose numbers are the same throughout, one sample entered twice;
+- equally_many: as many samples from every plot, before they are merged;
 - merge_replicates: repeated cores or repeated sequencing of one plot become one sample;
 - one_per_block: the samples of one group in one block become one sample too;
 - block_kind: whether a block column crosses the groups, or names the plots themselves;
@@ -105,20 +106,23 @@ def independent_samples(
     if kind != CROSSED:
         block = None
     if unit is not None:
-        before, sheet, name = abundance.shape[1], groups, unit
-        plots = c.group_labels(groups, unit)
+        sheet, name, plots = groups, unit, c.group_labels(groups, unit)
         shared = block_kind(labels, plots) == CROSSED and seldom_shared(groups, unit, group)
         if shared:
             name = f"{unit} {group}"
             sheet = groups.assign(**{name: [f"{u} {g}" for u, g in zip(plots, labels)]})
-        repeats = sheet[name].value_counts()
+        too, too_en = (f"、{group} 也相同", f" and {group}") if shared else ("", "")
+        plot = (
+            f"{unit} 列相同{too}的样品算同一块地。",
+            f"Samples with the same {unit}{too_en} count as one plot.",
+        )
+        kept = equally_many(abundance, sheet[name], labels, notes, plot, counts)
         same = [group] if block is None else [group, block]
-        abundance, sheet = merge_replicates(abundance, sheet, name, same, counts)
+        abundance, sheet = merge_replicates(abundance[kept], sheet.loc[kept], name, same, counts)
         groups = sheet[groups.columns]
         labels = groups[group]
-        after = abundance.shape[1]
+        before, after = len(kept), abundance.shape[1]
         if after < before:
-            too, too_en = (f"、{group} 也相同", f" and {group}") if shared else ("", "")
             notes.append(
                 both(
                     f"{unit} 列相同{too}的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {after} 个"
@@ -128,7 +132,6 @@ def independent_samples(
                     "counts those.",
                 )
             )
-            notes += unequal_merging(repeats)
     if strict and block is not None and unit is None:
         data = one_per_block(Samples(abundance, groups, labels, groups[block], notes), group, block, counts)
         abundance, groups, labels, notes = data.abundance, data.groups, data.labels, data.notes
@@ -218,19 +221,75 @@ def one_per_block(data: Samples, group: str, block: str | None, counts: bool = T
     cells = pd.Series([f"{b} {g}" for b, g in zip(data.block, data.labels)], data.labels.index)
     if cells.is_unique:
         return data
-    name = f"{block} {group}"
-    before, sheet = len(cells), data.groups.assign(**{name: cells})
-    abundance, sheet = merge_replicates(data.abundance, sheet, name, [group, block], counts)
+    name, notes = f"{block} {group}", list(data.notes)
+    kept = equally_many(data.abundance, cells, data.labels, notes, in_one_block(block), counts)
+    sheet = data.groups.assign(**{name: cells}).loc[kept]
+    abundance, sheet = merge_replicates(data.abundance[kept], sheet, name, [group, block], counts)
+    merged, merged_en = how_merged(len(kept), abundance.shape[1], counts)
     note = both(
-        f"同一个 {block} 里同一组的样品算一个：{before} 个样品合并成 {abundance.shape[1]} 个"
-        f"（{'reads 相加' if counts else '取平均'}），只在 {block} 内比较。如果它们来自几块互不相干的地，请在分组表里加一列"
+        f"同一个 {block} 里同一组的样品算一个{merged}，只在 {block} 内比较。如果它们来自几块互不相干的地，请在分组表里加一列"
         "写明每个样品是哪块地，加 --set unit=列名 重跑，就会分开算。",
-        f"Samples of one group in one {block} count as one: {before} samples were merged into "
-        f"{abundance.shape[1]} ({'reads added' if counts else 'averaged'}) and compared within {block}. If they "
+        f"Samples of one group in one {block} count as one{merged_en}, compared within {block}. If they "
         "are plots of their own, name the plot of every sample in a column and run again with --set unit=COLUMN.",
     )
     groups = sheet.drop(columns=name)
-    return Samples(abundance, groups, groups[group], groups[block], [*data.notes, note])
+    return Samples(abundance, groups, groups[group], groups[block], [*notes, note])
+
+
+def how_merged(before: int, after: int, counts: bool) -> tuple[str, str]:
+    """How many samples became how many, to end a sentence with; nothing if every plot had a single one left."""
+    if after == before:
+        return "", ""
+    return (
+        f"：{before} 个样品合并成 {after} 个（{'reads 相加' if counts else '取平均'}）",
+        f": {before} samples were merged into {after} ({'reads added' if counts else 'averaged'})",
+    )
+
+
+def in_one_block(block: str) -> tuple[str, str]:
+    return f"同一个 {block} 里同一组的样品算一个。", f"Samples of one group in one {block} count as one."
+
+
+def equally_many(
+    table: pd.DataFrame,
+    plots: pd.Series,
+    labels: pd.Series | None,
+    notes: list,
+    plot: tuple[str, str],
+    counts: bool = True,
+) -> pd.Index:
+    """The samples to merge: equally many from every plot, as far as there are, those with the most reads.
+
+    At the same number of reads several samples put together hold more kinds than one: in published soils two
+    from one place 1.14 times as many. Where one group has one core per plot and the other three, communities
+    that are alike then differ in richness in 76 of 100 simulated experiments and in composition in 44; with
+    equal numbers in 3 and 5 (the third design of tests/test_false_findings.py). ``plots`` names the plot of
+    every sample, and ``plot`` says for ``notes`` what makes samples one plot (Chinese, English). The number
+    taken is the largest that nine plots in ten of every group have.
+    """
+    size = plots.groupby(plots.to_numpy(), sort=False).size()
+    if size.nunique() == 1:
+        return plots.index
+    group = pd.Series("", size.index)
+    if labels is not None:
+        group = labels[plots.index].groupby(plots.to_numpy(), sort=False).first()
+    number = int(min(np.sort(sizes)[len(sizes) // 10] for _, sizes in size.groupby(group)))
+    reads = table[plots.index].sum() if counts else pd.Series(0, plots.index)
+    ranked = plots[reads.sort_values(ascending=False, kind="stable").index]
+    kept = plots.index[(ranked.groupby(ranked.to_numpy()).cumcount() < number)[plots.index]]
+    short, few, many = int((size < number).sum()), size.min(), size.max()
+    said = f"{plot[0]}各块地的样品数不一样（{few} 到 {many} 个），而几个样品合在一起，测到的种类天然就多，光这一点就能造出假差别"
+    said_en = f"{plot[1]} The plots have unequal numbers of samples ({few} to {many}), and several samples put together "
+    said_en += "hold more kinds than one, which alone makes false differences"
+    if len(kept) < len(plots):
+        said += f"，所以每块地只用{' reads 最多的' if counts else ''} {number} 个：{len(plots)} 个样品用了 {len(kept)} 个"
+        said_en += f"; so {number} of every plot{', those with the most reads,' if counts else ''} were taken, {len(kept)} "
+        said_en += f"of {len(plots)} samples"
+    if short:
+        said += f"。有 {short} 块地不到 {number} 个，它们的种类会显得少一点"
+        said_en += f". {short} plots have fewer and look a little poorer"
+    notes.append(both(f"{said}。", f"{said_en}."))
+    return kept
 
 
 def copies(abundance: pd.DataFrame) -> list[list[str]]:
@@ -316,21 +375,6 @@ def block_kind(labels: pd.Series, block: pd.Series | None) -> str:
     if ((table > 0).sum(axis=1) > 1).any():
         return CROSSED
     return NESTED if (table.sum(axis=1) > 1).any() else NONE
-
-
-def unequal_merging(repeats: pd.Series) -> list[dict[str, str]]:
-    """A note if plots were merged from unequal numbers of samples, given these numbers."""
-    few, many = repeats.min(), repeats.max()
-    if few == many:
-        return []
-    return [
-        both(
-            f"各块地合并的样品数不一样（{few} 到 {many} 个）。合并得多的那些会显得种类更多，"
-            "这和分组、土壤性质都无关；最好每块地取一样多的样品。",
-            f"The plots were merged from unequal numbers of samples ({few} to {many}). Those with more look richer "
-            "for that reason alone; sample every plot equally often.",
-        )
-    ]
 
 
 def seldom_shared(groups: pd.DataFrame, name: str, column: str) -> bool:

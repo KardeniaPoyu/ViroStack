@@ -459,7 +459,10 @@ def main(argv=None):
             )
         )
     if settings["block"]:
-        counts, labels, repeats = merge_repeats(counts, labels, c.group_labels(groups, settings["block"]))
+        blocks = c.group_labels(groups, settings["block"])[counts.columns]
+        cells = pd.Series([f"{g}|{b}" for g, b in zip(labels, blocks)], counts.columns)
+        kept = design.equally_many(counts, cells, labels, limits, design.in_one_block(settings["block"]))
+        counts, labels, repeats = merge_repeats(counts[kept], labels[kept], blocks[kept])
         if repeats:
             limits.append(
                 text(

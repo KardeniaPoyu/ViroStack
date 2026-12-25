@@ -480,6 +480,11 @@ def main():
     wanted = settings["variables"] or []
     wanted = [wanted] if isinstance(wanted, str) else list(wanted)
     environment = c.numeric_variables(groups, wanted) if wanted else None
+    if settings["block"]:
+        cells = pd.Series([f"{g}|{b}" for g, b in zip(labels, blocks)], counts.columns)
+        kept = design.equally_many(counts, cells, labels, limits, design.in_one_block(settings["block"]))
+        counts, labels, blocks = counts[kept], labels[kept], blocks[kept]
+        environment = None if environment is None else environment.loc[kept]
     counts, repeats = merge_repeats(counts, labels, blocks)
     if repeats:
         keys = np.array([f"{g}|{b}" for g, b in zip(labels, blocks)])

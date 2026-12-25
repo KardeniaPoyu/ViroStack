@@ -1,9 +1,11 @@
-"""No module may take sequencing depth, or the cores of one plot, for biology.
+"""No module may take sequencing depth, or the cores of the plots, for biology.
 
 Soils of two groups hold the same kind of community and the same genes, so whatever a module calls a difference, a
 relation or an indicator here is false. In the first design one group was sequenced twenty times deeper, and pH
 rises with depth. In the second every field has one plot of each group and three cores were taken from every plot,
-which are no three plots. The modules for which this went wrong once had passed their own tests.
+which are no three plots. In the third the plots of one group have three cores and those of the other a single one:
+three cores put together hold more kinds than one. The modules for which this went wrong once had passed their own
+tests.
 """
 
 import json
@@ -73,25 +75,32 @@ NO_CLAIM = {
     "secondary_metabolites": "works on contigs and accounts for their lengths",
 }
 SETS, SLOW = 10, {"group_prediction": 4, "differential_abundance": 6, "cooccurrence_network": 6}
+# Cores of a plot of the first and of the second group, and how unlike they are, as a share of what the plots differ
+# by. With 1.5, two cores hold 1.10 times as many kinds as one at the same number of reads; two samples from one place
+# of 88 published soils (Lauber et al. 2009) hold 1.14 times as many.
+DESIGNS = {"depth": (1, 1, 0), "cores": (3, 3, 0.5), "uneven": (1, 3, 1.5)}
 
 
-def soils(folder, seed, cores=False):
+def soils(folder, seed, design):
     """Tables of taxa, of the genes of a catalogue and of KOs; twenty plots that differ by chance alone. Those of
-    one group are sequenced deeper, or, with ``cores``, there are ten fields with two plots each and three cores."""
+    one group are sequenced deeper, or there are ten fields with two plots each and the cores of ``DESIGNS``."""
     rng = np.random.default_rng((5, seed))
-    side = np.repeat([0, 1] * 10, 3) if cores else np.repeat([0, 1], 10)
-    plot = np.repeat(np.arange(20), 3) if cores else np.arange(20)
+    *cores, unlike = DESIGNS[design]
+    deeper = design == "depth"
+    of_plot = np.repeat([0, 1], 10) if deeper else np.tile([0, 1], 10)
+    plot = np.repeat(np.arange(20), np.array(cores)[of_plot])
+    side = of_plot[plot]
     names = [f"S{i + 1}" for i in range(len(side))]
 
     def counted(rows, spread, noise, shallow, deep, file, index):
         """Write a table of counts; returns the reads to expect of every row at the lower depth."""
         weight = rng.normal(0, spread, len(rows))[:, None]
-        weight = weight + rng.normal(0, noise, (len(rows), len(set(plot))))[:, plot]
-        if cores:
-            weight += rng.normal(0, noise / 2, weight.shape)
+        weight = weight + rng.normal(0, noise, (len(rows), 20))[:, plot]
+        if unlike:
+            weight += rng.normal(0, noise * unlike, weight.shape)
         weight = np.exp(weight)
         weight /= weight.sum(axis=0)
-        reads = rng.multinomial(np.where(side, deep, shallow) if not cores else 4 * shallow, weight.T).T
+        reads = rng.multinomial(np.where(side, deep, shallow) if deeper else 4 * shallow, weight.T).T
         table = pd.DataFrame(reads, rows, names)
         table[table.sum(axis=1) > 0].to_csv(folder / f"{file}.tsv", sep="\t", index_label=index)
         return weight.mean(axis=1) * shallow
@@ -118,18 +127,29 @@ def soils(folder, seed, cores=False):
         for g, name in zip(genes[(expected > 0.7) & (expected < 1.5)], classes)
     ]
     (folder / "rgi.tsv").write_text(head + "".join(rows))
-    ph = np.round(5 + (0 if cores else 2) * side + rng.uniform(0, 1, len(set(plot)))[plot], 2)
+    ph = np.round(5 + (0 if design == "cores" else 2) * side + rng.uniform(0, 1, 20)[plot], 2)
     groups = pd.DataFrame({"sample": names, "group": np.array(["a", "b"])[side], "pH": ph})
     groups["field"] = [f"F{p // 2}" for p in plot]
+    groups["plot"] = [f"P{p}" for p in plot]
+    if design != "uneven":
+        groups = groups.drop(columns="plot")
     groups.to_csv(folder / "groups.tsv", sep="\t", index=False)
 
 
-@pytest.fixture(scope="module", params=["depth", "cores"])
+@pytest.fixture(scope="module", params=DESIGNS)
 def data(tmp_path_factory, request):
     folders = [tmp_path_factory.mktemp(request.param) for _ in range(SETS)]
     for seed, folder in enumerate(folders):
-        soils(folder, seed, request.param == "cores")
-    return folders, {"block": "field"} if request.param == "cores" else {}
+        soils(folder, seed, request.param)
+    return folders, request.param
+
+
+def repeats(name, design):
+    """The setting that tells a module which samples belong together."""
+    if design == "uneven":
+        spec = yaml.safe_load((ROOT / "modules" / name / "module.yaml").read_text(encoding="utf-8"))
+        return {"unit" if "unit" in spec["settings"] else "block": "plot"}
+    return {"block": "field"} if design == "cores" else {}
 
 
 def false_claims(name, folder, design, python, env):
@@ -137,7 +157,7 @@ def false_claims(name, folder, design, python, env):
     command = [python, str(ROOT / "modules" / name / "run.py"), "--out", str(folder / name)]
     for key, table in {**inputs, "groups": "groups"}.items():
         command += ["--input", f"{key}={folder / table}.tsv"]
-    for key, value in {"group": "group", **settings, **design}.items():
+    for key, value in {"group": "group", **settings, **repeats(name, design)}.items():
         command += ["--set", f"{key}={json.dumps(value)}"]
     env = {**env, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}  # four at a time, one core each
     done = subprocess.run(command, env=env, capture_output=True, text=True)

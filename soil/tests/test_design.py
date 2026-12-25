@@ -66,10 +66,48 @@ def test_samples_of_one_group_in_one_block_can_be_made_one():
     data = design.independent_samples(abundance, groups, "use", block="site")
     assert data.abundance.shape[1] == 6 and data.block is not None
     data = design.one_per_block(data, "use", "site")
-    assert list(data.abundance.iloc[0]) == [3, 3, 10, 5]  # x: a a, b; y: b b, a
-    assert list(data.labels) == list("abba") and list(data.block) == list("xxyy")
-    assert "6 个样品合并成 4 个" in data.notes[-1]["zh"]
+    # x: a a, b; y: b b, a: a single one of each, that with the most reads
+    assert list(data.abundance.iloc[0]) == [2, 3, 5, 6]
+    assert list(data.labels) == list("abab") and list(data.block) == list("xxyy")
+    assert "6 个样品用了 4 个" in data.notes[-2]["zh"] and "合并" not in data.notes[-1]["zh"]
     assert design.one_per_block(data, "use", "site") is data  # nothing left to merge
+    groups = table(use="aabbbbaa", site="xxxxyyyy")
+    data = design.independent_samples(
+        numbers := pd.DataFrame([range(8)], columns=groups.index), groups, "use", "site"
+    )
+    data = design.one_per_block(data, "use", "site")
+    assert list(data.abundance.iloc[0]) == [1, 5, 9, 13] and numbers.shape[1] == 8
+    assert "8 个样品合并成 4 个（reads 相加）" in data.notes[-1]["zh"] and len(data.notes) == 1
+
+
+def test_as_many_samples_are_taken_from_every_plot():
+    """Three cores put together hold more kinds than one, at any number of reads."""
+    plots = pd.Series(list("ppqqqrrr"), [f"S{i}" for i in range(8)])
+    reads = pd.DataFrame([[5, 9, 1, 7, 7, 3, 2, 8]], columns=plots.index)
+    said = []
+    kept = design.equally_many(reads, plots, None, said, ("同一块地。", "One plot."))
+    assert list(kept) == ["S0", "S1", "S3", "S4", "S5", "S7"]  # the most reads, in the order of the table
+    assert "（2 到 3 个）" in said[0]["zh"] and "只用 reads 最多的 2 个：8 个样品用了 6 个" in said[0]["zh"]
+    # Shares have no reads to choose by; with equal numbers there is nothing to do or say
+    kept = design.equally_many(reads, plots, None, said, ("", ""), counts=False)
+    assert list(kept) == ["S0", "S1", "S2", "S3", "S5", "S6"] and "reads" not in said[1]["zh"]
+    assert list(design.equally_many(reads.iloc[:, 2:], plots[2:], None, [], ("", ""))) == list(
+        plots.index[2:]
+    )
+
+
+def test_one_poor_plot_does_not_cost_the_others_their_samples():
+    """Nine plots in ten of every group have the number that is taken; the tenth is named."""
+    plots = pd.Series(np.repeat(np.arange(20), 3), [f"S{i}" for i in range(60)])[2:]
+    labels = pd.Series(np.where(plots < 10, "a", "b"), plots.index)
+    reads = pd.DataFrame(np.ones((1, 58)), columns=plots.index)
+    said = []
+    assert len(design.equally_many(reads, plots, labels, said, ("", ""))) == 58
+    assert "有 1 块地不到 3 个" in said[0]["zh"] and "用了" not in said[0]["zh"]
+    # Two of ten in one group are too many, although they are only two of twenty
+    plots, labels = plots.drop(["S3", "S4"]), labels.drop(["S3", "S4"])
+    assert len(design.equally_many(reads, plots, labels, said, ("", ""))) == 20
+    assert "只用 reads 最多的 1 个：56 个样品用了 20 个" in said[1]["zh"] and "不到" not in said[1]["zh"]
 
 
 def test_cores_of_the_one_plot_a_treatment_has_in_a_block_are_one_sample():
@@ -269,7 +307,7 @@ def test_places_that_seldom_hold_two_kinds_of_soil_are_repeats():
     abundance = pd.DataFrame(np.random.default_rng(2).integers(1, 90, (20, 40)), columns=sheet.index)
     data = design.independent_samples(abundance, sheet, "land", unit="specific_location")
     assert data.abundance.shape[1] == 22 and data.block is None  # 18 valleys, and two that count twice
-    assert "specific_location 列相同、land 也相同的样品" in data.notes[0]["zh"]
+    assert data.notes[0]["zh"].startswith("specific_location 列相同、land 也相同的样品算同一块地。")
     assert list(data.groups.columns) == list(sheet.columns) and "valley 0 field" in data.groups.index
     # A number that comes back in every group names no plot
     sheet["specific_location"] = [f"plot {i % 20}" for i in range(40)]

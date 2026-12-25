@@ -28,16 +28,17 @@ def independent_units(abundance, groups, factors, block, group, counts, notes, u
     if unit is not None and not groups[unit].is_unique:
         if group is not None and (groups.groupby(unit)[group].nunique() > 1).any():
             group = None
-        before, same = len(groups), [] if block is None else [block]
-        repeats = groups[unit].value_counts()
-        abundance, groups = design.merge_replicates(abundance, groups, unit, same, counts)
-        notes.say(
-            f"{unit} 列相同的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {len(groups)} 个"
-            f"（{'reads 相加' if counts else '取平均'}，环境因子取平均），所有检验以合并后的样品为单位。",
-            f"Samples with the same {unit} repeat one plot and are not independent: {before} samples were merged into "
-            f"{len(groups)} ({'reads added' if counts else 'averaged'}, factors averaged), and every test counts those.",
-        )
-        notes += design.unequal_merging(repeats)
+        plot = f"{unit} 列相同的样品算同一块地。", f"Samples with the same {unit} count as one plot."
+        kept = design.equally_many(abundance, groups[unit], None, notes, plot, counts)
+        before, same = len(kept), [] if block is None else [block]
+        abundance, groups = design.merge_replicates(abundance[kept], groups.loc[kept], unit, same, counts)
+        if len(groups) < before:
+            notes.say(
+                f"{unit} 列相同的样品是同一块地的重复，不能当独立样品：已把 {before} 个样品合并成 {len(groups)} 个"
+                f"（{'reads 相加' if counts else '取平均'}，环境因子取平均），所有检验以合并后的样品为单位。",
+                f"Samples with the same {unit} repeat one plot and are not independent: {before} samples were merged into "
+                f"{len(groups)} ({'reads added' if counts else 'averaged'}, factors averaged), and every test counts those.",
+            )
     if block is None or groups[block].is_unique:
         return abundance, groups, None, group
     cells = groups[block].to_numpy()
@@ -47,15 +48,14 @@ def independent_units(abundance, groups, factors, block, group, counts, notes, u
         return abundance, groups, block, group
     if group is not None and (groups[group].groupby(cells).nunique() > 1).any():
         group = None
-    before, repeats = len(groups), groups[block].value_counts()
-    abundance, groups = design.merge_replicates(abundance, groups, block, [], counts)
+    plot = f"同一个 {block} 的样品算同一块地。", f"Samples with the same {block} count as one plot."
+    kept = design.equally_many(abundance, groups[block], None, notes, plot, counts)
+    abundance, groups = design.merge_replicates(abundance[kept], groups.loc[kept], block, [], counts)
+    merged, merged_en = design.how_merged(len(kept), len(groups), counts)
     notes.say(
-        f"环境因子每个 {block} 只有一个值，所以 {before} 个样品按 {block} 合并（{'reads 相加' if counts else '取平均'}），"
-        f"独立单位是 {len(groups)} 个。",
-        f"Factors have one value per {block}: {before} samples were merged into {len(groups)} units "
-        f"({'reads added' if counts else 'averaged'}).",
+        f"环境因子每个 {block} 只有一个值，所以同一个 {block} 的样品算一个{merged}，独立单位是 {len(groups)} 个。",
+        f"Factors have one value per {block}, so its samples count as one{merged_en}; {len(groups)} units remain.",
     )
-    notes += design.unequal_merging(repeats)
     return abundance, groups, None, group
 
 
@@ -69,18 +69,22 @@ def one_per_plot(abundance, groups, factors, block, counts, notes):
             names[members] = f"{members[0]} +{len(members) - 1}"
     if names.is_unique:
         return abundance, groups
-    before, sheet = len(groups), groups.assign(**{"\0plot": names})
-    abundance, sheet = design.merge_replicates(abundance, sheet, "\0plot", [block], counts)
-    notes.say(
-        f"同一个 {block} 里环境因子完全一样的样品，多半来自同一块地，算一个：{before} 个样品合并成 {len(sheet)} 个"
-        f"（{'reads 相加' if counts else '取平均'}）。如果它们来自几块互不相干的地（比如几个小区施了一样多的肥），"
-        "请在分组表里加一列写明每个样品是哪块地，加 --set unit=列名 重跑，就会分开算。",
-        f"Samples of one {block} that agree in every factor probably come from one plot and count as one: {before} "
-        f"were merged into {len(sheet)} ({'reads added' if counts else 'averaged'}). If they are plots of their "
-        "own, given the same dose for example, name the plot of every sample in a column and run again with "
-        "--set unit=COLUMN.",
+    plot = (
+        f"同一个 {block} 里环境因子完全一样的样品算同一块地。",
+        f"Samples of one {block} that agree in every factor count ",
     )
-    notes += design.unequal_merging(names.value_counts())
+    plot = plot[0], plot[1] + "as one plot."
+    kept = design.equally_many(abundance, names, None, notes, plot, counts)
+    sheet = groups.assign(**{"\0plot": names}).loc[kept]
+    abundance, sheet = design.merge_replicates(abundance[kept], sheet, "\0plot", [block], counts)
+    merged, merged_en = design.how_merged(len(kept), len(sheet), counts)
+    notes.say(
+        f"同一个 {block} 里环境因子完全一样的样品，多半来自同一块地，算一个{merged}。如果它们来自几块互不相干的地"
+        "（比如几个小区施了一样多的肥），请在分组表里加一列写明每个样品是哪块地，加 --set unit=列名 重跑，就会分开算。",
+        f"Samples of one {block} that agree in every factor probably come from one plot and count as one{merged_en}. "
+        "If they are plots of their own, given the same dose for example, name the plot of every sample in a column "
+        "and run again with --set unit=COLUMN.",
+    )
     return abundance, sheet.drop(columns="\0plot")
 
 

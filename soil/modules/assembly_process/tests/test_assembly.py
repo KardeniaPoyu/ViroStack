@@ -269,6 +269,11 @@ def test_repeats_within_a_plot_are_one_sample(tmp_path):
     groups["plot"] = [f"P{i // 4}" for i in range(12)]
     done, record = go(tmp_path / "x", abundance, groups, group="land", block="plot")
     assert record["state"] == "not_applicable" and "x 3 个" in record["limits"][0]["zh"]
+    # Several samples put together hold more features than one: a single one is taken from every plot
+    groups["plot"] = [f"P{i}" for i in [0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]]
+    done, record = go(tmp_path / "y", abundance, groups, group="land", block="plot")
+    said = " ".join(limit["zh"] for limit in record["limits"])
+    assert "只用 reads 最多的 1 个：12 个样品用了 4 个" in said and "已经合并" not in said
 
 
 def two_groups(seed, spread, apart, samples=8):
