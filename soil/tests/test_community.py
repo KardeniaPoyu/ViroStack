@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -98,9 +99,27 @@ def test_names_in_chinese_are_drawn_not_boxed(tmp_path):
     if community.chinese_font() is None:
         pytest.skip("no font for Chinese on this machine")
     figure, axis = plt.subplots()
-    axis.set_ylabel("土壤 1")
+    axis.set_xticks([0, 1], ["样 1", "森 林"])  # made before the figure is saved
+    axis.set_ylabel("每百万条 reads")
     axis.set_title("固氮（N2→NH4+）")
     with warnings.catch_warnings():
         warnings.simplefilter("error", UserWarning)
+        figure.tight_layout()  # the layout pass draws the labels, and drew them as boxes
         community.save_figure(figure, tmp_path / "x")
     plt.close(figure)
+
+
+def test_a_column_of_repeated_sampling_is_found_and_one_of_single_samples_is_not():
+    frame = pd.DataFrame(
+        {
+            "group": ["a"] * 6 + ["b"] * 6,
+            "plot": [f"p{i // 3}" for i in range(12)],
+            "ph": [f"{5 + i / 10}" for i in range(12)],
+            "pair": [f"q{i % 6}" for i in range(12)],  # a block that spans both groups: not a repeat
+        },
+        index=[f"s{i}" for i in range(12)],
+    )
+    found = community.repeated_samples(frame, frame["group"], skip=["group"])
+    assert list(found) == ["plot"] and found["plot"][0] == ("p0", ["s0", "s1", "s2"])
+    limits = community.repeats_limit(frame, frame["group"], ["group"], "差别")
+    assert "--set block=plot" in limits[0]["zh"] and len(limits) == 1

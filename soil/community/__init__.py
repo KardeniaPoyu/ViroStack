@@ -138,6 +138,25 @@ def repeated_samples(groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str
     return found
 
 
+def repeats_limit(groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str], what: str) -> list[dict]:
+    """A limit for every column that looks like repeated sampling; ``what`` is what would be reported wrongly."""
+    limits = []
+    for column, found in repeated_samples(groups, labels, skip).items():
+        listed = "、".join(f"{value}（{len(members)} 个）" for value, members in found[:3])
+        more = "，等等" if len(found) > 3 else ""
+        limits.append(
+            {
+                "zh": f"分组表的 {column} 列里，同一个取值有好几个样品：{listed}{more}。如果这是同一块地或同一份样品重复取的，"
+                f"它们不是各自独立的样品，现在却被当成独立的来比较，很容易报出本来没有的{what}；"
+                f"请加 --set block={column} 重跑，让它们先合并成一个单位。如果它们确实是各自独立的样品，可以不管这条。",
+                "en": f"Several samples share one value of {column!r} in one group: {listed}. If these are repeated samples "
+                f"of one plot they are not independent, and comparing them as such reports differences that are not "
+                f"there; rerun with --set block={column}.",
+            }
+        )
+    return limits
+
+
 def numeric_variables(groups: pd.DataFrame, columns: Iterable[str]) -> pd.DataFrame:
     """Environmental variables as floats; missing cells become NaN and stay the caller's decision."""
     result = {}
@@ -244,6 +263,7 @@ def save_figure(figure: Any, stem: Path | str) -> list[str]:
     stem = Path(stem)
     add_chinese_font(figure)
     with matplotlib.rc_context({"pdf.fonttype": 42, "svg.fonttype": "none"}):
+        add_chinese_font(figure)
         figure.savefig(f"{stem}.pdf", bbox_inches="tight", metadata={"CreationDate": None})
         figure.savefig(f"{stem}.png", bbox_inches="tight", dpi=300)
     return [f"{stem.name}.pdf", f"{stem.name}.png"]
@@ -345,3 +365,27 @@ def _plain(value: Any) -> Any:
     if isinstance(value, float) and not math.isfinite(value):
         return None
     return value
+
+
+def _use_chinese_font() -> None:
+    """Make the font available to every figure, not only to the ones saved from here.
+
+    A figure is laid out (tight_layout, draw) before it is saved, and the labels made then take the fonts
+    from the settings of matplotlib; without this the layout pass draws Chinese as boxes and says so in a
+    warning nobody reads.
+    """
+    try:
+        import matplotlib
+    except ImportError:  # a module that does not draw
+        return
+    name = chinese_font()
+    if name is None:
+        return
+    # A generic name like sans-serif stands for one font, so the fallback has to be in the family itself
+    family = matplotlib.rcParams["font.family"]
+    family = list(family) if isinstance(family, (list, tuple)) else [family]
+    if name not in family:
+        matplotlib.rcParams["font.family"] = [*family, name]
+
+
+_use_chinese_font()
