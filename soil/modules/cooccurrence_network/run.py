@@ -79,10 +79,17 @@ def build(counts, settings, labels=None):
     return table, limit, share
 
 
-def modules_of(graph, seed):
-    """Louvain communities, largest first."""
-    parts = nx.community.louvain_communities(graph, weight=None, seed=seed)
-    return sorted((sorted(p, key=str) for p in parts), key=lambda p: (-len(p), str(p[0])))
+def modules_of(graph, seed, tries=10):
+    """Louvain communities, largest first: the best of ``tries`` starts, since one start is a coin toss."""
+    best, found = None, []
+    for i in range(tries):
+        parts = nx.community.louvain_communities(graph, weight=None, seed=seed + i)
+        score = nx.community.modularity(graph, parts, weight=None)
+        found.append(len(parts))
+        if best is None or score > best[0]:
+            best = (score, parts)
+    parts = sorted((sorted(p, key=str) for p in best[1]), key=lambda p: (-len(p), str(p[0])))
+    return parts, sorted(found)
 
 
 def roles(graph, parts):
@@ -113,7 +120,7 @@ def shape(graph, seed):
     if m == 0:
         return {"nodes": n, "edges": 0}
     largest = graph.subgraph(max(nx.connected_components(graph), key=len))
-    parts = modules_of(graph, seed)
+    parts, _ = modules_of(graph, seed)
     return {
         "nodes": n,
         "edges": m,
@@ -383,6 +390,14 @@ def text(zh, en):
     return {"zh": zh, "en": en}
 
 
+def same_numbers(counts):
+    """Groups of samples whose numbers are the same throughout, in the order of the table."""
+    seen = {}
+    for name in counts.columns:
+        seen.setdefault(tuple(counts[name].to_numpy()), []).append(name)
+    return [group for group in seen.values() if len(group) > 1]
+
+
 def main(argv=None):
     inputs, settings, out = c.start(__file__, argv)
     counts = c.read_abundance(inputs["abundance"])
@@ -420,6 +435,21 @@ def main(argv=None):
             "丰度表里有小数，不是原始计数；这个方法要用 reads 条数估计误差，请换成没有标准化过的计数表。",
             "The table is not read counts, which this method needs.",
         )
+    doubled = same_numbers(counts)
+    if doubled:
+        # The same sample entered twice is not a second sample: it invents an agreement in every pair
+        keep = [name for group in doubled for name in group[1:]]
+        counts, labels = counts.drop(columns=keep), labels.drop(index=keep)
+        said = "；".join("、".join(group) + f"（留下 {group[0]}）" for group in doubled)
+        said_en = "; ".join(", ".join(group) + f" (kept {group[0]})" for group in doubled)
+        limits.append(
+            text(
+                f"这些样品的数字一模一样，是同一份数据重复录入，每组只算一个样品：{said}。"
+                "重复的样品会在每一对类群上造出一致的变化，让网络看起来更密。",
+                f"These samples hold the same numbers throughout and were counted once: {said_en}. A sample "
+                "entered twice invents agreement in every pair of taxa.",
+            )
+        )
     if settings["block"]:
         counts, labels, repeats = merge_repeats(counts, labels, c.group_labels(groups, settings["block"]))
         if repeats:
@@ -429,6 +459,31 @@ def main(argv=None):
                     f"{repeats} repeated samples were merged; {len(labels)} independent samples remain.",
                 )
             )
+    low = settings["draws"] < 30 or settings["permutations"] < 300
+    limits.append(
+        text(
+            "边数、聚类系数、模块性都来自随机抽样，换一个随机种子就会变。例子的数据（48 个样品、60 个类群）"
+            "在默认设置下换四个种子：边数 94–97，聚类系数 0.65–0.73，模块个数 3 或 4，另一张网的模块性 "
+            "0.018–0.061。所以这些数字只说明大致的量级，不要当精确值；比较各组请看“同样样品数”的那张表，"
+            "它用 20 次重复抽样和置换检验。"
+            + (
+                f"这次的 {settings['draws']} 次抽样、{settings['permutations']} 次置换还低于默认值"
+                "（30 和 300），变动会更大。"
+                if low
+                else ""
+            ),
+            "The edge count, clustering and modularity come from random draws and move with the seed: on the "
+            "example (48 samples, 60 features) four seeds at the defaults gave 94-97 edges, clustering "
+            "0.65-0.73, three or four modules, and modularity 0.018-0.061 in the other network. Read them as "
+            "orders of magnitude; compare groups with the equal-size table, which repeats the sampling 20 times."
+            + (
+                f" This run used {settings['draws']} draws and {settings['permutations']} permutations, below "
+                "the defaults of 30 and 300, so the movement is larger."
+                if low
+                else ""
+            ),
+        )
+    )
     sizes = {n: int((labels == n).sum()) for n in dict.fromkeys(labels)}
     enough = [n for n in sizes if sizes[n] >= least]
     small = [n for n in sizes if sizes[n] < least]
@@ -492,7 +547,7 @@ def main(argv=None):
             "nodes": pd.DataFrame(),
         }
         if len(graph):
-            info = roles(graph, modules_of(graph, settings["seed"]))
+            info = roles(graph, modules_of(graph, settings["seed"])[0])
             info["degree"] = [graph.degree(n) for n in info.index]
             info["positive_links"] = [
                 sum(d["sign"] == "positive" for d in graph[n].values()) for n in info.index
@@ -583,6 +638,18 @@ def main(argv=None):
                 "values": {"network": name, "samples": net["samples"], "features": net["features"], **values},
             }
         )
+        # Louvain starts at random: a module count that moves with the start is not a result
+        _, counted = modules_of(graph, settings["seed"])
+        if counted[0] != counted[-1]:
+            limits.append(
+                text(
+                    f"{shown(name)}的模块个数不稳：换算法的随机起点会得到 {counted[0]} 到 {counted[-1]} 个"
+                    f"（这里写的 {values['modules']} 个是模块性最高的那次）。模块的划分只能当作粗略的分组。",
+                    f"{name}: the number of modules moves between {counted[0]} and {counted[-1]} with the "
+                    f"starting point of the algorithm ({values['modules']} is the best of them); treat the "
+                    "division into modules as rough.",
+                )
+            )
         hubs = net["nodes"][
             net["nodes"]["role"].isin(["network hub", "module hub", "connector"])
         ].sort_values("degree", ascending=False, kind="stable")

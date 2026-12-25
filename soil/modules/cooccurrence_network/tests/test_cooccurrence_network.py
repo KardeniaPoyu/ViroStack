@@ -191,3 +191,36 @@ def test_one_feature_that_never_moves_does_not_cost_the_network_every_edge(tmp_p
     groups = pd.DataFrame({"g": ["a"] * 20 + ["b"] * 20}, index=counts.columns)
     record = launch(tmp_path, counts, groups, "group=g")
     assert record["state"] == "completed"
+
+
+def test_a_sample_entered_twice_is_counted_once(tmp_path):
+    """A copied column is not a second sample: it agrees with itself in every pair of taxa."""
+    counts = community(np.random.default_rng(4), 20)
+    counts["s19"] = counts["s3"]
+    groups = pd.DataFrame({"g": ["a"] * 20}, index=counts.columns)
+    record = launch(tmp_path, counts, groups, "group=g", "min_samples=15")
+    said = " ".join(v["zh"] for v in record["limits"])
+    assert "s3、s19（留下 s3）" in said and "每组只算一个样品" in said
+    counted = [f["values"]["samples"] for f in record["findings"] if "samples" in f.get("values", {})]
+    assert counted and all(n == 19 for n in counted)
+
+
+def test_the_modules_are_the_best_of_several_starts_and_the_noise_is_named(tmp_path):
+    """One Louvain start is a coin toss, and the topology numbers move with the seed either way."""
+    graph = nx.Graph()
+    for part in range(3):  # three cliques joined in a line: the division is clear
+        nodes = [f"{part}-{i}" for i in range(6)]
+        graph.add_edges_from((a, b) for i, a in enumerate(nodes) for b in nodes[i + 1 :])
+        if part:
+            graph.add_edge(f"{part - 1}-0", f"{part}-0")
+    parts, counted = run.modules_of(graph, 1)
+    assert len(parts) == 3 and counted[0] == counted[-1] == 3
+    best = nx.community.modularity(graph, parts, weight=None)
+    for seed in range(1, 6):
+        one = nx.community.louvain_communities(graph, weight=None, seed=seed)
+        assert nx.community.modularity(graph, one, weight=None) <= best + 1e-12
+    counts = community(np.random.default_rng(5), 20)
+    groups = pd.DataFrame({"g": ["a"] * 20}, index=counts.columns)
+    record = launch(tmp_path, counts, groups, "group=g", "min_samples=15")
+    said = " ".join(v["zh"] for v in record["limits"])
+    assert "换一个随机种子就会变" in said and "低于默认值" in said

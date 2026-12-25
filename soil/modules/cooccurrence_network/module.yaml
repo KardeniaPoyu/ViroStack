@@ -14,8 +14,8 @@ settings:
   min_prevalence: {default: 0.5, zh: 至少在多大比例的样品里测到的类群才进网络, en: Prevalence needed in a network}
   max_features: {default: 200, zh: 最多用平均丰度最高的几个类群, en: Most abundant features used}
   false_edges: {default: 0.05, zh: 边里允许有多大比例是偶然造成的, en: Expected share of chance edges}
-  draws: {default: 10, zh: 由计数估计真实比例时的抽样次数, en: Dirichlet draws}
-  permutations: {default: 100, zh: 定阈值和比较各组时的置换次数, en: Permutations for thresholds and comparisons}
+  draws: {default: 30, zh: 由计数估计真实比例时的抽样次数, en: Dirichlet draws}
+  permutations: {default: 300, zh: 定阈值和比较各组时的置换次数, en: Permutations for thresholds and comparisons}
   seed: {default: 1, zh: 随机种子, en: Random seed}
 outputs: [edges.tsv, nodes.tsv, topology.tsv, group_comparison.tsv, network.graphml, network.pdf, network.png, roles.pdf, roles.png, summary.json]
 tools:
