@@ -11,7 +11,7 @@ import pandas as pd
 
 import community as c
 
-FASTA = re.compile(r"\.(fa|fna|fasta|faa)(\.gz)?$", re.IGNORECASE)
+FASTA = re.compile(r"\.(fa|fna|ffn|faa|fasta)(\.gz)?$", re.IGNORECASE)
 KO = re.compile(r"(?<![A-Za-z0-9])K\d{5}(?!\d)")
 # Ribosomal proteins that nearly every bacterium and archaeon has once; all are among the 76 universal
 # single-copy genes of Manor & Borenstein 2015 Genome Biol. 16:53.
@@ -136,13 +136,13 @@ def fasta_files(folder: Path | str) -> dict[str, Path]:
         result[name] = path
     if not result:
         raise c.TableError(
-            f"{folder}: no FASTA files (names must end in .fa, .fna or .fasta, optionally .gz)"
+            f"{folder}: no FASTA files (names must end in .fa, .fna, .ffn, .faa or .fasta, optionally .gz)"
         )
     return result
 
 
-def read_fasta(path: Path | str):
-    """(name, sequence) one by one; the name is the first word of the header."""
+def read_fasta(path: Path | str, whole_header: bool = False):
+    """(name, sequence) one by one; the name is the first word of the header, or all of it."""
     name, parts = None, []
     try:
         with gzip.open(path, "rt") if str(path).endswith(".gz") else open(path, encoding="utf-8") as handle:
@@ -153,7 +153,7 @@ def read_fasta(path: Path | str):
                     words = line[1:].split()
                     if not words:
                         raise c.TableError(f"{path}: a sequence has no name")
-                    name, parts = words[0], []
+                    name, parts = (line[1:].strip() if whole_header else words[0]), []
                 elif name is not None:
                     parts.append(line.strip())
                 elif line.strip():

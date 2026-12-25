@@ -25,16 +25,19 @@ def merge_repeats(values: pd.DataFrame, labels: pd.Series, blocks: pd.Series):
     return merged, labels.to_numpy()[first], blocks.to_numpy()[first], repeats
 
 
-def difference(values: Sequence[float], first: Sequence[bool], blocks: Sequence) -> tuple:
-    """log2 ratio of the second group to the first: (log2 ratio, low, high, p).
+def difference(values: Sequence[float], first: Sequence[bool], blocks: Sequence, log: bool = True) -> tuple:
+    """The second group less the first: (estimate, low, high, p); of log2 values, so a ratio, unless ``log`` is off.
 
     On log2 values, so that a step twice as abundant counts the same at any level; zeros are raised by half of
     the smallest value seen. When blocks hold both groups the block means are removed (a paired t test when
     every block is complete), otherwise Welch's test allows the groups to vary differently.
     """
     values, first = np.asarray(values, float), np.asarray(first)
-    offset = values[values > 0].min() / 2 if (values == 0).any() else 0.0
-    y = np.log2(values + offset)
+    if log:
+        offset = values[values > 0].min() / 2 if (values == 0).any() else 0.0
+        y = np.log2(values + offset)
+    else:
+        y = np.asarray(values, float)
     blocks = pd.factorize(np.asarray(blocks))[0]
     mixed = np.array([len(set(first[blocks == b])) > 1 for b in blocks])
     if mixed.any():
@@ -62,7 +65,7 @@ def difference(values: Sequence[float], first: Sequence[bool], blocks: Sequence)
 
 
 def compare(
-    values: pd.DataFrame, labels: np.ndarray, blocks: np.ndarray, names: Sequence[str]
+    values: pd.DataFrame, labels: np.ndarray, blocks: np.ndarray, names: Sequence[str], log: bool = True
 ) -> pd.DataFrame:
     """Every feature between every two groups, adjusted together.
 
@@ -74,9 +77,9 @@ def compare(
         both = (labels == a) | (labels == b)
         part, first = values.loc[:, both], labels[both] == a
         for name, row in part.iterrows():
-            seen = int((row > 0).sum())
+            seen = int((row > 0).sum() if log else row.notna().sum())
             reason = "seen in fewer than half of the samples" if seen < max(3, len(row) / 2) else ""
-            ratio, low, high, p = difference(row, first, blocks[both]) if not reason else [np.nan] * 4
+            ratio, low, high, p = difference(row, first, blocks[both], log) if not reason else [np.nan] * 4
             if not reason and not np.isfinite(p):
                 # Without variation there is nothing to test, and that is not the same as too few samples
                 steady = row[first].nunique() == 1 and row[~first].nunique() == 1
@@ -90,7 +93,7 @@ def compare(
                     "group_2": b,
                     "mean_1": row[first].mean(),
                     "mean_2": row[~first].mean(),
-                    "log2_ratio": ratio,
+                    "log2_ratio" if log else "difference": ratio,
                     "low": low,
                     "high": high,
                     "samples_detected": seen,
@@ -255,7 +258,8 @@ def draw_groups(
         axis.set_title(title, fontsize=8)
         axis.set_xticks(range(len(names)), names, fontsize=7, rotation=30 if len(names) > 2 else 0)
         axis.set_xlim(-0.5, len(names) - 0.5)
-        axis.set_ylim(0, max(row.max() * 1.08, 1e-12))
+        low, high = min(0.0, row.min()), max(0.0, row.max())
+        axis.set_ylim(low - 0.08 * (high - low), high + 0.08 * (high - low) + (1e-12 if high == low else 0))
         axis.tick_params(axis="y", labelsize=7)
         axis.spines[["top", "right"]].set_visible(False)
     figure.supylabel(unit, fontsize=8)
