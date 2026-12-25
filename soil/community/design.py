@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 from dataclasses import dataclass
 from typing import Iterator, Sequence
 
@@ -24,6 +25,11 @@ import community as c
 from community.text import both, names, quoted
 
 NONE, CROSSED, NESTED = "none", "crossed", "nested"
+# Words in the header of a column that names where samples were taken
+PLACES = set(
+    "plot plots block blocks site sites field fields farm farms quadrat location station pit".split()
+)
+PLACES_ZH = re.compile("样地|地块|小区|区组|地点|样点|采样点|样方|剖面")
 
 
 @dataclass
@@ -125,9 +131,10 @@ def independent_samples(
             )
         )
     if unit is None:
-        notes += undeclared_repeats(groups, group, "unit")
+        notes += undeclared_repeats(groups, group, "unit", crossed=block is None)
     if block is None and unit is None:
-        for name in possible_blocks(groups, group):
+        named = possible_repeats(groups, group, crossed=True)
+        for name in [name for name in possible_blocks(groups, group) if name not in named]:
             notes.append(
                 both(
                     f"{name} 列的每个取值在两个以上的组里都有。如果它是区组或地点，加 --set block={name} "
@@ -262,16 +269,44 @@ def _codes(cells: pd.Series) -> bool:
     return not (cells.isin(c.MISSING).any() or measured)
 
 
-def possible_repeats(groups: pd.DataFrame, column: str) -> list[str]:
-    """Columns whose values each occur in one group only and in several samples: perhaps the plots."""
-    return [
-        name
-        for name in groups.columns
-        if name != column
-        and _codes(groups[name])
-        and groups[name].nunique() > groups[column].nunique()
-        and block_kind(groups[column], groups[name]) == NESTED
-    ]
+def names_a_place(column: str) -> bool:
+    """Does the header of a column say that it names plots, sites or the like?"""
+    return bool(PLACES & set(re.split(r"[\W_\d]+", str(column).lower())) or PLACES_ZH.search(str(column)))
+
+
+def _numbers_of_plots(name: str, cells: pd.Series) -> bool:
+    """Text, plots counted from 0 or 1, or anything under a header like 'plot'; not 1200 mm of rain."""
+    number = pd.to_numeric(cells, errors="coerce")
+    return names_a_place(name) or number.isna().any() or number.between(0, len(cells)).all()
+
+
+def possible_repeats(groups: pd.DataFrame, column: str, crossed: bool = False) -> list[str]:
+    """Columns that perhaps name plots, sites or specimens sampled more than once, the likeliest first.
+
+    Every value lies in one group only. With ``crossed`` also places that hold several groups: a column whose
+    header says so, or one with all groups in every value and several samples of each. What merely sorts the
+    samples into kinds (texture, biome) is spread over the groups unevenly or has few values for many samples;
+    merging samples by it would ruin the analysis, so it is not named. Of several columns that divide the
+    samples in the same way one is enough.
+    """
+    found, seen = [], set()
+    others = [name for name in groups.columns if name != column]
+    for name in sorted(others, key=lambda n: not names_a_place(n)):
+        cells = groups[name]
+        if not (_codes(cells) and _numbers_of_plots(name, cells)):
+            continue
+        kind = block_kind(groups[column], cells)
+        if kind == CROSSED:
+            table = pd.crosstab(cells.to_numpy(), groups[column].to_numpy()).to_numpy()
+            even = (table > 0).all() and len(table) > np.median(table) > 1
+            likely = crossed and (even or names_a_place(name) and table.max() > 1)
+        else:
+            likely = kind == NESTED and cells.nunique() > groups[column].nunique()
+        division = tuple(pd.factorize(cells)[0])
+        if likely and division not in seen:
+            seen.add(division)
+            found.append(name)
+    return found
 
 
 def undeclared_repeats(
@@ -279,18 +314,30 @@ def undeclared_repeats(
     group: str,
     setting: str,
     harm: tuple[str, str] = ("现在的 p 值会偏小", "the p values here are too small"),
+    crossed: bool = True,
 ) -> list[dict[str, str]]:
-    """A note for every column that seems to name plots sampled repeatedly; ``setting`` is where to declare it."""
-    return [
-        both(
-            f"{name} 列里同一个取值有多个样品，而且只在一个组里出现。如果它们是同一块地的重复取样，"
-            f"就不是独立样品，{harm[0]}；请加 --set {setting}={name} 重跑。",
-            f"Several samples share a value of {name}, each value in one group only. If these are "
-            f"repeats of one plot they are not independent and {harm[1]}: run "
-            f"again with --set {setting}={name}.",
+    """A note for every column that seems to name plots sampled repeatedly; ``setting`` is where to declare it.
+
+    A place with samples of several groups (left out without ``crossed``) can only be declared as the block.
+    """
+    notes, inside = [], possible_repeats(groups, group)
+    for name in possible_repeats(groups, group, crossed):
+        if name in inside:
+            zh = f"{name} 列里同一个取值有多个样品，而且只在一个组里出现。如果它们是同一块地的重复取样，"
+            en = f"Several samples share a value of {name}, each value in one group only. If these are repeats of one "
+            en += "plot they"
+            where = setting
+        else:
+            zh = f"{name} 列里同一个取值在同一个组里有多个样品。如果它们是在同一个地方取的，"
+            en = f"Several samples of one group share a value of {name}. If these come from one place they"
+            where = "block"
+        notes.append(
+            both(
+                f"{zh}就不是独立样品，{harm[0]}；请加 --set {where}={name} 重跑。",
+                f"{en} are not independent and {harm[1]}: run again with --set {where}={name}.",
+            )
         )
-        for name in possible_repeats(groups, group)
-    ]
+    return notes
 
 
 def possible_blocks(groups: pd.DataFrame, column: str) -> list[str]:
@@ -339,6 +386,11 @@ class Relabelings:
     def smallest_p(self) -> float:
         """The p value of the strongest possible result, for a statistic that ignores the groups' names."""
         return max(_smallest_p(self.table), 0.0 if self.exact else 1 / len(self.codes))
+
+    @property
+    def more_orders_help(self) -> bool:
+        """Is it the number of random orders, and not the number of samples, that limits the p value?"""
+        return not self.exact and _smallest_p(self.table) < 1 / len(self.codes)
 
     def missing(self, level: float = 0.05) -> int:
         """How much the design lacks before p < ``level`` is possible: samples more in every group or, with

@@ -122,6 +122,19 @@ def test_too_few_samples_give_no_indicators_but_say_why(tmp_path, units, why):
     assert set(table["status"]) == {"not_tested"} and core["core"].any()
 
 
+def test_the_smallest_p_value_is_only_told_when_nothing_was_found(tmp_path):
+    """Next to 41 indicators a real data set was told 'p 值最小只能到 0.000 ... 所以没找到时，很可能是样品不够'."""
+    record, table, _ = go(tmp_path, *planted(8), permutations=999)
+    assert (table["status"] == "indicator").any() and "最小只能到" not in zh(record)
+    counts = alike(np.random.default_rng(7), [2000] * 16, 300)
+    groups = pd.DataFrame({"group": ["a"] * 8 + ["b"] * 8}, index=counts.columns)
+    record, table, _ = go(tmp_path, counts, groups, permutations=999)
+    assert not (table["status"] == "indicator").any()
+    assert "只随机打乱了 999 次" in zh(record) and "--set permutations=" in zh(record)
+    record, _, _ = go(tmp_path, counts.iloc[:, 4:12], groups.iloc[4:12], permutations=999)
+    assert "独立样品少，单个类群的 p 值最小只能到 0.029" in zh(record) and "样品不够" in zh(record)
+
+
 def test_a_small_group_does_not_keep_the_others_from_being_tested(tmp_path):
     counts, groups = planted(8)
     groups.iloc[:6, 0] = "草地"

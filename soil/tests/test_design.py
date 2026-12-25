@@ -171,6 +171,46 @@ def test_plots_merged_from_unequal_numbers_are_pointed_out():
     assert any("1 到 3 个" in note["zh"] for note in notes)
 
 
+def survey():
+    """Forty soils in the manner of a published sheet: sites, and columns that only describe the soils."""
+    rng = np.random.default_rng(3)
+    site = np.repeat(np.arange(20), 2)
+    land = np.where(site < 10, "forest", "field")
+    return pd.DataFrame(
+        {
+            "land": land,
+            "specific_location": [f"valley {i}" for i in site],
+            "texture": rng.choice(["loam", "sandy loam", "clay", "silt"], 40, p=[0.5, 0.3, 0.1, 0.1]),
+            "rain_mm": rng.choice([400, 500, 750, 1100], 40).astype(str),
+            "silt_clay": rng.integers(8, 88, 40).astype(str),
+            "ph": np.round(rng.uniform(4, 8, 40), 1).astype(str),
+            "country": [f"C{i}" for i in site],
+        },
+        index=[f"S{i}" for i in range(40)],
+    )
+
+
+def test_only_what_may_name_a_place_is_taken_for_repeated_sampling():
+    """To merge all sandy loams into one sample, as a real sheet once made the program suggest, is ruin."""
+    sheet = survey()
+    assert design.possible_repeats(sheet, "land") == ["specific_location"]  # country divides alike: once
+    assert list(c.repeated_samples(sheet, sheet["land"], ["land"])) == ["specific_location"]
+    # a site that holds both kinds of land cannot be a unit, but it can be a block
+    sheet.loc["S0", "land"] = "field"
+    assert design.possible_repeats(sheet, "land") == []
+    notes = design.undeclared_repeats(sheet, "land", "unit")
+    assert len(notes) == 1 and "--set block=specific_location" in notes[0]["zh"]
+    # plots numbered like plots, and not years or a second treatment
+    numbers = pd.DataFrame({"use": ["a"] * 8 + ["b"] * 8, "nr": [str(i // 2 + 1) for i in range(16)]})
+    numbers["rain"] = [str(400 + 50 * (i // 2)) for i in range(16)]
+    numbers["crop"] = ["maize", "wheat"] * 8
+    assert design.possible_repeats(numbers, "use", crossed=True) == ["nr"]
+    assert design.possible_repeats(numbers.drop(columns="nr"), "use", crossed=True) == []
+    # three cores of every treatment in each of six fields, whatever the column is called
+    split = pd.DataFrame({"use": list("ab") * 18, "id": [f"f{i // 6}" for i in range(36)]})
+    assert design.possible_repeats(split, "use", crossed=True) == ["id"]
+
+
 def test_a_block_with_one_group_only_is_pointed_out():
     groups = table(use="ababa", site="xxyyz")
     rng = np.random.default_rng(1)

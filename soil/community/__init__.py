@@ -120,25 +120,21 @@ def repeated_samples(groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str
 
     Several samples from one plot, or several sequencing runs of one sample, are repeats of one unit. Tested
     as if they were independent samples, they make differences that are not there look certain. The columns
-    already used (the group, the block, the covariates) are given in ``skip``. Measurements are left out: two
-    samples of 33.7 g carbon per kg are not one plot.
+    already used (the group, the block, the covariates) are given in ``skip``. Which columns may name plots is
+    for ``design.possible_repeats`` to say: neither a measurement (33.7 g of carbon twice) nor a texture is one.
     """
+    from community import design  # which itself needs this file
+
+    own = "\0group"
+    sheet = groups.loc[labels.index].drop(columns=[name for name in skip if name in groups.columns])
     found = {}
-    for column in groups.columns:
-        if column in skip:
-            continue
-        values = groups[column].astype(object).where(~groups[column].isin(MISSING))
-        if values.isna().any() or values.nunique() < 2 or values.nunique() == len(values):
-            continue
-        number = pd.to_numeric(values, errors="coerce")
-        if number.notna().all() and (number != np.floor(number)).any():
-            continue
-        repeats = []
-        for (value, _), members in groups.groupby([values, labels], sort=False):
-            if len(members) > 1:
-                repeats.append((value, list(members.index)))
-        if repeats:
-            found[column] = sorted(repeats, key=lambda pair: (-len(pair[1]), str(pair[0])))
+    for column in design.possible_repeats(sheet.assign(**{own: labels}), own, crossed=True):
+        repeats = [
+            (value, list(members.index))
+            for (value, _), members in sheet.groupby([sheet[column], labels], sort=False)
+            if len(members) > 1
+        ]
+        found[column] = sorted(repeats, key=lambda pair: (-len(pair[1]), str(pair[0])))
     return found
 
 

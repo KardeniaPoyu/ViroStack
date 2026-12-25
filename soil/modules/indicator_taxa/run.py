@@ -291,7 +291,7 @@ def main(argv=None):
         table.loc[table["q"].isna(), "status"] = "not_tested"
         files = draw_indicators(result, share, labels, names, out / "indicators", alpha)
         findings.append(about_indicators(table[table["status"] != "not_tested"], every.names))
-        limits += about_test(levelled, small, sizes, every, len(result), alpha, settings["combine_groups"])
+        limits += about_test(levelled, small, sizes, every, result["q"], alpha, settings["combine_groups"])
         if (~kept).any():
             limits.append(
                 both(
@@ -382,7 +382,8 @@ def about_indicators(tested, groups):
     return {"text": text, "values": values}
 
 
-def about_test(levelled, small, sizes, every, tested, alpha, combine):
+def about_test(levelled, small, sizes, every, q, alpha, combine):
+    """What the reader of the test has to know; ``q`` holds the adjusted p of every tested taxon."""
     limits = []
     if small:
         listed = "、".join(f"{quoted(g)}（{sizes[g]} 个）" for g in small)
@@ -410,14 +411,20 @@ def about_test(levelled, small, sizes, every, tested, alpha, combine):
                 f"With {len(every.names)} groups, combinations of at most {largest} were considered.",
             )
         )
-    together = math.ceil(every.smallest_p * tested / alpha - 1e-9)
-    if together > 1:
+    together = math.ceil(every.smallest_p * len(q) / alpha - 1e-9)
+    if together > 1 and not (q <= alpha).any():
+        cause, so, so_en = "独立样品少", "很可能是样品不够", ""
+        if every.more_orders_help:
+            more = math.ceil(len(q) / alpha / 1000) * 1000
+            cause = f"只随机打乱了 {len(every.codes) - 1:,} 次"
+            so = f"可能只是因为这个，请加 --set permutations={more} 重跑"
+            so_en = f" Run again with --set permutations={more}."
         limits.append(
             both(
-                f"独立样品少，单个类群的 p 值最小只能到 {every.smallest_p:.3f}；同时检验 {tested} 个，至少要有 {together} 个类群"
-                "都达到这个最小值，校正后才会有显著的。所以没找到时，很可能是样品不够。",
-                f"P cannot fall below {every.smallest_p:.3f} here, so {together} of {tested} taxa would have to reach it "
-                "before any is significant after correction.",
+                f"{cause}，单个类群的 p 值最小只能到 {every.smallest_p:.2g}；同时检验 {len(q)} 个，至少要有 {together} "
+                f"个类群都达到这个最小值，校正后才会有显著的。所以没找到时，{so}。",
+                f"P cannot fall below {every.smallest_p:.2g} here, so {together} of {len(q)} taxa would have to reach it "
+                f"before any is significant after correction.{so_en}",
             )
         )
     return limits
