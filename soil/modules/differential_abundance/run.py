@@ -406,6 +406,9 @@ def method_text(settings, needed, zeros, blocked):
     zh = (
         f"用 LinDA（对中心对数比做线性回归，并校正成分数据带来的整体偏移）和 ALDEx2（{settings['mc_samples']} 次 Dirichlet "
         f"抽样后对中心对数比做线性回归）分别检验原始计数，只检验在至少 {needed} 个独立样品里测到的特征；"
+        # The English sentence named the zero handling and the Chinese one did not, though it decides results
+        f"LinDA 里 0 的处理按测序量和设计有没有关系自动选，这次用的是"
+        f"{'插补（imputation）' if zeros == 'imputation' else '加伪计数（pseudo-count）'}；"
         + (f"模型里同时校正 {'、'.join(adjusted)}；" if adjusted else "")
         + f"p 值对所有特征和所有比较一起用 Benjamini-Hochberg 法校正，两种方法校正后都不超过 {settings['alpha']} 且方向一致才算有差异。"
     )

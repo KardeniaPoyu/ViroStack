@@ -156,3 +156,13 @@ def test_a_column_that_looks_like_repeated_sampling_is_named(tmp_path):
     run.main([*files(tmp_path, counts, groups), "--set", "block=plot", "--out", str(tmp_path / "p")])
     limits = " ".join(v["zh"] for v in json.loads((tmp_path / "p/summary.json").read_text())["limits"])
     assert "plot 列里" not in limits and "独立样品" in limits
+
+
+@pytest.mark.parametrize(("zeros", "word"), [("imputation", "插补"), ("pseudo-count", "伪计数")])
+def test_the_chinese_method_names_the_zero_handling(zeros, word):
+    """It is chosen from the data and it changes the results, so the sentence a user reads must hold it."""
+    settings = {**SETTINGS, "mc_samples": 128}
+    text = run.method_text(settings, 4, zeros, False)
+    assert word in text["zh"] and zeros in text["en"]
+    other = "伪计数" if word == "插补" else "插补"
+    assert other not in text["zh"]
