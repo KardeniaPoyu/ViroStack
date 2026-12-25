@@ -5,9 +5,12 @@ Community and factor both vary in patches of the same size; the factor acts on t
 
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import numpy as np
-import ordination as o
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from community import redundancy as o  # noqa: E402
 
 
 def one(job):

@@ -9,9 +9,9 @@ import pandas as pd
 import pytest
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-import ordination as o  # noqa: E402
+sys.path[:0] = [str(HERE.parents[2]), str(HERE.parent)]
 import run  # noqa: E402
+from community import redundancy as o  # noqa: E402
 
 EXAMPLE = HERE.parent / "example"
 VEGAN = json.loads((HERE / "reference.json").read_text())

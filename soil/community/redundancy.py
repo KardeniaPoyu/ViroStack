@@ -3,7 +3,7 @@
 dbRDA after McArdle & Anderson 2001 (Ecology 82:290), permutation of residuals under the reduced model as in
 vegan, adjusted R2 after Peres-Neto et al. 2006 (Ecology 87:2614), forward selection with two stopping
 rules after Blanchet et al. 2008 (Ecology 89:2623), spatial eigenvectors after Dray et al. 2006 (Ecol. Modell.
-196:483). tests/ compares the numbers with vegan.
+196:483). The tests of environment_links compare the numbers with vegan.
 """
 
 from dataclasses import dataclass
@@ -91,7 +91,7 @@ def spatial_p(x, g, space, given=None):
     """The larger p of two tests against surrogates: as it is, and with the community's own spatial terms held.
 
     Each alone is too lenient for some ranges of spatial correlation; needing both keeps false positives
-    near the level (README.md has the simulation).
+    near the level (the README of environment_links has the simulation).
     """
     x = np.asarray(x, dtype=float).reshape(len(g), -1)
     copies, ps = space.surrogates(x), []
