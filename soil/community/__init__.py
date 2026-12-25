@@ -197,11 +197,52 @@ def write_table(path: Path | str, frame: pd.DataFrame, index: bool = False) -> N
     frame.to_csv(path, sep="\t", index=index, na_rep="NA", lineterminator="\n")
 
 
+CHINESE_FONTS = (
+    "Noto Sans CJK SC",
+    "Noto Sans CJK JP",
+    "Source Han Sans SC",
+    "WenQuanYi Zen Hei",
+    "WenQuanYi Micro Hei",
+    "Microsoft YaHei",
+    "PingFang SC",
+    "Heiti SC",
+    "SimHei",
+)
+
+
+def chinese_font() -> str | None:
+    """The first installed font that can draw Chinese, or None.
+
+    Sample names, groups and the names of the steps are often Chinese; the fonts matplotlib ships with hold
+    no such letter, and a figure then shows a box for each one without saying so anywhere.
+    """
+    from matplotlib import font_manager
+
+    installed = {font.name for font in font_manager.fontManager.ttflist}
+    return next((name for name in CHINESE_FONTS if name in installed), None)
+
+
+def add_chinese_font(figure: Any) -> None:
+    """Let every label with Chinese in it fall back to a font that has those letters."""
+    from matplotlib.text import Text
+
+    name = chinese_font()
+    if name is None:
+        return
+    for text in figure.findobj(Text):
+        if any(ord(letter) > 0x2E80 for letter in text.get_text()):
+            family = text.get_fontfamily()
+            family = list(family) if isinstance(family, (list, tuple)) else [family]
+            if name not in family:
+                text.set_fontfamily([*family, name])
+
+
 def save_figure(figure: Any, stem: Path | str) -> list[str]:
     """Save STEM.pdf (editable text) and STEM.png (300 dpi); returns the file names."""
     import matplotlib
 
     stem = Path(stem)
+    add_chinese_font(figure)
     with matplotlib.rc_context({"pdf.fonttype": 42, "svg.fonttype": "none"}):
         figure.savefig(f"{stem}.pdf", bbox_inches="tight", metadata={"CreationDate": None})
         figure.savefig(f"{stem}.png", bbox_inches="tight", dpi=300)
