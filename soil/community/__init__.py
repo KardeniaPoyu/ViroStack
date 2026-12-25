@@ -115,33 +115,40 @@ def group_labels(groups: pd.DataFrame, column: str) -> pd.Series:
     return labels
 
 
-def repeated_samples(groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str] = ()) -> dict:
+def repeated_samples(
+    groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str] = (), block: str | None = None
+) -> dict:
     """Columns where one value covers several samples of one group: {column: [(value, [samples]), ...]}.
 
     Several samples from one plot, or several sequencing runs of one sample, are repeats of one unit. Tested
     as if they were independent samples, they make differences that are not there look certain. The columns
     already used (the group, the block, the covariates) are given in ``skip``. Which columns may name plots is
     for ``design.possible_repeats`` to say: neither a measurement (33.7 g of carbon twice) nor a texture is one.
+    A module that adds up the samples of one group in one ``block`` names it: repeats inside it are no problem.
     """
     from community import design  # which itself needs this file
 
     own = "\0group"
     sheet = groups.loc[labels.index].drop(columns=[name for name in skip if name in groups.columns])
+    unit = groups[block] if block else pd.Series(groups.index, groups.index)
     found = {}
     for column in design.possible_repeats(sheet.assign(**{own: labels}), own, crossed=True):
         repeats = [
             (value, list(members.index))
             for (value, _), members in sheet.groupby([sheet[column], labels], sort=False)
-            if len(members) > 1
+            if unit[members.index].nunique() > 1
         ]
-        found[column] = sorted(repeats, key=lambda pair: (-len(pair[1]), str(pair[0])))
+        if repeats:
+            found[column] = sorted(repeats, key=lambda pair: (-len(pair[1]), str(pair[0])))
     return found
 
 
-def repeats_limit(groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str], what: str) -> list[dict]:
+def repeats_limit(
+    groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str], what: str, block: str | None = None
+) -> list[dict]:
     """A limit for every column that looks like repeated sampling; ``what`` is what would be reported wrongly."""
     limits = []
-    for column, found in repeated_samples(groups, labels, skip).items():
+    for column, found in repeated_samples(groups, labels, skip, block).items():
         listed = "、".join(f"{value}（{len(members)} 个）" for value, members in found[:3])
         more = "，等等" if len(found) > 3 else ""
         limits.append(

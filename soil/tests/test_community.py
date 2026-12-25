@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import community  # noqa: E402
+from community import taxa  # noqa: E402
 
 ZH_EN = {"zh": "说明", "en": "text"}
 
@@ -124,3 +125,45 @@ def test_a_column_of_repeated_sampling_is_found_and_a_paired_design_is_not():
     assert list(found) == ["plot"] and found["plot"][0] == ("p0", ["s0", "s1", "s2"])
     limits = community.repeats_limit(frame, frame["group"], ["group"], "差别")
     assert len(limits) == 1 and "--set block=plot" in limits[0]["zh"]
+
+
+def test_libraries_added_up_within_their_block_are_not_called_repeats():
+    """A community sequenced three times in each of four paired plots: the pair is the block, and following the
+    advice to name the community instead would throw the pairs away."""
+    rows = [(g, f"pair{p}", f"{p}{g}") for p in range(4) for g in "ab" for _ in range(3)]
+    frame = pd.DataFrame(rows, columns=["group", "pair", "community"], index=[f"s{i}" for i in range(24)])
+    assert set(community.repeated_samples(frame, frame["group"], ["group"])) == {"community", "pair"}
+    assert community.repeated_samples(frame, frame["group"], ["group", "pair"], "pair") == {}
+    frame["pair"] = [f"half{i // 12}" for i in range(24)]  # now a block holds two communities of each group
+    assert community.repeats_limit(frame, frame["group"], ["group", "pair"], "差别", "pair") == []
+    frame["farm"] = [f"farm {g}{i % 2}" for i, g in enumerate(frame["group"])]  # across blocks, not added up
+    assert list(community.repeated_samples(frame, frame["group"], ["group", "pair"], "pair")) == ["farm"]
+
+
+def test_counts_are_summed_by_rank_and_the_nameless_stay_with_their_family():
+    rows = {
+        "a": ("P1", "F1", "G1", "x"),
+        "b": ("P1", "F1", "G1", ""),
+        "c": ("P1", "F1", "uncultured", "uncultured bacterium"),
+        "d": ("P1", "F2", "Uncultured_bacterium", "soil metagenome"),
+        "e": ("P2", "F3", "G1", ""),  # another genus of the same name
+        "f": ("P2", "NA", "", ""),
+        "g": ("", "", "Unknown_Genus", ""),
+    }
+    taxonomy = pd.DataFrame.from_dict(rows, orient="index", columns=["phylum", "family", "genus", "species"])
+    counts = pd.DataFrame({"s1": [1.0, 2, 4, 8, 16, 32, 64], "s2": 1.0}, index=list("abcdefg"))
+    genera = taxa.at_rank(counts, taxonomy, "genus")
+    assert genera["s1"].to_dict() == {
+        "G1 (F1)": 3, "unclassified F1": 4, "unclassified F2": 8, "G1 (F3)": 16, "unclassified P2": 32,
+        "Unclassified": 64,
+    }  # fmt: skip
+    assert genera["s2"].sum() == 7
+    assert taxa.at_rank(counts, taxonomy, "phylum")["s1"].to_dict() == {
+        "P1": 15,
+        "P2": 48,
+        "Unclassified": 64,
+    }
+    with pytest.raises(community.TableError, match="no rank 'class'"):
+        taxa.at_rank(counts, taxonomy, "class")
+    with pytest.raises(community.TableError, match="no row for 1 features, first 'g'"):
+        taxa.at_rank(counts, taxonomy.drop(index="g"), "genus")

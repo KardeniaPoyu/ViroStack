@@ -281,7 +281,9 @@ def main():
     ]
     if settings["group"]:
         skip = [settings["group"], settings["block"], settings["total_reads"]]
-        limits += c.repeats_limit(groups, c.group_labels(groups, settings["group"]), skip, "差别")
+        limits += c.repeats_limit(
+            groups, c.group_labels(groups, settings["group"]), skip, "差别", settings["block"]
+        )
     if comparisons:
         tables.insert(0, ("comparison.tsv", "组间比较", "Comparison of groups"))
     if not inputs["resistance"]:

@@ -16,6 +16,8 @@ import pandas as pd  # noqa: E402
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 import community as c  # noqa: E402
+import control  # noqa: E402
+from community import taxa  # noqa: E402
 
 QUESTION = {
     "zh": "哪些类群或功能在各组之间不一样多，差几倍？",
@@ -24,6 +26,7 @@ QUESTION = {
 BOTH, ONE_LINDA, ONE_ALDEX, NEITHER = "both", "linda_only", "aldex2_only", "neither"
 FILTERED = "not_tested"
 UNITS = "independent units"
+LEAST = 10  # features: both methods find their baseline in the many that do not change
 
 
 class Unsuited(Exception):
@@ -298,7 +301,54 @@ def times(log2fc):
     return f"{2**log2fc:.1f} 倍" if log2fc >= 0 else f"1/{2**-log2fc:.1f}"
 
 
-def finding(part, a, b, names, alpha):
+def sensitivity(counts, frame, pairs, quiet, settings, folder):
+    """How many differences of known size, made in this table, both methods find; None if there is no room."""
+    if len(quiet) < len(control.FOLDS):
+        return None
+    rng = np.random.default_rng(settings["seed"])
+    tables, folders = [], []
+    for i in range(control.tables_needed(len(counts), frame["group"].nunique())):
+        tables.append(control.plant(counts, frame["group"], quiet, rng, i))
+        folders.append(folder / f"control{i}")
+        folders[-1].mkdir()
+        write_job(folders[-1], tables[-1][0], frame, pairs)
+    fit(folders, settings["seed"], min(control.INSTANCES, settings["mc_samples"]))
+    results = [read_job(f, table, frame, settings["alpha"]) for f, (table, _) in zip(folders, tables)]
+    return control.score(results, [made for _, made in tables], pairs, BOTH, settings["alpha"])
+
+
+def recovered(tries):
+    """What the control says about these data: (zh, en, {fold: share found})."""
+    share = {f: part["found_both"].sum() / part["made"].sum() for f, part in tries.groupby("fold")}
+    small, large = min(share), max(share)
+    if not any(share.values()):
+        zh, en = f"连真差 {large} 倍的也几乎找不到", f"even {large}-fold differences are hardly ever found"
+    elif share[small] >= share[large]:  # the two shares differ by chance only
+        either = 100 * tries["found_both"].sum() / tries["made"].sum()
+        zh = f"真差 {small} 到 {large} 倍的能找到约 {either:.0f}%"
+        en = f"about {either:.0f}% of {small}- to {large}-fold differences are found"
+    else:
+        zh = f"真差 {large} 倍的能找到约 {100 * share[large]:.0f}%，真差 {small} 倍的约 {100 * share[small]:.0f}%"
+        en = (
+            f"about {100 * share[large]:.0f}% of {large}-fold and {100 * share[small]:.0f}% of {small}-fold "
+            "differences are found"
+        )
+    return zh, en, share
+
+
+def overall(tries):
+    """The last finding: how sensitive the test is in these data, over all comparisons."""
+    zh, en, share = recovered(tries)
+    return {
+        "text": {
+            "zh": f"这份数据能查出多大的差别：在没有检出差别的特征里人为造出差别，再检验一遍，{zh}。没有报出来的，不能说没有差别。",
+            "en": f"What these data can show: of differences made in features without one, {en}.",
+        },
+        "values": {f"found_of_{fold}_fold": value for fold, value in share.items()},
+    }
+
+
+def finding(part, a, b, names, alpha, what=("特征", "features"), tries=None):
     tested = part[part["support"] != FILTERED]
     best = tested[tested["support"] == BOTH]
     up, down = int((best["linda_log2fc"] > 0).sum()), int((best["linda_log2fc"] < 0).sum())
@@ -306,18 +356,23 @@ def finding(part, a, b, names, alpha):
     values = {"numerator": a, "denominator": b, "tested": len(tested), "both": len(best), "higher": up}
     values |= {"lower": down, "one_method": single, "alpha": alpha}
     if len(best) == 0:
-        zh = f"{a} 和 {b} 相比：检验了 {len(tested)} 个特征，没有一个得到两种方法共同支持。这说明没有找到，不说明两组相同。"
-        en = f"{a} vs {b}: none of {len(tested)} features is supported by both methods; this is not evidence of equality."
+        zh = f"{a} 和 {b} 相比：检验了 {len(tested)} 个{what[0]}，没有一个得到两种方法共同支持。没有找到不等于两组相同"
+        en = f"{a} vs {b}: none of {len(tested)} {what[1]} is supported by both methods; this is not evidence of equality"
+        if tries is not None:
+            said, meant, share = recovered(tries)
+            zh, en = f"{zh}：拿这份数据试过，{said}", f"{en}: tried on these data, {meant}"
+            values |= {f"found_of_{fold}_fold": value for fold, value in share.items()}
+        zh, en = f"{zh}。", f"{en}."
     else:
         row = best.loc[best["linda_log2fc"].abs().idxmax()]
         size, low, high = row["linda_log2fc"], row["log2fc_low"], row["log2fc_high"]
         zh = (
-            f"{a} 和 {b} 相比：检验了 {len(tested)} 个特征，两种方法都支持有差异的有 {len(best)} 个，其中 {up} 个在 {a} "
+            f"{a} 和 {b} 相比：检验了 {len(tested)} 个{what[0]}，两种方法都支持有差异的有 {len(best)} 个，其中 {up} 个在 {a} "
             f"更多，{down} 个更少。变化最大的是 {names[row['feature']]}，{a} 约为 {b} 的 {times(size)}"
             f"（95% 区间 {times(low)} 到 {times(high)}）。"
         )
         en = (
-            f"{a} vs {b}: {len(best)} of {len(tested)} features are supported by both methods, {up} higher and "
+            f"{a} vs {b}: {len(best)} of {len(tested)} {what[1]} are supported by both methods, {up} higher and "
             f"{down} lower in {a}. The largest change is {names[row['feature']]}, log2 fold change {size:.2f} "
             f"(95% CI {low:.2f} to {high:.2f})."
         )
@@ -343,13 +398,13 @@ def describe(counts, frame):
 def analyse(counts, frame, settings, folder):
     """The whole table: one row per comparison and feature, filtered features included."""
     kept, needed = keep_features(counts, settings["min_prevalence"])
-    if kept.sum() < 10:
+    if kept.sum() < LEAST:
         raise Unsuited(
             [
                 (
-                    f"只有 {int(kept.sum())} 个特征在至少 {needed} 个独立样品里测到，少于 10 个。这两种方法要靠多数特征没变来"
+                    f"只有 {int(kept.sum())} 个特征在至少 {needed} 个独立样品里测到，少于 {LEAST} 个。这两种方法要靠多数特征没变来"
                     "找基准，特征太少时结果不可信。",
-                    f"Only {int(kept.sum())} features are detected in {needed} {UNITS}; at least 10 are needed.",
+                    f"Only {int(kept.sum())} features are detected in {needed} {UNITS}; at least {LEAST} are needed.",
                 )
             ]
         )
@@ -382,6 +437,8 @@ def analyse(counts, frame, settings, folder):
     write_job(folder, counts[kept], frame, pairs)
     fit([folder], settings["seed"], settings["mc_samples"])
     result = read_job(folder, counts[kept], frame, settings["alpha"])
+    quiet = result.groupby("feature", sort=False)["support"].agg(lambda s: (s == NEITHER).all())
+    tries = sensitivity(counts[kept], frame, pairs, quiet.index[quiet], settings, folder)
     about = describe(counts, frame)
     tables = []
     for a, b in pairs:
@@ -393,31 +450,92 @@ def analyse(counts, frame, settings, folder):
             part[f"{side}_prevalence"] = about[name]["prevalence"]
             part[f"{side}_mean_percent"] = about[name]["mean_percent"]
         tables.append(part.reset_index(names="feature"))
-    return pd.concat(tables, ignore_index=True), pairs, kept, needed
+    return pd.concat(tables, ignore_index=True), pairs, kept, needed, tries
 
 
+TRIED = ["numerator", "denominator", "fold", "made", "found_both", "found_linda", "found_aldex2"]
 COLUMNS = ["feature", "name", "numerator", "denominator", "support", "log2fc", "log2fc_low", "log2fc_high"]
 COLUMNS += ["linda_p", "linda_q", "aldex2_log2fc", "aldex2_p", "aldex2_q", "numerator_prevalence"]
 COLUMNS += ["denominator_prevalence", "numerator_mean_percent", "denominator_mean_percent"]
 
 
-def method_text(settings, needed, zeros, blocked):
+def coarser(counts, taxonomy, settings):
+    """(rank, share of zeros) when features are summed by genus, or by family if no genus is given; or None."""
+    if taxonomy is None:
+        return None
+    for words in (("genus", "属"), ("family", "科")):
+        for rank in taxonomy.columns:
+            if rank.lower() in words:
+                table = taxa.at_rank(counts, taxonomy, rank)
+                kept = keep_features(table, settings["min_prevalence"])[0]
+                return (rank, no_reads(table[kept])) if kept.sum() >= LEAST else None
+    return None
+
+
+def no_reads(counts):
+    """Share of the cells without a single read: what makes ALDEx2, and with it both methods together, miss."""
+    return float((counts == 0).to_numpy().mean())
+
+
+def hard_to_find(tries, counts, least, what, instead):
+    """A limit for data in which even the larger difference is more often missed than found; or None."""
+    large = max(control.FOLDS)
+    most = tries[tries["fold"] == large]
+    found, made = int(most["found_both"].sum()), int(most["made"].sum())
+    if found >= 0.5 * made:
+        return None
+    zeros = no_reads(counts)
+    came_zh = f"只找回约 {100 * found / made:.0f}%" if found else "一个也没找回"
+    zh = f"这份数据很难查出差别：人为造出的 {large} 倍差别{came_zh}，所以没报出来的说明不了什么。最少的组有 {least} 个独立样品"
+    en = (
+        f"Differences are hard to find in these data: {found} of {made} {large}-fold differences made for a test "
+        f"came back. The smallest group has {least} {UNITS}"
+    )
+    if zeros < 0.2:
+        return {"zh": f"{zh}；要查得更灵，得多取独立样品。", "en": f"{en}; more of them would help."}
+    zh += f"；受检的{what[0]}平均在 {100 * zeros:.0f}% 的独立样品里一条 reads 也没有，零越多越难查。多取独立样品、测得更深都有用。"
+    en += f", and the {what[1]} tested have no read in {100 * zeros:.0f}% of the units on average."
+    if instead and instead[1] < zeros - 0.1:
+        zh += f"把同一个 {instead[0]} 的合起来检验，零会减到 {100 * instead[1]:.0f}%，也会灵一些：请加 --set rank={instead[0]} 重跑。"
+        en += f" Summed by {instead[0]} it is {100 * instead[1]:.0f}%: rerun with --set rank={instead[0]}."
+    return {"zh": zh, "en": en}
+
+
+def method_text(settings, needed, zeros, blocked, tried=False):
     adjusted = [*settings["covariates"], *([settings["block"]] if blocked else [])]
     zh = (
-        f"用 LinDA（对中心对数比做线性回归，并校正成分数据带来的整体偏移）和 ALDEx2（{settings['mc_samples']} 次 Dirichlet "
+        (
+            f"先按 {settings['rank']} 合并计数，没有这一级名字的归到已知的最低一级；"
+            if settings["rank"]
+            else ""
+        )
+        + f"用 LinDA（对中心对数比做线性回归，并校正成分数据带来的整体偏移）和 ALDEx2（{settings['mc_samples']} 次 Dirichlet "
         f"抽样后对中心对数比做线性回归）分别检验原始计数，只检验在至少 {needed} 个独立样品里测到的特征；"
         # The English sentence named the zero handling and the Chinese one did not, though it decides results
         f"LinDA 里 0 的处理按测序量和设计有没有关系自动选，这次用的是"
         f"{'插补（imputation）' if zeros == 'imputation' else '加伪计数（pseudo-count）'}；"
         + (f"模型里同时校正 {'、'.join(adjusted)}；" if adjusted else "")
         + f"p 值对所有特征和所有比较一起用 Benjamini-Hochberg 法校正，两种方法校正后都不超过 {settings['alpha']} 且方向一致才算有差异。"
+        + (
+            "为了知道这份数据能查出多大的差别，从没有检出差别的特征里挑一批，在一个组（或其余各组）把计数随机减到 1/4 或 1/8"
+            "（Gerard 2020），用同样的办法再检验，看能找回多少。"
+            if tried
+            else ""
+        )
     )
     en = (
-        f"Read counts were tested with LinDA (zeros: {zeros}) and with ALDEx2 ({settings['mc_samples']} Dirichlet "
+        (f"Counts were summed by {settings['rank']}. " if settings["rank"] else "")
+        + f"Read counts were tested with LinDA (zeros: {zeros}) and with ALDEx2 ({settings['mc_samples']} Dirichlet "
         f"instances, linear model on centred log-ratios), for features detected in at least {needed} {UNITS}"
         + (f", adjusting for {', '.join(adjusted)}" if adjusted else "")
         + ". P values were adjusted over all features and comparisons (Benjamini-Hochberg); a feature is called "
         f"different when both methods give an adjusted p of at most {settings['alpha']} in the same direction."
+        + (
+            " Sensitivity was estimated by thinning the counts of features without a sign of a difference to 1/4 or "
+            "1/8 in one group (Gerard 2020) and testing again."
+            if tried
+            else ""
+        )
     )
     return {"zh": zh, "en": en}
 
@@ -427,6 +545,12 @@ def main(argv=None):
     counts = c.read_abundance(inputs["abundance"])
     groups = c.read_groups(inputs["groups"], counts.columns)
     taxonomy = c.read_labels(inputs["taxonomy"]) if inputs["taxonomy"] else None
+    rank = settings["rank"]
+    if rank:
+        if taxonomy is None:
+            raise c.TableError(f"--set rank={rank} needs the table of taxa: --input taxonomy=FILE")
+        counts, taxonomy = taxa.at_rank(counts, taxonomy, rank), None
+    what = (f"类群（按 {rank} 合并）", f"taxa ({rank})") if rank else ("特征", "features")
     frame = design_frame(groups, settings)
     notes = []
     try:
@@ -441,10 +565,11 @@ def main(argv=None):
             )
         counts, frame, notes = prepare(counts, frame, settings)
         with tempfile.TemporaryDirectory() as folder:
-            table, pairs, kept, needed = analyse(counts, frame, settings, Path(folder))
+            table, pairs, kept, needed, tries = analyse(counts, frame, settings, Path(folder))
     except Unsuited as reason:
         for name in ("differential_abundance.tsv", "comparisons.tsv"):
             c.write_table(out / name, pd.DataFrame(columns=COLUMNS))
+        c.write_table(out / "sensitivity.tsv", pd.DataFrame(columns=TRIED))
         blank_figure(out / "differential_abundance")
         c.write_summary(
             out / "summary.json",
@@ -464,7 +589,10 @@ def main(argv=None):
     findings, rows = [], []
     for a, b in pairs:
         part = table[(table["numerator"] == a) & (table["denominator"] == b)]
-        findings.append(finding(part, a, b, names, settings["alpha"]))
+        mine = None
+        if tries is not None:
+            mine = tries[(tries["numerator"] == a) & (tries["denominator"] == b)]
+        findings.append(finding(part, a, b, names, settings["alpha"], what, mine))
         rows.append(
             {
                 "numerator": a,
@@ -476,11 +604,17 @@ def main(argv=None):
             }
         )
     c.write_table(out / "comparisons.tsv", pd.DataFrame(rows))
+    c.write_table(out / "sensitivity.tsv", pd.DataFrame(columns=TRIED) if tries is None else tries[TRIED])
     order = sorted(range(len(pairs)), key=lambda i: (-rows[i][BOTH], i))
     shown = [pairs[i] for i in sorted(order[:6])]
     files = draw(table, shown, names, out / "differential_abundance", settings["alpha"])
     share = 100 * counts[~kept].to_numpy().sum() / counts.to_numpy().sum()
+    least = min(min(r["numerator_units"], r["denominator_units"]) for r in rows)
+    hard = None
+    if tries is not None:
+        hard = hard_to_find(tries, counts[kept], least, what, coarser(counts, taxonomy, settings))
     limits = [
+        *([hard] if hard else []),
         {
             "zh": "测序只能得到相对的多少：一个类群“变多”，也可能是别的类群变少了。这里假定多数特征没有变；要知道绝对数量得另做 qPCR 或加内标。",
             "en": "Sequencing gives relative amounts; the methods assume that most features do not change.",
@@ -491,7 +625,7 @@ def main(argv=None):
     if (~kept).any():
         limits.append(
             {
-                "zh": f"有 {int((~kept).sum())} 个特征因为太少见（不到 {needed} 个独立样品测到）没有检验，占全部计数的 {share:.1f}%，"
+                "zh": f"有 {int((~kept).sum())} 个{what[0]}因为太少见（不到 {needed} 个独立样品测到）没有检验，占全部计数的 {share:.1f}%，"
                 "在表里标为 not_tested。没有检验不等于没有差异。",
                 "en": f"{int((~kept).sum())} features detected in fewer than {needed} {UNITS} ({share:.1f}% of counts) were not tested.",
             }
@@ -507,7 +641,7 @@ def main(argv=None):
         )
     used = [settings["group"], settings["block"], *settings["covariates"]]
     for column, repeats in c.repeated_samples(
-        groups, c.group_labels(groups, settings["group"]), used
+        groups, c.group_labels(groups, settings["group"]), used, settings["block"]
     ).items():
         listed = "、".join(f"{value}（{len(members)} 个）" for value, members in repeats[:3])
         more = "，等等" if len(repeats) > 3 else ""
@@ -522,8 +656,7 @@ def main(argv=None):
                 f"rerun with --set block={column}.",
             },
         )
-    least = min(min(r["numerator_units"], r["denominator_units"]) for r in rows)
-    if least < 8:
+    if least < 8 and not hard:
         limits.append(
             {
                 "zh": f"最少的组只有 {least} 个独立样品，只能找到相差很大的特征，漏掉的会不少。",
@@ -552,8 +685,8 @@ def main(argv=None):
         out / "summary.json",
         module="differential_abundance",
         question=QUESTION,
-        method=method_text(settings, needed, zeros, "block" in frame),
-        findings=[findings[i] for i in order],
+        method=method_text(settings, needed, zeros, "block" in frame, tries is not None),
+        findings=[*(findings[i] for i in order), *([] if tries is None else [overall(tries)])],
         limits=limits,
         tables=[
             {
@@ -568,6 +701,13 @@ def main(argv=None):
                 "title": {
                     "zh": "每个比较里各种情况的特征数",
                     "en": "Number of features per comparison and outcome",
+                },
+            },
+            {
+                "file": "sensitivity.tsv",
+                "title": {
+                    "zh": "这份数据能查出多大的差别：人为造出的差别个数，和两种方法一起、LinDA 单独、ALDEx2 单独各找回几个",
+                    "en": "Differences made for a test, and how many both methods, LinDA and ALDEx2 found",
                 },
             },
         ],

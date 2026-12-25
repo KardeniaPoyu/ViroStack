@@ -8,6 +8,7 @@ inputs:
   groups: {required: true, zh: 分组表，要有 sample 列, en: One row per sample}
   taxonomy: {required: false, zh: 分类表，用来在图和表里写出类群名, en: Names shown next to the feature ids}
 settings:
+  rank: {default: "", zh: 先按分类表的哪一列合并计数再检验（如 genus、phylum）；不写就每个特征单独检验, en: Sum counts by this rank before testing}
   group: {default: group, zh: 用分组表的哪一列分组, en: Grouping column}
   block: {default: "", zh: 区组或样地列；同一区组同一组的几个样品先合并成一个, en: Block or plot column}
   covariates: {default: [], zh: "要一起校正的列，如 [moisture]", en: Columns to adjust for}
@@ -17,7 +18,7 @@ settings:
   alpha: {default: 0.05, zh: 校正后 p 值的界限, en: Limit for the adjusted p value}
   mc_samples: {default: 128, zh: ALDEx2 的抽样次数, en: Monte Carlo instances of ALDEx2}
   seed: {default: 1, zh: 随机种子, en: Random seed}
-outputs: [differential_abundance.tsv, comparisons.tsv, differential_abundance.pdf, differential_abundance.png, summary.json]
+outputs: [differential_abundance.tsv, comparisons.tsv, sensitivity.tsv, differential_abundance.pdf, differential_abundance.png, summary.json]
 tools:
 - {name: ALDEx2, version: 1.42.0, licence: GPL (>=3), citation: "Fernandes et al. 2014 Microbiome 2:15, doi:10.1186/2049-2618-2-15"}
 - {name: MicrobiomeStat (LinDA), version: "1.4", licence: GPL-3, citation: "Zhou et al. 2022 Genome Biology 23:95, doi:10.1186/s13059-022-02655-5"}

@@ -4,19 +4,29 @@ suppressPackageStartupMessages({library(ALDEx2); library(MicrobiomeStat)})
 arg <- commandArgs(TRUE)
 read <- function(path, ...) read.table(path, sep = "\t", header = TRUE, quote = "", comment.char = "",
                                        check.names = FALSE, ...)
+# linda() asks vcov() for the covariances between the coefficients of all features, a matrix of
+# (features x coefficients)^2 numbers that needs 19 GB for 3,144 features, four groups and six blocks, and
+# then reads the small block of each feature on its diagonal. This one, put in the place of R's own for this
+# process, hands out those blocks one at a time (tests compare them and the results).
+covariances <- function(object, ...) {
+  one <- summary(object)[[1]]$cov.unscaled
+  structure(list(one = one, sigma2 = colSums(object$residuals^2) / object$df.residual), class = "blocks")
+}
+`[.blocks` <- function(x, i, j) x$one * x$sigma2[[(i[1] - 1) / nrow(x$one) + 1]]
+registerS3method("vcov", "mlm", covariances, envir = asNamespace("stats"))
+
 # The regression of aldex.glm for all features at once: the same estimates, standard errors and p values
 # (tests compare them), in seconds instead of hours. One-sided p values, doubled, are averaged for each
 # direction over the Monte Carlo instances, and the smaller average is reported.
 regress <- function(instances, model, terms) {
-  draws <- getMonteCarloInstances(instances)
-  cube <- vapply(draws, function(x) x, matrix(0, nrow(draws[[1]]), ncol(draws[[1]])))  # feature, draw, sample
-  size <- dim(cube)
+  draws <- getMonteCarloInstances(instances)  # for every sample a matrix: feature, draw
+  size <- dim(draws[[1]])
   inverse <- solve(crossprod(model))
   df <- nrow(model) - ncol(model)
   sums <- lapply(terms, function(t) list(est = 0, se = 0, low = 0, high = 0))
   names(sums) <- terms
   for (i in seq_len(size[2])) {
-    y <- t(matrix(cube[, i, ], size[1], size[3]))
+    y <- t(vapply(draws, function(x) x[, i], numeric(size[1])))
     beta <- inverse %*% crossprod(model, y)
     sigma2 <- colSums((y - model %*% beta)^2) / df
     for (t in terms) {
@@ -39,6 +49,9 @@ fit <- function(folder) {
   stopifnot(identical(colnames(counts), rownames(design)))
   for (name in names(design)) if (is.character(design[[name]])) design[[name]] <- factor(design[[name]])
   formula <- paste("~", paste(names(design), collapse = " + "))
+  set.seed(as.integer(arg[1]))
+  instances <- suppressMessages(aldex.clr(counts, model.matrix(as.formula(formula), design),
+                                          mc.samples = as.integer(arg[2]), denom = "all"))
   result <- list()
   for (base in unique(pairs$denominator)) {
     design$group <- relevel(factor(design$group), ref = base)
@@ -50,10 +63,7 @@ fit <- function(folder) {
     linda_fit <- suppressMessages(linda(counts, design, formula, feature.dat.type = "count", is.winsor = TRUE,
                                         adaptive = FALSE, verbose = FALSE,
                                         zero.handling = if (related) "imputation" else "pseudo-count"))
-    set.seed(as.integer(arg[1]))
-    model <- model.matrix(as.formula(formula), design)
-    instances <- suppressMessages(aldex.clr(counts, model, mc.samples = as.integer(arg[2]), denom = "all"))
-    aldex_fit <- regress(instances, model, paste0("group", others))
+    aldex_fit <- regress(instances, model.matrix(as.formula(formula), design), paste0("group", others))
     for (other in others) {
       term <- paste0("group", other)
       a <- linda_fit$output[[term]]

@@ -12,9 +12,10 @@ import pytest
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import benchmark  # noqa: E402
+import control  # noqa: E402
 import run  # noqa: E402
 
-SETTINGS = {"min_units": 4, "min_prevalence": 0.2, "alpha": 0.05, "covariates": [], "block": ""}
+SETTINGS = {"min_units": 4, "min_prevalence": 0.2, "alpha": 0.05, "covariates": [], "block": "", "rank": ""}
 
 
 def frame(groups, **columns):
@@ -98,6 +99,25 @@ def test_the_regression_is_that_of_aldex2():
     assert float(done.stdout) < 1e-12
 
 
+def test_thousands_of_features_in_blocks_fit_into_memory(tmp_path):
+    """linda() alone would need (2000 features x 9 coefficients)^2 x 8 bytes, three times: 7.8 GB."""
+    rng = np.random.default_rng(1)
+    design = frame(["a", "b", "c", "d"] * 6, block=[f"p{i // 4}" for i in range(24)])
+    counts = pd.DataFrame(rng.poisson(rng.lognormal(1, 1, (2000, 1)), (2000, 24)) + 1, columns=design.index)
+    pairs = [("b", "a"), ("c", "a"), ("d", "a")]
+    run.write_job(tmp_path, counts, design, pairs)
+    command = f"ulimit -v 4000000; Rscript {HERE.parent / 'fit.R'} 1 2 {tmp_path}"
+    done = subprocess.run(["bash", "-c", command], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-500:]
+    assert len(run.read_job(tmp_path, counts, design, 0.05)) == 6000
+
+
+def test_the_covariances_given_to_linda_are_those_of_r():
+    command = ["Rscript", str(HERE / "compare_linda.R"), str(HERE.parent / "fit.R")]
+    done = subprocess.run(command, capture_output=True, text=True, check=True)
+    assert max(map(float, done.stdout.split())) < 1e-12
+
+
 def test_error_rates_in_a_small_version_of_the_benchmark(tmp_path):
     plain = {"units": 6, "fold": 1, "share": 0, "sparse": False, "depth_ratio": 5, "one_way": False}
     nothing = benchmark.scenario(1, 20, plain, tmp_path)
@@ -107,10 +127,110 @@ def test_error_rates_in_a_small_version_of_the_benchmark(tmp_path):
     assert planted["both power"] > 0.7 and planted["both fdr"] < 0.1
 
 
+def test_the_control_makes_the_differences_it_names():
+    rng = np.random.default_rng(3)
+    design = frame("a" * 10 + "b" * 10 + "c" * 10)
+    level = np.geomspace(30, 3000, 100)[:, None]
+    counts = pd.DataFrame(rng.poisson(level, (100, 30)), columns=design.index, dtype=float)
+    ratios, left = {4: [], 8: []}, []
+    for i in range(40):
+        table, made = control.plant(counts, design["group"], counts.index[:90], rng, i)
+        rest = counts.index.difference(made["feature"])
+        assert len(made) == 5 and made["feature"].isin(counts.index[:90]).all()
+        assert table.loc[rest].equals(counts.loc[rest]) and (table <= counts).all().all()
+        for feature, fold, group, sign in made.itertuples(index=False):
+            inside = table.loc[feature, design["group"] == group].mean()
+            outside = table.loc[feature, design["group"] != group].mean()
+            ratios[fold].append((inside / outside) ** sign)
+            left.append(table.loc[feature].mean())
+    assert len(ratios[4]) == len(ratios[8]) == 100
+    for fold, found in ratios.items():
+        assert np.median(found) == pytest.approx(fold, rel=0.05)
+    # Thinning took reads away, yet the changed features are as common as a tested feature: 300 is the middle
+    assert np.exp(np.log(left).mean()) == pytest.approx(300, rel=0.25)
+
+
+def test_a_feature_or_sample_is_never_left_without_reads():
+    design = frame("aaabbb")
+    counts = pd.DataFrame(0.0, columns=design.index, index=[f"f{i}" for i in range(20)])
+    counts.iloc[:, 0], counts.iloc[0] = 1.0, 1.0
+    rng = np.random.default_rng(1)
+    for i in range(30):
+        table, _ = control.plant(counts, design["group"], counts.index, rng, i)
+        assert (table.sum() > 0).all() and (table.sum(axis=1) > 0).all()
+
+
+def test_the_control_counts_what_both_methods_find_in_the_right_direction():
+    made = [("f0", 8, "a", 1), ("f1", 8, "a", 1), ("f2", 8, "b", 1), ("f3", 4, "a", -1), ("f4", 8, "c", 1)]
+    made = pd.DataFrame(made, columns=["feature", "fold", "group", "sign"])
+    # b against a: what is higher in a has a negative fold change
+    rows = [("f0", -3, 0.01, -3, 0.01, "both"), ("f1", 3, 0.01, 3, 0.01, "both")]
+    rows += [("f2", 3, 0.01, 3, 0.4, "linda_only"), ("f3", 2, 0.01, 2, 0.01, "both")]
+    rows += [("f4", 3, 0.01, 3, 0.01, "both")]
+    names = ["feature", "linda_log2fc", "linda_q", "aldex2_log2fc", "aldex2_q", "support"]
+    result = pd.DataFrame(rows, columns=names).assign(numerator="b", denominator="a")
+    tries = control.score([result], [made], [("b", "a")], run.BOTH, 0.05).set_index("fold")
+    assert tries.loc[8, ["made", "found_both", "found_linda", "found_aldex2"]].tolist() == [3, 1, 2, 1]
+    assert tries.loc[4, ["made", "found_both", "found_linda", "found_aldex2"]].tolist() == [1, 1, 1, 1]
+
+
+@pytest.mark.parametrize(("made", "found", "words"), [
+    ({4: 50, 8: 50}, {4: 0, 8: 0}, "连真差 8 倍的也几乎找不到"),
+    ({4: 50, 8: 50}, {4: 10, 8: 40}, "真差 8 倍的能找到约 80%，真差 4 倍的约 20%"),
+    ({4: 50, 8: 50}, {4: 6, 8: 4}, "真差 4 到 8 倍的能找到约 10%"),
+])  # fmt: skip
+def test_the_control_in_words(made, found, words):
+    tries = pd.DataFrame(
+        {"fold": list(made), "made": list(made.values()), "found_both": list(found.values())}
+    )
+    assert run.recovered(tries)[0] == words
+
+
 def files(folder, counts, groups):
     counts.to_csv(folder / "a.tsv", sep="\t", index_label="feature")
     groups.to_csv(folder / "g.tsv", sep="\t", index_label="sample")
     return ["--input", f"abundance={folder / 'a.tsv'}", "--input", f"groups={folder / 'g.tsv'}"]
+
+
+def told(folder):
+    """(findings, limits) of a finished run, in Chinese."""
+    record = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    return [f["text"]["zh"] for f in record["findings"]], " ".join(v["zh"] for v in record["limits"])
+
+
+def test_nothing_found_says_whether_these_data_could_have_shown_it(tmp_path):
+    """300 OTUs with less than a read each: a difference of 8 times cannot be seen, unless genera are tested."""
+    rng = np.random.default_rng(11)
+    names = [f"s{i:02d}" for i in range(24)]
+    groups = pd.DataFrame({"group": ["a"] * 12 + ["b"] * 12}, index=names)
+    level = np.exp(rng.normal(0, 0.5, (300, 24)))
+    counts = pd.DataFrame(rng.poisson(level * 0.6), columns=names, index=[f"OTU{i}" for i in range(300)])
+    taxonomy = pd.DataFrame({"family": "F", "genus": [f"G{i % 15}" for i in range(300)]}, index=counts.index)
+    taxonomy.to_csv(tmp_path / "t.tsv", sep="\t", index_label="feature")
+    given = [*files(tmp_path, counts, groups), "--input", f"taxonomy={tmp_path / 't.tsv'}"]
+
+    run.main([*given, "--out", str(tmp_path / "otu")])
+    findings, limits = told(tmp_path / "otu")
+    assert "没有一个得到两种方法共同支持" in findings[0] and "几乎找不到" in findings[0]
+    assert "很难查出差别" in limits and "加 --set rank=genus 重跑" in limits
+    tries = pd.read_csv(tmp_path / "otu/sensitivity.tsv", sep="\t")
+    assert tries["made"].min() >= 40 and tries["found_both"].sum() <= 0.1 * tries["made"].sum()
+
+    run.main([*given, "--set", "rank=genus", "--out", str(tmp_path / "genus")])
+    findings, limits = told(tmp_path / "genus")
+    assert "检验了 15 个类群（按 genus 合并）" in findings[0] and "很难查出差别" not in limits
+    tries = pd.read_csv(tmp_path / "genus/sensitivity.tsv", sep="\t")
+    large = tries[tries["fold"] == 8]
+    assert large["found_both"].sum() > 0.8 * large["made"].sum()
+    table = pd.read_csv(tmp_path / "genus/differential_abundance.tsv", sep="\t")
+    assert sorted(table["feature"]) == sorted(f"G{i}" for i in range(15))
+
+
+def test_a_rank_needs_the_table_of_taxa(tmp_path):
+    counts = pd.DataFrame(np.ones((12, 8)), columns=[f"s{i}" for i in range(8)])
+    groups = pd.DataFrame({"group": list("aaaabbbb")}, index=counts.columns)
+    with pytest.raises(run.c.TableError, match="taxonomy"):
+        run.main([*files(tmp_path, counts, groups), "--set", "rank=genus", "--out", str(tmp_path / "o")])
 
 
 def test_three_groups_with_awkward_names_from_files(tmp_path):
