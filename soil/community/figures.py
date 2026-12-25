@@ -138,9 +138,9 @@ def keep_apart(texts: list, steps: int = 200) -> None:
                 moves[[i, j]] += sign * gap / 2, -sign * gap / 2
         if not moves.any():
             return
-        for text, move in zip(texts, moves):
-            x, y = axis.transData.transform(text.get_position())
-            text.set_position(axis.transData.inverted().transform((x, y + move)))
+        for k in np.flatnonzero(moves):
+            x, y = axis.transData.transform(texts[k].get_position())
+            texts[k].set_position(axis.transData.inverted().transform((x, y + moves[k])))
 
 
 def label_groups(axis, names: list[str]) -> None:

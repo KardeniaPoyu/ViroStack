@@ -17,14 +17,16 @@ from scipy.interpolate import BSpline
 class Turn:
     """The highest part of a curve that rises and falls (or the lowest of one that falls and rises).
 
-    From ``start`` to ``end`` the curve cannot be told from its extreme, whose value is ``level``. ``p`` is the
-    larger p of the slopes before and after it, 1 when they do not differ in sign.
+    From ``start`` to ``end`` the curve cannot be told from its extreme, whose value is ``level``. ``before`` and
+    ``after`` are the p values of the two slopes, 1 for a slope of the wrong sign, and ``p`` is the larger one.
     """
 
     p: float
     start: float
     end: float
     level: float
+    before: float = 1.0
+    after: float = 1.0
 
 
 def places(values):
@@ -106,9 +108,10 @@ def turns(x, y, smooth, held=None):
         # Toward the end of the stronger line, which leaves more samples to the weaker one
         share = abs(second) / (abs(first) + abs(second))
         at = np.quantile(flat, share, method="closest_observation")
-        ps = []
+        sides = []
         for columns in [none] if held is None or not held.shape[1] else [none, held]:
             first, second, left = slopes(x, sign * y, at, columns)
-            ps.append(2 * stats.t.sf(min(first, -second), left) if left > 0 and first > 0 > second else 1.0)
-        result.p = max(ps)
+            sides.append([2 * stats.t.sf(t, left) if left > 0 and t > 0 else 1.0 for t in (first, -second)])
+        result.before, result.after = (float(max(side)) for side in zip(*sides))
+        result.p = max(result.before, result.after)
     return found

@@ -127,7 +127,7 @@ def test_the_scale_of_a_factor_does_not_matter(tmp_path):
     one, other = (relations.xs(name, level="factor") for name in table)
     same = ["adjusted_r2", "p", "q", "spearman", "shape"]
     pd.testing.assert_frame_equal(one[same], other[same])
-    assert one.loc["richness", "shape"] == "rises" and "丰富度总体上跟着升高" in found(record)
+    assert one.loc["richness", "shape"] == "rises" and "丰富度总体上随它升高" in found(record)
     assert "没有用上经纬度" in limits(record)
 
 
@@ -139,7 +139,21 @@ def test_a_top_near_the_end_is_not_called_a_peak(tmp_path):
     record, relations = launch(tmp_path, soils(richness), pd.DataFrame({"ph": 4 + 4 * t}), "variables=[ph]")
     row = relations.loc[("richness", "ph")]
     assert (row["shape"], row["curve"]) == ("rises", "peak") and row["turn_q"] > 0.05
-    assert "不能肯定是在中间最高" in found(record) and "没有说“在中间最高”，不等于没有" in limits(record)
+    told = found(record)
+    assert row["before_p"] <= 0.05 < row["after_p"] and row["after_p"] == row["turn_p"]
+    assert "再往上的下降不显著" in told and "分不清是在中间最高，还是升到头以后持平" in told
+    assert "之前的上升" not in told and "没有说“在中间最高”，不等于没有" in limits(record)
+
+
+def test_the_caption_explains_only_what_was_drawn():
+    """A grey band was explained under a figure that had none, and the dashed lines it had were not."""
+    drawn = pd.DataFrame({"q": [0.01, 0.01], "holds": [True, False], "shape": ["rises", ""]})
+    told = run.caption(drawn, False, 0.05)
+    assert "灰带" not in told and "灰虚线是扣除地理位置的影响后不显著" in told and "没有线" not in told
+    told = run.caption(
+        pd.DataFrame({"q": [0.01, 0.9], "holds": [True, False], "shape": ["peak", ""]}), True, 0.05
+    )
+    assert "灰带是最高" in told and "灰虚线" not in told and "没有线的没检出关系" in told and "只画了" in told
 
 
 def test_blocks_are_compared_within(tmp_path):
@@ -203,8 +217,9 @@ def test_a_factor_that_only_follows_another_is_named(tmp_path):
         "ca", "p_beyond_strongest"
     ] > 0.05
     assert rows.loc["k", "q_beyond_strongest"] <= 0.05
-    assert "扣除它以后，k 还能再对上一部分；扣除它以后，ca 没有再检出关系，可能只是跟着 ph 一起变" in found(
-        record
+    assert (
+        "丰富度，扣除解释最多的 ph 以后，k 还能再解释一部分；ca 没有再检出关系，可能只是跟着 ph 一起变"
+        in found(record)
     )
 
 
@@ -219,10 +234,9 @@ def test_a_factor_measured_in_few_samples_is_not_the_strongest(tmp_path):
     assert rows.loc["tn", "adjusted_r2"] > rows.loc["ph", "adjusted_r2"]
     assert (rows["strongest"] == "ph").all()
     share = rows["adjusted_r2"].map("{:.0%}".format)
-    assert (
-        f"：ph（{share['ph']}）；tn（{share['tn']}，10 个样品）只在一部分样品里测了，百分数不能和前面的比大小。"
-        in found(record)
-    )
+    told = record["findings"][0]["text"]["zh"]
+    assert told.index(f"ph（丰富度 {share['ph']}") < told.index(f"tn（丰富度 {share['tn']}")
+    assert "只测了 10 个样品）" in told and "tn 只在一部分样品里测了，不能和别的比大小" in told
     assert "，只有 10 个样品测了）：丰富度" in found(record)
 
 

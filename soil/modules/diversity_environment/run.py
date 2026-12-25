@@ -25,7 +25,6 @@ from community.factors import (  # noqa: E402
     independent_units,
     strongest_first,
     tick_names,
-    with_shares,
 )
 from community.level import level  # noqa: E402
 from community.text import both  # noqa: E402
@@ -157,7 +156,8 @@ def all_relations(indices, table, survey, terms, alpha):
 def shapes(relations, indices, table, survey, terms, alpha):
     """For every relation that holds: does it turn, and where; else which way does it go on the whole?"""
     result = relations.copy()
-    numbers = ["at_lowest", "at_highest", "at_turn", "turn_from", "turn_to", "turn_p", "turn_q"]
+    numbers = ["at_lowest", "at_highest", "at_turn", "turn_from", "turn_to", "before_p", "after_p"]
+    numbers += ["turn_p", "turn_q"]
     result[["shape", "curve"]], result[numbers] = "", np.nan
     for k in result.index[result["holds"]]:
         rows = table[result.at[k, "factor"]].notna().to_numpy()
@@ -174,8 +174,8 @@ def shapes(relations, indices, table, survey, terms, alpha):
             kind = min(found, key=lambda kind: found[kind].p)
             turn = found[kind]
             part = values[(x >= turn.start) & (x <= turn.end)]
-            columns = ["at_turn", "turn_from", "turn_to", "turn_p"]
-            result.loc[k, columns] = turn.level, part.min(), part.max(), turn.p
+            columns = ["at_turn", "turn_from", "turn_to", "before_p", "after_p", "turn_p"]
+            result.loc[k, columns] = turn.level, part.min(), part.max(), turn.before, turn.after, turn.p
             result.at[k, "curve"] = kind
     result["turn_q"] = c.adjust_pvalues(result["turn_p"])
     for k, row in result[result["holds"]].iterrows():
@@ -324,50 +324,109 @@ def short(value):
     return f"{float(f'{value:.3g}'):,.10g}"
 
 
-def about_index(index, relations, total, alpha, space):
-    """Which factors go with this index at all."""
-    zh, en, _, _ = INDICES[index]
-    own = relations[(relations["index"] == index) & (relations["status"] == "tested")]
-    found = strongest_first(own[own["q"] <= alpha], total)
-    values = {"index": index, **{r.factor: r.adjusted_r2 for r in own.itertuples()}}
+def about_all(relations, total, alpha, space):
+    """Which factors go with diversity at all; with a map, first those that nearness does not explain away."""
+    tested = relations[relations["status"] == "tested"]
+    names = {index: INDICES[index][:2] for index in dict.fromkeys(tested["index"])}
+    order = list(by_strength(tested, total)["factor"])
+    values = {index: {} for index in names}
+    for r in tested.itertuples():
+        values[r.index_name][r.factor] = r.adjusted_r2
+    found = tested[tested["q"] <= alpha]
     if found.empty:
-        near = own.loc[own["q"].idxmin()]
+        near = tested.loc[tested["q"].idxmin()]
+        both_zh = "和".join(zh for zh, _ in names.values())
         return {
             "text": both(
-                f"{zh}：{len(own)} 个因子都没有检出关系（最接近的是 {near['factor']}，校正后 {p_text(near['q'])}）。"
-                "没有检出，不等于没有关系。",
-                f"No factor of {len(own)} was found to go with {en} (closest: {near['factor']}, adjusted "
-                f"{p_text(near['q'])}); this does not show that there is no relation.",
+                f"{len(order)} 个因子和{both_zh}都没有检出关系（最接近的是 {near['factor']} 和{names[near['index']][0]}，校正后 "
+                f"{p_text(near['q'])}）。没有检出，不等于没有关系。",
+                f"No factor of {len(order)} was found to go with {' or '.join(en for _, en in names.values())} "
+                f"(closest: {near['factor']}, adjusted {p_text(near['q'])}); this does not show that there is no "
+                "relation.",
             ),
             "values": values,
         }
-    listed, listed_en = with_shares(found)
-    text = (
-        f"{zh}：{len(own)} 个因子里有 {len(found)} 个和它有关（括号里是能对上多少变化，校正 R²）：{listed}。"
-    )
-    text_en = f"{len(found)} of {len(own)} factors go with {en} (adjusted R2): {listed_en}."
-    holds, lost = found[found["holds"]], found.loc[~found["holds"], "factor"]
-    if space:
-        left = holds["factor"]
-        text += (
-            f"扣除地理位置的影响后，{'、'.join(left) + ' 仍然显著' if len(left) else '没有一个仍然显著'}。"
-        )
-        text_en += f" Beyond space: {', '.join(left) if len(left) else 'none'}."
-        if len(lost):
-            text += f"{'、'.join(lost)} 的关系可能只是因为离得近的地方本来就相似。"
-    others = holds[holds["p_beyond_strongest"].notna()]
-    if len(others):
-        best = holds.iloc[0]["factor"]
+
+    bent = []
+
+    def told(rows, chosen, way):
+        """``ph（丰富度 47%，Shannon 指数 38%，正相关）`` for every factor of ``chosen``."""
+        zh, en = [], []
+        for name in chosen:
+            own = rows[rows["factor"] == name]
+            shares = [(r.index_name, f"{100 * r.adjusted_r2:.0f}%") for r in own.itertuples()]
+            parts = [f"{names[index][0]} {share}" for index, share in shares]
+            parts_en = [f"{names[index][1].removeprefix('the ')} {share}" for index, share in shares]
+            if way:
+                signs = {np.sign(r.spearman) for r in own.itertuples() if r.spearman_p <= alpha}
+                if len(signs) == 1:
+                    up = signs.pop() > 0
+                    parts.append("正相关" if up else "负相关")
+                    parts_en.append("positive" if up else "negative")
+                else:
+                    bent.append(name)
+            if (number := int(own["samples"].iloc[0])) < total:
+                parts.append(f"只测了 {number} 个样品")
+                parts_en.append(f"{number} samples only")
+            zh.append(f"{name}（{'，'.join(parts)}）")
+            en.append(f"{name} ({', '.join(parts_en)})")
+        return "、".join(zh), ", ".join(en)
+
+    holds = found[found["holds"]]
+    stay = [name for name in order if name in set(holds["factor"])]
+    lost = [name for name in order if name in set(found["factor"]) and name not in stay]
+    absent = [name for name in order if name not in stay and name not in lost]
+    listed, listed_en = told(holds, stay, False)
+    meant = "百分数是它一个能解释的变化（校正 R²）。"
+    told_of = strongest_first(found.drop_duplicates("factor"), total)
+    if told_of["few"].nunique() == 2:
+        some_few = "、".join(told_of.loc[told_of["few"], "factor"])
+        meant = f"百分数是它一个能解释的变化（校正 R²）；{some_few} 只在一部分样品里测了，不能和别的比大小。"
+    if not space:
+        text = f"{len(order)} 个因子里有 {len(stay)} 个和多样性有关：{listed}。{meant}"
+        text_en = f"{len(stay)} of {len(order)} factors go with diversity (adjusted R2): {listed_en}."
+    elif stay:
+        text = f"和多样性关系最明确的因子有 {len(stay)} 个，扣除地理位置的影响后仍然显著：{listed}。{meant}"
+        text_en = f"Factors that go with diversity also beyond space (adjusted R2): {listed_en}."
+    else:
+        text = "扣除地理位置的影响后，没有一个因子和多样性的关系仍然显著。"
+        text_en = "Beyond space, no factor goes with diversity."
+    if lost:
+        listed, listed_en = told(found, lost, True)
+        text += f"单独看显著、扣除后不显著的{'还' if stay else ''}有 {len(lost)} 个：{listed}。"
+        if bent:
+            text += f"{'、'.join(bent)} 不是一直升或一直降，形状见图。"
+        text += "这些关系可能只是因为离得近的地方多样性和土壤都相似，也可能是样品太少，分不开。"
+        text_en += f" Only without allowing for space: {listed_en}."
+    if absent:
+        text += f"没有检出关系的：{'、'.join(absent)}。"
+    return {"text": both(text, text_en), "values": values}
+
+
+def about_strongest(relations, total, alpha):
+    """What the other factors add to the one that goes best with an index; None if there is no other."""
+    told, told_en = [], []
+    for index, own in relations[relations["holds"]].groupby("index", sort=False):
+        others = own[own["p_beyond_strongest"].notna()]
+        if others.empty:
+            continue
+        zh, en, _, _ = INDICES[index]
+        best = strongest_first(own, total).iloc[0]["factor"]
         more = others.loc[others["q_beyond_strongest"] <= alpha, "factor"]
         rest = others.loc[~others["factor"].isin(more), "factor"]
-        text += f"对上最多的是 {best}"
-        text_en += f" Beyond {best}, the strongest, a relation was found for: {', '.join(more) or 'none'}."
-        if len(more):
-            text += f"；扣除它以后，{'、'.join(more)} 还能再对上一部分"
-        if len(rest):
-            text += f"；扣除它以后，{'、'.join(rest)} 没有再检出关系，可能只是跟着 {best} 一起变"
-        text += "。"
-    return {"text": both(text, text_en), "values": values}
+        parts = [f"{'、'.join(more)} 还能再解释一部分"] if len(more) else []
+        parts += [f"{'、'.join(rest)} 没有再检出关系，可能只是跟着 {best} 一起变"] if len(rest) else []
+        told.append(f"{zh}，扣除解释最多的 {best} 以后，{'；'.join(parts)}")
+        told_en.append(f"{en} beyond {best}, the strongest: {', '.join(more) or 'none'}")
+    if not told:
+        return None
+    return {
+        "text": both(
+            f"几个因子会一起变，所以又扣除最强的一个再看。{'。'.join(told)}。",
+            f"Relations that remain once the strongest factor is allowed for: {'; '.join(told_en)}.",
+        ),
+        "values": {},
+    }
 
 
 def one_shape(row, alpha):
@@ -378,7 +437,8 @@ def one_shape(row, alpha):
     if not row["holds"]:
         return (f"{zh}的关系扣除地理位置后不显著", f"the relation of {en} does not hold beyond space")
     low, middle, high = (f"{row[k]:,.{digits}f}" for k in ("at_lowest", "at_turn", "at_highest"))
-    most, most_en, away = ("高", "highest", "降") if row["curve"] == PEAK else ("低", "lowest", "升")
+    peak = row["curve"] == PEAK
+    most, most_en, away = ("高", "highest", "降") if peak else ("低", "lowest", "升")
     a, b = short(row["turn_from"]), short(row["turn_to"])
     where, where_en = (f"{a} 到 {b}", f"{a} to {b}") if a != b else (a, a)
     if row["shape"] in (PEAK, VALLEY):
@@ -391,11 +451,25 @@ def one_shape(row, alpha):
         text, text_en = f"{zh}和它有关，但看不清是升还是降", f"{en} goes with it in no clear direction"
     else:
         way, way_en = ("升高", "rises") if row["shape"] == RISES else ("降低", "falls")
-        text = f"{zh}总体上跟着{way}，从约 {low} 到约 {high}"
+        text = f"{zh}总体上随它{way}，从约 {low} 到约 {high}"
         text_en = f"{en} {way_en} on the whole, from {low} to {high}"
     if row["curve"]:
-        sure = f"校正后 {p_text(row['turn_q'])}，" if row["turn_p"] < 1 else ""
-        text += f"（曲线在 {where} 一带最{most}，约 {middle}，但两边的变化不是都显著，{sure}不能肯定是在中间最{most}）"
+        # Which of the two sides is in doubt decides what else the curve may be
+        first, second = ("之前的上升", "再往上的下降") if peak else ("之前的下降", "再往上的回升")
+        doubt = [k for k in ("before", "after") if not row[f"{k}_p"] <= alpha]
+        why = f"两边单独看都显著，和其他检验一起校正后不显著（{p_text(row['turn_q'])}）"
+        if doubt:
+            sides = {"before": first, "after": second}
+            why = "，".join(
+                f"{sides[k]}不显著" + (f"（{p_text(row[f'{k}_p'])}）" if row[f"{k}_p"] < 1 else "")
+                for k in doubt
+            )
+        other = {
+            ("after",): f"，还是{'升' if peak else '降'}到头以后持平",
+            ("before",): f"，还是先持平、后{'降低' if peak else '升高'}",
+        }.get(tuple(doubt), "")
+        text += f"；曲线在 {where} 一带最{most}（约 {middle}），{why}，所以"
+        text += f"分不清是在中间最{most}{other}" if other else f"不能肯定是在中间最{most}"
         text_en += f" (the curve is {most_en} around {where_en}, about {middle}, but not significantly so on both sides)"
     return text, text_en
 
@@ -407,7 +481,7 @@ def about_factor(name, relations, values, group, alpha):
     seen, seen_en = (
         (f"，只有 {known} 个样品测了", f", {known} samples only") if known < len(values) else ("", "")
     )
-    text = f"{name}（{low} 到 {high}{seen}）：{'；'.join(zh for zh, _ in parts)}。"
+    text = f"{name}（{low} 到 {high}{seen}）：{'。'.join(zh for zh, _ in parts)}。"
     text_en = f"{name} ({low} to {high}{seen_en}): {'; '.join(en for _, en in parts)}."
     holds = own[own["holds"]]
     inside = holds.loc[holds["adjusted_r2"].idxmax(), "p_within_groups"]
@@ -426,6 +500,23 @@ def about_factor(name, relations, values, group, alpha):
             )
     shown = {r["index"]: r["shape"] for _, r in own.iterrows() if r["shape"]}
     return {"text": both(text, text_en), "values": {"factor": name, **shown, "p_within_groups": inside}}
+
+
+def caption(drawn, some_left_out, alpha):
+    """Only what can be seen in this figure is explained."""
+    found = drawn["q"] <= alpha
+    parts = ["多样性沿土壤性质怎么变，每个点是一个样品"]
+    if (found & drawn["holds"]).any():
+        parts.append("黑线是平滑曲线")
+    if (found & ~drawn["holds"]).any():
+        parts.append("灰虚线是扣除地理位置的影响后不显著的关系")
+    if (~found).any():
+        parts.append("没有线的没检出关系")
+    if drawn["shape"].isin([PEAK, VALLEY]).any():
+        parts.append("灰带是最高（或最低）的一段")
+    if some_left_out:
+        parts.append("只画了关系最强的几个因子")
+    return "；".join(parts)
 
 
 def about_untested(relations, notes):
@@ -530,20 +621,22 @@ def main(argv=None):
     found = [n for n in strength if (tested.loc[tested["factor"] == n, "q"] <= alpha).any()]
     shown = list(dict.fromkeys([*clear, *found]))[:SHOWN] or strength[: SHOWN - 1]
     findings = [
-        about_index(index, relations, len(table), alpha, place is not None)
-        for index in tested["index"].unique()
+        about_all(relations.assign(index_name=relations["index"]), len(table), alpha, place is not None)
     ]
     findings += [about_factor(name, relations, table[name], group, alpha) for name in clear[:SHOWN]]
+    if told := about_strongest(relations, len(table), alpha):
+        findings.append(told)
     labels = None if group is None else groups[group]
     drawings = [
         (
             draw_relations(relations, indices, table, labels, shown, alpha, out / "relations"),
-            "多样性沿土壤性质怎么变：黑线是平滑曲线，灰带是最高（或最低）的一段",
+            caption(relations[relations["factor"].isin(shown)], len(shown) < len(strength), alpha),
             "Diversity along soil properties: smooth curves, and in grey where it is highest or lowest",
         ),
         (
             draw_strength(relations, len(table), alpha, out / "strength"),
-            "每个因子单独能对上多少多样性的变化（校正 R²）",
+            "每个因子单独能解释多少多样性的变化（校正 R²），* 是校正后显著"
+            + ("；(*) 是扣除地理位置的影响后不显著" if place is not None else ""),
             "Variation in diversity that goes with each factor",
         ),
     ]
@@ -601,7 +694,7 @@ def method(levelled, counts, times, block, space):
     beyond = "“扣除地理位置”用保持空间自相关的随机替代数据检验（Moran 谱随机化）。" if space else ""
     beyond_en = " Space was allowed for by Moran spectral randomisation." if space else ""
     return both(
-        f"{first}。每个因子换成秩，用秩和秩的平方去对多样性，{times} 次置换检验，{how}R² 为校正值，全部 p 值一起用 "
+        f"{first}。每个因子换成秩，用秩和秩的平方去解释多样性，{times} 次置换检验，{how}R² 为校正值，全部 p 值一起用 "
         f"Benjamini-Hochberg 法校正。{turned}{beyond}",
         f"{first_en}. Each factor was entered as its rank and the square of it and tested with {times} "
         f"permutations{how_en}; R2 is adjusted, p values by Benjamini-Hochberg over all tests.{turned_en}{beyond_en}",
@@ -616,11 +709,11 @@ def about_meaning(notes, relations, table, levelled, counts, place, block, more)
     )
     if counts:
         notes.say(
-            f"丰富度是 {levelled.reads:,} 条 reads 里测到的类群数，不是土壤里真实的物种数。这里只用一次随机抽取，所以和"
-            "样品内多样性（alpha_diversity）那张表差一点；换一个随机种子（--set seed=2），刚过界限和差一点过界限的会有出入。",
+            f"丰富度是 {levelled.reads:,} 条 reads 里测到的类群数，不是土壤里真实的物种数。这里只看一次随机抽取，所以和"
+            "“样品内多样性”那项分析的数差一点；校正后 p 接近 0.05 的，换一次抽取可能就不一样，不要当成定论。",
             f"Richness counts the features among {levelled.reads:,} reads, not the species in the soil. It comes from one "
-            "random draw and so differs slightly from the alpha_diversity table; with another seed (--set seed=2) "
-            "relations close to the limit may change.",
+            "random draw and so differs slightly from the table of alpha_diversity; relations close to the limit may "
+            "change in another draw.",
         )
     if place is None and block is None:
         notes.say(
@@ -642,7 +735,7 @@ def about_meaning(notes, relations, table, levelled, counts, place, block, more)
         )
     if more:
         notes.say(
-            f"有关系的因子不止 {SHOWN} 个，这里只写了对上最多的 {SHOWN} 个，其余见 relations.tsv。",
+            f"有关系的因子不止 {SHOWN} 个，这里只写了解释最多的 {SHOWN} 个，其余见 relations.tsv。",
             f"Only the {SHOWN} strongest factors are described; see relations.tsv for the others.",
         )
 
