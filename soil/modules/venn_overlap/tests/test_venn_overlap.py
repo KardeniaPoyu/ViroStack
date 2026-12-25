@@ -162,6 +162,7 @@ def test_features_of_one_group_only_are_found(tmp_path):
     assert (
         "比随机多（p = 0.010）" in text and "明确多出来的是 “施氮 2”" in text and "值得看：“施氮 2”" in text
     )
+    assert "略有出入" not in text  # all samples have 4000 reads: nothing is drawn, the numbers are the same
     assert (tmp_path / "out/overlap.png").stat().st_size > 10_000
 
 
@@ -291,6 +292,8 @@ def test_a_count_that_is_not_whole_says_why(tmp_path):
     record, tables = run(tmp_path, abundance, table, group="group")
     assert not all(float(v).is_integer() for v in tables["regions"]["features"])
     assert "个数是期望值" in zh(record["findings"])
+    # Two sentences give two numbers for the same thing: one is an expected value, the other a single draw
+    assert "只抽一次 reads 来数，所以和上面的个数略有出入" in zh(record["findings"])
 
 
 def test_a_small_average_of_random_groups_is_not_written_as_none(tmp_path):

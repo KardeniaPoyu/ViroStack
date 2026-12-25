@@ -219,12 +219,38 @@ def test_places_of_a_survey_are_not_blocks_because_a_few_hold_two_kinds_of_soil(
     }
     assert found.tables["groups"][unit].nunique() == 9
     assert any(
-        "“样地”相同、“土地利用”也相同的样品会先合并：16 个样品，独立的只有 9 个" in x for x in found.notes
+        "“样地”相同、“土地利用”也相同的样品算同一块地的重复：16 个样品，独立的只有 9 个" in x
+        for x in found.notes
     )
     assert not any("没有用到的列" in x for x in found.notes)
     put(folder, soil__yaml="block: 样地\n")
     found = runner.plan(folder, modules.root)[0]
     assert any("8 个取值里只有 1 个" in x and "请改成 unit: 样地" in x for x in found.notes)
+
+
+def test_repeated_places_are_asked_about_before_anything_runs(tmp_path):
+    """The 88 published soils came from 38 places. Only the report said so, after every analysis had run."""
+    names = [f"S{i}" for i in range(16)]
+    use = ["林地"] * 8 + ["草地"] * 8
+    table = "\n".join(f"f{k}," + ",".join(str(k * i + 1) for i in range(16)) for k in (1, 2))
+
+    def asked(column, values, soil=""):
+        rows = "\n".join(map(",".join, zip(names, use, values)))
+        files = {"groups__csv": f"sample,土地利用,{column}\n{rows}\n", "soil__yaml": soil or "skip: []\n"}
+        found = read(put(tmp_path, abundance__csv=f"id,{','.join(names)}\n{table}\n", **files))
+        assert not found.problems
+        return "".join(x for x in found.guesses if "当作独立的" in x)
+
+    places = [f"valley {i // 3}" if i < 8 else f"hill {i // 3}" for i in range(16)]
+    assert "（最多的是 valley 0，3 个）" in asked("specific_location", places)
+    assert "请写“unit: specific_location”" in asked("specific_location", places)
+    assert '请写“unit: "site: name"”' in asked("site: name", places)
+    assert asked("specific_location", places, "unit: 无\n") == ""
+    assert asked("specific_location", places, "unit: specific_location\n") == ""
+    assert asked("specific_location", names) == ""
+    # A place that holds every kind of soil is a block, not a repeat
+    assert "请写“block: sampling_site”" in asked("sampling_site", [f"valley {i % 2}" for i in range(16)])
+    assert asked("sampling_site", [f"valley {i % 2}" for i in range(16)], "block: sampling_site\n") == ""
 
 
 def test_a_table_chosen_by_treatment_is_noticed_before_anything_runs(tmp_path):
@@ -268,8 +294,8 @@ def test_the_guessed_groups_are_not_75_samples_against_3(tmp_path):
     found = read(folder)
     assert found.roles["group"] == "cover" and "forest（10 个）、grass（10 个）" in found.guesses[0]
     assert "country 也可以" in found.guesses[0]
-    # nitrogen that is 0 in most samples was probably not measured there
-    assert any("“TN”有 16 个样品正好是 0，其余最小是 2.5" in x for x in found.notes)
+    # nitrogen that is 0 in most samples was probably not measured there: asked first, not told last
+    assert any("“TN”有 16 个样品正好是 0，其余最小是 2.5" in x for x in found.guesses)
     # but with even groups the first column is taken, as it was
     lines = rows.replace("Peru", "USA").split("\n")
     even = "\n".join(line.replace("USA", "Peru") if i % 4 < 2 else line for i, line in enumerate(lines))
@@ -498,6 +524,11 @@ def test_a_reminder_many_analyses_share_is_said_once_and_their_own_limits_are_se
         "三的局限。",
     ]
     assert rest.count("重复取样") == 2  # each analysis still lists all of its limits
+    # What the program has already asked for, above everything, is not asked for a second time
+    page = report.build(tmp_path, state | {"guesses": ["每个样品都当作独立的，请写“block: plot”。"]})
+    first, rest = page.read_text(encoding="utf-8").split("每项分析的全部结果")
+    assert first.count("block: plot") == 1 and first.count("已把 88 个样品") == 1
+    assert "一的局限。" in first and rest.count("重复取样") == 2
 
 
 def test_a_table_is_only_turned_round_when_most_of_it_says_so(tmp_path):

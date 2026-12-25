@@ -11,6 +11,7 @@ import csv
 import datetime
 import difflib
 import io
+import json
 import re
 import unicodedata
 from collections import Counter
@@ -70,6 +71,13 @@ CONFIG_KEYS = {
 
 class Unclear(Exception):
     """The table can be read in more than one way, or not at all; the message is for the user."""
+
+
+def config_line(name: str, value: str) -> str:
+    """``name: value`` as soil.yaml needs it: quoted if it holds a character that means something there."""
+    if re.search(r"[:#{}\[\],&*?|<>=!%@`'\"]", value):
+        value = json.dumps(value, ensure_ascii=False)
+    return f"{name}: {value}"
 
 
 @dataclass
@@ -706,7 +714,7 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             unit = options[0]
             rest = f"（另外还有 {some(options[1:])}）" if options[1:] else ""
             out.guesses.append(
-                f"把“{unit}”相同的样品当作同一块地的重复取样{rest}：先合并成一个再比较。不对就在 soil.yaml 里写 unit: 列名，没有就写 unit: 无。"
+                f"把“{unit}”相同的样品当作同一块地的重复取样{rest}：一块地只算一个。不对就在 soil.yaml 里写 unit: 列名，没有就写 unit: 无。"
             )
     if block:
         check_labels("区组列", block, groups[block], groups["sample"])
@@ -718,7 +726,7 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             meeting = int((groups.groupby(block)[group].nunique() > 1).sum())
             out.notes.append(
                 f"“{block}”的 {len(levels[block])} 个取值里只有 {meeting} 个有两种以上的“{group}”。当作区组，各组只能在这 {meeting} 个里面比，"
-                f"别的样品用不上。如果它写的是样品取自哪里，请改成 unit: {block}：同一处、同一组的先合并，各处之间照样能比。"
+                f"别的样品用不上。如果它写的是样品取自哪里，请改成 unit: {block}：同一处、同一组的只算一个，各处之间照样能比。"
             )
     named = unit
     if unit:
@@ -741,11 +749,11 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
                 )
         if levels[unit].max() > 1:
             out.notes.append(
-                f"“{named}”相同{'' if unit == named else f'、“{group}”也相同'}的样品会先合并："
+                f"“{named}”相同{'' if unit == named else f'、“{group}”也相同'}的样品算同一块地的重复："
                 f"{len(groups)} 个样品，独立的只有 {len(levels[unit])} 个。"
             )
 
-    variables, place, unused = [], {}, []
+    variables, place, unused, zeros = [], {}, [], []
     for column in columns:
         if column in (group, block, named):
             continue
@@ -774,12 +782,25 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
         known = values[values != "NA"].astype(float)
         zero, other = int((known == 0).sum()), known[known != 0]
         if zero >= max(3, 0.2 * len(known)) and (other > 0).all():
-            out.notes.append(
-                f"环境因子“{column}”有 {zero} 个样品正好是 0，其余最小是 {other.min():g}。如果 0 其实是没测，"
-                "请改成空格再运行，不然没测的样品会被当成含量为零；真的是 0 就不用管。"
+            zeros.append(
+                f"“{column}”有 {zero} 个样品正好是 0，其余最小是 {other.min():g}，这里都当作含量真的是零。如果 0 其实是没测，"
+                "请在表里改成空格，不然算出来的关系不可信；真的是 0 就不用管。"
             )
     if variables and wanted is None:
         out.guesses.append(f"把这些数字列当作环境因子：{some(variables, 20)}。")
+    out.guesses += zeros
+    if group and not unit and "unit" not in config:
+        sheet = groups.set_index("sample")
+        inside_group = design.possible_repeats(sheet, group)
+        for column in design.possible_repeats(sheet, group, crossed=not block):
+            if column == block:
+                continue
+            value, most = levels[column].index[0], levels[column].iloc[0]
+            line = config_line("unit" if column in inside_group else "block", column)
+            out.guesses.append(
+                f"把每个样品都当作独立的。可是“{column}”列里同一个取值有好几个样品（最多的是 {value}，{most} 个）：如果它们取自"
+                f"同一块地或同一份样品，这样很容易报出本来没有的差别，请写“{line}”；确实互相独立就不用管。"
+            )
     if unused:
         out.notes.append(f"分组表里没有用到的列：{some(unused)}。")
     out.roles = {"group": group, "block": block, "unit": unit, "variables": variables, **place}

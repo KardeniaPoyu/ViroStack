@@ -10,7 +10,7 @@ from html import escape
 from pathlib import Path
 from typing import Iterable
 
-from .intake import CONFIG, RESULTS, ROLE_NAMES
+from .intake import CONFIG, RESULTS, ROLE_NAMES, config_line
 
 NAME = "报告.html"
 SETTING_NAMES = {
@@ -69,12 +69,10 @@ def in_soil_yaml(text: str, module: str, repeats: Iterable[str] = ()) -> str:
     """
 
     def line(name: str, value: str) -> str:
-        name = "unit" if name == "block" and value in repeats else name
-        if re.search(r"[:#{}\[\],&*?|<>=!%@`'\"]", value):
-            value = json.dumps(value, ensure_ascii=False)
+        entry = config_line("unit" if name == "block" and value in repeats else name, value)
         if name in ("block", "group", "unit"):
-            return f"在 {CONFIG} 里写“{name}: {value}”"
-        return f"在 {CONFIG} 里写“settings: {{{module}: {{{name}: {value}}}}}”"
+            return f"在 {CONFIG} 里写“{entry}”"
+        return f"在 {CONFIG} 里写“settings: {{{module}: {{{entry}}}}}”"
 
     text = re.sub(r"（单独运行(?:[^（）]|（[^（）]*）)*）", "", text)
     # The name of a column may itself have brackets, 地点（县）, but not half a pair
@@ -216,9 +214,13 @@ def build(folder: Path, state: dict, changed: bool = False) -> Path:
             '<div class="card warn"><b>先核对这几条。</b>这是程序看表猜的，猜错了下面的结果就不对：'
             f"{bullets(state['guesses'])}要改就在 soil.yaml 里写明，再运行一次。</div>"
         )
-    common = common_limits(done)
-    if common:
-        items = [f"{text}（{'、'.join(titles)}都有这一条）" for text, titles in common.values()]
+    common, asked = common_limits(done), "".join(state["guesses"])
+    items = [  # what is asked for above need not be asked for twice
+        f"{text}（{'、'.join(titles)}都有这一条）"
+        for about, (text, titles) in common.items()
+        if f"“{about}”" not in asked
+    ]
+    if items:
         page.append(f'<div class="card warn"><b>好几项分析都有的提醒</b>{bullets(items)}</div>')
     page.append("<h2>主要发现</h2>")
     leading = [item for item in done if item[2]["findings"]]

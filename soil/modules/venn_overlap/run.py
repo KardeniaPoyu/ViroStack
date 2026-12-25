@@ -110,7 +110,7 @@ def main(argv=None):
         findings=[
             shared_by_all(regions, parts, kinds),
             unique_ones(parts, chance, kinds),
-            more_than_random(chance, kinds, every),
+            more_than_random(parts, chance, kinds, every),
             worth_naming(features, standing, every, kinds, taxonomy),
             *as_in_the_table(regions, kinds, sizes, levelled),
         ],
@@ -533,12 +533,15 @@ def unique_ones(parts, chance, kinds):
     }
 
 
-def more_than_random(chance, kinds, every):
+def more_than_random(parts, chance, kinds, every):
     total, own = chance.iloc[-1], chance.iloc[:-1]
     got, mean = number(total["unique_in_one_draw"]), average(total["random_mean"])
     values = {"unique": total["unique_in_one_draw"], "random_mean": total["random_mean"], "p": total["p"]}
     start = f"把样品随机分组，平均有 {mean} 个“特有”特征，实际是 {got} 个"
     start_en = f"Groups put together at random have {mean} unique features on average, the real ones {got}"
+    if list(map(number, parts["unique"])) != list(map(number, own["unique_in_one_draw"])):
+        start += "（这里每个样品只抽一次 reads 来数，所以和上面的个数略有出入）"
+        start_en += " (counted in a single draw of reads, hence not quite the numbers above)"
     if every.smallest_p >= 0.05:
         return {
             "text": both(
