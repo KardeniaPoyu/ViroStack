@@ -12,7 +12,7 @@ settings:
   block: {default: "", zh: 区组或样地列；同一区组同一组的几个样品先合并成一个, en: Block or plot column}
   variables: {default: [], zh: 用来判断近缘类群习性是否相近的环境因子列；不写就用各类群在样品间的分布, en: Environmental columns for the phylogenetic signal}
   min_samples: {default: 6, zh: 每组至少要几个独立样品, en: Independent samples needed per group}
-  depth: {default: 0, zh: 每个样品抽平到多少条；0 表示用最少的那个样品, en: Reads per sample; 0 takes the smallest sample}
+  depth: {default: 0, zh: 每个样品抽平到多少条，低于它的样品不参加；0 表示用最少的那个样品, en: Reads per sample; 0 takes the smallest sample}
   randomizations: {default: 999, zh: 零模型的随机次数, en: Null model draws}
   seed: {default: 1, zh: 随机种子, en: Random seed}
 outputs: [pairs.tsv, processes.tsv, stochasticity.tsv, signal.tsv, group_comparison.tsv, null_models.tsv, neutral_model.tsv, neutral_features.tsv, processes.pdf, processes.png, stochasticity.pdf, stochasticity.png, neutral_model.pdf, neutral_model.png, summary.json]

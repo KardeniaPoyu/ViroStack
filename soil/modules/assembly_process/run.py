@@ -16,6 +16,8 @@ sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
 import community as c  # noqa: E402
 import nulls as n  # noqa: E402
 import phylo  # noqa: E402
+from community import design  # noqa: E402
+from community.level import level  # noqa: E402
 
 QUESTION = {
     "zh": "样品之间的差异主要来自环境选择、扩散，还是随机漂变？",
@@ -32,6 +34,7 @@ UNKNOWN = "undetermined"
 ALL = "all samples"
 SIGNAL_FEATURES = 1000
 TREE_SHARE = 0.8
+AT_LIMIT = 0.99  # a migration rate above this ran into its upper limit of 1
 NULLS = {
     "main": "所有样品做物种库，按出现频率抽类群",
     "group pool": "只用本组样品做物种库",
@@ -154,9 +157,8 @@ def permutations(labels, blocks, times, rng):
     return result
 
 
-def compare(parts, labels, blocks, names, settings):
-    """Are two groups' within-group values further apart than after reshuffling the samples?"""
-    rng = np.random.default_rng([settings["seed"], 99])
+def measures_of(parts):
+    """The numbers of a set of samples that groups are compared by."""
     size = parts["size"]
     ratio = [square(parts[k], size) for k in ("ratio", "ratio_if_determined", "ratio_of_null")]
     measures = {"stochasticity ratio": lambda m: n.normalised(*[pairs_of(x, m) for x in ratio])}
@@ -168,6 +170,28 @@ def compare(parts, labels, blocks, names, settings):
             return np.nanmean(own) if np.isfinite(own).any() else np.nan
 
         measures["mean beta-NTI"] = mean_nti
+    return measures
+
+
+def holds_alone(one, two, sign):
+    """Is there the same difference when each group is its own pool? (value of one, of two, p, yes or no)
+
+    With all samples as the pool, two groups of different dominant features differ in these numbers although
+    their samples vary in just the same way. ``one`` and ``two`` are (measure, samples) of the groups' own pools.
+    """
+    (value_1, error_1), (value_2, error_2) = (n.jackknife_error(*x) for x in (one, two))
+    p = n.welch(value_1, error_1, one[1], value_2, error_2, two[1])
+    return value_1, value_2, p, bool(p <= 0.05 and np.sign(value_1 - value_2) == sign)
+
+
+def compare(parts, labels, blocks, names, settings, pools=None):
+    """Are two groups' within-group values further apart than after reshuffling the samples?
+
+    ``pools`` holds the same parts for every group with only its own samples as the pool.
+    """
+    rng = np.random.default_rng([settings["seed"], 99])
+    measures = measures_of(parts)
+    alone = {g: (measures_of(pools[g]), pools[g]["size"]) if pools else ({}, 0) for g in names}
     rows = []
     labels = np.asarray(labels)
     for a, b in combinations(names, 2):
@@ -179,8 +203,14 @@ def compare(parts, labels, blocks, names, settings):
             null = np.array([function(both[d == a]) - function(both[d == b]) for d in draws])
             tested = distinct >= 20 and np.isfinite(one - two) and np.isfinite(null).all()
             p = (1 + (abs(null) >= abs(one - two) - 1e-12).sum()) / (len(null) + 1) if tested else np.nan
+            row = {"measure": measure, "group_1": a, "group_2": b, "value_1": one, "value_2": two, "p": p}
+            own = [
+                (found[measure], size) if measure in found else None for found, size in (alone[a], alone[b])
+            ]
+            missing = (np.nan, np.nan, np.nan, False)
+            result = missing if None in own else holds_alone(*own, np.sign(one - two))
             rows.append(
-                {"measure": measure, "group_1": a, "group_2": b, "value_1": one, "value_2": two, "p": p}
+                {**row, **dict(zip(("own_pool_1", "own_pool_2", "own_pool_p", "own_pool_agrees"), result))}
             )
     for row, q in zip(rows, c.adjust_pvalues([r["p"] for r in rows])):
         row["q"] = q
@@ -359,7 +389,8 @@ def draw_neutral(fits, sets, table, stem):
                 label=kind.capitalize(),
             )
         axis.set_xscale("log")
-        axis.set_title(f"{name} (m = {fit['m']:.2g}, R² = {fit['r2']:.2f})", fontsize=9)
+        rate = "m at its upper limit" if fit["m"] > AT_LIMIT else f"m = {fit['m']:.2g}"
+        axis.set_title(f"{name} ({rate}, R² = {fit['r2']:.2f})", fontsize=9)
         axis.set_xlabel("Mean relative abundance")
         axis.spines[["top", "right"]].set_visible(False)
     for axis in axes[:, 0]:
@@ -394,7 +425,13 @@ def main():
     for name, least in (("min_samples", 4), ("randomizations", 99), ("depth", 0)):
         if not isinstance(settings[name], int) or settings[name] < least:
             raise c.TableError(f"{name} must be a whole number of at least {least}")
-    column = settings["group"]
+    column, limits = settings["group"], []
+    for name in (column, settings["block"]):
+        if name:
+            c.group_labels(groups, name)
+    counts, groups = design.without_copies(
+        counts, groups, [name for name in (column, settings["block"]) if name], limits
+    )
     labels = c.group_labels(groups, column) if column else pd.Series(ALL, index=counts.columns)
     blocks = (
         c.group_labels(groups, settings["block"])
@@ -417,9 +454,15 @@ def main():
         f"Rarefied counts against {settings['randomizations']} null draws: beta-NTI with RCbray when there is a tree (Stegen et al. 2013), "
         "a stochasticity ratio in the manner of Ning et al. 2019, and the neutral model (Sloan et al. 2006). Ranges leave out one sample at a time.",
     )
+    # Failed libraries go first: rarefying to the reads of one of them would throw away nearly all data of the rest.
+    wanted_depth = settings["depth"] or None
+    usable = level(counts, labels if column else None, wanted_depth, True)
+    limits += usable.notes[:1] if usable.shallow else []
+    counts = usable.abundance
+    labels, blocks = labels[counts.columns], blocks[counts.columns]
+    environment = None if environment is None else environment.loc[counts.columns]
     small = c.groups_below(labels, settings["min_samples"])
     names = [g for g in dict.fromkeys(labels) if g not in small]
-    limits = []
 
     def give_up(zh, en):
         c.write_summary(
@@ -428,7 +471,7 @@ def main():
             question=QUESTION,
             method=method,
             findings=[],
-            limits=[text(zh, en)],
+            limits=[text(zh, en), *limits],
             settings=settings,
             state=c.NOT_APPLICABLE,
         )
@@ -459,10 +502,11 @@ def main():
                 f"{repeats} repeated samples were merged; {counts.shape[1]} independent samples remain.",
             )
         )
-    smallest = int(counts.sum().min())
-    depth = settings["depth"] or smallest
-    if depth > smallest:
-        raise c.TableError(f"depth is {depth}, but sample {counts.sum().idxmin()} has only {smallest} reads")
+    levelled = level(counts, labels if column else None, wanted_depth, True)
+    counts, depth, smallest = levelled.abundance, levelled.reads, int(counts.sum().min())
+    labels, blocks = labels[counts.columns], blocks[counts.columns]
+    environment = None if environment is None else environment.loc[counts.columns]
+    limits += levelled.notes
     if depth < 100:
         return give_up(
             f"样品 {counts.sum().idxmin()} 只有 {smallest} 条序列，抽平到这么少看不出群落差异。请去掉测序失败的样品后重做。",
@@ -674,7 +718,7 @@ def main():
             )
 
     # The same under other reasonable null models
-    ratio_rows, process_rows = [], []
+    ratio_rows, process_rows, pools = [], [], {}
     kinds = ["main", "group pool", "stricter"] if len(names) > 1 else ["main", "stricter"]
     strict = {**null_model(table, tree, tips, settings, "stricter", 2), "size": size}
     for index, g in enumerate(names):
@@ -682,6 +726,7 @@ def main():
         for kind in kinds:
             if kind == "group pool":
                 parts = {**null_model(table[:, m], tree, tips, settings, kind, 10 + index), "size": len(m)}
+                pools[g] = parts
                 own = np.arange(len(m))
             else:
                 parts, own = (main_null if kind == "main" else strict), m
@@ -724,8 +769,13 @@ def main():
                 else "环境不同和扩散受限（加漂变）都会这样，光看这个数分不开"
             )
             en = f"far from random, samples being {'more' if alike else 'less'} alike than chance"
-        else:
+        elif known:
             zh, en = "范围跨过 50%，说不准", "undecided"
+        elif best["ratio"] > 0.5:
+            zh = "看不出偏离随机抽样；去掉任何一个样品数值都不变，或者样品太少，所以给不出范围"
+            en = "no departure from random sampling, but no range could be given"
+        else:
+            zh, en = "给不出范围，说不准", "undecided, without a range"
         findings.append(
             {
                 "text": text(
@@ -770,7 +820,7 @@ def main():
     )
 
     if len(names) > 1:
-        rows = compare(main_null, labels, blocks.to_numpy(), names, settings)
+        rows = compare(main_null, labels, blocks.to_numpy(), names, settings, pools)
         c.write_table(out / "group_comparison.tsv", pd.DataFrame(rows).round(9))
         tables.append(
             (
@@ -783,22 +833,45 @@ def main():
         clear = [r for r in rows if r["q"] <= 0.05]
         tested = [r for r in rows if np.isfinite(r["q"])]
         if clear:
-            zh = (
-                "组间有差别："
-                + "；".join(
+
+            def listed(chosen):
+                return "；".join(
                     f"{label[r['measure']]}，{r['group_1']} 是 {r['value_1']:.2f}，{r['group_2']} 是 {r['value_2']:.2f}（校正后 p = {r['q']:.3f}）"
-                    for r in clear
-                )
-                + ("。其余没有显著差别。" if len(clear) < len(tested) else "。")
-            )
-            en = (
-                "Groups differ: "
-                + "; ".join(
+                    for r in chosen
+                ), "; ".join(
                     f"{r['measure']} {r['value_1']:.2f} in {r['group_1']}, {r['value_2']:.2f} in {r['group_2']} (adjusted p {r['q']:.3f})"
-                    for r in clear
+                    for r in chosen
                 )
-                + "."
-            )
+
+            zh, en = "", ""
+            firm, loose = ([r for r in clear if r["own_pool_agrees"] is wanted] for wanted in (True, False))
+            if firm:
+                part = listed(firm)
+                zh += f"组间有差别，只用本组样品做物种库时也是这样：{part[0]}。"
+                en += f"Groups differ, also with each group as its own pool: {part[1]}. "
+            if loose:
+                part = listed(loose)
+                zh += (
+                    f"只在把所有样品合成一个物种库时才有的差别：{part[0]}。"
+                    "这多半只说明两组的优势类群不同，不要写成构建过程不同。"
+                )
+                en += (
+                    f"Differences seen only with all samples as one pool: {part[1]}. "
+                    "They most likely show other dominant features, not other processes. "
+                )
+            if len(clear) < len(tested):
+                zh += "其余没有显著差别。"
+            en = en.strip()
+            if any(r["measure"] == "stochasticity ratio" for r in firm):
+                limits.append(
+                    text(
+                        "随机性比例有差别，不等于构建过程不同：这个数也受优势类群影响。模拟里两组组内的变化方式完全一样、"
+                        "只是类群组成很不一样时，它仍常常相差 0.2 左右。要说过程不同，还需要环境数据或实验。",
+                        "A difference in the stochasticity ratio does not show different processes: the ratio also follows "
+                        "the dominant features. In simulated groups that varied in just the same way but held other "
+                        "features it often differed by about 0.2.",
+                    )
+                )
         elif tested:
             zh = (
                 "各组的随机性比例"
@@ -838,16 +911,23 @@ def main():
         for _, r in parameters.iterrows():
             where = "全部样品" if r["group"] == ALL else r["group"]
             span = f"（95% 范围 {r['low']:.2g}–{r['high']:.2g}）" if np.isfinite(r["low"]) else ""
-            fit = (
-                "出现频率大体符合只靠随机出生、死亡和迁移的预测"
-                if r["r2"] >= 0.5
-                else "拟合差，迁移率不要引用"
-            )
+            rate, rate_en = f"迁移率 m = {r['migration_rate']:.2g}{span}", f"m = {r['migration_rate']:.2g}"
+            fit = "出现频率大体符合只靠随机出生、死亡和迁移的预测"
+            fit_en = "occupancy is roughly as predicted by chance and migration alone"
+            if r["migration_rate"] > AT_LIMIT:
+                rate, rate_en = "迁移率 m 顶到了上限 1", "m ran into its upper limit of 1"
+                fit = "各样品就像从同一个物种库里随机抽的，看不出扩散受限；1 只是上限，不要当成“迁移率 100%”引用"
+                fit_en = "samples look like random draws from one pool; the value itself should not be quoted"
+            if r["r2"] < 0.5:
+                fit, fit_en = (
+                    "拟合差，迁移率不要引用",
+                    "a poor fit, so the migration rate should not be quoted",
+                )
             findings.append(
                 {
                     "text": text(
-                        f"{where}：中性模型 R² = {r['r2']:.2f}，迁移率 m = {r['migration_rate']:.2g}{span}；{fit}。",
-                        f"{r['group']}: neutral model R² = {r['r2']:.2f}, m = {r['migration_rate']:.2g}.",
+                        f"{where}：中性模型 R² = {r['r2']:.2f}，{rate}；{fit}。",
+                        f"{r['group']}: neutral model R² = {r['r2']:.2f}, {rate_en}: {fit_en}.",
                     ),
                     "values": {k: r[k] for k in ("group", "r2", "migration_rate", "low", "high")},
                 }
@@ -867,6 +947,8 @@ def main():
                 "Homogeneous selection is easily missed: simulations recognised it in about a fifth of the pairs where it acted.",
             )
         )
+    if column and not settings["block"]:
+        limits += design.undeclared_repeats(groups, column, "block")
     limits += [
         text(
             "这些过程是从分布格局倒推的，不是直接观察到的。“没有哪个过程占主导”只表示没有超出随机，不等于证明了漂变。",

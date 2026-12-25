@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[2]), str(HERE.parent)]
@@ -121,6 +122,14 @@ def test_jackknife_of_a_mean():
     value, low, high = n.jackknife(lambda k: x[k].mean(), 4)
     assert value == 4
     assert (high - low) / 2 == pytest.approx(3.182446 * x.std(ddof=1) / 2, rel=1e-5)
+
+
+def test_two_estimates_are_compared_as_by_welch():
+    x, y = np.array([1.0, 2, 4, 9, 3]), np.array([6.0, 7, 9, 7])
+    one, two = (n.jackknife_error(lambda k, v=v: v[k].mean(), len(v)) for v in (x, y))
+    expected = stats.ttest_ind(x, y, equal_var=False).pvalue  # the jackknife error of a mean is its usual one
+    assert n.welch(*one, 5, *two, 4) == pytest.approx(expected)
+    assert np.isnan(n.welch(1.0, 0.0, 5, 2.0, 0.0, 4))
 
 
 def community(kind, seed, features=150, samples=8, clades=25):
@@ -260,6 +269,72 @@ def test_repeats_within_a_plot_are_one_sample(tmp_path):
     groups["plot"] = [f"P{i // 4}" for i in range(12)]
     done, record = go(tmp_path / "x", abundance, groups, group="land", block="plot")
     assert record["state"] == "not_applicable" and "x 3 个" in record["limits"][0]["zh"]
+
+
+def two_groups(seed, spread, apart, samples=8):
+    """Two groups whose samples vary around their own centre by ``spread``; the centres lie ``apart``."""
+    rng = np.random.default_rng((9, seed, samples))
+    base, rows = rng.normal(0, 2, 300), []
+    for k in (0, 1):
+        centre = base + np.where(rng.random(300) < 0.5, rng.normal(0, 1, 300) * apart, 0)
+        w = np.exp(centre + rng.normal(0, 1, (samples, 300)) * spread[k])
+        rows += [rng.multinomial(rng.integers(5000, 9000), x / x.sum()) for x in w]
+    names = [f"S{i + 1}" for i in range(2 * samples)]
+    abundance = pd.DataFrame(np.array(rows).T, [f"A{i}" for i in range(300)], names)
+    return abundance[abundance.sum(axis=1) > 0], pd.DataFrame(
+        {"sample": names, "land": ["forest"] * samples + ["field"] * samples}
+    )
+
+
+def test_a_migration_rate_at_its_limit_is_not_given_as_a_number(tmp_path):
+    """Samples drawn at random from one pool fit best without any limit to dispersal, where m stops at 1."""
+    done, record = go(tmp_path / "x", *two_groups(1, (0.0, 0.0), 0), group="land")
+    said = [x["text"]["zh"] for x in record["findings"] if "中性模型" in x["text"]["zh"]]
+    rates = pd.read_csv(tmp_path / "x/out/neutral_model.tsv", sep="\t").set_index("group")["migration_rate"]
+    assert (rates > 0.99).any() and len(said) == 2
+    for line in said:
+        capped = rates[line.split("：")[0]] > 0.99
+        assert ("m 顶到了上限 1" in line) == capped and ("m = " in line) != capped
+
+
+def test_a_failed_library_does_not_decide_the_depth_of_all(tmp_path):
+    abundance, groups = two_groups(1, (0.6, 0.6), 0)
+    low = abundance["S4"].cumsum()
+    abundance["S4"] = np.diff(np.minimum(low, 150), prepend=0)
+    done, record = go(tmp_path / "x", abundance, groups, group="land")
+    limits = [x["zh"] for x in record["limits"]]
+    assert any("没有参加：S4（150）" in x for x in limits), limits
+    assert not any("只有 150 条" in x or "150 条 reads" in x for x in limits)
+    kept = pd.read_csv(tmp_path / "x/out/stochasticity.tsv", sep="\t").set_index("group")["samples"]
+    assert set(kept["forest"]) == {7} and set(kept["field"]) == {8}
+
+
+def test_copies_and_undeclared_cores_are_pointed_out(tmp_path):
+    abundance, groups = two_groups(2, (0.6, 0.6), 0)
+    abundance["S2"] = abundance["S1"]
+    groups["plot"] = [f"P{i // 2}" for i in range(16)]
+    done, record = go(tmp_path / "x", abundance, groups, group="land")
+    limits = [x["zh"] for x in record["limits"]]
+    assert any("S1、S2 的数据一模一样" in x for x in limits), limits
+    assert any("--set block=plot" in x for x in limits), limits
+    done, record = go(tmp_path / "y", abundance, groups, group="land", block="plot", min_samples=4)
+    assert record["state"] == "completed" and not any("--set block" in x["zh"] for x in record["limits"])
+
+
+def test_other_dominant_features_are_not_called_another_process(tmp_path):
+    """The samples of both groups vary in just the same way around different centres: 0.57 against 0.98 with one pool, 0.68 against 0.64 without."""
+    done, record = go(tmp_path / "x", *two_groups(1, (0.6, 0.6), 2), group="land")
+    row = pd.read_csv(tmp_path / "x/out/group_comparison.tsv", sep="\t").iloc[0]
+    said = " ".join(x["text"]["zh"] for x in record["findings"])
+    assert row["p"] <= 0.05 and not row["own_pool_agrees"]
+    assert "只在把所有样品合成一个物种库时才有的差别" in said and "组间有差别" not in said
+
+    done, record = go(tmp_path / "y", *two_groups(2, (0.4, 0.9), 0), group="land")
+    row = pd.read_csv(tmp_path / "y/out/group_comparison.tsv", sep="\t").iloc[0]
+    said = " ".join(x["text"]["zh"] for x in record["findings"])
+    assert row["p"] <= 0.05 and row["own_pool_agrees"]
+    assert "组间有差别，只用本组样品做物种库时也是这样" in said
+    assert any("随机性比例有差别，不等于构建过程不同" in x["zh"] for x in record["limits"])
 
 
 def test_a_tree_of_other_names_stops_with_a_reason(tmp_path):

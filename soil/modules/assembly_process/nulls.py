@@ -100,18 +100,32 @@ def normalised(value, low, high):
     return float(np.clip((v - a) / (b - a), 0, 1)) if b > a else np.nan
 
 
-def jackknife(function, size, level=0.95):
-    """(estimate, low, high) leaving out one sample at a time, so pairs are never taken as independent."""
+def jackknife_error(function, size):
+    """(estimate, standard error) leaving out one sample at a time, so pairs are never taken as independent."""
     everything = np.arange(size)
     estimate = function(everything)
     left = np.array([function(np.delete(everything, k)) for k in range(size)])
     if not np.isfinite(estimate) or not np.isfinite(left).all():
-        return estimate, np.nan, np.nan
-    error = np.sqrt((size - 1) / size * ((left - left.mean()) ** 2).sum())
-    if error == 0:
+        return estimate, np.nan
+    return estimate, float(np.sqrt((size - 1) / size * ((left - left.mean()) ** 2).sum()))
+
+
+def jackknife(function, size, level=0.95):
+    """(estimate, low, high) by ``jackknife_error``."""
+    estimate, error = jackknife_error(function, size)
+    if not error > 0:
         return estimate, np.nan, np.nan
     reach = stats.t.ppf((1 + level) / 2, size - 1) * error
     return estimate, estimate - reach, estimate + reach
+
+
+def welch(one, error_1, size_1, two, error_2, size_2):
+    """p of no difference between two estimates with standard errors of their own; missing without any error."""
+    square = error_1**2 + error_2**2
+    if not square > 0:
+        return np.nan
+    freedom = square**2 / (error_1**4 / (size_1 - 1) + error_2**4 / (size_2 - 1))
+    return float(2 * stats.t.sf(abs(one - two) / np.sqrt(square), freedom))
 
 
 def expected_occupancy(share, depth, m):
