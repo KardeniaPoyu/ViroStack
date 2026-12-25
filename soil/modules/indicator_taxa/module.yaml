@@ -13,6 +13,7 @@ settings:
   unit: {default: null, zh: 同一块地重复取样或同一样品重复测序时，填写明它们属于谁的那一列, en: Column naming the plot that repeated samples belong to}
   depth: {default: null, zh: 每个样品统一到多少条 reads 再比；不填就用最浅的那个样品, en: Reads per sample at which to compare; the shallowest sample if empty}
   combine_groups: {default: true, zh: 超过两组时，是否也找几个组共同的指示类群, en: Also consider combinations of groups}
+  standardise: {default: true, zh: 挑最好的组之前，先把指示值换算成比随机分组高出几个标准差；填 false 就和 indicspecies 的 multipatt 算法一样，但三组以上时会漏掉大多数, en: Count IndVal in standard deviations above chance before the best group is chosen; false is multipatt of indicspecies}
   permutations: {default: 9999, zh: 置换次数, en: Permutations}
   alpha: {default: 0.05, zh: 校正后 p 值的界限, en: Limit for the adjusted p value}
   min_prevalence: {default: 0.1, zh: 至少在多大比例的独立样品里测到才检验（同时不少于 3 个）, en: Detected in at least this share of units}

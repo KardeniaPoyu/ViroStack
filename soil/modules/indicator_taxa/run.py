@@ -44,42 +44,69 @@ def group_sets(count, combine):
     return sets, np.array([[i in s for i in range(count)] for s in sets], dtype=float)
 
 
-def indval(share, seen, codes, member):
-    """Specificity A, fidelity B and sqrt(A B), features x group sets (Caceres & Legendre 2009, IndVal.g).
+def indval(means, found, sizes, member):
+    """Specificity A, fidelity B and sqrt(A B) of every group set (Caceres & Legendre 2009, IndVal.g).
 
-    A: of the summed group means, the part that lies inside the set; B: how often the feature is seen there.
+    ``means``: mean share in each group, ``found``: in how many of its samples a feature was seen, both with
+    the groups last. A: of the summed group means, the part that lies inside the set; B: how often the feature
+    is seen there.
     """
-    indicator = np.eye(member.shape[1])[codes]
-    sizes = indicator.sum(axis=0)
-    means = share @ indicator / sizes
-    total = means.sum(axis=1, keepdims=True)
-    inside = np.divide(means @ member.T, total, out=np.zeros((len(means), len(member))), where=total > 0)
-    faithful = (seen @ indicator) @ member.T / (member @ sizes)
+    total = means.sum(axis=-1, keepdims=True)
+    inside = means @ member.T
+    inside = np.divide(inside, total, out=np.zeros_like(inside), where=total > 0)
+    faithful = found @ member.T / (member @ sizes)
     return inside, faithful, np.sqrt(inside * faithful)
 
 
-def indicators(share, seen, every, combine):
-    """One row per feature: the set of groups it indicates best, and its p value over all sets."""
+def indicators(share, seen, every, combine, standardise=True):
+    """One row per feature: the set of groups it indicates best, and its p value over all sets.
+
+    By chance alone a feature found everywhere reaches 0.87 for three of four groups, and any feature may do so
+    for a group of three samples. The largest IndVal is therefore mostly theirs, and what one group has more of
+    than the others drowns. So each IndVal is first counted in standard deviations above its mean over the
+    allocations, as TITAN does (Baker & King 2010 Methods Ecol. Evol. 1:25). tests/benchmark.py compares the two;
+    without ``standardise`` this is multipatt of indicspecies.
+
+    Sets of equally large groups share one mean and deviation: the random allocations give them slightly
+    different ones, and what is a tie between two groups would be decided, and its p value halved, by luck.
+    """
     sets, member = group_sets(len(every.names), combine)
+    codes, count, rows = every.codes, len(every.names), []
+    sizes = np.bincount(codes[0], minlength=count)
     x, y = share.to_numpy(), seen.to_numpy(float)
-    a, b, value = indval(x, y, every.codes[0], member)
-    # Ties go to the smaller set, which comes first; rounding keeps noise in the last digit from deciding.
-    best = np.round(value, 12).argmax(axis=1)
-    rows = np.arange(len(x))
-    observed = value[rows, best]
-    reached = np.zeros(len(x))
-    for codes in every.codes:  # the first are the groups as they are
-        reached += indval(x, y, codes, member)[2].max(axis=1) >= observed - 1e-10
-    result = pd.DataFrame(
-        {
-            "feature": share.index,
-            "indicates": [JOIN.join(every.names[i] for i in sets[k]) for k in best],
-            "indval": observed,
-            "specificity": a[rows, best],
-            "fidelity": b[rows, best],
-            "p": reached / len(every.codes),
-        }
-    )
+    kinds = [sorted(map(tuple, every.table.T[list(s)])) for s in sets]  # samples of its groups in each block
+    alike = np.array([[one == other for other in kinds] for one in kinds], dtype=float)
+    alike /= alike.sum(axis=0)
+    step = max(1, int(1e7 // (len(codes) * len(sets))))  # features at a time, to stay below 1 GB
+    for first in range(0, len(x), step):
+        part = slice(first, first + step)
+        inside_group = [(codes == g).T.astype(float) for g in range(count)]
+        means = np.stack([x[part] @ g / n for g, n in zip(inside_group, sizes)], axis=-1)
+        found = np.stack([y[part] @ g for g in inside_group], axis=-1)
+        a, b, value = indval(means, found, sizes, member)  # features x allocations x sets
+        middle = value.mean(axis=1) @ alike
+        spread = np.sqrt(np.maximum((value**2).mean(axis=1) @ alike - middle**2, 0))
+        middle, spread = middle[:, None], spread[:, None]
+        score = np.divide(value - middle, spread, out=np.zeros_like(value), where=spread > 1e-6)
+        order = score if standardise else value
+        # Ties go to the smaller set, which comes first; rounding keeps noise in the last digit from deciding.
+        best = np.round(order[:, 0], 9).argmax(axis=1)  # allocation 0 is the groups as they are
+        at = np.arange(len(best)), 0, best
+        reached = order.max(axis=2) >= order[at][:, None] - 1e-9
+        rows.append(
+            pd.DataFrame(
+                {
+                    "feature": share.index[part],
+                    "indicates": [JOIN.join(every.names[i] for i in sets[k]) for k in best],
+                    "indval": value[at],
+                    "specificity": a[at],
+                    "fidelity": b[at],
+                    "above_chance_sd": score[at],
+                    "p": reached.mean(axis=1),
+                }
+            )
+        )
+    result = pd.concat(rows, ignore_index=True)
     result["q"] = c.adjust_pvalues(result["p"])
     return result
 
@@ -284,7 +311,9 @@ def main(argv=None):
         files = draw_indicators(nothing, share, labels, names, out / "indicators", alpha)
         limits.insert(0, both(f"没有做指示类群：{reason['zh']}", f"No indicator test: {reason['en']}"))
     else:
-        result = indicators(share[kept], seen[kept], every, settings["combine_groups"])
+        result = indicators(
+            share[kept], seen[kept], every, settings["combine_groups"], settings["standardise"]
+        )
         table = table.merge(result, on="feature", how="left")
         table["status"] = np.where(table["q"] <= alpha, "indicator", "not_significant")
         table.loc[table["q"].isna(), "status"] = "not_tested"
@@ -316,7 +345,7 @@ def main(argv=None):
         out / "summary.json",
         module="indicator_taxa",
         question=QUESTION,
-        method=method(reads, None if reason else every, block, columns["block"]),
+        method=method(reads, None if reason else every, block, columns["block"], settings["standardise"]),
         findings=findings,
         limits=limits,
         tables=[
@@ -450,7 +479,7 @@ def about_core(core, grid, settings):
     return {"text": both(zh, en), "values": values}
 
 
-def method(reads, every, block, column):
+def method(reads, every, block, column, standardise):
     """``every`` is None when no indicator was tested."""
     even = "" if reads is None else f"每个样品先随机抽到 {reads:,} 条 reads，再"
     even_en = "" if reads is None else f" after drawing {reads:,} reads from every sample"
@@ -463,13 +492,22 @@ def method(reads, every, block, column):
         )
         within = "" if block is None else f"（只在 {column} 内）"
         within_en = "" if block is None else f" within {column}"
+        scaled = (
+            "先把 IndVal 换算成比随机分组的平均高出几个标准差（Baker & King 2010），再" if standardise else ""
+        )
+        scaled_en = (
+            "in standard deviations above its mean over these assignments (Baker & King 2010), "
+            if standardise
+            else ""
+        )
         zh = (
             f"指示类群：{even}用相对丰度计算各组等权的 IndVal（专一性和出现率乘积的平方根），以{way}{within}检验，"
-            "每次都重新挑最好的组，p 值用 Benjamini-Hochberg 法校正。"
+            f"{scaled}挑最好的组，每次都重新挑，p 值用 Benjamini-Hochberg 法校正。"
         )
         en = (
             f"Indicators: group-equalised IndVal on relative abundance{even_en}, tested over {way_en} of assigning "
-            f"the groups{within_en}, choosing the best group each time, with Benjamini-Hochberg adjustment. "
+            f"the groups{within_en}, {scaled_en}choosing the best group each time, with Benjamini-Hochberg "
+            "adjustment. "
         )
     level_zh = "" if reads is None else f"（抽到 {reads:,} 条 reads 时出现的概率）"
     level_en = "" if reads is None else f" (chance of being seen among {reads:,} reads)"

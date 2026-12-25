@@ -1,6 +1,7 @@
 """IndVal by hand and against indicspecies; planted indicators are found, random ones are not."""
 
 import importlib.util
+import itertools
 import json
 from pathlib import Path
 
@@ -10,9 +11,16 @@ import pytest
 from community import design
 
 HERE = Path(__file__).parent
-SPEC = importlib.util.spec_from_file_location("indicator_run", HERE.parent / "run.py")
-run = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(run)
+
+
+def load(path):
+    spec = importlib.util.spec_from_file_location(f"indicator_{path.stem}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+run, benchmark = load(HERE.parent / "run.py"), load(HERE / "benchmark.py")
 
 
 def zh(record, part="limits"):
@@ -21,21 +29,61 @@ def zh(record, part="limits"):
 
 def test_indval_by_hand():
     # Group a: 4 and 8, mean 6; group b: 0, 2, 4, mean 2. A = 6/8, B = 2/2 for a; A = 2/8, B = 2/3 for b.
-    share, codes = np.array([[4.0, 8, 0, 2, 4]]), np.array([0, 0, 1, 1, 1])
-    a, b, value = run.indval(share, (share > 0).astype(float), codes, np.eye(2))
+    a, b, value = run.indval(np.array([[6.0, 2]]), np.array([[2.0, 2]]), np.array([2, 3]), np.eye(2))
     assert np.allclose(a, [[0.75, 0.25]]) and np.allclose(b, [[1, 2 / 3]])
     assert np.allclose(value, [[np.sqrt(0.75), np.sqrt(1 / 6)]])
+    share = pd.DataFrame([[4.0, 8, 0, 2, 4]], columns=list("vwxyz"))
+    every = design.Relabelings(pd.Series(list("aabbb"), share.columns))
+    for standardise in (True, False):
+        row = run.indicators(share, share > 0, every, True, standardise).iloc[0]
+        assert row["indicates"] == "a" and np.allclose(row["indval"], np.sqrt(0.75))
+    # All ten ways to choose the two samples of a, by hand: IndVal of a, then of b
+    first, second = [], []
+    for k in itertools.combinations(range(5), 2):
+        x, inside = share.to_numpy()[0], np.isin(range(5), k)
+        a, b = x[inside].mean(), x[~inside].mean()
+        first.append(np.sqrt(a / (a + b) * (x[inside] > 0).mean()))
+        second.append(np.sqrt(b / (a + b) * (x[~inside] > 0).mean()))
+    z = np.array([(v - np.mean(v)) / np.std(v) for v in (first, second)])
+    row = run.indicators(share, share > 0, every, True).iloc[0]
+    assert row["above_chance_sd"] == pytest.approx(z[0][0])
+    assert row["p"] == np.mean(z.max(axis=0) >= z[0][0] - 1e-9)
 
 
 def test_same_numbers_as_indicspecies():
     table = pd.read_csv(HERE / "reference_table.tsv", sep="\t", index_col=0).astype(float)
     expected = pd.read_csv(HERE / "reference.tsv", sep="\t", index_col=0)
     labels = pd.Series(["a"] * 5 + ["b"] * 6 + ["c"] * 7, table.columns)
-    result = run.indicators(table, table > 0, design.Relabelings(labels), True)
+    result = run.indicators(table, table > 0, design.Relabelings(labels), True, standardise=False)
     result = result.set_index("feature").loc[expected.index]
     assert list(result["indicates"]) == list(expected["indicates"])
     assert np.allclose(result["indval"], expected["indval"], atol=1e-6)
     assert np.allclose(result["p"], expected["p"], atol=0.02)  # both are drawn from 9999 permutations
+
+
+def test_indicators_of_one_group_are_not_drowned_by_the_others():
+    """Taking the largest IndVal as it is, four groups of eight samples showed none of the taxa that one group has
+    six times as much of, and a fourth group of three samples hid 66 indicators in 88 published soils."""
+    for sizes in ((8, 8, 8, 8), (14, 16, 18, 3)):
+        counts, labels, truth = benchmark.simulated(sizes, "six times as much", 1)
+        kept = counts[(counts > 0).sum(axis=1) >= 5]
+        found = {}
+        for standardise in (True, False):
+            every = design.Relabelings(labels, limit=1999)
+            result = run.indicators(kept / 15, kept > 0, every, True, standardise)
+            found[standardise] = result.loc[result["q"] <= 0.05, "feature"]
+        assert sum(bool(truth[f]) for f in found[True]) >= 15 > 2 * len(found[False])
+        assert sum(not truth[f] for f in found[True]) <= 4
+
+
+def test_ties_between_equal_groups_are_not_decided_by_luck():
+    """12870 ways to form two groups of eight, 1999 drawn: with a mean and deviation of its own for each group,
+    half of the taxa seen in one group only got half the p value, and 9 instead of 4 passed as indicators."""
+    counts, labels, _ = benchmark.simulated((8, 8), "only in one group", 1)
+    kept = counts[(counts > 0).sum(axis=1) >= 3]
+    every = design.Relabelings(labels, limit=1999)
+    ways = [run.indicators(kept / 15, kept > 0, every, True, standardise) for standardise in (True, False)]
+    assert ways[0]["p"].equals(ways[1]["p"]) and ways[0]["indicates"].equals(ways[1]["indicates"])
 
 
 def test_combinations_stop_before_there_are_too_many():
