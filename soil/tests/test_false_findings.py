@@ -36,6 +36,11 @@ CLAIMS = {
         {},
         [("comparison", "q <= 0.05")],
     ),
+    "composition": (
+        {**TAXA, "taxonomy": "taxonomy"},
+        {"permutations": 999},
+        [("tests", "p_adjusted <= 0.05")],
+    ),
     "cooccurrence_network": (
         TAXA,
         {"permutations": 100, "draws": 10, "min_samples": 10, "max_features": 100},
@@ -68,7 +73,6 @@ CLAIMS = {
 }
 # Why depth cannot matter to the others that read a table of groups.
 NO_CLAIM = {
-    "composition": "describes shares, which are right on average at any depth, and tests nothing",
     "growth_potential": "compares traits of genomes, weighted by the abundance of the genomes",
     "metabolic_potential": "compares traits of genomes, weighted by the abundance of the genomes",
     "pangenome": "compares genomes, whose completeness it accounts for",
@@ -105,7 +109,10 @@ def soils(folder, seed, design):
         table[table.sum(axis=1) > 0].to_csv(folder / f"{file}.tsv", sep="\t", index_label=index)
         return weight.mean(axis=1) * shallow
 
-    counted([f"ASV{i + 1}" for i in range(1000)], 2.2, 0.8, 1500, 30000, "abundance", "feature")
+    taxa = [f"ASV{i + 1}" for i in range(1000)]
+    counted(taxa, 2.2, 0.8, 1500, 30000, "abundance", "feature")
+    phyla = pd.DataFrame({"feature": taxa, "phylum": [f"P{i % 12 + 1}" for i in range(1000)]})
+    phyla.to_csv(folder / "taxonomy.tsv", sep="\t", index=False)
     genes = np.array([f"g{i + 1}" for i in range(6000)])
     expected = counted(genes, 1.8, 0.4, 30000, 600000, "genes", "gene")
     kos = {k for d in steps.read_steps()["definition"] for k in re.findall(r"K\d{5}", d)}
