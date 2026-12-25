@@ -256,3 +256,25 @@ def test_what_cannot_be_tested_is_said(tmp_path):
     assert record["state"] == "not_applicable" and "只有 6 个独立样品" in record["limits"][0]["zh"]
     assert launch(tmp_path, counts, table)[0]["state"] == "not_applicable"
     assert launch(tmp_path, counts, table, "variables=[same]")[0]["state"] == "not_applicable"
+
+
+def test_a_relation_that_is_barely_significant_is_not_called_clear():
+    """In published soils the share of elevation was "among the clearest" with one draw of reads in eight."""
+    rows = [("pH", 0.45, 0.001, 0.002), ("elevation", 0.13, 0.04, 0.0499), ("carbon", 0.2, 0.01, 0.3)]
+    columns = ["factor", "adjusted_r2", "q", "q_beyond_space"]
+    table = pd.DataFrame(rows, columns=columns).assign(
+        index="shannon", samples=50, status="tested", holds=[True, True, False], spearman=0.5, spearman_p=0.01
+    )
+    table["index_name"] = table["index"]
+    text = run.about_all(table, 50, 0.05, True)["text"]["zh"]
+    assert "关系最明确的因子有 1 个，扣除地理位置的影响后仍然显著：pH（" in text
+    assert "另有 1 个扣除后也还显著，但只是刚过界限：elevation（" in text and "校正后 p = 0.050" in text
+    assert "扣除后不显著的还有 1 个：carbon" in text
+    text = run.about_all(table[1:], 50, 0.05, True)["text"]["zh"]
+    assert text.startswith(
+        "没有一个因子和多样性的关系称得上明确。有 1 个扣除后也还显著，但只是刚过界限：elevation"
+    )
+    # Without coordinates the p value of the plain test decides
+    table["holds"] = table["q"] <= 0.05
+    text = run.about_all(table, 50, 0.05, False)["text"]["zh"]
+    assert "3 个因子里有 2 个和多样性有关：pH（" in text and "另有 1 个刚过界限：elevation" in text

@@ -42,7 +42,8 @@ def show(found: intake.Intake, tasks: list[runner.Task]) -> None:
     block("找到的表", [f"{names.get(role, role)}：{name}" for role, name in found.found.items()])
     block("必须先解决的问题（改好再运行）", found.problems)
     block("读表时做的转换（原文件没有改）", found.changes)
-    block("程序猜的，请核对；不对就写进 soil.yaml", found.guesses)
+    block(f"程序猜的，请核对；要改就写进 soil.yaml（{intake.HOW}）", found.guesses)
+    block("哪些样品算一个", found.samples)
     block("注意", found.notes)
     if not found.problems:
         block("能做的分析", [f"{t.title}：{t.spec['question']['zh']}" for t in tasks if not t.blocked])

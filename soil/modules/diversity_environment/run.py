@@ -27,7 +27,7 @@ from community.factors import (  # noqa: E402
     tick_names,
 )
 from community.level import level  # noqa: E402
-from community.text import both  # noqa: E402
+from community.text import both, quoted  # noqa: E402
 from community.text import p as p_text  # noqa: E402
 
 figures.style()
@@ -42,6 +42,8 @@ INDICES = {
     "shannon": ("Shannon 指数", "the Shannon index", "Shannon index (ln)", 2),
 }
 LEAST_FOR_SHAPE = 10
+# Of the limit: an adjusted p beyond this part of it moves across with another draw of reads (measured in README.md)
+NEAR = 0.6
 SHOWN = 4  # factors with a sentence and a panel of their own
 PEAK, VALLEY, RISES, FALLS, UNCLEAR = "peak", "valley", "rises", "falls", "unclear"
 
@@ -373,24 +375,39 @@ def about_all(relations, total, alpha, space):
         return "、".join(zh), ", ".join(en)
 
     holds = found[found["holds"]]
-    stay = [name for name in order if name in set(holds["factor"])]
+    least = holds.groupby("factor")["q_beyond_space" if space else "q"].min()
+    stay = [name for name in order if name in least.index]
+    clear = [name for name in stay if least[name] <= NEAR * alpha]
+    edge = [name for name in stay if name not in clear]
     lost = [name for name in order if name in set(found["factor"]) and name not in stay]
     absent = [name for name in order if name not in stay and name not in lost]
-    listed, listed_en = told(holds, stay, False)
+    listed, listed_en = told(holds, clear, False)
     meant = "百分数是它一个能解释的变化（校正 R²）。"
     told_of = strongest_first(found.drop_duplicates("factor"), total)
     if told_of["few"].nunique() == 2:
         some_few = "、".join(told_of.loc[told_of["few"], "factor"])
         meant = f"百分数是它一个能解释的变化（校正 R²）；{some_few} 只在一部分样品里测了，不能和别的比大小。"
-    if not space:
-        text = f"{len(order)} 个因子里有 {len(stay)} 个和多样性有关：{listed}。{meant}"
-        text_en = f"{len(stay)} of {len(order)} factors go with diversity (adjusted R2): {listed_en}."
-    elif stay:
-        text = f"和多样性关系最明确的因子有 {len(stay)} 个，扣除地理位置的影响后仍然显著：{listed}。{meant}"
+    if clear and not space:
+        text = f"{len(order)} 个因子里有 {len(clear)} 个和多样性有关：{listed}。{meant}"
+        text_en = f"{len(clear)} of {len(order)} factors go with diversity (adjusted R2): {listed_en}."
+    elif clear:
+        text = f"和多样性关系最明确的因子有 {len(clear)} 个，扣除地理位置的影响后仍然显著：{listed}。{meant}"
         text_en = f"Factors that go with diversity also beyond space (adjusted R2): {listed_en}."
+    elif edge:
+        text, text_en = "没有一个因子和多样性的关系称得上明确。", "No factor clearly goes with diversity."
     else:
         text = "扣除地理位置的影响后，没有一个因子和多样性的关系仍然显著。"
         text_en = "Beyond space, no factor goes with diversity."
+    if edge:
+        listed, listed_en = told(holds, edge, False)
+        ps = "、".join(dict.fromkeys(p_text(least[name]) for name in edge))
+        text += (
+            f"{'另有' if clear else '有'} {len(edge)} 个{'扣除后也还显著，但只是' if space else ''}刚过界限：{listed}，校正后 {ps}。换一次"
+            f"随机抽取就可能不显著，不要当成定论。{'' if clear else meant}"
+        )
+        text_en += (
+            f" Barely significant, and with another draw of reads perhaps not: {listed_en}; adjusted {ps}."
+        )
     if lost:
         listed, listed_en = told(found, lost, True)
         text += f"单独看显著、扣除后不显著的{'还' if stay else ''}有 {len(lost)} 个：{listed}。"
@@ -586,7 +603,7 @@ def main(argv=None):
         return refuse(out, settings, notes)
     if place is not None and block is not None:
         notes.say(
-            f"有 {block} 时只在 {block} 内比较，没有另外扣除地理位置的影响。",
+            f"有 {quoted(block)} 时只在 {quoted(block)} 内比较，没有另外扣除地理位置的影响。",
             "With blocks, samples are compared within blocks; space was not allowed for separately.",
         )
         place = None
@@ -674,7 +691,8 @@ def method(levelled, counts, times, block, space):
             f"Richness and the Shannon index (natural logarithm) were taken from {levelled.reads:,} reads drawn "
             "from every sample"
         )
-    how, how_en = (f"只在 {block} 内置换；", f" within {block}") if block else ("", "")
+    how = f"只在 {quoted(block)} 内置换；" if block else ""
+    how_en = f" within {quoted(block, zh=False)}" if block else ""
     turned = (
         ""
         if block

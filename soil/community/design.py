@@ -95,16 +95,16 @@ def independent_samples(
         unit = block
         notes.append(
             on_samples(
-                f"{block} 列的每个取值只出现在一个组里，所以它不是区组，而是同一块地的重复取样。",
-                f"Every value of {block} occurs in one group only, so it names plots sampled repeatedly, "
+                f"{quoted(block)} 列的每个取值只出现在一个组里，所以它不是区组，而是同一块地的重复取样。",
+                f"Every value of {quoted(block, zh=False)} occurs in one group only, so it names plots sampled repeatedly, "
                 "not blocks.",
             )
         )
     elif kind == NONE and block is not None:
         notes.append(
             both(
-                f"{block} 列的每个取值只有一个样品，不能当区组，检验没有用它。",
-                f"Every value of {block} has a single sample; it cannot serve as a block and was not used.",
+                f"{quoted(block)} 列的每个取值只有一个样品，不能当区组，检验没有用它。",
+                f"Every value of {quoted(block, zh=False)} has a single sample; it cannot serve as a block and was not used.",
             )
         )
     if kind != CROSSED:
@@ -115,8 +115,10 @@ def independent_samples(
         if shared:
             name = f"{unit} {group}"
             sheet = groups.assign(**{name: [f"{u} {g}" for u, g in zip(plots, labels)]})
-        too, too_en = (f"、{group} 也相同", f" and {group}") if shared else ("", "")
-        plot = same_place(f"{unit} 列相同{too}的样品", f"Samples with the same {unit}{too_en}")
+        too, too_en = (f"、{quoted(group)} 也相同", f" and {quoted(group, zh=False)}") if shared else ("", "")
+        plot = same_place(
+            f"{quoted(unit)} 列相同{too}的样品", f"Samples with the same {quoted(unit, zh=False)}{too_en}"
+        )
         kept = equally_many(abundance, sheet[name], labels, notes, plot, counts)
         same = [group] if block is None else [group, block]
         abundance, sheet = merge_replicates(abundance[kept], sheet.loc[kept], name, same, counts)
@@ -217,11 +219,12 @@ def one_per_block(data: Samples, group: str, block: str | None, counts: bool = T
     sheet = data.groups.assign(**{name: cells}).loc[kept]
     abundance, sheet = merge_replicates(data.abundance[kept], sheet, name, [group, block], counts)
     merged, merged_en = how_merged(len(kept), abundance.shape[1], counts)
+    shown, shown_en = quoted(block), quoted(block, zh=False)
     note = on_samples(
-        f"同一个 {block} 里同一组的样品多半是同一块地的几个土芯，算一个{merged}，只在 {block} 内比较。如果它们来自几块互不相干的地，请在分组表里加一列"
+        f"同一个 {shown} 里同一组的样品多半是同一块地的几个土芯，算一个{merged}，只在 {shown} 内比较。如果它们来自几块互不相干的地，请在分组表里加一列"
         "写明每个样品是哪块地，加 --set unit=列名 重跑，就会分开算。",
-        f"Samples of one group in one {block} are mostly cores of one plot and count as one{merged_en}, compared within "
-        f"{block}. If they "
+        f"Samples of one group in one {shown_en} are mostly cores of one plot and count as one{merged_en}, compared "
+        f"within {shown_en}. If they "
         "are plots of their own, name the plot of every sample in a column and run again with --set unit=COLUMN.",
     )
     groups = sheet.drop(columns=name)
@@ -238,12 +241,15 @@ def how_merged(before: int, after: int, counts: bool) -> tuple[str, str]:
     )
 
 
+# How the reason ends that a note on the samples begins with
+ONCE = {"zh": "所以一块地只算一个。", "en": "so a plot counts once."}
+
+
 def same_place(which: str, which_en: str) -> tuple[str, str]:
     """Why several samples count as one, to begin a note with."""
     return (
-        f"{which}取自同一块地，彼此相似，不是几个独立的重复，所以一块地只算一个。",
-        f"{which_en} come from one plot. They resemble each other and are no replicates of their own, so a plot "
-        "counts once.",
+        f"{which}取自同一块地，彼此相似，不是几个独立的重复，{ONCE['zh']}",
+        f"{which_en} come from one plot. They resemble each other and are no replicates of their own, {ONCE['en']}",
     )
 
 
@@ -265,7 +271,8 @@ def say_merged(
 
 
 def in_one_block(block: str) -> tuple[str, str]:
-    return same_place(f"同一个 {block} 里同一组的样品多半", f"Samples of one group in one {block} mostly")
+    shown, shown_en = quoted(block), quoted(block, zh=False)
+    return same_place(f"同一个 {shown} 里同一组的样品多半", f"Samples of one group in one {shown_en} mostly")
 
 
 def equally_many(

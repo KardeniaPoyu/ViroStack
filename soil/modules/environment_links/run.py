@@ -28,6 +28,7 @@ from community.factors import (  # noqa: E402
     tick_names,
 )
 from community.level import level  # noqa: E402
+from community.text import quoted  # noqa: E402
 
 QUESTION = {
     "zh": "群落的差别和哪些土壤性质、气候或距离有关，各自能解释多少？",
@@ -396,7 +397,7 @@ def main(argv=None):
     space, space_names = None, []
     if place is not None and blocks is not None:
         notes.say(
-            f"有 {block} 时只在 {block} 内比较，没有另外扣除地理位置的影响。",
+            f"有 {quoted(block)} 时只在 {quoted(block)} 内比较，没有另外扣除地理位置的影响。",
             "With blocks, samples are compared within blocks; space was not allowed for separately.",
         )
     elif place is not None:
@@ -628,7 +629,7 @@ def main(argv=None):
             "没有用上经纬度，不能排除“离得近所以又像、土壤又一样”造成的假关系。",
             "Without coordinates, relations caused by nearness alone cannot be excluded.",
         )
-    how = f"置换只在 {block} 内进行，并扣除 {block} 的差别；" if blocks is not None else ""
+    how = f"置换只在 {quoted(block)} 内进行，并扣除 {quoted(block)} 的差别；" if blocks is not None else ""
     beyond = (
         "；空间用经纬度和正相关的 Moran 特征向量（dbMEM）表示，“扣除地理位置”和其余检验的 p 值来自保持空间自相关的随机替代数据（Moran 谱随机化），并以前向选择出的空间变量为条件再检验一次，取较大的 p 值"
         if place is not None
@@ -659,7 +660,7 @@ def main(argv=None):
             "距离衰减用 Mantel 秩相关，p 是双侧的（vegan 的 mantel 给的是单侧，所以那边的 p 约为这里的一半）。",
             "en": f"Bray-Curtis distances {even_en} were related to factors by distance-based redundancy analysis "
             f"({times} permutations"
-            + (f" within {block}" if blocks is not None else "")
+            + (f" within {quoted(block, zh=False)}" if blocks is not None else "")
             + "), with adjusted R2 and "
             f"Benjamini-Hochberg adjustment; collinear factors were removed (VIF limit {settings['max_vif']}) before forward selection with "
             "two stopping rules"

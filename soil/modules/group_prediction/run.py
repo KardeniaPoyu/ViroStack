@@ -196,8 +196,8 @@ def with_numbers(abundance, groups, target, block, unit, group, counts, notes):
         )
     if block is not None and c.group_labels(groups, block).is_unique:
         notes.say(
-            f"{block} 列的每个取值只有一个样品，不能当区组，没有用它。",
-            f"Every value of {block} has a single sample; it cannot serve as a block and was not used.",
+            f"{quoted(block)} 列的每个取值只有一个样品，不能当区组，没有用它。",
+            f"Every value of {quoted(block, zh=False)} has a single sample; it cannot serve as a block and was not used.",
         )
         block = None
     abundance, groups, block, group = factors.independent_units(

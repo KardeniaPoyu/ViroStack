@@ -21,9 +21,10 @@ from pathlib import Path
 import yaml
 
 import check as checker
+import community
 from community import design
 
-from .intake import CONFIG, RANKS, RESULTS, ROLE_NAMES, Intake, prepare, some, write
+from .intake import CONFIG, OVERVIEW, RANKS, RESULTS, ROLE_NAMES, Intake, overview, prepare, some, write
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLE_SETTINGS = ("group", "block", "unit", "variables", "latitude", "longitude")
@@ -118,7 +119,13 @@ def plan(folder: Path, modules: Path) -> tuple[Intake, list[Task]]:
                 note = f"分类表里没有 {rank} 这一级，{task.title}改用 {near}。"
                 if note not in intake.notes:
                     intake.notes.append(note)
-        task.settings |= given
+        for key, value in given.items():
+            default = declared[key].get("default") if key in declared else None
+            if isinstance(default, str):  # a group may be called as in the user's table
+                value = intake.renamed.get(str(value), value)
+            elif isinstance(default, bool):
+                value = {"yes": True, "是": True, "no": False, "否": False}.get(value, value)
+            task.settings[key] = value
         if "groups" in task.inputs and not task.settings.get("group"):
             # A default such as "group" asks for a column; an empty default means it can do without.
             if declared.get("group", {}).get("default"):
@@ -248,7 +255,8 @@ def repeats(intake: Intake) -> list[str]:
     """Columns that name plots sampled repeatedly, as the modules see them: soil.yaml has a line for these."""
     if "groups" not in intake.tables or not intake.roles.get("group"):
         return []
-    return design.possible_repeats(intake.tables["groups"].set_index("sample"), intake.roles["group"])
+    found = design.possible_repeats(intake.tables["groups"].set_index("sample"), intake.roles["group"])
+    return [name for name in found if name in intake.columns]
 
 
 def run_all(folder: Path, intake: Intake, tasks: list[Task], jobs: int, minutes: float, say) -> dict:
@@ -256,6 +264,8 @@ def run_all(folder: Path, intake: Intake, tasks: list[Task], jobs: int, minutes:
     results.mkdir(exist_ok=True)
     before = read_state(results).get("modules", {})
     paths = write(intake, results / "tables")
+    if (table := overview(intake)) is not None:
+        community.write_table(results / "tables" / OVERVIEW, table)
     ready = [t for t in tasks if not t.blocked]
     state = {
         "schema_version": 1,
@@ -264,9 +274,11 @@ def run_all(folder: Path, intake: Intake, tasks: list[Task], jobs: int, minutes:
         "found": intake.found,
         "roles": intake.roles,
         "guesses": intake.guesses,
+        "counted": intake.samples,
         "changes": intake.changes,
         "notes": intake.notes,
         "samples": len(intake.tables["groups"]) if "groups" in intake.tables else None,
+        "names": intake.renamed,
         "repeats": repeats(intake),
         "modules": {},
     }
@@ -291,6 +303,7 @@ def run_all(folder: Path, intake: Intake, tasks: list[Task], jobs: int, minutes:
         state["modules"][task.name] = {
             **entry,
             "title": task.title,
+            "title_en": (task.spec.get("title") or {}).get("en") or task.name,
             "question": (task.spec.get("question") or {}).get("zh", ""),
             "tools": task.spec.get("tools") or [],
         }

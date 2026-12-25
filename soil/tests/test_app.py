@@ -181,7 +181,7 @@ def test_blocks_and_repeated_cores_are_told_apart(tmp_path, modules):
     assert not found.problems and found.roles["variables"] == ["pH"]
     assert given == {"knows": ("block", "plot"), "merges": ("block", None)}
     assert any("把“plot”相同的样品当作同一块地的重复取样" in x for x in found.guesses)
-    assert any("12 个样品，独立的只有 6 个" in x for x in found.notes)
+    assert any("12 个样品，独立的只有 6 个" in x and "“unit: plot”" in x for x in found.samples)
     # Without blocks, a module that merges the samples of a block is given the plots as one
     put(folder, soil__yaml="block: 无\nunit: plot\n")
     assert planned()[1] == {"knows": (None, "plot"), "merges": ("plot", None)}
@@ -211,7 +211,7 @@ def test_places_of_a_survey_are_not_blocks_because_a_few_hold_two_kinds_of_soil(
         abundance__csv=f"id,{','.join(names)}\n{table}\n",
     )
     found, tasks = runner.plan(folder, modules.root)
-    unit = "样地（按土地利用分开）"
+    unit = "样地 + 土地利用"
     assert not found.problems and found.roles["block"] is None and found.roles["unit"] == unit
     assert {t.name: (t.settings.get("block"), t.settings.get("unit")) for t in tasks} == {
         "knows": (None, unit),
@@ -220,12 +220,12 @@ def test_places_of_a_survey_are_not_blocks_because_a_few_hold_two_kinds_of_soil(
     assert found.tables["groups"][unit].nunique() == 9
     assert any(
         "“样地”相同、“土地利用”也相同的样品算同一块地的重复：16 个样品，独立的只有 9 个" in x
-        for x in found.notes
+        for x in found.samples
     )
     assert not any("没有用到的列" in x for x in found.notes)
     put(folder, soil__yaml="block: 样地\n")
     found = runner.plan(folder, modules.root)[0]
-    assert any("8 个取值里只有 1 个" in x and "请改成 unit: 样地" in x for x in found.notes)
+    assert any("8 个取值里只有 1 个" in x and "请改成 unit: 样地" in x for x in found.samples)
 
 
 def test_repeated_places_are_asked_about_before_anything_runs(tmp_path):
@@ -285,22 +285,157 @@ def test_modules_run_side_by_side_use_one_thread_each(tmp_path, modules, monkeyp
 def test_the_guessed_groups_are_not_75_samples_against_3(tmp_path):
     """The first text column of a published sheet was the country; the program compared 75 soils with 3."""
     rows = "\n".join(
-        f"S-{i},{'USA' if i > 3 else 'Peru'},{'forest' if i % 2 else 'grass'},{0 if i > 4 else 2.5}"
+        f"S-{i},{'USA' if i > 3 else 'Peru'},{'forest' if i % 2 else 'grass'},{0 if i > 4 else 2.5 + i / 7}"
         for i in range(1, 21)
     )
     samples = ",".join(f"S-{i}" for i in range(1, 21))
     abundance = f"id,{samples}\nf1,{','.join('123456789' * 2 + '12')}\nf2,{','.join('9' * 20)}\n"
     folder = put(tmp_path / "d", abundance__csv=abundance, groups__csv=f"sample,country,cover,TN\n{rows}\n")
     found = read(folder)
-    assert found.roles["group"] == "cover" and "forest（10 个）、grass（10 个）" in found.guesses[0]
-    assert "country 也可以" in found.guesses[0]
-    # nitrogen that is 0 in most samples was probably not measured there: asked first, not told last
-    assert any("“TN”有 16 个样品正好是 0，其余最小是 2.5" in x for x in found.guesses)
+    assert found.roles["group"] == "cover"
+    assert any("forest（10 个）、grass（10 个）" in x for x in found.guesses)
+    assert any("country 也可以，要换就写“group: country”" in x for x in found.guesses)
     # but with even groups the first column is taken, as it was
     lines = rows.replace("Peru", "USA").split("\n")
     even = "\n".join(line.replace("USA", "Peru") if i % 4 < 2 else line for i, line in enumerate(lines))
     put(folder, groups__csv=f"sample,country,cover,TN\n{even}\n")
     assert read(folder).roles["group"] == "country"
+
+
+def survey(folder, soil="", **columns):
+    """20 samples of two covers, five of each at a place, with further columns of the groups table."""
+    names = [f"S-{i}" for i in range(20)]
+    columns = {"cover": ["forest", "grass"] * 10} | columns
+    rows = [",".join(["sample", *columns])] + [
+        ",".join(map(str, row)) for row in zip(names, *columns.values())
+    ]
+    counts = [f"f{k},{','.join(str(10 * k + i) for i in range(20))}" for k in (1, 2, 3)]
+    files = {"abundance__csv": "\n".join([f"id,{','.join(names)}", *counts]) + "\n"}
+    return put(folder, groups__csv="\n".join(rows) + "\n", soil__yaml=soil or "skip: []\n", **files)
+
+
+def test_a_factor_that_is_0_in_many_samples_waits_for_an_answer(tmp_path):
+    """Nitrogen was 0 in 77 of 88 published soils, where it had not been measured, and the report explained
+    14.7% of the community with it. A reader could not tell what to do: which file, which line."""
+    nitrogen = [0 if i % 4 else 0.1 + i / 50 for i in range(20)]
+    dose = [0, 0, 60, 60, 120] * 4  # levels of a treatment: nobody needs to be asked
+    given = {"TN": nitrogen, "dose": dose}
+    found = read(survey(tmp_path, **given))
+    assert not found.problems and found.roles["variables"] == ["dose"]
+    asked = found.guesses[0]
+    assert "“TN”有 15 个样品正好是 0，其余 5 个在 0.1 到 0.42 之间" in asked and "先没有用这个因子" in asked
+    lines = re.findall("“(zero: [^”]+)”", asked)
+    assert lines == ["zero: {TN: 没测}", "zero: {TN: 真的是0}"]
+    # each line, copied as it stands, settles it
+    found = read(survey(tmp_path, soil=lines[0] + "\n", **given))
+    assert found.roles["variables"] == ["TN", "dose"] and not any("正好是 0" in x for x in found.guesses)
+    assert list(clean(found, "groups")["TN"]).count("NA") == 15
+    assert any("“TN”里的 15 个 0 已按 soil.yaml 记为没测" in x for x in found.changes)
+    found = read(survey(tmp_path, soil=lines[1] + "\n", **given))
+    assert found.roles["variables"] == ["TN", "dose"] and not any("正好是 0" in x for x in found.guesses)
+    assert list(clean(found, "groups")["TN"]).count("0") == 15
+    assert "要写“没测”或者“真的是0”" in read(survey(tmp_path, soil="zero: {TN: 可能}\n", **given)).problems[0]
+    assert "N2 不在分组表里" in read(survey(tmp_path, soil="zero: {N2: 没测}\n", **given)).problems[0]
+    # a name that means something in YAML comes with its quotes
+    found = read(survey(tmp_path, **{"N: total": nitrogen}))
+    line = re.findall("“(zero: .+?)”，真的", found.guesses[0])[0]
+    assert read(survey(tmp_path, soil=line, **{"N: total": nitrogen})).roles["variables"] == ["N: total"]
+
+
+def test_lines_copied_out_of_the_report_add_up(tmp_path):
+    """Two analyses each asked for a line ``settings: {...}``; PyYAML kept the second and dropped the first."""
+    soil = "settings: {a: {rank: genus}}\nsettings: {b: {depth: 5}}\nsettings: {a: {seed: 2}}\n"
+    config = read(survey(tmp_path, soil=soil)).config
+    assert config["settings"] == {"a": {"rank": "genus", "seed": 2}, "b": {"depth": 5}}
+    twice = read(survey(tmp_path, soil="group: cover\ngroup: sample\n")).problems
+    assert twice == ["soil.yaml 里“group”写了两次，内容不一样，请只留一个。"]
+    assert "写法不对" in read(survey(tmp_path, soil="[a]: 1\n")).problems[0]
+    config = read(
+        survey(tmp_path, soil="settings: {a: {b: 010, c: 1:30, d: off, e: 1e-3, f: -2, g: .5, h: }}")
+    ).config
+    assert config["settings"]["a"] == {
+        "b": "010",
+        "c": "1:30",
+        "d": "off",
+        "e": 1e-3,
+        "f": -2,
+        "g": 0.5,
+        "h": None,
+    }
+
+
+def test_the_name_that_notepad_gives_the_file_is_known(tmp_path):
+    """Notepad saves soil.yaml.txt, Windows hides the .txt, and the file was read as one more table."""
+    folder = survey(tmp_path)
+    (folder / "soil.yaml").rename(folder / "soil.yaml.txt")
+    (folder / "soil.yaml.txt").write_text("block: 无\nenvironment: []\n", encoding="utf-8")
+    found = read(folder)
+    assert found.config == {"block": None, "environment": []} and not found.notes and not found.problems
+    put(folder, soil__yaml="block: 无\n")
+    assert "有 2 个设置文件：soil.yaml、soil.yaml.txt" in read(folder).problems[0]
+
+
+def test_groups_get_names_that_can_be_read_alone(tmp_path, modules):
+    """A published experiment calls its groups yes and no; the report compared "yes" with "no"."""
+    inputs = "abundance: {required: true, zh: 丰度, en: a}\n  groups: {required: true, zh: 分组, en: g}"
+    settings = "{group: {default: '', zh: 组, en: g}, reference: {default: '', zh: 对照, en: r}, "
+    settings += "times: {default: 0, zh: 次, en: t}, both: {default: true, zh: 都, en: b}}"
+    modules("m", inputs=inputs, settings=settings)
+
+    def labels(values, soil=""):
+        found, (task,) = runner.plan(survey(tmp_path / "d", soil=soil, cover=values), modules.root)
+        assert not found.problems
+        return list(dict.fromkeys(clean(found, "groups")["cover"])), task.settings, found.changes
+
+    # YAML reads no as False, and the module was asked for a control group of that name
+    soil = "settings: {m: {reference: no, times: 3, both: no}}\ngroup: cover\n"
+    named, given, changes = labels(["no", "yes"] * 10, soil)
+    assert named == ["cover=no", "cover=yes"] and any("no→cover=no、yes→cover=yes" in x for x in changes)
+    assert given == {"group": "cover", "reference": "cover=no", "times": 3, "both": False}
+    assert labels([0, 50] * 10, "group: cover\n")[0] == ["cover=0", "cover=50"]
+    assert labels(["ENVO:grassland soil", "ENVO:shrubland"] * 10)[0] == ["grassland soil", "shrubland"]
+    for left in (["ENVO:grassland", "forest"], ["C:N low", "C:N high"], ["对照", "施肥"]):
+        named, _, changes = labels(left * 10)
+        assert named == left and not any("组名" in x for x in changes)
+
+
+def test_the_report_begins_with_what_went_in(tmp_path, modules):
+    """A reader did not learn that 88 samples had become 51, nor how many of each group and how sour they were."""
+    inputs = "abundance: {required: true, zh: 丰度, en: a}\n  groups: {required: true, zh: 分组, en: g}"
+    modules("m", inputs=inputs)
+    modules("tree", inputs="tree: {required: true, zh: 系统发育树, en: t}")
+    site = [f"P{i // 5}{i % 2}" if i < 10 else f"Q{i // 2}{i % 2}" for i in range(20)]
+    ph = ["" if i == 3 else 4 + i / 10 for i in range(20)]
+    folder = survey(tmp_path / "d", site=site, pH=ph, water=[-1 - i for i in range(20)])
+    assert soil.main(["run", str(folder), "--modules", str(modules.root)]) == 0
+    results = folder / intake.RESULTS
+    table = pd.read_csv(results / "tables" / intake.OVERVIEW, sep="\t", dtype=str, index_col=0)
+    assert list(table.columns) == ["forest", "grass", "全部"]
+    assert list(table.loc["样品数"]) == ["10", "10", "20"]
+    assert table.loc["独立样品数", "全部"] == str(len(set(site)))
+    assert table.loc["pH", "forest"] == "4.9（4–5.8）" and table.loc["pH", "grass"].endswith("，1 个没测")
+    assert table.loc["每个样品的 reads", "全部"] == "88.5（60–117）"
+    assert table.loc["water", "全部"] == "-10.5（-20 到 -1）"  # not “-20–-1”
+    page = (results / report.NAME).read_text(encoding="utf-8")
+    first = page.split("<h2>主要发现</h2>")[0]
+    for cell in ("4.9（4–5.8）", "88.5（60–117）", "数据概况，按“cover”分组"):
+        assert cell in first
+    assert f"20 个样品，独立的只有 {len(set(site))} 个" in first and "“unit: site”" in first
+    # What lacks a table is not a failure, and does not fill the page
+    rest = page.split('id="undone"')[1]
+    assert "<details" in rest.split("系统发育树")[0] and "这不是出错" in rest
+    # Words are explained where they are used, and only then
+    assert "怎么读这份报告" in first and "<dt>独立样品</dt>" in first and "<dt>VIF</dt>" not in page
+
+
+def test_groups_with_few_independent_samples_are_named_first(tmp_path):
+    sites = [f"P{i % 2}{i // 2 if i % 2 else i // 7}" for i in range(20)]  # ten grass plots, three of forest
+    said = " ".join(read(survey(tmp_path, soil="unit: site\n", site=sites)).samples)
+    assert "独立样品不到 5 个的组：forest（3 个）。说到它们的结论只能当线索。每组最好有" in said
+    sites = [f"P{i % 2}{i // 10}" for i in range(20)]
+    said = " ".join(read(survey(tmp_path, soil="unit: site\n", site=sites)).samples)
+    assert "每组的独立样品都不到 5 个：forest（2 个）、grass（2 个）" in said and "多半做不了检验" in said
+    assert not read(survey(tmp_path)).samples
 
 
 def test_a_missing_rank_is_replaced_by_the_nearest(tmp_path, modules):
@@ -483,7 +618,19 @@ def test_the_report_only_quotes_the_records(tmp_path):
     record = json.loads((results / "modules/composition/summary.json").read_text(encoding="utf-8"))
     part = re.search(r'<section class="card" id="composition">(.*?)</section>', page, re.S).group(1)
     items = re.findall(r"<li>([^<]+)</li>", part)
-    assert items == [f["text"]["zh"] for f in record["findings"]] + [v["zh"] for v in record["limits"]]
+    said = [f["text"]["zh"] for f in record["findings"]] + [v["zh"] for v in record["limits"]]
+    above = page.split("主要发现")[0]  # what several analyses say, or which samples were used, is said there
+    assert items == [text for text in said if text not in above]
+    assert [text for text in items if text in said[: len(record["findings"])]]
+    # Every analysis has a paragraph of its own among the methods, in both languages
+    count = len([m for m in runner.read_state(results)["modules"].values() if m["status"] == "done"])
+    done = [json.loads(p.read_text(encoding="utf-8")) for p in (results / "modules").glob("*/summary.json")]
+    done = [record for record in done if record["state"] == "completed"]
+    assert len(done) <= count
+    paragraphs = re.findall(r"<p><b>[^<]+</b>([^<]+)</p>", page.split("方法（改一改")[1])
+    for record in done:
+        for language in ("zh", "en"):
+            assert report.e(record["method"][language].strip()) in paragraphs
 
 
 def test_a_reminder_many_analyses_share_is_said_once_and_their_own_limits_are_seen(tmp_path):
@@ -491,10 +638,16 @@ def test_a_reminder_many_analyses_share_is_said_once_and_their_own_limits_are_se
     plain = "plot 列里有重复取样；请加 --set block=plot 重跑。"
     fuller = "plot 列里有重复取样：p1（3 个）、p2（2 个）；请加 --set block=plot 重跑。确实独立的可以不管。"
     merged = "已把 88 个样品合并成 51 个（reads 相加{}），以合并后的样品为单位。"
+    reason = "同一个 plot 的样品取自同一块地，所以一块地只算一个。"
     limits = {
         "one": [plain, "一的局限。"],
-        "two": [fuller, merged.format(""), "二的局限。"],
-        "three": [merged.format("，环境因子取平均"), "三的局限。", "三的第二条。"],
+        "two": [fuller, {"zh": merged.format(""), "about": "samples"}, "二的局限。"],
+        "three": [
+            {"zh": reason + merged.format("，环境因子取平均"), "about": "samples"},
+            {"zh": "这项分析把几个样品全部加在一起。", "about": "samples"},
+            "三的局限。",
+            "三的第二条。",
+        ],
     }
     entries = {}
     for name, given in limits.items():
@@ -507,7 +660,7 @@ def test_a_reminder_many_analyses_share_is_said_once_and_their_own_limits_are_se
             question=same,
             method=same,
             findings=[{"text": {"zh": f"{name} 的结论。", "en": "x"}, "values": {}}],
-            limits=[{"zh": text, "en": "x"} for text in given],
+            limits=[{"en": "x", **(text if isinstance(text, dict) else {"zh": text})} for text in given],
         )
         entries[name] = {"status": "done", "title": f"分析 {name}", "question": "问", "tools": []}
     state = {"modules": entries, "finished": "", "guesses": [], "found": {}, "changes": [], "notes": []}
@@ -515,20 +668,29 @@ def test_a_reminder_many_analyses_share_is_said_once_and_their_own_limits_are_se
     first, rest = page.split("每项分析的全部结果")
     told = "p1（3 个）、p2（2 个）；请在 soil.yaml 里写“block: plot”再运行一次。确实独立的可以不管。（分析 one、分析 two都有这一条）"
     assert first.count("重复取样") == 1 and told in first
+    # the same but for the brackets and the reason: once, with the data, as is what one analysis did alone
+    assert first.count("已把 88 个样品") == first.count("，环境因子取平均") == 1
+    data = first.split('id="samples"')[1].split("</ul>")[0]
     assert (
-        first.count("已把 88 个样品") == first.count("，环境因子取平均") == 1
-    )  # the same but for the brackets
+        reason in data
+        and "分析 two、分析 three：" in data
+        and "分析 three：这项分析把几个样品全部加在一起。" in data
+    )
     assert re.findall(r'<p class="limit">局限：(.*?)</p>', first) == [
         "一的局限。",
         "二的局限。",
         "三的局限。",
     ]
-    assert rest.count("重复取样") == 2  # each analysis still lists all of its limits
+    # Below, an analysis has only what is its own, and says that there is more above; the methods name the samples
+    sections, below = rest.split("方法（改一改")
+    assert "重复取样" not in rest and "已把 88 个样品" not in sections and below.count("已把 88 个样品") == 1
+    assert sections.count('href="#common"') == 2 and sections.count('href="#samples"') == 2
+    assert "三的第二条。" in sections
     # What the program has already asked for, above everything, is not asked for a second time
     page = report.build(tmp_path, state | {"guesses": ["每个样品都当作独立的，请写“block: plot”。"]})
     first, rest = page.read_text(encoding="utf-8").split("每项分析的全部结果")
     assert first.count("block: plot") == 1 and first.count("已把 88 个样品") == 1
-    assert "一的局限。" in first and rest.count("重复取样") == 2
+    assert "一的局限。" in first and "重复取样" not in rest
 
 
 def test_a_table_is_only_turned_round_when_most_of_it_says_so(tmp_path):

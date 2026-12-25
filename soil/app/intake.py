@@ -26,6 +26,10 @@ from community import depth, design
 
 RESULTS = "soil_results"
 CONFIG = "soil.yaml"
+HOW = "和表格放在同一个文件夹里的文本文件，记事本就能写；没有就新建一个，一条写一行"
+# Notepad adds .txt, and Windows does not show it
+CONFIG_FILES = (CONFIG, "soil.yml", "soil.yaml.txt", "soil.yml.txt")
+OVERVIEW = "overview.tsv"  # among the clean tables: what the samples of every group are like
 TABLE_SUFFIXES = {".tsv", ".csv", ".txt", ".xlsx", ".xlsm"}
 SAMPLE_NAMES = {"sample", "samples", "sampleid", "samplename", "样品", "样本", "样品名", "样本名", "样品名称"}
 SAMPLE_NAMES |= {"样本名称", "样品编号", "样本编号", "样品号", "样本号", "sampleno", "样品id", "样本id"}
@@ -63,21 +67,38 @@ CONFIG_KEYS = {
     "unit": {"unit", "重复取样列", "重复取样"},
     "environment": {"environment", "环境因子列", "环境因子"},
     "skip": {"skip", "跳过", "跳过的模块"},
+    "zero": {"zero", "零", "零值"},
     "files": {"files", "文件"},
     "settings": {"settings", "参数"},
     "drop_samples": {"drop_samples", "去掉的样品"},
 }
 
 
+# What a 0 in a column of soil properties is; asked only where many samples have one
+ZEROS = {
+    "没测": True,
+    "未测": True,
+    "没有测": True,
+    "缺失": True,
+    "真的是0": False,
+    "是0": False,
+    "真的是零": False,
+}
+FEW = 5  # independent samples; what is said of a smaller group is a hint
+
+
 class Unclear(Exception):
     """The table can be read in more than one way, or not at all; the message is for the user."""
 
 
+def in_yaml(value: str) -> str:
+    """A name or value as soil.yaml needs it: quoted if it holds a character that means something there."""
+    value = str(value)
+    return json.dumps(value, ensure_ascii=False) if re.search(r"[:#{}\[\],&*?|<>=!%@`'\"]", value) else value
+
+
 def config_line(name: str, value: str) -> str:
-    """``name: value`` as soil.yaml needs it: quoted if it holds a character that means something there."""
-    if re.search(r"[:#{}\[\],&*?|<>=!%@`'\"]", value):
-        value = json.dumps(value, ensure_ascii=False)
-    return f"{name}: {value}"
+    return f"{name}: {in_yaml(value)}"
 
 
 @dataclass
@@ -90,8 +111,11 @@ class Intake:
     roles: dict = field(default_factory=dict)  # group, block, unit, variables, latitude, longitude
     problems: list[str] = field(default_factory=list)
     changes: list[str] = field(default_factory=list)
-    guesses: list[str] = field(default_factory=list)
+    guesses: list[str] = field(default_factory=list)  # to be confirmed, each with the line for soil.yaml
+    samples: list[str] = field(default_factory=list)  # which samples count as one, and which groups are small
     notes: list[str] = field(default_factory=list)
+    renamed: dict[str, str] = field(default_factory=dict)  # labels of the groups, as given: as shown
+    columns: list[str] = field(default_factory=list)  # of the user's groups table
     unused: list[str] = field(default_factory=list)
 
 
@@ -632,23 +656,27 @@ def check_labels(kind: str, column: str, values: pd.Series, samples: pd.Series) 
         )
 
 
-def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
-    config, columns = out.config, [n for n in groups.columns if n != "sample"]
-    for role in ("group", "block", "unit"):
-        if config.get(role) and config[role] not in columns:
-            raise Unclear(
-                f"soil.yaml 里写的 {role} 列“{config[role]}”不在分组表里；有的列是 {some(columns)}。"
-            )
-    wanted = config.get("environment")
-    if wanted is not None:
-        absent = [n for n in wanted if n not in columns]
-        if absent:
-            raise Unclear(f"soil.yaml 里写的环境因子 {some(absent)} 不在分组表里；有的列是 {some(columns)}。")
-    levels = {n: groups[n][~groups[n].isin(c.MISSING)].value_counts() for n in columns}
-    hinted_block = [n for n in columns if re.match(BLOCK_HINT, label(n)) and len(levels[n]) > 1]
+def readable_labels(column: str, values: pd.Series) -> dict[str, str]:
+    """Labels that say nothing away from their column (yes, no, 0, 50) get its name; ENVO: is taken off."""
+    labels = list(dict.fromkeys(values))
+    bare = {"yes", "no", "y", "n", "true", "false", "t", "f", "是", "否", "有", "无", "+", "-"}
+    if all(is_number(number_text(v)) or plain(v) in bare for v in labels):
+        return {v: f"{column}={v}" for v in labels}
+    prefixes = {re.match(r"[A-Z]{3,}:(?=\s*\S)", v) for v in labels}
+    if None not in prefixes and len({m[0] for m in prefixes}) == 1:
+        short = {v: v.split(":", 1)[1].strip() for v in labels}
+        if len(set(short.values())) == len(labels):
+            return short
+    return {}
 
-    group = config.get("group")
-    if not group:
+
+def pick_group(
+    name: str, groups: pd.DataFrame, levels: dict, hinted_block: list[str], out: Intake
+) -> str | None:
+    """The column that says which samples are compared, from soil.yaml or guessed."""
+    columns, group, rest = list(levels), out.config.get("group"), ""
+    guessed = not group
+    if guessed:
 
         def usable(n):
             return 1 < len(levels[n]) and levels[n].min() >= 2 and len(levels[n]) <= max(2, len(groups) / 2)
@@ -669,26 +697,34 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             alone = [n for n in columns if len(levels[n]) == 1 and text(n) and groups[n].notna().all()]
             named_alone = [n for n in alone if re.match(GROUP_HINT, label(n))]
             options = (named_alone or alone)[:1]
-        if options:
-            group = options[0]
-            rest = (
-                f"（另外 {some(options[1:])} 也可以，想换就在 soil.yaml 里写 group）" if options[1:] else ""
-            )
-            sizes = some(f"{k}（{v} 个）" for k, v in levels[group].items())
-            out.guesses.append(f"用“{group}”这一列分组：{sizes}{rest}。")
-        else:
+        if not options:
             out.notes.append(
                 "没看出哪一列是分组。需要分组的分析做不了；有的话请在 soil.yaml 里写 group: 列名。"
             )
-    if group:
-        check_labels("分组列", group, groups[group], groups["sample"])
-        few = [f"{k}（{v} 个）" for k, v in levels[group].items() if v < 3]
-        if len(levels[group]) < 2:
-            out.notes.append(f"“{group}”只有一个组，不能做组间比较。")
-        if few:
-            out.notes.append(
-                f"这些组不到 3 个样品：{some(few)}。组间检验多半做不了；每组至少 3 个、最好 5 个以上独立样品。"
-            )
+            return None
+        group = options[0]
+        if options[1:]:
+            rest = f"。另外 {some(options[1:])} 也可以，要换就写“{config_line('group', options[1])}”"
+    check_labels("分组列", group, groups[group], groups["sample"])
+    if shown := readable_labels(group, groups[group]):
+        out.renamed = shown
+        groups[group] = groups[group].map(shown)
+        levels[group] = groups[group].value_counts()
+        pairs = some((f"{old}→{new}" for old, new in shown.items()), 4)
+        out.changes.append(f"{name}：分组列“{group}”的组名改得好认一些：{pairs}。")
+    sizes = some(f"{k}（{v} 个）" for k, v in levels[group].items())
+    if guessed:
+        out.guesses.append(f"用“{group}”这一列分组：{sizes}{rest}。")
+    if len(levels[group]) < 2:
+        out.notes.append(f"“{group}”只有一个组，不能做组间比较。")
+    return group
+
+
+def pick_plots(
+    groups: pd.DataFrame, levels: dict, group: str | None, hinted_block: list[str], out: Intake
+) -> tuple[str | None, str | None, str | None]:
+    """(block, unit, the unit's column in the table): which samples were taken together."""
+    config = out.config
     block, unit = config.get("block"), config.get("unit")
     places = [n for n in hinted_block if n not in (group, block, unit) and levels[n].max() > 1]
 
@@ -706,7 +742,7 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             block = options[0]
             rest = f"（另外还有 {some(options[1:])}）" if options[1:] else ""
             out.guesses.append(
-                f"把“{block}”当作区组{rest}：同一个{block}里的样品不算互相独立。不对就在 soil.yaml 里写 block: 列名，没有就写 block: 无。"
+                f"把“{block}”当作区组{rest}：同一个{block}里的样品不算互相独立。不对就写“block: 列名”，没有区组就写“block: 无”。"
             )
     if "unit" not in config and not (block and inside(block, group)):
         options = [n for n in places if n != block and repeated(n) and (not block or inside(n, block))]
@@ -714,26 +750,28 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             unit = options[0]
             rest = f"（另外还有 {some(options[1:])}）" if options[1:] else ""
             out.guesses.append(
-                f"把“{unit}”相同的样品当作同一块地的重复取样{rest}：一块地只算一个。不对就在 soil.yaml 里写 unit: 列名，没有就写 unit: 无。"
+                f"把“{unit}”相同的样品当作同一块地的重复取样{rest}：一块地只算一个。不对就写“unit: 列名”，它们互相独立就写“unit: 无”。"
             )
     if block:
         check_labels("区组列", block, groups[block], groups["sample"])
         if inside(block, group):
-            out.notes.append(
+            out.samples.append(
                 f"每个“{block}”只出现在一个“{group}”里，所以能比较的独立单位是“{block}”，不是样品，可用的重复比看上去少。"
             )
         elif repeated(block):
             meeting = int((groups.groupby(block)[group].nunique() > 1).sum())
-            out.notes.append(
+            out.samples.append(
                 f"“{block}”的 {len(levels[block])} 个取值里只有 {meeting} 个有两种以上的“{group}”。当作区组，各组只能在这 {meeting} 个里面比，"
                 f"别的样品用不上。如果它写的是样品取自哪里，请改成 unit: {block}：同一处、同一组的只算一个，各处之间照样能比。"
             )
+        else:
+            out.samples.append(f"“{block}”是区组：各组只在同一个“{block}”里面互相比。")
     named = unit
     if unit:
         check_labels("重复取样列", unit, groups[unit], groups["sample"])
         if repeated(unit) and not inside(unit, group):
             # A few places hold two kinds of soil: only samples of one kind repeat each other
-            unit = f"{unit}（按{group}分开）"
+            unit = f"{unit} + {group}"
             groups[unit] = groups[named] + " " + groups[group]
             levels[unit] = groups[unit].value_counts()
         for outer, advice in (
@@ -748,15 +786,22 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
                     f"重复取的几份必须来自同一块地。{advice}"
                 )
         if levels[unit].max() > 1:
-            out.notes.append(
-                f"“{named}”相同{'' if unit == named else f'、“{group}”也相同'}的样品算同一块地的重复："
-                f"{len(groups)} 个样品，独立的只有 {len(levels[unit])} 个。"
+            both = "" if unit == named else f"、“{group}”也相同"
+            out.samples.append(
+                f"“{named}”相同{both}的样品算同一块地的重复：{len(groups)} 个样品，独立的只有 {len(levels[unit])} 个。这是按"
+                f"“{config_line('unit', named)}”这一条算的；如果同一个“{named}”其实是几块互不相干的地，请加一列写明每个样品是哪块地，"
+                "再把 unit 改成那一列。"
             )
+    return block, unit, named
 
+
+def pick_factors(
+    name: str, groups: pd.DataFrame, columns: list[str], out: Intake
+) -> tuple[list[str], dict[str, str], list[str]]:
+    """(numeric soil properties, latitude and longitude, columns nothing was done with)."""
+    wanted, answers = out.config.get("environment"), dict(out.config.get("zero") or {})
     variables, place, unused, zeros = [], {}, [], []
     for column in columns:
-        if column in (group, block, named):
-            continue
         for key, words in (("latitude", LATITUDE), ("longitude", LONGITUDE)):
             if re.match(words, label(column)):
                 values, numeric, note = clean_factor(column, groups[column], True)
@@ -772,23 +817,57 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
         if not numeric:
             unused.append(column)
             continue
-        groups[column] = values
         if note:
             out.changes.append(f"{name}：{note}")
+        known = values[values != "NA"].astype(float)
+        zero, other = known.index[known == 0], known[known != 0]
+        blank = answers.pop(column, None)
+        if blank and len(zero):
+            values = values.where(~values.index.isin(zero), "NA")
+            out.changes.append(f"{name}：“{column}”里的 {len(zero)} 个 0 已按 soil.yaml 记为没测。")
+        groups[column] = values
         if values[values != "NA"].nunique() < 2:
             out.notes.append(f"环境因子“{column}”在所有样品里都一样，没有用。")
             continue
-        variables.append(column)
-        known = values[values != "NA"].astype(float)
-        zero, other = int((known == 0).sum()), known[known != 0]
-        if zero >= max(3, 0.2 * len(known)) and (other > 0).all():
+        # Levels of a treatment (0, 50, 100) repeat; what was measured hardly does
+        kinds = other.nunique()
+        measured = kinds > 5 or kinds >= 3 and kinds > len(other) / 2
+        if blank is None and len(zero) >= max(3, 0.2 * len(known)) and (other > 0).all() and measured:
+            key = in_yaml(column)
             zeros.append(
-                f"“{column}”有 {zero} 个样品正好是 0，其余最小是 {other.min():g}，这里都当作含量真的是零。如果 0 其实是没测，"
-                "请在表里改成空格，不然算出来的关系不可信；真的是 0 就不用管。"
+                f"“{column}”有 {len(zero)} 个样品正好是 0，其余 {len(other)} 个在 {number(other.min())} 到 {number(other.max())} 之间。"
+                f"多半是没有测，所以先没有用这个因子。确实没测就写“zero: {{{key}: 没测}}”，真的是 0 就写“zero: {{{key}: 真的是0}}”。"
             )
+            continue
+        variables.append(column)
+    if answers:
+        out.notes.append(f"soil.yaml 的 zero 里写的 {some(answers)} 不是用到的环境因子，没有起作用。")
     if variables and wanted is None:
-        out.guesses.append(f"把这些数字列当作环境因子：{some(variables, 20)}。")
-    out.guesses += zeros
+        example = f"[{', '.join(in_yaml(v) for v in variables[:2])}]"
+        out.guesses.append(
+            f"把这些数字列当作环境因子：{some(variables, 20)}。有不该用的，就只列出要用的，例如“environment: {example}”。"
+        )
+    out.guesses[:0] = zeros  # a wrong factor is worse than a missing one
+    return variables, place, unused
+
+
+def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
+    config, columns = out.config, [n for n in groups.columns if n != "sample"]
+    out.columns = columns
+    for role in ("group", "block", "unit"):
+        if config.get(role) and config[role] not in columns:
+            raise Unclear(
+                f"soil.yaml 里写的 {role} 列“{config[role]}”不在分组表里；有的列是 {some(columns)}。"
+            )
+    absent = [n for key in ("environment", "zero") for n in config.get(key) or [] if n not in columns]
+    if absent:
+        raise Unclear(f"soil.yaml 里写的环境因子 {some(absent)} 不在分组表里；有的列是 {some(columns)}。")
+    levels = {n: groups[n][~groups[n].isin(c.MISSING)].value_counts() for n in columns}
+    hinted_block = [n for n in columns if re.match(BLOCK_HINT, label(n)) and len(levels[n]) > 1]
+    group = pick_group(name, groups, levels, hinted_block, out)
+    block, unit, named = pick_plots(groups, levels, group, hinted_block, out)
+    rest = [n for n in columns if n not in (group, block, named)]
+    variables, place, unused = pick_factors(name, groups, rest, out)
     if group and not unit and "unit" not in config:
         sheet = groups.set_index("sample")
         inside_group = design.possible_repeats(sheet, group)
@@ -804,17 +883,133 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
     if unused:
         out.notes.append(f"分组表里没有用到的列：{some(unused)}。")
     out.roles = {"group": group, "block": block, "unit": unit, "variables": variables, **place}
+    if group:
+        about_small_groups(plots_of(groups, out.roles), out)
+
+
+def plots_of(groups: pd.DataFrame, roles: dict) -> pd.Series:
+    """Independent samples of every group: plots, or blocks it occurs in, else samples."""
+    labels, plot = groups[roles["group"]], roles.get("unit") or roles.get("block")
+    if not plot:
+        return labels.value_counts(sort=False)
+    return groups.groupby(labels.to_numpy(), sort=False)[plot].nunique()
+
+
+def about_small_groups(plots: pd.Series, out: Intake) -> None:
+    small = plots[plots < FEW]
+    if small.empty:
+        return
+    listed = some(f"{name}（{size} 个）" for name, size in small.items())
+    if len(small) == len(plots):
+        text = f"每组的独立样品都不到 {FEW} 个：{listed}。只查得出很大的差别，没有检出不等于没有差别。"
+    else:
+        text = f"独立样品不到 {FEW} 个的组：{listed}。说到它们的结论只能当线索。"
+    if small.min() < 3:
+        text += "不到 3 个的多半做不了检验。"
+    out.samples.append(f"{text}每组最好有 {FEW} 个以上独立样品。")
+
+
+def number(value: float) -> str:
+    """A measured value in a sentence or a table, with three digits that matter."""
+    return f"{value:,.0f}" if abs(value) >= 1000 else f"{value:.3g}"
+
+
+def between(low: float, high: float) -> str:
+    """``5–24.6``; with a word where a dash next to a minus sign could not be read."""
+    return f"{number(low)}{' 到 ' if low < 0 else '–'}{number(high)}"
+
+
+def overview(out: Intake) -> pd.DataFrame | None:
+    """What went into the analyses, one column per group: samples, plots, reads and every soil property."""
+    groups, group = out.tables.get("groups"), out.roles.get("group")
+    if groups is None or not len(groups):
+        return None
+    labels = groups[group] if group else pd.Series("全部样品", groups.index)
+    parts = {name: labels == name for name in dict.fromkeys(labels)}
+    if len(parts) > 1:
+        parts["全部"] = labels == labels
+
+    def spread(values: pd.Series) -> list[str]:
+        cells = []
+        for rows in parts.values():
+            known = values[rows].dropna()
+            text = "没有测"
+            if len(known):
+                text = f"{number(known.median())}（{between(known.min(), known.max())}）"
+                text += f"，{int(rows.sum()) - len(known)} 个没测" if len(known) < rows.sum() else ""
+            cells.append(text)
+        return cells
+
+    table = [["样品数", *(str(int(rows.sum())) for rows in parts.values())]]
+    if group and (out.roles.get("unit") or out.roles.get("block")):
+        plots = plots_of(groups, out.roles)
+        table.append(["独立样品数", *(str(plots.get(name, plots.sum())) for name in parts)])
+    abundance = out.tables.get("abundance")
+    if abundance is not None:
+        counts = abundance.set_index(abundance.columns[0]).astype(float)
+        if depth.is_counts(counts):
+            reads = groups["sample"].map(counts.sum())
+            table.append(["每个样品的 reads", *spread(reads)])
+    for factor in out.roles.get("variables") or []:
+        table.append([factor, *spread(pd.to_numeric(groups[factor], errors="coerce"))])
+    return pd.DataFrame(table, columns=["中位数（最小–最大）", *parts])
 
 
 # --- everything ----------------------------------------------------------------------------------------------
 
 
+class Lines(yaml.SafeLoader):
+    """soil.yaml as its writer means it. Lines out of the report are pasted one below another, so two
+    ``settings: {...}`` add up, where PyYAML would keep the last and drop the others without a word. And a group
+    called no is not False, sample 010 not 8, and 1:30 not 90: only plain numbers, true and false are more than
+    text."""
+
+    yaml_implicit_resolvers: dict = {}
+
+
+for _tag, _pattern, _first in (
+    ("null", r"^(?:~|null|Null|NULL|)$", ["~", "n", "N", ""]),
+    ("bool", r"^(?:true|True|TRUE|false|False|FALSE)$", list("tTfF")),
+    ("int", r"^[-+]?(?:0|[1-9][0-9]*)$", list("-+0123456789")),
+    (
+        "float",
+        r"^[-+]?(?:[0-9]+\.[0-9]*|\.[0-9]+|[0-9]+(?=[eE]))(?:[eE][-+]?[0-9]+)?$",
+        list("-+.0123456789"),
+    ),
+):
+    Lines.add_implicit_resolver(f"tag:yaml.org,2002:{_tag}", re.compile(_pattern), _first)
+
+
+def _mapping(loader: Lines, node: yaml.MappingNode) -> dict:
+    result = {}
+    for key_node, value_node in node.value:
+        key, value = (loader.construct_object(n, deep=True) for n in (key_node, value_node))
+        if isinstance(key, (dict, list)):
+            raise Unclear(f"{CONFIG} 第 {key_node.start_mark.line + 1} 行写法不对。")
+        result[key] = _together(result[key], value, key) if key in result else value
+    return result
+
+
+def _together(one, other, name: str):
+    if isinstance(one, dict) and isinstance(other, dict):
+        return one | {k: _together(one[k], v, k) if k in one else v for k, v in other.items()}
+    if one != other:
+        raise Unclear(f"{CONFIG} 里“{name}”写了两次，内容不一样，请只留一个。")
+    return one
+
+
+Lines.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
+
+
 def read_config(folder: Path) -> dict:
-    path = folder / CONFIG
-    if not path.is_file():
+    paths = [folder / name for name in CONFIG_FILES if (folder / name).is_file()]
+    if not paths:
         return {}
+    if len(paths) > 1:
+        raise Unclear(f"有 {len(paths)} 个设置文件：{some(p.name for p in paths)}。请只留一个。")
+    path = paths[0]
     try:
-        given = yaml.safe_load(decode(path.read_bytes())[0].replace("：", ": ")) or {}
+        given = yaml.load(decode(path.read_bytes())[0].replace("：", ": "), Loader=Lines) or {}
     except yaml.YAMLError as error:
         line = getattr(getattr(error, "problem_mark", None), "line", None)
         raise Unclear(f"{CONFIG} 第 {line + 1 if line is not None else '?'} 行写法不对。") from None
@@ -835,6 +1030,11 @@ def read_config(folder: Path) -> dict:
                 raise Unclear(f"{CONFIG} 的 {key} 下面要写成“名字: 内容”。")
             if name == "files":
                 value = {k.casefold(): str(v) for k, v in value.items()}
+            if name == "zero":
+                unknown = [k for k, v in value.items() if plain(v) not in ZEROS]
+                if unknown:
+                    raise Unclear(f"{CONFIG} 的 {key} 里，{some(unknown)} 要写“没测”或者“真的是0”。")
+                value = {str(k): ZEROS[plain(v)] for k, v in value.items()}
         result[name] = value
     return result
 
@@ -848,7 +1048,7 @@ def prepare(folder: Path, declared: set[str]) -> Intake:
         out.problems.append(str(error))
         return out
     tables: dict[str, pd.DataFrame] = {}
-    entries = [p for p in sorted(folder.iterdir()) if p.name not in (RESULTS, CONFIG)]
+    entries = [p for p in sorted(folder.iterdir()) if p.name not in (RESULTS, *CONFIG_FILES)]
     entries = [p for p in entries if not p.name.startswith((".", "~$"))]
     for path in entries:
         if path.is_dir() or path.suffix.lower() not in TABLE_SUFFIXES:
