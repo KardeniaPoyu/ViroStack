@@ -84,14 +84,14 @@ def main():
     c.write_table(out / "substrates.tsv", both.round(9).reset_index())
 
     found = [p for p in z.SUBSTRATES if sure.loc[p].sum() > 0]
-    comparisons, findings = [], []
+    comparisons, findings, by_substrate = [], [], None
     if found:
-        result, labels, said, notes = contrast.run(
+        by_substrate, labels, said, notes = contrast.run(
             sure.loc[found], groups, settings, CHINESE, "降解基因大类", "substrates", floor
         )
         findings += said
         limits += notes
-        comparisons.append(("substrate", result))
+        comparisons.append(("substrate", by_substrate))
     result, labels, said, notes = contrast.run(families, groups, settings, {}, "家族", "families", floor)
     findings += said
     limits += [n for n in notes if n not in limits]
@@ -181,8 +181,9 @@ def main():
     limits += more
     figures = []
     if found:
+        titles = [p.capitalize() for p in found]
         file = contrast.draw_groups(
-            sure.loc[found], labels, [p.capitalize() for p in found], en_unit, out / "substrates", columns=5
+            sure.loc[found], labels, titles, en_unit, out / "substrates", 5, by_substrate
         )
         figures.append(
             (

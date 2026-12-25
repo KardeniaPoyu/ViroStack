@@ -294,7 +294,7 @@ def main():
     figures.append(
         (
             contrast.draw_groups(
-                relative, labels, titles, "Observed / expected clusters", out / "relative", columns=5
+                often, labels, titles, "Observed / expected clusters", out / "relative", 5, comparison
             ),
             "按 contig 长度校正后的相对数量：1 表示和所有样品的平均一样多；只画至少一半样品里有的类型",
             "Clusters relative to the number expected from contig lengths; 1 is the average of all samples; types seen in at least half of them",

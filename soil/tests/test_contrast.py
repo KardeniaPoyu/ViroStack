@@ -190,3 +190,23 @@ def test_a_feature_that_never_moves_says_so_instead_of_blaming_the_sample_size()
     result = contrast.compare(values, labels, blocks, ["a", "b"]).set_index("feature")
     assert result.loc["steady", "not_tested"] == "the same value in every sample of a group"
     assert result.loc["moving", "not_tested"] == ""
+
+
+def test_every_panel_has_its_own_title(tmp_path, monkeypatch):
+    """Six rows and four titles gave a figure with two empty frames, and nobody was told."""
+    values = pd.DataFrame(
+        {f"S{i}": [1 + i % 3 + 5 * (i > 3), 2 + i % 2, 0.0] for i in range(8)}, ["a", "b", "c"]
+    )
+    labels = pd.Series(["x"] * 4 + ["y"] * 4, values.columns)
+    with pytest.raises(ValueError, match="2 titles for 3 features"):
+        contrast.draw_groups(values, labels, ["A", "B"], "unit", tmp_path / "f")
+    kept = []
+    monkeypatch.setattr(c, "save_figure", lambda figure, stem: kept.append(figure) or ["f.pdf", "f.png"])
+    comparison = contrast.compare(values, labels.to_numpy(), values.columns.to_numpy(), ["x", "y"])
+    contrast.draw_groups(values, labels, ["A", "B", "C"], "unit", tmp_path / "f", comparison=comparison)
+    shown = [axis.get_title() for axis in kept[0].axes if axis.get_visible()]
+    q = comparison.set_index("feature")["q"]
+    assert shown == [f"A\nadjusted p = {q['a']:.3f}", f"B\nadjusted p = {q['b']:.2f}", "C\nnot tested"]
+    # Several pairs have several p values: none of them is that of the panel
+    more = pd.concat([comparison, comparison.assign(group_2="z")])
+    assert contrast.tested(more, "a") == contrast.tested(None, "a") == ""

@@ -351,11 +351,18 @@ def main():
     ]
     if (out / "samples.tsv").is_file():
         tables.append(("samples.tsv", "每个样品的群落加权值", "Community-weighted values of every sample"))
-        shown = pd.DataFrame({"Community dCUB": community["weighted_dcub"]}).T
+        shown = community[["weighted_dcub"]].T
         marks = labels if labels is not None else pd.Series("all samples", index=community.index)
         figures.append(
             (
-                contrast.draw_groups(shown, marks, ["Community dCUB"], "Weighted dCUB", out / "community"),
+                contrast.draw_groups(
+                    shown,
+                    marks,
+                    ["Community dCUB"],
+                    "Weighted dCUB",
+                    out / "community",
+                    comparison=comparison,
+                ),
                 "每个样品的群落加权 dCUB；越低说明快长的基因组越多",
                 "Community-weighted dCUB of every sample; lower means more fast growers",
             )

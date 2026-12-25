@@ -145,7 +145,7 @@ def main(argv=None):
                 "file": "unique_features.png",
                 "title": both(
                     "左：每组的特征和 reads 里特有和共有的各占多少；右：特有特征的个数（点）和随机分组时的 95% 范围（横条），"
-                    "点在横条右边才算比碰巧多",
+                    "点落在横条里就和碰巧没有两样，落在右边的可不可靠看校正后的 p 值",
                     "Unique features: number, abundance, chance",
                 ),
             },
@@ -417,7 +417,11 @@ def draw_shares(parts, chance, kinds, stem):
     )
     for g in range(count):
         row = chance.iloc[g]
-        line = right.hlines(g, row["random_2.5%"], row["random_97.5%"], color="#999999", linewidth=5)
+        ends = [row["random_2.5%"], row["random_97.5%"]]
+        line = right.hlines(g, *ends, color="#999999", linewidth=5)
+        right.plot(
+            ends, [g, g], "|", color="#999999", markersize=9, markeredgewidth=2
+        )  # seen where both are 0
         dot = right.scatter(
             row["unique_in_one_draw"],
             g,
@@ -428,9 +432,8 @@ def draw_shares(parts, chance, kinds, stem):
         )
     right.set_yticks(range(count), [""] * count)  # the rows are those of the left panel
     right.set(xlabel="Features in this group only", ylim=(count - 0.4, -0.6))
-    right.set_xlim(
-        0, 1.08 * max(chance[["unique_in_one_draw", "random_97.5%"]].iloc[:-1].to_numpy().max(), 1)
-    )
+    most = max(chance[["unique_in_one_draw", "random_97.5%"]].iloc[:-1].to_numpy().max(), 1)
+    right.set_xlim(-0.04 * most, 1.08 * most)
     figure.legend([dot, line], ["observed", "random groups (95%)"], loc="outside lower right", ncol=2)
     c.save_figure(figure, stem)
     plt.close(figure)

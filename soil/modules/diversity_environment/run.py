@@ -305,10 +305,11 @@ def draw_strength(relations, total, alpha, stem):
     for k, (index, colour) in enumerate(zip(present, ("#0072B2", "#E69F00"))):
         own = tested[tested["index"] == index].set_index("factor").reindex(order)
         y = np.arange(len(order)) + (0.5 * (len(present) - 1) - k) * height
-        axis.barh(y, 100 * own["adjusted_r2"], height, color=colour, label=INDICES[index][2].split(" (")[0])
-        for at, value, q, holds in zip(y, own["adjusted_r2"], own["q"], own["holds"]):
+        length = figures.bar_lengths(own["adjusted_r2"])
+        axis.barh(y, length, height, color=colour, label=INDICES[index][2].split(" (")[0])
+        for at, end, q, holds in zip(y, length, own["q"], own["holds"]):
             if q <= alpha:
-                axis.text(max(value, 0) * 100, at, " *" if holds else " (*)", va="center", ha="left")
+                axis.text(end, at, " *" if holds else " (*)", va="center", ha="left")
     axis.axvline(0, color="black", linewidth=0.8)
     axis.set_yticks(range(len(order)), tick_names(ranked, total))
     axis.margins(x=0.08)
@@ -644,6 +645,7 @@ def main(argv=None):
     if told := about_strongest(relations, len(table), alpha):
         findings.append(told)
     labels = None if group is None else groups[group]
+    none, none_en = figures.without_bar(tested["adjusted_r2"])
     drawings = [
         (
             draw_relations(relations, indices, table, labels, shown, alpha, out / "relations"),
@@ -653,8 +655,9 @@ def main(argv=None):
         (
             draw_strength(relations, len(table), alpha, out / "strength"),
             "每个因子单独能解释多少多样性的变化（校正 R²），* 是校正后显著"
-            + ("；(*) 是扣除地理位置的影响后不显著" if place is not None else ""),
-            "Variation in diversity that goes with each factor",
+            + ("；(*) 是扣除地理位置的影响后不显著" if place is not None else "")
+            + none,
+            f"Variation in diversity that goes with each factor{none_en}",
         ),
     ]
     about_meaning(notes, relations, table, levelled, counts, place, block, len(clear) > SHOWN)

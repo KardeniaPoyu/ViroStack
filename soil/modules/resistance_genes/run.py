@@ -260,7 +260,14 @@ def main():
     ]
     figures = [
         (
-            contrast.draw_groups(shown, labels, titles, en_unit, out / "classes"),
+            contrast.draw_groups(
+                shown,
+                labels,
+                titles,
+                en_unit,
+                out / "classes",
+                comparison=pd.concat(comparisons) if comparisons else None,
+            ),
             "抗性基因合计和各药物类别（最多 10 类）的丰度；每个点是一个样品，横线是组平均",
             "Totals and up to 10 drug classes; points are samples, lines are means",
         ),

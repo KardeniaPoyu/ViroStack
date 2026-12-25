@@ -40,3 +40,14 @@ def test_equal_values_do_not_hide_each_other():
     places = axis.collections[-1].get_offsets()[:, 0]
     assert len(set(places.round(3).tolist())) == 4
     plt.close(figure)
+
+
+def test_an_adjusted_r2_below_zero_gets_no_bar():
+    """Total nitrogen "explained -45%" of the diversity in the figure of the example."""
+    shares = pd.Series([0.26, -0.45, None])
+    assert [round(x, 1) for x in figures.bar_lengths(shares)[:2]] == [26.0, 0.0]
+    assert figures.without_bar(shares) == (
+        "；没有条的，能解释的不比碰巧多",
+        "; no bar: no more than chance would explain",
+    )
+    assert figures.without_bar(shares[:1], shares[2:]) == ("", "")

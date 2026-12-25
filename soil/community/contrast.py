@@ -10,6 +10,7 @@ import pandas as pd
 from scipy import stats
 
 import community as c
+from community.text import p as p_text
 
 UNEVEN = 1.5  # fold difference between the detection floors of two groups that matters
 ABOVE = 5  # how far above the higher floor a feature then has to be, in at least one of the groups
@@ -338,12 +339,34 @@ def draw_heatmap(values: pd.DataFrame, labels: Sequence[str], rows: Sequence[str
     return saved[1]
 
 
+def tested(comparison: pd.DataFrame | None, feature: str) -> str:
+    """The adjusted p of ``feature`` for the title of its panel; nothing where several pairs were compared."""
+    if comparison is None or len(comparison[["group_1", "group_2"]].drop_duplicates()) != 1:
+        return ""
+    q = comparison.loc[comparison["feature"] == feature, "q"]
+    if q.empty:
+        return ""
+    return f"\nadjusted {p_text(q.iloc[0])}" if np.isfinite(q.iloc[0]) else "\nnot tested"
+
+
 def draw_groups(
-    values: pd.DataFrame, labels: pd.Series, titles: Sequence[str], unit: str, stem, columns: int = 4
+    values: pd.DataFrame,
+    labels: pd.Series,
+    titles: Sequence[str],
+    unit: str,
+    stem,
+    columns: int = 4,
+    comparison: pd.DataFrame | None = None,
 ):
-    """One small panel per feature: every sample as a point, the mean of each group as a line."""
+    """One small panel per feature: every sample as a point, the mean of each group as a line.
+
+    With the ``comparison`` of two groups the title has its adjusted p.
+    """
     import matplotlib.pyplot as plt
 
+    if len(titles) != len(values):
+        raise ValueError(f"{len(titles)} titles for {len(values)} features")
+    titles = [title + tested(comparison, key) for title, key in zip(titles, values.index)]
     names = list(dict.fromkeys(labels))
     colours = c.group_colours(labels)
     columns = min(columns, len(values))

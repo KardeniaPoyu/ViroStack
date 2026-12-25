@@ -105,18 +105,11 @@ def draw_pangenome(share, fewest, genomes, stem):
     """How many genes are in how many genomes, with both thresholds marked."""
     figure, axis = plt.subplots(figsize=(5, 3.4))
     counts = (share * genomes).round().astype(int)
-    axis.hist(counts, bins=np.arange(0.5, genomes + 1.5), color=c.COLOURS[0])
-    axis.axvline(genomes * 0.99, color="0.3", lw=1, ls="--")
-    axis.annotate("core, 99%", (genomes * 0.99, 0), fontsize=7, rotation=90, va="bottom", ha="right")
-    axis.axvline(fewest - 0.5, color=c.COLOURS[1], lw=1.2)
-    axis.annotate(
-        f"could still be core\nwith incompleteness ({fewest})",
-        (fewest - 0.5, 0),
-        fontsize=7,
-        va="bottom",
-        ha="right",
-        color=c.COLOURS[1],
-    )
+    axis.hist(counts, bins=np.arange(0.5, genomes + 1.5), color="#8FBFE0", edgecolor="white", linewidth=0.5)
+    axis.axvline(genomes * 0.99, color="0.3", lw=1, ls="--", label="99% of the genomes: core as counted")
+    could = f"{fewest} or more: could be core, genomes being incomplete"
+    axis.axvline(fewest - 0.5, color=c.COLOURS[1], lw=1.2, label=could)
+    axis.legend(fontsize=7, frameon=False, loc="lower left", bbox_to_anchor=(0, 1), borderaxespad=0.3)
     axis.set_xlabel("Genomes a gene is found in", fontsize=8)
     axis.set_ylabel("Genes", fontsize=8)
     axis.tick_params(labelsize=7)
@@ -384,7 +377,7 @@ def main():
     figures = [
         (
             draw_pangenome(share, fewest, genomes, out / "pangenome"),
-            "基因出现在多少个基因组里；右边是核心基因，左边那条线是按完整度校正后的门槛",
+            "在 1 个、2 个……基因组里出现的基因各有多少；虚线右边是直接数出来的核心基因（99% 的基因组里都有），橙线右边的考虑到基因组不完整，也可能是核心基因",
             "How many genomes each gene is found in, with both core thresholds",
         ),
         (

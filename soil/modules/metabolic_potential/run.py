@@ -70,13 +70,14 @@ def draw_pathways(table, titles, stem):
     """Pathways by genome: whole, cannot tell, or not there."""
     wide = table.pivot(index="pathway", columns="genome", values="verdict").map(SHOW.get)
     figure, axis = plt.subplots(figsize=(1.1 + 0.42 * wide.shape[1], 0.9 + 0.3 * wide.shape[0]))
-    colours = matplotlib.colors.ListedColormap(["0.88", c.COLOURS[1], c.COLOURS[0]])
+    # From nothing to whole in one colour: what cannot be told must not be what strikes the eye
+    looks = {"whole": c.COLOURS[0], "cannot tell": "#A6CBE3", "not there": "0.93"}
+    colours = matplotlib.colors.ListedColormap(list(looks.values())[::-1])
     axis.imshow(wide.to_numpy(float), cmap=colours, vmin=0, vmax=1, aspect="auto")
     axis.set_xticks(range(wide.shape[1]), wide.columns, rotation=90, fontsize=7)
     axis.set_yticks(range(wide.shape[0]), [titles.get(x, x) for x in wide.index], fontsize=7)
     handles = [
-        plt.Line2D([], [], marker="s", ls="", color=colour, label=label)
-        for colour, label in ((c.COLOURS[0], "whole"), (c.COLOURS[1], "cannot tell"), ("0.88", "not there"))
+        plt.Line2D([], [], marker="s", ls="", color=colour, label=label) for label, colour in looks.items()
     ]
     axis.legend(handles=handles, fontsize=7, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1))
     figure.tight_layout()
@@ -125,7 +126,7 @@ def main():
     table["verdict"] = m.verdict(table, quality["completeness"], clustered)
     c.write_table(out / "pathways.tsv", table.round(4))
     titles = dict(zip(pathways["pathway"], pathways.get("title_zh", pathways["pathway"])))
-    # Figures keep English names: the shared plotting style has no font for Chinese
+    # Figures have English words, like those of every module
     english = dict(zip(pathways["pathway"], pathways.get("title_en", pathways["pathway"])))
     whole = table[table["verdict"] == m.PRESENT]
     counts = whole["pathway"].value_counts()
@@ -270,8 +271,8 @@ def main():
     figures = [
         (
             draw_pathways(table, english, out / "pathways"),
-            "每个基因组走通了哪些通路；中间色是“缺的步数可以由基因组不完整解释”，不代表没有",
-            "Pathways by genome; the middle colour means the missing steps could be explained by incompleteness",
+            "每个基因组走通了哪些通路：深蓝是走通了，浅蓝是说不准（缺的几步可能只是基因组不完整），浅灰是没有",
+            "Pathways by genome: whole, cannot tell (the missing steps may be due to an incomplete genome), not there",
         )
     ]
     tables = [
@@ -293,9 +294,10 @@ def main():
                 contrast.draw_groups(
                     shown,
                     marks,
-                    [titles.get(x, x) for x in shown.index],
+                    [english.get(x, x) for x in shown.index],
                     "Share of abundance",
                     out / "samples",
+                    comparison=comparison,
                 ),
                 "每个样品里带完整通路的基因组占的丰度",
                 "Share of the abundance held by genomes with each whole pathway",

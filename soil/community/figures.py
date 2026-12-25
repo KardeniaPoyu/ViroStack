@@ -88,6 +88,19 @@ def drawn_as(labels: pd.Series) -> tuple[str, str]:
     return "每个点是一个独立样品，横线是平均值", "points are independent samples, lines are means"
 
 
+def bar_lengths(shares: Iterable[float]) -> np.ndarray:
+    """Adjusted R2 as bars in percent. Below zero it says that chance alone explains as much, and gets no bar:
+    one to the left reads as "explains -45%"."""
+    return 100 * np.maximum(np.asarray(shares, float), 0)
+
+
+def without_bar(*shares: Iterable[float]) -> tuple[str, str]:
+    """What the caption adds (Chinese, English) where ``bar_lengths`` left a bar out."""
+    if not any((np.asarray(part, float) < 0).any() for part in shares):
+        return "", ""
+    return "；没有条的，能解释的不比碰巧多", "; no bar: no more than chance would explain"
+
+
 def by_group(axis, values: pd.Series, labels: pd.Series, colours: dict[str, str], letters=None) -> None:
     """Every sample as a point; a box behind them when each group has five or more, else a line at the mean.
 

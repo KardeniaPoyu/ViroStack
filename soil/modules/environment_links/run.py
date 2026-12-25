@@ -178,20 +178,15 @@ def draw_tests(ranked, total, stem, alpha):
     y = np.arange(len(part))
     height = 0.36 if spatial else 0.62
     shift = height / 2 if spatial else 0
-    axis.barh(y + shift, part["adjusted_r2"] * 100, height, color="#0072B2", label="Alone")
+    alone, beyond = (looks.bar_lengths(part[name]) for name in ("adjusted_r2", "adjusted_r2_beyond_space"))
+    axis.barh(y + shift, alone, height, color="#0072B2", label="Alone")
     if spatial:
-        axis.barh(
-            y - shift, part["adjusted_r2_beyond_space"] * 100, height, color="#E69F00", label="Beyond space"
-        )
+        axis.barh(y - shift, beyond, height, color="#E69F00", label="Beyond space")
         axis.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1))
-    for column, q, move in (
-        ("adjusted_r2", "q", shift),
-        ("adjusted_r2_beyond_space", "q_beyond_space", -shift),
-    ):
-        if column == "adjusted_r2" or spatial:
-            for i, (value, level) in enumerate(zip(part[column], part[q])):
-                if level <= alpha:
-                    axis.text(max(value, 0) * 100, i + move, " *", va="center", ha="left")
+    for length, q, move in ((alone, "q", shift), (beyond, "q_beyond_space", -shift)):
+        for i, (end, value) in enumerate(zip(length, part[q])):
+            if value <= alpha:
+                axis.text(end, i + move, " *", va="center", ha="left")
     axis.axvline(0, color="black", linewidth=0.8)
     axis.set_yticks(y, tick_names(part, total))
     axis.margins(x=0.08)
@@ -430,12 +425,13 @@ def main(argv=None):
             notes.say(f"{'、'.join(names)} 没有检验：{zh}。", f"Not tested, {en}: {', '.join(names)}.")
     if tested.empty:
         return refuse(out, settings, notes)
+    none, none_en = looks.without_bar(tested["adjusted_r2"], tested["adjusted_r2_beyond_space"])
     figures.append(
         (
             draw_tests(tested, n, out / "factor_tests", alpha),
-            "每个因子单独能解释多少群落差异（校正 R²），* 是校正后显著"
+            f"每个因子单独能解释多少群落差异（校正 R²），* 是校正后显著{none}"
             + ("。蓝色是直接看，橙色是扣除地理位置的影响以后" if space is not None else ""),
-            "Factors alone",
+            f"Factors alone{none_en}",
         )
     )
     findings.append(words.about_factors(tested, space is not None, alpha))
