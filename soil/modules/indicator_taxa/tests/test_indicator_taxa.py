@@ -122,3 +122,16 @@ def test_repeats_in_a_plot_are_one_unit(tmp_path):
     run.main(arguments)
     limits = " ".join(v["zh"] for v in json.loads((tmp_path / "o/summary.json").read_text())["limits"])
     assert "独立样品是 4 个" in limits and "不到 3 个" in limits
+
+
+def test_a_column_that_looks_like_repeated_sampling_is_named(tmp_path):
+    """Nobody wrote block=plot: the plot column is still in the table, and the samples are not independent."""
+    counts, groups = planted(6)
+    groups["plot"] = [f"p{i // 3}" for i in range(12)]
+    run.main([*write(tmp_path, counts, groups), "--out", str(tmp_path / "o")])
+    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "o/summary.json").read_text())["limits"])
+    assert "plot 列里" in limits and "--set block=plot" in limits
+    groups["depth_cm"] = [f"d{i}" for i in range(12)]  # a column without repeats says nothing
+    run.main([*write(tmp_path, counts, groups), "--set", "block=plot", "--out", str(tmp_path / "p")])
+    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "p/summary.json").read_text())["limits"])
+    assert "plot 列里" not in limits and "depth_cm" not in limits

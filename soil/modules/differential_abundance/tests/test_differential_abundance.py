@@ -139,3 +139,20 @@ def test_shares_are_refused_as_counts(tmp_path):
     run.main([*files(tmp_path, counts, groups), "--out", str(tmp_path / "o")])
     record = json.loads((tmp_path / "o/summary.json").read_text())
     assert record["state"] == "not_applicable" and "不是原始计数" in record["limits"][0]["zh"]
+
+
+def test_a_column_that_looks_like_repeated_sampling_is_named(tmp_path):
+    """Nobody wrote block=plot: the plot column is still in the table, and the samples are not independent."""
+    rng = np.random.default_rng(7)
+    names = [f"s{i:02d}" for i in range(12)]
+    counts = pd.DataFrame(rng.poisson(100, (20, 12)), columns=names, index=[f"f{i}" for i in range(20)])
+    groups = pd.DataFrame(
+        {"group": ["a"] * 6 + ["b"] * 6, "plot": [f"p{i // 3}" for i in range(12)], "ph": np.arange(12.0)},
+        index=names,
+    )
+    run.main([*files(tmp_path, counts, groups), "--out", str(tmp_path / "o")])
+    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "o/summary.json").read_text())["limits"])
+    assert "plot 列里" in limits and "--set block=plot" in limits and "ph" not in limits
+    run.main([*files(tmp_path, counts, groups), "--set", "block=plot", "--out", str(tmp_path / "p")])
+    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "p/summary.json").read_text())["limits"])
+    assert "plot 列里" not in limits and "独立样品" in limits

@@ -502,6 +502,23 @@ def main(argv=None):
                 "en": f"Median depth differs {depth.max() / depth.min():.1f}-fold between groups; treat rare features with care.",
             }
         )
+    used = [settings["group"], settings["block"], *settings["covariates"]]
+    for column, repeats in c.repeated_samples(
+        groups, c.group_labels(groups, settings["group"]), used
+    ).items():
+        listed = "、".join(f"{value}（{len(members)} 个）" for value, members in repeats[:3])
+        more = "，等等" if len(repeats) > 3 else ""
+        limits.insert(
+            0,
+            {
+                "zh": f"分组表的 {column} 列里，同一个取值有好几个样品：{listed}{more}。如果这是同一块地或同一份样品重复取的，"
+                f"它们不是各自独立的样品，现在却被当成独立的来检验，很容易报出本来没有的差异；"
+                f"请加 --set block={column} 重跑，让它们先合并成一个单位。如果它们确实是各自独立的样品，可以不管这条。",
+                "en": f"Several samples share one value of {column!r} in one group: {listed}. If these are repeated samples of "
+                f"one plot they are not independent, and testing them as such reports differences that are not there; "
+                f"rerun with --set block={column}.",
+            },
+        )
     least = min(min(r["numerator_units"], r["denominator_units"]) for r in rows)
     if least < 8:
         limits.append(

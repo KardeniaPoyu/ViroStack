@@ -115,6 +115,29 @@ def group_labels(groups: pd.DataFrame, column: str) -> pd.Series:
     return labels
 
 
+def repeated_samples(groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str] = ()) -> dict:
+    """Columns where one value covers several samples of one group: {column: [(value, [samples]), ...]}.
+
+    Several samples from one plot, or several sequencing runs of one sample, are repeats of one unit. Tested
+    as if they were independent samples, they make differences that are not there look certain. The columns
+    already used (the group, the block, the covariates) are given in ``skip``.
+    """
+    found = {}
+    for column in groups.columns:
+        if column in skip:
+            continue
+        values = groups[column].astype(object).where(~groups[column].isin(MISSING))
+        if values.isna().any() or values.nunique() < 2 or values.nunique() == len(values):
+            continue
+        repeats = []
+        for (value, _), members in groups.groupby([values, labels], sort=False):
+            if len(members) > 1:
+                repeats.append((value, list(members.index)))
+        if repeats:
+            found[column] = sorted(repeats, key=lambda pair: (-len(pair[1]), str(pair[0])))
+    return found
+
+
 def numeric_variables(groups: pd.DataFrame, columns: Iterable[str]) -> pd.DataFrame:
     """Environmental variables as floats; missing cells become NaN and stay the caller's decision."""
     result = {}

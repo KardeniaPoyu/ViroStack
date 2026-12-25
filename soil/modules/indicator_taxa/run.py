@@ -309,6 +309,20 @@ def main(argv=None):
                 "en": "The table is not counts, so presence could not be brought to a common depth.",
             }
         )
+    used = [settings["group"], settings["block"]]
+    for column, found in c.repeated_samples(groups, labels, used).items():
+        listed = "、".join(f"{value}（{len(members)} 个）" for value, members in found[:3])
+        more = "，等等" if len(found) > 3 else ""
+        limits.append(
+            {
+                "zh": f"分组表的 {column} 列里，同一个取值有好几个样品：{listed}{more}。如果这是同一块地或同一份样品重复取的，"
+                f"它们不是各自独立的样品，现在却被当成独立的来检验，很容易报出本来没有的指示类群；"
+                f"请加 --set block={column} 重跑，让它们先合并成一个单位。如果它们确实是各自独立的样品，可以不管这条。",
+                "en": f"Several samples share one value of {column!r} in one group: {listed}. If these are repeated samples of "
+                f"one plot they are not independent, and testing them as such reports indicators that are not there; "
+                f"rerun with --set block={column}.",
+            }
+        )
     share, seen, labels, blocks, repeats = units_of(share, seen, labels, blocks)
     if repeats:
         limits.append(
