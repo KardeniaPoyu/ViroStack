@@ -1,6 +1,7 @@
 """What the samples are independent of, and which comparisons that allows.
 
 - independent_samples: the tables a module goes on with, and what the reader has to know about the design;
+- chosen_by_group: whether features were left out by looking at the groups that are to be compared;
 - copies, without_copies: samples whose numbers are the same throughout, one sample entered twice;
 - merge_replicates: repeated cores or repeated sequencing of one plot become one sample;
 - one_per_block: the samples of one group in one block become one sample too;
@@ -69,6 +70,19 @@ def independent_samples(
         raise c.TableError(f"{group!r} is the grouping column; block and unit have to be other columns")
     abundance, groups = without_copies(abundance, groups, columns, notes)
     labels = groups[group]
+    if counts and (least := chosen_by_group(abundance, labels)):
+        notes.append(
+            both(
+                f"这张表像是按 {group} 筛过的：每个特征都至少在某一组的 {least} 个样品里出现；照 reads 数推算，只差一个样品的"
+                "特征应该还有不少，表里却一个也没有。这样筛会凭空造出组间差别，只看有没有的比较（例如 Jaccard 距离、特有类群）"
+                "最严重。请换成没有筛过的表重跑；要去掉少见的特征，就按它在全部样品里出现几次来筛，不看是哪一组。",
+                f"The table looks chosen by {group}: every feature occurs in at least {least} samples of some group, "
+                "while judging by the reads there should be many that miss this by one sample. Such a choice makes "
+                "differences between groups that do not exist, above all where only presence counts (Jaccard distances, "
+                "unique features). Use the table from before; to leave out rare features, count the samples they "
+                "occur in regardless of the group.",
+            )
+        )
     cells = None if block is None else c.group_labels(groups, block)
     kind = block_kind(labels, cells)
     if kind == NESTED and unit is None:
@@ -153,6 +167,48 @@ def independent_samples(
                 )
             )
     return Samples(abundance, groups, labels, None if block is None else groups[block], notes)
+
+
+def chosen_by_group(counts: pd.DataFrame, labels: pd.Series, shuffles: int = 20) -> int | None:
+    """k, if only features that occur in at least k samples of some group were left in the table.
+
+    A choice like that favours features that chance put into one group. It shows by what is missing: next to a
+    feature that just reaches k samples in one group there have to be others, as common, that got to k - 1. The
+    reads tell how many. None at all where ten are expected is no accident. Only features count that a choice
+    by the total number of samples would have left in, and the table must lose features if samples change groups.
+    The same goes for a table in which features were set to 0 in every group where they reached less than k.
+    """
+    reads = counts.to_numpy(float)
+    reads = reads[(reads > 0).any(axis=1)]
+    codes, kinds = pd.factorize(labels)
+    if len(reads) < 10 or len(kinds) < 2:
+        return None
+    occurs, member = reads > 0, np.eye(len(kinds))[codes]
+    size, found, total = member.sum(axis=0), occurs @ member, occurs.sum(axis=1)
+    absent = np.exp(-(reads @ member) / size)  # chance not to find it in a sample of this group; at least
+    spare = (total > total.min())[:, None]
+
+    def expected(least, cells):  # features in one sample less, by those that are in ``least``
+        ratio = least / np.maximum(size - least + 1, 1) * absent / np.maximum(1 - absent, 1e-12)
+        return ratio[cells].sum()
+
+    most = found.max(axis=1, keepdims=True)
+    just = (found == most.min()) & (most == most.min())
+    just &= just.sum(axis=1, keepdims=True) == 1  # in one group: with one sample less there, in none
+    for least, cells, lost in (
+        (most.min(), just, lambda other, k: (other.max(axis=1) < k).sum()),
+        (
+            found[found > 0].min(),
+            found == found[found > 0].min(),
+            lambda other, k: ((0 < other) & (other < k)).sum(),
+        ),
+    ):
+        if least >= 2 and expected(least, cells & spare) >= 10:
+            rng = np.random.default_rng(1)
+            others = [lost(occurs @ member[rng.permutation(len(codes))], least) for _ in range(shuffles)]
+            if np.mean(others) >= 10:
+                return int(least)
+    return None
 
 
 def one_per_block(data: Samples, group: str, block: str | None, counts: bool = True) -> Samples:

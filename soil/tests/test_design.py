@@ -88,6 +88,31 @@ def test_cores_of_the_one_plot_a_treatment_has_in_a_block_are_one_sample():
     assert data.abundance.shape[1] == 16 and data.block is not None and not data.notes
 
 
+@pytest.mark.parametrize("groups, each, least", [(2, 6, 4), (4, 4, 3), (4, 3, 3)])
+def test_features_chosen_by_group_are_noticed(groups, each, least):
+    """Kept if most replicates of some treatment have them: a choice that makes differences between treatments."""
+    rng = np.random.default_rng((groups, each))
+    use = np.repeat(np.arange(groups), each)
+    names = [f"S{i}" for i in range(len(use))]
+    sheet = pd.DataFrame({"use": [f"u{k}" for k in use]}, names)
+    for shift in (0, 2):  # communities alike, or very different
+        weight = np.exp(rng.normal(0, 2.2, (1500, 1)) + rng.normal(0, 0.8, (1500, len(use))))
+        weight *= np.exp(rng.normal(0, shift, (1500, groups)))[:, use]
+        reads = np.array([rng.multinomial(8000, w) for w in (weight / weight.sum(axis=0)).T]).T
+        table = pd.DataFrame(reads, columns=names)
+        found = np.array([(reads[:, use == k] > 0).sum(axis=1) for k in range(groups)])
+        fair = [table, table[found.sum(axis=0) >= least], table[found.sum(axis=0) >= len(use) // 2]]
+        fair += [table[table.sum(axis=1) >= 10], table.loc[table.sum(axis=1).nlargest(300).index]]
+        assert [design.chosen_by_group(one, sheet["use"]) for one in fair] == [None] * 5
+        chosen = table[found.max(axis=0) >= least]
+        emptied = table.where(found[use].T >= least, 0)  # rare in a group: set to 0 there
+        assert [design.chosen_by_group(one, sheet["use"]) for one in (chosen, emptied)] == [least] * 2
+    notes = design.independent_samples(chosen, sheet, "use").notes
+    assert f"某一组的 {least} 个样品里出现" in notes[0]["zh"] and "请换成没有筛过的表" in notes[0]["zh"]
+    assert not design.independent_samples(fair[1], sheet, "use").notes
+    assert not design.independent_samples(chosen / chosen.sum(), sheet, "use", counts=False).notes
+
+
 def test_a_batch_that_equals_the_groups_is_named():
     groups = table(use="aabb", run="1122", ph=["5.1", "5.2", "6.3", "6.4"])
     data = design.independent_samples(pd.DataFrame(np.ones((1, 4)), columns=groups.index), groups, "use")

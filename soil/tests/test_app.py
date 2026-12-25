@@ -5,6 +5,7 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
 import openpyxl
 import pandas as pd
 import pytest
@@ -192,6 +193,19 @@ def test_blocks_and_repeated_cores_are_told_apart(tmp_path, modules):
     assert "请改成 block: block" in planned()[0].problems[0]
     put(folder, soil__yaml="unit: plot\nblock: block\n", **split_plots(plot="{treat}号"))
     assert "“对照号”跨了不止一个“block”：B0、B1、B2" in planned()[0].problems[0]
+
+
+def test_a_table_chosen_by_treatment_is_noticed_before_anything_runs(tmp_path):
+    rng = np.random.default_rng(8)
+    names, use = [f"S{i + 1}" for i in range(8)], ["对照"] * 4 + ["施肥"] * 4
+    reads = rng.poisson(np.exp(rng.normal(0, 2, 800))[:, None], (800, 8))
+    table = pd.DataFrame(reads, [f"f{i}" for i in range(800)], names)
+    in_most = np.maximum((reads[:, :4] > 0).sum(axis=1), (reads[:, 4:] > 0).sum(axis=1)) >= 3
+    groups = pd.DataFrame({"sample": names, "处理": use}).to_csv(index=False)
+    for kept, said in ((reads.any(axis=1), False), ((reads > 0).sum(axis=1) >= 3, False), (in_most, True)):
+        put(tmp_path, abundance__csv=table[kept].to_csv(index_label="id"), groups__csv=groups)
+        found = read(tmp_path)
+        assert not found.problems and ("像是按“处理”筛过的" in " ".join(found.notes)) == said
 
 
 def test_modules_run_side_by_side_use_one_thread_each(tmp_path, modules, monkeypatch):

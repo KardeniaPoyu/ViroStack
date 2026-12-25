@@ -21,6 +21,7 @@ import pandas as pd
 import yaml
 
 import community as c
+from community import depth, design
 
 RESULTS = "soil_results"
 CONFIG = "soil.yaml"
@@ -885,9 +886,24 @@ def prepare(folder: Path, declared: set[str]) -> Intake:
             groups = groups[groups["sample"].isin(used)].reset_index(drop=True)
         attempt("groups", lambda: choose_columns(chosen["groups"], groups, out))
         out.tables["groups"] = groups
+        if abundance is not None and out.roles.get("group"):
+            about_choice(abundance, groups.set_index("sample")[out.roles["group"]], out)
     if out.unused:
         out.notes.append(f"没有用到的文件：{some(out.unused)}。")
     return out
+
+
+def about_choice(abundance: pd.DataFrame, labels: pd.Series, out: Intake) -> None:
+    """Say before anything is run that the features were chosen by looking at the groups."""
+    counts = abundance.set_index(abundance.columns[0]).astype(float)
+    counts = counts[[name for name in counts.columns if name in labels.index]]
+    if counts.shape[1] and depth.is_counts(counts):
+        least = design.chosen_by_group(counts, labels[counts.columns])
+        if least:
+            out.notes.append(
+                f"丰度表像是按“{labels.name}”筛过的：每个特征都至少在某一组的 {least} 个样品里出现，差一个样品的一个也没有。"
+                "这样筛会凭空造出组间差别，请换成没有筛过的表。"
+            )
 
 
 def is_matrix(frame: pd.DataFrame, samples: list[str] | None) -> bool:

@@ -1,10 +1,12 @@
-"""Two questions about how an experiment was laid out, answered on made-up communities.
+"""Three questions about how an experiment was laid out and its table made, answered on made-up communities.
 
 python simulated_designs.py blocks REPLICATES   how often does the report suspect blocks that nobody declared?
 python simulated_designs.py cores REPLICATES    how often do cores of one plot, taken for plots, make a difference?
+python simulated_designs.py filter REPLICATES   how often do features chosen by treatment make a difference?
 
-Communities of 120 taxa; every block holds one plot of every group. ``between`` is the spread of the logarithms of
-the taxa from block to block, ``shift`` from group to group and ``plots`` from plot to plot; 0.4 from core to core.
+For the first two communities of 120 taxa; every block holds one plot of every group. ``between`` is the spread of
+the logarithms of the taxa from block to block, ``shift`` from group to group and ``plots`` from plot to plot; 0.4
+from core to core. For the third 3000 taxa, most of them rare, 10000 reads a sample and no blocks.
 """
 
 import importlib.util
@@ -48,6 +50,24 @@ def differs(counts, sheet, strict):
     return module.permanova.permanova(matrix, data.labels, data.block, 499, 1).p <= 0.05
 
 
+def filtered(rng, groups, each, least):
+    """Per table (all features; those in ``least`` samples; those in ``least`` samples of some group): whether each
+    distance differs between groups that are alike, and whether the table is recognised as chosen by group."""
+    logs = rng.normal(0, 2.2, (3000, 1)) + rng.normal(0, 0.8, (3000, groups * each))
+    shares = np.exp(logs) / np.exp(logs).sum(axis=0)
+    names, use = [f"s{i}" for i in range(groups * each)], np.repeat(np.arange(groups), each)
+    counts = pd.DataFrame(np.array([rng.multinomial(10000, share) for share in shares.T]).T, columns=names)
+    labels = pd.Series([f"g{k}" for k in use], names)
+    found = np.array([(counts.to_numpy()[:, use == k] > 0).sum(axis=1) for k in range(groups)])
+    out = []
+    for keep in (found.sum(axis=0) > 0, found.sum(axis=0) >= least, found.max(axis=0) >= least):
+        table = counts[keep]
+        for matrix in module.distances(table.to_numpy(), int(table.sum().min()), 5, 1).values():
+            out.append(module.permanova.permanova(matrix, labels, None, 499, 1).p <= 0.05)
+        out.append(module.design.chosen_by_group(table, labels) is not None)
+    return out
+
+
 if __name__ == "__main__":
     what, times, rng = sys.argv[1], int(sys.argv[2]), np.random.default_rng(1)
     if what == "blocks":
@@ -56,6 +76,14 @@ if __name__ == "__main__":
             for between, shift in ((0, 0), (0.5, 0), (0.5, 0.1), (1, 0), (1, 0.2)):
                 hints = sum(suspected(rng, blocks, groups, between, shift) for _ in range(times))
                 print(blocks, groups, between, shift, 100 * hints / times, flush=True)
+    elif what == "filter":
+        columns = [
+            f"{kept}:{n}" for kept in ("all", "total", "group") for n in ("bray", "jaccard", "aitch", "seen")
+        ]
+        print("groups each least", *columns)
+        for design in ((2, 6, 4), (2, 10, 6), (3, 5, 3), (4, 3, 2), (4, 4, 3)):
+            share = np.mean([filtered(rng, *design) for _ in range(times)], axis=0)
+            print(*design, *(f"{100 * x:g}" for x in share), flush=True)
     else:
         print("blocks groups cores plots false%_cores_apart false%_one_per_plot")
         for design in (
