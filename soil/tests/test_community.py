@@ -84,3 +84,23 @@ def test_summary_records_numbers_and_refuses_what_is_not_there(tmp_path):
         )
     with pytest.raises(ValueError, match="says why"):
         community.write_summary(tmp_path / "summary.json", **base, findings=[], state="not_applicable")
+
+
+def test_names_in_chinese_are_drawn_not_boxed(tmp_path):
+    """A figure of a soil study carries Chinese names; drawn in a font without them, each is a box."""
+    import warnings
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    if community.chinese_font() is None:
+        pytest.skip("no font for Chinese on this machine")
+    figure, axis = plt.subplots()
+    axis.set_ylabel("土壤 1")
+    axis.set_title("固氮（N2→NH4+）")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        community.save_figure(figure, tmp_path / "x")
+    plt.close(figure)

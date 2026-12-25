@@ -119,6 +119,24 @@ def text(zh, en):
     return {"zh": zh, "en": en}
 
 
+def one_sample_carries(by_step, times=10.0):
+    """(step, sample, how many times) where one sample stands so far above the rest that the mean is its own.
+
+    Steps are ranked by their mean over samples, and a single wild value can put one at the top of its
+    cycle; naming it is the difference between a finding and an artefact.
+    """
+    found = []
+    for name, row in by_step.iterrows():
+        values = row.dropna().astype(float)
+        if len(values) < 4 or not values.max() > 0:
+            continue
+        top = values.idxmax()
+        middle = values.drop(index=top).median()
+        if middle > 0 and values[top] >= times * middle and values.mean() >= 3 * values.median():
+            found.append((name, top, values[top] / middle))
+    return found
+
+
 def merge_repeats(values, labels, blocks):
     """Samples of one group in one block are repeats: their mean is one unit."""
     keys = np.array([f"{g}|{b}" for g, b in zip(labels, blocks)])
@@ -429,6 +447,19 @@ def main():
             )
         )
     means = by_step.mean(axis=1).dropna().sort_values(ascending=False, kind="stable")
+    carried = one_sample_carries(by_step.loc[means.index])
+    if carried:
+        listed = "、".join(
+            f"{short[k]}（{sample}，是其余样品中位数的 {times:,.0f} 倍）" for k, sample, times in carried
+        )
+        limits.append(
+            text(
+                f"这些步骤的丰度几乎全来自一个样品：{listed}。下面按所有样品的平均值排名，"
+                "所以它们会排得很靠前；请先看 steps.tsv 里每个样品的数字，并查一查那个样品是不是建库或注释出了问题。",
+                "The abundance of these steps comes almost entirely from one sample, which the mean used for "
+                f"the ranking does not show: {listed}.",
+            )
+        )
     zh_unit, en_unit = UNITS[unit]
     for key, zh_name in (("N", "氮"), ("C", "碳"), ("P", "磷"), ("S", "硫")):
         own = [k for k in means.index if key in steps.loc[k, "cycle"].split(";") and means[k] > 0]

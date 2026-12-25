@@ -197,3 +197,19 @@ def test_repeats_in_a_plot_are_averaged(tmp_path):
     _, record = go(tmp_path / "x", table, groups, group="land", block="plot")
     assert not (tmp_path / "x/out/comparison.tsv").exists()
     assert any("4 个独立样品" in x["zh"] for x in record["limits"])
+
+
+def test_a_step_that_one_sample_carries_is_not_called_the_most_abundant_bare(tmp_path):
+    """One wild value makes a mean 40 times the median: the ranking is by mean, so it has to be said."""
+    table, groups = example(6, 6)
+    table.loc["K00376"] = 1.0
+    table.loc["K00376", table.columns[-1]] = 5000.0
+    _, record = go(tmp_path / "x", table, groups, group="land")
+    values = pd.read_csv(tmp_path / "x/out/steps.tsv", sep="\t").set_index("step")
+    row = values.loc["nitrous_oxide_reduction", list(table.columns)].astype(float)
+    assert row.mean() > 10 * row.median()  # the one sample carries it
+    said = " ".join(x["zh"] for x in record["limits"]) + " ".join(f["text"]["zh"] for f in record["findings"])
+    assert "N2O 还原为 N2" in said and str(table.columns[-1]) in said
+    # Ordinary data says nothing of the sort
+    _, plain = go(tmp_path / "y", *example(6, 6), group="land")
+    assert "个别样品" not in " ".join(x["zh"] for x in plain["limits"])
