@@ -1,7 +1,7 @@
 name: environment_links
 title: {zh: 群落和土壤性质的关系, en: Community and soil properties}
 question:
-  zh: 群落的差别和哪些土壤性质、气候或距离有关，各自能对上多少？
+  zh: 群落的差别和哪些土壤性质、气候或距离有关，各自能解释多少？
   en: Which soil properties, climate variables or distances go with differences between communities?
 inputs:
   abundance: {required: true, zh: 丰度表，第一列是特征编号，其余每列一个样品, en: Features by samples}

@@ -4,13 +4,17 @@ import json
 import sys
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import pandas as pd
 import pytest
 
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import community  # noqa: E402
-from community import taxa  # noqa: E402
+from community import figures, taxa  # noqa: E402
 
 ZH_EN = {"zh": "说明", "en": "text"}
 
@@ -206,3 +210,19 @@ def test_counts_are_summed_by_rank_and_the_nameless_stay_with_their_family():
         taxa.at_rank(counts, taxonomy, "class")
     with pytest.raises(community.TableError, match="no row for 1 features, first 'g'"):
         taxa.at_rank(counts, taxonomy.drop(index="g"), "genus")
+
+
+def test_labels_that_cover_each_other_are_moved_apart():
+    """The names of two soil properties with the same arrow were printed on top of each other."""
+    figure, axis = plt.subplots(figsize=(4, 3))
+    axis.set(xlim=(0, 1), ylim=(0, 1))
+    texts = [axis.text(0.4, y, name) for y, name in ((0.5, "silt_clay"), (0.5, "temperature"), (0.51, "ph"))]
+    far = axis.text(0.4, 0.9, "elevation")
+    figures.keep_apart([*texts, far])
+    boxes = [text.get_window_extent() for text in (*texts, far)]
+    assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[:i])
+    assert far.get_position() == (0.4, 0.9) and all(
+        text.get_position()[0] == pytest.approx(0.4) for text in texts
+    )
+    plt.close(figure)
+    figures.keep_apart([])

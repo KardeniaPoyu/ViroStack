@@ -13,9 +13,10 @@ import pandas as pd  # noqa: E402
 from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1]))
+sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 import community as c  # noqa: E402
-from community import depth, options  # noqa: E402
+import link_words as words  # noqa: E402
+from community import depth, figures as looks, options  # noqa: E402
 from community import redundancy as o  # noqa: E402
 from community.factors import (  # noqa: E402
     LEAST_UNITS,
@@ -25,24 +26,14 @@ from community.factors import (  # noqa: E402
     independent_units,
     strongest_first,
     tick_names,
-    with_shares,
 )
 from community.level import level  # noqa: E402
 
 QUESTION = {
-    "zh": "群落的差别和哪些土壤性质、气候或距离有关，各自能对上多少？",
+    "zh": "群落的差别和哪些土壤性质、气候或距离有关，各自能解释多少？",
     "en": "Which soil properties, climate variables or distances go with differences between communities?",
 }
 CLIMATE = r"^(mat|map|temp|temperature|precip|precipitation|rain|rainfall|aridity|年均温|年均气温|气温|温度|年均降水|年降水量|降水|降水量|降雨量|干旱指数)$"
-SET_NAMES = {"climate": "气候", "soil": "土壤", "space": "空间", "environment": "环境因子"}
-
-
-def percent(value):
-    return f"{100 * value:.1f}%"
-
-
-def p_text(p):
-    return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
 
 
 def mean_distance(levelled, draws, seed):
@@ -73,11 +64,6 @@ def drop_collinear(table, limit):
             }
         )
         kept.remove(worst)
-
-
-def plain_number(value):
-    """Digits a reader can take in: no exponent, no trailing zeros."""
-    return f"{value:,.4f}".rstrip("0").rstrip(".")
 
 
 def far_from_the_rest(table, times=10.0):
@@ -236,10 +222,10 @@ def draw_ordination(g, x, names, labels, stem):
     arrows = np.array(
         [[np.corrcoef(x[:, j], fitted[:, k])[0, 1] for k in range(2)] for j in range(len(names))]
     )
-    reach = 0.85 * np.abs(sites).max()
+    reach, written = 0.85 * np.abs(sites).max(), []
     for (a, b), name in zip(arrows * reach, names):
         axis.annotate("", (a, b), (0, 0), arrowprops={"arrowstyle": "->", "color": "black"})
-        axis.text(
+        label = axis.text(
             a * 1.08,
             b * 1.08,
             name,
@@ -248,9 +234,14 @@ def draw_ordination(g, x, names, labels, stem):
             fontsize=9,
             bbox={"facecolor": "white", "alpha": 0.7, "edgecolor": "none", "pad": 0.8},
         )
+        written.append(label)
     axis.axhline(0, color="#BDBDBD", linewidth=0.6, zorder=0)
     axis.axvline(0, color="#BDBDBD", linewidth=0.6, zorder=0)
     axis.margins(0.16)
+    axis.autoscale_view()
+    axis.set_xlim(axis.get_xlim())
+    axis.set_ylim(axis.get_ylim())
+    looks.keep_apart(written)
     axis.set(xlabel=f"dbRDA1 ({share[0]:.1f}% of total variation)", ylabel=f"dbRDA2 ({share[1]:.1f}%)")
     if labels is not None:
         axis.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1))
@@ -285,6 +276,11 @@ def draw_taxa(table, stem, alpha):
     order = list(dict.fromkeys(table["taxon"]))
     factors = list(dict.fromkeys(table["factor"]))
     wide, level = wide.loc[order, factors], level.loc[order, factors]
+    holds = None
+    if "q_beyond_space" in table:
+        holds = (
+            table.pivot(index="taxon", columns="factor", values="q_beyond_space").loc[order, factors] <= alpha
+        )
     figure, axis = plt.subplots(figsize=(0.62 * len(factors) + 3.4, 0.27 * len(order) + 1.4))
     image = axis.imshow(wide, cmap="RdBu_r", vmin=-1, vmax=1, aspect="auto")
     for i in range(len(order)):
@@ -294,6 +290,11 @@ def draw_taxa(table, stem, alpha):
             elif level.iloc[i, j] <= alpha:
                 dark = abs(wide.iloc[i, j]) > 0.6
                 axis.text(j, i, "*", ha="center", va="center_baseline", color="white" if dark else "black")
+                if holds is not None and holds.iloc[i, j]:
+                    box = plt.Rectangle(
+                        (j - 0.46, i - 0.44), 0.92, 0.88, fill=False, edgecolor="black", lw=1.4
+                    )
+                    axis.add_patch(box)
     axis.set_xticks(range(len(factors)), factors, rotation=45, ha="right", rotation_mode="anchor")
     axis.set_yticks(range(len(order)), order, fontsize=8)
     figure.colorbar(image, ax=axis, label=f"Spearman correlation\n(* adjusted p ≤ {alpha:g})", pad=0.04)
@@ -304,8 +305,11 @@ def draw_decay(pairs, line, stem):
     figure, axis = plt.subplots(figsize=(4.8, 3.8))
     axis.scatter(pairs["kilometres"], pairs["similarity"], s=12, color="#0072B2", alpha=0.45, linewidths=0)
     axis.set_xscale("log")
-    axis.xaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
-    axis.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    decades = np.log10(pairs["kilometres"].max() / pairs["kilometres"].min())
+    axis.xaxis.set_major_locator(
+        LogLocator(subs=(1, 2, 5) if decades < 2 else (1, 3) if decades < 3 else (1,))
+    )
+    axis.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,g}"))
     axis.xaxis.set_minor_formatter(NullFormatter())
     if line is not None:
         ends = np.array([pairs["kilometres"].min(), pairs["kilometres"].max()])
@@ -373,14 +377,7 @@ def main(argv=None):
         )
         return refuse(out, settings, notes)
 
-    for name, sample, value, middle in far_from_the_rest(table):
-        notes.say(
-            f"{name} 在 {sample} 是 {plain_number(value)}，和其他样品差得很远（中位数 {plain_number(middle)}）。"
-            "请先查是不是录入错误或单位不同：这样一个值会让 dbRDA 这类按距离做的检验几乎失去检出能力，"
-            "而按秩算的相关不受影响，两处结论可能对不上。",
-            f"{name} is {plain_number(value)} in {sample}, far from the median of {plain_number(middle)}; "
-            "check it before reading the tests.",
-        )
+    words.about_far_values(far_from_the_rest(table), notes)
 
     times = options.whole(settings, "permutations", 99)
     part_of = None if blocks is None else blocks.to_numpy()
@@ -435,30 +432,12 @@ def main(argv=None):
     figures.append(
         (
             draw_tests(tested, n, out / "factor_tests", alpha),
-            "每个因子单独能对上多少群落差异（校正 R²）",
+            "每个因子单独能解释多少群落差异（校正 R²），* 是校正后显著"
+            + ("。蓝色是直接看，橙色是扣除地理位置的影响以后" if space is not None else ""),
             "Factors alone",
         )
     )
-    clear, best = tested[tested["q"] <= alpha], tested.iloc[0]
-    if len(clear):
-        listed, listed_en = with_shares(clear, 1)
-        zh = f"单独看，{len(tested)} 个因子里有 {len(clear)} 个和群落差异显著相关（括号里是校正 R²）：{listed}。"
-        en = f"Alone, {len(clear)} of {len(tested)} factors are related to community differences (adjusted R2): {listed_en}"
-        if space is not None:
-            left = [r.factor for r in clear.itertuples() if r.q_beyond_space <= alpha]
-            lost = [r.factor for r in clear.itertuples() if not r.q_beyond_space <= alpha]
-            zh += f"扣除地理位置的影响后，{'、'.join(left) + ' 仍然显著' if left else '没有一个仍然显著'}。"
-            en += f". Beyond space: {', '.join(left) if left else 'none'} remain significant"
-            if lost:
-                zh += f"{'、'.join(lost)} 的关系可能只是因为离得近的地方本来就相似。"
-        en += "."
-    else:
-        zh = (
-            f"{len(tested)} 个因子单独检验都没有达到显著（对上最多的是 {best['factor']}，校正 R² {percent(best['adjusted_r2'])}，"
-            f"校正后 {p_text(best['q'])}）。没有找到关系，不等于没有关系。"
-        )
-        en = f"None of {len(tested)} factors is significant alone; this is not evidence of no relation."
-    findings.append((zh, en, {r.factor: r.adjusted_r2 for r in tested.itertuples()}))
+    findings.append(words.about_factors(tested, space is not None, alpha))
 
     # Several factors together, in the order they were given
     tested = tested.sort_index()
@@ -522,22 +501,16 @@ def main(argv=None):
             {"factor": n_, "vif": vif[n_], "status": "selected" if n_ in selected else "not_selected"}
             for n_ in kept
         ]
-        if selected:
-            final = o.fit(x[:, chosen], g, inner, given, near)
-            zh = f"几个因子一起看，逐步选出 {'、'.join(selected)}，{'合起来' if len(selected) > 1 else ''}对上 {percent(final.adjusted)} 的群落差异（校正 R²，{p_text(final.p)}）。"
-            en = f"Together, {', '.join(selected)} were selected; adjusted R2 {percent(final.adjusted)} ({p_text(final.p)})."
-            findings.append((zh, en, {"adjusted_r2": final.adjusted, "p": final.p, "selected": selected}))
-        else:
-            zh = f"几个因子一起看（{'、'.join(kept)}），整体没有达到显著（{p_text(joint.p)}），所以没有再挑选因子。"
-            en = f"All factors together are not significant ({p_text(joint.p)}), so none was selected."
-            findings.append((zh, en, {"adjusted_r2": joint.adjusted, "p": joint.p}))
+        final = o.fit(x[:, chosen], g, inner, given, near) if selected else None
+        findings.append(words.about_joint(kept, selected, tested, final, joint, space is not None, alpha))
         shown = selected if len(selected) >= 2 else kept
         colours = None if labels is None else labels[full]
         if picture := draw_ordination(g, data[shown].to_numpy(), shown, colours, out / "ordination"):
             figures.append(
                 (
                     picture,
-                    "dbRDA 排序图：点是样品，箭头是因子增大的方向",
+                    "dbRDA 排序图：点是样品，离得近的群落像；箭头指向因子增大的方向，越长和图上的格局关系越强。"
+                    "轴上的百分数是占全部群落差异的份额，没有校正，所以比正文里的校正 R² 大",
                     "dbRDA of the community on the factors",
                 )
             )
@@ -568,39 +541,21 @@ def main(argv=None):
             split = partition_table(parts, sets, space_names, g_of(full), orders_of(size), space_of(full))
             c.write_table(out / "variation_partitioning.tsv", split)
             tables.append(
-                ("variation_partitioning.tsv", "各组因子单独和共同对上的部分", "Fractions of variation")
+                ("variation_partitioning.tsv", "各组因子单独和共同解释的部分", "Fractions of variation")
             )
             figures.append(
                 (
                     draw_partition(split, out / "variation_partitioning"),
-                    "变差分解（校正 R²）",
+                    f"群落差异拆成几份（变差分解，校正 R²）：{words.members(sets, space_names)}",
                     "Variation partitioning",
                 )
             )
-            only = split[split["p"].notna()]
-            zh = "变差分解：" + "，".join(
-                f"只属于{SET_NAMES.get(r.fraction.removesuffix(' only'), r.fraction.removesuffix(' only'))}的占 {percent(r.adjusted_r2)}（{p_text(r.p)}）"
-                for r in only.itertuples()
-            )
-            shared = split[split["fraction"].str.startswith("shared")]["adjusted_r2"].sum()
-            rest = split.iloc[-1]["adjusted_r2"]
-            zh += f"，几组共有、分不开的占 {percent(shared)}，没有对上的占 {percent(rest)}。"
-            en = "Variation partitioning: " + ", ".join(
-                f"{r.fraction} {percent(r.adjusted_r2)}" for r in only.itertuples()
-            )
-            en += f", shared {percent(shared)}, unexplained {percent(rest)}."
-            findings.append((zh, en, dict(zip(split["fraction"], split["adjusted_r2"]))))
+            findings.append(words.about_partition(split))
             if (split["adjusted_r2"] < 0).any():
                 notes.say(
                     "变差分解里有负值，照实写出：负的单独部分等于没有贡献，负的共有部分说明两组因子互相遮掩。",
                     "Negative fractions are reported as they are; they mean no contribution, or suppression.",
                 )
-            detail = "；".join(f"{SET_NAMES.get(k, k)}：{'、'.join(v)}" for k, v in sets.items())
-            notes.say(
-                f"变差分解的分组是：{detail}"
-                + (f"；空间：{'、'.join(space_names)}。" if space_names else "。"),
-                "Sets: " + "; ".join(f"{k}: {', '.join(v)}" for k, v in sets.items()) + ".",
-            )
         elif place is not None:
             notes.say(
                 "没有看出群落有空间格局，只剩一组因子，所以没有做变差分解。",
@@ -627,48 +582,12 @@ def main(argv=None):
         figures.append(
             (
                 draw_taxa(taxa, out / "taxa_correlations", alpha),
-                "主要类群和各因子的相关，* 为校正后显著",
+                "主要类群和各因子的相关（Spearman），* 是校正后显著"
+                + ("，黑框是扣除地理位置的影响后仍然显著" if "q_beyond_space" in taxa else ""),
                 "Taxa and factors",
             )
         )
-        sure = taxa[taxa["q"] <= alpha]
-        if len(sure):
-            top = sure.loc[sure["spearman"].abs().idxmax()]
-            zh = (
-                f"主要类群和因子的 {int(taxa['p'].notna().sum())} 个相关里，校正后有 {len(sure)} 个显著"
-                f"{'；最强的是 ' if len(sure) > 1 else '：'}{top['taxon']} 和 "
-                f"{top['factor']}（Spearman ρ = {top['spearman']:.2f}{seen_in(top, n)[0]}）。"
-            )
-            en = f"{len(sure)} of {int(taxa['p'].notna().sum())} taxon-factor correlations are significant; strongest: {top['taxon']} with {top['factor']} (rho {top['spearman']:.2f}{seen_in(top, n)[1]})."
-            values = {
-                "significant": len(sure),
-                "taxon": top["taxon"],
-                "factor": top["factor"],
-                "rho": top["spearman"],
-            }
-            if "q_beyond_space" in taxa:
-                stays = sure[sure["q_beyond_space"] <= alpha]
-                values["significant_beyond_space"] = len(stays)
-                if len(stays):
-                    best = stays.loc[stays["spearman"].abs().idxmax()]
-                    zh += (
-                        f"扣除地理位置的影响后还剩 {len(stays)} 个{'，其中最强的是 ' if len(stays) > 1 else '：'}"
-                        f"{best['taxon']} 和 {best['factor']}（ρ = {best['spearman']:.2f}{seen_in(best, n)[0]}）。"
-                    )
-                    en += (
-                        f" Allowing for nearness, {len(stays)} remain, the strongest being {best['taxon']} with "
-                        f"{best['factor']} (rho {best['spearman']:.2f}{seen_in(best, n)[1]})."
-                    )
-                else:
-                    zh += "但扣除地理位置的影响后一个都不剩：这些相关可能只是因为离得近的地方本来就相似，也可能是样品太少，分不开。"
-                    en += (
-                        " None of them remains once nearness is allowed for: they may come from nearby places "
-                        "being alike, or the samples are too few to tell."
-                    )
-        else:
-            zh = f"主要类群和因子的 {int(taxa['p'].notna().sum())} 个相关，校正后没有一个显著。"
-            en, values = "No taxon-factor correlation is significant after adjustment.", {"significant": 0}
-        findings.append((zh, en, values))
+        findings.append(words.about_taxa(taxa, n, alpha))
 
     if place is not None:
         km = o.kilometres(place.iloc[:, 0].to_numpy(), place.iloc[:, 1].to_numpy())
@@ -692,20 +611,15 @@ def main(argv=None):
         figures.append(
             (
                 draw_decay(apart, (start, slope) if falls else None, out / "distance_decay"),
-                "离得越远，群落越不像吗",
+                "离得越远，群落越不像吗：每个点是一对样品"
+                + ("，线是拟合的趋势" if falls else "；关系不显著，没有画线"),
                 "Distance decay",
             )
         )
-        if falls:
-            zh = f"离得越远群落越不同（Mantel ρ = {r:.2f}，{p_text(p)}）：距离每增加到 10 倍，相似度变化 {slope:+.3f}。"
-            en = f"Communities differ more with distance (Mantel rho {r:.2f}, {p_text(p)}); similarity changes {slope:+.3f} per tenfold distance."
-        else:
-            zh = f"没有看到“离得越远群落越不同”（Mantel ρ = {r:.2f}，{p_text(p)}）。"
-            en = f"No distance decay (Mantel rho {r:.2f}, {p_text(p)})."
-        findings.append((zh, en, {"mantel_rho": r, "p": p, "slope_per_log10_km": slope}))
+        findings.append(words.about_distance(r, p, slope, falls))
 
     notes.say(
-        "这些都是相关：土壤性质可能影响群落，群落也可能改变土壤，还可能两者都受第三个没测的因素影响。文中的“对上”“解释”都只是统计上的说法。",
+        "这些都是相关：土壤性质可能影响群落，群落也可能改变土壤，还可能两者都受第三个没测的因素影响。文中的“解释”只是统计上的说法。",
         "These are associations; they show neither direction nor cause.",
         first=True,
     )
@@ -729,10 +643,10 @@ def main(argv=None):
         one_draw_en = " in one of these draws, with half a read for taxa not detected"
     if levelled.reads is not None and levelled.abundance.sum().nunique() > 1:
         notes.say(
-            f"为了不让测得深的样品占便宜，每个样品都只用 {levelled.reads:,} 条 reads。类群的相关只用了一次随机抽取，"
-            "换一个随机种子（--set seed=2），刚过界限和差一点过界限的会有出入。",
+            f"为了不让测得深的样品占便宜，每个样品都只用 {levelled.reads:,} 条 reads，少见的类群看不到。类群的相关只看一次随机抽取，"
+            "校正后 p 接近 0.05 的，换一次抽取可能就不一样，不要当成定论。",
             f"{levelled.reads:,} reads of every sample were used, so that deeper samples have no advantage. The taxa "
-            "were judged in one random draw; with another seed (--set seed=2) those close to the limit may change.",
+            "were judged in one random draw; those close to the limit may change in another.",
         )
     c.write_summary(
         out / "summary.json",
@@ -785,12 +699,6 @@ def partition_table(parts, sets, space_names, g, orders, space):
     members = {f"{k} only": ", ".join(v) for k, v in {**sets, "space": space_names}.items()}
     table["terms"] = table["fraction"].map(members)
     return table
-
-
-def seen_in(row, total):
-    """The number of samples behind a correlation, where the factor was not measured in all of them."""
-    few = row["samples"] < total
-    return (f"，{row['samples']} 个样品", f", {row['samples']} samples") if few else ("", "")
 
 
 def taxa_correlations(logs, table, orders_of, blocks, space_of, times):

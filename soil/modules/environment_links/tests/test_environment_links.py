@@ -313,8 +313,45 @@ def test_one_clear_correlation_is_not_lost_for_want_of_surrogates(tmp_path):
     where = ["latitude=lat", "longitude=lon", "permutations=1999"]
     record = launch(tmp_path, counts, table, "variables=[ph, soc, clay]", *where)
     text = record["findings"][-2]["text"]["zh"]
-    assert "校正后有 1 个显著：f4 和 ph" in text and "扣除地理位置的影响后还剩 1 个：f4 和 ph" in text
+    assert "校正后有 1 个显著，扣除地理位置的影响后还剩 1 个（Spearman ρ）：f4 和 ph" in text
     assert "没有看出群落有空间格局" in said(record)
+
+
+def test_what_nearness_may_explain_is_not_told_as_the_main_result():
+    """Of 88 published soils the report named Actinobacteria with pH as the strongest relation and did not say that
+    it is one of the 28 of 31 that do not hold once nearness is allowed for; which 3 do, it kept to itself."""
+    tested = pd.DataFrame(
+        {
+            "factor": ["ph", "rain", "clay"],
+            "samples": [51, 51, 51],
+            "adjusted_r2": [0.11, 0.05, 0.01],
+            "q": [0.001, 0.001, 0.2],
+            "adjusted_r2_beyond_space": [0.06, 0.02, 0.0],
+            "q_beyond_space": [0.01, 0.11, 0.9],
+            "few": False,
+        }
+    )
+    zh, _, _ = run.words.about_factors(tested, True, 0.05)
+    assert "关系最明确的因子有 1 个，扣除地理位置的影响后仍然显著：ph（11.0%，扣除后 6.0%）" in zh
+    assert "扣除后不显著的还有 1 个：rain（5.0%）" in zh and "没有检出关系的：clay" in zh
+    # Chosen in the model and yet not significant alone: the reader is told how that goes together
+    fit = run.o.fit(np.arange(12.0)[:, None], np.outer(np.arange(12.0), np.arange(12.0)), orders(12))
+    zh, _, _ = run.words.about_joint(["ph", "rain", "clay"], ["ph", "rain"], tested, fit, fit, True, 0.05)
+    assert "其中 rain 单独看、扣除地理位置后并不显著" in zh and "没有选进来的（clay）不等于没有关系" in zh
+    taxa = pd.DataFrame(
+        {
+            "taxon": ["Actino", "Cyano", "Acido"],
+            "factor": "ph",
+            "samples": [51, 51, 40],
+            "spearman": [0.78, 0.67, -0.7],
+            "p": 0.001,
+            "q": 0.002,
+            "q_beyond_space": [0.1, 0.01, 0.1],
+        }
+    )
+    zh, _, _ = run.words.about_taxa(taxa, 51, 0.05)
+    assert "3 个显著，扣除地理位置的影响后还剩 1 个（Spearman ρ）：Cyano 和 ph（ρ = 0.67）" in zh
+    assert "不扣除时最强的 Actino 和 ph（ρ = 0.78）不在其中（扣除后校正 p = 0.100）" in zh
 
 
 def test_no_factor_given(tmp_path):
@@ -335,6 +372,10 @@ def test_a_value_far_from_the_others_is_named(tmp_path):
     folder = tmp_path / "b"
     folder.mkdir()
     assert "和其他样品差得很远" not in said(launch(folder, counts, table, "variables=['p H', noise]"))
+    # Two such samples are one warning, not the same paragraph twice
+    table.loc[["样 0", "样 5"], "p H"] = 1e6, 2e6
+    told = said(launch(folder, counts, table, "variables=['p H', noise]"))
+    assert told.count("差得很远") == 1 and "样 0（1,000,000）、样 5（2,000,000）" in told
 
 
 def test_the_mantel_p_is_two_sided_and_says_so(example, tmp_path):

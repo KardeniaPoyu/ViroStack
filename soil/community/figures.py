@@ -6,6 +6,7 @@ matplotlib's own font has no Chinese and would print empty boxes.
 
 from __future__ import annotations
 
+import itertools
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable
@@ -121,6 +122,25 @@ def _spread_out(points: np.ndarray, span: float) -> np.ndarray:
                 place[i] = step
                 break
     return place
+
+
+def keep_apart(texts: list, steps: int = 200) -> None:
+    """Move texts of one axis up and down until none covers another. Call it once the limits are final."""
+    if not texts:
+        return
+    axis, renderer = texts[0].axes, texts[0].figure.canvas.get_renderer()
+    for _ in range(steps):
+        boxes, moves = [text.get_window_extent(renderer) for text in texts], np.zeros(len(texts))
+        for i, j in itertools.combinations(range(len(texts)), 2):
+            if boxes[i].overlaps(boxes[j]):
+                gap = min(boxes[i].y1, boxes[j].y1) - max(boxes[i].y0, boxes[j].y0) + 1
+                sign = 1 if boxes[i].y0 + boxes[i].y1 >= boxes[j].y0 + boxes[j].y1 else -1
+                moves[[i, j]] += sign * gap / 2, -sign * gap / 2
+        if not moves.any():
+            return
+        for text, move in zip(texts, moves):
+            x, y = axis.transData.transform(text.get_position())
+            text.set_position(axis.transData.inverted().transform((x, y + move)))
 
 
 def label_groups(axis, names: list[str]) -> None:
