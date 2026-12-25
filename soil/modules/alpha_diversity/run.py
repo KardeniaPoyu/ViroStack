@@ -29,6 +29,7 @@ NAMES = {
     SAME_COVERAGE: ("等覆盖度下的丰富度", "Richness at equal coverage", "Features"),
 }
 MAIN = (RICHNESS, CHAO1, SHANNON, SIMPSON)  # reported and adjusted together; the other two are checks
+ENOUGH, PARTLY = 0.95, 0.8  # coverage from which sequencing is called deep enough, and just enough
 DIGITS = {RICHNESS: 1, CHAO1: 1, SHANNON: 3, SIMPSON: 4, COVERAGE: 4, SAME_COVERAGE: 1}
 # Why an index has no test, for the table and for the report.
 NO_COUNTS = "needs read counts"
@@ -199,65 +200,37 @@ def pairs_in_words(index, result, values):
     )
 
 
-def finding(index, result):
-    """One sentence per index; every number in it comes from the tables."""
+def gap_in_words(index, row, values):
+    """The higher of two groups, by how much, and the interval; negative ends mean that it may be the lower one."""
+    turned = row["difference"] < 0
+    low, high = (-row["ci_high"], -row["ci_low"]) if turned else (row["ci_low"], row["ci_high"])
+    top, other = (row["group_b"], row["group_a"]) if turned else (row["group_a"], row["group_b"])
+    gap = abs(row["difference"])
+    values |= {"difference": gap, "ci_low": low, "ci_high": high}
+    span = number(index, low), number(index, high)
+    return (
+        (top, other, number(index, gap), f"95% 置信区间 {span[0]} 到 {span[1]}"),
+        f"(95% confidence interval {span[0]} to {span[1]})",
+    )
+
+
+def different(index, result):
+    """An index that differs: how much, and between which groups. Every number comes from the tables."""
     zh, en, _ = NAMES[index]
     table = result.groups[result.groups["tested"]].sort_values("mean", ascending=False, kind="stable")
     means_zh, means_en = means_in_words(index, table)
     values = {"index": index, "p_adjusted": result.adjusted, **dict(zip(table["group"], table["mean"]))}
-    different = result.adjusted < 0.05
+    adjusted = p(result.adjusted)
     if len(table) == 2:
-        row = result.pairs.iloc[0]
-        turned = row["difference"] < 0
-        low, high = sorted(
-            [row["ci_low"], row["ci_high"]] if not turned else [-row["ci_high"], -row["ci_low"]]
+        (top, _, gap, span), span_en = gap_in_words(index, result.pairs.iloc[0], values)
+        net, net_en = (
+            ("扣除区组的影响后，", "net of blocks ") if result.test == compare.WITH_BLOCKS else ("", "")
         )
-        gap = abs(row["difference"])
-        values |= {"difference": gap, "ci_low": low, "ci_high": high}
-        top = row["group_b"] if turned else row["group_a"]
-        net = "扣除区组的影响后，" if result.test == compare.WITH_BLOCKS else ""
-        net_en = "net of blocks " if net else ""
-        gap_zh = (
-            f"{net}{quoted(top)} 高 {number(index, gap)}，"
-            f"95% 置信区间 {number(index, low)} 到 {number(index, high)}"
-        )
-        gap_en = (
-            f"{net_en}{quoted(top, zh=False)} is higher by {number(index, gap)} "
-            f"(95% confidence interval {number(index, low)} to {number(index, high)})"
-        )
-        if different:
-            text = (
-                f"{zh}在两组之间有差异（校正后 {p(result.adjusted)}）。{means_zh}；{gap_zh}。",
-                f"{en} differs between the groups (adjusted {p(result.adjusted)}); {means_en}; {gap_en}.",
-            )
-        elif result.p < 0.05:
-            values["p"] = result.p
-            text = (
-                f"{zh}没有检出组间差异（校正后 {p(result.adjusted)}）。{means_zh}；{gap_zh}。单看这一项 "
-                f"{p(result.p)}，但同时检验了好几个指数，校正后不显著，只能当线索。",
-                f"{en}: no difference between the groups was detected (adjusted {p(result.adjusted)}); {means_en}; "
-                f"{gap_en}. On its own {p(result.p)}, but several indices were tested together and it does not "
-                "hold after adjustment; take it as a hint only.",
-            )
-        else:
-            text = (
-                f"{zh}没有检出组间差异（校正后 {p(result.adjusted)}）。{means_zh}；{gap_zh}。"
-                "这个区间里的差别都有可能，所以不能说两组相同。",
-                f"{en}: no difference between the groups was detected (adjusted {p(result.adjusted)}); {means_en}; "
-                f"{gap_en}. Any difference inside that interval is possible, so the groups are not shown to be "
-                "equal.",
-            )
-        return {"text": both(*text), "values": values}
-    if not different:
-        fewest = int(table["n"].min())
-        values["smallest_group"] = fewest
         return {
             "text": both(
-                f"{zh}没有检出组间差异（校正后 {p(result.adjusted)}）；{means_zh}。最少的一组只有 {fewest} 个样品，"
-                "小的差别查不出来，不能说各组相同。",
-                f"{en}: no difference between groups was detected (adjusted {p(result.adjusted)}); {means_en}. "
-                f"With as few as {fewest} samples in a group small differences stay hidden; this does not show "
-                "that the groups are equal.",
+                f"{zh}在两组之间有差异（校正后 {adjusted}）。{means_zh}；{net}{quoted(top)} 高 {gap}，{span}。",
+                f"{en} differs between the groups (adjusted {adjusted}); {means_en}; {net_en}"
+                f"{quoted(top, zh=False)} is higher by {gap} {span_en}.",
             ),
             "values": values,
         }
@@ -265,13 +238,104 @@ def finding(index, result):
     pairs_zh, pairs_en = pairs_in_words(index, result, values)
     return {
         "text": both(
-            f"{zh}在各组之间有差异（校正后 {p(result.adjusted)}，分组约解释 {100 * share:.0f}% 的变化）；{means_zh}。"
-            f"{pairs_zh}",
-            f"{en} differs between groups (adjusted {p(result.adjusted)}; the groups explain about "
-            f"{100 * share:.0f}% of the variation); {means_en}.{pairs_en}",
+            f"{zh}在各组之间有差异（校正后 {adjusted}，分组约解释 {100 * share:.0f}% 的变化）；{means_zh}。{pairs_zh}",
+            f"{en} differs between groups (adjusted {adjusted}; the groups explain about {100 * share:.0f}% of the "
+            f"variation); {means_en}.{pairs_en}",
         ),
         "values": values,
     }
+
+
+def undetected(indices, results, head):
+    """One sentence for all indices without a difference: how large it may still be, and what limits the test."""
+    values = {i: {"p_adjusted": results[i].adjusted} for i in indices}
+    hints = [i for i in indices if results[i].p < 0.05]
+    net = any(results[i].test == compare.WITH_BLOCKS for i in indices)
+    if len(results[indices[0]].pairs) == 1:
+        said, said_en = [], []
+        for i in indices:
+            (top, _, gap, span), span_en = gap_in_words(i, results[i].pairs.iloc[0], values[i])
+            said.append(f"{NAMES[i][0]} {quoted(top)} 高 {gap}（{span}）")
+            said_en.append(f"{NAMES[i][1]} higher in {quoted(top, zh=False)} by {gap} {span_en}")
+        text = f"平均值{'扣除区组的影响后' if net else ''}相差：{'，'.join(said)}。"
+        text += "区间里的差别都有可能（负数是反过来更低），所以不能说两组相同。"
+        text_en = f"Differences{' net of blocks' if net else ''}: {', '.join(said_en)}. Any inside the intervals is "
+        text_en += "possible, so the groups are not shown to be equal."
+    else:
+        text, text_en = widest_gap(indices[0], results[indices[0]], net, values[indices[0]])
+    if hints:
+        listed = [f"{NAMES[i][0]}（{p(results[i].p)}）" for i in hints]
+        text += f"{'、'.join(listed)}单看是显著的，但同时检验了好几个指数，校正后不显著，只能当线索。"
+        listed = [f"{NAMES[i][1]} ({p(results[i].p)})" for i in hints]
+        text_en += f" On its own significant, but not after adjustment, a hint only: {', '.join(listed)}."
+    return {"text": both(head[0] + text, head[1] + text_en), "values": values}
+
+
+def widest_gap(index, result, net, values):
+    """Of several groups without a difference: the means of one index, and how far the two extremes may lie apart."""
+    groups = result.groups[result.groups["tested"]].sort_values("mean", ascending=False, kind="stable")
+    means_zh, means_en = means_in_words(index, groups)
+    values |= dict(zip(groups["group"], groups["mean"]))
+    text, text_en = f"{NAMES[index][0]}{means_zh}。", f"{NAMES[index][1]}, {means_en}."
+    pairs = result.pairs.dropna(subset=["difference"])
+    if len(pairs):
+        widest = pairs.loc[pairs["difference"].abs().idxmax()]
+        (top, other, gap, span), span_en = gap_in_words(index, widest, values)
+        text += f"相差最大的是 {quoted(top)} 和 {quoted(other)}，{'扣除区组的影响后' if net else ''}差 {gap}"
+        text_en += f" The widest gap is between {quoted(top, zh=False)} and {quoted(other, zh=False)}, {gap}"
+        if widest["ci_low"] < 0 < widest["ci_high"]:
+            text += f"（{span}），这个区间里的差别都有可能。"
+            text_en += f" {span_en}; any difference inside that interval is possible."
+        else:  # an interval without zero next to "not detected" would read as a contradiction
+            text += "，单独比这一对是显著的，但各组、各指数一起考虑就不显著了，只能当线索。"
+            text_en += ", significant for this pair alone but not among all groups and indices: a hint only."
+    fewest = int(groups["n"].min())
+    values["smallest_group"] = fewest
+    text += "没有检出，不等于各组相同"
+    text_en += " This does not show that the groups are equal"
+    if fewest < 5:
+        small = list(groups.loc[groups["n"] == fewest, "group"])
+        text += f"：{names(small)} 只有 {fewest} 个独立样品，和它有关的差别再大也不容易查出来"
+        text_en += f": with {fewest} samples in {names(small, zh=False)} even large differences stay hidden"
+    return f"{text}。", f"{text_en}."
+
+
+def findings_of(results, tested):
+    """All indices together first, then each that differs, then the others."""
+    yes = [i for i in tested if results[i].adjusted < 0.05]
+    no = [i for i in tested if i not in yes]
+
+    def named(indices):
+        zh = "，".join(f"{NAMES[i][0]} {p(results[i].adjusted)}" for i in indices)
+        return zh, ", ".join(f"{NAMES[i][1]} {p(results[i].adjusted)}" for i in indices)
+
+    (with_p, with_p_en), many = named(tested), len(tested) > 1
+    if not yes:
+        who = f"{len(no)} 个多样性指数都" if many else NAMES[no[0]][0]
+        head = f"{who}没有检出组间差异（校正后：{with_p}）。"
+        return [
+            undetected(
+                no, results, (head, f"No difference between groups was detected (adjusted: {with_p_en}). ")
+            )
+        ]
+    found = [different(i, results[i]) for i in yes]
+    if not many:
+        return found
+    if no:
+        overall = both(
+            f"{len(tested)} 个多样性指数里，{len(yes)} 个检出组间差异（校正后：{named(yes)[0]}），{len(no)} 个没有检出"
+            f"（{named(no)[0]}）。",
+            f"{len(yes)} of {len(tested)} indices differ between groups (adjusted: {named(yes)[1]}); no difference "
+            f"was detected in the others ({named(no)[1]}).",
+        )
+        head = f"{'、'.join(NAMES[i][0] for i in no)}没有检出组间差异。", "Not detected: "
+        found.append(undetected(no, results, head))
+    else:
+        overall = both(
+            f"{len(tested)} 个多样性指数都检出组间差异（校正后：{with_p}）。",
+            f"All {len(tested)} indices differ between groups (adjusted: {with_p_en}).",
+        )
+    return [{"text": overall, "values": {i: results[i].adjusted for i in tested}}, *found]
 
 
 def main(argv=None):
@@ -317,7 +381,20 @@ def main(argv=None):
     write_tables(out, data, table, labels, block, results, state, totals, reads, shallow)
     shown = [index for index in MAIN if index not in state]
     pictures = draw_indices(table, labels, results, shown, out / "diversity")
-    figure_list = [{"file": pictures[1], "title": both("各组的多样性指数", "Diversity indices by group")}]
+    letters = any(
+        results[i].letters and results[i].adjusted < 0.05 for i in shown if len(results[i].letters) > 2
+    )
+    figure_list = [
+        {
+            "file": pictures[1],
+            "title": both(
+                "各组的多样性指数：每个点是一个独立样品，横线是平均值"
+                + ("；有一个字母相同的两组，没有检出差别" if letters else ""),
+                "Diversity indices by group: one point per independent sample, lines are means"
+                + ("; groups that share a letter do not differ significantly" if letters else ""),
+            ),
+        }
+    ]
     table_list = [
         ("diversity.tsv", "每个样品的多样性指数", "Indices of every sample"),
         ("tests.tsv", "各指数的组间检验", "Tests between groups"),
@@ -327,16 +404,26 @@ def main(argv=None):
     if counts:
         c.write_table(out / "rarefaction.tsv", curve)
         lines = draw_curves(curve, data.labels, reads, out / "rarefaction")
-        figure_list.append({"file": lines[1], "title": both("稀释曲线", "Rarefaction curves")})
+        title = both(
+            "稀释曲线：每条线是一个样品，越往右 reads 越多；虚线是比较时统一到的深度；线的右端还在明显上升，说明再测还会有"
+            "没见过的特征",
+            "Rarefaction curves, one line per sample; dashed: the depth at which they were compared; a line that still "
+            "rises at its end would show more features with more reads",
+        )
+        figure_list.append({"file": lines[1], "title": title})
         table_list.append(("rarefaction.tsv", "稀释曲线的数值", "Points of the rarefaction curves"))
 
     tested = [index for index in shown if results[index].state == compare.TESTED]
-    findings = [finding(index, results[index]) for index in tested]
+    findings = findings_of(results, tested) if tested else []
     if counts and tested:
         findings.append(sequencing(table, reads, rare, curve))
     limits += about_input(data, wanted, reads, shallow, state, totals, labels)
     limits += about_tests(columns["group"], results, tested, labels, block, table)
-    limits += about_meaning(state, tested, labels)
+    too_shallow = bool(tested) and COVERAGE in table and table[COVERAGE].min() < PARTLY
+    if too_shallow:
+        limits.insert(0, only_the_common(reads))
+    found = any(results[index].adjusted < 0.05 for index in tested)
+    limits += about_meaning(state, found, labels, too_shallow)
     c.write_summary(
         out / "summary.json",
         module="alpha_diversity",
@@ -428,23 +515,51 @@ def sequencing(table, reads, rare, curve):
             "values": {"reads": reads},
         }
     worst = table[COVERAGE].idxmin()
-    at, full = table[COVERAGE].min(), ends["coverage"].min()
-    verdict = (
-        ("测得比较够", "sequencing was deep enough for the main taxa")
-        if at >= 0.95
-        else ("还有一部分没测到", "part of the community was missed")
-        if at >= 0.8
-        else ("测得太浅，丰富度被明显低估", "sequencing was shallow and richness is clearly underestimated")
+    at, middle, full = table[COVERAGE].min(), table[COVERAGE].median(), ends["coverage"].min()
+    left = f"{100 * (1 - at):.0f}%"
+    missed, missed_en = (
+        (
+            f"没测到的类群加起来约占它的群落的 {left}",
+            f"the taxa not seen make up about {left} of that community",
+        )
+        if at < 0.99
+        else (
+            "没测到的类群加起来不到它的群落的 1%",
+            "the taxa not seen make up less than 1% of that community",
+        )
     )
+    if at >= ENOUGH:
+        verdict, verdict_en, so = "够用", "was deep enough", ""
+    elif at >= PARTLY:
+        verdict, verdict_en, so = "勉强够", "was just deep enough", "，稀有类群看不全"
+    else:
+        verdict, verdict_en, so = "不够", "was too shallow", "，丰富度被明显低估"
+    even = "也只有" if full < PARTLY else "是"
     return {
         "text": both(
-            f"所有样品统一到 {reads:,} 条 reads 再比较。这个深度下覆盖度最低的是 {worst}，{100 * at:.1f}%"
-            f"（按全部 reads 算，最低 {100 * full:.1f}%）：{verdict[0]}。",
-            f"All samples were compared at {reads:,} reads. Coverage there is lowest in {worst}, {100 * at:.1f}% "
-            f"(lowest with all reads: {100 * full:.1f}%): {verdict[1]}.",
+            f"测序深度{verdict}。所有样品统一到 {reads:,} 条 reads 再比较，这时覆盖度的中位数是 {100 * middle:.0f}%，最低的 "
+            f"{quoted(worst)} 是 {100 * at:.1f}%：{missed}{so}。用上全部 reads，最低{even} {100 * full:.1f}%。",
+            f"Sequencing {verdict_en}. All samples were compared at {reads:,} reads, where coverage has a median of "
+            f"{100 * middle:.0f}% and is lowest in {quoted(worst, zh=False)}, {100 * at:.1f}%: {missed_en}. With all "
+            f"reads the lowest is {100 * full:.1f}%.",
         ),
-        "values": {"reads": reads, "sample": worst, "coverage": at, "coverage_all_reads": full},
+        "values": {
+            "reads": reads,
+            "sample": worst,
+            "coverage": at,
+            "median_coverage": middle,
+            "coverage_all_reads": full,
+        },
     }
+
+
+def only_the_common(reads):
+    return both(
+        f"只比较了每个样品的 {reads:,} 条 reads，看到的主要是常见的类群：各组在稀有类群上有没有差别，这里看不出来；丰富度和 "
+        "Chao1 也都比土壤里真实的种数低得多。",
+        f"Only {reads:,} reads per sample were compared, which show mainly the common taxa: differences among rare ones "
+        "stay unseen, and richness and Chao1 lie far below the number of species in the soil.",
+    )
 
 
 def method(counts, reads, results, draws):
@@ -669,9 +784,9 @@ def single_samples(results, tested, labels, block, table):
     ]
 
 
-def about_meaning(state, tested, labels):
+def about_meaning(state, found, labels, too_shallow):
     limits = []
-    if RICHNESS not in state:
+    if RICHNESS not in state and not too_shallow:
         chao, chao_en = (
             ("，Chao1 也只是总数的下限", " and Chao1 is a lower bound") if CHAO1 not in state else ("", "")
         )
@@ -681,7 +796,7 @@ def about_meaning(state, tested, labels):
                 f"Richness counts only what was seen{chao_en}; the true number of species in the soil is higher.",
             )
         )
-    if tested:
+    if found:
         limits.append(
             both(
                 "组间有差异不等于差异是分组因素造成的，除非处理是随机分配的。",

@@ -84,8 +84,50 @@ def test_a_loss_of_taxa_is_found(tmp_path):
     pair = tables["pairs"].set_index("index").loc["richness"]
     assert row["p_adjusted"] < 0.001 and row["permutation_p"] < 0.05
     assert pair["difference"] > 20 and pair["ci_low"] > 0
-    text = record["findings"][0]["text"]["zh"]
+    text = zh(record["findings"])
     assert "丰富度在两组之间有差异" in text and f"g0 高 {pair['difference']:.1f}" in text
+    assert "个多样性指数" in record["findings"][0]["text"]["zh"]  # all of them come before each of them
+    assert "不等于差异是分组因素造成的" in zh(record["limits"])
+
+
+def test_no_difference_is_told_once_with_the_widest_gap(tmp_path):
+    """Four indices gave four sentences that differed in a number, and none said how far the groups lie apart."""
+    rng = np.random.default_rng(12)
+    record, tables = run(tmp_path, *community(rng, (6, 6, 3), rng.integers(4000, 9000, 15)))
+    assert (tables["tests"].set_index("index").loc[list(module.MAIN), "p_adjusted"] >= 0.05).all()
+    one, other = (item["text"]["zh"] for item in record["findings"])
+    pairs = tables["pairs"].query("index == 'richness'")
+    widest = pairs.loc[pairs["difference"].abs().idxmax()]
+    assert "4 个多样性指数都没有检出组间差异" in one and f"差 {abs(widest['difference']):.1f}" in one
+    assert "g2 只有 3 个独立样品" in one and "测序深度" in other
+    assert "不等于差异是分组因素造成的" not in zh(record["limits"])
+
+
+def test_an_interval_without_zero_does_not_stand_next_to_no_difference():
+    """One pair may be significant alone where the groups together are not."""
+    groups = pd.DataFrame({"group": list("abc"), "n": 9, "mean": [5.0, 4.8, 4.6], "tested": True})
+    pair = {"group_a": "a", "group_b": "c", "difference": 0.4, "ci_low": 0.1, "ci_high": 0.7}
+    result = module.compare.Comparison("tested", groups, pairs=pd.DataFrame([pair]))
+    text, _ = module.widest_gap(module.SHANNON, result, False, {})
+    assert "只能当线索" in text and "置信区间" not in text
+    result.pairs["ci_low"] = -0.1
+    text, _ = module.widest_gap(module.SHANNON, result, False, {})
+    assert "95% 置信区间 -0.100 到 0.700" in text and "线索" not in text
+
+
+def test_whether_sequencing_was_deep_enough_is_answered(tmp_path):
+    """The question stands in the heading; a depth that misses most of the community is the first thing to know."""
+    rng = np.random.default_rng(13)
+    share = rng.lognormal(0, 1.5, 3000)
+    table = {f"S{i}": rng.multinomial(700, share / share.sum()) for i in range(8)}
+    groups = {"sample": list(table), "group": list("aaaabbbb")}
+    record, tables = run(tmp_path, table, groups)
+    lowest = tables["diversity"]["coverage"].min()
+    assert lowest < 0.8 and "看到的主要是常见的类群" in record["limits"][0]["zh"]
+    told = record["findings"][-1]["text"]["zh"]
+    assert "测序深度不够" in told and f"约占它的群落的 {100 * (1 - lowest):.0f}%" in told
+    record, _ = run(tmp_path, *community(rng, (4, 4), [20000] * 8))
+    assert "测序深度够用" in zh(record["findings"]) and "看到的主要是" not in zh(record["limits"])
 
 
 @pytest.mark.parametrize("design", ["plain", "blocks"])
