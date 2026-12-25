@@ -305,3 +305,31 @@ def test_every_shared_helper_counts_as_the_code_of_a_module(tmp_path, modules):
         assert runner.digest(runner.code_files(folder)) != key
     finally:
         probe.unlink()
+
+
+def test_a_copied_module_folder_is_refused_before_it_can_hide_the_original(tmp_path, modules, capsys):
+    """Copying a module folder and forgetting the name inside makes two analyses with one title."""
+    modules("one")
+    copy = modules("two")
+    text = (copy / "module.yaml").read_text().replace("name: two", "name: one")
+    (copy / "module.yaml").write_text(text)
+    folder = put(tmp_path / "p", abundance__csv=ABUNDANCE, groups__csv=GROUPS)
+    assert soil.main(["run", str(folder), "--modules", str(modules.root)]) == 0
+    said = capsys.readouterr().out
+    assert "name 是 one，但文件夹叫 two" in said
+    state = runner.read_state(folder / intake.RESULTS)
+    assert state["modules"]["one"]["status"] == "done" and state["modules"]["two"]["status"] == "blocked"
+    assert (folder / intake.RESULTS / "modules/one/summary.json").is_file()
+
+
+def test_one_group_still_gets_a_description(tmp_path, modules, capsys):
+    """A survey with no treatments: every sample is 'forest'. Describing it is still possible."""
+    modules("one")
+    groups = "sample,land_use,pH\nS-1,forest,6.1\nS-2,forest,6.2\nS-3,forest,6.3\nS-4,forest,6.4\n"
+    folder = put(tmp_path / "p", abundance__csv=ABUNDANCE, groups__csv=groups)
+    assert soil.main(["run", str(folder), "--modules", str(modules.root)]) == 0
+    said = capsys.readouterr().out
+    assert "用“land_use”这一列分组" in said and "只有一个组，不能做组间比较" in said
+    state = runner.read_state(folder / intake.RESULTS)
+    assert state["modules"]["one"]["status"] == "done"
+    assert state["roles"]["group"] == "land_use"

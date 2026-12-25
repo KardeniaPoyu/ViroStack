@@ -51,6 +51,9 @@ def load_modules(modules: Path) -> list[Task]:
             spec = yaml.safe_load((folder / "module.yaml").read_text(encoding="utf-8"))
             if missing := checker.KEYS - set(spec):
                 raise ValueError(f"缺少 {some(sorted(missing))}")
+            if spec["name"] != folder.name:
+                # Two folders of the same name write over each other's results and read as one analysis
+                raise ValueError(f"里面写的 name 是 {spec['name']}，但文件夹叫 {folder.name}，两者要一致")
             task.spec = spec
         except (yaml.YAMLError, ValueError, TypeError) as error:
             task.blocked = f"这个模块自己的 module.yaml 有问题：{error}"

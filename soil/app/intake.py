@@ -643,6 +643,11 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
         named = [n for n in columns if re.match(GROUP_HINT, label(n)) and len(levels[n]) > 1]
         other = [n for n in columns if usable(n) and text(n) and n not in hinted_block]
         options = list(dict.fromkeys([*named, *other]))
+        if not options:
+            # One group is not a comparison, but it still names the samples: the description can be made
+            alone = [n for n in columns if len(levels[n]) == 1 and text(n) and groups[n].notna().all()]
+            named_alone = [n for n in alone if re.match(GROUP_HINT, label(n))]
+            options = (named_alone or alone)[:1]
         if options:
             group = options[0]
             rest = (
