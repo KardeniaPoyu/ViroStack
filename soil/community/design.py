@@ -3,6 +3,7 @@
 - independent_samples: the tables a module goes on with, and what the reader has to know about the design;
 - copies: samples whose numbers are the same throughout, one sample entered twice;
 - merge_replicates: repeated cores or repeated sequencing of one plot become one sample;
+- one_per_block: the samples of one group in one block become one sample too;
 - block_kind: whether a block column crosses the groups, or names the plots themselves;
 - Relabelings: every way to hand the group labels round that the design allows, and the smallest p value
   they can give, so that a design too small to reach 0.05 is called that, not "no difference";
@@ -144,6 +145,27 @@ def independent_samples(
                 )
             )
     return Samples(abundance, groups, labels, None if block is None else groups[block], notes)
+
+
+def one_per_block(data: Samples, group: str, block: str | None, counts: bool = True) -> Samples:
+    """One sample for every group in every block, for a module that would rather miss something than count
+    several samples of one field as so many fields."""
+    if data.block is None:
+        return data
+    cells = pd.Series([f"{b} {g}" for b, g in zip(data.block, data.labels)], data.labels.index)
+    if cells.is_unique:
+        return data
+    name = f"{block} {group}"
+    before, sheet = len(cells), data.groups.assign(**{name: cells})
+    abundance, sheet = merge_replicates(data.abundance, sheet, name, [group, block], counts)
+    note = both(
+        f"同一个 {block} 里同一组的样品算一个：{before} 个样品合并成 {abundance.shape[1]} 个"
+        f"（{'reads 相加' if counts else '取平均'}），置换只在 {block} 内进行。",
+        f"Samples of one group in one {block} count as one: {before} samples were merged into "
+        f"{abundance.shape[1]} ({'reads added' if counts else 'averaged'}), permuted within {block}.",
+    )
+    groups = sheet.drop(columns=name)
+    return Samples(abundance, groups, groups[group], groups[block], [*data.notes, note])
 
 
 def copies(abundance: pd.DataFrame) -> list[list[str]]:

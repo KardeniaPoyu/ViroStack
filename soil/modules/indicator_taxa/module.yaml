@@ -9,7 +9,9 @@ inputs:
   taxonomy: {required: false, zh: 分类表，用来写出类群名, en: Names shown next to the feature ids}
 settings:
   group: {default: group, zh: 用分组表的哪一列分组, en: Grouping column}
-  block: {default: "", zh: 区组或样地列；同一区组同一组的样品先平均，置换只在区组内进行, en: Block or plot column}
+  block: {default: null, zh: 区组或样地列；同一区组同一组的样品算一个，置换只在区组内进行, en: Block or plot column}
+  unit: {default: null, zh: 同一块地重复取样或同一样品重复测序时，填写明它们属于谁的那一列, en: Column naming the plot that repeated samples belong to}
+  depth: {default: null, zh: 每个样品统一到多少条 reads 再比；不填就用最浅的那个样品, en: Reads per sample at which to compare; the shallowest sample if empty}
   combine_groups: {default: true, zh: 超过两组时，是否也找几个组共同的指示类群, en: Also consider combinations of groups}
   permutations: {default: 9999, zh: 置换次数, en: Permutations}
   alpha: {default: 0.05, zh: 校正后 p 值的界限, en: Limit for the adjusted p value}

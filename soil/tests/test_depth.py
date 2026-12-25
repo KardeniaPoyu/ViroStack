@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import community as c  # noqa: E402
 from community import depth  # noqa: E402
+from community.level import Level, level  # noqa: E402
 
 REFERENCE = Path(__file__).parent / "reference"
 
@@ -21,6 +22,27 @@ def test_two_reads_out_of_four_by_hand():
     assert depth.richness(counts, 2)[0] == pytest.approx(11 / 6)
     assert depth.shannon(counts, 2) == pytest.approx(5 / 6 * np.log(2))
     assert depth.simpson(counts, 2) == pytest.approx(5 / 6 * 0.5)
+
+
+def test_the_chance_of_missing_a_feature_by_hand():
+    table = pd.DataFrame({"s": [1, 2, 6, 1, 0], "all": [5, 0, 0, 0, 0]}, list("vwxyz"))
+    # No read of the feature among 5 of 10: C(9, 5) / C(10, 5), C(8, 5) / C(10, 5); 6 of 10 are always met.
+    assert depth.missing_chance(table, 5)[:, 0] == pytest.approx([1 / 2, 56 / 252, 0, 1 / 2, 1])
+    assert list(depth.missing_chance(table, 5)[:, 1]) == [0, 1, 1, 1, 1]
+    assert (depth.missing_chance(table / 10, None) == (table == 0).to_numpy()).all()
+
+
+def test_one_draw_brings_every_sample_to_the_same_depth():
+    rng = np.random.default_rng(1)
+    table = pd.DataFrame(rng.poisson([3, 30, 9], (50, 3)), columns=["low", "high", "middle"])
+    levelled = level(table, None, None, counts=True)
+    drawn = levelled.drawn(1)
+    assert set(drawn.sum()) == {table["low"].sum()} == {levelled.reads}
+    assert (drawn <= table).all().all() and drawn["low"].equals(table["low"])
+    assert drawn.equals(levelled.drawn(1)) and not drawn.equals(levelled.drawn(2))
+    assert list(drawn.columns) == list(table.columns) and drawn.index.equals(table.index)
+    fractions = Level(table / table.sum(), None)
+    assert fractions.drawn(1).equals(fractions.abundance)  # nothing to draw from: the table as it is
 
 
 def test_numbers_equal_vegan_and_inext():

@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from community import design
+from community import depth, design
+from community.level import Level
 
 FOLDER = Path(__file__).resolve().parents[1]
 REFERENCE = Path(__file__).resolve().parents[3] / "tests/reference"
@@ -91,9 +92,6 @@ def test_an_example_counted_by_hand(tmp_path):
 
 
 def test_chances_by_hand():
-    table = pd.DataFrame({"s": [1, 2, 6, 1, 0]}, list("vwxyz"))
-    # No read of the feature among 5 of 10: C(9, 5) / C(10, 5), C(8, 5) / C(10, 5); 6 of 10 are always met.
-    assert module.missing_chance(table, 5)[:, 0] == pytest.approx([1 / 2, 56 / 252, 0, 1 / 2, 1])
     # Two of three samples: (0.5 x 1 + 0.5 x 0 + 1 x 0) / 3; the second group is taken whole.
     unseen = np.array([[0.5, 1, 0, 0.5, 0.4]])
     assert module.group_chance(unseen, np.array([0, 0, 0, 1, 1]), 2, 2) == pytest.approx(
@@ -106,7 +104,7 @@ def test_the_expected_numbers_are_the_average_of_many_draws():
     groups = np.repeat([0, 1, 2], [3, 5, 6])
     table, _ = soils(rng, groups, 80, rng.integers(200, 900, 14), [(range(10), 1), (range(5, 20), 2)])
     x, reads, take, count = table.to_numpy(), 150, 3, 1500
-    absent = module.group_chance(module.missing_chance(table, reads), groups, 3, take)
+    absent = module.group_chance(depth.missing_chance(table, reads), groups, 3, take)
     regions = module.overlap(absent, np.full((len(x), 3), 1 / len(x)), x > 0, groups, list("abc"))
     seen = np.zeros((count, 8))
     for i in range(count):
@@ -129,7 +127,7 @@ def test_as_the_exact_accumulation_of_vegan():
     }
     table = pd.read_csv(REFERENCE / "counts.tsv", sep="\t", index_col=0)
     groups = pd.read_csv(REFERENCE / "groups.tsv", sep="\t").set_index("sample")["group"][table.columns]
-    codes, unseen = pd.factorize(groups)[0], module.missing_chance(table, None)
+    codes, unseen = pd.factorize(groups)[0], depth.missing_chance(table, None)
     for g, (name, expected) in enumerate(vegan.items()):
         assert list(pd.unique(groups))[g] == name
         for take, richness in enumerate(expected, 1):
@@ -184,7 +182,7 @@ def test_at_equal_effort_both_groups_have_as_many_unique_features_on_average():
     codes, unique = np.repeat([0, 1], [4, 9]), []
     for i in range(300):
         table, _ = soils(np.random.default_rng((1, i)), codes, 200, [1000] * 4 + [10_000] * 9)
-        absent = module.group_chance(module.missing_chance(table, 1000), codes, 2, 4)
+        absent = module.group_chance(depth.missing_chance(table, 1000), codes, 2, 4)
         unique.append(module.only_in(absent).sum(axis=0))
     gap = np.diff(unique, axis=1)
     assert abs(gap.mean()) < 3 * gap.std() / 300**0.5 and np.mean(unique) > 15
@@ -202,7 +200,7 @@ def test_random_groups_are_rarely_said_to_have_features_of_their_own(sizes, read
         rng = np.random.default_rng((4, i))
         deep = rng.integers(500, 3000, len(codes)) if reads is None else np.repeat(reads, sizes)
         table, _ = soils(rng, codes, 200, deep)
-        found = module.one_draw(table, int(table.sum().min()), i)
+        found = Level(table, int(table.sum().min())).drawn(i).to_numpy() > 0
         every = design.Relabelings(labels.set_axis(table.columns), None, 39, i)
         chance, _, standing = module.against_random_groups(found, every, min(sizes), list(labels.unique()))
         single = chance["p_adjusted"].iloc[:-1].min()

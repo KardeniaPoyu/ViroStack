@@ -8,7 +8,6 @@ from pathlib import Path
 import matplotlib
 import numpy as np
 import pandas as pd
-from scipy.special import gammaln
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -81,7 +80,7 @@ def main(argv=None):
     sizes = labels.value_counts()[kinds]
     take = int(sizes.min())
 
-    unseen = missing_chance(table, levelled.reads)
+    unseen = depth.missing_chance(table, levelled.reads)
     codes = np.array([kinds.index(name) for name in labels])
     absent = group_chance(unseen, codes, len(kinds), take)
     share = (table / levelled.abundance[table.columns].sum()).to_numpy()
@@ -89,8 +88,8 @@ def main(argv=None):
     regions = overlap(absent, mean, table.to_numpy() > 0, codes, kinds)
     parts = parts_of_groups(absent, mean, kinds)
     every = design.Relabelings(labels, block, permutations, seed)
-    drawn = one_draw(table, levelled.reads, seed)
-    chance, clear, standing = against_random_groups(drawn, every, take, kinds)
+    found = levelled.drawn(seed).loc[table.index, table.columns].to_numpy() > 0
+    chance, clear, standing = against_random_groups(found, every, take, kinds)
     features = by_feature(table, absent, mean, codes, kinds, taxonomy, clear)
 
     c.write_table(out / "regions.tsv", regions.drop(columns="members"))
@@ -142,22 +141,6 @@ def main(argv=None):
 
 
 # --- how likely each feature is to show ----------------------------------------------------------------------
-
-
-def missing_chance(table, reads):
-    """Features x samples: chance that none of ``reads`` reads drawn from the sample is of this feature."""
-    x = table.to_numpy()
-    if reads is None:
-        return (x == 0).astype(float)
-    total = x.sum(axis=0)
-    room = total - x - reads
-    log = (
-        gammaln(total - x + 1)
-        - gammaln(np.maximum(room, 0) + 1)
-        - gammaln(total + 1)
-        + gammaln(total - reads + 1)
-    )
-    return np.where(x == 0, 1.0, np.where(room >= 0, np.exp(log), 0.0))
 
 
 def group_chance(unseen, codes, count, take):
@@ -238,19 +221,6 @@ def parts_of_groups(absent, mean, kinds):
             }
         )
     return pd.DataFrame(rows)
-
-
-def one_draw(table, reads, seed):
-    """Features x samples: found or not when every sample gives equally many reads, drawn once at random.
-
-    Only then can samples of different depth change places. The exact chances above would not do: they are
-    smooth for a deep sample and 0 or 1 for the shallowest, so groups of different depth would look special.
-    """
-    x = table.to_numpy()
-    if reads is None:
-        return x > 0
-    rng = np.random.default_rng(seed)
-    return np.column_stack([depth.subsample(one, reads, rng) for one in x.T]) > 0
 
 
 def against_random_groups(found, every, take, kinds):

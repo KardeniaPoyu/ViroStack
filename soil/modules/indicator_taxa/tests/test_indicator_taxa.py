@@ -7,17 +7,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from community import design
 
 HERE = Path(__file__).parent
 SPEC = importlib.util.spec_from_file_location("indicator_run", HERE.parent / "run.py")
 run = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(run)
 
-SETTINGS = {"combine_groups": True, "permutations": 999, "seed": 1, "alpha": 0.05}
 
-
-def series(values, index):
-    return pd.Series(list(values), index=index)
+def zh(record, part="limits"):
+    return " ".join((item["text"] if part == "findings" else item)["zh"] for item in record[part])
 
 
 def test_indval_by_hand():
@@ -28,61 +27,49 @@ def test_indval_by_hand():
     assert np.allclose(value, [[np.sqrt(0.75), np.sqrt(1 / 6)]])
 
 
-def test_detection_is_the_chance_of_being_drawn():
-    # 1 of 4 reads, 2 drawn: seen in half of the draws. 3 of 4: always. The other sample is at depth already.
-    counts = pd.DataFrame({"deep": [1.0, 3, 0], "even": [2.0, 0, 0]}, index=list("xyz"))
-    seen = run.detection(counts, 2)
-    assert np.allclose(seen["deep"], [0.5, 1, 0]) and np.allclose(seen["even"], [1, 0, 0])
-
-
 def test_same_numbers_as_indicspecies():
     table = pd.read_csv(HERE / "reference_table.tsv", sep="\t", index_col=0).astype(float)
     expected = pd.read_csv(HERE / "reference.tsv", sep="\t", index_col=0)
-    labels = series(["a"] * 5 + ["b"] * 6 + ["c"] * 7, table.columns)
-    seen = run.detection(table, int(table.sum().min()))
-    result = run.indicators(table, seen, labels, None, {**SETTINGS, "permutations": 9999})
+    labels = pd.Series(["a"] * 5 + ["b"] * 6 + ["c"] * 7, table.columns)
+    result = run.indicators(table, table > 0, design.Relabelings(labels), True)
     result = result.set_index("feature").loc[expected.index]
     assert list(result["indicates"]) == list(expected["indicates"])
     assert np.allclose(result["indval"], expected["indval"], atol=1e-6)
     assert np.allclose(result["p"], expected["p"], atol=0.02)  # both are drawn from 9999 permutations
 
 
-def test_the_smallest_p_counts_labelings_that_only_swap_names():
-    # 3 + 3: 20 labelings, each with a mirror image. 3 + 4: 35 and no mirror. Three pairs: 8, two alike.
-    assert run.smallest_p(np.array([0, 0, 0, 1, 1, 1]), None) == pytest.approx(2 / 20)
-    assert run.smallest_p(np.array([0, 0, 0, 1, 1, 1, 1]), None) == pytest.approx(1 / 35)
-    pairs = np.array(list("xyzxyz"))
-    assert run.smallest_p(np.array([0, 0, 0, 1, 1, 1]), pairs) == pytest.approx(2 / 8)
+def test_combinations_stop_before_there_are_too_many():
+    for count, combine, number, largest in (
+        (4, True, 14, 3),
+        (4, False, 4, 1),
+        (10, True, 175, 3),
+        (2, True, 2, 1),
+    ):
+        sets, member = run.group_sets(count, combine)
+        assert len(sets) == len(member) == number <= run.MOST_SETS and max(map(len, sets)) == largest
+        assert (member.sum(axis=1) == [len(s) for s in sets]).all()
 
 
-def test_blocks_keep_their_own_labels():
-    codes, blocks = np.array([0, 1, 0, 1, 0, 0]), np.array(list("xxyyzz"))
-    for moved in run.shuffles(codes, blocks, 50, np.random.default_rng(1)):
-        assert [sorted(moved[blocks == b]) for b in "xyz"] == [[0, 1], [0, 1], [0, 0]]
-
-
-def test_false_positives_stay_at_the_level_even_when_depth_differs():
-    """No group has its own taxa, but group b is sequenced ten times deeper."""
-    rng, p = np.random.default_rng(3), []
-    for _ in range(40):
-        base = np.exp(rng.normal(0, 2, 40))
-        level = base[:, None] * rng.gamma(2, 0.5, (40, 12))
-        depth = np.array([1000] * 6 + [10000] * 6)
-        counts = pd.DataFrame(rng.poisson(level / level.sum(axis=0) * depth), dtype=float)
-        counts.columns = [f"s{i}" for i in range(12)]
-        counts = counts[(counts > 0).sum(axis=1) >= 3]
-        labels = series(["a"] * 6 + ["b"] * 6, counts.columns)
-        seen = run.detection(counts, int(counts.sum().min()))
-        result = run.indicators(counts / counts.sum(), seen, labels, None, {**SETTINGS, "permutations": 199})
-        p += list(result["p"])
-    # Taxa of one table are not independent; 1500 of them over 40 tables give about 1.5 points of noise.
-    assert np.mean(np.array(p) <= 0.05) < 0.075
-
-
-def write(folder, counts, groups):
+def go(folder, counts, groups, **settings):
+    """The record, the indicators and the core taxa of a run from files."""
     counts.to_csv(folder / "a.tsv", sep="\t", index_label="feature")
     groups.to_csv(folder / "g.tsv", sep="\t", index_label="sample")
-    return ["--input", f"abundance={folder / 'a.tsv'}", "--input", f"groups={folder / 'g.tsv'}"]
+    argv = ["--input", f"abundance={folder / 'a.tsv'}", "--input", f"groups={folder / 'g.tsv'}"]
+    for name, value in ({"permutations": 999} | settings).items():
+        argv += ["--set", f"{name}={value}"]
+    run.main([*argv, "--out", str(folder / "o")])
+    tables = [
+        pd.read_csv(folder / f"o/{t}.tsv", sep="\t").set_index("feature") for t in ("indicators", "core_taxa")
+    ]
+    return json.loads((folder / "o/summary.json").read_text()), *tables
+
+
+def alike(rng, depths, taxa=1000):
+    """Samples of one kind of community, most of its taxa rare."""
+    weight = np.exp(rng.normal(0, 2.2, taxa) + rng.normal(0, 0.8, (len(depths), taxa)))
+    weight /= weight.sum(axis=1, keepdims=True)
+    reads = np.array([rng.multinomial(d, w) for d, w in zip(depths, weight)]).T
+    return pd.DataFrame(reads, [f"f{i}" for i in range(taxa)], [f"s{i}" for i in range(len(depths))])
 
 
 def planted(units, seed=1):
@@ -96,42 +83,105 @@ def planted(units, seed=1):
 
 
 def test_planted_indicators_are_found_from_files(tmp_path):
-    counts, groups = planted(8)
-    run.main([*write(tmp_path, counts, groups), "--set", "permutations=999", "--out", str(tmp_path / "o")])
-    table = pd.read_csv(tmp_path / "o/indicators.tsv", sep="\t").set_index("feature")
+    _, table, core = go(tmp_path, *planted(8))
     assert table.loc["f0", "indicates"] == "林 地" and table.loc["f1", "indicates"] == "农田"
     assert (table.loc[["f0", "f1"], "status"] == "indicator").all()
     assert table.loc["f2", "indval"] < 0.9 < table.loc["f0", "indval"]
-    core = pd.read_csv(tmp_path / "o/core_taxa.tsv", sep="\t").set_index("feature")
     assert not core.loc["f0", "core"] and core.loc["f0", "core_林 地"] and core.loc["f5", "core"]
 
 
-@pytest.mark.parametrize("units", [2, 3])
-def test_too_few_samples_give_no_indicators_but_say_why(tmp_path, units):
-    counts, groups = planted(units)
-    run.main([*write(tmp_path, counts, groups), "--out", str(tmp_path / "o")])
-    record = json.loads((tmp_path / "o/summary.json").read_text())
-    assert record["limits"][0]["zh"].startswith("没有做指示类群")
-    assert set(pd.read_csv(tmp_path / "o/indicators.tsv", sep="\t")["status"]) == {"not_tested"}
+def test_a_group_sequenced_deeper_does_not_get_indicators_for_that(tmp_path):
+    """Expected detection, shares of all reads and a filter on the raw table each let depth in: with them the
+    twentyfold difference gave false indicators in most tables, on average more than five."""
+    false = []
+    for i in range(6):
+        counts = alike(np.random.default_rng((1, i)), [1500] * 8 + [30000] * 8)
+        groups = pd.DataFrame({"group": ["a"] * 8 + ["b"] * 8}, index=counts.columns)
+        record, table, _ = go(tmp_path, counts, groups)
+        false.append((table["status"] == "indicator").sum())
+    assert sum(n > 0 for n in false) <= 1 and "随机抽出 1,500 条 reads" in zh(record)
+
+
+def test_p_values_are_even_without_a_difference():
+    p = []
+    for i in range(40):
+        counts = alike(np.random.default_rng((2, i)), [2000] * 12, 60)
+        counts = counts[(counts > 0).sum(axis=1) >= 3]
+        labels = pd.Series(["a"] * 6 + ["b"] * 6, counts.columns)
+        p += list(run.indicators(counts, counts > 0, design.Relabelings(labels, limit=199), True)["p"])
+    # Taxa of one table are not independent; some 2000 of them over 40 tables give about 1.5 points of noise.
+    assert 0.02 < np.mean(np.array(p) <= 0.05) < 0.075
+
+
+@pytest.mark.parametrize(
+    ("units", "why"), [(2, "3 个独立样品的组不到两个"), (3, "每组再加 1 个独立样品才够")]
+)
+def test_too_few_samples_give_no_indicators_but_say_why(tmp_path, units, why):
+    record, table, core = go(tmp_path, *planted(units))
+    assert record["limits"][0]["zh"].startswith("没有做指示类群") and why in record["limits"][0]["zh"]
+    assert set(table["status"]) == {"not_tested"} and core["core"].any()
+
+
+def test_a_small_group_does_not_keep_the_others_from_being_tested(tmp_path):
+    counts, groups = planted(8)
+    groups.iloc[:6, 0] = "草地"
+    record, table, _ = go(tmp_path, counts, groups)
+    assert "没有参加指示类群的检验：“林 地”（2 个）" in zh(record)
+    assert table.loc["f1", "indicates"] == "农田" and table.loc["f1", "status"] == "indicator"
 
 
 def test_repeats_in_a_plot_are_one_unit(tmp_path):
     counts, groups = planted(6)
     groups["plot"] = [f"p{i // 3}" for i in range(12)]  # three cores in each of four plots, two per group
-    arguments = [*write(tmp_path, counts, groups), "--set", "block=plot", "--out", str(tmp_path / "o")]
-    run.main(arguments)
-    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "o/summary.json").read_text())["limits"])
-    assert "独立样品是 4 个" in limits and "不到 3 个" in limits
+    for name in ("block", "unit"):
+        record, table, _ = go(tmp_path, counts, groups, **{name: "plot"})
+        assert "12 个样品合并成 4 个" in zh(record) and "不到两个" in record["limits"][0]["zh"]
+    # Three cores of every group in every plot: one unit each, and labels move within the plot only.
+    counts, groups = planted(18)
+    groups["plot"] = [f"p{i // 3 % 6}" for i in range(36)]
+    record, table, _ = go(tmp_path, counts, groups, block="plot")
+    assert (
+        "36 个样品合并成 12 个" in zh(record)
+        and "全部 64 种分组方法（只在 plot 内）" in record["method"]["zh"]
+    )
+    assert table["p"].min() == pytest.approx(2 / 64)
+
+
+def test_one_sample_entered_twice_counts_once(tmp_path):
+    counts, groups = planted(8)
+    twice = pd.concat([counts, counts.add_suffix(" 副本")], axis=1)
+    record, table, _ = go(tmp_path, twice, pd.concat([groups, groups.set_axis(twice.columns[16:])]))
+    _, once, _ = go(tmp_path, counts, groups)
+    assert "同一份数据重复录入" in zh(record)
+    assert table["p"].equals(once["p"])
+
+
+def test_a_failed_library_does_not_set_the_depth(tmp_path):
+    counts, groups = planted(8)
+    counts.iloc[:, 0] = [1] * 20 + [0] * 10
+    record, _, core = go(tmp_path, counts, groups)
+    assert "“样 0”（20）" in zh(record) and "建库失败" in zh(record)
+    assert core["core"].sum() > 20  # cut to 20 reads, no taxon would be left in most samples
 
 
 def test_a_column_that_looks_like_repeated_sampling_is_named(tmp_path):
     """Nobody wrote block=plot: the plot column is still in the table, and the samples are not independent."""
     counts, groups = planted(6)
     groups["plot"] = [f"p{i // 3}" for i in range(12)]
-    run.main([*write(tmp_path, counts, groups), "--out", str(tmp_path / "o")])
-    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "o/summary.json").read_text())["limits"])
-    assert "plot 列里" in limits and "--set block=plot" in limits
     groups["depth_cm"] = [f"d{i}" for i in range(12)]  # a column without repeats says nothing
-    run.main([*write(tmp_path, counts, groups), "--set", "block=plot", "--out", str(tmp_path / "p")])
-    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "p/summary.json").read_text())["limits"])
-    assert "plot 列里" not in limits and "depth_cm" not in limits
+    told = zh(go(tmp_path, counts, groups)[0])
+    assert "plot 列里" in told and "--set unit=plot" in told and "depth_cm" not in told
+    assert "plot 列里" not in zh(go(tmp_path, counts, groups, unit="plot")[0])
+
+
+def test_ten_groups_finish_and_can_be_read(tmp_path):
+    counts = alike(np.random.default_rng(3), [3000] * 30, 200)
+    for i in range(12):  # each of these is found in three groups only
+        away = [k for k in range(30) if k // 3 not in (i % 10, (i + 3) % 10, (i + 5) % 10)]
+        counts.iloc[i] = 200
+        counts.iloc[i, away] = 0
+    groups = pd.DataFrame({"group": [f"g{i // 3}" for i in range(30)]}, index=counts.columns)
+    record, table, _ = go(tmp_path, counts, groups)
+    assert "只考虑了最多 3 个组共同的指示类群" in zh(record)
+    assert (table["status"][:12] == "indicator").all() and table["indicates"].iloc[0] == "g0 + g3 + g5"
+    assert "几个组共同的" in zh(record, "findings") and len(record["findings"][0]["text"]["zh"]) < 200

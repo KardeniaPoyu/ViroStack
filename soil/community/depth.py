@@ -47,6 +47,25 @@ def subsample(counts: np.ndarray, depth: int, rng: np.random.Generator) -> np.nd
     return out
 
 
+def missing_chance(table: pd.DataFrame, reads: int | None) -> np.ndarray:
+    """Features x samples: chance that none of ``reads`` reads drawn from the sample is of the feature.
+
+    Without counts (``reads`` is None) nothing can be drawn: 1 where the table holds a zero, 0 elsewhere.
+    """
+    x = table.to_numpy()
+    if reads is None:
+        return (x == 0).astype(float)
+    total = x.sum(axis=0)
+    room = total - x - reads
+    log = (
+        gammaln(total - x + 1)
+        - gammaln(np.maximum(room, 0) + 1)
+        - gammaln(total + 1)
+        + gammaln(total - reads + 1)
+    )
+    return np.where(x == 0, 1.0, np.where(room >= 0, np.exp(log), 0.0))
+
+
 def _tally(counts: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
     counts = np.asarray(counts)
     values, times = np.unique(counts[counts > 0].astype(np.int64), return_counts=True)

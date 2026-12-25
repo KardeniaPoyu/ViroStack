@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import numpy as np
 import pandas as pd
 
 import community as c
@@ -19,6 +20,20 @@ class Level:
     reads: int | None
     shallow: list[str] = field(default_factory=list)
     notes: list[dict[str, str]] = field(default_factory=list)
+
+    def drawn(self, seed) -> pd.DataFrame:
+        """Every sample cut to ``reads`` reads, once and at random: the table a permutation test may use.
+
+        Samples of different depth can only change places in such a table. In shares of all reads, in expected
+        values over all subsamples and in means over many of them a deep sample is smooth and a shallow one is
+        coarse; when depth goes with the groups or with a soil property, a test takes that for biology.
+        """
+        table = self.abundance
+        if self.reads is None or (table.sum() == self.reads).all():
+            return table
+        rng = np.random.default_rng(seed)
+        cut = [depth.subsample(one, self.reads, rng) for one in table.to_numpy().T]
+        return pd.DataFrame(np.column_stack(cut), table.index, table.columns)
 
 
 def level(abundance: pd.DataFrame, labels: pd.Series | None, wanted: int | None, counts: bool) -> Level:
