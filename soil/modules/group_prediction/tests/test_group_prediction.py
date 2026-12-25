@@ -245,7 +245,7 @@ def test_groups_with_different_taxa_are_told_apart_by_those(tmp_path):
     assert (clear["top10_share"] > 0.8).all()
     text = zh(record["findings"])
     assert (
-        "群落能把各组分开" in text
+        "看群落能认出样品属于哪一组：在 3 组（" in text
         and "模型最依赖" in text
         and "“草地 2” 最多" in text
         and "farm 最多" in text
@@ -253,6 +253,17 @@ def test_groups_with_different_taxa_are_told_apart_by_those(tmp_path):
     assert (tables["predictions"]["group"] == tables["predictions"]["predicted"]).mean() > 0.8
     shares = tables["confusion"].filter(like="taken_for").to_numpy()
     assert np.allclose(shares.sum(axis=1), 1) and np.diag(shares).mean() == pytest.approx(first["value"])
+
+
+def test_the_commonest_mistake_is_not_the_group_recognised_least():
+    """The report called one group the hardest to recognise while its figure showed a lower share for another."""
+    confusion = np.array([[0.58, 0.36, 0.06], [0.23, 0.55, 0.22], [0.14, 0.14, 0.72]])
+    text = module.by_group({"confusion": confusion, "p": 0.005}, ["灌丛", "草地", "森林"])["text"]["zh"]
+    assert "各组认对的：森林 72%、灌丛 58%、草地 55%" in text
+    assert "最常见的错法是把 灌丛 当成 草地（36%；反过来是 23%）" in text and "最容易认错" not in text
+    # Without any skill the mistakes mean nothing
+    text = module.by_group({"confusion": confusion, "p": 0.4}, ["灌丛", "草地", "森林"])["text"]["zh"]
+    assert "最常见的错法" not in text
 
 
 def test_a_large_group_does_not_make_a_useless_model_look_good(tmp_path):

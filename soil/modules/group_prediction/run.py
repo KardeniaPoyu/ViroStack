@@ -175,8 +175,8 @@ def main(argv=None):
         limits=limits,
         tables=[{"file": name, "title": both(zh, en)} for name, zh, en in table_list],
         figures=[
-            {"file": "performance.png", "title": both("模型猜得准不准", "Performance on unseen samples")},
-            {"file": "importance.png", "title": both("贡献最大的特征", "Features the model relies on")},
+            {"file": "performance.png", "title": about_performance(kinds)},
+            {"file": "importance.png", "title": about_ranking(kinds)},
         ],
         settings=settings,
     )
@@ -618,6 +618,31 @@ def draw_importance(result, ranking, spreads, kinds, target, taxonomy, stem):
 # --- the report ---------------------------------------------------------------------------------------------
 
 
+def about_performance(kinds):
+    right = "右：橙线是实际成绩，灰柱是打乱标签后的成绩，点线是瞎猜；橙线离灰柱越远，越不像碰巧"
+    right_en = "Right: the score (orange) against scores after shuffling (grey) and guessing (dotted)"
+    if kinds:
+        return both(
+            f"模型认没见过的样品。左：一行是真实的一组，数字是它的样品被认成各组的比例，斜着的一条是认对的。{right}",
+            f"Unseen samples. Left: each row is a true group, with the shares put into every group. {right_en}",
+        )
+    return both(
+        f"模型猜没见过的样品。左：每个点是一个样品，越靠近虚线猜得越准。{right}",
+        f"Unseen samples. Left: one point per sample; on the dashed line the prediction is exact. {right_en}",
+    )
+
+
+def about_ranking(kinds):
+    lost = "正确的组少得多少票（百分点）" if kinds else "R² 降低多少"
+    colour = "颜色是它在哪一组最多" if kinds else "颜色是它随指标升还是降"
+    return both(
+        f"模型依赖哪些特征：圆点是打乱这个特征以后，{lost}；横线是 80% 的模型落在的范围；{colour}。圆点在虚线右边的，才比打乱"
+        "标签后碰巧排第一的特征更重要。右边一列是它在多少模型里排进前 10 名",
+        "Features the model relies on: points show what is lost when a feature is shuffled, lines hold 80% of the "
+        "models; only points right of the dashed line exceed what the best feature reaches by chance",
+    )
+
+
 def percent(share):
     return f"{share * 100:.0f}%"
 
@@ -652,6 +677,8 @@ def method(levelled, trees, folds, repeats, runs, result, exact, block, kinds):
 
 def findings(result, ranking, labels, kinds, target, side, group, taxonomy):
     found = [groups_told_apart(result, kinds) if kinds else number_predicted(result, target)]
+    if kinds and len(kinds) > 2:
+        found.append(by_group(result, kinds))
     if kinds and result["largest"] > 1.3 / len(kinds):
         biggest = labels.value_counts().idxmax()
         found.append(
@@ -669,8 +696,6 @@ def findings(result, ranking, labels, kinds, target, side, group, taxonomy):
     if "by_group" in result:
         found.append(beyond_the_groups(result, target, group))
     if result["p"] < 0.05:
-        if len(kinds) > 2:
-            found.append(mixed_up(result, kinds))
         found.append(relied_on(result, ranking, kinds, target, taxonomy))
     return [item for item in found if item]
 
@@ -686,26 +711,33 @@ def groups_told_apart(result, kinds):
     }
     if result["p"] < 0.05:
         skill = (result["score"] - result["guess"]) / (1 - result["guess"])
-        word, word_en = "群落能把各组分开", "The community tells the groups apart"
+        word, word_en = "看群落能认出样品属于哪一组", "The community tells the groups apart"
         if skill < 0.6:
-            word, word_en = "群落能把各组大体分开，但错的不少", "The community tells the groups apart in part"
+            word, word_en = (
+                "看群落能认对一部分样品的组，但错的不少",
+                "The community tells the groups apart in part",
+            )
         if skill < 0.3:
-            word, word_en = "群落只能把各组分开一点", "The community tells the groups apart only slightly"
+            word, word_en = (
+                "看群落认样品属于哪一组，只比瞎猜好一点",
+                "The community tells the groups apart only slightly",
+            )
         text = both(
-            f"{word}：模型没见过的样品有 {got} 认对了组（平衡准确率，各组分别算再平均；95% 区间 {low} 到 {high}），"
-            f"瞎猜是 {guess}（和打乱标签比，{p(result['p'])}）。",
-            f"{word_en}: {got} of the samples the model had not seen were put into the right group (balanced "
-            f"accuracy, the mean over groups; 95% interval {low} to {high}). Guessing gives {guess} (against "
-            f"shuffled labels {p(result['p'])}).",
+            f"{word}：在 {len(kinds)} 组（{names(kinds)}）里挑，模型没见过的样品有 {got} 认对（平衡准确率，各组分别算再平均；"
+            f"95% 区间 {low} 到 {high}），瞎猜能对 {guess}（和打乱标签比，{p(result['p'])}）。",
+            f"{word_en}: with {len(kinds)} groups to choose from ({names(kinds, zh=False)}), {got} of the samples the "
+            f"model had not seen were put into the right one (balanced accuracy, the mean over groups; 95% interval "
+            f"{low} to {high}). Guessing gives {guess} (against shuffled labels {p(result['p'])}).",
         )
     else:
         needed = percent(result["null_95"])
         text = both(
-            f"没有看出群落能区分各组：模型没见过的样品有 {got} 认对了组（平衡准确率，各组分别算再平均；95% 区间 {low} 到 "
-            f"{high}），瞎猜就有 {guess}（和打乱标签比，{p(result['p'])}）。这么多样品要认对 {needed} 以上才说得上不是碰巧，"
-            "所以这不等于各组相同。",
-            f"No sign that the community tells the groups apart: {got} of the samples the model had not seen were put "
-            f"into the right group (balanced accuracy, the mean over groups; 95% interval {low} to {high}), and "
+            f"没有看出群落能区分各组：在 {len(kinds)} 组（{names(kinds)}）里挑，模型没见过的样品有 {got} 认对（平衡准确率，各组"
+            f"分别算再平均；95% 区间 {low} 到 {high}），瞎猜就有 {guess}（和打乱标签比，{p(result['p'])}）。这么多样品要认对 "
+            f"{needed} 以上才说得上不是碰巧，所以这不等于各组相同。",
+            f"No sign that the community tells the groups apart: with {len(kinds)} groups to choose from "
+            f"({names(kinds, zh=False)}), {got} of the samples the model had not seen were put into the right one "
+            f"(balanced accuracy, the mean over groups; 95% interval {low} to {high}), and "
             f"guessing gives {guess} (against shuffled labels {p(result['p'])}). With this many samples more than "
             f"{needed} would have to be right to rule out chance, so the groups need not be the same.",
         )
@@ -773,21 +805,32 @@ def beyond_the_groups(result, target, group):
     }
 
 
-def mixed_up(result, kinds):
+def by_group(result, kinds):
+    """How many of every group are recognised, and the commonest mistake if there is a common one."""
     confusion = result["confusion"]
+    order = sorted(range(len(kinds)), key=lambda g: -confusion[g, g])
+    if len(kinds) > 8:
+        order = [*order[:3], *order[-3:]]
+    listed = [f"{quoted(kinds[g])} {percent(confusion[g, g])}" for g in order]
+    listed_en = [f"{quoted(kinds[g], False)} {percent(confusion[g, g])}" for g in order]
+    text, text_en = f"各组认对的：{'、'.join(listed)}。", f"Recognised: {', '.join(listed_en)}."
+    if len(kinds) > 8:
+        text = f"{len(kinds)} 组里认对最多的是 {'、'.join(listed[:3])}，最少的是 {'、'.join(listed[3:])}。"
+        text_en = f"Of {len(kinds)} groups best recognised: {', '.join(listed_en[:3])}; least: {', '.join(listed_en[3:])}."
+    values = {"recognised": {kinds[g]: confusion[g, g] for g in range(len(kinds))}}
     wrong = confusion - np.diag(np.diag(confusion))
     g, h = np.unravel_index(int(wrong.argmax()), wrong.shape)
-    if wrong[g, h] < 0.1:
-        return None
-    a, b, a_en, b_en = quoted(kinds[g]), quoted(kinds[h]), quoted(kinds[g], False), quoted(kinds[h], False)
-    return {
-        "text": both(
-            f"最容易认错的是 {a}：有 {percent(wrong[g, h])} 被当成 {b}（反过来是 {percent(wrong[h, g])}）。",
-            f"Most often mistaken is {a_en}: {percent(wrong[g, h])} are taken for {b_en} (the other way round "
-            f"{percent(wrong[h, g])}).",
-        ),
-        "values": {"group": kinds[g], "taken_for": kinds[h], "share": wrong[g, h], "other_way": wrong[h, g]},
-    }
+    if result["p"] < 0.05 and wrong[g, h] >= 0.1:
+        text += (
+            f"最常见的错法是把 {quoted(kinds[g])} 当成 {quoted(kinds[h])}（{percent(wrong[g, h])}；反过来是 "
+            f"{percent(wrong[h, g])}）。"
+        )
+        text_en += (
+            f" The commonest mistake is to take {quoted(kinds[g], False)} for {quoted(kinds[h], False)} "
+            f"({percent(wrong[g, h])}; the other way round {percent(wrong[h, g])})."
+        )
+        values |= {"group": kinds[g], "taken_for": kinds[h], "share": wrong[g, h], "other_way": wrong[h, g]}
+    return {"text": both(text, text_en), "values": values}
 
 
 def leaning(row, kinds, target, zh=True):
@@ -833,7 +876,7 @@ def relied_on(result, ranking, kinds, target, taxonomy):
     stable_en = percent(few) if percent(few) == percent(many) else f"{percent(few)} to {percent(many)}"
     return {
         "text": both(
-            f"模型最依赖 {len(clear)} 个特征：{some(listed, 5)}。它们的重要性超过打乱后最好的特征（校正后 p < 0.05），"
+            f"模型最依赖 {len(clear)} 个特征：{some(listed, 5)}。它们的重要性超过打乱标签后最好的特征（校正后 p < 0.05），"
             f"在 {stable} 的模型里排进前 10 名。",
             f"The model relies most on {len(clear)} features: {some(listed_en, 5, zh=False)}. Their importance exceeds "
             f"that of the best feature after shuffling (adjusted p < 0.05); they are among the top 10 in {stable_en} "
@@ -942,7 +985,7 @@ def about_meaning(kinds, side, taxonomy, table):
     limits = [
         both(
             "重要的特征只是对预测有用，不等于是它们造成了差别，也不等于单独检验会显著；要看哪些类群的丰度不同，"
-            "请看差异分析。",
+            "请看“组间差异类群”。",
             "Important features are useful for the prediction. That does not make them the cause, nor significant when "
             "tested alone; see the differential abundance analysis for that.",
         )
