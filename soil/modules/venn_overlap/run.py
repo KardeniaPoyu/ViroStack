@@ -502,8 +502,11 @@ def method(levelled, take, sizes, every, block):
 
 
 def not_whole(values):
-    """(zh, en) telling the reader why a count of features is not a whole number."""
-    if all(float(v).is_integer() for v in values):
+    """(zh, en) telling the reader why a count of features is not a whole number.
+
+    Only when one is printed with a decimal: 58.99992 reads as 59, and a note on it would puzzle.
+    """
+    if all("." not in number(float(v)) for v in values):
         return "", ""
     return (
         "（统一深度后每个特征被测到的概率是算出来的，所以个数是期望值，不是整数）",

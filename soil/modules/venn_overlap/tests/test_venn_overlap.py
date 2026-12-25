@@ -293,3 +293,14 @@ def test_a_count_that_is_not_whole_says_why(tmp_path):
     record, tables = run(tmp_path, abundance, table, group="group")
     assert not all(float(v).is_integer() for v in tables["regions"]["features"])
     assert "个数是期望值" in zh(record["findings"])
+
+
+def test_a_count_that_rounds_to_a_whole_number_is_left_alone(tmp_path):
+    """58.99992 is written 59; a note saying it is not whole would only puzzle the reader."""
+    rng = np.random.default_rng(11)
+    groups = ["A"] * 6 + ["B"] * 6
+    abundance, table = soils(rng, groups, taxa=60, reads=[3000] * 6 + [3300] * 6)
+    record, tables = run(tmp_path, abundance, table, group="group")
+    shown = tables["regions"]["features"]
+    assert not all(float(v).is_integer() for v in shown) and all(abs(v - round(v)) < 0.05 for v in shown)
+    assert "个数是期望值" not in zh(record["findings"])
