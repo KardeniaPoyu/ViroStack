@@ -59,7 +59,11 @@ def read_tree(path):
 
 
 def load_tree(path, features):
-    """The tree of the features it has, with everything else pruned; and the features it lacks."""
+    """The tree of the features it has, with everything else pruned; the features it lacks; negative branches.
+
+    FastTree and RAxML write small negative branch lengths. They are read as zero, which shortens every
+    distance through them, so their number is returned and the report names it.
+    """
     parent, length, name = read_tree(path)
     inner = np.zeros(len(parent), bool)
     inner[parent[1:]] = True
@@ -85,6 +89,7 @@ def load_tree(path, features):
         )
     if np.isnan(length[1:]).any():
         raise c.TableError(f"{path}: the tree has branches without a length; use a tree with branch lengths")
+    negative = int((length[1:] < 0).sum())
     length = np.maximum(length, 0.0)
     length[0] = 0.0
     keep = np.zeros(len(parent), bool)
@@ -98,7 +103,7 @@ def load_tree(path, features):
     order += [n for n in range(len(parent) - 1, -1, -1) if keep[n] and inner[n]]
     new = {old: i for i, old in enumerate(order)}
     lifted = np.array([new[parent[n]] if parent[n] >= 0 else -1 for n in order])
-    return Tree(tips, lifted, length[order]), [f for f in features if f not in where]
+    return Tree(tips, lifted, length[order]), [f for f in features if f not in where], negative
 
 
 def nearest(tree, present):

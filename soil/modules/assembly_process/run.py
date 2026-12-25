@@ -494,7 +494,16 @@ def main():
             "No tree, so selection and dispersal cannot be told apart.",
         )
     else:
-        tree, lacking = phylo.load_tree(inputs["tree"], features)
+        tree, lacking, negative = phylo.load_tree(inputs["tree"], features)
+        if negative:
+            limits.append(
+                text(
+                    f"树里有 {negative} 条枝长是负数（FastTree、RAxML 常这样写），已当作 0。"
+                    "经过这些枝的系统发育距离会偏小，βNTI 跟着偏，最好用把负枝长处理过的树重跑。",
+                    f"{negative} branch lengths of the tree are negative (FastTree and RAxML write them so) "
+                    "and were read as zero; distances through them come out shorter and beta-NTI with them.",
+                )
+            )
         place = {f: i for i, f in enumerate(features)}
         tips = np.array([place[t] for t in tree.tips])
         share = (table[tips].sum(axis=0) / depth).min()

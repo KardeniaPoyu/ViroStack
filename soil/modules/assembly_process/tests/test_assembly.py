@@ -26,7 +26,7 @@ def tree_of(tmp_path, newick, features):
 
 
 def test_turnover_by_hand(tmp_path):
-    tree, lacking = tree_of(tmp_path, "((a:1,b:2)90:3,(c:1,'d e':1):1,x:9);", ["a", "b", "c", "d e", "z"])
+    tree, lacking, _ = tree_of(tmp_path, "((a:1,b:2)90:3,(c:1,'d e':1):1,x:9);", ["a", "b", "c", "d e", "z"])
     assert lacking == ["z"] and tree.tips == ["a", "b", "c", "d e"]
     # Sample 1 is all a; sample 2 is 3/4 b, 1/4 c. a->b is 3; b->a is 3, c->a is 1+1+3+1 = 6.
     shares = np.array([[1, 0], [0, 0.75], [0, 0.25], [0, 0]], dtype=np.float32)
@@ -38,7 +38,7 @@ def test_turnover_by_hand(tmp_path):
 
 def test_turnover_and_distances_equal_picante(tmp_path):
     counts = c.read_abundance(HERE / "reference.tsv", counts=True)
-    tree, _ = phylo.load_tree(HERE / "reference.nwk", list(counts.index))
+    tree, _, _ = phylo.load_tree(HERE / "reference.nwk", list(counts.index))
     mine = phylo.turnover(tree, (counts / counts.sum()).to_numpy(np.float32))[0]
     theirs = np.array(REFERENCE["bmntd"], dtype=float)
     off = ~np.eye(len(mine), dtype=bool)
@@ -78,7 +78,7 @@ def test_a_deep_tree_does_not_overflow(tmp_path):
     text = "t0:1"
     for i in range(1, 4000):
         text = f"({text},t{i}:1):1"
-    tree, _ = tree_of(tmp_path, text.rsplit(":", 1)[0] + ";", [f"t{i}" for i in range(4000)])
+    tree, _, _ = tree_of(tmp_path, text.rsplit(":", 1)[0] + ";", [f"t{i}" for i in range(4000)])
     assert len(tree.tips) == 4000
 
 
@@ -138,7 +138,7 @@ def community(kind, seed, features=150, samples=8, clades=25):
 
 def shares_of(kind, seed, tmp_path):
     newick, table, names, _ = community(kind, seed)
-    tree, _ = tree_of(tmp_path, newick, names)
+    tree, _, _ = tree_of(tmp_path, newick, names)
     parts = {**run.null_model(table, tree, np.arange(len(names)), SETTINGS, "main", 1), "size": 8}
     return parts, {r["process"]: r["share"] for r in run.process_shares(parts, np.arange(8))}
 
@@ -163,7 +163,7 @@ def test_signal_only_where_relatives_are_alike(tmp_path):
         p = []
         for seed in range(40):
             newick, table, names, optima = community("selection", seed, clades=clades)
-            tree, _ = tree_of(tmp_path, newick, names)
+            tree, _, _ = tree_of(tmp_path, newick, names)
             environment = pd.DataFrame({"ph": optima})
             rows, _ = run.test_signal(
                 table, tree, np.arange(len(names)), environment, {"randomizations": 99, "seed": 1}
@@ -178,7 +178,7 @@ def test_groups_from_one_population_do_not_differ(tmp_path):
     low = []
     for seed in range(40):
         newick, table, names, _ = community("selection", seed, features=80, samples=12)
-        tree, _ = tree_of(tmp_path, newick, names)
+        tree, _, _ = tree_of(tmp_path, newick, names)
         settings = {"randomizations": 99, "seed": 1}
         parts = {**run.null_model(table, tree, np.arange(len(names)), settings, "main", 1), "size": 12}
         labels, blocks = ["a", "b"] * 6, np.repeat(np.arange(6), 2)
@@ -272,7 +272,7 @@ def test_a_tree_whose_branches_are_all_zero_is_explained(tmp_path):
     """Collapsed polytomies leave every tip at distance 0: nothing can be told about relatives."""
     abundance, groups, newick = tables(12)
     flat = re.sub(r":[0-9.eE+-]+", ":0.0", newick)
-    tree, tips = tree_of(tmp_path, flat, list(abundance.index))
+    tree, tips, _ = tree_of(tmp_path, flat, list(abundance.index))
     assert phylo.signal(tree, np.arange(20), np.eye(20), 19, np.random.default_rng(1)) is None
     done, record = go(tmp_path / "x", abundance, groups, flat, group="land")
     assert done.returncode == 0 and record["state"] == "completed"
@@ -287,7 +287,7 @@ def test_a_tree_written_with_underscores_still_matches_names_with_spaces(tmp_pat
     written = newick
     for i in range(len(abundance)):
         written = written.replace(f"OTU{i + 1:03d}", f"类群_{i + 1}")
-    tree, missing = tree_of(tmp_path, written, list(abundance.index))
+    tree, missing, _ = tree_of(tmp_path, written, list(abundance.index))
     assert tree.tips == list(abundance.index) and not missing
     done, record = go(tmp_path / "x", abundance, groups, written, group="land")
     assert done.returncode == 0 and record["state"] == "completed"
@@ -301,5 +301,21 @@ def test_two_features_never_share_one_tip(tmp_path):
     names[0], names[1] = "类群 1", "类群_1"
     abundance.index = names
     written = newick.replace(f"OTU{1:03d}", "类群_1").replace(f"OTU{2:03d}", "OTU002")
-    tree, missing = tree_of(tmp_path, written, names)
+    tree, missing, _ = tree_of(tmp_path, written, names)
     assert len(set(tree.tips)) == len(tree.tips) and missing == ["类群 1"]
+
+
+def test_negative_branch_lengths_are_counted_and_named(tmp_path):
+    """FastTree writes them; reading them as zero shortens distances, so the report has to say so."""
+    tree, _, negative = tree_of(tmp_path, "((a:1,b:-0.02)90:3,(c:1,d:-0.5):1);", ["a", "b", "c", "d"])
+    assert negative == 2 and tree.length.min() == 0
+    abundance, groups, newick = tables(12)
+    parts = re.split(r"(:[0-9.eE+-]+)", newick)
+    turned = 0
+    for i, part in enumerate(parts):
+        if part.startswith(":") and i % 10 == 1:
+            parts[i], turned = ":-" + part[1:], turned + 1
+    done, record = go(tmp_path / "x", abundance, groups, "".join(parts), group="land")
+    assert done.returncode == 0
+    said = " ".join(v["zh"] for v in record["limits"])
+    assert f"树里有 {turned} 条枝长是负数" in said and "已当作 0" in said
