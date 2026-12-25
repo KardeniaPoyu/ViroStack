@@ -24,10 +24,13 @@ METHOD = {
     "zh": "按通路定义表（默认是模块自带的 11 条土壤氮、硫、碳、磷通路，见 README）数每个基因组走通了几步："
     "一步只要有它的任一个 KO 号就算走通。缺步的通路不直接算“没有”：如果仅凭基因组缺失就足以解释所有缺的步"
     "（缺失比例的 missing 次方 ≥ 5%），记为 unknown（不知道），否则才记 absent。"
+    "基因组丢的是一段段 contig，所以同一个操纵子里的几步会一起丢：通路表里 genes_together 写 yes 的通路"
+    "（nif、ure、mcr、pmo、cbb）整条按“一段”算，只要缺失比例本身 ≥ 5% 就记 unknown。"
     "互补指没有任何一个基因组走通、但这些基因组合起来走通的通路。给了丰度和分组时，比较各组中带有完整通路的"
     "基因组占多少丰度（t 检验，有共同区组时配对，BH 校正）。",
     "en": "Steps are counted from a pathway table (eleven soil pathways by default). A pathway with missing steps is "
-    "called unknown rather than absent when the genome's missing fraction alone could explain every missing step. "
+    "called unknown rather than absent when the genome's missing fraction alone could explain every missing step; "
+    "the steps of an operon are lost together, so pathways marked genes_together count as one piece. "
     "Complementarity means no genome runs the pathway whole but the genomes together do.",
 }
 QUALITY_COLUMNS = {
@@ -116,7 +119,10 @@ def main():
         return
     ko = ko[kept]
     table = m.completeness(pathways, ko)
-    table["verdict"] = m.verdict(table, quality["completeness"])
+    # A user's own pathway table need not have the column; then every pathway is judged step by step
+    nearness = pathways["genes_together"] if "genes_together" in pathways else pd.Series("no", pathways.index)
+    clustered = dict(zip(pathways["pathway"], nearness.eq("yes")))
+    table["verdict"] = m.verdict(table, quality["completeness"], clustered)
     c.write_table(out / "pathways.tsv", table.round(4))
     titles = dict(zip(pathways["pathway"], pathways.get("title_zh", pathways["pathway"])))
     # Figures keep English names: the shared plotting style has no font for Chinese
@@ -241,6 +247,19 @@ def main():
             "KO numbers come from annotation and some cover enzymes of different function (K10944 is both amoA and pmoA).",
         ),
     ]
+    partly = sorted(
+        titles.get(name, name) for name, kind in zip(pathways["pathway"], nearness) if kind == "partly"
+    )
+    if partly:
+        limits.append(
+            text(
+                f"{'、'.join(dict.fromkeys(partly))} 的几步只有一部分在同一个操纵子里，这里仍按“各步分开”算 absent。"
+                "在 3000 个基因、每次丢 20 个基因的模拟里，一条操纵子的三步在完整度 90% 时有 9% 的机会一起丢失，"
+                "分散的三步只有 0.08%；所以这几条通路的 absent 比别的更容易是丢失造成的。",
+                "Some steps of these pathways share an operon and some do not; they are still judged step by step, "
+                "so an absent verdict on them is more likely to be a loss than on a scattered pathway.",
+            )
+        )
     if left:
         limits.append(
             text(

@@ -81,22 +81,37 @@ def completeness(pathways: pd.DataFrame, ko: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def could_be_whole(missing: int, completeness_percent: float, risk: float = 0.05) -> bool:
-    """Whether every missing step could have been lost with the genome's missing part alone."""
+def could_be_whole(
+    missing: int, completeness_percent: float, risk: float = 0.05, together: bool = False
+) -> bool:
+    """Whether every missing step could have been lost with the genome's missing part alone.
+
+    What a MAG loses, it loses in pieces of contig, so steps that sit in one operon go together. Measured on
+    3000-gene genomes with 20-gene losses: three steps of one operon are all lost 9% of the time at 90%
+    completeness, where steps spread over the genome are lost together 0.08% of the time. With ``together``
+    the whole pathway counts as one piece, which is what the measurement says for an operon.
+    """
     if missing == 0:
         return True
     lost = max(0.0, 1 - completeness_percent / 100)
-    return bool(lost**missing >= risk)
+    return bool(lost >= risk) if together else bool(lost**missing >= risk)
 
 
-def verdict(table: pd.DataFrame, quality: pd.Series) -> pd.Series:
-    """present, unknown or absent for every genome and pathway; unknown is not absent."""
+def verdict(table: pd.DataFrame, quality: pd.Series, together: dict | None = None) -> pd.Series:
+    """present, unknown or absent for every genome and pathway; unknown is not absent.
+
+    ``together``: {pathway: whether its steps sit in one operon}, from the pathway table.
+    """
     out = []
     for _, row in table.iterrows():
         missing = row["steps"] - row["steps_found"]
         if missing == 0:
             out.append(PRESENT)
-        elif could_be_whole(missing, float(quality.get(row["genome"], 100.0))):
+        elif could_be_whole(
+            missing,
+            float(quality.get(row["genome"], 100.0)),
+            together=bool((together or {}).get(row["pathway"], False)),
+        ):
             out.append(UNKNOWN)
         else:
             out.append(MISSING)

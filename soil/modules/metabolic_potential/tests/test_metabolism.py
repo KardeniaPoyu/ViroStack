@@ -176,3 +176,42 @@ def test_mistakes_a_user_can_mend(tmp_path):
         groups=GROUPS,
     )
     assert done.returncode and "not in the KO table" in done.stderr
+
+
+def test_steps_of_one_operon_are_lost_together():
+    """A MAG loses pieces of contig: three steps of nif go with one piece, three scattered steps do not.
+
+    Measured on 3000-gene genomes losing 20 genes at a time: at 90% completeness an operon's three steps are
+    all lost 9% of the time, scattered ones 0.08%, so the operon stays unknown where the scattered call absent.
+    """
+    assert m.could_be_whole(3, 90.0, together=True)
+    assert not m.could_be_whole(3, 90.0)
+    assert not m.could_be_whole(3, 96.0, together=True)  # too whole to hide one piece either
+    table = pd.DataFrame(
+        {
+            "genome": ["g1", "g1"],
+            "pathway": ["nitrogen_fixation", "phosphate_scavenging"],
+            "steps": [3, 2],
+            "steps_found": [0, 0],
+        }
+    )
+    clustered = {"nitrogen_fixation": True, "phosphate_scavenging": False}
+    said = m.verdict(table, pd.Series({"g1": 90.0}), clustered).tolist()
+    assert said == [m.UNKNOWN, m.MISSING]
+    shipped = m.read_pathways(MODULE / "pathways.tsv")
+    assert set(shipped["genes_together"]) <= {"yes", "partly", "no"}
+    assert (shipped.loc[shipped["pathway"] == "nitrogen_fixation", "genes_together"] == "yes").all()
+
+
+def test_a_pathway_half_in_an_operon_is_named(tmp_path):
+    """ammonia_oxidation and sulfate_reduction are judged step by step; the report owns up to it."""
+    done = run(
+        tmp_path / "out",
+        "min_completeness=50",
+        ko=EXAMPLE / "ko.tsv",
+        quality=EXAMPLE / "quality.tsv",
+    )
+    assert done.returncode == 0, done.stderr
+    record = json.loads((tmp_path / "out/summary.json").read_text())
+    said = " ".join(limit["zh"] for limit in record["limits"])
+    assert "只有一部分在同一个操纵子里" in said and "9% 的机会一起丢失" in said
