@@ -8,6 +8,7 @@ import json
 import re
 from html import escape
 from pathlib import Path
+from typing import Iterable
 
 from .intake import CONFIG, RESULTS, ROLE_NAMES
 
@@ -15,6 +16,7 @@ NAME = "报告.html"
 SETTING_NAMES = {
     "group": "分组列",
     "block": "区组列",
+    "unit": "重复取样列",
     "variables": "环境因子",
     "latitude": "纬度列",
     "longitude": "经度列",
@@ -58,15 +60,18 @@ def bullets(items, kind: str = "") -> str:
     return f"<ul{f' class={kind}' if kind else ''}>" + "".join(f"<li>{e(i)}</li>" for i in items) + "</ul>"
 
 
-def in_soil_yaml(text: str, module: str) -> str:
-    """Advice written for the command line of a module, in the words of the file the reader has."""
+def in_soil_yaml(text: str, module: str, repeats: Iterable[str] = ()) -> str:
+    """Advice written for the command line of a module, in the words of the file the reader has.
+
+    Some modules have no setting for plots sampled repeatedly and ask for a block; soil.yaml keeps the two
+    apart, so a column that ``repeats`` names is written there as the unit.
+    """
 
     def line(name: str, value: str) -> str:
+        name = "unit" if name == "block" and value in repeats else name
         if re.search(r"[:#{}\[\],&*?|<>=!%@`'\"]", value):
             value = json.dumps(value, ensure_ascii=False)
-        # A plot that repeats is written as the block too: the modules see that it lies in one group
-        name = "block" if name == "unit" else name
-        if name in ("block", "group"):
+        if name in ("block", "group", "unit"):
             return f"在 {CONFIG} 里写“{name}: {value}”"
         return f"在 {CONFIG} 里写“settings: {{{module}: {{{name}: {value}}}}}”"
 
@@ -76,11 +81,38 @@ def in_soil_yaml(text: str, module: str) -> str:
     return re.sub(r"(?:加|用)? ?--set (\w+)=([^\s，。；）]+)", lambda m: line(m[1], m[2]), text)
 
 
+def reworded(record: dict, module: str, repeats: Iterable[str]) -> dict:
+    """The record of a module with its advice as this reader can follow it."""
+    for text in (*(f["text"] for f in record["findings"]), *record["limits"]):
+        text["zh"] = in_soil_yaml(text["zh"], module, repeats)
+    return record
+
+
+def topic(limit: str) -> str:
+    """What a limit is about: the line it asks for in soil.yaml, else its own words."""
+    advice = re.search(rf"在 {re.escape(CONFIG)} 里写“([^”]+)”", limit)
+    return advice[1] if advice else limit
+
+
+def common_limits(done: list[tuple[str, dict, dict]]) -> dict[str, tuple[str, list[str]]]:
+    """Limits that several analyses give, {topic: (the fullest text, titles)}: said once, above the findings."""
+    found: dict[str, dict[str, str]] = {}
+    for _, entry, record in done:
+        for limit in record["limits"]:
+            found.setdefault(topic(limit["zh"]), {})[entry["title"]] = limit["zh"]
+    result = {}
+    for about, by_title in found.items():
+        titles, texts = list(by_title), by_title.values()
+        if len(titles) > 1:
+            result[about] = (max(texts, key=len), titles)
+    return result
+
+
 def shown(record: dict) -> list[dict]:
     return [f for f in record["figures"] if f["file"].lower().endswith(".png")]
 
 
-def key_card(name: str, record: dict, base: Path) -> str:
+def key_card(name: str, record: dict, base: Path, said: Iterable[str] = ()) -> str:
     figures = shown(record)
     image = ""
     if figures:
@@ -88,11 +120,11 @@ def key_card(name: str, record: dict, base: Path) -> str:
             f'<a href="#{e(name)}"><img alt="{e(figures[0]["title"]["zh"])}" '
             f'src="{picture(base / figures[0]["file"], 640)}"></a>'
         )
-    limit = record["limits"][0]["zh"] if record["limits"] else ""
-    limit = f'<p class="limit">局限：{e(in_soil_yaml(limit, name))}</p>' if limit else ""
+    limit = next((i["zh"] for i in record["limits"] if topic(i["zh"]) not in said), "")
+    limit = f'<p class="limit">局限：{e(limit)}</p>' if limit else ""
     return (
         f'<div class="card key{"" if image else " alone"}">{image}<div>'
-        f'<p class="lead">{e(in_soil_yaml(record["findings"][0]["text"]["zh"], name))}</p>{limit}'
+        f'<p class="lead">{e(record["findings"][0]["text"]["zh"])}</p>{limit}'
         f'<p class="soft"><a href="#{e(name)}">看这项分析的全部结果</a></p></div></div>'
     )
 
@@ -100,7 +132,7 @@ def key_card(name: str, record: dict, base: Path) -> str:
 def section(name: str, entry: dict, record: dict, base: Path) -> str:
     parts = [f'<section class="card" id="{e(name)}"><h3>{e(entry["title"])}</h3>']
     parts.append(f'<p class="soft">{e(record["question"]["zh"])}</p>')
-    parts.append(bullets(in_soil_yaml(f["text"]["zh"], name) for f in record["findings"]))
+    parts.append(bullets(f["text"]["zh"] for f in record["findings"]))
     for item in shown(record):
         parts.append(
             f'<figure><img alt="{e(item["title"]["zh"])}" src="{picture(base / item["file"])}">'
@@ -108,7 +140,7 @@ def section(name: str, entry: dict, record: dict, base: Path) -> str:
         )
     if record["limits"]:
         parts.append('<div class="limit"><b>这项分析不能说明什么</b>')
-        parts.append(bullets(in_soil_yaml(i["zh"], name) for i in record["limits"]) + "</div>")
+        parts.append(bullets(i["zh"] for i in record["limits"]) + "</div>")
     if record["tables"]:
         links = "".join(
             f'<li><a href="modules/{e(name)}/{e(t["file"])}">{e(t["file"])}</a>：{e(t["title"]["zh"])}</li>'
@@ -157,6 +189,7 @@ def build(folder: Path, state: dict, changed: bool = False) -> Path:
             other.append((name, entry))
             continue
         record = json.loads(record_path.read_text(encoding="utf-8"))
+        record = reworded(record, name, state.get("repeats", ()))
         (done if record["state"] == "completed" else unsuited).append((name, entry, record))
     page = ["<h1>土壤群落分析报告</h1>"]
     count = f"，{state['samples']} 个样品" if state.get("samples") else ""
@@ -176,20 +209,24 @@ def build(folder: Path, state: dict, changed: bool = False) -> Path:
             '<div class="card warn"><b>先核对这几条。</b>这是程序看表猜的，猜错了下面的结果就不对：'
             f"{bullets(state['guesses'])}要改就在 soil.yaml 里写明，再运行一次。</div>"
         )
+    common = common_limits(done)
+    if common:
+        items = [f"{text}（{'、'.join(titles)}都有这一条）" for text, titles in common.values()]
+        page.append(f'<div class="card warn"><b>好几项分析都有的提醒</b>{bullets(items)}</div>')
     page.append("<h2>主要发现</h2>")
     leading = [item for item in done if item[2]["findings"]]
     if leading:
         page.append('<p class="soft">每项分析的第一条结论。</p>')
     else:
         page.append("<p>没有得到结论，原因见下面。</p>")
-    page += [key_card(name, record, results / "modules" / name) for name, _, record in leading]
+    page += [key_card(name, record, results / "modules" / name, common) for name, _, record in leading]
     if done:
         page.append("<h2>每项分析的全部结果</h2>")
         page += [section(name, entry, record, results / "modules" / name) for name, entry, record in done]
     if unsuited or other:
         page.append('<h2 id="undone">没有做成的分析</h2>')
         for name, entry, record in unsuited:
-            limits = bullets(in_soil_yaml(i["zh"], name) for i in record["limits"])
+            limits = bullets(i["zh"] for i in record["limits"])
             page.append(
                 f'<div class="card" id="{e(name)}"><h3>{e(entry["title"])}：这组数据不适用</h3>'
                 f'<p class="soft">{e(record["question"]["zh"])}</p>{limits}</div>'

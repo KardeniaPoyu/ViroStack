@@ -11,6 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import community  # noqa: E402
 import soil  # noqa: E402
 from app import intake, report, runner  # noqa: E402
 
@@ -137,15 +138,76 @@ def test_what_could_mean_two_things_stops_with_its_place(tmp_path, abundance, gr
 def test_columns_are_guessed_and_the_configuration_wins(tmp_path):
     folder = put(tmp_path / "d", 丰度__csv=ABUNDANCE, 分组__csv=GROUPS.replace("6.4", "未测"))
     found = read(folder)
-    assert found.roles == {"group": "treat", "block": "plot", "variables": ["pH"]}
+    assert found.roles == {"group": "treat", "block": "plot", "unit": None, "variables": ["pH"]}
     assert list(clean(found, "groups")["pH"]) == ["6.1", "6.2", "6.3", "NA"] and len(found.guesses) == 3
     put(folder, soil__yaml="分组列：plot\nblock: 无\n环境因子列: []\n")
     found = read(folder)
-    assert found.roles == {"group": "plot", "block": None, "variables": []} and not found.guesses
+    assert found.roles == {"group": "plot", "block": None, "unit": None, "variables": []}
+    assert not found.guesses
     put(folder, soil__yaml="group: 土地\n")
     assert "不在分组表里" in read(folder).problems[0]
     put(folder, soil__yaml="gruop: treat\n")
     assert "不认识“gruop”" in read(folder).problems[0]
+
+
+def split_plots(**named):
+    """Two treatments in each of three blocks, a plot of each, two cores of every plot: 12 samples."""
+    rows, cores = ["sample,treat,block,plot,pH"], []
+    for i in range(12):
+        treat, block = "对照施肥"[2 * (i % 2) :][:2], f"B{i // 4}"
+        rows.append(f"S-{i},{treat},{block},{named.get('plot', '{block}{treat}').format(**locals())},{5 + i}")
+        cores.append(f"S-{i}")
+    table = [
+        f"id,{','.join(cores)}",
+        *(f"f{k},{','.join(str(k * i + 1) for i in range(12))}" for k in (1, 2)),
+    ]
+    return {"groups__csv": "\n".join(rows) + "\n", "abundance__csv": "\n".join(table) + "\n"}
+
+
+def test_blocks_and_repeated_cores_are_told_apart(tmp_path, modules):
+    """A published experiment had both: following the report, its reader would have lost the blocks."""
+    both = "{group: {default: '', zh: 组, en: g}, block: {default: '', zh: 区组, en: b}, unit: {default: '', zh: 地, en: u}}"
+    inputs = "abundance: {required: true, zh: 丰度, en: a}\n  groups: {required: true, zh: 分组, en: g}"
+    modules("knows", inputs=inputs, settings=both)
+    modules("merges", inputs=inputs, settings=both.replace(", unit: {default: '', zh: 地, en: u}", ""))
+    folder = put(tmp_path / "d", **split_plots())
+
+    def planned():
+        found, tasks = runner.plan(folder, modules.root)
+        return found, {t.name: (t.settings.get("block"), t.settings.get("unit")) for t in tasks}
+
+    found, given = planned()
+    assert not found.problems and found.roles["variables"] == ["pH"]
+    assert given == {"knows": ("block", "plot"), "merges": ("block", None)}
+    assert any("把“plot”相同的样品当作同一块地的重复取样" in x for x in found.guesses)
+    assert any("12 个样品，独立的只有 6 个" in x for x in found.notes)
+    # Without blocks, a module that merges the samples of a block is given the plots as one
+    put(folder, soil__yaml="block: 无\nunit: plot\n")
+    assert planned()[1] == {"knows": (None, "plot"), "merges": ("plot", None)}
+    put(folder, soil__yaml="unit: 无\n")
+    assert planned()[1] == {"knows": ("block", None), "merges": ("block", None)}
+    # what cannot be a repeated plot is refused with the way out
+    put(folder, soil__yaml="unit: block\nblock: 无\n")
+    assert "“B0”跨了不止一个“treat”：对照、施肥" in planned()[0].problems[0]
+    assert "请改成 block: block" in planned()[0].problems[0]
+    put(folder, soil__yaml="unit: plot\nblock: block\n", **split_plots(plot="{treat}号"))
+    assert "“对照号”跨了不止一个“block”：B0、B1、B2" in planned()[0].problems[0]
+
+
+def test_modules_run_side_by_side_use_one_thread_each(tmp_path, modules, monkeypatch):
+    """Eleven analyses took 5 min 48 s when three at a time started four threads each, and half of it so."""
+    body = "import os\nprint(os.environ.get('OPENBLAS_NUM_THREADS'), os.environ['OMP_NUM_THREADS'])" + WRITE
+    modules("m", body)
+    folder = put(tmp_path / "d", abundance__csv=ABUNDANCE, groups__csv=GROUPS)
+    for name in runner.THREADS:
+        monkeypatch.delenv(name, raising=False)
+    assert soil.main(["run", str(folder), "--modules", str(modules.root)]) == 0
+    log = folder / intake.RESULTS / "logs/m.txt"
+    assert log.read_text().split() == ["1", "1"]
+    monkeypatch.setenv("OMP_NUM_THREADS", "3")  # who sets it knows why
+    put(folder, abundance__csv=ABUNDANCE.replace("8", "9"))
+    assert soil.main(["run", str(folder), "--modules", str(modules.root)]) == 0
+    assert log.read_text().split() == ["1", "3"]
 
 
 def test_the_guessed_groups_are_not_75_samples_against_3(tmp_path):
@@ -188,8 +250,11 @@ def test_a_missing_rank_is_replaced_by_the_nearest(tmp_path, modules):
 def test_advice_is_given_in_the_words_of_soil_yaml():
     said = report.in_soil_yaml
     assert said("p 值会偏小；请加 --set unit=采样 地 重跑。", "alpha_diversity") == (
-        "p 值会偏小；请在 soil.yaml 里写“block: 采样 地”再运行一次。"
+        "p 值会偏小；请在 soil.yaml 里写“unit: 采样 地”再运行一次。"
     )
+    # A module without a setting for the unit asks for a block: one column gets one name in soil.yaml
+    assert said("加 --set block=core 重跑", "x", ["core"]) == "在 soil.yaml 里写“unit: core”再运行一次"
+    assert said("加 --set block=pair 重跑", "x", ["core"]) == "在 soil.yaml 里写“block: pair”再运行一次"
     assert said("请加 --set permutations=900 重跑。", "cooccurrence_network") == (
         "请在 soil.yaml 里写“settings: {cooccurrence_network: {permutations: 900}}”再运行一次。"
     )
@@ -344,6 +409,42 @@ def test_the_report_only_quotes_the_records(tmp_path):
     part = re.search(r'<section class="card" id="composition">(.*?)</section>', page, re.S).group(1)
     items = re.findall(r"<li>([^<]+)</li>", part)
     assert items == [f["text"]["zh"] for f in record["findings"]] + [v["zh"] for v in record["limits"]]
+
+
+def test_a_reminder_many_analyses_share_is_said_once_and_their_own_limits_are_seen(tmp_path):
+    """Eight analyses warned of the same repeated samples: the first page said it eight times and nothing else."""
+    plain = "plot 列里有重复取样；请加 --set block=plot 重跑。"
+    fuller = "plot 列里有重复取样：p1（3 个）、p2（2 个）；请加 --set block=plot 重跑。确实独立的可以不管。"
+    limits = {
+        "one": [plain, "一的局限。"],
+        "two": [fuller, "二的局限。"],
+        "three": ["三的局限。", "三的第二条。"],
+    }
+    entries = {}
+    for name, given in limits.items():
+        folder = tmp_path / intake.RESULTS / "modules" / name
+        folder.mkdir(parents=True)
+        same = {"zh": "同", "en": "same"}
+        community.write_summary(
+            folder / "summary.json",
+            module=name,
+            question=same,
+            method=same,
+            findings=[{"text": {"zh": f"{name} 的结论。", "en": "x"}, "values": {}}],
+            limits=[{"zh": text, "en": "x"} for text in given],
+        )
+        entries[name] = {"status": "done", "title": f"分析 {name}", "question": "问", "tools": []}
+    state = {"modules": entries, "finished": "", "guesses": [], "found": {}, "changes": [], "notes": []}
+    page = report.build(tmp_path, state).read_text(encoding="utf-8")
+    first, rest = page.split("每项分析的全部结果")
+    told = "p1（3 个）、p2（2 个）；请在 soil.yaml 里写“block: plot”再运行一次。确实独立的可以不管。（分析 one、分析 two都有这一条）"
+    assert first.count("重复取样") == 1 and told in first
+    assert re.findall(r'<p class="limit">局限：(.*?)</p>', first) == [
+        "一的局限。",
+        "二的局限。",
+        "三的局限。",
+    ]
+    assert rest.count("重复取样") == 2  # each analysis still lists all of its limits
 
 
 def test_a_table_is_only_turned_round_when_most_of_it_says_so(tmp_path):

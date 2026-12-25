@@ -58,6 +58,7 @@ LONGITUDE = r"^(lon|long|lng|longitude|经度|东经)$"
 CONFIG_KEYS = {
     "group": {"group", "分组列", "分组"},
     "block": {"block", "区组列", "区组"},
+    "unit": {"unit", "重复取样列", "重复取样"},
     "environment": {"environment", "环境因子列", "环境因子"},
     "skip": {"skip", "跳过", "跳过的模块"},
     "files": {"files", "文件"},
@@ -77,7 +78,7 @@ class Intake:
     tables: dict[str, pd.DataFrame] = field(default_factory=dict)  # the cleaned ones, to be written
     paths: dict[str, Path] = field(default_factory=dict)  # inputs handed on as they are
     found: dict[str, str] = field(default_factory=dict)  # role: file name the user knows
-    roles: dict = field(default_factory=dict)  # group, block, variables, latitude, longitude
+    roles: dict = field(default_factory=dict)  # group, block, unit, variables, latitude, longitude
     problems: list[str] = field(default_factory=list)
     changes: list[str] = field(default_factory=list)
     guesses: list[str] = field(default_factory=list)
@@ -624,7 +625,7 @@ def check_labels(kind: str, column: str, values: pd.Series, samples: pd.Series) 
 
 def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
     config, columns = out.config, [n for n in groups.columns if n != "sample"]
-    for role in ("group", "block"):
+    for role in ("group", "block", "unit"):
         if config.get(role) and config[role] not in columns:
             raise Unclear(
                 f"soil.yaml 里写的 {role} 列“{config[role]}”不在分组表里；有的列是 {some(columns)}。"
@@ -679,25 +680,56 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
             out.notes.append(
                 f"这些组不到 3 个样品：{some(few)}。组间检验多半做不了；每组至少 3 个、最好 5 个以上独立样品。"
             )
-    block = config.get("block")
-    if not block and "block" not in config:
-        options = [n for n in hinted_block if n != group and levels[n].max() > 1]
+    block, unit = config.get("block"), config.get("unit")
+    places = [n for n in hinted_block if n not in (group, block, unit) and levels[n].max() > 1]
+
+    def inside(name, outer):
+        """Does every value of one column lie in a single value of the other?"""
+        return outer and (groups.groupby(name)[outer].nunique() == 1).all()
+
+    if "block" not in config:
+        options = [n for n in places if not inside(n, group)]
         if options:
             block = options[0]
             rest = f"（另外还有 {some(options[1:])}）" if options[1:] else ""
             out.guesses.append(
                 f"把“{block}”当作区组{rest}：同一个{block}里的样品不算互相独立。不对就在 soil.yaml 里写 block: 列名，没有就写 block: 无。"
             )
+    if "unit" not in config and not (block and inside(block, group)):
+        options = [n for n in places if n != block and inside(n, group) and (not block or inside(n, block))]
+        if options:
+            unit = options[0]
+            rest = f"（另外还有 {some(options[1:])}）" if options[1:] else ""
+            out.guesses.append(
+                f"把“{unit}”相同的样品当作同一块地的重复取样{rest}：先合并成一个再比较。不对就在 soil.yaml 里写 unit: 列名，没有就写 unit: 无。"
+            )
     if block:
         check_labels("区组列", block, groups[block], groups["sample"])
-        if group and all(groups.groupby(block)[group].nunique() == 1):
+        if inside(block, group):
             out.notes.append(
                 f"每个“{block}”只出现在一个“{group}”里，所以能比较的独立单位是“{block}”，不是样品，可用的重复比看上去少。"
+            )
+    if unit:
+        check_labels("重复取样列", unit, groups[unit], groups["sample"])
+        for outer, advice in (
+            (group, f"每个取值里几种处理都有的是区组，请改成 block: {unit}。"),
+            (block, "不同区组里的地块请用不同的编号。"),
+        ):
+            if outer and not inside(unit, outer):
+                values = groups.groupby(unit, sort=False)[outer].unique()
+                name, several = next((k, v) for k, v in values.items() if len(v) > 1)
+                raise Unclear(
+                    f"重复取样列“{unit}”里的“{name}”跨了不止一个“{outer}”：{some(several)}。"
+                    f"重复取的几份必须来自同一块地。{advice}"
+                )
+        if levels[unit].max() > 1:
+            out.notes.append(
+                f"“{unit}”相同的样品会先合并：{len(groups)} 个样品，独立的只有 {len(levels[unit])} 个。"
             )
 
     variables, place, unused = [], {}, []
     for column in columns:
-        if column in (group, block):
+        if column in (group, block, unit):
             continue
         for key, words in (("latitude", LATITUDE), ("longitude", LONGITUDE)):
             if re.match(words, label(column)):
@@ -732,7 +764,7 @@ def choose_columns(name: str, groups: pd.DataFrame, out: Intake) -> None:
         out.guesses.append(f"把这些数字列当作环境因子：{some(variables, 20)}。")
     if unused:
         out.notes.append(f"分组表里没有用到的列：{some(unused)}。")
-    out.roles = {"group": group, "block": block, "variables": variables, **place}
+    out.roles = {"group": group, "block": block, "unit": unit, "variables": variables, **place}
 
 
 # --- everything ----------------------------------------------------------------------------------------------
@@ -754,7 +786,7 @@ def read_config(folder: Path) -> dict:
         name = next((k for k, words in CONFIG_KEYS.items() if key in words), None)
         if name is None:
             raise Unclear(f"{CONFIG} 里不认识“{key}”；可以写的有 {some(CONFIG_KEYS)}。")
-        if name in ("group", "block"):
+        if name in ("group", "block", "unit"):
             value = None if value in (None, False, "无", "none") else str(value)
         elif name in ("environment", "skip", "drop_samples"):
             value = [str(v) for v in (value if isinstance(value, list) else [] if value is None else [value])]

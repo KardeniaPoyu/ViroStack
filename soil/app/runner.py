@@ -1,8 +1,9 @@
 """Decide which modules can run on what was found, run them, and remember what need not run again.
 
 Nothing here names a module. A folder in ``modules/`` says in its module.yaml which inputs it reads; an input
-is matched by name. Five settings are filled in from the groups table when a module declares them:
-``group``, ``block``, ``variables`` (numeric soil properties), ``latitude`` and ``longitude``.
+is matched by name. Six settings are filled in from the groups table when a module declares them: ``group``,
+``block``, ``unit`` (samples that repeat each other), ``variables`` (numeric soil properties), ``latitude`` and
+``longitude``.
 """
 
 from __future__ import annotations
@@ -20,12 +21,16 @@ from pathlib import Path
 import yaml
 
 import check as checker
+from community import design
 
 from .intake import CONFIG, RANKS, RESULTS, ROLE_NAMES, Intake, prepare, some, write
 
 ROOT = Path(__file__).resolve().parents[1]
-ROLE_SETTINGS = ("group", "block", "variables", "latitude", "longitude")
+ROLE_SETTINGS = ("group", "block", "unit", "variables", "latitude", "longitude")
 STATE = "state.json"
+# Several modules run at a time, and each would start as many threads for its matrices as there are cores. They
+# then wait for each other: a run of 11 took twice as long. One thread gives the same numbers.
+THREADS = {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
 
 
 @dataclass
@@ -93,6 +98,10 @@ def plan(folder: Path, modules: Path) -> tuple[Intake, list[Task]]:
         for name in ROLE_SETTINGS:
             if name in declared and intake.roles.get(name):
                 task.settings[name] = intake.roles[name]
+        if "block" in declared and "unit" not in declared and not intake.roles.get("block"):
+            # Such a module makes one sample of those of one group in one block
+            if intake.roles.get("unit"):
+                task.settings["block"] = intake.roles["unit"]
         given = (intake.config.get("settings") or {}).get(task.name) or {}
         unknown = [n for n in given if n not in declared]
         if unknown:
@@ -199,7 +208,7 @@ def run_one(task: Task, paths: dict[str, Path], results: Path, before: dict, min
             done = subprocess.run(
                 command,
                 cwd=ROOT,
-                env={**env, "PYTHONIOENCODING": "utf-8"},
+                env={**THREADS, **env, "PYTHONIOENCODING": "utf-8"},
                 stdout=handle,
                 stderr=handle,
                 timeout=minutes * 60,
@@ -235,6 +244,13 @@ def save_state(results: Path, state: dict) -> None:
     os.replace(temporary, results / STATE)
 
 
+def repeats(intake: Intake) -> list[str]:
+    """Columns that name plots sampled repeatedly, as the modules see them: soil.yaml has a line for these."""
+    if "groups" not in intake.tables or not intake.roles.get("group"):
+        return []
+    return design.possible_repeats(intake.tables["groups"].set_index("sample"), intake.roles["group"])
+
+
 def run_all(folder: Path, intake: Intake, tasks: list[Task], jobs: int, minutes: float, say) -> dict:
     results = folder / RESULTS
     results.mkdir(exist_ok=True)
@@ -251,6 +267,7 @@ def run_all(folder: Path, intake: Intake, tasks: list[Task], jobs: int, minutes:
         "changes": intake.changes,
         "notes": intake.notes,
         "samples": len(intake.tables["groups"]) if "groups" in intake.tables else None,
+        "repeats": repeats(intake),
         "modules": {},
     }
 
