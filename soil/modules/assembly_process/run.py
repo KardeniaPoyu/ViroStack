@@ -34,6 +34,7 @@ UNKNOWN = "undetermined"
 ALL = "all samples"
 SIGNAL_FEATURES = 1000
 TREE_SHARE = 0.8
+FEW_PAIRS = 0.1  # share of pairs beyond chance that still counts as close to random sampling
 AT_LIMIT = 0.99  # a migration rate above this ran into its upper limit of 1
 NULLS = {
     "main": "所有样品做物种库，按出现频率抽类群",
@@ -98,6 +99,7 @@ def null_model(table, tree, tips, settings, kind, stream):
         "ratio": value,
         "ratio_if_determined": low,
         "ratio_of_null": high,
+        "expected": (null / (2 * depth - null)).mean(axis=0),
     }
     if tree is not None:
         part = table[tips] / table[tips].sum(axis=0)
@@ -110,6 +112,34 @@ def null_model(table, tree, tips, settings, kind, stream):
         result["beta_mntd"], result["beta_nti"] = turnover[pick], nti[pick]
         result["process"] = classify(result["beta_nti"], result["rc_bray"])
     return result
+
+
+def unlike_and_alike(parts, members):
+    """Shares of a group's pairs that are clearly less, and clearly more, alike than the null communities."""
+    own = pairs_of(square(parts["rc_bray"], parts["size"]), members)
+    return np.array([(own > 0.95).mean(), (own < -0.95).mean()])
+
+
+def by_chance(table, groups, settings, tables=5):
+    """``unlike_and_alike`` of every group when the samples are null communities themselves, mean of ``tables``.
+
+    It is not the 2.5% on each side that one may expect. A pool known from a few shallow samples holds many
+    features seen once, which the next null spreads over the samples: 10 of 88 published soils give 36% less
+    alike. Where most samples hold the common features the next null loses some of them: up to 77% more alike.
+    The numbers are low rather than high: communities drawn at random hold one to two times as many such pairs.
+    """
+    rng = np.random.default_rng([settings["seed"], 98])
+    few = {**settings, "randomizations": min(settings["randomizations"], 199)}
+    found = []
+    for k in range(tables):
+        fake = null_model(n.null_table(table, rng), None, None, few, "main", 100 + k)
+        found.append([unlike_and_alike({**fake, "size": table.shape[1]}, m) for m in groups])
+    return np.mean(found, axis=0)
+
+
+def beyond_chance(seen, chance):
+    """Are there far more such pairs than random communities have? ``by_chance`` may be half of the truth."""
+    return seen > 3 * chance + FEW_PAIRS
 
 
 def ratio_with_range(parts, members):
@@ -184,6 +214,9 @@ def holds_alone(one, two, sign):
     return value_1, value_2, p, bool(p <= 0.05 and np.sign(value_1 - value_2) == sign)
 
 
+TOO_FEW_WAYS, NO_VALUE = "too few ways to reshuffle", "no value for a group"
+
+
 def compare(parts, labels, blocks, names, settings, pools=None):
     """Are two groups' within-group values further apart than after reshuffling the samples?
 
@@ -199,11 +232,17 @@ def compare(parts, labels, blocks, names, settings, pools=None):
         draws = permutations(labels[both], blocks[both], settings["randomizations"], rng)
         distinct = len({tuple(d) for d in draws})
         for measure, function in measures.items():
+            # Samples that share almost nothing leave the ratio no room between chance and full determinism.
+            # Such a group cannot be told from chance, which is 1; one among the reshuffled must not stop the test.
+            empty = 1.0 if measure == "stochasticity ratio" else np.nan
             one, two = function(np.flatnonzero(labels == a)), function(np.flatnonzero(labels == b))
-            null = np.array([function(both[d == a]) - function(both[d == b]) for d in draws])
-            tested = distinct >= 20 and np.isfinite(one - two) and np.isfinite(null).all()
-            p = (1 + (abs(null) >= abs(one - two) - 1e-12).sum()) / (len(null) + 1) if tested else np.nan
+            null = np.array([[function(both[d == g]) for g in (a, b)] for d in draws])
+            null = np.subtract(*np.where(np.isnan(null), empty, null).T)
+            why = "" if np.isfinite(null).all() and np.isfinite(one - two) else NO_VALUE
+            why = why if distinct >= 20 else TOO_FEW_WAYS
+            p = np.nan if why else (1 + (abs(null) >= abs(one - two) - 1e-12).sum()) / (len(null) + 1)
             row = {"measure": measure, "group_1": a, "group_2": b, "value_1": one, "value_2": two, "p": p}
+            row["not_tested"] = why
             own = [
                 (found[measure], size) if measure in found else None for found, size in (alone[a], alone[b])
             ]
@@ -751,16 +790,71 @@ def main():
     tables.append(
         ("stochasticity.tsv", "随机性比例，三种零模型各算一遍", "Stochasticity ratio under each null model")
     )
-    for g in names:
+    # Pair by pair, next to what the same count gives when the samples are drawn at random
+    seen = np.array([unlike_and_alike(main_null, members[g]) for g in names])
+    chance = by_chance(table, [members[g] for g in names], settings)
+    expected = [pairs_of(square(main_null["expected"], size), members[g]).mean() for g in names]
+    against = pd.DataFrame(
+        {"group": names, "pairs": [len(members[g]) * (len(members[g]) - 1) // 2 for g in names]}
+    )
+    against[["less_alike", "more_alike"]], against[["less_alike_by_chance", "more_alike_by_chance"]] = (
+        seen,
+        chance,
+    )
+    c.write_table(out / "pairs_against_chance.tsv", against.assign(expected_similarity=expected).round(9))
+    tables.append(
+        (
+            "pairs_against_chance.tsv",
+            "各组有多少样品对明显比随机抽样更不像或更像，和随机造的群落的对照",
+            "Pairs clearly less or more alike than chance, next to random communities",
+        )
+    )
+    for k, g in enumerate(names):
         own = ratios[(ratios["group"] == g)].set_index("null_model")
         best = own.loc["main"]
-        if not np.isfinite(best["ratio"]):
-            continue
         where = "全部样品" if g == ALL else g
+        (less, more), (less_0, more_0) = seen[k], chance[k]
+        values = {"less_alike": less, "more_alike": more, "less_by_chance": less_0, "more_by_chance": more_0}
+        pairwise = (
+            f"{where}：和随机抽样比，{percent(less)} 的样品对明显更不像，{percent(more)} 明显更像"
+            f"（样品真是随机抽出来的话，也会有 {percent(less_0)} 和 {percent(more_0)}）"
+        )
+        pairwise_en = (
+            f"{g}: {percent(less)} of pairs are clearly less and {percent(more)} more alike than chance "
+            f"({percent(less_0)} and {percent(more_0)} if they were random)"
+        )
+        if not np.isfinite(best["ratio"]):
+            findings.append(
+                {
+                    "text": text(
+                        f"{pairwise}。随机性比例算不出来：样品共有的类群太少。",
+                        f"{pairwise_en}; no stochasticity ratio.",
+                    ),
+                    "values": {"group": g, **values},
+                }
+            )
+            continue
+        beyond = beyond_chance(seen[k], chance[k])
         known = np.isfinite(best["low"])
         span = f"（95% 范围 {percent(best['low'])}–{percent(best['high'])}）" if known else ""
         alike = np.nanmean(pairs_of(square(main_null["rc_bray"], size), members[g])) < 0
-        if known and best["low"] > 0.5:
+        high = (best["low"] if known else best["ratio"]) > 0.5
+        if high and beyond.any():
+            zh = "但不能写成“以随机过程为主”：偏离随机的样品对比碰巧多得多"
+            en = "yet not evidence that chance prevails, with that many pairs beyond it"
+            if beyond[0]:
+                zh += (
+                    f"，而且样品共有的类群越少，“更不像”在这个比例里越显不出来（这里随机抽样时的相似度平均只有 "
+                    f"{percent(expected[k])}）"
+                )
+                en += f"; the ratio hardly shows unlike pairs where samples share little (here {percent(expected[k])})"
+        elif high and chance[k].max() > FEW_PAIRS:
+            zh = (
+                "但样品真是随机抽出来的话，也会有不少样品对偏离（样品少、测得浅，或者优势类群处处都有时会这样），"
+                "这里分不清是不是随机"
+            )
+            en = "but random samples would hold many such pairs as well, so this cannot tell them apart"
+        elif known and high:
             zh, en = "和随机抽样的差距不大", "close to random sampling"
         elif known and best["high"] < 0.5:
             zh = f"明显偏离随机，样品之间比随机{'更像' if alike else '更不像'}；" + (
@@ -779,11 +873,32 @@ def main():
         findings.append(
             {
                 "text": text(
-                    f"{where}：不靠树的随机性比例是 {percent(best['ratio'])}{span}，{zh}。",
-                    f"{g}: stochasticity ratio {percent(best['ratio'])}, {en}.",
+                    f"{pairwise}。不靠树的随机性比例是 {percent(best['ratio'])}{span}，{zh}。",
+                    f"{pairwise_en}. Stochasticity ratio {percent(best['ratio'])}, {en}.",
                 ),
-                "values": {"group": g, "ratio": best["ratio"], "low": best["low"], "high": best["high"]},
+                "values": {
+                    "group": g,
+                    "ratio": best["ratio"],
+                    "low": best["low"],
+                    "high": best["high"],
+                    **values,
+                },
             }
+        )
+    if tree is not None and chance.max() > FEW_PAIRS:
+        listed = "；".join(
+            f"{'全部样品' if g == ALL else g} {percent(less_0)} 和 {percent(more_0)}"
+            for g, (less_0, more_0) in zip(names, chance)
+            if max(less_0, more_0) > FEW_PAIRS
+        )
+        limits.append(
+            text(
+                "样品就算真是随机抽出来的，也会有不少样品对被判成“比随机更不像”（算进扩散受限）或“更像”（算进扩散强），"
+                f"这里是：{listed}。样品少、测得浅，或者优势类群处处都有时会这样。这两种过程只有超出的部分才算数。",
+                "Even samples drawn at random would give many pairs called less alike (counted as dispersal limitation) "
+                f"or more alike (homogenizing dispersal) than chance, here up to {percent(chance.max())}: only what "
+                "exceeds that counts.",
+            )
         )
     figures.append(
         (
@@ -881,12 +996,21 @@ def main():
             en = "No significant difference between groups, which does not show that they are the same."
         else:
             zh, en = None, None
-            limits.append(
-                text(
-                    "可用的区组太少，打乱标签的方式不到 20 种，没有检验组间差别。",
-                    "Too few blocks to test differences between groups.",
+            if any(r["not_tested"] == TOO_FEW_WAYS for r in rows):
+                few = "可用的区组" if settings["block"] else "样品"
+                limits.append(
+                    text(
+                        f"{few}太少，打乱标签的方式不到 20 种，没有检验组间差别。",
+                        f"Too few {'blocks' if settings['block'] else 'samples'} to test differences between groups.",
+                    )
                 )
-            )
+            else:
+                limits.append(
+                    text(
+                        "有的组随机性比例算不出来（样品共有的类群太少），没有检验组间差别。",
+                        "Groups were not compared: one of them has no stochasticity ratio.",
+                    )
+                )
         if zh:
             findings.append(
                 {

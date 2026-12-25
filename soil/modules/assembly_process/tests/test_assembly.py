@@ -286,6 +286,66 @@ def two_groups(seed, spread, apart, samples=8):
     )
 
 
+def along_a_gradient(seed=0, features=1500, samples=24, depth=300, width=0.25):
+    """Every feature has its best place along the samples; shallow, so that samples share little."""
+    rng = np.random.default_rng((seed, 9))
+    best, pool = rng.uniform(0, 1, features), np.exp(rng.normal(0, 2, features))
+    w = pool * np.exp(-(((np.linspace(0, 1, samples)[:, None] - best) / width) ** 2))
+    table = np.array([rng.multinomial(depth, x / x.sum()) for x in w]).T
+    return table[table.sum(axis=1) > 0]
+
+
+def test_a_high_ratio_is_not_called_random_when_the_pairs_say_otherwise(tmp_path):
+    """75 published soils ordered by pH had a ratio of 86% and were called close to random sampling."""
+    table = along_a_gradient()
+    names = [f"S{i + 1}" for i in range(table.shape[1])]
+    abundance = pd.DataFrame(table, [f"A{i}" for i in range(len(table))], names)
+    done, record = go(tmp_path / "x", abundance, pd.DataFrame({"sample": names, "place": range(len(names))}))
+    ratio = pd.read_csv(tmp_path / "x/out/stochasticity.tsv", sep="\t").iloc[0]
+    pairs = pd.read_csv(tmp_path / "x/out/pairs_against_chance.tsv", sep="\t").iloc[0]
+    assert ratio["low"] > 0.5 and pairs["less_alike"] > 0.3 and pairs["less_alike_by_chance"] < 0.05
+    said = [x["text"]["zh"] for x in record["findings"] if "随机性比例" in x["text"]["zh"]][0]
+    assert "不能写成“以随机过程为主”" in said and "差距不大" not in said
+
+
+def test_random_communities_are_not_said_to_be_beyond_chance():
+    clear = []
+    for seed in range(20):
+        rng = np.random.default_rng((seed, 5))
+        table = n.null_table(along_a_gradient(seed, samples=8, depth=1000), rng)
+        parts = {**run.null_model(table, None, None, SETTINGS, "main", 1), "size": 8}
+        seen, chance = (
+            run.unlike_and_alike(parts, np.arange(8)),
+            run.by_chance(table, [np.arange(8)], SETTINGS),
+        )
+        clear.append(run.beyond_chance(seen, chance[0]).any())
+    assert np.mean(clear) <= 0.1
+
+
+def test_a_reshuffled_group_without_a_ratio_does_not_stop_the_test():
+    """Groups of samples that share almost nothing leave no room between chance and full determinism."""
+    odd = np.isin(np.arange(12), [0, 1, 2, 6, 7, 8])
+    of_two = (odd[:, None] & odd)[np.triu_indices(12, 1)]
+    parts = {
+        "size": 12,
+        "ratio": np.where(of_two, 1.0, 0.5),
+        "ratio_if_determined": np.where(of_two, 1.0, 0.1),
+        "ratio_of_null": np.where(of_two, 0.2, 0.9),
+    }
+    labels, settings = np.repeat(["a", "b"], 6), {"randomizations": 999, "seed": 1}
+    row = run.compare(parts, labels, np.arange(12), ["a", "b"], settings)[0]
+    assert np.isnan(run.measures_of(parts)["stochasticity ratio"](np.flatnonzero(odd)))
+    assert row["not_tested"] == "" and row["p"] == 1.0
+    row = run.compare(parts, np.where(odd, "a", "b"), np.arange(12), ["a", "b"], settings)[0]
+    assert row["not_tested"] == run.NO_VALUE and np.isnan(row["p"])
+    pairs_of_plots = np.repeat(
+        np.arange(3), 4
+    )  # 6 of 12 in blocks would do; here only the labels of one block mix
+    labels = np.array(["a", "b", "a", "a", *["a"] * 4, *["b"] * 4])
+    row = run.compare(parts, labels, pairs_of_plots, ["a", "b"], settings)[0]
+    assert row["not_tested"] == run.TOO_FEW_WAYS
+
+
 def test_a_migration_rate_at_its_limit_is_not_given_as_a_number(tmp_path):
     """Samples drawn at random from one pool fit best without any limit to dispersal, where m stops at 1."""
     done, record = go(tmp_path / "x", *two_groups(1, (0.0, 0.0), 0), group="land")

@@ -67,6 +67,19 @@ def null_shared(table, times, rng, swap=False):
     return result
 
 
+def null_table(table, rng):
+    """One table of the kind ``null_shared`` compares with, rows without any reads left out."""
+    present = table > 0
+    keep = present.any(axis=1)
+    occupancy, weight = present[keep].sum(axis=1).astype(float), table[keep].sum(axis=1).astype(float)
+    columns = []
+    for richness, depth in zip(present.sum(axis=0), table.sum(axis=0)):
+        keys = rng.standard_exponential(len(weight)) / occupancy
+        columns.append(fill(np.sort(np.argpartition(keys, richness - 1)[:richness]), int(depth), weight, rng))
+    result = np.stack(columns, axis=1)
+    return result[result.any(axis=1)]
+
+
 def raup_crick(observed, null):
     """RCbray from -1 (more alike than every null table) to 1; ties count half."""
     less_alike = (null > observed).sum(axis=0) + 0.5 * (null == observed).sum(axis=0)
