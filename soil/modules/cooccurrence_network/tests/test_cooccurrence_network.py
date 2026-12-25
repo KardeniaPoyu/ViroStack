@@ -1,6 +1,7 @@
 """Correlations against FastSpar; no edges from nothing, planted ones found, groups compared fairly."""
 
 import json
+import signal
 import sys
 from pathlib import Path
 
@@ -92,6 +93,39 @@ def test_a_planted_module_is_found():
     assert inside.sum() >= 20 and (~inside).sum() <= 4 and (kept["correlation"][inside] > 0).all()
 
 
+def test_modules_by_hand_and_as_good_as_those_of_networkx():
+    graph = nx.Graph([(0, 1), (1, 2), (0, 2), (3, 4), (4, 5), (3, 5), (0, 3)])
+    assert sorted(map(sorted, run.louvain(graph, 1))) == [[0, 1, 2], [3, 4, 5]]
+    ours, theirs = [], []
+    for seed in range(30):
+        graph = nx.random_partition_graph([15, 15, 15, 15], 0.4, 0.04, seed=seed)
+        parts = run.louvain(graph, seed)
+        assert nx.community.is_partition(graph, parts)
+        ours.append(nx.community.modularity(graph, parts))
+        theirs.append(nx.community.modularity(graph, nx.community.louvain_communities(graph, seed=seed)))
+    assert abs(np.mean(ours) - np.mean(theirs)) < 0.01
+
+
+def test_a_tie_does_not_keep_the_search_for_modules_going_for_ever():
+    """networkx 3.5 never ends on this graph: moves that change nothing come out as a gain of 1e-17."""
+    graph = nx.Graph()
+    graph.add_nodes_from([7, 9, 11, 12, 13, 8, 10])
+    graph.add_edges_from([(7, 9), (7, 11), (7, 12), (7, 13), (9, 11)])
+    graph.add_edges_from([(11, 10), (11, 12), (11, 13), (13, 8), (13, 10)])
+
+    def stop(*_):
+        raise TimeoutError("still looking for modules")
+
+    before = signal.signal(signal.SIGALRM, stop)
+    signal.alarm(20)
+    try:
+        parts, _ = run.modules_of(graph, 1)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, before)
+    assert [set(part) for part in parts] == [{7, 9, 11, 12}, {8, 10, 13}]
+
+
 def test_roles_by_hand():
     # Two triangles joined by 0-3: node 0 has two links inside and one outside, Pi = 1 - (4 + 1) / 9.
     graph = nx.Graph([(0, 1), (1, 2), (0, 2), (3, 4), (4, 5), (3, 5), (0, 3)])
@@ -110,7 +144,8 @@ def test_groups_with_the_same_structure_do_not_differ():
         rng = np.random.default_rng(seed)
         counts = community(rng, 45, 40, load)
         labels = pd.Series(["a"] * 30 + ["b"] * 15, index=counts.columns)
-        rows, _, size = run.compare(counts, labels, ["a", "b"], SETTINGS | {"permutations": 39}, repeats=6)
+        levelled = run.level(counts, labels, None, True)
+        rows, _, size = run.compare(levelled, labels, ["a", "b"], SETTINGS | {"permutations": 39})
         assert size == 15
         ps += [r["p"] for r in rows if np.isfinite(r["p"])]
     assert np.mean(np.array(ps) <= 0.05) <= 0.15
@@ -126,6 +161,56 @@ def launch(folder, counts, groups, *settings):
     return json.loads((folder / "o/summary.json").read_text())
 
 
+def at_two_depths(seed, shallow=1500, deep=30000, each=15, features=300):
+    """Unrelated features in one kind of community; group b was sequenced deeper than group a."""
+    rng = np.random.default_rng((11, seed))
+    share = np.exp(rng.normal(0, 2.2, features) + rng.normal(0, 0.8, (2 * each, features)))
+    share /= share.sum(axis=1, keepdims=True)
+    reads = np.repeat([shallow, deep], each)
+    names = [f"s{i}" for i in range(2 * each)]
+    counts = np.array([rng.multinomial(n, p) for n, p in zip(reads, share)]).T
+    groups = pd.DataFrame({"g": np.repeat(["a", "b"], each)}, index=names)
+    return pd.DataFrame(counts, index=[f"f{i}" for i in range(features)], columns=names), groups
+
+
+def test_a_group_sequenced_deeper_does_not_pass_for_one_with_another_network(tmp_path):
+    """With all reads the deeper group had four times the edges by chance, "significantly" more in two of three."""
+    edges, ps = np.zeros(2), []
+    for seed in range(6):
+        launch(tmp_path, *at_two_depths(seed), "group=g", "permutations=39", "max_features=20")
+        table = pd.read_csv(tmp_path / "o/group_comparison.tsv", sep="\t", index_col="measure")
+        edges += table.loc["edges", ["median_1", "median_2"]].to_numpy(float)
+        ps.append(table.loc["edges", "p"])
+    assert edges.max() < 2 * edges.min(), edges
+    assert sum(p <= 0.05 for p in ps) <= 1, ps
+
+
+def test_too_few_permutations_to_find_anything_are_not_called_no_difference(tmp_path):
+    counts, groups = at_two_depths(2, 5000, 5000)
+    for times, warned in ((39, True), (99, False)):
+        record = launch(tmp_path, counts, groups, "group=g", "max_features=12", f"permutations={times}")
+        told = " ".join(v["zh"] for v in record["limits"])
+        assert ("--set permutations=100 重跑" in told) is warned
+
+
+def test_the_depth_of_the_comparison_is_told_only_where_groups_are_compared(tmp_path):
+    counts, groups = at_two_depths(1)
+    counts["s3"] = np.minimum(counts["s3"], 1).where(np.arange(len(counts)) < 60, 0)  # a failed library
+    settings = ("max_features=20", "min_samples=14", "permutations=20")
+    record = launch(tmp_path, counts, groups, "group=g", *settings)
+    told = " ".join(v["zh"] for v in record["limits"])
+    assert "每组同样 14 个样品、每个样品同样 1,500 条 reads" in record["findings"][0]["text"]["zh"]
+    assert "测序深度差得很大" in told and "1 个样品的 reads 太少" in told and "s3（" in told
+    record = launch(
+        tmp_path, counts, groups, *settings, "depth=1500"
+    )  # one network of all: made from all reads
+    told = " ".join(v["zh"] for v in record["limits"])
+    assert record["findings"][0]["values"]["samples"] == 29 and "s3（" in told
+    assert "测序深度差得很大" not in told
+    with pytest.raises(run.c.TableError, match="more than any sample has"):
+        launch(tmp_path, counts, groups, "group=g", *settings, "depth=100000")
+
+
 def test_too_few_samples_and_too_few_per_group(tmp_path):
     counts = community(np.random.default_rng(1), 20)
     groups = pd.DataFrame({"组 别": ["林 地"] * 10 + ["农田"] * 10, "plot": range(20)}, index=counts.columns)
@@ -138,6 +223,25 @@ def test_too_few_samples_and_too_few_per_group(tmp_path):
     groups["plot"] = [i // 2 for i in range(20)]
     record = launch(tmp_path, counts, groups, "group=组 别", "block=plot")
     assert record["state"] == "not_applicable"  # 20 samples, 10 independent ones
+
+
+def test_cores_of_one_plot_that_nobody_declared_are_pointed_out(tmp_path):
+    """Eight plots of three cores each gave 172 edges between unrelated taxa, and not a word about the plots."""
+    rng = np.random.default_rng(2)
+    share = np.exp(rng.normal(0, 1.5, 60) + rng.normal(0, 1, (8, 60)))[np.arange(24) // 3]
+    share = share * np.exp(rng.normal(0, 0.2, share.shape))
+    counts = rng.poisson(10000 * share / share.sum(axis=1, keepdims=True)).T
+    counts = pd.DataFrame(counts, [f"f{i}" for i in range(60)], [f"s{i}" for i in range(24)])
+    groups = pd.DataFrame(
+        {"g": ["a"] * 12 + ["b"] * 12, "plot": [f"p{i // 3}" for i in range(24)]}, counts.columns
+    )
+    record = launch(tmp_path, counts, groups, "group=g")
+    assert record["findings"][0]["values"]["edges"] > 20
+    assert "请加 --set block=plot 重跑" in " ".join(v["zh"] for v in record["limits"])
+    record = launch(tmp_path, counts, groups, "group=g", "block=plot")
+    assert record["state"] == "not_applicable" and "独立样品是 8 个" in " ".join(
+        v["zh"] for v in record["limits"]
+    )
 
 
 def test_shares_are_refused(tmp_path):
@@ -217,7 +321,7 @@ def test_the_modules_are_the_best_of_several_starts_and_the_noise_is_named(tmp_p
     assert len(parts) == 3 and counted[0] == counted[-1] == 3
     best = nx.community.modularity(graph, parts, weight=None)
     for seed in range(1, 6):
-        one = nx.community.louvain_communities(graph, weight=None, seed=seed)
+        one = run.louvain(graph, seed)
         assert nx.community.modularity(graph, one, weight=None) <= best + 1e-12
     counts = community(np.random.default_rng(5), 20)
     groups = pd.DataFrame({"g": ["a"] * 20}, index=counts.columns)

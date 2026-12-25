@@ -14,12 +14,17 @@ from community.text import both, quoted, some
 
 @dataclass
 class Level:
-    """``abundance`` holds the samples that take part, as they were read; ``reads`` is None without counts."""
+    """``abundance`` holds the samples that take part, as they were read; ``reads`` is None without counts.
+
+    ``uneven`` is that one of the ``notes`` which says that ``reads`` is far below the usual depth, for a module
+    that levels only part of its work and has to leave it out where nothing was levelled.
+    """
 
     abundance: pd.DataFrame
     reads: int | None
     shallow: list[str] = field(default_factory=list)
     notes: list[dict[str, str]] = field(default_factory=list)
+    uneven: dict[str, str] | None = None
 
     def drawn(self, seed) -> pd.DataFrame:
         """Every sample cut to ``reads`` reads, once and at random: the table a permutation test may use.
@@ -68,17 +73,16 @@ def level(abundance: pd.DataFrame, labels: pd.Series | None, wanted: int | None,
                 f"{some(listed_en, zh=False)}. Their libraries may have failed; consider sequencing them again.",
             )
         )
-    usual = float(totals[kept.columns].median())
+    usual, uneven = float(totals[kept.columns].median()), None
     if reads < depth.LOW_SHARE * usual:
-        notes.append(
-            both(
-                f"样品的测序深度差得很大：为了公平，每个样品都只用 {reads:,} 条 reads，而中位数是 {usual:,.0f} 条，"
-                "少见的类群看不到。如果只有几个样品特别浅，可以用 --set depth=N 提高深度、舍去它们，再看结论变不变。",
-                f"Depth differs widely between samples: for fairness only {reads:,} reads of each were used, while the "
-                f"median is {usual:,.0f}, so rare taxa stay unseen. If only a few samples are that shallow, raise the "
-                "depth with --set depth=N, which leaves them out, and see whether the conclusions hold.",
-            )
+        uneven = both(
+            f"样品的测序深度差得很大：为了公平，每个样品都只用 {reads:,} 条 reads，而中位数是 {usual:,.0f} 条，"
+            "少见的类群看不到。如果只有几个样品特别浅，可以用 --set depth=N 提高深度、舍去它们，再看结论变不变。",
+            f"Depth differs widely between samples: for fairness only {reads:,} reads of each were used, while the "
+            f"median is {usual:,.0f}, so rare taxa stay unseen. If only a few samples are that shallow, raise the "
+            "depth with --set depth=N, which leaves them out, and see whether the conclusions hold.",
         )
+        notes.append(uneven)
     if totals.nunique() == 1 and len(totals) > 2:
         notes.append(
             both(
@@ -88,4 +92,4 @@ def level(abundance: pd.DataFrame, labels: pd.Series | None, wanted: int | None,
                 "normalised and rounded, these results are not reliable; use the raw counts.",
             )
         )
-    return Level(kept, reads, shallow, notes)
+    return Level(kept, reads, shallow, notes, uneven)

@@ -1,6 +1,7 @@
 """Co-occurrence networks from compositional counts, with a permutation threshold and fair comparisons."""
 
 import sys
+import warnings
 from itertools import combinations
 from pathlib import Path
 
@@ -16,6 +17,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
 import community as c  # noqa: E402
 import sparcc as s  # noqa: E402
+from community import design  # noqa: E402
+from community.level import level  # noqa: E402
+from louvain import louvain  # noqa: E402
 
 QUESTION = {
     "zh": "哪些类群总是一起变多变少，这张关系网长什么样，各组一样吗？",
@@ -83,7 +87,7 @@ def modules_of(graph, seed, tries=10):
     """Louvain communities, largest first: the best of ``tries`` starts, since one start is a coin toss."""
     best, found = None, []
     for i in range(tries):
-        parts = nx.community.louvain_communities(graph, weight=None, seed=seed + i)
+        parts = louvain(graph, seed + i)
         score = nx.community.modularity(graph, parts, weight=None)
         found.append(len(parts))
         if best is None or score > best[0]:
@@ -170,7 +174,7 @@ def quick(draws, limit, seed):
     graph = nx.Graph(list(zip(i[good].tolist(), j[good].tolist())))
     if not good.any():
         return [0.0, np.nan, np.nan, np.nan]
-    parts = nx.community.louvain_communities(graph, weight=None, seed=seed)
+    parts = louvain(graph, seed)
     return [
         float(good.sum()),
         float((r[i, j][good] > 0).mean()),
@@ -179,63 +183,67 @@ def quick(draws, limit, seed):
     ]
 
 
-def compare(counts, labels, names, settings, repeats=20):
+def compare(levelled, labels, names, settings, repeats=5):
     """Networks of the same features, the same number of samples and one limit; p from exchanged labels.
 
+    Every sample is cut to the depth of ``levelled``: counts are noisier in a shallow sample, so it cannot change
+    places with a deep one, and a group sequenced less deeply would pass for one with another network. The
+    measures are means over ``repeats`` cuts, so that the result does not hang on one; each of them comes from
+    samples of equal depth, and exchanged labels go through exactly the same steps as the real ones.
     Returns rows of the table, the features and the samples used.
     """
-    own = [
-        set(choose_features(counts.loc[:, (labels == n).to_numpy()], settings["min_prevalence"], 10**9)[0])
-        for n in names
-    ]
-    shared = [f for f in counts.index if all(f in o for o in own)]
-    picked, _ = choose_features(counts.loc[shared], 0, 100)
-    size = min(int((labels == n).sum()) for n in names)
+    used = labels.isin(names).to_numpy()
+    who, seed = labels[used].to_numpy(), settings["seed"]
+    first = levelled.drawn((seed, 0)).loc[:, used]
+    own = [set(choose_features(first.loc[:, who == n], settings["min_prevalence"], 10**9)[0]) for n in names]
+    shared = [f for f in first.index if all(f in o for o in own)]
+    picked, _ = choose_features(first.loc[shared], 0, 100)
+    size = min(int((who == n).sum()) for n in names)
     if len(picked) < 10:
         return [], picked, size
-    rng = np.random.default_rng(settings["seed"])
-    used = labels.isin(names).to_numpy()
-    who = labels[used].to_numpy()
-    # The centre of the log-ratios of a sample should not depend on which features are compared.
-    draws = s.log_draws(counts.loc[picked].to_numpy()[:, used], 3, rng)
-    draws = s.centre(draws, who)
+    rng = np.random.default_rng(seed)
+    cuts = []
+    for k in range(repeats):
+        # The centre of the log-ratios of a sample should not depend on which features are compared.
+        table = levelled.drawn((seed, k)).loc[picked, used].to_numpy()
+        cuts.append(s.centre(s.log_draws(table, 1, rng), who))
+
+    def take(cut, rows):
+        return cut[:, rng.choice(rows, size, replace=False)]
+
+    chance = [s.estimate(s.shuffled(take(cuts[k % repeats], np.arange(len(who))), rng)) for k in range(50)]
+    pairs = np.triu_indices(len(picked), 1)
+    limit = float(np.nanquantile([np.abs(r[pairs]) for r in chance], 0.999))
+
+    def measured(rows):
+        """repeats x measures; no value where no network has edges."""
+        return np.array([quick(take(cut, rows), limit, seed) for cut in cuts])
+
+    def gap(one, other):
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", "Mean of empty slice")
+            return np.nanmean(one, axis=0) - np.nanmean(other, axis=0)
+
     rows_of = {n: np.flatnonzero(who == n) for n in names}
-
-    def take(rows):
-        return draws[:, rng.choice(rows, size, replace=False)]
-
-    pool = [
-        np.abs(s.estimate(s.shuffled(take(np.arange(len(who))), rng))[np.triu_indices(len(picked), 1)])
-        for _ in range(30)
-    ]
-    limit = float(np.quantile(np.concatenate(pool), 0.999))
-    seen = {
-        n: np.array([quick(take(rows_of[n]), limit, settings["seed"]) for _ in range(repeats)]) for n in names
-    }
+    seen = {n: measured(rows_of[n]) for n in names}
     result = []
     for a, b in combinations(names, 2):
-        both = np.concatenate([rows_of[a], rows_of[b]])
-        differences = []
+        both, first_group = np.concatenate([rows_of[a], rows_of[b]]), len(rows_of[a])
+        found, null = gap(seen[a], seen[b]), []
         for _ in range(settings["permutations"]):
             mixed = rng.permutation(both)
-            first = quick(draws[:, mixed[:size]], limit, settings["seed"])
-            second = quick(draws[:, mixed[size : 2 * size]], limit, settings["seed"])
-            differences.append(np.subtract(first, second))
-        differences = np.array(differences)
+            null.append(gap(measured(mixed[:first_group]), measured(mixed[first_group:])))
+        null = np.array(null)
         for k, measure in enumerate(MEASURES):
-            x, y = seen[a][:, k], seen[b][:, k]
             row = {"measure": measure, "group_1": a, "group_2": b}
-            known = np.isfinite(x).any() and np.isfinite(y).any()
-            for side, v in ((1, x), (2, y)):
-                v = v[np.isfinite(v)]
-                low, middle, high = np.quantile(v, [0.025, 0.5, 0.975]) if len(v) else [np.nan] * 3
+            for side, n in ((1, a), (2, b)):
+                v = seen[n][:, k][np.isfinite(seen[n][:, k])]
+                low, middle, high = (min(v), np.median(v), max(v)) if len(v) else [np.nan] * 3
                 row |= {f"median_{side}": middle, f"low_{side}": low, f"high_{side}": high}
-            null = differences[:, k][np.isfinite(differences[:, k])]
-            if known and len(null) >= 20:
-                gap = abs(np.nanmean(x) - np.nanmean(y))
-                row["p"] = (1 + (np.abs(null) >= gap - 1e-12).sum()) / (len(null) + 1)
-            else:
-                row["p"] = np.nan
+            known = null[:, k][np.isfinite(null[:, k])]
+            row["p"] = np.nan
+            if np.isfinite(found[k]) and len(known) >= 20:
+                row["p"] = (1 + (np.abs(known) >= abs(found[k]) - 1e-12).sum()) / (len(known) + 1)
             result.append(row)
     for row, q in zip(result, c.adjust_pvalues([r["p"] for r in result])):
         row["q"] = q
@@ -459,13 +467,28 @@ def main(argv=None):
                     f"{repeats} repeated samples were merged; {len(labels)} independent samples remain.",
                 )
             )
+    elif settings["group"]:
+        for name in design.possible_repeats(groups, settings["group"]):
+            limits.append(
+                text(
+                    f"{name} 列里同一个取值有多个样品，而且只在一个组里出现。如果它们是同一块地的重复取样，就不是独立样品，"
+                    f"网络里会多出很多假的边；请加 --set block={name} 重跑。",
+                    f"Several samples share a value of {name}, each value in one group only. If these are repeats of "
+                    f"one plot they are not independent and fill the network with false edges: run again with --set "
+                    f"block={name}.",
+                )
+            )
+    levelled = level(counts, labels if settings["group"] else None, settings["depth"], True)
+    counts, labels = levelled.abundance, labels[levelled.abundance.columns]
+    # The networks use all reads; only their comparison is made at one depth, and only there this has a meaning.
+    limits += [note for note in levelled.notes if note is not levelled.uneven]
     low = settings["draws"] < 30 or settings["permutations"] < 300
     limits.append(
         text(
             "边数、聚类系数、模块性都来自随机抽样，换一个随机种子就会变。例子的数据（48 个样品、60 个类群）"
             "在默认设置下换四个种子：边数 94–97，聚类系数 0.65–0.73，模块个数 3 或 4，另一张网的模块性 "
-            "0.018–0.061。所以这些数字只说明大致的量级，不要当精确值；比较各组请看“同样样品数”的那张表，"
-            "它用 20 次重复抽样和置换检验。"
+            "0.018–0.061。所以这些数字只说明大致的量级，不要当精确值；比较各组请看 group_comparison.tsv，"
+            "它用几次重复抽样的平均和置换检验。"
             + (
                 f"这次的 {settings['draws']} 次抽样、{settings['permutations']} 次置换还低于默认值"
                 "（30 和 300），变动会更大。"
@@ -475,7 +498,7 @@ def main(argv=None):
             "The edge count, clustering and modularity come from random draws and move with the seed: on the "
             "example (48 samples, 60 features) four seeds at the defaults gave 94-97 edges, clustering "
             "0.65-0.73, three or four modules, and modularity 0.018-0.061 in the other network. Read them as "
-            "orders of magnitude; compare groups with the equal-size table, which repeats the sampling 20 times."
+            "orders of magnitude; compare groups with group_comparison.tsv, which averages repeated draws and tests them."
             + (
                 f" This run used {settings['draws']} draws and {settings['permutations']} permutations, below "
                 "the defaults of 30 and 300, so the movement is larger."
@@ -671,18 +694,22 @@ def main(argv=None):
         ("topology.tsv", "拓扑参数，和同样大小的随机网络比较", "Topology against random networks"),
     ]
     if len(networks) > 1:
-        rows, shared, size = compare(counts, labels, list(networks), settings)
+        rows, shared, size = compare(levelled, labels, list(networks), settings)
         if rows:
             c.write_table(out / "group_comparison.tsv", pd.DataFrame(rows))
             tables.append(
                 (
                     "group_comparison.tsv",
-                    "同样样品数、同样类群下各组网络的比较",
-                    "Groups compared at equal size",
+                    "同样样品数、同样 reads 数、同样类群下各组网络的比较",
+                    "Groups compared at equal size and depth",
                 )
             )
             clear = [r for r in rows if r["q"] <= 0.05]
-            base = f"用同样的 {len(shared)} 个类群、每组同样 {size} 个样品重新建网比较："
+            base = (
+                f"用同样的 {len(shared)} 个类群、每组同样 {size} 个样品、每个样品同样 {levelled.reads:,} 条 reads "
+                "重新建网比较："
+            )
+            base_en = f"At {len(shared)} shared features, {size} samples per group and {levelled.reads:,} reads per sample"
             if clear:
                 zh = (
                     base
@@ -693,7 +720,8 @@ def main(argv=None):
                     + "。其余没有显著差别。"
                 )
                 en = (
-                    f"At {len(shared)} shared features and {size} samples per group: "
+                    base_en
+                    + ": "
                     + "; ".join(
                         f"{r['measure']} {r['median_1']:.3g} in {r['group_1']}, {r['median_2']:.3g} in {r['group_2']} (adjusted p {r['q']:.3f})"
                         for r in clear
@@ -705,7 +733,7 @@ def main(argv=None):
                     base
                     + "边数、正相关比例、聚类系数和模块性都没有显著差别。两张图看起来不一样，不能当作各组网络不同的证据。"
                 )
-                en = f"At {len(shared)} shared features and {size} samples per group, no measure differs significantly."
+                en = f"{base_en}, no measure differs significantly."
             findings.insert(
                 0,
                 {
@@ -713,6 +741,7 @@ def main(argv=None):
                     "values": {
                         "features": len(shared),
                         "samples": size,
+                        "reads": levelled.reads,
                         "significant": len(clear),
                         "comparisons": [
                             {k: r[k] for k in ("measure", "group_1", "group_2", "median_1", "median_2", "q")}
@@ -723,10 +752,24 @@ def main(argv=None):
             )
             limits.append(
                 text(
-                    "各组图里的边数不能直接比：样品多的组阈值低、边自然多。要比就看“同样样品数”的那张表。",
-                    "Edge counts of the drawn networks cannot be compared directly; use the table at equal sample numbers.",
+                    "各组图里的边数不能直接比：样品多、测得深的组边自然多。要比就看“同样样品数、同样 reads 数”的那张表。",
+                    "Edge counts of the drawn networks cannot be compared directly: more samples and more reads give "
+                    "more edges. Use the table at equal sample numbers and depth.",
                 )
             )
+            if levelled.uneven:
+                limits.append(levelled.uneven)
+            tests, times = sum(np.isfinite(r["p"]) for r in rows), settings["permutations"]
+            if tests / (times + 1) > 0.05:
+                more = int(np.ceil(tests / 0.05 / 100)) * 100
+                limits.append(
+                    text(
+                        f"置换只有 {times} 次，而各组的网络一共比较了 {tests} 项：单独一项差别再大，校正后也到不了 0.05。"
+                        f"“没有显著差别”可能只是因为这个，请加 --set permutations={more} 重跑。",
+                        f"With {times} permutations and {tests} comparisons of networks, no single one can reach 0.05 "
+                        f"after adjustment, however large the difference. Run again with --set permutations={more}.",
+                    )
+                )
         else:
             limits.append(
                 text(
