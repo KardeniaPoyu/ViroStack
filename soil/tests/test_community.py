@@ -116,6 +116,7 @@ def test_a_column_of_repeated_sampling_is_found_and_a_paired_design_is_not():
             "plot": [f"p{i // 3}" for i in range(12)],  # three samples of one plot, inside one group
             "pair": [f"q{i % 6}" for i in range(12)],  # the same six plots in both groups: a paired design
             "ph": [f"{5 + i / 10}" for i in range(12)],
+            "soc": ["33.7", "33.7", *(f"{20 + i}.1" for i in range(10))],  # the same carbon twice is no plot
         },
         index=[f"s{i}" for i in range(12)],
     )

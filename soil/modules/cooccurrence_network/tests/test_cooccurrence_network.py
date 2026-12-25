@@ -220,6 +220,8 @@ def test_too_few_samples_and_too_few_per_group(tmp_path):
     )
     record = launch(tmp_path, counts.iloc[:, :12], groups, "group=组 别")
     assert record["state"] == "not_applicable" and "林 地（10 个）" in record["limits"][0]["zh"]
+    # without a network there is nothing that could move with the seed
+    assert "换一个随机种子" not in " ".join(v["zh"] for v in record["limits"])
     groups["plot"] = [i // 2 for i in range(20)]
     record = launch(tmp_path, counts, groups, "group=组 别", "block=plot")
     assert record["state"] == "not_applicable"  # 20 samples, 10 independent ones

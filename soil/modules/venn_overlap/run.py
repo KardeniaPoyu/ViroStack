@@ -436,6 +436,11 @@ def number(value):
     return f"{value:,.0f}" if value >= 9.95 or abs(value - round(value)) < 0.05 else f"{value:.1f}"
 
 
+def average(value):
+    """Of a mean over random groups, which may be far below one without being nothing."""
+    return f"{value:.1g}" if 0 < value < 0.95 else number(value)
+
+
 def between(values):
     low, high = percent(min(values)), percent(max(values))
     return (low, low) if low == high else (f"{low} 到 {high}", f"{low} to {high}")
@@ -530,9 +535,9 @@ def unique_ones(parts, chance, kinds):
 
 def more_than_random(chance, kinds, every):
     total, own = chance.iloc[-1], chance.iloc[:-1]
-    got, mean = number(total["unique_in_one_draw"]), number(total["random_mean"])
+    got, mean = number(total["unique_in_one_draw"]), average(total["random_mean"])
     values = {"unique": total["unique_in_one_draw"], "random_mean": total["random_mean"], "p": total["p"]}
-    start = f"把样品随机分组，平均也有 {mean} 个“特有”特征，实际是 {got} 个"
+    start = f"把样品随机分组，平均有 {mean} 个“特有”特征，实际是 {got} 个"
     start_en = f"Groups put together at random have {mean} unique features on average, the real ones {got}"
     if every.smallest_p >= 0.05:
         return {
@@ -558,11 +563,11 @@ def more_than_random(chance, kinds, every):
         which, which_en = "每个组都是这样", "This holds for every group"
     elif len(more):
         listed = [
-            f"{quoted(r.group)}（{number(r.unique_in_one_draw)} 个，随机约 {number(r.random_mean)} 个）"
+            f"{quoted(r.group)}（{number(r.unique_in_one_draw)} 个，随机约 {average(r.random_mean)} 个）"
             for r in more.itertuples()
         ]
         listed_en = [
-            f"{quoted(r.group, zh=False)} ({number(r.unique_in_one_draw)}, about {number(r.random_mean)} at random)"
+            f"{quoted(r.group, zh=False)} ({number(r.unique_in_one_draw)}, about {average(r.random_mean)} at random)"
             for r in more.itertuples()
         ]
         which, which_en = f"明确多出来的是 {some(listed)}", f"Clearly more: {some(listed_en, zh=False)}"
@@ -595,10 +600,11 @@ def worth_naming(features, standing, every, kinds, taxonomy):
             ),
             "values": values,
         }
-    start = f"{what}有 {len(clear)} 个，随机分组平均也有 {number(random)} 个"
-    start_en = f"{len(clear)} features are {what_en}; random groups have {number(random)} on average"
+    start = f"{what}有 {len(clear)} 个，随机分组平均有 {average(random)} 个"
+    start_en = f"{len(clear)} features are {what_en}; random groups have {average(random)} on average"
     if values["p"] >= 0.05:
-        so, so_en = "，所以哪一个都不能当作某个组的标志", ", so none can be taken as the mark of a group"
+        so = f"，差别不可靠（{p(values['p'])}），所以哪一个都不能当作某个组的标志"
+        so_en = f", no reliable difference ({p(values['p'])}), so none can be taken as the mark of a group"
         if every.smallest_p >= 0.05:
             so, so_en = "；样品太少，分不清是不是碰巧", "; with so few samples chance cannot be ruled out"
         return {"text": both(f"{start}{so}。", f"{start_en}{so_en}."), "values": values}

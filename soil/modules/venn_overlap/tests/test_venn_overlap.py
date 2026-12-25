@@ -293,6 +293,19 @@ def test_a_count_that_is_not_whole_says_why(tmp_path):
     assert "个数是期望值" in zh(record["findings"])
 
 
+def test_a_small_average_of_random_groups_is_not_written_as_none(tmp_path):
+    """ "0 at random, 1 here, no reliable difference" would only puzzle the reader."""
+    assert [module.average(v) for v in (0, 0.03, 0.4, 2.4, 58.99)] == ["0", "0.03", "0.4", "2.4", "59"]
+    rng = np.random.default_rng(3)
+    groups = ["A"] * 5 + ["B"] * 5
+    abundance, table = soils(rng, groups, taxa=40, reads=4000, missing=[([7], "B")])
+    abundance.loc["f7", ["s0", "s1", "s2", "s3", "s4"]] = [9, 14, 11, 8, 12]
+    record, tables = run(tmp_path, abundance, table, group="group")
+    mean = tables["random_groups"]["random_mean"].iloc[-1]
+    said = zh(record["findings"])
+    assert mean > 0 and "平均有 0 个" not in said and f"平均有 {module.average(mean)} 个" in said
+
+
 def test_a_count_that_rounds_to_a_whole_number_is_left_alone(tmp_path):
     """58.99992 is written 59; a note saying it is not whole would only puzzle the reader."""
     rng = np.random.default_rng(11)

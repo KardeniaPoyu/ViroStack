@@ -475,11 +475,11 @@ def main(argv=None):
     # The networks use all reads; only their comparison is made at one depth, and only there this has a meaning.
     limits += [note for note in levelled.notes if note is not levelled.uneven]
     low = settings["draws"] < 30 or settings["permutations"] < 300
-    limits.append(
+    by_chance = [
         text(
-            "边数、聚类系数、模块性都来自随机抽样，换一个随机种子就会变。例子的数据（48 个样品、60 个类群）"
+            "边数、聚类系数、模块性都来自随机抽样，换一个随机种子就会变。拿一份模拟数据（48 个样品、60 个类群）试过，"
             "在默认设置下换四个种子：边数 94–97，聚类系数 0.65–0.73，模块个数 3 或 4，另一张网的模块性 "
-            "0.018–0.061。所以这些数字只说明大致的量级，不要当精确值；比较各组请看 group_comparison.tsv，"
+            "0.018–0.061。所以这里的数字只说明大致的量级，不要当精确值；比较各组请看 group_comparison.tsv，"
             "它用几次重复抽样的平均和置换检验。"
             + (
                 f"这次的 {settings['draws']} 次抽样、{settings['permutations']} 次置换还低于默认值"
@@ -487,8 +487,8 @@ def main(argv=None):
                 if low
                 else ""
             ),
-            "The edge count, clustering and modularity come from random draws and move with the seed: on the "
-            "example (48 samples, 60 features) four seeds at the defaults gave 94-97 edges, clustering "
+            "The edge count, clustering and modularity come from random draws and move with the seed: on simulated "
+            "data (48 samples, 60 features) four seeds at the defaults gave 94-97 edges, clustering "
             "0.65-0.73, three or four modules, and modularity 0.018-0.061 in the other network. Read them as "
             "orders of magnitude; compare groups with group_comparison.tsv, which averages repeated draws and tests them."
             + (
@@ -498,7 +498,7 @@ def main(argv=None):
                 else ""
             ),
         )
-    )
+    ]
     sizes = {n: int((labels == n).sum()) for n in dict.fromkeys(labels)}
     enough = [n for n in sizes if sizes[n] >= least]
     small = [n for n in sizes if sizes[n] < least]
@@ -586,6 +586,7 @@ def main(argv=None):
         networks[name] = net
     if not networks:
         return refuse("没有一组有足够多常见的类群可以建网络。", "No group has enough prevalent features.")
+    limits += by_chance
 
     first = ["network", "feature"]
     order = ["name", "module", "role", "degree", "positive_links", "betweenness", "zi", "pi", "mean_percent"]

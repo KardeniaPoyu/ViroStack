@@ -120,7 +120,8 @@ def repeated_samples(groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str
 
     Several samples from one plot, or several sequencing runs of one sample, are repeats of one unit. Tested
     as if they were independent samples, they make differences that are not there look certain. The columns
-    already used (the group, the block, the covariates) are given in ``skip``.
+    already used (the group, the block, the covariates) are given in ``skip``. Measurements are left out: two
+    samples of 33.7 g carbon per kg are not one plot.
     """
     found = {}
     for column in groups.columns:
@@ -128,6 +129,9 @@ def repeated_samples(groups: pd.DataFrame, labels: pd.Series, skip: Iterable[str
             continue
         values = groups[column].astype(object).where(~groups[column].isin(MISSING))
         if values.isna().any() or values.nunique() < 2 or values.nunique() == len(values):
+            continue
+        number = pd.to_numeric(values, errors="coerce")
+        if number.notna().all() and (number != np.floor(number)).any():
             continue
         repeats = []
         for (value, _), members in groups.groupby([values, labels], sort=False):
