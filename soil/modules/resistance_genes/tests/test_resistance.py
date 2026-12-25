@@ -185,3 +185,29 @@ def test_nothing_found_and_mistakes(tmp_path):
     (tmp_path / "db").mkdir()
     with pytest.raises(c.TableError, match="amrfinder_update"):
         r.annotate(EXAMPLE / "proteins.faa", tmp_path / "db", tmp_path / "x.tsv", 1)
+
+
+def test_a_column_that_looks_like_repeated_sampling_is_named(tmp_path):
+    """The groups table has a plot column; nobody wrote block=plot, and three samples of a plot are one unit."""
+    (tmp_path / "r.txt").write_text(RGI + "\n".join(RGI_ROWS[:3]) + "\n")
+    rng = np.random.default_rng(3)
+    names = [f"s{i:02d}" for i in range(12)]
+    counts = pd.DataFrame(rng.poisson(50, (4, 12)), index=["g1", "g2", "g3", "other"], columns=names)
+    counts.to_csv(tmp_path / "counts.tsv", sep="\t", index_label="gene")
+    groups = pd.DataFrame(
+        {
+            "sample": names,
+            "land_use": ["forest"] * 6 + ["field"] * 6,
+            "plot": [f"p{i // 3}" for i in range(12)],
+        }
+    )
+    groups.to_csv(tmp_path / "g.tsv", sep="\t", index=False)
+    inputs = dict(
+        gene_abundance=tmp_path / "counts.tsv", groups=tmp_path / "g.tsv", resistance=tmp_path / "r.txt"
+    )
+    assert run(tmp_path / "1", "group=land_use", **inputs).returncode == 0
+    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "1/summary.json").read_text())["limits"])
+    assert "plot 列里" in limits and "--set block=plot" in limits
+    assert run(tmp_path / "2", "group=land_use", "block=plot", **inputs).returncode == 0
+    limits = " ".join(v["zh"] for v in json.loads((tmp_path / "2/summary.json").read_text())["limits"])
+    assert "plot 列里" not in limits

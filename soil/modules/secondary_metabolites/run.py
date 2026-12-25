@@ -223,11 +223,19 @@ def main():
         }
     )
     worst, best = per_sample["n50"].idxmin(), per_sample["n50"].idxmax()
+    low, high = per_sample.loc[worst, "n50"], per_sample.loc[best, "n50"]
+    # Saying that the assemblies differ when they do not, and naming one sample as both ends, reads as a finding
     findings.append(
         {
             "text": text(
-                f"各样品组装质量不同：N50 从 {worst} 的 {per_sample.loc[worst, 'n50']:,} bp 到 {best} 的 {per_sample.loc[best, 'n50']:,} bp（只算 {shortest} bp 以上的 contig），所以 samples.tsv 里的个数不能直接拿来比。",
-                f"N50 ranges from {per_sample.loc[worst, 'n50']:,} bp ({worst}) to {per_sample.loc[best, 'n50']:,} bp ({best}); raw counts must not be compared.",
+                f"各样品组装质量不同：N50 从 {worst} 的 {low:,} bp 到 {best} 的 {high:,} bp"
+                f"（只算 {shortest} bp 以上的 contig），所以 samples.tsv 里的个数不能直接拿来比。"
+                if low < high
+                else f"各样品的组装质量相当：N50 都是 {low:,} bp（只算 {shortest} bp 以上的 contig）。"
+                "个数仍然和测序量有关，比较时请看按长度校正过的相对数量。",
+                f"N50 ranges from {low:,} bp ({worst}) to {high:,} bp ({best}); raw counts must not be compared."
+                if low < high
+                else f"Every sample has an N50 of {low:,} bp; counts still depend on how much was sequenced.",
             ),
             "values": {"n50": per_sample["n50"].to_dict()},
         }
@@ -305,6 +313,9 @@ def main():
             "Position, type and completeness of every cluster",
         ),
     ]
+    if settings["group"]:
+        skip = [settings["group"], settings["block"]]
+        limits += c.repeats_limit(groups, c.group_labels(groups, settings["group"]), skip, "差别")
     if comparison is not None:
         tables.insert(0, ("comparison.tsv", "组间比较", "Comparison of groups"))
     c.write_summary(

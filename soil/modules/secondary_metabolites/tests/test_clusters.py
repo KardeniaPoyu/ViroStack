@@ -176,3 +176,16 @@ def test_reads_fasta(tmp_path):
     (tmp_path / "b.fa").write_text("ACGT\n")
     with pytest.raises(c.TableError, match="not a FASTA"):
         list(genes.read_fasta(tmp_path / "b.fa"))
+
+
+def test_equal_assemblies_are_not_reported_as_different(tmp_path):
+    """Every sample has the same contigs: naming one sample as both the lowest and the highest N50 is no finding."""
+    names = ["a1", "a2", "a3", "b1", "b2", "b3"]
+    inputs = made_up(tmp_path, names)
+    (tmp_path / "g.tsv").write_text("sample\tg\n" + "".join(f"{n}\t{n[0]}\n" for n in names))
+    assert run(tmp_path / "out", "group=g", **inputs).returncode == 0
+    record = json.loads((tmp_path / "out/summary.json").read_text())
+    about = [f["text"]["zh"] for f in record["findings"] if "组装质量" in f["text"]["zh"]]
+    assert about and "相当" in about[0] and "不同" not in about[0]
+    counts = pd.read_csv(tmp_path / "out/samples.tsv", sep="\t")
+    assert counts["n50"].nunique() == 1

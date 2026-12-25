@@ -78,7 +78,11 @@ def compare(
             reason = "seen in fewer than half of the samples" if seen < max(3, len(row) / 2) else ""
             ratio, low, high, p = difference(row, first, blocks[both]) if not reason else [np.nan] * 4
             if not reason and not np.isfinite(p):
-                reason = "too few samples or blocks"
+                # Without variation there is nothing to test, and that is not the same as too few samples
+                steady = row[first].nunique() == 1 and row[~first].nunique() == 1
+                reason = (
+                    "the same value in every sample of a group" if steady else "too few samples or blocks"
+                )
             rows.append(
                 {
                     "feature": name,

@@ -80,3 +80,12 @@ def test_copies_per_genome(tmp_path):
     (tmp_path / "no.tsv").write_text("gene\tKO\ng1\t-\n")
     with pytest.raises(c.TableError):
         genes.read_ko(tmp_path / "no.tsv")
+
+
+def test_a_feature_that_never_moves_says_so_instead_of_blaming_the_sample_size():
+    """Eight samples are enough; what is missing is any variation, and the reason has to say which."""
+    values = pd.DataFrame([[1.0] * 4 + [2.0] * 4, [1.0, 1.1, 0.9, 1.0] * 2], index=["steady", "moving"])
+    labels, blocks = np.array(["a"] * 4 + ["b"] * 4), np.arange(8)
+    result = contrast.compare(values, labels, blocks, ["a", "b"]).set_index("feature")
+    assert result.loc["steady", "not_tested"] == "the same value in every sample of a group"
+    assert result.loc["moving", "not_tested"] == ""
