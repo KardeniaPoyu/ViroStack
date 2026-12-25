@@ -11,6 +11,7 @@ import community as c
 from community import design, text
 
 LEAST_UNITS = 8  # fewer independent samples show nothing about a gradient
+MANY_MISSING = 0.2  # a factor missing in more than this share of the samples is told apart from the others
 
 
 class Notes(list):
@@ -116,6 +117,44 @@ def about_repeats(groups, table, used, notes):
         f"repeats of one plot they are not independent and the p values here are too small: {do_en}. If the values "
         "are alike by design, such as a dose, ignore this.",
     )
+
+
+def strongest_first(tests, total, missing=MANY_MISSING):
+    """The factors by ``adjusted_r2``, but those measured in few of the ``total`` samples (``few``) come last.
+
+    15% of the variation among 9 samples is no more than 11% among 51: it is a share of something else, and with
+    so few samples chance alone makes a large one.
+    """
+    few = (total - tests["samples"]) / total > missing
+    order = tests.assign(few=few).sort_values("adjusted_r2", ascending=False, kind="stable")
+    return order.sort_values("few", kind="stable")
+
+
+def with_shares(ranked, digits=0):
+    """What ``strongest_first`` gave, for a sentence, in Chinese and in English: ``ph（11%）、soc（4%）``."""
+    zh, en = [], []
+    for few, rows in ranked.groupby("few", sort=False):
+        shares = [f"{100 * value:.{digits}f}%" for value in rows["adjusted_r2"]]
+        if few:
+            told = [f"{share}，{n} 个样品" for share, n in zip(shares, rows["samples"])]
+            told_en = [f"{share}, {n} samples" for share, n in zip(shares, rows["samples"])]
+        else:
+            told = told_en = shares
+        zh.append("、".join(f"{name}（{share}）" for name, share in zip(rows["factor"], told)))
+        en.append(", ".join(f"{name} ({share})" for name, share in zip(rows["factor"], told_en)))
+        if few:
+            zh[-1] += "只在一部分样品里测了" + ("，百分数不能和前面的比大小" if zh[:-1] else "")
+            en[-1] += " measured in some of the samples only" + (
+                ", so that the shares cannot be compared" if en[:-1] else ""
+            )
+    return "；".join(zh), "; ".join(en)
+
+
+def tick_names(ranked, total):
+    """Names of factors for an axis, with the number of samples where some have no value."""
+    return [
+        name if n == total else f"{name} (n = {n})" for name, n in zip(ranked["factor"], ranked["samples"])
+    ]
 
 
 def coordinates(groups, settings, notes):

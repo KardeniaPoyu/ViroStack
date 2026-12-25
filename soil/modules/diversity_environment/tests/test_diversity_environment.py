@@ -208,6 +208,24 @@ def test_a_factor_that_only_follows_another_is_named(tmp_path):
     )
 
 
+def test_a_factor_measured_in_few_samples_is_not_the_strongest(tmp_path):
+    rng = np.random.default_rng(9)
+    ph = np.sort(rng.uniform(4, 8, 40))
+    table = pd.DataFrame({"ph": ph, "tn": np.where(np.arange(40) % 4 == 0, ph, np.nan)})
+    richness = 20 + 25 * ph + np.where(np.arange(40) % 4 == 0, 0, rng.normal(0, 25, 40))
+    record, relations = launch(tmp_path, soils(richness), table, "variables=[tn, ph]")
+    rows = relations.loc["richness"]
+    assert rows["holds"].all() and rows.loc["tn", "samples"] == 10
+    assert rows.loc["tn", "adjusted_r2"] > rows.loc["ph", "adjusted_r2"]
+    assert (rows["strongest"] == "ph").all()
+    share = rows["adjusted_r2"].map("{:.0%}".format)
+    assert (
+        f"：ph（{share['ph']}）；tn（{share['tn']}，10 个样品）只在一部分样品里测了，百分数不能和前面的比大小。"
+        in found(record)
+    )
+    assert "，只有 10 个样品测了）：丰富度" in found(record)
+
+
 def test_what_cannot_be_tested_is_said(tmp_path):
     rng = np.random.default_rng(8)
     table = pd.DataFrame({"ph": rng.uniform(4, 8, 14), "same": 1.0, "few": [1.0, 2, 3, 4] + [np.nan] * 10})

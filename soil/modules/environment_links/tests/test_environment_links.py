@@ -187,6 +187,26 @@ def test_the_planted_factor_is_found_and_missing_values_are_named(tmp_path):
     assert model.loc["p H", "status"] == "selected" and model.loc["noise", "status"] == "not_selected"
 
 
+def test_a_factor_measured_in_few_samples_is_not_ranked_with_the_others(tmp_path):
+    """Nitrogen known for 9 of 51 published soils came first, with 14.7%, before pH in all of them with 11.3%."""
+    counts, table = community(40)
+    table["tn"] = table["p H"].where(np.arange(40) < 9)
+    table["other"] = table["p H"] + np.random.default_rng(3).normal(0, 1.5, 40)
+    record = launch(tmp_path, counts, table, "variables=[tn, other, 'p H']")
+    tests = pd.read_csv(tmp_path / "o/factor_tests.tsv", sep="\t").set_index("factor")
+    assert list(tests.index) == ["tn", "other", "p H"] and (tests["q"] <= 0.05).all()
+    share = tests["adjusted_r2"].map("{:.1%}".format)
+    assert tests.loc["tn", "adjusted_r2"] > tests.loc["p H", "adjusted_r2"]  # so tn would come first
+    assert record["findings"][0]["text"]["zh"].endswith(
+        f"：p H（{share['p H']}）、other（{share['other']}）；tn（{share['tn']}，9 个样品）只在一部分样品里测了，"
+        "百分数不能和前面的比大小。"
+    )
+    assert "tn 缺失太多" in said(record)
+    # alone, there is nothing before it to compare with
+    record = launch(tmp_path, counts, table, "variables=[tn]")
+    assert record["findings"][0]["text"]["zh"].endswith("，9 个样品）只在一部分样品里测了。")
+
+
 def test_too_few_samples(tmp_path):
     record = launch(tmp_path, *community(6), "variables=['p H']")
     assert record["state"] == "not_applicable" and "只有 6 个独立样品" in record["limits"][0]["zh"]

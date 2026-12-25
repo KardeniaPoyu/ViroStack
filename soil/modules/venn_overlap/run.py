@@ -89,8 +89,8 @@ def main(argv=None):
     parts = parts_of_groups(absent, mean, kinds)
     every = design.Relabelings(labels, block, permutations, seed)
     found = levelled.drawn(seed).loc[table.index, table.columns].to_numpy() > 0
-    chance, clear, standing = against_random_groups(found, every, take, kinds)
-    features = by_feature(table, absent, mean, codes, kinds, taxonomy, clear)
+    chance, standing = against_random_groups(found, every, take, kinds)
+    features = by_feature(table, absent, mean, codes, kinds, taxonomy, stands_out(unseen, absent, codes))
 
     c.write_table(out / "regions.tsv", regions.drop(columns="members"))
     c.write_table(out / "groups.tsv", parts)
@@ -171,6 +171,13 @@ def only_in(absent):
 # --- tables --------------------------------------------------------------------------------------------------
 
 
+def stands_out(unseen, absent, codes):
+    """Which features are almost surely unique and frequent in their group, by the chances and not by one draw:
+    among 88 published soils one draw named 2, the next none, and one of the 2 was as likely in another group."""
+    often = np.column_stack([1 - unseen[:, codes == g].mean(axis=1) for g in range(absent.shape[1])])
+    return ((only_in(absent) >= SURE) & (often >= OFTEN)).any(axis=1)
+
+
 def region_name(members, kinds):
     return " & ".join(kinds[g] for g in members)
 
@@ -224,7 +231,7 @@ def parts_of_groups(absent, mean, kinds):
 
 
 def against_random_groups(found, every, take, kinds):
-    """Unique features of the groups and of groups put together at random; which stand out, and how many."""
+    """Unique features of the groups and of groups put together at random, and how many of them stand out."""
     count = len(kinds)
     sizes = np.bincount(every.codes[0], minlength=count)
     # By number of samples with a feature: the chance that ``take`` samples of the group all miss it.
@@ -235,11 +242,8 @@ def against_random_groups(found, every, take, kinds):
     for i, codes in enumerate(every.codes):
         having = np.rint(x @ np.eye(count, dtype=np.float32)[codes]).astype(int)
         alone = only_in(np.column_stack([misses[g][having[:, g]] for g in range(count)]))
-        clear = ((alone >= SURE) & (having >= OFTEN * sizes)).any(axis=1)
-        unique[i], standing[i] = alone.sum(axis=0), clear.sum()
-        if i == 0:
-            stands_out = there.copy()
-            stands_out[there] = clear
+        unique[i] = alone.sum(axis=0)
+        standing[i] = ((alone >= SURE) & (having >= OFTEN * sizes)).any(axis=1).sum()
     unique = np.column_stack([unique, unique.sum(axis=1)])
     rows = []
     for g, name in enumerate([*kinds, "all groups together"]):
@@ -257,7 +261,7 @@ def against_random_groups(found, every, take, kinds):
         )
     table = pd.DataFrame(rows)
     table["p_adjusted"] = [*design.holm(table["p"][:-1]), table["p"].iloc[-1]]
-    return table, stands_out, standing
+    return table, standing
 
 
 def by_feature(table, absent, mean, codes, kinds, taxonomy, clear):
@@ -590,7 +594,13 @@ def worth_naming(features, standing, every, kinds, taxonomy):
     """Unique features that are more than a stray find, unless random groups have as many."""
     clear = features[features["stands_out"] == "yes"]
     random = standing[1:].mean() if len(standing) > 1 else standing[0]
-    values = {"stand_out": len(clear), "random_mean": random, "p": every.p_value(standing)}
+    drawn = int(standing[0])
+    values = {
+        "stand_out": len(clear),
+        "in_one_draw": drawn,
+        "random_mean": random,
+        "p": every.p_value(standing),
+    }
     what = "在本组至少一半的样品里出现、别的组取同样多样品几乎肯定测不到的特征"
     what_en = (
         "in at least half of their group's samples and almost certainly missing from as many of the others"
@@ -605,6 +615,9 @@ def worth_naming(features, standing, every, kinds, taxonomy):
         }
     start = f"{what}有 {len(clear)} 个，随机分组平均有 {average(random)} 个"
     start_en = f"{len(clear)} features are {what_en}; random groups have {average(random)} on average"
+    if drawn != len(clear):
+        start += f"（和随机分组比时，每个样品只抽一次 reads 来数，这样数是 {drawn} 个）"
+        start_en += f" (counted in one draw of reads, as for the random groups, there are {drawn})"
     if values["p"] >= 0.05:
         so = f"，差别不可靠（{p(values['p'])}），所以哪一个都不能当作某个组的标志"
         so_en = f", no reliable difference ({p(values['p'])}), so none can be taken as the mark of a group"

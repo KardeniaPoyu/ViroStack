@@ -23,6 +23,9 @@ from community.factors import (  # noqa: E402
     about_repeats,
     coordinates,
     independent_units,
+    strongest_first,
+    tick_names,
+    with_shares,
 )
 from community.level import level  # noqa: E402
 from community.text import both  # noqa: E402
@@ -186,7 +189,7 @@ def beyond_strongest(relations, indices, table, survey, terms, alpha):
     """The other factors again, each allowing for the one that goes with this index best."""
     result = relations.assign(strongest="", p_beyond_strongest=np.nan)
     for index, part in relations[relations["holds"]].groupby("index", sort=False):
-        best = part.loc[part["adjusted_r2"].idxmax(), "factor"]
+        best = strongest_first(part, len(table)).iloc[0]["factor"]
         result.loc[part.index, "strongest"] = best
         for k in part.index[part["factor"] != best]:
             name = part.at[k, "factor"]
@@ -284,9 +287,16 @@ def draw_relations(relations, indices, table, labels, names, alpha, stem):
     return finish(figure, stem)
 
 
-def draw_strength(relations, alpha, stem):
+def by_strength(tested, total):
+    """One row a factor, that of the index it goes with best."""
+    best = tested.sort_values("adjusted_r2", ascending=False, kind="stable").drop_duplicates("factor")
+    return strongest_first(best, total)
+
+
+def draw_strength(relations, total, alpha, stem):
     tested = relations[relations["status"] == "tested"]
-    order = tested.groupby("factor", sort=False)["adjusted_r2"].max().sort_values(kind="stable").index
+    ranked = by_strength(tested, total)[::-1]
+    order = list(ranked["factor"])
     present = [index for index in INDICES if (tested["index"] == index).any()]
     figure, axis = plt.subplots(figsize=(5.6, 0.45 * len(order) + 1.3))
     height = 0.8 / len(present)
@@ -298,7 +308,7 @@ def draw_strength(relations, alpha, stem):
             if q <= alpha:
                 axis.text(max(value, 0) * 100, at, " *" if holds else " (*)", va="center", ha="left")
     axis.axvline(0, color="black", linewidth=0.8)
-    axis.set_yticks(range(len(order)), order)
+    axis.set_yticks(range(len(order)), tick_names(ranked, total))
     axis.margins(x=0.08)
     lost = "   (*) but not beyond space" if ((tested["q"] <= alpha) & ~tested["holds"]).any() else ""
     axis.set_xlabel(f"Adjusted R² (%)   * adjusted p ≤ {alpha:g}{lost}")
@@ -314,11 +324,11 @@ def short(value):
     return f"{float(f'{value:.3g}'):,.10g}"
 
 
-def about_index(index, relations, alpha, space):
+def about_index(index, relations, total, alpha, space):
     """Which factors go with this index at all."""
     zh, en, _, _ = INDICES[index]
     own = relations[(relations["index"] == index) & (relations["status"] == "tested")]
-    found = own[own["q"] <= alpha].sort_values("adjusted_r2", ascending=False, kind="stable")
+    found = strongest_first(own[own["q"] <= alpha], total)
     values = {"index": index, **{r.factor: r.adjusted_r2 for r in own.itertuples()}}
     if found.empty:
         near = own.loc[own["q"].idxmin()]
@@ -331,8 +341,7 @@ def about_index(index, relations, alpha, space):
             ),
             "values": values,
         }
-    listed = "、".join(f"{r.factor}（{100 * r.adjusted_r2:.0f}%）" for r in found.itertuples())
-    listed_en = ", ".join(f"{r.factor} ({100 * r.adjusted_r2:.0f}%)" for r in found.itertuples())
+    listed, listed_en = with_shares(found)
     text = (
         f"{zh}：{len(own)} 个因子里有 {len(found)} 个和它有关（括号里是能对上多少变化，校正 R²）：{listed}。"
     )
@@ -394,9 +403,12 @@ def one_shape(row, alpha):
 def about_factor(name, relations, values, group, alpha):
     own = relations[(relations["factor"] == name) & (relations["status"] == "tested")]
     parts = [one_shape(row, alpha) for _, row in own.iterrows()]
-    low, high = short(values.min()), short(values.max())
-    text = f"{name}（{low} 到 {high}）：{'；'.join(zh for zh, _ in parts)}。"
-    text_en = f"{name} ({low} to {high}): {'; '.join(en for _, en in parts)}."
+    low, high, known = short(values.min()), short(values.max()), int(values.notna().sum())
+    seen, seen_en = (
+        (f"，只有 {known} 个样品测了", f", {known} samples only") if known < len(values) else ("", "")
+    )
+    text = f"{name}（{low} 到 {high}{seen}）：{'；'.join(zh for zh, _ in parts)}。"
+    text_en = f"{name} ({low} to {high}{seen_en}): {'; '.join(en for _, en in parts)}."
     holds = own[own["holds"]]
     inside = holds.loc[holds["adjusted_r2"].idxmax(), "p_within_groups"]
     if np.isfinite(inside):
@@ -513,13 +525,14 @@ def main(argv=None):
     if tested.empty:
         return refuse(out, settings, notes)
 
-    strength = (
-        tested.groupby("factor", sort=False)["adjusted_r2"].max().sort_values(ascending=False, kind="stable")
-    )
-    clear = [n for n in strength.index if tested.loc[tested["factor"] == n, "holds"].any()]
-    found = [n for n in strength.index if (tested.loc[tested["factor"] == n, "q"] <= alpha).any()]
-    shown = list(dict.fromkeys([*clear, *found]))[:SHOWN] or list(strength.index)[: SHOWN - 1]
-    findings = [about_index(index, relations, alpha, place is not None) for index in tested["index"].unique()]
+    strength = list(by_strength(tested, len(table))["factor"])
+    clear = [n for n in strength if tested.loc[tested["factor"] == n, "holds"].any()]
+    found = [n for n in strength if (tested.loc[tested["factor"] == n, "q"] <= alpha).any()]
+    shown = list(dict.fromkeys([*clear, *found]))[:SHOWN] or strength[: SHOWN - 1]
+    findings = [
+        about_index(index, relations, len(table), alpha, place is not None)
+        for index in tested["index"].unique()
+    ]
     findings += [about_factor(name, relations, table[name], group, alpha) for name in clear[:SHOWN]]
     labels = None if group is None else groups[group]
     drawings = [
@@ -529,7 +542,7 @@ def main(argv=None):
             "Diversity along soil properties: smooth curves, and in grey where it is highest or lowest",
         ),
         (
-            draw_strength(relations, alpha, out / "strength"),
+            draw_strength(relations, len(table), alpha, out / "strength"),
             "每个因子单独能对上多少多样性的变化（校正 R²）",
             "Variation in diversity that goes with each factor",
         ),

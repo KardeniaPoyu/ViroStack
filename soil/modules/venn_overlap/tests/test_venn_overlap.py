@@ -166,6 +166,30 @@ def test_features_of_one_group_only_are_found(tmp_path):
     assert (tmp_path / "out/overlap.png").stat().st_size > 10_000
 
 
+def test_one_draw_of_reads_does_not_decide_which_features_stand_out(tmp_path):
+    """The report said that 2 features stand out and named 1; with another seed there were none."""
+    rng = np.random.default_rng(6)
+    groups = ["a"] * 8 + ["b"] * 8
+    table, sheet = soils(rng, groups, 300, [1000] * 8 + [4000] * 8, [(range(12), "b")])
+    names = [f"stray{i}" for i in range(12)]
+    # In every sample of a, and in one sample of b with four reads of 4000: one draw of 1000 mostly misses them
+    stray = np.zeros((12, 16), int)
+    stray[:, :8], stray[np.arange(12), 8 + np.arange(12) % 8] = 5, 4
+    table = pd.concat([table, pd.DataFrame(stray, names, table.columns)])
+    told, chosen = [], []
+    for seed in range(1, 6):
+        record, tables = run(tmp_path, table, sheet, name=f"o{seed}", seed=seed)
+        features = tables["features"].set_index("feature")
+        chosen.append(tuple(features.index[features["stands_out"] == "yes"]))
+        values = next(f["values"] for f in record["findings"] if "stand_out" in f["values"])
+        told.append(values)
+        assert values["stand_out"] == values["stand_out a"] + values["stand_out b"] == len(chosen[-1]) > 5
+        assert (features.loc[list(chosen[-1]), "groups_in"] == 1).all()
+    assert len(set(chosen)) == 1 and not any(name.startswith("stray") for name in chosen[0])
+    assert max(values["in_one_draw"] for values in told) > told[0]["stand_out"]  # which was reported before
+    assert f"这样数是 {told[-1]['in_one_draw']} 个）" in zh(record["findings"])
+
+
 def test_more_reads_or_more_samples_do_not_make_features_unique(tmp_path):
     rng = np.random.default_rng(3)
     groups = ["few"] * 4 + ["many"] * 9
@@ -203,7 +227,7 @@ def test_random_groups_are_rarely_said_to_have_features_of_their_own(sizes, read
         table, _ = soils(rng, codes, 200, deep)
         found = Level(table, int(table.sum().min())).drawn(i).to_numpy() > 0
         every = design.Relabelings(labels.set_axis(table.columns), None, 39, i)
-        chance, _, standing = module.against_random_groups(found, every, min(sizes), list(labels.unique()))
+        chance, standing = module.against_random_groups(found, every, min(sizes), list(labels.unique()))
         single = chance["p_adjusted"].iloc[:-1].min()
         alarms.append([chance["p"].iloc[-1] <= 0.05, single <= 0.05, every.p_value(standing) <= 0.05])
     assert (np.mean(alarms, axis=0) < 0.05 + 2.5 * (0.05 * 0.95 / runs) ** 0.5).all()

@@ -23,6 +23,9 @@ from community.factors import (  # noqa: E402
     about_repeats,
     coordinates,
     independent_units,
+    strongest_first,
+    tick_names,
+    with_shares,
 )
 from community.level import level  # noqa: E402
 
@@ -181,8 +184,8 @@ def finish(figure, stem):
     return files[1]
 
 
-def draw_tests(tests, stem, alpha):
-    part = tests[tests["status"] == "tested"].sort_values("adjusted_r2", kind="stable")
+def draw_tests(ranked, total, stem, alpha):
+    part = ranked[::-1]
     spatial = part["p_beyond_space"].notna().any()
     figure, axis = plt.subplots(figsize=(5.6, 0.42 * len(part) + 1.5))
     y = np.arange(len(part))
@@ -203,7 +206,7 @@ def draw_tests(tests, stem, alpha):
                 if level <= alpha:
                     axis.text(max(value, 0) * 100, i + move, " *", va="center", ha="left")
     axis.axvline(0, color="black", linewidth=0.8)
-    axis.set_yticks(y, part["factor"])
+    axis.set_yticks(y, tick_names(part, total))
     axis.margins(x=0.08)
     axis.set_xlabel(f"Adjusted R² (%)   * adjusted p ≤ {alpha:g}")
     axis.spines[["top", "right"]].set_visible(False)
@@ -418,7 +421,7 @@ def main(argv=None):
     tests = single_tests(g_of, table, orders_of, part_of, space_of)
     c.write_table(out / "factor_tests.tsv", tests)
     tables.append(("factor_tests.tsv", "每个因子单独检验的结果", "Every factor alone"))
-    tested = tests[tests["status"] == "tested"]
+    tested = strongest_first(tests[tests["status"] == "tested"], n, settings["max_missing"])
     for status, zh, en in (
         ("too_few_samples", f"有数据的样品不到 {LEAST_UNITS} 个", "measured in too few samples"),
         ("constant", "在所有样品里都一样", "the same in all samples"),
@@ -431,20 +434,16 @@ def main(argv=None):
         return refuse(out, settings, notes)
     figures.append(
         (
-            draw_tests(tests, out / "factor_tests", alpha),
+            draw_tests(tested, n, out / "factor_tests", alpha),
             "每个因子单独能对上多少群落差异（校正 R²）",
             "Factors alone",
         )
     )
-    clear = tested[tested["q"] <= alpha].sort_values("adjusted_r2", ascending=False, kind="stable")
-    best = tested.sort_values("adjusted_r2", ascending=False, kind="stable").iloc[0]
+    clear, best = tested[tested["q"] <= alpha], tested.iloc[0]
     if len(clear):
-        listed = "、".join(f"{r.factor}（{percent(r.adjusted_r2)}）" for r in clear.itertuples())
+        listed, listed_en = with_shares(clear, 1)
         zh = f"单独看，{len(tested)} 个因子里有 {len(clear)} 个和群落差异显著相关（括号里是校正 R²）：{listed}。"
-        en = (
-            f"Alone, {len(clear)} of {len(tested)} factors are related to community differences: "
-            + ", ".join(f"{r.factor} (adjusted R2 {percent(r.adjusted_r2)})" for r in clear.itertuples())
-        )
+        en = f"Alone, {len(clear)} of {len(tested)} factors are related to community differences (adjusted R2): {listed_en}"
         if space is not None:
             left = [r.factor for r in clear.itertuples() if r.q_beyond_space <= alpha]
             lost = [r.factor for r in clear.itertuples() if not r.q_beyond_space <= alpha]
@@ -461,10 +460,9 @@ def main(argv=None):
         en = f"None of {len(tested)} factors is significant alone; this is not evidence of no relation."
     findings.append((zh, en, {r.factor: r.adjusted_r2 for r in tested.itertuples()}))
 
-    # Several factors together.
-    share_missing = table.isna().mean()
-    usable = [n_ for n_ in tested["factor"] if share_missing[n_] <= settings["max_missing"]]
-    sparse = [n_ for n_ in tested["factor"] if n_ not in usable]
+    # Several factors together, in the order they were given
+    tested = tested.sort_index()
+    usable, sparse = (list(tested.loc[tested["few"] == few, "factor"]) for few in (False, True))
     if sparse:
         notes.say(
             f"{'、'.join(sparse)} 缺失太多（超过 {settings['max_missing'] * 100:g}%），只做了单独检验，没有放进多因子分析。",
@@ -639,9 +637,9 @@ def main(argv=None):
             zh = (
                 f"主要类群和因子的 {int(taxa['p'].notna().sum())} 个相关里，校正后有 {len(sure)} 个显著"
                 f"{'；最强的是 ' if len(sure) > 1 else '：'}{top['taxon']} 和 "
-                f"{top['factor']}（Spearman ρ = {top['spearman']:.2f}）。"
+                f"{top['factor']}（Spearman ρ = {top['spearman']:.2f}{seen_in(top, n)[0]}）。"
             )
-            en = f"{len(sure)} of {int(taxa['p'].notna().sum())} taxon-factor correlations are significant; strongest: {top['taxon']} with {top['factor']} (rho {top['spearman']:.2f})."
+            en = f"{len(sure)} of {int(taxa['p'].notna().sum())} taxon-factor correlations are significant; strongest: {top['taxon']} with {top['factor']} (rho {top['spearman']:.2f}{seen_in(top, n)[1]})."
             values = {
                 "significant": len(sure),
                 "taxon": top["taxon"],
@@ -655,11 +653,11 @@ def main(argv=None):
                     best = stays.loc[stays["spearman"].abs().idxmax()]
                     zh += (
                         f"扣除地理位置的影响后还剩 {len(stays)} 个{'，其中最强的是 ' if len(stays) > 1 else '：'}"
-                        f"{best['taxon']} 和 {best['factor']}（ρ = {best['spearman']:.2f}）。"
+                        f"{best['taxon']} 和 {best['factor']}（ρ = {best['spearman']:.2f}{seen_in(best, n)[0]}）。"
                     )
                     en += (
                         f" Allowing for nearness, {len(stays)} remain, the strongest being {best['taxon']} with "
-                        f"{best['factor']} (rho {best['spearman']:.2f})."
+                        f"{best['factor']} (rho {best['spearman']:.2f}{seen_in(best, n)[1]})."
                     )
                 else:
                     zh += "但扣除地理位置的影响后一个都不剩：这些相关可能只是因为离得近的地方本来就相似，也可能是样品太少，分不开。"
@@ -787,6 +785,12 @@ def partition_table(parts, sets, space_names, g, orders, space):
     members = {f"{k} only": ", ".join(v) for k, v in {**sets, "space": space_names}.items()}
     table["terms"] = table["fraction"].map(members)
     return table
+
+
+def seen_in(row, total):
+    """The number of samples behind a correlation, where the factor was not measured in all of them."""
+    few = row["samples"] < total
+    return (f"，{row['samples']} 个样品", f", {row['samples']} samples") if few else ("", "")
 
 
 def taxa_correlations(logs, table, orders_of, blocks, space_of, times):
