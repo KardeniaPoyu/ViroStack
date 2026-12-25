@@ -501,15 +501,27 @@ def method(levelled, take, sizes, every, block):
     )
 
 
+def not_whole(values):
+    """(zh, en) telling the reader why a count of features is not a whole number."""
+    if all(float(v).is_integer() for v in values):
+        return "", ""
+    return (
+        "（统一深度后每个特征被测到的概率是算出来的，所以个数是期望值，不是整数）",
+        " (levelled to one depth, so the counts are expected values and need not be whole)",
+    )
+
+
 def shared_by_all(regions, parts, kinds):
     row = regions[regions["groups_in"] == len(kinds)].iloc[0]
     reads, reads_en = between(parts["percent_of_reads_all"])
+    note, note_en = not_whole([row["features"]])
     return {
         "text": both(
-            f"{len(kinds)} 个组共有的特征有 {number(row['features'])} 个，占测到特征的 {percent(row['percent_of_features'])}，"
+            f"{len(kinds)} 个组共有的特征有 {number(row['features'])} 个{note}，占测到特征的 {percent(row['percent_of_features'])}，"
             f"占各组 reads 的 {reads}。",
             f"{'Both' if len(kinds) == 2 else f'All {len(kinds)}'} groups share {number(row['features'])} features: "
-            f"{percent(row['percent_of_features'])} of the features found, and {reads_en} of the reads of each group.",
+            f"{percent(row['percent_of_features'])} of the features found, and {reads_en} of the reads of each "
+            f"group.{note_en}",
         ),
         "values": {
             "shared": row["features"],
@@ -528,11 +540,12 @@ def unique_ones(parts, chance, kinds):
     few, few_en = "", ""
     if share.min() >= 10 and (share >= 3 * parts["percent_of_reads_unique"]).all():
         few, few_en = "：数量不少，丰度很低", ": many in number, little in abundance"
+    note, note_en = not_whole(parts["unique"])
     return {
         "text": both(
-            f"只在一个组里测到的特征：{some(listed, 10)}。它们占各组特征的 {of_features}，占 reads 的 {of_reads}{few}。",
+            f"只在一个组里测到的特征：{some(listed, 10)}{note}。它们占各组特征的 {of_features}，占 reads 的 {of_reads}{few}。",
             f"Features found in one group only: {some(listed_en, 10, zh=False)}. They are {of_features_en} of the "
-            f"group's features and {of_reads_en} of its reads{few_en}.",
+            f"group's features and {of_reads_en} of its reads{few_en}.{note_en}",
         ),
         "values": {
             "unique": dict(zip(parts["group"], parts["unique"])),

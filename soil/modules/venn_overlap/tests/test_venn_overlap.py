@@ -283,3 +283,13 @@ def test_the_same_seed_gives_the_same_files(tmp_path):
     for file in (tmp_path / "one").iterdir():
         if file.suffix in (".tsv", ".json"):
             assert file.read_bytes() == (tmp_path / "two" / file.name).read_bytes()
+
+
+def test_a_count_that_is_not_whole_says_why(tmp_path):
+    """Levelling gives expected counts: a reader who sees 3.9 features must be told why."""
+    rng = np.random.default_rng(73)
+    groups = ["A"] * 5 + ["B"] * 5
+    abundance, table = soils(rng, groups, taxa=60, reads=[2000] * 5 + [20000] * 5)
+    record, tables = run(tmp_path, abundance, table, group="group")
+    assert not all(float(v).is_integer() for v in tables["regions"]["features"])
+    assert "个数是期望值" in zh(record["findings"])
